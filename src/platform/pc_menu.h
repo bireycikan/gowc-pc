@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdint>
+
 #include "platform/input_bindings.h"
 #include "platform/pc_ui.h"
 
@@ -8,6 +10,7 @@ bool poll(const bindings::RawPad* pad, bool focused);
 
 void open();
 bool is_open();
+uint64_t content_key();
 
 void draw(ui::Canvas& c);
 

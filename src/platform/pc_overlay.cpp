@@ -146,11 +146,24 @@ int icon_quads(int w, int h, Quad* out, int max) {
     return n;
 }
 
-bool compose(uint32_t* px, int w, int h, int stride) {
+Compose compose(uint32_t* px, int w, int h, int stride) {
+    static bool menu_drawn = false;
+    static uint64_t menu_key = 0;
+    static int menu_w = 0, menu_h = 0;
     const bool menu = pc_menu::is_open();
+    if (menu) {
+        const uint64_t key = pc_menu::content_key();
+        if (menu_drawn && key == menu_key && w == menu_w && h == menu_h) return kComposeUnchanged;
+        menu_drawn = true;
+        menu_key = key;
+        menu_w = w;
+        menu_h = h;
+    } else {
+        menu_drawn = false;
+    }
     bool texts = false;
     for (int k = 0; k < g_ndraw && !texts; ++k) texts = g_draw[k].action == -100 || g_icons_cpu;
-    if (!texts && !menu) return false;
+    if (!texts && !menu) return kComposeNone;
     ui::Canvas c{px, w, h, stride};
     ui::clear(c);
     const int set = bindings::icon_set();
@@ -180,7 +193,7 @@ bool compose(uint32_t* px, int w, int h, int stride) {
             ui::action_icon(c, cx, cy, ih, i.action, set, i.alpha, compact, i.tint);
         }
     if (menu) pc_menu::draw(c);
-    return true;
+    return kComposeDrawn;
 }
 
 void frame_timing(double overlay_ms) {

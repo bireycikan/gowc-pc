@@ -264,6 +264,25 @@ bool poll(const bd::RawPad* pad, bool focused) {
     return true;
 }
 
+uint64_t content_key() {
+    State s;
+    {
+        std::lock_guard lk(g_lock);
+        s = g;
+    }
+    uint64_t h = 1469598103934665603ull;
+    auto add = [&h](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+    for (const int v : {int(s.open), s.sel, s.col, s.top, s.capture, int(s.reset_ask), bd::icon_set(), bd::icon_mode(),
+                        ups_shown(), st::get(st::kUpscaleMode), st::get(st::kSharpness), int(bd::menu_key()),
+                        int(ups::available(ups::kDLSS)), int(ups::available(ups::kFSR))})
+        add(uint64_t(uint32_t(v)));
+    for (int a = 0; a < bd::kActionCount; ++a) {
+        const bd::Binding b = bd::get(bd::Action(a));
+        add(uint64_t(b.key[0]) | uint64_t(b.key[1]) << 16 | uint64_t(b.pad) << 32);
+    }
+    return h;
+}
+
 void draw(ui::Canvas& c) {
     State s;
     {

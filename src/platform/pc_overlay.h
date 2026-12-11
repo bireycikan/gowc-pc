@@ -22,7 +22,8 @@ struct Quad {
     bool solid = false;
 };
 int icon_quads(int w, int h, Quad* out, int max);
-bool compose(uint32_t* px, int w, int h, int stride);
+enum Compose { kComposeNone, kComposeDrawn, kComposeUnchanged };
+Compose compose(uint32_t* px, int w, int h, int stride);
 void frame_timing(double overlay_ms);
 
 }
