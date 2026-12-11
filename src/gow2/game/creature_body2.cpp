@@ -14,7 +14,7 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;   // the player (PC test aid GOWC_WALLLOG)
+extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_WALLLOG
 extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
 extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (a contact's material)
 extern gowc::u8 g_0056bc90[0x30];          // the player vars (+0x28 the default water height, GOW1 0x52bbc0 +0x28)
@@ -96,7 +96,7 @@ u32 body_ray2(u8* c, engine::Vec4* p, engine::Vec4 d) {
     }
     const V4 n = ld(h.normal);
     const V4 hp = ld(h.point);
-    if (static const char* wl = std::getenv("GOWC_WALLLOG");   // (PC test aid, b185: the hero's wall body hits; b192: "2" all of its body hits)
+    if (static const char* wl = std::getenv("GOWC_WALLLOG");   // PC: test aid
         wl && ((wl[0] == '3' && (u32(w(c, 0x16c)) & 8)) || (u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)) && ((u32(w(c, 0x168)) & 0x20) || wl[0] == '2')))) {   // (b193: "3" a carried box's hits)
         const u32 inst = u32(h.shape) != 0 ? u32(w(p8(h.shape), 0x18)) : 0u;
         const u32 def = inst ? u32(w(p8(inst), 0x1c)) : 0u;

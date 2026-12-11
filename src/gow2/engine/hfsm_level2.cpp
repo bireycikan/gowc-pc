@@ -17,7 +17,7 @@ using gowc::engine::ObjDef;
 // not decompiled yet (GOW2): the HFSM level object's slots (vtable 0x515298); world_class.cpp / hfsm_object.cpp
 // are not built for gow2
 extern gowc::u8 g_006b9ad8[0x20c];   // the behaviour setup registry: +0 the current HFSM (behaviour_setup.cpp)
-extern gowc::be<gowc::u32> g_00577968;   // the player (PC test aid b193)
+extern gowc::be<gowc::u32> g_00577968;   // PC: test aid
 extern gowc::be<gowc::u32> g_006b9ce4;   // the message an HFSM's handlers run on (GOW1 g_hfsm_message 0x563980)
 }
 
@@ -164,7 +164,7 @@ void hfsm2_reset(Hfsm* hv, u32 restart) {
 void hfsm2_handle(Hfsm* hv, HfsmMsg* msg) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     const u32 saved = g_006b9ce4;
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && u16(msg->type) == 0x64 && u32(g_00577968)) {   // (PC test aid, b193)
+    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && u16(msg->type) == 0x64 && u32(g_00577968)) {   // PC: test aid
         const u32 pc = u32(g_00577968), cr = u32(*ptr<be<u32>>(pc + 4)), hi = cr ? u32(*ptr<be<u32>>(cr + 4)) : 0u;
         static u32 hn = 0;
         if (hi && u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0x1c)) == hi && (u32(*ptr<be<u32>>(cr + 0x16c)) & 4) && hn++ < 60) {

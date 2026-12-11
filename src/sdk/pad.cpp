@@ -112,7 +112,6 @@ WORD button_bit(const char* name, size_t n, bool& l2, bool& r2) {
         {"up", XINPUT_GAMEPAD_DPAD_UP}, {"down", XINPUT_GAMEPAD_DPAD_DOWN}, {"left", XINPUT_GAMEPAD_DPAD_LEFT},
         {"right", XINPUT_GAMEPAD_DPAD_RIGHT}, {"l1", XINPUT_GAMEPAD_LEFT_SHOULDER},
         {"r1", XINPUT_GAMEPAD_RIGHT_SHOULDER}, {"l3", XINPUT_GAMEPAD_LEFT_THUMB}, {"r3", XINPUT_GAMEPAD_RIGHT_THUMB},
-        // PC: the controller's own names too (for GOWC_RAWPADSCRIPT: "b" is the B button)
         {"a", XINPUT_GAMEPAD_A}, {"b", XINPUT_GAMEPAD_B}, {"x", XINPUT_GAMEPAD_X}, {"y", XINPUT_GAMEPAD_Y},
         {"lb", XINPUT_GAMEPAD_LEFT_SHOULDER}, {"rb", XINPUT_GAMEPAD_RIGHT_SHOULDER}, {"menu", XINPUT_GAMEPAD_START},
         {"view", XINPUT_GAMEPAD_BACK},
@@ -306,9 +305,6 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
             if (s.ry) sg.sThumbRY = s.ry, set_ry = true;
         }
     const bindings::Ps3Pad sp = script_ps3(sg);
-    // PC: the keyboard and the XInput pad through the player's bindings (platform/input_bindings.h; the defaults are
-    // the maps this function had); the controls screen (F1, platform/pc_menu.h) takes the input
-    // while it is open
     bindings::RawPad raw{};
     if (have_pad) {
         raw.buttons = st.Gamepad.wButtons;

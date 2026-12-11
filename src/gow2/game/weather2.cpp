@@ -210,13 +210,8 @@ void weather_plankton_init2(u8* s) {
 
 }  // namespace
 
-// @gow2 00142634 @gow2 00142170  SCR_Weather's state (0x98, from the definition `words`): the object's own particle system (its
-// instance's class 15 child) switched off; the kind's (definition +0) particle system (kind +0xc) made and hung on
-// the object's instance, matrix stamped; its particle part (class 17 child) gets the state (+0x184) and the kind's
-// callback (+0x180); the box (kind +0x10 x 16: low -half, high +half), the object's place and the area around it
-// (definition +0x10.. x 16 x 0.5); then the kind's start (a member function on the state). The kind's system not
-// found: the object ends (+0x2a = -1). The kinds hold PS3 function descriptors, so on the PC the one kind with
-// any (2, plankton: 0x1411d4 / 0x141518) is called by name. Checked against the asm.
+// PC: kind 2 (plankton) is called by name, as the kinds hold PS3 function descriptors
+// @gow2 00142634 @gow2 00142170
 void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     u8* s = p8(state);
     u8* o = reinterpret_cast<u8*>(co);
@@ -231,7 +226,7 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     const u32 kind = w(def, 0);
     u8* k = g_0056c4f0 + kind * 0x18;
     const u32 name = w(k, 0xc);
-    // (the PC: a kind with no name has nothing to find)
+    // PC: a kind with no name has nothing to find
     if (!name || !engine::find_named(ptr<const char>(name))) {
         *reinterpret_cast<be<s16>*>(o + 0x2a) = -1;
         return;

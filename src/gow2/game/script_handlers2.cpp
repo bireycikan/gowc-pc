@@ -25,8 +25,7 @@
 #include <cstring>
 
 extern "C" {
-// (PC test aid: GOWC_WATCHARM=<text>: set once a fired object's name holds it; player2.cpp then
-// hands the hero's place to gowc_watch_arm2, where an lldb breakpoint sets write watchpoints)
+// PC: test aid, GOWC_WATCHARM
 int g_gowc_watch_fired2 = 0;
 extern gowc::u8 g_0058d7e0[0x14];   // the grapple points' rings (+0 and +0xc; n1 "grapples")
 extern gowc::u8 g_0058cabc[];   // (not 16-aligned: no size) the visited records (0x7c bytes each; +0x74 their handlers)
@@ -57,13 +56,13 @@ extern gowc::u8 g_005752e8[0x18];        // +0x10 the script time restarts (no t
 
 extern gowc::be<gowc::u32> g_005752d4;   // messages sent by scripts this frame (nonzero: no checkpoint saves)
 }
-extern int g_ptdbg2;   // (PC test aid, b192: coll_level.cpp prints point-query candidates)
+extern int g_ptdbg2;   // PC: test aid
 extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 namespace gowc::engine {
 void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
 void anim_player_seek2(void* anim, f32 time);   // 0x20e36c (class3_track2.cpp)
 f32 anim_player_length2(void* anim);             // 0x20ea10 (class3_track2.cpp)
-void coll_dump_near2(f32 x, f32 z, f32 r);       // (PC test aid, coll_level.cpp)
+void coll_dump_near2(f32 x, f32 z, f32 r);       // PC: test aid
 f32 obj_time_rate2(ObjHdr* o, s32 group);        // 0x24be88 (class3_track2.cpp; b192 clip print)
 u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);   // 0x20f384 (model2.cpp)
 void* find_named(const char* name);              // 0x2b27b4 (class_loader.cpp)
@@ -112,10 +111,7 @@ f32 trigger_delay2(LevelScriptObj* o) {
     return std::bit_cast<f32>(u32(p.value));
 }
 
-// (PC test aid fix) the enabled slot for a log line without its side effect. The spawn type's
-// enabled_counted (k_vt_511128) counts each yes at +0xf0, so the [fire] / [keep] lines that asked it used up a spawn:
-// a spawner with a count of 2 looked full after one spawn and its respawn was blocked (Isle20's skellies360 then
-// made 5 of its 10 skeletons and skellies360-dieWin360 never opened the gate). The count is put back after asking.
+// PC: a log line's enabled check gives its count back, so it uses up no spawn
 u32 enabled_for_log(LevelScriptObj* o) {
     auto& count = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0xf0);
     const u32 was = count;
@@ -127,8 +123,8 @@ u32 enabled_for_log(LevelScriptObj* o) {
 // @gow2 00023e44  GOW1 trigger_blocked 0x22f84: 1 it may not fire now (disabled, or not re-armed); else it notes the
 // time and gives 0
 u32 trigger_blocked2(LevelScriptObj* o, void*) {
-    static const char* force = std::getenv("GOWC_FORCE_TRIGGER");   // (PC test aid: this trigger counts as enabled)
-    if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(o->name.get(), kl))   // (PC test aid, b185)
+    static const char* force = std::getenv("GOWC_FORCE_TRIGGER");   // PC: test aid
+    if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(o->name.get(), kl))   // PC: test aid
         std::fprintf(stderr, "[keep] check %s enabled %u fired %.2f rearm %.2f now %.2f\n", o->name.get(), enabled_for_log(o),
                      f32(o->fired_at), trigger_rearm2(o), f32(g_00575268));
     if (o->vt->enabled(o) != 0 || (force && std::strcmp(o->name.get(), force) == 0)) {
@@ -146,7 +142,7 @@ u32 trigger_blocked2(LevelScriptObj* o, void*) {
 // entity's instance (its definition's name) fired it
 void trigger_fire2(LevelScriptObj* o, void* from) {
     if (static const char* wa = std::getenv("GOWC_WATCHARM"); wa && std::strstr(o->name.get(), wa)) g_gowc_watch_fired2 = 1;
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))   // (PC test aid)
+    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))   // PC: test aid
         std::fprintf(stderr, "[fire] %s%s at %.2f\n", o->name.get(), (enabled_for_log(o) || (std::getenv("GOWC_FORCE_TRIGGER") && !std::strcmp(o->name.get(), std::getenv("GOWC_FORCE_TRIGGER")))) ? "" : " (disabled)", f32(g_00575268));
     if (static const char* fb = std::getenv("GOWC_FIREBT"); fb && std::strstr(o->name.get(), fb)) {   // (n1 test aid: who fired it)
         void* bt[16];
@@ -574,7 +570,7 @@ void act_message2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     msg.b = b;
     msg.from = addr_of(o);
     msg.from_record = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x5c);
-    if (std::getenv("GOWC_MSGLOG")) {   // (PC test aid: who a message object posts to)
+    if (std::getenv("GOWC_MSGLOG")) {   // PC: test aid
         const u32 d = u32(*ptr<be<u32>>(addr_of(in) + 0x1c));
         std::fprintf(stderr, "[msg] %s -> %08x [%s] type %x a %x b %x\n", o->name.get(), addr_of(in),
                      d ? ptr<const char>(d + 8) : "?", u32(type), a, b);
@@ -592,7 +588,7 @@ void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     (void)e;
     if (in == nullptr) return;
     handler_instance_keep2(o, in);
-    // (PC test aid, b190: GOWC_FIRELOG names the parts act; its switch values and the instance's child counts)
+    // PC: test aid, GOWC_FIRELOG
     if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {
         std::fprintf(stderr, "[parts] %s in %08x vals", o->name.get(), addr_of(in));
         for (u32 i = 0; i < 13; ++i) std::fprintf(stderr, " %x", param_value2(o, i, i == 8 || i == 11 ? kScriptFloat : kScriptInt));
@@ -1036,7 +1032,7 @@ void trigger_message_on1_2(LevelScriptObj* o, void* from, s32 what) {
     }
     if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && (what == 7 || what == 8) && std::strstr(o->name.get(), kl))
         std::fprintf(stderr, "[keep] on1 %s msg %d fired %.2f rearm %.2f saved %.2f\n", o->name.get(), what, f32(o->fired_at),
-                     trigger_rearm2(o), from ? f32(*reinterpret_cast<const be<f32>*>(static_cast<const u8*>(from) + 0xc)) : -1.0f);   // (PC test aid, b185)
+                     trigger_rearm2(o), from ? f32(*reinterpret_cast<const be<f32>*>(static_cast<const u8*>(from) + 0xc)) : -1.0f);   // PC: test aid
     if (what == 7) {
         if (f32(o->fired_at) > 0.0f && trigger_rearm2(o) > 0.0f) saved_delay_keep2(f32(o->fired_at), o, 0, 0);
         return;
@@ -1308,7 +1304,7 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     }
     engine::anim_player_clear_eval_flags(anim, 7);
     engine::anim_player_set_eval_flags(anim, 0x08000000u | anim_mode_eval_flags2(mode));
-    // (PC test aid, b190: GOWC_FIRELOG names the clip act; its clip, mode, speed, start time and length)
+    // PC: test aid, GOWC_FIRELOG
     if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))
         std::fprintf(stderr, "[clip] %s clip %d mode %x speed %.3f time %.3f len %.3f\n", o->name.get(), clip, mode, speed, time,
                      engine::anim_player_length2(anim));
@@ -1416,10 +1412,7 @@ LevelScriptObj* level_script_make_511290() { return make(0xa0, &k_vt_511290, 0);
 extern "C" { extern gowc::be<gowc::u32> g_006b9ce8; extern gowc::be<gowc::u32> g_0057683c; extern gowc::be<gowc::u32> g_00576838; }   // the default collision level
 namespace gowc::game { u32 trigger_listeners2(u32 key, s32 sub, s32 first); }   // 0x1fdd4 (script_frame2.cpp)
 
-// (PC test aid, not PS3 code; GOWC_WARP's "scripts" / "fire" commands, player2.cpp)
-// "scripts <part|->": every script object of the two visited records whose name holds part (case-insensitive): its
-// type (vtable), whether it is enabled, its place and the names it fires (links). "fire <name>": that object's run
-// queued now (as trigger_fire2 after its delay, but also when it is disabled).
+// PC: test aid, the warp file's scripts and fire commands
 namespace gowc::game {
 namespace {
 const char* lso_type_name(const LevelScriptObj* o) {
@@ -1457,7 +1450,7 @@ template <class F> void each_script_obj(F f) {
 }
 }  // namespace
 
-void script_entities_dump2(s32 id);   // (PC test aid, script_spawn2.cpp)
+void script_entities_dump2(s32 id);   // PC: test aid
 engine::Mat4* grapple_point_matrix2(engine::Mat4* out, u32 pt);   // 0x10f45c (game_systems2.cpp; n1 "grapples")
 u32 grapple_point_active2(u32 pt);                                 // 0x10f5c0 (game_systems2.cpp)
 void script_test_command2(const char* cmd) {

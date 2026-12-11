@@ -150,11 +150,8 @@ s32 virtual_wind_start_c10(u8* st, u8* c, u8* rec) {
     return 1;
 }
 
-// @gow2 00140d90  SCR_VirtualWind's run: a command like it already waiting (kind 2) hands its state over and ends
-// (+0x2a -1); else a state is made in class 22's level (the creature's own level entered first, and class 22's slot
-// 0x44 run after, when it is another), its flags cleared. A state that starts gives the script its run and release
-// (+0x2c 0x4000); one that does not ends the script. The command is added to the creature's hit volumes. NB the PS3
-// reads through a null creature and writes the flags of a missing state; the PC returns / skips.
+// PC: returns or skips on a null creature or a missing state (the PS3 reads and writes through them)
+// @gow2 00140d90
 void scr_virtual_wind_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = command_obj(o);

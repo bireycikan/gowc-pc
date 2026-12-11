@@ -124,8 +124,7 @@ s32 fctiwz(f32 x) {
 }
 // the fade's length in frames; a fade already running keeps its progress in proportion
 void fade_set_frames(ScriptVariables& v, f32 seconds) {
-    // PC: at an unlocked frame rate the length is in 60 Hz frames (the step taken back to a 60 Hz frame), as
-    // script_fade_update counts them; locked, the PS3 line
+    // PC: at an unlocked frame rate the length is in 60 Hz frames
     const s32 n = fctiwz(seconds * engine::g_pc_frames / f32(g_0052b750));
     const s32 old = v.fade_frames;
     if (old == 0) {

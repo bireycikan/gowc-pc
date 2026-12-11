@@ -199,14 +199,12 @@ s32 tick(s32) {
 
 // @gow1 003ea5c8 @gow2 00454898  "syn_tick_timer_thread": keeps the port fed
 void tick_thread(u64 arg) {
-    // PC: the mixing runs on this thread with denormals flushed to zero, as the SPU's single precision
-    // does (it has none): a fading reverb tail or filter otherwise ends in denormal floats, each operation on them
-    // many times slower on x86, and the mix never reaches true silence
+    // PC: mixing runs with denormals flushed to zero, as on the SPU
     static const bool keep_denormals = [] { const char* e = std::getenv("GOWC_AUDIO_DENORMALS"); return e && *e == '1'; }();
     if (!keep_denormals) _mm_setcsr(_mm_getcsr() | 0x8040);   // FTZ | DAZ (test aid GOWC_AUDIO_DENORMALS=1: left off)
     s32 a = s32(arg);
     while (g_tick_running) {
-        static const bool tl = std::getenv("GOWC_TICKLOG") != nullptr;   // (PC test aid: the tick's timing)
+        static const bool tl = std::getenv("GOWC_TICKLOG") != nullptr;   // PC: test aid, the tick's timing
         const auto tk = std::chrono::steady_clock::now();
         tick(a);
         a = 1000000 / s32(g_005329a4);

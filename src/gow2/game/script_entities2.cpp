@@ -191,7 +191,7 @@ void script_requests_run2() {
             if (u8(media::movie_reading()) != 0) g_005751ac = u32(g_005751ac) + 1;
         } else if (stage == 2) {
             if (v[0x2c] != 0) {   // waiting
-                // (PC test option GOWC_MOVIE_SKIP=1: every movie may be skipped, as if seen before; off by default)
+                // PC: test option, GOWC_MOVIE_SKIP
                 static const bool test_skip = std::getenv("GOWC_MOVIE_SKIP") && std::getenv("GOWC_MOVIE_SKIP")[0] == '1';
                 const bool skippable = u32(g_005752c4) != 0 || u32(g_0057678c) != 0 || script_movie_seen2(name, 1) != 0 ||
                                        test_skip;

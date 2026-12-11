@@ -325,9 +325,7 @@ PoseBufs pose_bufs(u8* ch, u32 parts) {
     if (parts & kRot) b.rot = rdp(e + 0x5c);
     if (parts & kPos) b.pos = rdp(e + 0x60);
     if (parts & kScale) b.scale = rdp(e + 0x64);
-    // (PC guard, not PS3 code: an evaluator made for clips without scale tracks (+0x64 0, the
-    // construct's take(0x4000)) still composed with the scale part; the PS3 reads the scales from address 0 there
-    // (GOW2 rhod16, Kratos climbing out of the water). Unit scales are read instead.)
+    // PC: a clip without scale tracks reads unit scales (the PS3 reads them from address 0)
     if ((parts & kScale) && !b.scale) {
         static u8 ones[0x8000];
         static const bool filled = [] {

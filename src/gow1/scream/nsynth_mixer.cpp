@@ -1,13 +1,4 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: next-synth's mixer, the PPU side (0x3ea9d4..0x3ed4a8).
-// On the PS3 each port block is mixed by WWS jobs on the SPUs: the "next-synth" voice program (0x4ac000,
-// 0xe5fc bytes) per batch of 8 voices, each bus effect's DSP program (e.g. LR1 at 0x4bd600) and a final mix
-// job writing the cellAudio block. The PPU side snapshots the voice table per block, moves voices between the
-// key lists and queues the jobs.
-//
-// NATIVE: there are no SPU jobs on PC. The voice key lists, the per-block snapshots and the effects' parameter
-// updates run as on the PS3; the jobs themselves (0x3ebbd4 builds their descriptors, 0x3eb034 queues them) are
-// replaced by mix_block, which runs them synchronously through the decompiled SPU program, so the queue is
-// never busy.
+// PC: the SPU mix jobs run synchronously through the decompiled SPU program (mix_block)
 #include <cstring>
 
 #include "gowc/game.h"
@@ -364,8 +355,7 @@ void mixer_init(s32 dsp_arg, u32 priority) {
     g_free.head = &g_nodes[0];
     g_free.tail = &g_nodes[0xbf];
     g_dsp_arg = dsp_arg;
-    // the PS3 scans the program backwards for its end magic; the result is not used (and on PC the program
-    // is not in memory: the scan is skipped)
+    // PC: the end-magic scan is skipped; the program is not in memory and the result was unused
     (void)kProgramMagic;
     start_jobs(priority);
 }
@@ -428,8 +418,7 @@ void mixer_mix_block(f32* port, u32 arg, u64 time) {
             move_voice(&g_nodes[i], s32(u32(v.key)));
         }
         v.flags = u32(v.flags) & ~7u;
-        // the voice's sources, 16 bytes each, into the block's copy (the PS3 assumes the destination is set
-        // whenever there are sources; PC checks)
+        // PC: the destination is checked (the PS3 assumes it is set)
         if (u32(v.key) < 2 && v.sources != nullptr && u32(v.source_count) != 0 && dest[i] != nullptr) {
             u8* to = reinterpret_cast<u8*>(dest[i].get());
             for (u32 k = 0; k < u32(v.source_count); ++k, to += 0x10) {

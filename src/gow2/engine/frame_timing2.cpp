@@ -59,8 +59,7 @@ void frame_timing_update2() {
     const u32 flags = fr.flags;
     const s32 rate = 60 / s32(fr.divisor);
     f32 frames = f32(rate);
-    // (PC test aid GOWC_FIXED_STEP=1: every frame takes the nominal step, as a PS3 frame that is on time, so a pad
-    // script replays the same way; the frame's wall-clock length is otherwise what stretches the step. Off by default)
+    // PC: test aid, GOWC_FIXED_STEP
     static const bool fixed = std::getenv("GOWC_FIXED_STEP") && std::getenv("GOWC_FIXED_STEP")[0] == '1';
     if ((flags & 1) == 0 || (flags & 2) != 0 || fixed) {
         fr.flags = flags & ~2u;
@@ -72,11 +71,9 @@ void frame_timing_update2() {
         else f = 100.0f / 100.0f;
         if (!(f < frames)) frames = f;
     }
-    // PC: with an unlocked frame rate every frame steps by its real length (1/600 .. 4/60 s), so the game keeps its
-    // speed above 60 FPS (GOW1 frame_timing_update)
+    // PC: with an unlocked frame rate every frame steps by its real length, so the game keeps its speed
     g_pc_frames2 = 1.0f;
-    // (PC test aid GOWC_FPS_FILE=<file>: every 5 frames the file's first character, 0 or 1, made the unlocked
-    // frame rate setting (a pad-scripted run reaches a place at 60 FPS, then goes on unlocked))
+    // PC: test aid, GOWC_FPS_FILE
     if (static const char* ff = std::getenv("GOWC_FPS_FILE"); ff && *ff) {
         static u32 n = 0;
         if (n++ % 5 == 0) {

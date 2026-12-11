@@ -29,7 +29,7 @@
 #include "gow2/game/follow_cam2.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0056baec;   // the frame step in seconds (PC test log)
+extern gowc::be<gowc::f32> g_0056baec;   // PC: test aid
 extern gowc::u8 g_005775b8[0x3b4];       // the hero state (+0x95: kind 9 move entries allowed)
 extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
 extern gowc::be<gowc::u32> g_00577968;   // the player
@@ -1332,7 +1332,7 @@ void hit_volumes_face2(u8* hv) {
     be<f32> qa[4] = {q_from[0], q_from[1], q_from[2], q_from[3]};
     be<f32> qb[4] = {q_to[0], q_to[1], q_to[2], q_to[3]};
     be<f32> q[4];
-    math::quat_slerp2(engine::pc_share2(blend, r), 0.0f, q, qa, qb);   // (PC: r * blend at 60 FPS)
+    math::quat_slerp2(engine::pc_share2(blend, r), 0.0f, q, qa, qb);   // PC: r * blend at 60 FPS
     f32 x = q[0], y = q[1], z = q[2], qw = q[3];
     const f32 ql = std::sqrt(std::fmaf(qw, qw, std::fmaf(z, z, std::fmaf(x, x, y * y))));
     if (ql != 0.0f) {
@@ -1607,7 +1607,7 @@ void hv_pair_align2(u8* hv) {
     be<f32> qa[4], qb[4], q[4];
     math::mat3_to_quat(qa, two.m);
     math::mat3_to_quat(qb, target.m);
-    {   // (PC test aid GOWC_PAIRLOG=1: the four matrices, the joints and the blend)
+    {   // PC: test aid, GOWC_PAIRLOG
         static const bool on = std::getenv("GOWC_PAIRLOG") != nullptr;
         if (on) {
             auto row = [](const char* nm, const engine::Mat4& m) {
@@ -1632,7 +1632,7 @@ void hv_pair_align2(u8* hv) {
             std::fprintf(stderr, "\n");
         }
     }
-    // PC: the blend is a share a frame; at an unlocked frame rate the share for this frame's length
+    // PC: at an unlocked frame rate the per-frame blend share is scaled to this frame's length
     const f32 share = engine::pc_ease2(blend);
     math::quat_slerp2(share, 0.0f, q, qa, qb);
     f32 x = q[0], y = q[1], z = q[2], qw = q[3];
@@ -1735,8 +1735,8 @@ void hit_volumes_frame2(u8* hv) {
             if (!any || allow) hit_volumes_start_now2(-1.0f, hv, 0, p8(ring_pop(q)));
         }
     }
-    static const bool old_blend = std::getenv("GOWC_OLD_HVBLEND") != nullptr;   // (PC test aid: the share unscaled)
-    const f32 k = old_blend ? 0.100000001f : engine::pc_ease2(0.100000001f);   // (PC: a tenth of the way a 60 Hz frame)
+    static const bool old_blend = std::getenv("GOWC_OLD_HVBLEND") != nullptr;   // PC: test aid, the share unscaled
+    const f32 k = old_blend ? 0.100000001f : engine::pc_ease2(0.100000001f);   // PC: a tenth of the way a 60 Hz frame
     f(hv, 0x34) = std::fmaf(f32(f(hv, 0x38)) - f32(f(hv, 0x34)), k, f(hv, 0x34));
     const f32 left = f32(f(hv, 0x3c)) - engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(c, 4))), 0);
     f(hv, 0x3c) = left;

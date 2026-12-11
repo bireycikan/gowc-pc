@@ -34,7 +34,7 @@
 #include "platform/rsx/rsx.h"
 #include "platform/rsx/shaders.h"
 #include "platform/rsx/tex.h"
-#include "platform/rsx/upscale.h"   // PC: DLSS / FSR
+#include "platform/rsx/upscale.h"
 #include "platform/pc_overlay.h"
 #include "platform/settings.h"
 #include "platform/window.h"
@@ -534,7 +534,7 @@ private:
         smp_inc = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
         make_null_srvs();
         make_root();
-        {   // PC: DLSS / FSR
+        {
             UINT64 tf = 0;
             queue->GetTimestampFrequency(&tf);
             ups::init(dev.Get(), [](void* c) { static_cast<D3D12Backend*>(c)->wait_gpu(); }, this, tf);
@@ -3003,7 +3003,7 @@ void D3D12Backend::flip(uint32_t id) {
     if (FAILED(hr)) { gowc::log("[d3d12] Present failed %08lx\n", (unsigned long)hr); die(); }
     mv_bound = false;
     next_frame();
-    ups::next_frame(frame_serial, win_w, win_h, db.width, db.height, g.display_aspect.load(), g.flip_count.load() + 1);   // PC: DLSS / FSR (k6: + the frame's number)
+    ups::next_frame(frame_serial, win_w, win_h, db.width, db.height, g.display_aspect.load(), g.flip_count.load() + 1);
     frame_start = draw_serial;
     collect_graveyard();
 }

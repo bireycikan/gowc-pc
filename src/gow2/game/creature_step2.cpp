@@ -20,7 +20,7 @@ extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (+0x
 extern gowc::be<gowc::u32> g_00577500;   // set when a body segment touched a surface with flag 0x40
 extern gowc::be<gowc::f32> g_005434b0;   // the flattest ground counted as a floor (0.5)
 extern gowc::be<gowc::u32> g_00577518;   // the object handle table (GOW1 0x53a6b4)
-extern gowc::be<gowc::u32> g_00577968;   // the player (PC test aid GOWC_WALLLOG)
+extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_WALLLOG
 // not decompiled yet (GOW2)
 extern gowc::be<gowc::u32> g_00577b0c;   // the contact bits of the last wall a creature clung to (GOW1 0x53ae2c)
 }
@@ -235,7 +235,7 @@ s32 body_push_report2() {
         py = std::fmaf(a1, m1y, b2 * m0y);
         pz = std::fmaf(a1, m1z, b2 * m0z);
     }
-    if (static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // (PC test aid, b185: what pushes the hero on a wall)
+    if (static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // PC: test aid
         wl && (st & 0x20) && u32(g_00577968) && u32(b->actor) == u32(w(p8(u32(g_00577968)), 4))) {
         const u32 def = u32(w(p8(inst), 0x1c));
         const u32 omv = u32(w(p8(u32(w(o, 0x1c0))), 0xb0));
@@ -436,7 +436,7 @@ s32 step_report2() {
     const u32 mat = coll_hit2().material;
     s32 r = 0;
     if (mat != 0 && (surface_flags2(mat) & 0x40)) {
-        // (PC test aid GOWC_HITLOG, b190: who marks the 0x577500 kill, and where)
+        // PC: test aid, GOWC_HITLOG
         if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && !u32(g_00577500)) {
             const CollHit2& kh = coll_hit2();
             const u32 own = u32(kh.shape) ? u32(*ptr<be<u32>>(u32(kh.shape) + 0x18)) : 0u;
@@ -831,7 +831,7 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
     const u32 ride = u32(w(c, 0x36c)) & 0x80000;
     const u32 qmask = mask | qbase;
     u32 snapped = 0;
-    // (PC test aid GOWC_WALLLOG, b185: the hero's step on a wall, stage by stage)
+    // PC: test aid, GOWC_WALLLOG
     static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;
     const bool slog = wl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)) && (u32(w(c, 0x168)) & 0x20);
     if (slog) std::fprintf(stderr, "[step] in %.2f %.2f %.2f old %.2f %.2f %.2f mask %08x\n", f32(p.x), f32(p.y), f32(p.z),

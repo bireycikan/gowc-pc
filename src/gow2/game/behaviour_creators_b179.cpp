@@ -134,7 +134,7 @@ void* beam_totter_create2(behavior::BehaviorType*) {
 // root, +0x6d8 the mount state and +0x6e0 the flight state (their parents at +0x6dc / +0x6e4)
 void* pegasus_create2(behavior::BehaviorType*) {
     u8* o = static_cast<u8*>(pool_f9af8_b173(current_level()));
-    if (std::getenv("GOWC_SPAWNLOG")) std::fprintf(stderr, "pegasus: create %p\n", static_cast<void*>(o));   // (PC test aid)
+    if (std::getenv("GOWC_SPAWNLOG")) std::fprintf(stderr, "pegasus: create %p\n", static_cast<void*>(o));   // PC: test aid
     w(o, 0) = addr_of(&k_pegasus_behaviour_vt_c14);
     pegasus_screen_construct_c15(o + 4);
     w(o, 0x6d4) = addr_of(&k_peg_root_vt_b179);

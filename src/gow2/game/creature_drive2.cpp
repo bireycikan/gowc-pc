@@ -2311,7 +2311,7 @@ void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 p, con
         be<f32> qx[4], qs[4], q[4];
         math::mat3_to_quat(qx, X->m);
         math::mat3_to_quat(qs, reinterpret_cast<const be<f32>*>(c + 0x90));
-        math::quat_slerp(engine::pc_share2(f(c, 0x148), blend), 0.0f, q, qs, qx);   // (PC: blend * +0x148 at 60 FPS)
+        math::quat_slerp(engine::pc_share2(f(c, 0x148), blend), 0.0f, q, qs, qx);   // PC: blend * +0x148 at 60 FPS
         f32 x = q[0], y = q[1], z = q[2], qw = q[3];
         const f32 len = std::sqrt(qw * qw + z * z + x * x + y * y);
         if (len != 0.0f) y = y / len, z = z / len, qw = qw / len, x = x / len;
@@ -2359,7 +2359,7 @@ void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 p, con
         }
         f(c, 0x8c) = dw, f(c, 0x80) = dx, f(c, 0x88) = dz, f(c, 0x84) = dy;
         const f32 by = (u32(w(c, 0x158)) & 1) ? dy : sy;
-        const f32 k = engine::pc_share2(f(c, 0x150), blend);   // (PC: blend * +0x150 at 60 FPS)
+        const f32 k = engine::pc_share2(f(c, 0x150), blend);   // PC: blend * +0x150 at 60 FPS
         sy = std::fmaf(dy - by, k, by);
         sz = std::fmaf(dz - sz, k, sz);
         sw = std::fmaf(dw - sw, k, sw);

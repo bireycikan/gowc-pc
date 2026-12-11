@@ -20,9 +20,6 @@ s32 g_frame_offset = 0;
 std::unordered_map<const void*, s32> g_flash_offset;   // each Flash player's g_frame_offset when it started
 }
 
-// PC: with an unlocked frame rate the Flash movies (menus, HUD) pick their frame by game time in 60 Hz frames instead
-// of the video frames counted since they started, so they keep their speed (they are still updated and drawn every
-// frame). Called with each frame's step; nothing changes at 60 FPS.
 void pc_frame_step(f32 step) {
     if (!platform::settings::fps_unlocked()) return;
     g_frame_frac += double(step) * 60.0 - 1.0;

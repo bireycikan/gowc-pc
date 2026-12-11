@@ -84,7 +84,7 @@ u32 clock_ticks() {
 }  // namespace
 
 void pc_frame_step(f32 step);   // src/engine/engine/pc_options.cpp (PC: the Flash movies' clock when unlocked)
-f32 g_pc_frames = 1.0f;         // PC: this frame's length in 60 Hz frames when unlocked, else 1 (gow1/engine/pc_frames.h)
+f32 g_pc_frames = 1.0f;         // PC: this frame's length in 60 Hz frames when unlocked, else 1
 
 // @gow1 001c23d0  the step of the frame about to run
 void frame_timing_update() {
@@ -101,8 +101,7 @@ void frame_timing_update() {
     f32 step = rate_f / 60.0f;
     fr.nominal = step;
     const bool skipped = u32(tm.skip) != 0;
-    // (PC test aid GOWC_FIXED_STEP=1, as GOW2's: every frame steps 1/60 s whatever its wall-clock length, so a
-    // recorded run (GOWC_RECORD) is smooth at any speed. Off by default)
+    // PC: test aid, GOWC_FIXED_STEP
     static const bool fixed = std::getenv("GOWC_FIXED_STEP") && std::getenv("GOWC_FIXED_STEP")[0] == '1';
     if (s32(fr.adaptive) == 0 || skipped || fixed) {
         tm.skip = 0;
@@ -115,8 +114,7 @@ void frame_timing_update() {
         else frames = 100.0f / 100.0f;
         if (!(rate_f > frames)) step = frames / 60.0f;
     }
-    // (PC test aid GOWC_FPS_FILE=<file>, as GOW2's: every 5 frames the file's first character, 0 or 1, sets the
-    // unlocked frame rate setting, so a pad-scripted run reaches a place first and then goes on unlocked)
+    // PC: test aid, GOWC_FPS_FILE
     if (static const char* ff = std::getenv("GOWC_FPS_FILE"); ff && *ff) {
         static u32 n = 0;
         if (n++ % 5 == 0) {
@@ -130,14 +128,12 @@ void frame_timing_update() {
             }
         }
     }
-    // PC: with an unlocked frame rate every frame steps by its real length (1/600 .. 4/60 s), so the game keeps its
-    // speed above 60 FPS (the PS3 stepped 1/60 s a frame unless the adaptive step was on and the frame was late)
+    // PC: with an unlocked frame rate every frame steps by its real length, so the game keeps its speed
     g_pc_frames = 1.0f;
     if (platform::settings::fps_unlocked() && rate == 1 && !skipped && !fixed) {
         const f32 percent = f32(u32(tm.delta)) / (s32(render::g_video._30) == 3 ? 115.2f : 96.1f);
         step = (percent < 10.0f ? 10.0f : percent > 400.0f ? 400.0f : percent) / 6000.0f;
-        // (PC test aid GOWC_STEP_JITTER=<percent>: each unlocked step scaled by a random 1 +- percent/100, the
-        // uneven frame times of a real PC in a scripted run)
+        // PC: test aid, GOWC_STEP_JITTER
         if (static const char* j = std::getenv("GOWC_STEP_JITTER"); j && *j) {
             static u32 seed = 12345;
             seed = seed * 1103515245u + 12345u;
@@ -149,7 +145,7 @@ void frame_timing_update() {
     fr.step = step;
     fr.scaled_step = step * f32(fr.scale_a) * f32(fr.scale_b);
     pc_frame_step(step);
-    // (PC diagnostics GOWC_TICKLOG: every 300 game frames, their wall time and the step)
+    // PC: diagnostics, GOWC_TICKLOG
     static const bool ticklog = std::getenv("GOWC_TICKLOG") != nullptr;
     if (ticklog) {
         static u64 t0 = 0, n = 0;

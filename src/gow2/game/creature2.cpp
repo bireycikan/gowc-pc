@@ -611,7 +611,7 @@ void anim_ctl_root_motion2(u8* ac) {
     engine::class3_pose_joint_matrix2(&b, ch, sj);
     render::mat4_mul(&out, &b, last);
     joints[sj] = out;
-    {   // (PC test aid GOWC_PAIRLOG=1: the zero and synch joints' poses of the paired creatures)
+    {   // PC: test aid, GOWC_PAIRLOG
         static const bool on = std::getenv("GOWC_PAIRLOG") != nullptr;
         if (on && (sj == 121 || sj == 76))
             std::fprintf(stderr, "rootlog sj %d zj %d n %d time %.3f/%.3f a r2 %.2f %.2f %.2f t %.1f %.1f %.1f b r2 %.2f %.2f %.2f t %.1f %.1f %.1f mo %.1f %.1f %.1f\n",
@@ -1283,10 +1283,10 @@ void actor_untie2(u8* a) {
 // +8: {handle, instance, ...}; +4 the free list's head): a live handle's ring node on its instance (+0xf4) unlinked
 // and given back to the node pool (pool_12, 0x7efb84), then the entry marked free (top bits 110) and put on the
 // free list (whether or not the handle was live)
-u32 g_watch_handle2 = 0;   // (PC test aid, b186: a handle [mevtie] watches; its release is printed with a backtrace)
+u32 g_watch_handle2 = 0;   // PC: test aid
 void handle_release2(u32 t, u32 handle) {
     const u32 index = handle & 0x1ff;
-    if (g_watch_handle2 && handle == g_watch_handle2 && t == addr_of(g_00577518.get())) {   // (PC test aid, b186)
+    if (g_watch_handle2 && handle == g_watch_handle2 && t == addr_of(g_00577518.get())) {   // PC: test aid
         void* bt[16];
         const unsigned short n = RtlCaptureStackBackTrace(0, 16, bt, nullptr);
         std::fprintf(stderr, "[hrel] handle %08x frame %u bt", handle, u32(gowc::render::g_video.frame));
@@ -2345,7 +2345,7 @@ void creature_hurt_note2(u8* c, f32 amount, const be<f32>* normal, u32 fx, u32 f
         if (amount > -1.0f) v = (amount >= lim) ? lim : amount;
         else v = (-1.0f < lim) ? -1.0f : lim;
     }
-    // (PC test aid GOWC_HITLOG, b190: who notes a lethal hurt on the hero)
+    // PC: test aid, GOWC_HITLOG
     if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && v >= 999.0f && u32(g_00577968) &&
         addr_of(c) == u32(w(p8(u32(g_00577968)), 4))) {
         void* bt[10];

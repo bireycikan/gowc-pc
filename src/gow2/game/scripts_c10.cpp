@@ -117,9 +117,8 @@ void anim_random_clip_c10(u32 state, engine::C4Obj* co) {
     f(st, 0) = t;
 }
 
-// @gow2 00119e3c  SCR_MedusaHeadBomb's run (one shot: +0x2a -1): the bomb's magic spent (the row's +0x34) and the
-// row's event (+0x30, self-relative) run as a move event 4 in the Medusa level on the command's creature, toward
-// its target (hit volumes +0x48). NB a stale handle: the PS3 reads the target through null; the PC skips the event.
+// PC: a stale handle skips the event (the PS3 reads the target through null)
+// @gow2 00119e3c
 void scr_medusa_head_bomb_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = command_obj(o);
@@ -258,10 +257,8 @@ void scr_medusa_head_beam_c10(engine::C4Obj* co) {
     c22->vt->slot_44(c22);
 }
 
-// @gow2 0011e720  SCR_OlympusBolt's run (one shot: +0x2a -1): the event of the Olympus row (GBL +0xec, 0x28 bytes by
-// hero item 0x11; its +4 table, self-relative words by the record's +0x10 float) run as a move event 4 in the
-// sub-weapon level on the command's creature, toward its target (hit volumes +0x48). NB a stale handle: the PS3
-// reads the target through null; the PC skips the event.
+// PC: a stale handle skips the event (the PS3 reads the target through null)
+// @gow2 0011e720
 void scr_olympus_bolt_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = command_obj(o);

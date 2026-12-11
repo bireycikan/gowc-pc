@@ -560,7 +560,7 @@ engine::Instance* saved_spawn_respawn2(SavedObj* so, void* spawner, be<u16>* joi
     }
     void* wyp = engine::find_named(site);
     world_leave2();
-    if (std::getenv("GOWC_SPAWNLOG"))   // (PC test aid)
+    if (std::getenv("GOWC_SPAWNLOG"))   // PC: test aid
         std::fprintf(stderr, "spawn: model %s def %d kind %d\n", model ? model : "-", def ? 1 : 0, t ? s32(*rel2(t + 4)) : -1);
     if (def == nullptr) return nullptr;
     const u8 kind = *rel2(t + 4);
@@ -621,7 +621,7 @@ void act_spawn_enemy2(LevelScriptObj* lo, engine::Instance*, ScriptEntity*) {
     at<be<u32>>(data, 0) = tname ? engine::name_hash_or0(tname) : 0u;   // 0x17cc0
     void* t = tname ? engine::find_named2(tname, nullptr) : nullptr;   // 0x19ec0
     world_leave2();
-    if (std::getenv("GOWC_SPAWNLOG"))   // (PC test aid)
+    if (std::getenv("GOWC_SPAWNLOG"))   // PC: test aid
         std::fprintf(stderr, "spawn: %s template %s found %d zone %d\n", lo->name.get(), tname ? tname : "-", t ? 1 : 0,
                      zone_level2() && tname && engine::find_named2(tname, zone_level2()) ? 1 : 0);
     if (t == nullptr) {

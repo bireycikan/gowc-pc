@@ -769,7 +769,7 @@ void cam_follow_frame(u8* cam) {
     math::mat3_to_quat(q, rot.m);
     auto* turn = reinterpret_cast<be<f32>*>(cam + 0x710);
     be<f32> qs[4];
-    math::quat_slerp(engine::pc_ease(0.1f), 0.0f, qs, turn, q);   // (PC: a tenth a 60 Hz frame)
+    math::quat_slerp(engine::pc_ease(0.1f), 0.0f, qs, turn, q);   // PC: a tenth a 60 Hz frame
     const f32 x = qs[0], y = qs[1], z = qs[2], w = qs[3];
     turn[2] = z;
     turn[3] = w;

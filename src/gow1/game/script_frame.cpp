@@ -694,8 +694,7 @@ void script_fade_update() {
     if (mode == 0) return;
     const s32 frames = v.fade_frames;
     const s32 frame = v.fade_frame;
-    // PC: at an unlocked frame rate the fade counts 60 Hz frames of game time (the part frame kept here); locked,
-    // one a frame as on the PS3
+    // PC: at an unlocked frame rate the fade counts 60 Hz frames of game time
     static f32 part = 0.0f;
     static s32 expect = -1;   // the count this left; another one: a new fade
     if (frame != expect) part = 0.0f;

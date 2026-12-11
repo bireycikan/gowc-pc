@@ -422,7 +422,7 @@ void tandf_lift_move2(u8* o) {
 // template's sounds (+0x30 start, +0x34 shut, +0x38 open, +0x3c / +0x44 / +0x48 steps) through +0x1a0, with the
 // moving loop (+0x40) on +0x1a4. While the TandFs report only (0x58da44 bit 1) a not-open one just reports. 0
 u32 tandf_frame2(u8* o) {
-    {   // (PC test aid GOWC_LIFTLOG=n: every n-th TandF frame its holder, state, speed, place)
+    {   // PC: test aid, GOWC_LIFTLOG
         static const u32 every = [] { const char* e = std::getenv("GOWC_LIFTLOG"); return e ? u32(std::atoi(e)) : 0u; }();
         static u32 n = 0;
         if (every && n++ % every == 0) {

@@ -166,8 +166,7 @@ u32 handle_object(u32 hd) {
     return u32(w(e, 0)) == hd ? u32(w(e, 8)) : 0u;
 }
 
-// (PC test aid, b187) the leaf state an end message found (its offset in the behaviour) and the creature's
-// template: its address, the data block (+0x3ac, self-relative from the template's word 0) and its bytes +0x30..+0x6f
+// PC: test aid
 void pegdie_leaf(Hfsm* h, const char* who) {
     if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; !dl) return;
     const u32 beh = w(reinterpret_cast<u8*>(h), 0x2c), cur = w(reinterpret_cast<u8*>(h), 0x30);
@@ -197,7 +196,7 @@ void die_sequence(HfsmState* self, u8* a, u16 type) {
 // the actor's end: its body (+0x38) +0x16c 0x8000, slot 12's object told about the body (its slot 6), the actor's
 // instance's script ended
 void end_sequence(u8* a) {
-    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl) {   // (PC test aid, b186; b187: the template)
+    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl) {   // PC: test aid
         std::fprintf(stderr, "[pegdie] end f %u actor %08x\n", u32(render::g_video.frame), addr_of(a));
         pegdie_template(a + 0x38);
     }
@@ -216,9 +215,7 @@ bool hit_set_locked(u8* hv) {
 }
 }  // namespace
 
-// The behaviours' deleting destructors: the destructor (the actor at +4 destroyed, the behaviour base's table;
-// vslots_c6.cpp), then the record back to its pool. NB the PS3 first stores the wrapper's own table (0x512700 /
-// 0x512768) and later the base's (0x5122c8): the PC's destructors set the native base table.
+// PC: the destructors set the native base table (the PS3 stores the wrapper's own first)
 // @gow2 003af400
 void pegasus_behaviour_delete_c13(u8* b) {
     breakable_dtor_12c6c4_c6(b);
@@ -238,7 +235,7 @@ void ai_actor38_destruct_c13(u8* s) { ai_actor_base_destruct2(s - 0x38); }
 // start the next path (0x126c48 with the screen's +4); any other kind stops after the id
 void peg_path_set_c13(u8* a, u32 id, s32 kind) {
     u8* ps = a + 0x30c;
-    if (std::getenv("GOWC_PEGLOG")) std::fprintf(stderr, "peg: path set %d kind %d\n", s32(id), kind);   // (PC test aid, b184)
+    if (std::getenv("GOWC_PEGLOG")) std::fprintf(stderr, "peg: path set %d kind %d\n", s32(id), kind);   // PC: test aid
     set_1f4_c7(ps, u32(s32(id)));
     if (kind != 1) {
         if (kind != 2) return;
@@ -656,7 +653,7 @@ HfsmState* pegenemy_fall_handle_c13(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         engine::vcall<void>(a, 20, 0);
         u8* x = engine::vcall<u8*>(a, 12);
         const u32 fx_done = engine::vcall<u32>(x, 5, a + 0x38);
-        if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl)   // (PC test aid, b186: the falling state's effect clock)
+        if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl)   // PC: test aid
             std::fprintf(stderr, "[pegdie] fall f %u actor %08x fx %08x fl %08x clock %.2f start %.2f len %.2f done %u\n",
                          u32(render::g_video.frame), addr_of(a), addr_of(x), x ? u32(w(x, 0x18)) : 0u, x ? f32(f(x, 0x14)) : 0.0f,
                          x ? f32(f(x, 0x20)) : 0.0f, x ? f32(f(x, 0x24)) : 0.0f, fx_done);

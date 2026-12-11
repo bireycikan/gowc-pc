@@ -236,7 +236,7 @@ void slot_append2(u32 list, u32 e) {
     wr(head + 4) = e;
 }
 
-// PC feature (src/engine/engine/pc_button_icons.cpp): a face-button symbol taken off (and its disc), icon on the overlay
+// PC: a face-button symbol and its disc taken off, the icon on the overlay
 void pc_button_shape2(u32 p, u32 shape, u32 parts, const Mat4* mm, const be<u16>* cx, u32 e);
 // a level movie's button sprite ("PB_<name>") drawn: its shapes go through pc_button_shape2 inside it
 void pc_button_sprite2(u32 def, u32 p, const Mat4* world, const be<u16>* cx);
@@ -277,7 +277,7 @@ void flash_shape_draw2(u32 shape, u32 parent, u32 depth, const Mat4* m, const be
     const u32 n = hr(rec + w32(rec + 4) + 4);
     wr(g_007f437c + 0x30) = w32(g_007f437c + 0x30) + n;
     // each part's shader goes to an empty function (0x2973e8; GOW1 part_shader_hook)
-    pc_button_shape2(p, shape, n, mm, cx, e);   // PC feature: PS button icons shown as the PC's (pc_button_icons.cpp)
+    pc_button_shape2(p, shape, n, mm, cx, e);   // PC: PS button icons shown as the PC's
 }
 
 // @gow2 00269538  (GOW1 action_queue 0x1740b4) an action queued on the object's sprite's player: at the end (the
@@ -622,9 +622,9 @@ void flash_sprite_update2(u32 def, u32 s, u32 depth, const Mat4* m, const be<u16
     const f32 alpha = fr(s + 0x54);
     if (alpha != 100.0f) c[3] = u16(s32((alpha / 100.0f) * f32(s32(s16(u16(cx[3]))))));
     if (auto hook = *ptr<bfn<void(u32, u32, Mat4*)>>(s + 0x5c)) hook(s, 0, &local);
-    pc_button_sprite2(def, p, &local, c);   // PC feature: a level movie's button sprite starts
+    pc_button_sprite2(def, p, &local, c);   // PC: a level movie's button sprite starts
     timeline_update2(def, s, w32(s + 0x28), p, u16(depth), &local, c, flag, hr(s + 0x12));
-    pc_button_sprite2_done(def);            // PC feature
+    pc_button_sprite2_done(def);            // PC: button icons
 }
 
 namespace {

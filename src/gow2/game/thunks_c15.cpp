@@ -88,7 +88,7 @@ u32 phys_actor_ret0_d2(u8*);                             // 0x3a0e14
 u32 phys_actor_ret0_h2(u8*);                             // 0x3a0e34
 
 namespace {
-// (PC: the move request slots with the object first, as every native table passes it)
+// PC: the move request slots take the object first, as every native table passes it
 void move_request_slot(u8* a, f32 speed, engine::Vec4 to, u32 tag, s32 exact) { ai_actor_move_request_c15(speed, a, to, tag, exact); }
 void move_request38_slot(u8* s, f32 speed, engine::Vec4 to, u32 tag, s32 exact) { ai_actor38_move_request_c15(speed, s, to, tag, exact); }
 }  // namespace

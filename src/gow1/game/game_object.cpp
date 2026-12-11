@@ -733,7 +733,7 @@ void game_var_add(Game* g, u32 type, const char* name, u32 saved, be<u32>* value
 // text's address, else the word itself), or "WadName": the level name of the prompt movie whose
 // actions are running (its player's +0xd30), else ""; 1: no such variable
 s32 game_src_get(Game* g, const char* name, u32* type, const void** val) {
-    if (engine::pc_option_get(name, type, val)) return 0;   // PC: the PC settings rows (engine/pc_options.cpp)
+    if (engine::pc_option_get(name, type, val)) return 0;   // PC: the PC settings rows
     if (GameVar* v = game_var_of(g, name)) {
         const u32 t = v->type;
         *type = t;
@@ -791,7 +791,7 @@ void game_sound_var_changed(Game* g, GameVar* var) {
 // float, an int, or a copy of its text, the old text freed), then its change handler runs; 1: no such
 // variable (or a saved one)
 s32 game_src_set(Game* g, const char* name, u32 type, const void* v) {
-    if (engine::pc_option_set(name, type, v)) return 0;   // PC: the PC settings rows (engine/pc_options.cpp)
+    if (engine::pc_option_set(name, type, v)) return 0;   // PC: the PC settings rows
     GameVar* var = game_var_of(g, name);
     if (!var || u32(var->saved) != 0) return 1;
     switch (u32(var->type)) {

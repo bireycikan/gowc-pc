@@ -89,7 +89,7 @@ void movie_end2() {
     movie_play(1);
 }
 
-// (PC test aid GOWC_MOVIETIME: where a playing movie's time goes, printed every 60 pictures)
+// PC: test aid, GOWC_MOVIETIME
 struct MovieTimes {
     double part[8] = {};
     u32 pictures = 0, loops = 0;
@@ -210,11 +210,7 @@ void movie_run2() {
     if (!m.no_sound) snd::continue_sound(m.sound);
     m.start_time = ps2clock::timebase();
     s32 skip_wait = 15;   // frames before a button may end it
-    // PC: a button held since before the movie began does not end it when it is let go. The PS3 took a while to
-    // start a movie, so the press that asked for it (Treasures: "press X to play") was over by then; a PC starts
-    // at once, the button is still down, and its release ended the movie as soon as the 15 frames were over
-    // (a quarter second at 60 FPS, far less with an unlocked frame rate): the movie only played while the
-    // button stayed held (issue #17)
+    // PC: a button held since before the movie began does not end it when let go (issue #17)
     u32 stale = u32(*reinterpret_cast<const be<u32>*>(g_00822544 + 0x28));
     m._6e4 = 3;
     for (;;) {
@@ -247,7 +243,7 @@ void movie_run2() {
                 return movie_end2();
             }
         }
-        stale &= u32(*reinterpret_cast<const be<u32>*>(g_00822544 + 0x28));   // (PC) let go: a new press counts
+        stale &= u32(*reinterpret_cast<const be<u32>*>(g_00822544 + 0x28));   // PC: let go, a new press counts
         if (u32(*reinterpret_cast<const be<u32>*>(sound::g_smpd_shared.state_ptr.get() + 0x5ac)) == 2) {   // the disc is out
             return movie_end2();
         }

@@ -365,7 +365,7 @@ void model_bind_anim2(Model* m, Obj* anim);                              // 0x25
 // definition says so (its flags bit 2); a definition of type 1 is its own model definition. The definition does
 // not learn its instance.
 // @gow2 0024c6e8 @gow2 0024c580
-std::vector<std::pair<u32, u32>>& instance_log2();   // (PC test aid, below)
+std::vector<std::pair<u32, u32>>& instance_log2();   // PC: test aid
 void instance_construct2(Instance* in, const ObjDef* def, ObjClass* mgr) {
     world_node_init_identity(in, def);
     in->scene_list = nullptr;
@@ -391,9 +391,7 @@ void instance_construct2(Instance* in, const ObjDef* def, ObjClass* mgr) {
     in->children[13] = nullptr;
     in->_f4 = nullptr;
     in->callback = nullptr;
-    // (PC test aid GOWC_WARP's "find": every instance made, with its definition, so the find can
-    // match the definition's name (+0x1c -> +8, as trigger_fire2 reads it); a later find skips entries whose +0x1c
-    // no longer holds that definition)
+    // PC: test aid, GOWC_WARP
     if (std::getenv("GOWC_WARP")) {
         auto& log = instance_log2();
         if (log.size() < 65536) log.push_back({addr_of(in), u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c))});

@@ -460,7 +460,7 @@ void rope_skinned_update2(SkinnedRope* r) {
     rope_simulate2(r);
     rope_update_bounds2(r);
     static const int ropelog = [] { const char* e = std::getenv("GOWC_ROPELOG"); return e ? std::atoi(e) : 0; }();
-    if (ropelog > 0 && u32(r->frame) % u32(ropelog) == 0) {   // (PC test aid: each rope's ends,
+    if (ropelog > 0 && u32(r->frame) % u32(ropelog) == 0) {   // PC: test aid
         // middle, flags and length, world units)
         const u32 in = addr_of(r->instance.get());
         const u32 d = in ? u32(*ptr<be<u32>>(in + 0x1c)) : 0u;

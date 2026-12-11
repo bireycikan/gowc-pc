@@ -73,10 +73,8 @@ void electric_slot_release_c10(u8* slot) {
     }
 }
 
-// @gow2 0010a5e4  a core ended (none: nothing): one core fewer; with the row's +0x58 bit 0 and a burst template
-// (+0x10) a concussion burst at the core's matrix (the hero's first untagged handle the owner, the template's +0xc
-// entry's half float +0x16 the damage, in the electric level); its instances released. NB the PS3 reads the player
-// without a check; the PC makes no owner without one.
+// PC: no owner without a player (the PS3 reads it unchecked)
+// @gow2 0010a5e4
 void electric_core_end_c10(u8* c) {
     if (!w(c, 0)) return;
     g_0058d770 = s32(g_0058d770) - 1;

@@ -178,7 +178,7 @@ void aim_blend(f32 left, f32 right, C4Obj* o) {
     }
     c->_20 = x;
     c->_28 = 1;
-    c->_24 = std::fmaf(y - prev, engine::pc_ease(0.1f), prev);   // (PC: a tenth a 60 Hz frame)
+    c->_24 = std::fmaf(y - prev, engine::pc_ease(0.1f), prev);   // PC: a tenth a 60 Hz frame
     combat_apply_blend(c);
 }
 

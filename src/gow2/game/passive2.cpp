@@ -591,8 +591,7 @@ u32 std_effects_fade_own2(u8* e, u8* c) { return std_effects_fade2(e, c, f(e, 0x
 u32 std_effects_frame2(u8* e, u8* c) {
     const u32 fl = w(e, 0x18);
     if (static const bool dl = std::getenv("GOWC_DEADLOG") != nullptr; dl && (fl & 0xc0000000u)) {
-        // (PC test aid, b188: a dead creature's first effects frame and the frame it is done; the clock +0x14, the
-        // start / length +0x20 / +0x24, the death effect +0x1c and the flags +0x18)
+        // PC: test aid
         const u32 r = (fl & 0x80000000u) ? std_effects_dead_frame2(e, c) : std_effects_fade_own2(e, c);
         if (f32(f(e, 0x14)) < 0.034f || r)
             std::fprintf(stderr, "[dead] %s f %u c %08x in %08x clock %.2f start %.2f len %.2f fx %08x fl %08x\n",

@@ -390,7 +390,7 @@ void mesh_draw2(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level,
     u64 bits = (u64(pass) << 63) | 0x84000;
     if (alpha < 1.0f) bits |= 0x0010000040000000ull;
     at<be<f32>>(mesh, 0xd4) = alpha;
-    {   // (PC test aid GOWC_FADELOG: meshes drawn faded, every 600th frame)
+    {   // PC: test aid, GOWC_FADELOG
         static const bool fade_log = std::getenv("GOWC_FADELOG") != nullptr;
         if (fade_log && alpha < 1.0f && u32(render::g_gfx->frame) % 600 == 0) {
             const u8* def = reinterpret_cast<const u8*>(o->def.get());
@@ -859,7 +859,7 @@ void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u3
         u32 node, planes;
     } stack[32];
     u32 sp = 0;
-    static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // (PC test aid: no view tests)
+    static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid, no view tests
     if (no_view_cull) planes = 0;
     for (;;) {
         const BoundSphere& s = tree[node - 1];
@@ -918,8 +918,7 @@ void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u3
     }
 }
 
-// PC feature (src/engine/engine/pc_button_icons.cpp): true when the part is a circle marker's, shown as
-// the PC's circle icon instead
+// PC: a circle marker's part is shown as the PC's circle icon
 bool pc_marker_part(const void* owner, f32 x, f32 y, f32 z, f32 r, render::View* v);
 
 // @gow2 0028aa14  GOW1 model_obj_draw 0x1946f8: a model object drawn: with its root joint hidden only its animation
@@ -978,7 +977,7 @@ void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
         g_model_pass.sphere[1] = w.y;
         g_model_pass.sphere[2] = w.z;
         g_model_pass.sphere[3] = f32(sph->r) * f32(g_model_pass.scale);
-        if (pc_marker_part(o->owner.get(), w.x, w.y, w.z, f32(sph->r) * f32(g_model_pass.scale), view)) continue;   // PC feature
+        if (pc_marker_part(o->owner.get(), w.x, w.y, w.z, f32(sph->r) * f32(g_model_pass.scale), view)) continue;   // PC: circle marker icon
         const bool animates = (u16(at<be<u16>>(part, 0xc)) & 2) || u32(at<be<u32>>(o->def.get(), 0x88));
         g_model_pass.stream = animates && u32(g_008223e4) == 0 ? u32(g_008226d0) : 0u;
         HeapArray* mats = o->class8.get();
@@ -991,7 +990,7 @@ void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
             const Vec3f v = xform(mv, sph->x, sph->y, sph->z);
             const f32 r = f32(sph->r) * f32(g_model_pass.scale);
             const u32 res = sphere_in_view(v.x, v.y, v.z, r, view);
-            static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // (PC test aid)
+            static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid
             if (res != 0x80000000u || always || no_view_cull) part_draw2(r, c, o, i, part, &mv, res);
         } else if (inside) {
             part_draw2(f32(sph->r) * f32(g_model_pass.scale), c, o, i, part, &mv, 0);

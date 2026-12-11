@@ -42,7 +42,7 @@ extern "C" {
 extern gowc::be<gowc::u32> g_00576838;      // the surface flag table's offset (added to a material) (herolog3)
 extern gowc::be<gowc::f32> g_00575268;   // the script time (b192 joints dump)
 extern int g_gowc_watch_fired2;   // (test aid, script_handlers2.cpp)
-// (PC test aid: an lldb breakpoint here sets write watchpoints on the two places)
+// PC: test aid, an lldb watchpoint hook
 __attribute__((noinline)) void gowc_watch_arm2(void* node50, void* actor80) {
     std::fprintf(stderr, "watcharm node50 %p actor80 %p\n", node50, actor80);
 }
@@ -97,10 +97,10 @@ extern const BehaviourVt k_behaviour_base_vt2;     // 0x5122c8 (chest2.cpp)
 }  // namespace gowc::engine
 namespace gowc::game { gowc::f32 player_damage_rate2(gowc::u8* self, gowc::u32 plain); }   // 0x8de28 (enemy_block2.cpp)
 namespace gowc::game { gowc::u32 script_instance_end2(gowc::engine::Instance* in); }   // 0x20e44 (script_spawn2.cpp)
-namespace gowc::game { void script_test_command2(const char* cmd); }   // (PC test aid, script_handlers2.cpp)
-namespace gowc::game { bool g_warp_rearm2 = false; }   // (PC test aid: set at a GOWC_START_LEVEL start point, script_spawn2.cpp)
-namespace gowc::game { extern char g_b196_sethp_name[32]; extern gowc::f32 g_b196_sethp; }   // (PC test aid, b196: "sethp", creature_update2.cpp)
-namespace gowc::game { bool g_god2 = std::getenv("GOWC_GOD") != nullptr; }   // (PC test aid GOWC_GOD, b183: switchable)
+namespace gowc::game { void script_test_command2(const char* cmd); }   // PC: test aid
+namespace gowc::game { bool g_warp_rearm2 = false; }   // PC: test aid, GOWC_START_LEVEL
+namespace gowc::game { extern char g_b196_sethp_name[32]; extern gowc::f32 g_b196_sethp; }   // PC: test aid
+namespace gowc::game { bool g_god2 = std::getenv("GOWC_GOD") != nullptr; }   // PC: test aid, GOWC_GOD
 namespace gowc::game {
 void player_context2(u8* p);   // 0x92838 (player_steps2.cpp)
 void group_link_set2(u8* l, u8* g);   // 0xe194c (creature2.cpp)
@@ -143,7 +143,7 @@ void instance_deactivate_class(Instance* in, u32 cls);   // 0x24cb80 (GOW1 insta
 void c26_def_init_empty2(void* p);                         // 0x2a45d0 (c26_server2.cpp)
 Instance* instance_from_name2(const char* name);           // 0x24ee58 (instance2.cpp)
 void* instance_cache_find_named2(const char* name);   // 0x24dc54 (instance2.cpp)
-std::vector<std::pair<u32, u32>>& instance_log2();    // (PC test aid, instance2.cpp)
+std::vector<std::pair<u32, u32>>& instance_log2();    // PC: test aid
 void instance_set_time_group2(Instance* in, s16 group);    // 0x24c484 (instance2.cpp)
 void* find_named2(const char* name, u8* level);            // 0x23301c (named_find.cpp)
 void c26_def_init2(void* p, f32 a, f32 b, u8 kind);        // 0x2a4878 (c26_server2.cpp)
@@ -504,12 +504,12 @@ void player_magic_select2(PlayerCtl2* pc) {
 // times the out-of-time wait: past GBL_Global +0x18 (or the creature +0x16c 0x10000) it ends (0xb6014; the hero
 // state +0x58 counts it), else it counts on unless the hero state has 4 (4 is cleared). Then the rest of the steps,
 // and the group link reset when its +0xc object's +0x1a8 is 0.
-extern s32 g_b193_watch;   // (PC test aid, b193; creature_grab2.cpp)
+extern s32 g_b193_watch;   // PC: test aid
 s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind);   // 0x30274 (game_object2.cpp)
 void player_frame2(PlayerCtl2* pc, s32 how) {
     u8* p = reinterpret_cast<u8*>(pc);
     const u32 vols = u32(g_follow_vols2.state);
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl) {   // (PC test aid) the frames while holding
+    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl) {   // PC: test aid
         static u32 pn = 0;
         u8* hc = static_cast<u8*>(pc->creature.get());
         if (g_b193_watch > 0 && pn++ < 400) {
@@ -571,7 +571,7 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
     }
     if (u32(at<be<u32>>(c, 0x16c)) & 0x20000) step = false;
     if (step && !(u32(hflags) & 8)) engine::vcall<void>(c, 2, how == 0 ? 1u : 4u);
-    {   // (PC test aid: once GOWC_WATCHARM's object fired, the hero's node +0x50 and the actor's
+    {   // PC: test aid, GOWC_WATCHARM
         // +0x80 go to gowc_watch_arm2 for lldb write watchpoints)
         static int armed = 0;
         if (!armed && g_gowc_watch_fired2) {
@@ -579,7 +579,7 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
             gowc_watch_arm2(ptr<u8>(u32(at<be<u32>>(c, 4))) + 0x50, c + 0x80);
         }
     }
-    {   // (PC test aid GOWC_HEROLOG=n: every n-th player frame the flow state, health, motion state +0x168, velocity y
+    {   // PC: test aid, GOWC_HEROLOG
         // and world position; found the flying hero with it)
         static const u32 every = [] { const char* e = std::getenv("GOWC_HEROLOG"); return e ? u32(std::atoi(e)) : 0u; }();
         static u32 n = 0;
@@ -664,7 +664,7 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
             }
         }
     }
-    {   // (PC test aid GOWC_WARP=<file>, as GOW1's: whenever the file's text changes to "x y z" the
+    {   // PC: test aid, GOWC_WARP
         // hero is placed there once (its slot 5 with its own basis, the velocity +0xe0 cleared); checked every 60
         // player frames)
         static const char* warp = std::getenv("GOWC_WARP");
@@ -755,8 +755,7 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
                         }
                     }
                 } else if (std::strncmp(buf, "joints ", 7) == 0 && std::strcmp(buf, last) != 0) {
-                    // (PC test aid) "joints <definition name> [first count]": each instance of that
-                    // name, its model's joints' world positions (row 3), with the script time and frame
+                    // PC: test aid, the warp command joints
                     std::strcpy(last, buf);
                     char nm[64] = {};
                     int j0 = 0, jn = 64;
@@ -775,7 +774,7 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
                         std::fprintf(stderr, "\n");
                     }
                 } else if (std::strncmp(buf, "msg ", 4) == 0 && std::strcmp(buf, last) != 0) {
-                    // (PC test aid) "msg <id> [count]": the game message texts of ids id.. (a tutorial hint n is 500 + n)
+                    // PC: test aid, the warp command msg
                     std::strcpy(last, buf);
                     int id = 0, cnt = 1;
                     std::sscanf(buf + 4, "%d %d", &id, &cnt);
@@ -851,17 +850,15 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
             if (!(t < cap)) t = cap;
             at<be<f32>>(g_005775b8, 0x60) = t;
         }
-        // (PC test aid GOWC_KILLHERO=n: the hero's health (+0x170) set to 0 once, at the n-th player frame in play;
-        // GOW1's is in player.cpp)
+        // PC: test aid, GOWC_KILLHERO
         static const s32 kill_at = [] { const char* e = std::getenv("GOWC_KILLHERO"); return e ? std::atoi(e) : -1; }();
         static u32 kill_n = 0;
         if (kill_at >= 0 && kill_n++ == u32(kill_at)) {
             at<be<f32>>(c, 0x170) = 0.0f;
             std::fprintf(stderr, "killhero: health 0 at player frame %d\n", kill_at);
         }
-        // (PC test aid GOWC_GOD=1, not PS3 behaviour: the hero's health back to 100 below 50)
-        // (b183: also switched by the warp file's "god 1" / "god 0")
-        {   // (PC test aid GOWC_HITLOG, b183: each drop of the hero's health, with his state and flags)
+        // PC: test aid, GOWC_GOD
+        {   // PC: test aid, GOWC_HITLOG
             static const bool hl = std::getenv("GOWC_HITLOG") != nullptr;
             static f32 last_hp = 0.0f;
             const f32 hp = at<be<f32>>(c, 0x170);

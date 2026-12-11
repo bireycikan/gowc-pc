@@ -646,16 +646,7 @@ void creature_ai_table_delete(u8* t) {
     creature_ai_table_free(t);
 }
 
-// PC (issue #6): a follow-up link ending its window at E is taken on the frame whose time t is still inside the
-// window (t <= E) while the move's forecast point (t + this frame's step) has reached E. On the PS3 every
-// frame's step was the same 1/60 s, so a frame's t was exactly the last frame's forecast and one frame always
-// held both. With an unlocked frame rate each frame's step is its own length: a frame longer than the one
-// before lands t past last frame's forecast, and an E in that gap was never taken: the move played out with
-// nothing queued (the cabin minigame stopped on the vase; issue #6). The windows are therefore tested at t
-// capped at last frame's forecast for the same move: the point a fixed step would have reached. At a steady
-// 60 FPS t equals the forecast and nothing changes.
-// (Kept here, not in combat_frame.cpp, because GOW2 builds this file too: nothing sets it there, so GOW2's
-// windows are tested at t as before.)
+// PC: link windows are tested at t capped at last frame's forecast, so unlocked frames skip none (issue #6)
 namespace {
 struct Seen {
     const CombatCtl* ctl = nullptr;

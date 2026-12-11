@@ -70,9 +70,8 @@ engine::Vec4 v4(f32 x, f32 y, f32 z, f32 ww) { return engine::Vec4{x, y, z, ww};
 engine::Vec4 vat(u8* p) { return v4(f(p, 0), f(p, 4), f(p, 8), f(p, 0xc)); }
 }  // namespace
 
-// @gow2 00118900  the line test's report: a contact whose owner (its shape's +0x18) is a creature (+0xec 0x100000)
-// stops the line when the object of the owner's first 0x40000000-tagged handle is in mode 1 or 2 (0x53c68): 0xb, else
-// 0 (goes on). NB with no such object the PS3 reads its mode through null; the PC goes on.
+// PC: goes on when there is no such object (the PS3 reads its mode through null)
+// @gow2 00118900
 s32 medusa_line_report_c10() {
     const u32 shape = coll_hit2().shape;
     if (!shape) return 0;
@@ -104,12 +103,8 @@ s32 medusa_line_hits_c10(engine::Vec4 from, engine::Vec4 to, u32 in) {
     return s32(level_hit_segment2(u32(g_006b9ce8), from, to));
 }
 
-// @gow2 0011941c  the gaze's touch report (always goes on: 0xb). A contact's owner (+0x18 of its shape) with
-// +0xec 0x880000: the object of its first plain handle, when live, is listed (the scratch block taken, user 100) if
-// it is in front of the joint (along the gaze), inside the reach, and inside the near range or the cone (its height
-// slot 24 x 16 up from its place). Without that object: touching the player's hero's own instance (the query's
-// skip word), a "gome..." owner shows hint 0x15. NB a contact without a shape: the PS3 reads through null; the PC
-// goes on.
+// PC: goes on for a contact without a shape (the PS3 reads through null)
+// @gow2 0011941c
 s32 medusa_touch_report_c10() {
     const u32 shape = coll_hit2().shape;
     u8* own = shape ? p8(w(p8(shape), 0x18)) : nullptr;

@@ -152,7 +152,7 @@ void arrow_construct_b177(u8* h, u8* t, u32 owner, engine::Vec4 pos, engine::Vec
         const engine::Vec4 up{fr(o, 0x20), fr(o, 0x24), fr(o, 0x28), fr(o, 0x2c)};
         engine::ObjClass* lc = ptr<engine::ObjClass>(word(g_00821fc8, 0x58));
         orb::FxHandle2* fx = orb::fx_handle_alloc2(ptr<u8>(u32(lc->vt->slot_48(lc))));
-        if (fx) orb::fx_handle_construct_named_up2(fx, ptr<const char>(trail), 1, p, up, nullptr, -3);   // (PC: no handle, none)
+        if (fx) orb::fx_handle_construct_named_up2(fx, ptr<const char>(trail), 1, p, up, nullptr, -3);   // PC: no handle, no trail
         if (fx && s32(u32(fx->flags)) >= 0) wr(h, 0x34) = u32(fx->handle);
     }
     const f32 v = fr(ptr<u8>(word(h, 0x2c)), 8);

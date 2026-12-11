@@ -100,7 +100,7 @@ void flash_slot_draw(void* entry, s32 slot) {
         tint_white() = (cx(0) == 0x100 && cx(1) == 0x100 && cx(2) == 0x100) ? (cx(3) == 0x100 ? 1 : 0) : 0;
         return;
     }
-    if (u32(e->flag) & 0x80000000u) return;   // PC feature: a button disc drawn as the PC's icon (pc_button_icons.cpp)
+    if (u32(e->flag) & 0x80000000u) return;   // PC: a button disc drawn as the PC's icon
     const u8* shape = e->shape.get();
     FlashPlayer* p = ptr<FlashPlayer>(u32(e->player_or_cx01));
     auto* model = reinterpret_cast<ModelObj*>(p->model.get());

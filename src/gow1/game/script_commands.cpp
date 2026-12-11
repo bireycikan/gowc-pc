@@ -134,8 +134,7 @@ extern OrbEmitterParams g_orb_emitter_params;   // effects_misc.cpp (0x53a250, t
 
 namespace {
 
-// the Ares camera block 0x53a1f8 + off: the PC keeps it as two globals, so offsets from 0x58 on are in the second
-// (s82: "static_friction" .. "mass" at +0x64..+0x84 pointed past g_orb_tuning)
+// PC: the Ares camera block is two globals; offsets from 0x58 on fall in the second
 u8* orb_tuning(u32 off = 0) {
     if (off < 0x58) return reinterpret_cast<u8*>(&g_orb_tuning) + off;
     return reinterpret_cast<u8*>(&g_orb_emitter_params) + (off - 0x58);

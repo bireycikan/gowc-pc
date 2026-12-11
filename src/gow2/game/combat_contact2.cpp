@@ -401,8 +401,7 @@ u32 combat_deal_hit2(s32 mkind, u8* attacker, u8* A, u16 /*attacker_joint*/, u8*
     be<f32> limit_back = 0.0f;
     if (u8* o = p8(w(vc, 0x1c8)))   // (the PS3 leaves r4 as it was; the attacker here)
         dmg = engine::vcall<f32>(o, 3, dmg, addr_of(attacker), hv_move_no(A), at<Vec4>(attacker, 0x50), &limit_back);
-    // (PC test aid GOWC_PLAYER_DMG=k, not PS3 behaviour: the player's hits do k times the damage,
-    // as GOW1's GOWC_PLAYER_DMG; for boss fights from a warp start, where the hero has no upgrades)
+    // PC: test aid, GOWC_PLAYER_DMG
     if (static const f32 pd = [] { const char* s = std::getenv("GOWC_PLAYER_DMG"); return s ? f32(std::atof(s)) : 1.0f; }();
         pd != 1.0f && is_player_set(A))
         dmg = dmg * pd;
@@ -556,7 +555,7 @@ s32 combat_contact2(u8* victim, u32 material, u16 joint, u8* attacker, s32 kind,
         }
     }
     if (!e) return 0;
-    // (PC test aid GOWC_FOEHIT=1: the hero's hits on others, where each one ends)
+    // PC: test aid, GOWC_FOEHIT
     static const bool foe_hit = std::getenv("GOWC_FOEHIT") != nullptr;
     const bool fh = foe_hit && u32(g_00577968) && addr_of(aactor) == u32(w(p8(u32(g_00577968)), 4));
     if (!(u32(w(creature_of(V), 0x168)) & 0x2000)) {
@@ -707,7 +706,7 @@ f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 w
         if (u32(g_00576758) != 0) return 0.0f;
     }
     u8* c = creature_of(hv);
-    // (PC test aid GOWC_FOEHIT=1, b189: what a non-hero creature does with a hit)
+    // PC: test aid, GOWC_FOEHIT
     static const bool foe_take = std::getenv("GOWC_FOEHIT") != nullptr;
     const bool ft = foe_take && u32(g_00577968) && addr_of(c) != u32(w(p8(u32(g_00577968)), 4));
     if (ft) std::fprintf(stderr, "[foehit] take c %08x hp %.1f dmg %.1f flags %x slot28 %d m100 %u\n", addr_of(c),
@@ -728,7 +727,7 @@ f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 w
         script_event_post2(0x40f, to_s64_low(dmg), to_s64_low(f(c, 0x170)), 0, w(c, 4));
         took = true;
     }
-    static const bool hit_log = std::getenv("GOWC_HITLOG") != nullptr;   // (PC test aid)
+    static const bool hit_log = std::getenv("GOWC_HITLOG") != nullptr;   // PC: test aid
     if (hit_log && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4))) {
         std::fprintf(stderr, "[hit] hero dmg %.1f took %d health %.1f attacker %08x move %d cls %d flags %x\n", dmg,
                      int(took), f32(f(c, 0x170)), attacker, move, cls, flags);

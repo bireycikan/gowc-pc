@@ -257,7 +257,7 @@ void script_fade_update2() {
     if (s32(fw(0x14)) != 0) {
         const s32 frames = fw(0x10);
         const s32 frame = fw(0xc);
-        // PC: at an unlocked frame rate the fade counts 60 Hz frames of game time (the part frame kept here)
+        // PC: at an unlocked frame rate the fade counts 60 Hz frames of game time
         static f32 part = 0.0f;
         static s32 expect = -1;   // the count this left; another one: a new fade
         if (frame != expect) part = 0.0f;
@@ -358,12 +358,8 @@ u32 trigger_listeners2(u32 key, s32 sub, s32 first) {
     return 0;
 }
 
-// @gow2 00020154  GOW1 trigger_point_report 0x1f8a8's body (GOW2 reports the hit list after the query): the entity
-// is in trigger (key, sub); each listener taking its id notes it once (entity_trigger_note2: already in, nothing
-// more) and, while no new entity's triggers are being reported (0x5752d0) and the entity is not +0x28 bit 0, gets
-// message 2
-// (PC test aid, not PS3 code: GOWC_TRIGLOG=<part> prints each listener named <part> that a
-// trigger query or sweep reaches, with the entity's id and whether the listener takes it)
+// PC: test aid, GOWC_TRIGLOG
+// @gow2 00020154
 static const char* trig_log_part() {
     static const char* p = std::getenv("GOWC_TRIGLOG");
     return p;
@@ -386,7 +382,7 @@ void trigger_entered2(u32 e, u32 key, s32 sub) {
             noted = true;
             if (entity_trigger_note2(e, key, s, g_005708e8) == 0) return;
         }
-        if (trig_log_part())   // (PC test aid: whether message 2 goes out; takes = d0 * 16 + flags & 0xf)
+        if (trig_log_part())   // PC: test aid
             trig_log(u32(g_005752d0) == 0 && !(u32(*ptr<be<u32>>(e + 0x28)) & 1) ? "point-msg2" : "point-held", e, o,
                      s32(u32(g_005752d0)) * 16 + s32(u32(*ptr<be<u32>>(e + 0x28)) & 0xf));
         if (u32(g_005752d0) == 0 && !(u32(*ptr<be<u32>>(e + 0x28)) & 1)) {
@@ -443,7 +439,7 @@ u32 handler_may_run2(u32 o) { return handler_param2(o, 0x80, engine::kScriptBool
 // (0x1d55c), then obj->run(entity) (GOW1 also ran its string parameter)
 void timer_run2(u32 obj, u32 entity) {
     if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(ptr<LevelScriptObj>(obj)->name.get(), fl))
-        std::fprintf(stderr, "[timer] %s may %d\n", ptr<LevelScriptObj>(obj)->name.get(), s32(handler_may_run2(obj)));   // (PC test aid)
+        std::fprintf(stderr, "[timer] %s may %d\n", ptr<LevelScriptObj>(obj)->name.get(), s32(handler_may_run2(obj)));   // PC: test aid
     if (s32(handler_may_run2(obj)) == 0) return;
     handler_param2(obj, 0x88, engine::kScriptNone);
     auto* so = ptr<ScriptObj>(obj);
@@ -565,7 +561,7 @@ void entity_frame2(u32 e) {
     if (!(f & 0x10) && !(f & 2) && in && (u16(*ptr<be<u16>>(in + 4)) & 4)) {
         engine::Vec4 pos;
         script_entity_pos2(&pos, e);
-        {   // (PC test aid, not PS3 code: GOWC_TRIGNEAR="x y z r" prints, every 20th time, an
+        {   // PC: test aid, GOWC_TRIGNEAR
             // entity whose trigger point is within r of (x, y, z), with its id)
             static const char* near_env = std::getenv("GOWC_TRIGNEAR");
             static f32 nx = 0, ny = 0, nz = 0, nr = -1;
@@ -705,7 +701,7 @@ void groups_frame2() {   // (script_group_list2: script_vars.cpp)
     if (fo && u32(g_0057795c) != 0 && !(u32(word_at(fo, 0x28)) & 0x10)) {
         engine::Vec4 pos;
         script_entity_pos2(&pos, fo);
-        if (trig_log_part()) {   // (PC test aid: the followed entity's sweep, every 30th frame)
+        if (trig_log_part()) {   // PC: test aid
             static u32 n = 0;
             if (++n % 30 == 0)
                 std::fprintf(stderr, "triglog follow %08x id %u %.0f %.0f %.0f skip %u t %.2f\n", fo,
@@ -853,11 +849,7 @@ void script_entities_frame2() {
             script_time_set2(g_0057526c);
             save_snapshot_restore2();
             const u32 pe = addr_of(script_entity_of2(g_005752a8, nullptr));
-            // (PC test aid, n1: a GOWC_START_LEVEL start takes its start save at the level's start point before the
-            // zones there have run; the PS3 takes that save only for a new game. Reloading that save, the hero's
-            // zones are not held (bit 0), so they run again as at the start: in rhod23 WarpTo24-LoadZone0 tells
-            // ForceGetUp to raise the Colossus, which the reload made again lying down. A natural checkpoint, or no
-            // GOWC_START_LEVEL, is held as on the PS3)
+            // PC: test aid, a GOWC_START_LEVEL start save keeps the hero's zones unheld
             static const bool direct = std::getenv("GOWC_START_LEVEL") != nullptr;
             extern bool g_gowc_start_save2;   // (save_stream2.cpp)
             const u32 held = (direct && g_gowc_start_save2) ? 0u : 1u;

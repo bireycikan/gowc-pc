@@ -145,9 +145,7 @@ f64 brent_refine(f64 a, f64 b, f64 fa, f64 fb, f64 tip) {
         f64 half = f64(f32(f32(b - a) * 0.5f));
         f64 tol = f64(f32(std::fabs(a) * 2.384185791015625e-07f + f32(tip * 0.5f)));
         if (std::fabs(half) <= tol || fa == 0.0) return a;
-        // Without a live f() callback the PS3 continues by evaluating through r8; on PC the
-        // callers that need a precise root pass through poly_roots which supplies samples.
-        // Bisect toward b (the smaller residual).
+        // PC: no f() callback to evaluate through (the PS3 uses r8); callers that need a precise root use poly_roots
         a = b;
         fa = fb;
         b = a + half;   // placeholder - real body uses interpolated f

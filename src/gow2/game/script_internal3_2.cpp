@@ -156,7 +156,7 @@ void script_call_request2(u32 enter) {
 void internal3_call2(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* stack) {
     Args2 a{reinterpret_cast<engine::ScriptStack*>(stack)};
     *out = 0u;
-    {   // (PC test aid, not PS3 code; GOWC_LVLLOG=1): every function a level script calls
+    {   // PC: test aid, GOWC_LVLLOG
         static const bool lvllog = std::getenv("GOWC_LVLLOG") != nullptr;
         if (lvllog) {
             const u32 o = u32(g_00572178);

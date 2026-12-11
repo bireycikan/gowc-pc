@@ -231,12 +231,11 @@ void actor_minigame_tick2(u8* a) {
 // is out, standing posts 0x3f0, else (velocity 0 hanging, a wall's +0x240 * 32) off its feet, rope and tie and out.
 // Then the brain (+0x3c8 slot 4 with +0x36c 0x400000) and the shadow (+0x1ac's +4 bit 4: under the point half the
 // height * 16 up the frame's up row).
-char g_b196_sethp_name[32];   // (PC test aid, b196: the "sethp" warp command, player2.cpp)
+char g_b196_sethp_name[32];   // PC: test aid
 f32 g_b196_sethp = -1.0f;
 s32 creature_update2(u8* c, u32 arg) {
     nan_watch(c, "entry");
-    // (PC test aid GOWC_FOELOG: every creature with a brain but the hero, as GOWC_EN1LOG's "en1 at"
-    // lines, which come only from Enemy1's wait state; a boss in its fight (Theseus) never showed there)
+    // PC: test aid, GOWC_FOELOG
     if (static const bool fl = std::getenv("GOWC_FOELOG") != nullptr; fl && (u32(render::g_video.frame) % 120) < 3 &&
         u32(w(c, 0x3c8)) && !(u32(w(c, 0x16c)) & 0x200000u)) {
         auto* n = reinterpret_cast<engine::WorldNode*>(p8(w(c, 4)));
@@ -248,8 +247,7 @@ s32 creature_update2(u8* c, u32 arg) {
                      p8(w(c, 0x3b0)) ? u32(*reinterpret_cast<be<u16>*>(p8(w(c, 0x3b0)) + 0xd0)) : 0u,
                      hv ? u32(w(hv, 0x4c)) : 0u);
     }
-    // (PC test aid: the warp command "sethp <name> <hp>" writes that creature's health once, a plain
-    // write that crosses no health mark; to reach a boss's later marks from a warp start)
+    // PC: test aid, the warp command sethp
     if (g_b196_sethp >= 0.0f && u32(w(c, 0x3c8)) &&
         std::strcmp(reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)), g_b196_sethp_name) == 0) {
         std::fprintf(stderr, "[sethp] %s hp %.0f -> %.0f marks", g_b196_sethp_name, f32(f(c, 0x170)), g_b196_sethp);
@@ -362,7 +360,7 @@ s32 creature_update2(u8* c, u32 arg) {
         hit = (u32(w(c, 0x168)) & 8) && f32(f(c, 0x33c)) >= 8.0f;
     }
     if (hit) {
-        if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl)   // (PC test aid, b190: why the kill)
+        if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl)   // PC: test aid
             std::fprintf(stderr, "[hit] kill c %08x: 577500 %u st %08x fall %.2f hp %.1f\n", addr_of(c), u32(g_00577500),
                          u32(w(c, 0x168)), f32(f(c, 0x33c)), f32(f(c, 0x170)));
         if (!(u32(w(c, 0x168)) & 0x400)) {

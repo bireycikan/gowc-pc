@@ -136,17 +136,11 @@ void do_flip(u32 id) {
         return e ? std::max(1ull, std::strtoull(e, nullptr, 10)) : 1ull;
     }();
     static uint64_t last_flip_vblank = 0;
-    // PC: GOW1's step is at least 1/60 s a frame, so HSYNC flips faster than 60 a second make the game run fast.
-    // Cap them to 60 FPS: a flip waits only if no vblank passed since the last one (a late frame is not held a
-    // further vblank). On by default; off for pad-script test runs; GOWC_FPS_CAP=0 off, =1 on.
     static const bool cap = [] {
         if (const char* e = std::getenv("GOWC_FPS_CAP")) return e[0] != '0';
         return !std::getenv("GOWC_PADSCRIPT") && !std::getenv("GOWC_PADFILE") && !std::getenv("GOWC_HEADLESS");
     }();
     if (platform::settings::fps_unlocked()) {
-        // PC: unlocked frame rate (the games step by each frame's real time then; see frame_timing_update), held
-        // to settings.ini's MaxFPS, by default the refresh rate of the monitor showing the window (more frames than
-        // it shows only take time from the games' loading threads), twice it with VSync off
         static LARGE_INTEGER qf{}, next{};
         if (!qf.QuadPart) QueryPerformanceFrequency(&qf);
         int max = platform::settings::get(platform::settings::kMaxFps);

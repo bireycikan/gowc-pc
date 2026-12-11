@@ -616,8 +616,7 @@ void material_anim_late_ext(Obj* mat) { material_anim_late(mat); }
 
 // model_matrix_fix (GOW1 0x192fb0 / GOW2 0x288f5c) moved to src/engine/engine/model_matrix.cpp
 
-// PC feature (src/engine/engine/pc_button_icons.cpp): true when the part is a circle marker's, shown as
-// the PC's circle icon instead
+// PC: a circle marker's part is shown as the PC's circle icon
 bool pc_marker_part(const void* owner, f32 x, f32 y, f32 z, f32 r, render::View* v);
 
 // @gow1 001946f8  a model object drawn: with its root joint hidden only its animation player runs late; else
@@ -690,7 +689,7 @@ void model_obj_draw(ObjClass* c, ModelObj* o, u32 inside) {
         g_model_pass.sphere[1] = w.y;
         g_model_pass.sphere[2] = w.z;
         g_model_pass.sphere[3] = f32(sph->r) * f32(g_model_pass.scale);
-        if (pc_marker_part(o->owner.get(), w.x, w.y, w.z, f32(sph->r) * f32(g_model_pass.scale), view)) continue;   // PC feature
+        if (pc_marker_part(o->owner.get(), w.x, w.y, w.z, f32(sph->r) * f32(g_model_pass.scale), view)) continue;   // PC: circle marker icon
         const bool animates = (u32(word(part, 0x20)) & 2) || u32(word(const_cast<ObjDef*>(o->def.get()), 0x78));
         g_model_pass.stream = animates && u32(g_006d03ec) == 0 ? u32(g_006d0a24) : 0u;
         HeapArray* mats = o->class8.get();

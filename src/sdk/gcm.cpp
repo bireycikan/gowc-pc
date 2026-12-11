@@ -16,7 +16,7 @@
 #include "platform/rsx/gcm_state.h"
 #include "platform/rsx/rsx.h"
 #include "platform/pc_overlay.h"
-#include "platform/rsx/upscale.h"   // PC: ups::flip_written
+#include "platform/rsx/upscale.h"
 #include "platform/time.h"
 #include "sdk/gcm_inline.h"
 
@@ -127,8 +127,8 @@ void write_flip(CellGcmContextData* ctx, u32 id) {
     p[4] = CELL_GCM_METHOD(CELL_GCM_FLIP_COMMAND, 1);              // the RSX shows it and sets label 1 = 0
     p[5] = id;
     ctx->current = p + 6;
-    gowc::platform::overlay::frame_done();   // PC: the button icons the frame asked for are the ones shown
-    gowc::rsx::ups::flip_written();          // PC: the cameras reported from now on are the next frame's
+    gowc::platform::overlay::frame_done();
+    gowc::rsx::ups::flip_written();
 }
 
 const u32 kTiledPitches[] = {0x0000, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600, 0x0700, 0x0800, 0x0a00, 0x0c00, 0x0d00,

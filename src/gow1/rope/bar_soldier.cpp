@@ -847,7 +847,7 @@ void creature_plant_feet(Creature* s, Vec4 at) {
             else if (t < 1.0f) target = t;
         }
         const f32 cur = weights[i];
-        f32 wt = std::fmaf(target - cur, engine::pc_ease(0.1f), cur);   // (PC: a tenth a 60 Hz frame)
+        f32 wt = std::fmaf(target - cur, engine::pc_ease(0.1f), cur);   // PC: a tenth a 60 Hz frame
         weights[i] = wt;
         if (wt < 0.01f) {
             weights[i] = 0.0f;
@@ -2021,7 +2021,7 @@ void creature_pick_landing(Creature* c, Vec4 v) {
 // @gow1 00087d5c
 void creature_aim_joint(Creature* c) {
     const f32 a0 = c->aim;
-    const f32 a = std::fmaf(f32(c->aim_to) - a0, engine::pc_ease(0.05f), a0);   // (PC: 5% a 60 Hz frame)
+    const f32 a = std::fmaf(f32(c->aim_to) - a0, engine::pc_ease(0.05f), a0);   // PC: 5% a 60 Hz frame
     c->aim_to = 0.0f;
     c->aim = a;
     if (a < 0.01f) return;

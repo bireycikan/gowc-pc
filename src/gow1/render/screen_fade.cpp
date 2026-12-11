@@ -90,7 +90,7 @@ void render_shutdown() {
     platform::trophy_shutdown();
     draw_context_flip_and_wait(g_draw_context.get());
     sound::platform_shutdown();
-    platform::exit_trace::note("game shutdown: the system asked the game to exit, _Exit(1)");   // PC diagnostics
+    platform::exit_trace::note("game shutdown: the system asked the game to exit, _Exit(1)");   // PC: exit log
     fn_0031f610(1);
     fade_pass_clear();
 }

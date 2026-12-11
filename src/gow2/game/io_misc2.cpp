@@ -861,11 +861,11 @@ engine::Vec4* go_io_velocity2(engine::Vec4* out, u8* o, be<u32>* still, engine::
 engine::Vec4* go_io_move2(engine::Vec4* out, u8* o, engine::Vec4 p) {
     const u32 mask = (u32(w(o, 0x278)) & 0x4300000u) | 0x2030002u;
     for (s32 tries = 0;; ++tries) {
-        const engine::Vec4 p_in = p;   // (PC test aid, b193)
+        const engine::Vec4 p_in = p;   // PC: test aid
         u32 hit = body_push2(o, &p);
         const f32 x0 = p.x, z0 = p.z, w0 = p.w;
         hit |= push_object_walls2(o, &p, 0x8020000u);
-        if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && (u32(w(o, 0x16c)) & 8) && hit) {   // (PC test aid, b193: what stops a carried box)
+        if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && (u32(w(o, 0x16c)) & 8) && hit) {   // PC: test aid
             static u32 bn = 0;
             if (bn++ % 10 == 0)
                 std::fprintf(stderr, "boxwall hit %x in %.1f %.1f %.1f bodies %.1f %.1f walls %.1f %.1f vel %.1f %.1f\n", hit, f32(p_in.x),
@@ -1512,7 +1512,7 @@ void io_misc_start2(IoMisc2* b, Hfsm* h) {
     u8* c = b->object.get();
     b->target = c;
     if (c) w(c, 0x1b0) = addr_of(&b->listener_vt);
-    if (std::getenv("GOWC_HFSMLOG")) {   // (PC test aid) which instance, template kind and arg
+    if (std::getenv("GOWC_HFSMLOG")) {   // PC: test aid
         const u32 in = u32(w(h, 0x1c)), d = in ? u32(w(p8(in), 0x1c)) : 0u;
         std::fprintf(stderr, "io_misc inst %08x [%s] hash %08x arg %u template %08x kind %d goIO %08x\n", in, d ? ptr<const char>(d + 8) : "-",
                      u32(data->hash), arg, addr_of(t), t ? s32(t[1]) : -1, addr_of(c));

@@ -26,8 +26,7 @@ namespace gowc::engine {
 
 void pc_flash_start(const void* player);         // src/engine/engine/pc_options.cpp (PC: unlocked frame rate)
 s32 pc_flash_ticks(const void* player, s32 ticks);
-// PC feature (src/engine/engine/pc_button_icons.cpp): a named PlayStation button sprite drawn as the PC's icon;
-// true: its own shapes are not drawn
+// PC: a named PlayStation button sprite is drawn as the PC's icon
 bool pc_button_sprite(FlashPlayer* p, const FlashSpriteDef* def, const Mat4* world, const be<u16>* cx);
 void pc_button_sprite_done(FlashPlayer* p, const FlashSpriteDef* def);   // after its timeline
 
@@ -486,9 +485,9 @@ void flash_sprite_update(const FlashSpriteDef* def, FlashSprite* s, u32 depth, c
         const f32 a = alpha * f32(s32(s16(u16(cx[3]))));
         c[3] = u16(s32(a));
     }
-    if (pc_button_sprite(p, def, &world, c)) return;   // PC feature (not PS3 code): the PC's button icon
+    if (pc_button_sprite(p, def, &world, c)) return;   // PC: button icon
     timeline_update(def, s, s->slots.get(), p, depth, &world, c, u16(u32(s->frame)));
-    pc_button_sprite_done(p, def);   // PC feature: a HUD button prompt's sprite ends
+    pc_button_sprite_done(p, def);   // PC: a HUD button prompt's sprite ends
 }
 
 namespace {

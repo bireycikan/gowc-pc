@@ -966,7 +966,7 @@ s32 game_src_get2(void* g, const char* name, u32* type, const void** val) {
         *val = ptr<const void>(u32(*ptr<be<u32>>(u32(first) + u32(idx) * 4)));
         return 0;
     }
-    if (engine::pc_option_get(name, type, val)) return 0;   // PC: the PC settings rows (engine/pc_options.cpp)
+    if (engine::pc_option_get(name, type, val)) return 0;   // PC: the PC settings rows
     if (std::strncmp(name, "EV_", 3) == 0) {
         auto* w = reinterpret_cast<be<u32>*>(g_005753f8 + 0xda8);
         u32 kind = 0;
@@ -1018,7 +1018,7 @@ s32 game_src_get2(void* g, const char* name, u32* type, const void** val) {
 // takes the value (a float, an int, or a copy of its text, the old text freed), then its change handler runs;
 // 1: no such variable (or a saved one)
 s32 game_src_set2(void* g, const char* name, u32 type, const void* v) {
-    if (engine::pc_option_set(name, type, v)) return 0;   // PC: the PC settings rows (engine/pc_options.cpp)
+    if (engine::pc_option_set(name, type, v)) return 0;   // PC: the PC settings rows
     if (std::strncmp(name, "EV_", 3) == 0) {
         u32 kind = 0;
         be<u32> w = 0;

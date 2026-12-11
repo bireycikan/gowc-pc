@@ -150,7 +150,7 @@ namespace gowc::boot {
 
 void run_static_initializers() {
     mem::setup_static_init();
-    sdk::cxx_runtime_static_init();   // Dinkumware locale/streams, libsupc++ (nothing to do on PC)
+    sdk::cxx_runtime_static_init();   // PC: nothing to do (Dinkumware locale and streams, libsupc++)
     sound::param_names_static_init();
     ::gowc::xpath::unit140_static_init();
     ::gowc::xpath::unit139_static_init();

@@ -577,7 +577,7 @@ void level_handlers_save2(u8* rec) {
         const u32 o = *ptr<be<u32>>(u32(w(rec, 0x74)) + 4 * u32(i));
         if (!o) continue;
         auto* h = ptr<LevelScriptObj>(o);
-        if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(h->name.get(), kl))   // (PC test aid, b185)
+        if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(h->name.get(), kl))   // PC: test aid
             std::fprintf(stderr, "[keep] save rec %d %s fired %.2f\n", s32(s16(at<be<s16>>(rec, 0x70))), h->name.get(), f32(h->fired_at));
         h->vt->message(h, nullptr, 7);
         const u32 in = w(p8(o), 0x5c);

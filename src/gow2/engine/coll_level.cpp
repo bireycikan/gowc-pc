@@ -691,8 +691,7 @@ s32 level_touch_bounds2(f32 radius, u32 level, engine::Vec4 center) {
 }  // namespace gowc
 
 namespace gowc::engine {
-// (PC test aid, b190: the warp-file line "collobjs x z r") every collision object of the default level whose sphere
-// reaches within r of (x, z): its shape type and sphere, its owner instance and the owner's definition name
+// PC: test aid, the warp file's collobjs
 void coll_dump_near2(f32 x, f32 z, f32 r) {
     auto* l = ptr<CollLevel2>(u32(g_006b9ce8));
     if (u32(l->pairs_dirty) != 0) level_rebuild_pairs2(l);

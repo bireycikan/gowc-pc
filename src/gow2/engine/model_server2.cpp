@@ -248,7 +248,7 @@ void c0f_tree_draw2(ObjClass* cl, BoundSphere* tree, const Mat4* v, u32 node, u3
         const f32 x = s.x, y = s.y, z = s.z, r = s.r;
         if (s16(s.index) != -1) {
             auto* h = ptr<ObjHdr>(u32(table[s16(s.index)]));
-            static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // (PC test aid)
+            static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid
             if (h && no_view_cull && (bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0xd8)))) {
                 model_obj_draw2(cl, reinterpret_cast<ModelObj*>(h), 0);
             } else if (h && (bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0xd8)))) {
@@ -277,7 +277,7 @@ void c0f_tree_draw2(ObjClass* cl, BoundSphere* tree, const Mat4* v, u32 node, u3
             const f32 cz = V(14) + std::fmaf(V(10), z, std::fmaf(x, V(2), V(6) * y));
             const f32 xs = (V(12) + std::fmaf(V(8), z, std::fmaf(V(0), x, V(4) * y))) * f32(view->planes[0].x);
             const f32 ys = (V(13) + std::fmaf(V(9), z, std::fmaf(V(1), x, V(5) * y))) * f32(view->planes[1].y);
-            static const bool no_view_cull2 = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // (PC test aid)
+            static const bool no_view_cull2 = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid
             if (no_view_cull2 || !(cz - r >= f32(view->near_plane)) && !(cz + r <= f32(view->far_plane)) &&
                 !(cz * f32(view->planes[0].z) <= std::fabs(xs) - r) &&
                 !(cz * f32(view->planes[1].z) <= std::fabs(ys) - r)) {

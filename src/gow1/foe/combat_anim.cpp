@@ -259,7 +259,7 @@ s32 anim_channel_blend(u8* ch, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 g, 
     const bool speeds = (flags & 0xe00) != 0;
     if (speeds) {
         const f32 s = getf(ch, 0x54);
-        setf(ch, 0x54, std::fmaf(f - s, engine::pc_ease(0.075f), s));   // (PC: 0.075 a 60 Hz frame)
+        setf(ch, 0x54, std::fmaf(f - s, engine::pc_ease(0.075f), s));   // PC: 0.075 a 60 Hz frame
     }
     s32 any = 0;
     u8* end = ch + 0x14;

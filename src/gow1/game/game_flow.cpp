@@ -1054,8 +1054,7 @@ void game_prompt_show_queued() {
         id = g_prompt_ids[i];
         if (id != -1) break;
     }
-    // PC test aid (env only, not PS3 behaviour): GOWC_PROMPT_TEST=<a>[-<b>] shows HUD prompt a (or a..b,
-    // a new one every 120 frames of this call) when the game shows none, to check the PC icons of every prompt
+    // PC: test aid, GOWC_PROMPT_TEST
     static const char* const test = std::getenv("GOWC_PROMPT_TEST");
     if (test && id == -1) {
         static u32 calls = 0;

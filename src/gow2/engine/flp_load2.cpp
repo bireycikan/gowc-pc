@@ -316,12 +316,7 @@ void flp_patch_u16x2(u8* action, s32 o1, u32 v1, s32 o2, u32 v2) {
 
 u8* vert_y(FlpMovie2* flp, u32 index) { return flp->p8.get() + index * 0x14 + 0x12; }
 
-// ---------------------------------------------------------------- PC: the Options list's PC rows
-// (PC code, no PS3 counterpart; see src/gow2/game/pc_options2.cpp.) FLP_ShellA keeps the PS2's ten Options rows
-// instead of the PS3's seven: the PS3 patch below is not applied, and the rows the PS3 hid (Progressive Scan, Sound
-// Mode, Vibration) and Full Frame (WideScreen, always full on PC) read and write the PS2_PC_* variables
-// (Anti-Aliasing, Resolution, Unlocked FPS, VSync). Progressive Scan's turn-on no longer goes to the PS2's
-// "is the picture right?" screen: it shows On and sets the variable, as turning it off does.
+// PC: the Options list keeps the PS2's ten rows; the hidden ones become PC settings
 
 // the movie's action code (the root clip's action k, first block)
 u8* root_action_code(FlpMovie2* flp, u32 k) { return action_code(rp(flp->p7.get() + 4) + k * 0xc); }
@@ -349,7 +344,7 @@ void repoint_texts(u8* code, const u8* pool, const char* from, u16 to) {
     }
 }
 
-// the movie's string pool with the PC names added (the old texts keep their offsets); at[k]: kPcTexts[k]'s offset
+// PC: the string pool with the PC names added
 const char* const kPcTexts[] = {"PS2_PC_AntiAliasing", "/:PS2_PC_AntiAliasing", "PS2_PC_Resolution", "PS2_PC_UnlockedFps",
                                 "/:PS2_PC_UnlockedFps", "1", "PS2_PC_VSync", "/:PS2_PC_VSync"};
 constexpr u32 kPcTextCount = sizeof kPcTexts / sizeof kPcTexts[0];
@@ -371,7 +366,7 @@ bool add_pc_texts(FlpMovie2* flp, u16* at) {
     return true;
 }
 
-// the four rows' variables in an action's code changed to the PC ones
+// PC: the four rows' variables changed to the PC ones
 void repoint_pc_rows(u8* code, const u8* pool, const u16* at) {
     repoint_texts(code, pool, "PS2_WideScreen", at[6]);
     repoint_texts(code, pool, "/:PS2_WideScreen", at[7]);
@@ -418,19 +413,7 @@ bool flp_patch_pc_hud2(FlpMovie2* flp) {
     return true;
 }
 
-// ---------------------------------------------------------------- PC: the Options lists' "Controls" row
-// (PC code, no PS3 counterpart; PC controls; GOW1's is add_controls_row in src/gow1/engine/flash_movie.cpp.)
-// Both Options lists, FLP_ShellA's (the main menu; rows in the root clip) and FLP_HUDA's (the pause menu; rows in the
-// "PauseMenu" clip, 268), get an eleventh row "Controls" under "Controller Display". It opens the PC controls screen:
-//  - the row is a copy of Controller Display's clip (its font, colours and On / Off animation) whose edit text shows
-//    "/:PS2_49001" (src/gow2/game/pc_options2.cpp answers "Controls"), placed on the same frames as Controller Display
-//    under the name "PCControls"; the eleven rows are spread evenly over about the space the ten had (each moved
-//    placement gets a new matrix, as the old ones can be shared);
-//  - its actions are the movie's own kind of code, spliced in front of the state chains of the list's handlers, with
-//    state 11 (unused by the game): up goes Flight Controls (8) -> Controls (11) -> Controller Display (7), down the
-//    other way, the button hints changing as on Controller Display. Cross on it plays the select sound and sets
-//    "PS2_PC_Controls"; src/engine/engine/pc_options.cpp opens the controls screen over the menu, which stays as it was.
-// The movie is checked first; if it is not laid out as expected nothing is changed (the list keeps its ten rows).
+// PC: an eleventh Options row, Controls, opens the PC controls screen
 
 struct PcControlsList2 {
     const char* clip;        // the rows' clip by its instance name in the root (null: the root itself)
@@ -698,8 +681,7 @@ bool add_controls_row2(FlpMovie2* flp, const PcControlsList2& L) {
     if (u32(u16(flp->n8)) + moved > 0xffff || u32(u16(flp->n10)) + 0x400 > 0xffff) return false;
 
     PoolAdd2 P(flp, 0x400);
-    // ---- the row
-    // its label: a copy of Controller Display's edit text showing the PC message
+    // PC: the Controls row's label
     const u32 edit_idx = flp->n4;
     u8* ne = pc_grow2(&flp->p4, edit_idx, 0x20, 1);
     std::memcpy(ne, flp->p4.get() + chr_index2(flp, text_chr) * 0x20, 0x20);
@@ -843,7 +825,7 @@ bool add_controls_row2(FlpMovie2* flp, const PcControlsList2& L) {
 // @gow2 00275dc0  the FLP_ShellA / FLP_HUDA patches: a list's rows spread evenly between the first and last
 // (6 steps; 0xea84 = off screen), and jumps / constants in their actions
 void flp_patch2(ObjClass*, RecordHeader* rec, FlpMovie2* flp) {
-    if (std::strcmp("FLP_ShellA", rec->name) == 0 && flp_patch_pc_shell2(flp)) {   // PC: all ten rows (above)
+    if (std::strcmp("FLP_ShellA", rec->name) == 0 && flp_patch_pc_shell2(flp)) {   // PC: all ten rows
         add_controls_row2(flp, kShellControls2);   // PC: and the Controls row
         return;
     }
@@ -877,7 +859,7 @@ void flp_patch2(ObjClass*, RecordHeader* rec, FlpMovie2* flp) {
     }
     if (std::strcmp("FLP_HUDA", rec->name) != 0) return;
     state_word(0x18) = u32(state_word(0x18)) + 1;
-    if (flp_patch_pc_hud2(flp)) {   // PC: all the pause menu's Options rows (above)
+    if (flp_patch_pc_hud2(flp)) {   // PC: all the pause menu's Options rows
         add_controls_row2(flp, kHudControls2);   // PC: and the Controls row
         return;
     }

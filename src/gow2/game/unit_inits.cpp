@@ -407,9 +407,7 @@ static void save_files_init_and_destruction(int initialize, int priority) {
     word(m, 0x20) = 0;
     word(m, 0x18) = 0;
     word(m, 0x10) = 0;
-    // PC: the file table (0x56c390, a generated placeholder) holds the PS3 addresses of the names (0x4c2430 ..), of
-    // MASTER.BIN's buffer (0x578268 = the manager + 0x3c0) and of ICON0.PNG's data (0x543730 = the status + 0x18);
-    // they are pointed at the host copies here (the stance-table kind of fault)
+    // PC: the file table's PS3 addresses are pointed at the host copies
     static const char k_names[12][12] = {"DATA00.BIN", "DATA01.BIN", "DATA02.BIN", "DATA03.BIN", "DATA04.BIN",
                                          "DATA05.BIN", "DATA06.BIN", "DATA07.BIN", "DATA08.BIN", "DATA09.BIN",
                                          "MASTER.BIN", "ICON0.PNG"};

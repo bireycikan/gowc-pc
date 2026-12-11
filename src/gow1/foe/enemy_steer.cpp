@@ -61,7 +61,7 @@ s32 enemy_ai_stuck(EnemyAi* a, Vec4 pos, Vec4 goal) {
     }
     if (reset) a->_83 = 0;
     a->_48 = d;
-    const f32 keep = engine::pc_decay(0.55f);   // (PC: 0.55 a 60 Hz frame)
+    const f32 keep = engine::pc_decay(0.55f);   // PC: 0.55 a 60 Hz frame
     a->_10 = f32(a->_10) * keep;
     a->_14 = f32(a->_14) * keep;
     a->_18 = f32(a->_18) * keep;

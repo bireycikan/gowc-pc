@@ -364,15 +364,7 @@ void patch_shell(FlpMovie* flp) {
     flp_patch_jump(code, 0x855, 0x890);
 }
 
-// ---------------------------------------------------------------- PC: the Options list's PC rows
-// (PC code, no PS3 counterpart; see src/engine/engine/pc_options.cpp.) FLP_Shell keeps the PS2's nine Options rows
-// instead of the PS3's five (patch_shell is not applied) and the rows the PS3 hid become PC settings:
-//   Full Screen (WideScreen, always full on PC) -> "VSync:", Progressive Scan -> "Anti-Aliasing:", Soften ->
-//   "Unlock FPS:", Sound Mode -> "Resolution:" (Mono / Stereo / Surround -> 1440p / 4K / 720p, the render
-//   resolution), Vibration -> the controller's motors.
-// Their actions' texts are renamed in place to PC names of the same length (GOW1 actions are SWF records with the
-// texts inline), and Progressive Scan's turn-on sets the PC variable instead of going to the PS2's "is the picture
-// right?" frame. Soften's lock (on while Progressive Scan is on) keeps reading the game's own word, always off.
+// PC: the Options list's hidden rows become PC settings (VSync, Anti-Aliasing, Unlock FPS, Resolution, vibration)
 
 // the root clip's action k's first block: +0 u32 its length, +4 the code
 u8* root_action_block(FlpMovie* flp, u32 k) { return rp(rp(flp->p7.get() + 0x14) + k * 0xc + 4); }
@@ -436,9 +428,7 @@ bool patch_pc_shell(FlpMovie* flp) {
     return true;
 }
 
-// FLP_HUD's pause Options the same way: 15 / 16 / 17 / 18 are the Full Screen / Soften / Vibration / Progressive Scan
-// changes, 11 / 12 change Sound Mode, clip 233's action 5 shows the values. Progressive Scan's turn-on sets the PC variable instead of
-// going to the PS2's "is the picture right?" frames. The Soften lock keeps reading the game's own word, always off.
+// PC: the pause Options' hidden rows become PC settings the same way
 bool patch_pc_hud(FlpMovie* flp) {
     if (u32(flp->n6) <= 233) return false;
     u8* shown = rp(rp(flp->p6.get() + 233 * 0x18 + 0x14) + 5 * 0xc + 4);
@@ -521,7 +511,7 @@ FlpBind g_shell_binds[] = {   // @gow1 0052f684
     {78, 0, "Loading... please wait.", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}},
 };
 
-// PC: the PC rows' labels and Resolution's values (Sound Mode's Mono / Stereo / Surround)
+// PC: the PC rows' labels and Resolution's values
 FlpBind g_shell_pc_binds[] = {
     {27, 0, "VSync:", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}},
     {23, 0, "Anti-Aliasing:", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}},
@@ -532,7 +522,7 @@ FlpBind g_shell_pc_binds[] = {
     {20, 0, "720p", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}},
 };
 
-// PC: the same in the pause Options (Full Screen, Progressive Scan, Soften, Sound Mode and its values)
+// PC: the same in the pause Options
 FlpBind g_hud_pc_binds[] = {
     {73, 0, "VSync:", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}},
     {72, 0, "Anti-Aliasing:", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}},
@@ -670,7 +660,7 @@ void flp_bind(FlpBind* b, FlpMovie* flp) {
     *reinterpret_cast<be<u32>*>(e + 0x14) = u32(dst - b->code);
 }
 
-// (PC) a text record's x (null: it has none) and its first line's width (the glyphs' advances)
+// PC: a text record's x and its first line's width
 u8* text_x(u8* c) { return c[0] & 2 ? c + 1 + (c[0] & 8 ? 4 : 0) + (c[0] & 4 ? 4 : 0) : nullptr; }
 s32 text_width(u8* c) {
     u8* q = c + 1 + (c[0] & 8 ? 4 : 0) + (c[0] & 4 ? 4 : 0) + (c[0] & 2 ? 2 : 0) + (c[0] & 1 ? 2 : 0);
@@ -678,8 +668,7 @@ s32 text_width(u8* c) {
     for (u32 i = 0, n = *q++; i < n; ++i) w += s32(u16(q[i * 4 + 2] | q[i * 4 + 3] << 8));
     return w;
 }
-// (PC) flp_bind with the new text ending where the old one did. The width table has no widths for '7' and '9'
-// (no PS2 text bound here used them), so they get ones like their neighbours' first ("720p" drew as "20p").
+// PC: a rebound text ends where the old one did; '7' and '9' get widths ('720p' drew as '20p')
 void flp_bind_right(FlpBind* b, FlpMovie* flp) {
     if (u16(g_0052b298['7']) == 0) g_0052b298['7'] = u16(0xd5);
     if (u16(g_0052b298['9']) == 0) g_0052b298['9'] = u16(0xe5);
@@ -694,19 +683,7 @@ void flp_bind_right(FlpBind* b, FlpMovie* flp) {
     }
 }
 
-// ---------------------------------------------------------------- PC: the Options lists' "Controls" row
-// (PC code, no PS3 counterpart; PC controls.) Both Options lists, FLP_Shell's (the main menu; its rows are in
-// the root clip) and FLP_HUD's (the pause menu; rows in the "PauseMenu" clip), get a tenth row "Controls" under
-// "Controller Display". It opens the PC controls screen (platform/pc_menu.h):
-//  - the row is a copy of Controller Display's clip (the same font, colours and On / Off animation) with its own text,
-//    placed on the same frames under the name "PCControls"; the ten rows are spread evenly over about the space the nine
-//    had (each moved placement gets a new matrix, as the old ones can be shared with other objects);
-//  - its actions are the movie's own kind of code, spliced in front of the state chains of the list's handlers, with
-//    state 11 (unused by the games): up goes Vibration (8) -> Controls (11) -> Controller Display (7), down the other
-//    way, and the button hints change as on Controller Display. Cross on it plays the select sound and sets
-//    "PS2_PC_Controls"; engine/pc_options.cpp answers that by opening the controls screen over the menu, which stays
-//    as it was (its own Esc / B closes it; pc_menu keeps the game's pad idle until everything is let go).
-// The movie is checked first; if it is not laid out as expected nothing is changed (the list keeps its nine rows).
+// PC: a tenth Options row, Controls, opens the PC controls screen
 
 struct PcControlsList {
     const char* clip;           // the clip of the rows, by its instance name in the root (null: the root itself)
@@ -1135,7 +1112,7 @@ ObjHdr* flp_record_load(ObjClass*, RecordHeader* rec, u8* payload) {
     flp_parse(&io, &flp);
     const bool hud = std::strcmp(rec->name, "FLP_HUD") == 0;
     const bool shell = std::strcmp(rec->name, "FLP_Shell") == 0;
-    const bool pc_shell = shell && patch_pc_shell(flp);   // PC: all nine Options rows (above)
+    const bool pc_shell = shell && patch_pc_shell(flp);   // PC: all nine Options rows
     const bool pc_hud = hud && patch_pc_hud(flp);
     if (hud && !pc_hud) patch_hud(flp);
     else if (shell && !pc_shell) patch_shell(flp);
@@ -1150,7 +1127,7 @@ ObjHdr* flp_record_load(ObjClass*, RecordHeader* rec, u8* payload) {
         if (pc_hud)
             for (FlpBind& b : g_hud_pc_binds) flp_bind_right(&b, flp);
     }
-    // PC: the Options lists' "Controls" row (above; with the PC rows only)
+    // PC: the Controls row
     if (pc_shell) add_controls_row(flp, kShellControls, &g_shell_controls_bind);
     if (pc_hud) add_controls_row(flp, kHudControls, &g_hud_controls_bind);
     if (u32(flp->n1)) {

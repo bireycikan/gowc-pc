@@ -34,14 +34,8 @@ void identity(u8* m) {
 }
 }  // namespace
 
-// @gow2 00125b9c  (the same code again: another screen class's destructor, identical to 0x12c6c4)
-// @gow2 0012c6c4  the Pegasus screen object destroyed: its wind source off, the spline's +4 cleared, the camera
-// shakes reset, the two chain matrices identity, +8 cleared. When the hero (the player's +4) is mid-ride (+0x168 bit
-// 0x4000, or its anim player uses the heap of the screen's level, +0x3c) it is set back as on dismounting (+0x168
-// low half 8, +0xe0..+0xff cleared, +0x16c bits 25-26 cleared, tree activated, anim control reset, the hero's effect
-// off and on). Its object +0x5fc deactivated (when active, +4 bit 2) and destroyed; then the base destructor. NB the
-// PS3 first stores the object's own tables (0x512b40 / +0x68), which the base destructor replaces before any read;
-// the PC leaves them.
+// PC: the object's own tables are left (the PS3 stores them before the base destructor replaces them)
+// @gow2 00125b9c @gow2 0012c6c4
 void pegasus_screen_dtor_c10(u8* s) {
     pegasus_wind_off2(s);
     w(g_0058dc30, 4) = 0u;

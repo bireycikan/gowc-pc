@@ -54,7 +54,7 @@ void stream_construct(XPathStream* self, const char* xpath) {
 // @gow1 00308738 @gow2 003595f0 @gow1 00309cd4 @gow2 0035ab8c
 void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpath) {
     stream_construct(&self->stream, xpath);
-    // vtable slot filled from TOC in the binary; leave null on PC
+    // PC: left null (the PS3 fills it from the TOC)
     expression_stack_construct(&self->stack);
     component::component_clear_quad(reinterpret_cast<u32*>(&self->actions));
     str_construct(&self->result.string_value);

@@ -51,7 +51,7 @@
 #include "gow1/game/listener.h"
 #include "gow1/foe/fight_grid.h"
 
-extern "C" { extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c; }   // the OrbEmitter template (PC k11 orbs aid)
+extern "C" { extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c; }   // PC: test aid
 namespace gowc::game { void player_ctl_destruct(PlayerCtl* p); }
 namespace gowc::game { void player_ctl_destroy(PlayerCtl* p); }
 namespace gowc::game { struct PlayerBrain; void player_brain_destruct(PlayerBrain* b); }

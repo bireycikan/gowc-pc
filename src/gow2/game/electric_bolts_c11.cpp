@@ -70,7 +70,7 @@ u8* handle_inst(u32 h) {
     return w(e, 0) == h ? p8(w(e, 4)) : nullptr;
 }
 f32 time_step() { return f32(g_0056bafc[2]) * f32(g_0056baf0); }
-// an instance's model point (its model matrix's place). NB the PS3 reads a null instance; the PC gives 0.
+// PC: a null instance gives 0 (the PS3 reads through it)
 Vec4 inst_point(u8* in) {
     if (!in) return Vec4{0.0f, 0.0f, 0.0f, 0.0f};
     engine::Mat4 m;
@@ -138,11 +138,8 @@ void electric_bolt_make_c11(u8* slot, const char* name) {
     f(slot, 8) = 0.0f;
 }
 
-// @gow2 0010ad90  a bolt slot's instance stretched from `from` to `to` (none: nothing): its matrix the identity at
-// `from`; its model's "sourceJoint" faces along the bolt (y the unit direction, w of that row the w difference; x
-// the direction x (0, 0, 1), z the direction x that), "targetJoint" the same at the bolt's end (to - from, w 1).
-// The model part's (class 15 child) first bounding sphere (the model data's own when its flags +0xc have 0x10) gets
-// radius 1600; the model's stamp cleared. NB without a model part the PS3 reads near address 0; the PC skips it.
+// PC: without a model part the bounding sphere is skipped (the PS3 reads near address 0)
+// @gow2 0010ad90
 void electric_bolt_place_c11(u8* slot, Vec4 from, Vec4 to) {
     u8* in = p8(w(slot, 0));
     if (!in) return;

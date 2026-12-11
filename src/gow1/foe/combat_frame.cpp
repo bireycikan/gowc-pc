@@ -295,7 +295,7 @@ void combat_turn(CombatCtl* c) {
     be<f32> want[4], have[4], q[4];
     math::mat3_to_quat(want, want_rows);
     math::mat3_to_quat(have, m.m);
-    math::quat_slerp(engine::pc_share(rate, t), 0.0f, q, have, want);   // (PC: t * rate at 60 FPS)
+    math::quat_slerp(engine::pc_share(rate, t), 0.0f, q, have, want);   // PC: t * rate at 60 FPS
     be<f32>* xf = cr->xf.m;
     quat_to_rows(q[0], q[1], q[2], q[3], xf);
     xf[12] = m.m[12];
@@ -398,7 +398,7 @@ void combat_tie_align(CombatCtl* c) {
     be<f32> qt[4], qw[4], q[4];
     math::mat3_to_quat(qt, tln.m);
     math::mat3_to_quat(qw, want.m);
-    // PC: the blend is a share a frame; at an unlocked frame rate the share for this frame's length
+    // PC: at an unlocked frame rate the per-frame blend share is scaled to this frame's length
     const f32 share = engine::pc_ease(blend);
     math::quat_slerp(share, 0.0f, q, qt, qw);
     be<f32>* xf = t->xf.m;
@@ -441,8 +441,7 @@ void combat_apply_blend(CombatCtl* c) {
 }
 
 namespace {
-// PC (issue #6, see combat_seen_point): each controller's forecast point from its last frame, kept with the
-// move and evaluator it was made for and the frame it was made in
+// PC: each controller's last forecast point (issue #6)
 struct Forecast {
     const CombatCtl* ctl = nullptr;
     u32 move = 0, eval = 0;
@@ -475,7 +474,7 @@ void combat_frame(CombatCtl* c) {
         combat_face_focus(c);
         cr = c->creature;
     }
-    c->_2c = std::fmaf(f32(c->_30) - f32(c->_2c), engine::pc_ease(0.1f), f32(c->_2c));   // (PC: a tenth a 60 Hz frame)
+    c->_2c = std::fmaf(f32(c->_30) - f32(c->_2c), engine::pc_ease(0.1f), f32(c->_2c));   // PC: a tenth a 60 Hz frame
     const f32 t34 = f32(c->_34) - f32(g_0052b750);
     c->_34 = t34;
     if (t34 <= 0.0f) c->_30 = 1.0f;

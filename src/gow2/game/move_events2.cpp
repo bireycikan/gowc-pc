@@ -69,7 +69,7 @@ f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 w
                  u32 flags);   // 0xeeeac (combat_contact2.cpp)
 }  // namespace gowc::game
 namespace gowc::game {
-extern u32 g_watch_handle2;   // (PC test aid, b186; creature2.cpp)
+extern u32 g_watch_handle2;   // PC: test aid
 void rumble_play_effect2(u8* def);   // 0xc9de0 (rumble2.cpp)
 void creature_joint_fx_hash2(u8* c, u32 hash, s32 kind);   // 0xba9a8 (creature_fx2.cpp)
 void footprint_step2(s32 kind, engine::Vec4 at, engine::Vec4 dir, f32 size, engine::Vec4 up, s32 flip, u8* cr);   // 0x113b4 (blood_pools2.cpp)
@@ -302,8 +302,7 @@ void move_events2(u8* m) {
     u8* tied = hit_volumes_tied2(hv);
     const bool keep_flag = !tied && (u32(w(m, 0x2b0)) & 0x600000u) != 0;
     if (static const char* ml = std::getenv("GOWC_MEVLOG"); ml && std::strtoul(ml, nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc))) {
-        // (PC test aid, b185: the tie at each frame of the logged move: the handle +0x4c, its object, that object's
-        // own set's +0x4c and our instance ring's first live handle; b186: our instance and the clip's length)
+        // PC: test aid
         u8* o = handle_obj(w(hv, 0x4c));
         if (u32(g_00577968) && u32(w(hv, 0x30)) == u32(w(p8(u32(g_00577968)), 4)) && !(u32(w(hv, 0x4c)) & 0xe0000000u)) g_watch_handle2 = u32(w(hv, 0x4c));
         std::fprintf(stderr, "[mevtie] f %u t %.3f h %08x obj %08x back %08x 2b0 %08x tied %d keep %d in %08x len %.2f\n", u32(render::g_video.frame), t,
@@ -428,7 +427,7 @@ void move_events2(u8* m) {
             }
         }
         if (e[0] > 0x20) continue;
-        if (static const char* ml = std::getenv("GOWC_MEVLOG"); ml && std::strtoul(ml, nullptr, 16) == u32(w(data, 0xc)))   // (PC test aid, b185)
+        if (static const char* ml = std::getenv("GOWC_MEVLOG"); ml && std::strtoul(ml, nullptr, 16) == u32(w(data, 0xc)))   // PC: test aid
             std::fprintf(stderr, "[mev] %08x ev %u act %u cond %u win %.2f-%.2f t %.3f args %08x %08x cr %08x\n", u32(w(data, 0xc)), i, e[0], e[2],
                          f32(hf(e, 4)), f32(hf(e, 6)), t, u32(w(e, 8)), u32(w(e, 0xc)), addr_of(cr));
 

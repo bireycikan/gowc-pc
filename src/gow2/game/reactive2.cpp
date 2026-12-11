@@ -928,7 +928,7 @@ void scr_grid_run2(engine::C4Obj* co) {
         u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
         if (u32(w(e, 0)) == h) c = p8(w(e, 8));
     }
-    // (the PS3 reads +0x1b0 of a null creature; the PC ends the object)
+    // PC: ends the object for a null creature (the PS3 reads +0x1b0 through it)
     u8* o = c ? p8(w(c, 0x1b0)) : nullptr;
     if (o) {
         switch (d[0x14]) {

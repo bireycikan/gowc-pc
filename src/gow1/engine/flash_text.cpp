@@ -352,16 +352,15 @@ void flash_edit_release(FlashEdit* o) {
     if (o->items) flash_free(o->items.get());
 }
 
-// @gow1 001781a4  a shape queued for drawing (slot list 4) under the player's matrix: a colour entry first
-// when the colour transform differs from the last one queued
-// PC feature (src/engine/engine/pc_button_icons.cpp): the PlayStation button art drawn as the PC's icons
+// PC: the PlayStation button art drawn as the PC's icons
+// @gow1 001781a4
 bool pc_button_shape(FlashPlayer* p, const u8* shape, const Mat4* m, const be<u16>* cx);
 void pc_button_queued(be<u32>* flag);
 void flash_shape_draw(const u8* shape, FlashPlayer* p, u32 depth, const Mat4* m, const be<u16>* cx, u32 flag) {
     (void)depth;
     const u16 idx = *reinterpret_cast<const be<u16>*>(shape);
     if (idx == 0xffff || s16(u16(cx[3])) == 0) return;
-    if (pc_button_shape(p, shape, m, cx)) return;   // PC feature (not PS3 code): drawn as the PC's button icon
+    if (pc_button_shape(p, shape, m, cx)) return;   // PC: drawn as the PC's button icon
     if (u16(p->_d28[0]) != u16(cx[0]) || u16(p->_d28[1]) != u16(cx[1]) || u16(p->_d28[2]) != u16(cx[2]) ||
         u16(p->_d28[3]) != u16(cx[3])) {
         auto* e = reinterpret_cast<SlotColor*>(slot_alloc(sizeof(SlotColor)));
@@ -383,7 +382,7 @@ void flash_shape_draw(const u8* shape, FlashPlayer* p, u32 depth, const Mat4* m,
     e->player = p;
     e->shape = shape;
     slot_append(e);
-    pc_button_queued(&e->flag);   // PC feature: a disc taken back when its button symbol follows
+    pc_button_queued(&e->flag);   // PC: a disc taken back when its button symbol follows
 
     // the model's shape record: its part count added to the frame's total
     auto shape_count = [&]() {

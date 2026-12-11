@@ -129,17 +129,8 @@ void scr_sub_track_c9(engine::C4Obj* co) {
 }
 
 
-// @gow2 00107754  (GOW1 sub_track_update 0xe94e0, GOW2's own) one frame of the tracking. The target is the instance
-// of the handle at the creature's hit volumes +0x48 (its table entry's +4 word); a stale handle or none: the rise at
-// once (no time counted). The record (+0x10): +0x14 speed, +0x18 turn factor, +0x1c track time, +0x20 pre-rise time,
-// +0x24 under radius, +0x28 flags (1: stay at the creature's height, 2: wait under the target without moving). Past
-// the track time it rises. Under the target it waits the pre-rise time (then rises), moving on unless flag 2. The
-// step is the speed x 16 x the creature's time step: the rest of the way when that is short, else along the
-// heading (+0) turned toward the target. The floor under the new place (48 up to 48 down) must be hit, and a line
-// at the creature's height (slot 24 x 8) 3 x (the heading x 20 x 16 x the time step) either side of the move must
-// not; either failing: the rise. Then it faces along the heading (when not too short), stands on the floor (flag 1:
-// at its own height) and the effect (+0x14) rides along. The time tracked (+0x18) grows by the time step.
-// NB the PS3 reads through a null creature (a tagged or stale command handle); the PC returns.
+// PC: returns on a null creature (the PS3 reads through it)
+// @gow2 00107754
 void sub_track_frame_c10(u8* s, u8* c) {
     if (!c) return;
     u8* hv = p8(w(c, 0x1c0));

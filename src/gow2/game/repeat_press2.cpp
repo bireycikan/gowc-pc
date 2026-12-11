@@ -100,9 +100,7 @@ void repeat_press_tick2(engine::C4Obj* co) {
         } else {
             nb = gain + bar;
         }
-        // PC: that press frame was 1/60 s without decay or idle time on the PS3. What a shorter frame (unlocked
-        // frame rate) leaves of it is taken off the next frames, so the same mash gets as far as at 60 FPS
-        // (GOW1 repeat_press_run, issue #2)
+        // PC: a shorter press frame's remainder is taken off the next frames, so mashing matches 60 FPS (issue #2)
         g_press_hold2 = dt < 1.0f / 60.0f ? 1.0f / 60.0f - dt : 0.0f;
     } else {
         f32 d = dt;

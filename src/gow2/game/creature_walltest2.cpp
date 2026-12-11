@@ -5,7 +5,7 @@
 // the height (GOW1 +0x138), +0x128 the body depth (GOW1 size.z), +0x134 the point height (GOW1 point.y); the transform
 // is at +0x50. A hit's group is its collision object's +0x48 and its ride instance the object's +0x18.
 #include <cmath>
-#include <cstdio>   // (PC test aid GOWC_CLINGLOG)
+#include <cstdio>   // PC: test aid, GOWC_CLINGLOG
 #include <cstdlib>
 
 #include "gow1/engine/object.h"
@@ -15,7 +15,7 @@ extern "C" {
 extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
 extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (a contact's material)
 extern gowc::be<gowc::u32> g_0057683c;   // the second flag word's offset (a contact's material)
-extern gowc::be<gowc::u32> g_00577968;   // the player (PC test aid GOWC_CLINGLOG)
+extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_CLINGLOG
 }
 
 namespace gowc::game {
@@ -380,7 +380,7 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
             got[i] = 0;
     }
 
-    // (PC test aid GOWC_CLINGLOG: the hero's two ledge segments and what they hit)
+    // PC: test aid, GOWC_CLINGLOG
     static const bool cl = std::getenv("GOWC_CLINGLOG") != nullptr;
     const bool hero_cl = cl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4));
     if (hero_cl)
@@ -421,7 +421,7 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
                   std::fmaf(h1.w - h0.w, 0.5f, h0.w)};
     pp = ld(*p);
     if (level_hit_segment2(level, vec(add(up, pp)), engine::Vec4{m.x + 0.0f, m.y + 1.0f, m.z + 0.0f, m.w + 0.0f}) != 0) {
-        if (hero_cl) {   // (PC test aid GOWC_CLINGLOG, b194) what hides the edge from the raised body
+        if (hero_cl) {   // PC: test aid, GOWC_CLINGLOG
             const CollHit2& g = coll_hit2();
             const u32 gm = g.material;
             std::fprintf(stderr, "[cling] edge hidden at %.1f %.1f %.1f n %.2f %.2f %.2f sf %08x\n", f32(g.point.x), f32(g.point.y),

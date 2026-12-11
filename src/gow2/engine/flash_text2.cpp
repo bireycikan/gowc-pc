@@ -199,7 +199,7 @@ void edit_layout2(u32 def, u32 o, const Mat4* m, const char* text) {
                 u16 w = 0;
                 if (const u32 sd = flash_sprite_find2(p, name, 0)) {
                     sprites[k] = sd;
-                    pc_button_text_sprite2(sd, name);   // PC feature: a button badge's PC icon
+                    pc_button_text_sprite2(sd, name);   // PC: a button badge's PC icon
                     w = hr(sd + 0x12);
                     ++nspr;
                 } else {

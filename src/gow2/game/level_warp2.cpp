@@ -72,7 +72,7 @@ void level_load_next2(const char* lv) {
     g_00575190 = 0u;
     g_005752c0 = 0u;
     const s32 loaded = level_load_pair2(lv, here, 1);
-    if (std::getenv("GOWC_LVLLOG"))   // (PC test aid, not PS3 code)
+    if (std::getenv("GOWC_LVLLOG"))   // PC: test aid
         std::fprintf(stderr, "lvlfn 4: level %s here %s enter slot %d load %d\n", lv, here ? here : "-",
                      s32(slot_to_enter()), loaded);
     if (loaded == 0) return;
@@ -117,7 +117,7 @@ u32 level_entry_find2(const char* from, const char* to) {
 // cleared. The request is always cleared.
 void level_swap_request_run2() {
     const s32 to_slot = slot_to_enter();
-    if (std::getenv("GOWC_LVLLOG"))   // (PC test aid, not PS3 code)
+    if (std::getenv("GOWC_LVLLOG"))   // PC: test aid
         std::fprintf(stderr, "level swap request: slot %d active %u enter %u flags %x %x\n", to_slot,
                      u32(g_005752c0), u32(g_00575190), u32(slot(0)->flags), u32(slot(1)->flags));
     if (to_slot >= 0 && u32(g_005752c0) != 0 && u32(g_00575190) != 0) {
@@ -126,7 +126,7 @@ void level_swap_request_run2() {
         if (from && to) {
             level_slot_switch2(to_slot);
             const u32 o = level_entry_find2(from->name, to->name);
-            if (std::getenv("GOWC_LVLLOG"))   // (PC test aid, not PS3 code)
+            if (std::getenv("GOWC_LVLLOG"))   // PC: test aid
                 std::fprintf(stderr, "level swap: %s -> %s entry %s\n", from->name, to->name,
                              o ? ptr<LevelScriptObj>(o)->name.get() : "-");
             if (o) player_place_at2(o, ptr<const char>(param_eval(o, 0xa8)));

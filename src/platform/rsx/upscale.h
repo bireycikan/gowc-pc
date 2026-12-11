@@ -1,25 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature (no PS3 counterpart): DLSS / FSR upscaling.
-//
-// settings.ini Upscaler=Off|DLSS|FSR, UpscaleMode=Native|Quality|Balanced|Performance|UltraPerformance, Sharpness=0..10
-// (also on the controls screen, F1). With an upscaler on, the picture is made at the window's size (the letterboxed
-// picture: RenderScale is not used then) and the game's 3D scene, everything up to its antialias resolve, at the
-// mode's lower size (Native: the same size, DLAA / FSR Native AA). Right after the resolve draw (the first draw of a
-// frame into a large non-antialiased target that samples an antialiased target drawn this frame: both games' scene
-// resolve) the resolved picture is upscaled by NVIDIA DLSS or AMD FSR and drawn back into the game's target at the
-// window's size, so all that follows (glow, rain, the HUD, menus, the display copy) is drawn at full size, sharp.
-//
-// Scene draws (the draws into the depth buffer the resolve's antialiased picture was drawn with) use variants of
-// their shaders: the vertex shader runs the game's vertex program a second time with the vertex constants of the
-// same draw in the previous frame (matched by program, geometry and order), so every object, moving or skinned,
-// gets its own motion vector; the scene is jittered by a Halton(2,3) sequence (draws with depth test only).
-// PC: the resolved picture's alpha is carried to the output too (the upscalers give colors only; GOW2 darkens
-// its character shadows by 1 - the target's alpha after the resolve, so k5 lost them), the jittered draws' textures
-// get a mip LOD bias, the history is reset when the camera jumps (camera() below) and DLSS's sharpening no longer
-// amplifies its frame-to-frame noise.
-// Changes apply at once (all render targets are made again at the new sizes). Without the DLLs, without a
-// suitable GPU, or when a call fails, it falls back to Off (the reason is in gowc.log).
-//
-// The renderer (d3d12.cpp) calls this module from the RSX thread; available() may be called from any thread.
 #pragma once
 #include <cstdint>
 #include <string>

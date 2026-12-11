@@ -61,7 +61,7 @@ void level_free(u8* desc, void* rec, const u8* level) {
 void own_free(u8* desc, void* rec) {
     if (mem::Pool* p = engine::dyna_pool_find(desc, mem::heap_of(addr_of(rec)))) mem::pool_free(p, rec);
 }
-// (PC test aid GOWC_ARROWLOG=1: every arrow record taken / given back, with the live count; =drop: none given)
+// PC: test aid, GOWC_ARROWLOG
 bool pc_arrow_log() {
     static const bool on = [] { const char* e = std::getenv("GOWC_ARROWLOG"); return e && *e && *e != '0'; }();
     return on;
@@ -177,8 +177,7 @@ void* pool_bcf80_b173(const u8* level) {
     }
     return r;
 }
-// (PC) why a level gave no arrow record: its heap has no "odbArrow" pool (the level's wad reserved none) or the
-// pool is used up (fixed size: grow 0)
+// PC: why a level gave no arrow record
 void pc_arrow_pool_report(const u8* level, const char* name, u32 wad_kind) {
     mem::Pool* p = engine::dyna_pool_find(g_00578680, level_heap(level));
     char buf[256];

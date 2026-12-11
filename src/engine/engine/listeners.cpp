@@ -61,7 +61,7 @@ void level_listeners_call(ObjClass* lvl, void* msg) {
     if (!l || addr_of(l) == 8) return;
     auto& current = game::current_hfsm_word();   // GOW1 0x563774, GOW2 0x6b9ad8: the listener being called
     const u32 saved = current;
-    // (PC test aid: GOWC_LISTENLOG prints a level's listener count whenever it changes)
+    // PC: test aid, GOWC_LISTENLOG
     static const bool ll = std::getenv("GOWC_LISTENLOG") != nullptr;
     u32 count = 0, last_node = 0;
     for (u8* node = reinterpret_cast<u8*>(l) - 0xc; node;) {
@@ -89,7 +89,7 @@ void level_listeners_call(ObjClass* lvl, void* msg) {
 
 // @gow1 0013c2c4 @gow2 0022ee6c  every level of a manager that has objects: its listeners get the message, inside the
 // level's parent unless that is the current one
-s32 g_listen_dbg = 0;   // (PC test aid) levels_listeners_call calls left to print (set by gow2's grab log)
+s32 g_listen_dbg = 0;   // PC: test aid
 void levels_listeners_call(ObjClass* c, void* msg) {
     ObjClass* wc = world_class();
     const u32 cur = wc->vt->slot_48(wc);

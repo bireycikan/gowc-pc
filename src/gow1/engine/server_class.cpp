@@ -227,7 +227,7 @@ void render_server_frame(ObjClass* c) {
         v = g_006a0fe0.get();
         v->near_plane = near_plane;
         v->dirty = 1;
-        render::pc_ups_camera(v);   // (PC: the frame's camera, for DLSS / FSR)
+        render::pc_ups_camera(v);   // PC: the frame's camera, for DLSS / FSR
         g_006a0ffc = (u32(g_006a0fe0->_3b0) & 0x800000aau) == 0 ? 1u : 0u;
         level_view_pass(g_00563984.get(), g_006a0fe0->_3b0);
         ObjClass* c21 = s->c21.get();

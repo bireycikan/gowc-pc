@@ -210,7 +210,7 @@ s32 game_save_to2(u8* image, u32 size) {
 
 // @gow2 000cb2f4  (GOW1 checkpoint_save 0xb6c64) the checkpoint: the player's creature keeps its instance's current
 // matrix (+0x10..+0x4f; the world matrix when it follows a joint), then the game is saved into the save data buffer
-bool g_gowc_start_save2 = false;   // (PC test aid, n1: the last checkpoint is the level-in start save, game_flow2.cpp)
+bool g_gowc_start_save2 = false;   // PC: test aid
 s32 checkpoint_save2() {
     g_gowc_start_save2 = false;
     if (const u32 pl = u32(g_00577968)) {
@@ -225,10 +225,10 @@ s32 checkpoint_save2() {
         }
     }
     const s32 n = game_save_to2(g_00581920, 0xa000);
-    // (PC test aid GOWC_CPLOG=1: the checkpoint's size printed)
+    // PC: test aid, GOWC_CPLOG
     static const bool cplog = std::getenv("GOWC_CPLOG") && std::getenv("GOWC_CPLOG")[0] == '1';
     if (cplog) std::fprintf(stderr, "cplog: checkpoint saved, %d bytes\n", n);
-    // (PC test aid GOWC_CP_DUMP=<dir>: each checkpoint's save data buffer written to <dir>/cp_<zone>_<id>_<k>.bin)
+    // PC: test aid, GOWC_CP_DUMP
     if (const char* dir = std::getenv("GOWC_CP_DUMP"); dir && *dir && n > 0) {
         static int k = 0;
         char zone[0x14];
@@ -352,7 +352,7 @@ s32 game_load_from2(u8* image, u32 size, s32 step) {
 // @gow2 000cb14c  (GOW1 checkpoint_load 0xb7148) the checkpoint read back from the save data buffer (`name`, the
 // level command's, is not used)
 s32 checkpoint_load2(const char*, s32 step) {
-    // (PC test aid GOWC_CP_LOAD=<file>: the first checkpoint read (a menu load) reads that file's buffer instead)
+    // PC: test aid, GOWC_CP_LOAD
     static bool cp_file_used = false;
     if (const char* file = std::getenv("GOWC_CP_LOAD"); file && *file && step == 0 && !cp_file_used) {
         cp_file_used = true;
@@ -363,7 +363,7 @@ s32 checkpoint_load2(const char*, s32 step) {
         }
     }
     const s32 n = game_load_from2(g_00581920, 0xa000, step);
-    // (PC test aid GOWC_CPLOG=1: the read printed)
+    // PC: test aid, GOWC_CPLOG
     static const bool cplog = std::getenv("GOWC_CPLOG") && std::getenv("GOWC_CPLOG")[0] == '1';
     if (cplog) std::fprintf(stderr, "cplog: checkpoint read, step %d, %d bytes\n", step, n);
     return n;

@@ -362,7 +362,7 @@ u32 script_instance_remove2(engine::Instance* in) {
 // record is let go and, once no HFSM child of the instance keeps one, the instance is removed. Its result (else 0)
 u32 hfsm_used_up2(engine::Hfsm* h) {
     auto* in = ptr<engine::Instance>(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(h) + 0x1c)));
-    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl) {   // (PC test aid, b186: which way the used-up goes)
+    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl) {   // PC: test aid
         ScriptEntity* e = script_entity_of2(addr_of(in), nullptr);
         std::fprintf(stderr, "[pegdie] usedup hfsm %08x in %08x cb %d entity %08x level %08x flags %08x\n", addr_of(h), addr_of(in),
                      engine::instance_get_callback(in, nullptr) == script_instance_callback2 ? 1 : 0, addr_of(e),
@@ -426,8 +426,7 @@ ListHead* level_script_groups2(u32 level) {
     return reinterpret_cast<ListHead*>(g_00575260);
 }
 
-// (PC test aid; warp-file "entities <id|->"): every script entity in the groups of the two
-// visited-level records and the game's own list, or only those with that id: its instance's definition, id, flags
+// PC: test aid, the warp file's entities
 void script_entities_dump2(s32 id) {
     const u32 lists[3] = {u32(*reinterpret_cast<be<u32>*>(g_0058c6d0 + 0x464)) ? addr_of(g_0058c6d0 + 0x3ec + 0x20) : 0u,
                           u32(*reinterpret_cast<be<u32>*>(g_0058c6d0 + 0x4e0)) ? addr_of(g_0058c6d0 + 0x468 + 0x20) : 0u,
@@ -667,7 +666,7 @@ Instance* script_spawn2(void* spawner, const engine::Mat4* xform, u32 hash, u32 
                 d->data = data;
                 return d;
             };
-            if (std::getenv("GOWC_SPAWNLOG") && behaviour_count > 0)   // (PC test aid)
+            if (std::getenv("GOWC_SPAWNLOG") && behaviour_count > 0)   // PC: test aid
                 std::fprintf(stderr, "spawn2: in %08x beh %s type %d hfsm link %08x\n", addr_of(in), behaviours[0].name.get(),
                              s32(s8(behavior::find2(behaviours[0].name.get()))), link);
             if (behaviour_count > 0) {
@@ -854,7 +853,7 @@ void player_entity_thaw2(const char* name) {
     std::strcpy(buf, name);
     if (char* cut = std::strstr(buf, "_clean")) *cut = 0;
     const u32 obj = start_point_find2(buf);
-    if (std::getenv("GOWC_START_LEVEL")) {   // (PC test aid: the start point taken; n1: GOWC_WARP again)
+    if (std::getenv("GOWC_START_LEVEL")) {   // PC: test aid, GOWC_WARP
         std::fprintf(stderr, "start: point %s of %s\n", obj ? ptr<const char>(u32(*ptr<be<u32>>(obj + 0x58))) : "(none)", buf);
         extern bool g_warp_rearm2;   // player2.cpp
         g_warp_rearm2 = true;
@@ -874,7 +873,7 @@ void player_entity_thaw2(const char* name) {
 // hear it (message 6, from the entity), and it is marked ended. 1: it had an entity that had not ended
 u32 script_instance_end2(engine::Instance* in) {
     ScriptEntity* e = script_entity_of2(addr_of(in), nullptr);
-    static const bool endlog = std::getenv("GOWC_ENDLOG") != nullptr;   // (PC test aid, b191: who ends, who hears it)
+    static const bool endlog = std::getenv("GOWC_ENDLOG") != nullptr;   // PC: test aid
     if (endlog) {
         const u32 d = in ? u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(in) + 0x1c)) : 0u;
         std::fprintf(stderr, "[end] %s inst %08x entity %08x id %d flags %x\n", d ? ptr<const char>(d + 8) : "-", addr_of(in),

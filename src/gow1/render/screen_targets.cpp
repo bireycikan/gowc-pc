@@ -44,7 +44,7 @@ void create_blur_targets() {
 // @gow1 0014db1c @gow2 002402bc
 void create_screen_targets() {
     Gfx* g = g_gfx.get();
-    // PC: always the full-size set (see set_screen_aa)
+    // PC: always the full-size set
     g_renderer_state[0x30760] = 1;
     g->_034 = 2;
     const s32 w = screen_width(g);
@@ -100,10 +100,8 @@ void release_screen_targets() {
     release_blur_targets();
 }
 
-// @gow1 0014d6ec @gow2 0023fe8c  the antialiasing setting (R+0x30760); a change marks the targets for remaking (R+0x30761)
-// PC: always 1. It is the games' "Full Screen" / "Full Frame" option (WideScreen): 0 draws the scene at the
-// title-safe size (1216x684 for 720p) stretched to the screen, 1 at the screen's full size. The option's row is
-// VSync on PC (src/engine/engine/pc_options.cpp).
+// PC: always 1, the screen's full size (the option's row is VSync on PC)
+// @gow1 0014d6ec @gow2 0023fe8c
 void set_screen_aa(u8 mode) {
     mode = 1;
     if (g_renderer_state[0x30760] != mode) g_renderer_state[0x30761] = 1;

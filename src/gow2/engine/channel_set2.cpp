@@ -61,7 +61,7 @@ void channel_set_update2(ChannelSet2* s) {
     }
     auto bit32 = [](u32 b) { return b < 32 ? 1u << b : 0u; };
     const u8* cb = ptr<u8>(word(d, 8));
-    if (static const bool pm = std::getenv("GOWC_PADMAP") != nullptr; pm) {   // (PC test aid) each descriptor's button map, once
+    if (static const bool pm = std::getenv("GOWC_PADMAP") != nullptr; pm) {   // PC: test aid
         static const u8* shown[8] = {};
         bool seen = false;
         for (const u8* sd : shown) seen = seen || sd == d;

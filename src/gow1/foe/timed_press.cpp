@@ -264,17 +264,13 @@ void repeat_press_run(C4Obj* o) {
     const u32 b = u16(t->button);
     f32 p;
     if (pad_bit(pressed, b)) {
-        // PC: a press counts as at least one 60 Hz frame's worth. The PS3 scaled it by the frame time, which was
-        // never under 1/60 s; with an unlocked frame rate (1/240 s frames) each press pushed a quarter as far and
-        // the mash could not be won (issue #2). At 60 FPS and below this is the PS3's own value.
+        // PC: a press counts at least one 60 Hz frame's worth, so the mash can be won unlocked (issue #2)
         const f32 step = f32(t->forward) * 60.0f * (dt < 1.0f / 60.0f ? 1.0f / 60.0f : dt);
         const f32 force = f32(pad[b + 0x10]) / 255.0f;
         p = std::fmaf(step, 1.0f - (1.0f - force * force) * f32(t->pressure), before);
         if (f32(s.idle) < f32(t->quick_penalty)) p = p - step * (1.0f - f32(s.idle) / f32(t->quick_penalty));
         s.idle = 0.0f;
-        // PC: that press frame was 1/60 s without push back or idle time on the PS3. What a shorter frame leaves of
-        // it is taken off the next frames, or the same mash would get less far than at 60 FPS (the Hydra's bite,
-        // 0.225 a press against 1.5 a second back: 6.7 presses a second win at 60 FPS and lost at 240)
+        // PC: a shorter press frame's remainder is taken off the next frames, so mashing matches 60 FPS (issue #2)
         g_press_hold = dt < 1.0f / 60.0f ? 1.0f / 60.0f - dt : 0.0f;
     } else {
         f32 d = dt;
@@ -304,7 +300,7 @@ void repeat_press_run(C4Obj* o) {
         both_play(ctl, partner, u16(t->fail_move));
         return;
     }
-    const f32 shown = std::fmaf(p - f32(s.shown), engine::pc_ease(t->damping), s.shown);   // (PC: the damping is a share a 60 Hz frame)
+    const f32 shown = std::fmaf(p - f32(s.shown), engine::pc_ease(t->damping), s.shown);   // PC: the damping is a share a 60 Hz frame
     s.shown = shown;
     u8* nav = vcall<u8*>(obj, 11);
     if (u32(fld<be<u32>>(nav, 0xb4)) == u32(s.clip_a)) stance_seek(nav, shown);

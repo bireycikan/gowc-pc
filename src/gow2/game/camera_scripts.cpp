@@ -359,7 +359,7 @@ void pendulum_swing2(u32 p, f32 rate) {
     engine::g_xform_stamp = u64(engine::g_xform_stamp) + 1;
     *ptr<be<u64>>(in + 0x68) = s16(u16(*ptr<be<u16>>(in + 0x60))) == -1 ? u64(engine::g_xform_stamp) : 0u;
     engine::g_xform_stamp = u64(engine::g_xform_stamp) + 1;
-    if (const u32 model = *ptr<be<u32>>(in + 0xfc)) *ptr<be<u64>>(model + 0x40) = 0u;   // (the PC: a model only)
+    if (const u32 model = *ptr<be<u32>>(in + 0xfc)) *ptr<be<u64>>(model + 0x40) = 0u;   // PC: only when there is a model
 }
 
 // @gow2 0012d670  SCR_Pendulum's frame (by the object; its state +0x50, none: nothing): the swing step (0x12d198)
@@ -382,7 +382,7 @@ void pendulum_frame2(engine::C4Obj* co) {
         const u32 e = u32(g_00577518) + 8 + (h & 0x1ff) * 12;
         if (u32(*ptr<be<u32>>(e)) == h) obj = *ptr<be<u32>>(e + 8);
     }
-    // (the PS3 reads the owner of a null object: address 4; the PC takes no owner, rate 1 then)
+    // PC: no owner for a null object, rate 1 (the PS3 reads address 4)
     const u32 owner = obj ? u32(*ptr<be<u32>>(obj + 4)) : 0u;
     const f32 rate = owner ? engine::obj_time_rate2(ptr<engine::ObjHdr>(owner), 0) : 1.0f;
     pendulum_swing2(p, rate);

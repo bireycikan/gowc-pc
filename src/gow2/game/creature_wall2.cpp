@@ -329,7 +329,7 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
         f(c, 0x328) = g_0056bcb8;
     }
     u32 r = 0;   // the last wall test's mask (bit 0 a wall, 3 a corner, 4 / 5 pushed in / out)
-    static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // (PC test aid)
+    static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // PC: test aid
     const bool hero = wl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4));
     if (hero)
         std::fprintf(stderr, "[wall] in %.2f %.2f %.2f at %.2f %.2f %.2f st %x\n", f32(p.x), f32(p.y), f32(p.z),
@@ -500,7 +500,7 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
             goto common;
         }
         r = creature_side_test2(c, &p, vec_at(c + 0x110), 1, s32(u32(w(c, 0x16c)) & 0x200), 1);
-        if (hero) {   // (PC test aid GOWC_WALLLOG)
+        if (hero) {   // PC: test aid, GOWC_WALLLOG
             const u32 m = w(c, 0x258);
             std::fprintf(stderr, "[wall] p %.1f %.1f %.1f side %x mat %08x sf %08x 16c %08x 364 %08x vy %.2f d %.2f %.2f %.2f %.2f mv %.2f %.2f%s\n",
                          f32(p.x), f32(p.y), f32(p.z), r, m, m ? u32(w(p8(m + u32(g_00576838)), 0)) : 0u,

@@ -72,10 +72,8 @@ void medusa_script_release_c10(u8* o) {
     if (u8* c = command_obj(o)) move_cmd_remove2(p8(w(c, 0x1c0)), o);
 }
 
-// @gow2 00119cd0  SCR_EyeBeam's run: a command like it already waiting (kind 2) and still running (+4 bit 2) hands
-// its state over; else the creature's move (+0x68) +0x2b4 bit 2 is cleared and a state made in class 22's level for
-// the record (+0x6c). The run is the Medusa step (0x11b678), the release the one above; the command added to the
-// creature's hit volumes. NB the handle is not checked (the PS3 reads through a null creature); the PC returns.
+// PC: returns on a null creature (the PS3 reads through it)
+// @gow2 00119cd0
 void scr_eye_beam_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = command_obj(o);

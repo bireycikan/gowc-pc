@@ -430,7 +430,7 @@ V4 cam_jump_follow(CamMode* m, const V4& p, const V4& prev, u32 flags) {
             m->jump = 0u;
             return {p.x, p.y - drop, p.z, p.w};
         }
-        m->drop = f32(m->drop) * engine::pc_decay(0.9f);   // (PC: 0.9 a 60 Hz frame)
+        m->drop = f32(m->drop) * engine::pc_decay(0.9f);   // PC: 0.9 a 60 Hz frame
         return {p.x, p.y - f32(m->drop), p.z, p.w};
     }
     switch (u32(m->jump)) {
@@ -449,7 +449,7 @@ V4 cam_jump_follow(CamMode* m, const V4& p, const V4& prev, u32 flags) {
         m->jump = 2u;
         [[fallthrough]];
     case 2:
-        m->drop = f32(m->drop) * engine::pc_decay(0.95f);   // (PC: 0.95 a 60 Hz frame)
+        m->drop = f32(m->drop) * engine::pc_decay(0.95f);   // PC: 0.95 a 60 Hz frame
         break;
     default:
         break;

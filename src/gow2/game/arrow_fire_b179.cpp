@@ -257,8 +257,7 @@ void arrow_emitter_fire2(u8* em, u8* level, u8* from, u8* target, engine::Vec4 a
         const engine::Vec4 at{f32(aim.x) + o[0], f32(aim.y) + o[1], f32(aim.z) + o[2], f32(aim.w) + o[3]};
         engine::ObjClass* lc = level_class();
         u8* rec = static_cast<u8*>(pool_bcf80_b173(ptr<u8>(u32(lc->vt->slot_48(lc)))));
-        // PC: no record (the level's arrow pool empty or missing): no arrow. The PS3 builds it at address 0 anyway
-        // (a write fault); the owner's GOW2 crashed here in Rhodes (2026-12-05).
+        // PC: no arrow when the level has no arrow record (the PS3 writes to address 0)
         if (!rec) {
             static u32 s_no_rec = 0;
             if (s_no_rec++ < 8) {

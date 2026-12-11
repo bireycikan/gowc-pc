@@ -150,7 +150,7 @@ void music_player_set_mix2(f32 fade, void* player, u32 mix);   // 0xcb810 (music
 }  // namespace gowc::game
 namespace gowc::engine {
 void c26_obj_stop2(u8* o);   // 0x2a4280 (c26_server2.cpp)
-// PC feature (src/engine/engine/pc_button_icons.cpp): a level movie's button sprite by its name
+// PC: a level movie's button sprite by its name
 void pc_button_named_sprite2(u32 def, const char* name);
 }  // namespace gowc::engine
 namespace gowc::snd {
@@ -278,7 +278,7 @@ void game_movie_sprites_register2(u32, u32 inst) {
             const u32 def = word(movie, 0x1c) + 0x18 * u32(h16(ch + 2));
             if (engine::frame_has(engine::current_frame(), buf)) engine::frame_set(engine::current_frame(), buf, def);
             else engine::frame_register(engine::current_frame(), buf, def);
-            engine::pc_button_named_sprite2(def, ptr<const char>(name));   // PC feature: button icons
+            engine::pc_button_named_sprite2(def, ptr<const char>(name));   // PC: button icons
         }
     }
 }
@@ -447,8 +447,7 @@ void game_prompt_show_queued2() {
         id = *reinterpret_cast<be<u32>*>(g_00577c30 + 0x7c + 4 * u32(i));
         if (id) break;
     }
-    // PC test aid (env only, not PS3 behaviour): GOWC_PROMPT_TEST=<name>[,<name>...] (without "PB_") shows
-    // those button sprites in turn (a new one every 120 frames of this call) when the game shows none
+    // PC: test aid, GOWC_PROMPT_TEST
     static const char* const test = std::getenv("GOWC_PROMPT_TEST");
     if (test && !id) {
         static u32 calls = 0;
@@ -979,8 +978,7 @@ void viewports_set_far2(f32 far_plane) {
     }
 }
 
-// (PC test aid, not PS3 code: GOWC_START_LEVEL=<name> (up to 15 chars, e.g. pega10) replaces the
-// GBL_Global start level (+0x408) for the shell's preload and the new game, to test later levels without the route)
+// PC: test aid, GOWC_START_LEVEL
 static void start_level_override2(char* start) {
     const char* sl = std::getenv("GOWC_START_LEVEL");
     if (!sl || !*sl || std::strlen(sl) >= 16) return;
@@ -1255,12 +1253,11 @@ void game_flow_level_in_frame2() {
     if (u32(g_00577e98) != 0) {
         g_00577e98 = 0;
         if (u32(g_00577dec) != 0) play_time_clear2();
-        // (PC test option GOWC_NO_CHECKPOINT=1: the checkpoint save is skipped while its writers (0xcab5c / 0xf6314)
-        // are not decompiled; off by default)
+        // PC: test option, GOWC_NO_CHECKPOINT
         static const bool test_no_cp = std::getenv("GOWC_NO_CHECKPOINT") && std::getenv("GOWC_NO_CHECKPOINT")[0] == '1';
         if (!test_no_cp) {
             checkpoint_save2();
-            extern bool g_gowc_start_save2;   // (save_stream2.cpp; PC test aid, n1)
+            extern bool g_gowc_start_save2;   // PC: test aid
             g_gowc_start_save2 = true;
         }
     }
@@ -1440,8 +1437,7 @@ void game_flow_menu_frame2() {
     at(g, 0x1d8) = 0;
     g = ptr<u8>(u32(g_005761f4));
     s32 choice = s32(u32(at(g, 0x390)));
-    // (PC test aid, not PS3 code: GOWC_NO_LOAD=1 takes a Load pick as New Game, so the scripted
-    // menu presses of the play-test routes never land in the not yet decompiled load flow)
+    // PC: test aid, GOWC_NO_LOAD
     if (choice == 2 && std::getenv("GOWC_NO_LOAD")) choice = 1;
     if (choice == 2) {
         if (u32(g_00576670) == 0) return;
