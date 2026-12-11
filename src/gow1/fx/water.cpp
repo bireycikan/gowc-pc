@@ -11,6 +11,7 @@
 #include "gow1/engine/heap_array.h"
 #include "gow1/engine/instance.h"
 #include "gow1/engine/model.h"
+#include "gow1/engine/pc_frames.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/util_rng.h"
 #include "gow1/magic/magic.h"
@@ -102,7 +103,7 @@ engine::WorldNode* water_camera() {
 
 // @gow1 0009aa74
 void water_step(Water* s) {
-    const f32 dt = f32(g_0052b750);
+    const f32 dt = f32(g_0052b750) * engine::pc_tick_scale();   // PC: the surface steps by whole 60 Hz frames
     f32 t2;
     if (!(dt > 0.0f)) t2 = 0.0f + 0.0f;
     else if (dt >= 0.0166667f) t2 = 0.0333333f;
@@ -490,6 +491,13 @@ void water_run(Water* s, C4Obj*) {
     }
     water_enter(s);
 
+    // PC: with an unlocked frame rate the surface runs at 60 Hz, as the PS3 never steps it by less than a 60 Hz frame
+    if (!engine::g_pc_tick) {
+        water_swap(s);
+        water_build(s);
+        water_swap(s);
+        return;
+    }
     engine::CollQuery& q = engine::g_coll_query;
     q._10[5] = 0;
     q._00 = 0x403;
@@ -507,7 +515,8 @@ void water_run(Water* s, C4Obj*) {
                             16.0f, ox);
     const f32 rz = std::fma(std::fma(engine::rng_next(&engine::g_rng), f32(def_f(s, 0x38)), f32(def_f(s, 0x30))),
                             16.0f, oz);
-    f32 owed = std::fma(f32(s32(def_i(s, 0x3c))), f32(g_0052b750), f32(s->drops));
+    const f32 tick = f32(g_0052b750) * engine::pc_tick_scale();   // PC: a 60 Hz frame's drops
+    f32 owed = std::fma(f32(s32(def_i(s, 0x3c))), tick, f32(s->drops));
     s->drops = owed;
     if (1.0f <= owed) {
         for (;;) {

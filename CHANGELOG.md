@@ -11,6 +11,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Fixed
 
+- GOW1: with an unlocked frame rate, shallow water surfaces no longer throw up a long trail of spikes behind Kratos.
 - The launcher, GOW1 and GOW2 keep their frame rate while the F1 controls screen is open, where it could fall to 1–2 FPS at high resolutions.
 - GOW2: areas with drifting plankton find their particle system by name again, where the game could crash or leave the plankton out.
 - The launcher, GOW1 and GOW2 each keep their own log next to their exe (`gamesel.log`, `gow1.log`, `gow2.log`), so starting one no longer wipes the log of the one before.

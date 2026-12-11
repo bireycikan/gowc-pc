@@ -19,8 +19,8 @@ Goal: every bug the port had at v0.1.4 is traced in code and fixed where the por
 
 1. Reported problems, each traced in code:
    - Gameplay: hit and grapple detection; enemies spawning out of walls and falling.
-   - Graphics: texture flicker; impact effects; the water snake trail at high frame rates; GOW1 shadows, far
-     scenery and red orbs; low-detail Kratos in two GOW1 close-up menus in Pandora's Temple.
+   - Graphics: texture flicker; impact effects; GOW1 shadows, far scenery and red orbs; low-detail Kratos in two
+     GOW1 close-up menus in Pandora's Temple.
    - Audio: ambient sound bleeding into the Oracle cutscene; general audio problems.
    - Performance and display: ultrawide; fullscreen on an 8K desktop stops at start.
    - Controllers: vibration; wrong Xbox button names in the moves list.

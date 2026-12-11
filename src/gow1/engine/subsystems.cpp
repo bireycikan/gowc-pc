@@ -76,6 +76,8 @@ u32 clock_ticks() {
 
 void pc_frame_step(f32 step);
 f32 g_pc_frames = 1.0f;         // PC: this frame's length in 60 Hz frames when unlocked, else 1
+bool g_pc_tick = true;          // PC: a whole 60 Hz frame has passed by the end of this frame
+static f32 g_pc_tick_acc = 0.0f;
 
 // @gow1 001c23d0
 void frame_timing_update() {
@@ -109,6 +111,9 @@ void frame_timing_update() {
         step = (percent < 10.0f ? 10.0f : percent > 400.0f ? 400.0f : percent) / 6000.0f;
         g_pc_frames = step * 60.0f;
     }
+    g_pc_tick_acc = g_pc_tick_acc + g_pc_frames;
+    g_pc_tick = g_pc_tick_acc >= 1.0f;
+    if (g_pc_tick) g_pc_tick_acc = g_pc_frames >= 1.0f ? 0.0f : g_pc_tick_acc - 1.0f;
     fr.step = step;
     fr.scaled_step = step * f32(fr.scale_a) * f32(fr.scale_b);
     pc_frame_step(step);

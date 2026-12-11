@@ -7,6 +7,9 @@
 namespace gowc::engine {
 
 extern f32 g_pc_frames;
+extern bool g_pc_tick;
+
+inline f32 pc_tick_scale() { return g_pc_frames < 1.0f ? 1.0f / g_pc_frames : 1.0f; }
 
 inline f32 pc_ease(f32 k) {
     const f32 n = g_pc_frames;
