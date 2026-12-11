@@ -1,6 +1,6 @@
 # Launcher
 
-**Status:** in progress. Done: the window, the game copy. Next: Play.
+**Status:** in progress. Done: the window, the game copy, Play. Next: updates.
 
 Goal: a small launcher from which the user manages everything the port needs.
 
@@ -20,9 +20,8 @@ Goal: a small launcher from which the user manages everything the port needs.
 
 ## Steps
 
-1. Play: one button per game, off while the copy cannot be used.
-2. Updates: the check and the install move from the game-select menu to the launcher, which shows the version and
+1. Updates: the check and the install move from the game-select menu to the launcher, which shows the version and
    "Update to ..." when there is one; the launcher is replaced like the other exes.
-3. Folders: buttons that open the saves (`userdata/`), and the folder with the logs and `settings.ini`.
-4. Graphics settings: the settings of the games' Options menus (resolution, V-Sync, anti-aliasing, unlocked frame
+2. Folders: buttons that open the saves (`userdata/`), and the folder with the logs and `settings.ini`.
+3. Graphics settings: the settings of the games' Options menus (resolution, V-Sync, anti-aliasing, unlocked frame
    rate), read from and written to `settings.ini` with the same names, ranges and defaults as the games.

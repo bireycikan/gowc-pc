@@ -26,10 +26,12 @@ Encrypted dumps won't work. Other regions can be picked, but only the US disc is
 ## Playing
 
 1. Download the zip from [Releases](../../releases) and unzip it anywhere.
-2. Run `gamesel.exe`.
-3. The first time, it asks where your copy is. Point it at the folder that has `PS3_GAME` in it, or at your
-   `.iso`. It remembers this in `gowc.ini`.
-4. Pick God of War or God of War II.
+2. Run `launcher.exe`.
+3. The first time, press Change and point it at the folder that has `PS3_GAME` in it, or at your `.iso`. It
+   remembers this in `gowc.ini`.
+4. Press Play God of War or Play God of War II.
+
+`gamesel.exe` starts the games from the PS3 version's game-select menu instead.
 
 To use a different copy later, start `launcher.exe` and press Change, or change or delete the `disc=` line in
 `gowc.ini`.
@@ -46,7 +48,7 @@ game copy stay. To turn the check off, add the line `updates=off` to `gowc.ini`.
 
 ## Controls
 
-Both games and the game-select menu are played with a controller. On an Xbox pad the PS3 buttons are:
+The launcher is used with the mouse and keyboard. Both games and the game-select menu are played with a controller. On an Xbox pad the PS3 buttons are:
 
 | PS3 | Xbox |
 |---|---|

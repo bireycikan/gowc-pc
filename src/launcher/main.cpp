@@ -6,6 +6,7 @@
 #include <commctrl.h>
 #include <objbase.h>
 
+#include <filesystem>
 #include <string>
 
 namespace gowc::launcher {
@@ -52,12 +53,40 @@ std::string utf8(const std::wstring& w) {
     return s;
 }
 
+std::filesystem::path sibling(const wchar_t* name) {
+    std::wstring exe(32768, L'\0');
+    exe.resize(GetModuleFileNameW(nullptr, exe.data(), DWORD(exe.size())));
+    return std::filesystem::path(exe).parent_path() / name;
+}
+
+bool start_game(HWND dialog, const wchar_t* exe_name) {
+    const std::filesystem::path exe = sibling(exe_name);
+    std::wstring command = L"\"" + exe.wstring() + L"\"";
+    STARTUPINFOW startup{};
+    startup.cb = sizeof startup;
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup,
+                        &process)) {
+        const DWORD error = GetLastError();
+        gowc::log("[launcher] could not start %s (error %lu)\n", utf8(exe.wstring()).c_str(), error);
+        const std::wstring text = L"Could not start " + exe.wstring() + L" (error " + std::to_wstring(error) + L").";
+        MessageBoxW(dialog, text.c_str(), L"God of War Collection PC", MB_OK | MB_ICONERROR);
+        return false;
+    }
+    gowc::log("[launcher] started %s (pid %lu)\n", utf8(exe.wstring()).c_str(), process.dwProcessId);
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return true;
+}
+
 void show_copy(HWND dialog) {
     g_copy = game_copy::status();
     const std::wstring path = copy_path_text(g_copy);
     const std::wstring state = copy_state_text(g_copy);
     SetDlgItemTextW(dialog, GOWC_COPY_PATH, path.c_str());
     SetDlgItemTextW(dialog, GOWC_COPY_STATE, state.c_str());
+    EnableWindow(GetDlgItem(dialog, GOWC_PLAY_GOW1), g_copy.ok);
+    EnableWindow(GetDlgItem(dialog, GOWC_PLAY_GOW2), g_copy.ok);
     gowc::log("[launcher] game copy: %s: %s\n", utf8(path).c_str(), g_copy.ok ? "usable" : utf8(state).c_str());
 }
 
@@ -71,6 +100,11 @@ INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
         switch (LOWORD(wparam)) {
         case GOWC_COPY_CHANGE:
             if (game_copy::change(dialog, g_copy)) show_copy(dialog);
+            return TRUE;
+        case GOWC_PLAY_GOW1:
+        case GOWC_PLAY_GOW2:
+            if (g_copy.ok && start_game(dialog, LOWORD(wparam) == GOWC_PLAY_GOW1 ? L"gow1.exe" : L"gow2.exe"))
+                EndDialog(dialog, 0);
             return TRUE;
         case IDCANCEL:
             EndDialog(dialog, 0);

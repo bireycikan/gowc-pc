@@ -10,7 +10,8 @@ Either kind of copy works:
 
 ## First start
 
-Start `gamesel.exe` (or `gow1.exe` / `gow2.exe`). If the port doesn't find your copy, it asks:
+Start `launcher.exe`. If it doesn't find your copy, it says so: press Change, and it asks (`gamesel.exe`,
+`gow1.exe` and `gow2.exe` ask the same on their own):
 
 - **Choose the game folder**: pick the folder that has `PS3_GAME` in it. Picking `PS3_GAME` itself, or the folder
   above your copies, works too.
