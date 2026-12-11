@@ -22,7 +22,8 @@
 extern "C" {
 // PC: test aid, GOWC_WATCHARM
 int g_gowc_watch_fired2 = 0;
-extern gowc::u8 g_0058d7e0[0x14];
+extern gowc::u8 g_0058d7e0[0xc];
+extern gowc::u8 g_0058d7ec[0xc];
 extern gowc::u8 g_0058cabc[];
 extern gowc::be<gowc::u32> g_005752f8;
 extern gowc::be<gowc::u32> g_005752fc;
@@ -1602,7 +1603,7 @@ void script_test_command2(const char* cmd) {
         coll_hit2() = sh;
     } else if (std::strncmp(buf, "grapples", 8) == 0) {
         auto gw = [](u32 a, u32 off) { return u32(*ptr<be<u32>>(a + off)); };
-        for (const u32 head : {addr_of(g_0058d7e0), addr_of(g_0058d7e0) + 0xc})
+        for (const u32 head : {addr_of(g_0058d7e0), addr_of(g_0058d7ec)})
         for (u32 n = gw(head, 0); n && n != head; n = gw(n, 0)) {
             const u32 pt = gw(n, 8);
             if (!pt) continue;
@@ -1611,8 +1612,10 @@ void script_test_command2(const char* cmd) {
             const u32 data = gw(pt, 8);
             engine::Mat4 m{};
             if (in) grapple_point_matrix2(&m, pt);
-            std::fprintf(stderr, "grapple ring +%x %08x [%s] joint %d at %.0f %.0f %.0f reach %.0f cone %.0f fl %08x active %u\n",
-                         head - addr_of(g_0058d7e0), pt, d ? ptr<const char>(d + 8) : "?", s32(gw(pt, 0xc)), f32(m.m[12]), f32(m.m[13]),
+            std::fprintf(stderr,
+                         "grapple ring %u %08x [%s] joint %d at %.0f %.0f %.0f reach %.0f cone %.0f fl %08x active %u\n",
+                         head == addr_of(g_0058d7e0) ? 0u : 1u, pt, d ? ptr<const char>(d + 8) : "?", s32(gw(pt, 0xc)),
+                         f32(m.m[12]), f32(m.m[13]),
                          f32(m.m[14]), data ? f32(*ptr<be<f32>>(data + 0x24)) : 0.0f,
                          data ? f32(*ptr<be<f32>>(data + 0x28)) : 0.0f, gw(pt, 0x10), grapple_point_active2(pt));
         }

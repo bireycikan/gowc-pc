@@ -21,15 +21,16 @@ extern gowc::u8 g_0058dad8[0x54];
 extern gowc::u8 g_0058da88[0x50];
 extern gowc::u8 g_00512b10[4];
 extern gowc::u8 g_0058da4c[8];
-extern gowc::u8 g_0058d7f4[0x244];
+extern gowc::u8 g_0058d7f4[0x250];
 extern gowc::u8 g_0056bc90[0x30];
-extern gowc::u8 g_0058d7e0[0x14];
+extern gowc::u8 g_0058d7e0[0xc];
+extern gowc::u8 g_0058d7ec[0xc];
 extern gowc::u8 g_0058d5e8[0x180];
-extern gowc::u8 g_0058cfc8[0x5f0];
+extern gowc::u8 g_0058cfc8[0x620];
 extern gowc::u8 g_0058c6d0[0x4e4];
 extern gowc::u8 g_005786c4[0x144];
 extern gowc::u8 g_00578808[4];
-extern gowc::u8 g_00577ea8[0x2c];
+extern gowc::u8 g_00577ea8[0x7d8];
 extern gowc::u8 g_0056c390[0x120];
 extern gowc::u8 g_00543718[0x18];
 extern gowc::u8 g_00581920[4];
@@ -255,7 +256,7 @@ void records_static_init_0011079c() { records_00110754(1, 0xffff); }
 
 // @gow2 0010f970
 static void grapple_point_init_and_destruction(int initialize, int priority) {
-    u8* a = g_0058d7e0 + 0xc;
+    u8* a = g_0058d7ec;
     u8* b = g_0058d7e0;
     if (initialize == 1) {
         if (priority != 0xffff) return;
@@ -615,7 +616,7 @@ extern gowc::u8 g_0058ccf0[];
 extern gowc::u8 g_0058cd08[];
 extern gowc::u8 g_0058cd7c[];
 extern gowc::u8 g_0058cd9c[];
-extern gowc::u8 g_0058cfb4[];
+extern gowc::u8 g_0058cfb4[0x14];
 extern gowc::u8 g_0058db84[];
 extern gowc::u8 g_0058dc08[];
 extern gowc::u8 g_0058dde4[];

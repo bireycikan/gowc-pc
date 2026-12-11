@@ -11,7 +11,7 @@ extern "C" {
 extern gowc::game::FollowVols2 g_follow_vols2;
 extern gowc::be<gowc::u32> g_00576c68;
 extern gowc::u8 g_00576868[0x28c];
-extern gowc::u8 g_00577ea8[0x7c8];
+extern gowc::u8 g_00577ea8[0x7d8];
 extern gowc::be<gowc::s32> g_008226c8;
 }
 

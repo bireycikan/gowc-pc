@@ -3,7 +3,7 @@
 #include "sdk/cxxrt.h"
 
 extern "C" {
-extern gowc::u8 g_006d0730[];
+extern gowc::u8 g_006d0730[0x1c];
 }
 
 namespace gowc::media {

@@ -2,7 +2,7 @@
 #include "gow1/engine/flash_player.h"
 
 extern "C" {
-extern gowc::u8 g_0052b59c[0xc8];
+extern gowc::u8 g_0052b59c[0x90];
 extern gowc::u8 g_006cfd4c[0xb0];
 extern gowc::u8 g_0069e7e4[4];
 extern gowc::u8 g_0069e7e8[];

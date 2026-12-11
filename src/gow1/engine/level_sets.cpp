@@ -1565,7 +1565,7 @@ extern "C" {
 extern gowc::u8 g_006cfd4c[0xc0];
 extern gowc::be<gowc::u32> g_006d03ec;
 extern gowc::be<gowc::f32> g_0052b750;
-extern gowc::u8 g_0052b59c[0xc8];
+extern gowc::u8 g_0052b59c[0x90];
 extern gowc::be<gowc::f32> g_0052b74c;
 extern gowc::be<gowc::f32> g_0052b754;
 extern gowc::be<gowc::f32> g_0052b758;

@@ -16,7 +16,7 @@ namespace gowc::game { void script_group_level_message2(engine::InstanceLevel* l
 extern "C" {
 extern gowc::u8 g_0058c6d0[0x4e4];
 extern gowc::be<gowc::s32> g_00543398;
-extern gowc::be<gowc::u32> g_005708a4[32];
+extern gowc::be<gowc::u32> g_005708a4[18];
 extern gowc::be<gowc::u32> g_00572178;
 extern gowc::be<gowc::u32> g_005752bc;
 extern gowc::u8 g_0057524c[0x5c];

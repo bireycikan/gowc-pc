@@ -19,7 +19,7 @@ extern gowc::be<gowc::u32> g_00570710[100];
 extern gowc::be<gowc::u32> g_005708e8;
 extern gowc::be<gowc::f32> g_00575268, g_0057526c;
 extern gowc::be<gowc::u32> g_005708a0;
-extern gowc::be<gowc::u32> g_005708a4[32];
+extern gowc::be<gowc::u32> g_005708a4[18];
 extern gowc::be<gowc::s32> g_00543398, g_0054339c, g_005433a0;
 extern gowc::u8 g_0051a358[8], g_0051a378[8], g_0051a370[8];
 extern gowc::be<gowc::u32> g_005753e0;

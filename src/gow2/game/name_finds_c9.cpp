@@ -3,8 +3,9 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_0058d7cc[0x18];
-extern gowc::u8 g_0058d7e0[0x14];
+extern gowc::u8 g_0058d7cc[0x14];
+extern gowc::u8 g_0058d7e0[0xc];
+extern gowc::u8 g_0058d7ec[0xc];
 extern gowc::u8 g_0058da44[0x3c];
 }
 
@@ -32,7 +33,7 @@ u8* ring_find_named(u8* head, const char* name) {
 u8* grapple_point_find_c9(const char* name) { return ring_find_named(g_0058d7e0, name); }
 
 // @gow2 0010f8c0
-u8* grapple_point_on_find_c9(const char* name) { return ring_find_named(g_0058d7e0 + 0xc, name); }
+u8* grapple_point_on_find_c9(const char* name) { return ring_find_named(g_0058d7ec, name); }
 
 // @gow2 00112ef8
 u8* hermes_obj_find_c9(const char* name) { return ring_find_named(g_0058da44 + 8, name); }

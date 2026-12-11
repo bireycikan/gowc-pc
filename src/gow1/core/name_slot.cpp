@@ -5,7 +5,7 @@
 #include "sdk/cxxrt.h"
 #include "sdk/ps3std/string.h"
 
-extern "C" gowc::u8 g_005626dc[], g_005626f8[];
+extern "C" gowc::u8 g_005626dc[0x1c], g_005626f8[4], g_005626fc[0x30];
 
 namespace gowc::core {
 
@@ -32,7 +32,7 @@ void name_slot_construct(NameSlot* s, u32 value) {
 // @gow1 001074d0 @gow2 001e82e8
 static void name_slot_init_and_destruction(int initialize, int priority) {
     u8* g = g_005626f8;
-    auto* slot = reinterpret_cast<NameSlot*>(g + 4);
+    auto* slot = reinterpret_cast<NameSlot*>(g_005626fc);
     if (initialize == 1) {
         if (priority != 0xffff) return;
         sdk::ios_base_init_construct(g);

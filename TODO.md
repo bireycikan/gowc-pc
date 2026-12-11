@@ -2,9 +2,17 @@
 
 ## Open
 
-- [ ] Look for more code that reaches from one stubbed global into the next, as GOW2's fade start did (the decompilation guide, Calling code nobody has decompiled yet): copies or clears longer than the first global, and pointers past its end. The compiler caught only the fade start's fixed-size copy.
 - [ ] The static-initializer relinker (`python tools/gow2_ctors.py`) wants to unlink three GOW2 initializers whose `@gow2` tags are found nowhere else: 001411c4, 00115494, 0010bf6c. It did so already before this fork's changes. Find out why before running it with `--apply`.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
+
+## In-game checks
+
+- [ ] GOW2 — HUD and footsteps: in Rhodes, take hits, use magic and build or drain rage at 60 FPS and with an unlocked frame rate. The health, magic, rage and orb meters hide when quiet and reappear on change, context prompts appear near interactive objects, and footsteps and step effects play normally when meters update.
+- [ ] GOW2 — Save screen: open a save altar in Rhodes and save a slot at 60 FPS and with an unlocked frame rate. The save screen opens, saves cleanly and reloads without corrupting game state.
+- [ ] GOW2 — Grapple points: reach a grapple point (such as the swing points in Rhodes) at 60 FPS and with an unlocked frame rate. The R1 prompt appears in range, Kratos latches on and swings reliably, and active and inactive grapple points switch cleanly.
+- [ ] GOW2 — Earth rain and rock attack: trigger an earth rain or rock attack sequence at 60 FPS and with an unlocked frame rate. Falling rocks and earth effects spawn, animate and finish without crashes or visual glitches.
+- [ ] GOW2 — Concussion: trigger a concussion camera shake (such as a heavy Colossus impact in Rhodes) at 60 FPS and with an unlocked frame rate. The shake starts, decays and settles cleanly.
+- [ ] GOW1 and GOW2 — Model and asset loading: start a new game and load into the first playable area of each game at 60 FPS and with an unlocked frame rate. Characters, weapons and world models load cleanly with no missing placeholders or crashes on exit.
 
 ## User decisions
 
@@ -16,7 +24,7 @@
 
 ## Hypotheses to confirm
 
-None open.
+- [ ] The Medusa head global (`@gow1 005620ec`) carries a wrong `@gow2 0058cfc4` tag: GOW2 has no Medusa head, GOW2's TOC has no entry for `0x58cfc4`, and `@gow2 002ab1dc` writes to `+0x10` of the 0x14-byte dynamic descriptor at `0x58cfb4`, which runs up to `0x58cfc8`. Confirm how the tag was assigned and drop it through the tagging tool rather than by hand.
 
 ## Supermedo's open issues (not a priority)
 

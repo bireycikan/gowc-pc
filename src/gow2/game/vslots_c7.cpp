@@ -11,7 +11,7 @@ extern gowc::u8 g_0058d778[0x54];
 extern gowc::be<gowc::u32> g_00577968;
 extern gowc::be<gowc::u32> g_00577518;
 extern gowc::be<gowc::u32> g_007eec6c;
-extern gowc::u8 g_0058d7f4[0x24c];
+extern gowc::u8 g_0058d7f4[0x250];
 extern gowc::u8 g_0058db78[8];
 }
 

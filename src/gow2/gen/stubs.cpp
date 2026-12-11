@@ -132,7 +132,7 @@ alignas(16) unsigned char g_005752e8[0x18];
 alignas(16) unsigned char g_00575300[0x14];
 alignas(16) unsigned char g_00575314[0x84];
 alignas(16) unsigned char g_00575398[0x18];
-alignas(16) unsigned char g_005753b0[0x20];
+alignas(16) unsigned char g_005753b0[0x2c];
 alignas(16) unsigned char g_005753dc[0x10];
 alignas(16) unsigned char g_005753e0[0x10];
 alignas(16) unsigned char g_005753e4[0x14];
@@ -180,7 +180,7 @@ alignas(16) unsigned char g_00577b84[0x30];
 alignas(16) unsigned char g_00577bb4[0x10];
 alignas(16) unsigned char g_00577bb8[0x78];
 alignas(16) unsigned char g_00577c30[0x278];
-alignas(16) unsigned char g_00577ea8[0x7c8];
+alignas(16) unsigned char g_00577ea8[0x7d8];
 alignas(16) unsigned char g_00578680[0x14];
 alignas(16) unsigned char g_00578694[0x10];
 alignas(16) unsigned char g_00578698[0x18];
@@ -228,14 +228,15 @@ alignas(16) unsigned char g_0058cd94[0x10];
 alignas(16) unsigned char g_0058cd98[0x10];
 alignas(16) unsigned char g_0058cd9c[0x14];
 alignas(16) unsigned char g_0058cdb0[0x204];
-alignas(16) unsigned char g_0058cfb4[0x10];
-alignas(16) unsigned char g_0058cfc8[0x604];
+alignas(16) unsigned char g_0058cfb4[0x14];
+alignas(16) unsigned char g_0058cfc8[0x620];
 alignas(16) unsigned char g_0058d5e8[0x188];
 alignas(16) unsigned char g_0058d770[0x10];
 alignas(16) unsigned char g_0058d778[0x54];
-alignas(16) unsigned char g_0058d7cc[0x18];
+alignas(16) unsigned char g_0058d7cc[0x14];
+alignas(16) unsigned char g_0058d7e0[0x10];
 alignas(16) unsigned char g_0058d7ec[0x10];
-alignas(16) unsigned char g_0058d7f4[0x24c];
+alignas(16) unsigned char g_0058d7f4[0x250];
 alignas(16) unsigned char g_0058da44[0x3c];
 alignas(16) unsigned char g_0058da88[0x50];
 alignas(16) unsigned char g_0058dad8[0xa0];
@@ -471,12 +472,12 @@ alignas(16) unsigned char g_00561e80[0x10];   // gow1 00561e80: no GOW2 counterp
 alignas(16) unsigned char g_00561e84[0x10];   // gow1 00561e84: no GOW2 counterpart known (zero)
 alignas(16) unsigned char g_00561ebc[0x10];   // gow1 00561ebc: no GOW2 counterpart known (zero)
 alignas(16) unsigned char g_005622d0[0x60];   // gow1 005622d0 = gow2 0058d3f8
-alignas(16) unsigned char g_005624a4[0x1c];   // gow1 005624a4 = gow2 0058d5cc
-alignas(16) unsigned char g_005624b0[0x10];   // gow1 005624b0 = gow2 0058d5d8
-alignas(16) unsigned char g_005624b4[0x10];   // gow1 005624b4 = gow2 0058d5dc
-alignas(16) unsigned char g_005624b8[0x10];   // gow1 005624b8 = gow2 0058d5e0
+alignas(16) unsigned char g_005624a4[0x10];   // gow1 005624a4: no GOW2 counterpart known (zero)
+alignas(16) unsigned char g_005624b0[0x10];   // gow1 005624b0: no GOW2 counterpart known (zero)
+alignas(16) unsigned char g_005624b4[0x10];   // gow1 005624b4: no GOW2 counterpart known (zero)
+alignas(16) unsigned char g_005624b8[0x10];   // gow1 005624b8: no GOW2 counterpart known (zero)
 alignas(16) unsigned char g_005624c8[0x84];   // gow1 005624c8 = gow2 0058de40
-alignas(16) unsigned char g_005626dc[0x10];   // gow1 005626dc = gow2 006b89dc
+alignas(16) unsigned char g_005626dc[0x1c];   // gow1 005626dc = gow2 006b89dc
 alignas(16) unsigned char g_005626f8[0x10];   // gow1 005626f8 = gow2 006b8a04
 alignas(16) unsigned char g_00562738[0x1000];   // gow1 00562738 = gow2 006b8a60
 alignas(16) unsigned char g_00563738[0x20];   // gow1 00563738 = gow2 006b9a60
@@ -505,7 +506,7 @@ alignas(16) unsigned char g_006cffc0[0x10];   // gow1 006cffc0 = gow2 00821fbc
 alignas(16) unsigned char g_006d03e4[0x10];   // gow1 006d03e4 = gow2 008223dc
 alignas(16) unsigned char g_006d03e8[0x10];   // gow1 006d03e8 = gow2 008223e0
 alignas(16) unsigned char g_006d03f0[0x40];   // gow1 006d03f0 = gow2 008223e8
-alignas(16) unsigned char g_006d0730[0x14];   // gow1 006d0730 = gow2 00822528
+alignas(16) unsigned char g_006d0730[0x1c];   // gow1 006d0730 = gow2 00822528
 alignas(16) unsigned char g_006d084c[0x10];   // gow1 006d084c = gow2 00822644
 alignas(16) unsigned char g_006d0a2c[0x14];   // gow1 006d0a2c = gow2 008226dc
 alignas(16) unsigned char g_006d16c8[0x1d4];   // gow1 006d16c8 = gow2 0082324c
@@ -526,7 +527,7 @@ alignas(16) unsigned char g_00810618[0x10];   // gow1 00810618 = gow2 00839bf8
 alignas(16) unsigned char g_00810619[0x10];   // gow1 00810619 = gow2 00839bf9
 alignas(16) unsigned char g_00810638[0x48];   // gow1 00810638 = gow2 006b9a80
 alignas(16) unsigned char g_00810680[0x10];   // gow1 00810680 = gow2 00839bfc
-alignas(16) unsigned char g_00810688[0x18];   // gow1 00810688 = gow2 00839c00
+alignas(16) unsigned char g_00810688[0x10];   // gow1 00810688 = gow2 00839c00
 alignas(16) unsigned char g_00810689[0x17];   // gow1 00810689 = gow2 00839c01
 alignas(16) unsigned char g_008106a0[0x10];   // gow1 008106a0 = gow2 00839c18
 alignas(16) unsigned char g_008106a1[0x10];   // gow1 008106a1 = gow2 00839c19
@@ -708,7 +709,6 @@ asm(".globl g_0058b934\n.set g_0058b934, g_0058b930+0x4");
 asm(".globl g_0058bae4\n.set g_0058bae4, g_0058bad0+0x14");
 asm(".globl g_0058baf8\n.set g_0058baf8, g_0058bad0+0x28");
 asm(".globl g_0058cabc\n.set g_0058cabc, g_0058c6d0+0x3ec");
-asm(".globl g_0058d7e0\n.set g_0058d7e0, g_0058d7cc+0x14");
 asm(".globl g_0058da4c\n.set g_0058da4c, g_0058da44+0x8");
 asm(".globl g_0058db84\n.set g_0058db84, g_0058db78+0xc");
 asm(".globl g_0058db98\n.set g_0058db98, g_0058db78+0x20");

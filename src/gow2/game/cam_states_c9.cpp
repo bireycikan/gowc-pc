@@ -10,7 +10,7 @@
 extern "C" {
 extern gowc::be<gowc::u32> g_007f0e78[5];
 extern gowc::u8 g_0058cd9c[];
-extern gowc::u8 g_0058cfb4[];
+extern gowc::u8 g_0058cfb4[0x14];
 }
 
 namespace gowc::engine {

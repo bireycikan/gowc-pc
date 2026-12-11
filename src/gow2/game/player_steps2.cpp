@@ -1244,14 +1244,15 @@ u8* near_search2(u8* c, u32 mask, engine::Vec4 centre, f32 radius, u32 need, u32
 // @gow2 00092838
 void player_context2(u8* p) {
     u8* H = g_005775b8;
+    be<u32>& wait = w(g_00577a24, 0x6c);
     w(H, 0x3ac) = 0u;
     u8* c = p8(u32(w(p, 4)));
-    if ((u32(w(c, 0x16c)) & 4) || !(u32(w(p8(u32(g_00576658[0])), 0x1c)) & 8)) w(H, 0x4d8) = 2u;
+    if ((u32(w(c, 0x16c)) & 4) || !(u32(w(p8(u32(g_00576658[0])), 0x1c)) & 8)) wait = 2u;
     bool used = false;
     u32 icon = 0;
     const char* name = "PB_R1BtnStatic";
     auto tail = [&] {
-        if (s32(w(H, 0x4d8)) > 0) w(H, 0x4d8) = u32(s32(w(H, 0x4d8)) - 1);
+        if (s32(wait) > 0) wait = u32(s32(wait) - 1);
         w(p, 0x58) = 0u;
         f(p, 0x5c) = *reinterpret_cast<const be<f32>*>(g_0056bc90 + 0x28);
         w(p, 0x60) = 0u;
@@ -1262,7 +1263,7 @@ void player_context2(u8* p) {
         const u32 h = engine::name_hash(name, 0);
         hud_slot_set2(0, s32((icon | u32(w(H, 0x3ac))) != 0 ? h : 0u));
     };
-    if (u32(g_00576758) != 0 || (u32(w(H, 0xa0)) & 8) || u32(w(H, 0x4d8)) != 0) {
+    if (u32(g_00576758) != 0 || (u32(w(H, 0xa0)) & 8) || u32(wait) != 0) {
         tail();
         return;
     }

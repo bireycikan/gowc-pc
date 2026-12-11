@@ -9,7 +9,8 @@
 #include "gow2/game/follow_cam2.h"
 
 extern "C" {
-extern gowc::u8 g_0058d7e0[0x14];
+extern gowc::u8 g_0058d7e0[0xc];
+extern gowc::u8 g_0058d7ec[0xc];
 extern gowc::be<gowc::u32> g_00821cbc;
 extern gowc::u8 g_00578810[0x1c];
 extern gowc::be<gowc::u32> g_00577518;
@@ -241,7 +242,7 @@ bool ring_drop_value(u32 head, u32 v) {
 // @gow2 001100c0
 void grapple_point_forget2(u32 pt) {
     ring_drop_value(addr_of(g_0058d7e0), pt);
-    ring_drop_value(addr_of(g_0058d7e0) + 0xc, pt);
+    ring_drop_value(addr_of(g_0058d7ec), pt);
 }
 
 // @gow2 00110250
@@ -400,7 +401,7 @@ void grapple_point_on2(u32 pt) {
                                      s32(gw(pt, 0xc)));
         }
     }
-    const u32 head = addr_of(g_0058d7e0) + 0xc;
+    const u32 head = addr_of(g_0058d7ec);
     if (!ring_has_value(head, pt)) ring_append_value(head, pt);
     grapple_saved_set2(gw(pt, 0), 1);
 }
@@ -411,7 +412,7 @@ void grapple_point_off2(u32 pt) {
     if (gw(addr_of(mk), 0x18) == gw(pt, 0)) engine::instance_detach2(ptr<engine::Instance>(gw(pt, 0)), mk, 0);
     obj_deactivate(gw(pt, 0));
     if (const u32 in = gw(pt, 4)) obj_deactivate(in);
-    ring_drop_value(addr_of(g_0058d7e0) + 0xc, pt);
+    ring_drop_value(addr_of(g_0058d7ec), pt);
     grapple_saved_set2(gw(pt, 0), 0);
 }
 

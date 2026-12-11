@@ -5,6 +5,7 @@
 
 extern "C" {
 extern gowc::u8 g_005775b8[0x3b4];
+extern gowc::u8 g_00577a24[0x98];
 extern gowc::be<gowc::u32> g_005761f4;
 extern gowc::be<gowc::u32> g_00576790;
 extern gowc::be<gowc::u32> g_00576758;
@@ -35,6 +36,7 @@ be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
 u8* H() { return g_005775b8; }
+u8* shown() { return g_00577a24; }
 u8* gbl() { return p8(u32(g_00576790)); }
 u8* game() { return p8(u32(g_005761f4)); }
 void redraw(u8* g) { game_prompts_redraw2(addr_of(g)); }
@@ -204,19 +206,19 @@ void player_hud2(u8* p) {
         if (p8(u32(w(head, 0))) != head) quiet = bits != 0;
     }
     const bool same = quiet && f32(f(H(), 0x6c)) == 0.0f && !(u32(w(H(), 0xa0)) & 0x20) &&
-                      s32(H()[0x93]) == s32(w(H(), 0x4b4)) && health == f32(f(H(), 0x4b8)) &&
-                      health_top == f32(f(H(), 0x4bc)) && magic == f32(f(H(), 0x4c0)) &&
-                      magic_top == f32(f(H(), 0x4c4)) && rage == f32(f(H(), 0x4c8)) &&
-                      rage_top == f32(f(H(), 0x4cc)) && s32(orbs) == s32(w(H(), 0x4d0));
+                      s32(H()[0x93]) == s32(w(shown(), 0x48)) && health == f32(f(shown(), 0x4c)) &&
+                      health_top == f32(f(shown(), 0x50)) && magic == f32(f(shown(), 0x54)) &&
+                      magic_top == f32(f(shown(), 0x58)) && rage == f32(f(shown(), 0x5c)) &&
+                      rage_top == f32(f(shown(), 0x60)) && s32(orbs) == s32(w(shown(), 0x64));
     if (!same) {
-        w(H(), 0x4b4) = u32(H()[0x93]);
-        f(H(), 0x4bc) = health_top;
-        f(H(), 0x4c4) = magic_top;
-        f(H(), 0x4cc) = rage_top;
-        f(H(), 0x4b8) = health;
-        f(H(), 0x4c0) = magic;
-        f(H(), 0x4c8) = rage;
-        w(H(), 0x4d0) = orbs;
+        w(shown(), 0x48) = u32(H()[0x93]);
+        f(shown(), 0x50) = health_top;
+        f(shown(), 0x58) = magic_top;
+        f(shown(), 0x60) = rage_top;
+        f(shown(), 0x4c) = health;
+        f(shown(), 0x54) = magic;
+        f(shown(), 0x5c) = rage;
+        w(shown(), 0x64) = orbs;
         f(p, 0x180) = f(gbl(), 0x20);
         w(H(), 0xa0) = u32(w(H(), 0xa0)) | 0x20u;
     } else if (u32(w(game(), 0x1ff0)) == 0) {
@@ -320,8 +322,8 @@ void player_hud2(u8* p) {
     if (u32(w(g, 0x1ff0)) != 0) {
         const u32 a0 = w(H(), 0xa0);
         const u32 on = ((a0 & 0x7c00u) != 0) != ((a0 & 0x8000u) != 0) ? 1u : 0u;
-        if (u32(w(H(), 0x4d4)) != on) {
-            w(H(), 0x4d4) = on;
+        if (u32(w(shown(), 0x68)) != on) {
+            w(shown(), 0x68) = on;
             w(g, 0x328) = on;
             redraw(g);
         }

@@ -15,7 +15,7 @@
 #include "sdk/savedata.h"
 
 extern "C" {
-extern gowc::u8 g_00577ea8[0x7c8];
+extern gowc::u8 g_00577ea8[0x7d8];
 extern gowc::u8 g_00543718[0x18];
 extern gowc::u8 g_005436a0[0x78];
 extern gowc::be<gowc::f32> g_00577e0c[3];

@@ -10,7 +10,7 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::u8 g_00563a20[0x44];
+extern gowc::u8 g_00563a20[GOWC_PICK(0x44, 0x3c)];
 }
 
 namespace gowc::render {
@@ -259,6 +259,7 @@ void squares_128(u64 a, u64 b) {
     square_pass(a, b, 0x20000, 0x5dc108000ull, packet_arenas()[4].get());
 }
 
+#if GOWC_GAME == 1
 // @gow1 001488dc
 void squares_64(u64 a, u64 b) {
     square_pass(b, a, 0x10000, 0x598104000ull, packet_arenas()[5].get());
@@ -337,5 +338,6 @@ void view_packets_build() {
     frame_half_copy(g_video.offsets[0], u32(g_video.offsets[0]));
     vif::nested_end();
 }
+#endif
 
 }

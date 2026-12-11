@@ -7,7 +7,7 @@
 extern "C" {
 extern gowc::u8 g_006d3148[], g_006d2120[], g_00562688[], g_005624c8[], g_005624a4[], g_005622d0[];
 extern gowc::u8 g_00563758[], g_006a0fe4[], g_0069e7e8[], g_006cfe0c[], g_006cffa0[], g_006d0430[0x6c], g_006d16c8[];
-extern gowc::u8 g_006d3158[], g_006cffd0[0x420], g_006cfd4c[], g_0069e1b4[], g_00563a64[],
+extern gowc::u8 g_006d3158[], g_006cffd0[0x414], g_006cfd4c[], g_0069e1b4[], g_00563a64[],
     g_00563a08[];
 }
 
@@ -67,12 +67,14 @@ static void init_001bd8b4(int i, int p) {
 // @gow1 001bd8f4 @gow2 002b2408
 void data_static_init_001bd8f4() { init_001bd8b4(1, 0xffff); }
 
+#if GOWC_GAME == 1
 // @gow1 001aef50
 static void init_001aef50(int i, int p) {
     if (i == 1 && p == 0xffff) empty_list(g_006cfd4c + 0x88);
 }
 // @gow1 001aef7c
 void data_static_init_001aef7c() { init_001aef50(1, 0xffff); }
+#endif
 
 // @gow1 0016ffd0
 static void init_0016ffd0(int i, int p) {

@@ -46,7 +46,7 @@ extern gowc::be<gowc::u32> g_005751a4;
 extern gowc::be<gowc::s32> g_005751b4;
 extern gowc::be<gowc::s32> g_005751b8;
 extern char g_00575398[0x18];
-extern char g_005753b0[0x20];
+extern char g_005753b0[0x2c];
 extern gowc::be<gowc::u32> g_0057795c;
 extern gowc::be<gowc::u32> g_00578158;
 extern gowc::be<gowc::u16> g_005434a0;

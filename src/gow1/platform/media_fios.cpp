@@ -11,7 +11,7 @@
 #include "sdk/libc.h"
 #include "sdk/spurs.h"
 
-extern "C" gowc::u8 g_006d0730[];
+extern "C" gowc::u8 g_006d0730[0x1c];
 extern "C" gowc::bep<gowc::u8> g_00810340;
 
 namespace gowc::media {

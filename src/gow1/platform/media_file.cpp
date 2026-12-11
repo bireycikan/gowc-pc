@@ -13,7 +13,7 @@
 extern "C" {
 int fn_0031b150(void* f);
 extern gowc::be<gowc::s32> g_0052b630[0x20];
-extern gowc::u8 g_006d0730[];
+extern gowc::u8 g_006d0730[0x1c];
 }
 
 namespace gowc::engine { void main_shutdown(); }
