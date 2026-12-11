@@ -163,7 +163,9 @@ const BehaviorTypeVt g_behavior_type_vt = {   // @gow1 004d50d0
 ```
 Derived classes: `struct Derived : Base` (Itanium layout matches the PS3's), a derived vtable struct that
 extends the base one (`struct DerivedVt : BaseVt { ...extra slots }`), cast `vt` when calling an extra slot.
-Tag the vtable instance with its PS3 address. Constructors/destructors become ordinary functions
+Tag the vtable instance with its PS3 address. An object's vtable word always gets the C++ table
+(`addr_of(&table)`), never the PS3 address of the original table, and a pointer the code follows is never read from a
+stub that holds PS3 data: the port does not map PS3 addresses, so either one crashes at the first use. Constructors/destructors become ordinary functions
 (`construct(T*)`, `destruct(T*)`) unless the class is trivially used.
 
 ## Globals

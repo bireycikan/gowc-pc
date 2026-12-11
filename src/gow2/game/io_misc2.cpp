@@ -15,6 +15,7 @@
 #include "gow2/game/creature_slots2.h"
 #include "gow2/engine/coll2.h"
 #include "engine/game/watched_xform.h"
+#include "gow2/game/vtables2.h"
 #include <bit>
 
 namespace gowc::game { void actor_push2(gowc::u8* a, gowc::engine::Vec4 v, gowc::u32 hard); }
@@ -667,7 +668,7 @@ void go_io_destruct2(u8* o) {
         w(o, 0x1a4) = 0u;
     }
     if (u8* g = p8(w(o, 0x29c))) vcall(g, 1);
-    w(o, 0) = 0x00511800u;
+    w(o, 0) = addr_of(k_phys_actor_vt2);
     game::actor_destruct2(o);
 }
 

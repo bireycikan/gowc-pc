@@ -4,6 +4,7 @@
 #include "gow1/engine/c13_part.h"
 #include "engine/game/obj_handles.h"
 #include "gow2/game/effect_handle2.h"
+#include "gow2/game/vtables2.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00577518;
@@ -94,7 +95,7 @@ engine::Mat4* frame_from_dir_b177(engine::Mat4* out, engine::Vec4 dir, engine::V
 // @gow2 000be654 @gow2 000be12c
 void arrow_construct_b177(u8* h, u8* t, u32 owner, engine::Vec4 pos, engine::Vec4 dir, f32 gravity, u32 target,
                           engine::Vec4 aim) {
-    wr(h, 0) = 0x00511e90u;
+    wr(h, 0) = addr_of(&orb::k_game_handle_vt2);
     wr(h, 4) = 0u;
     be<u32> handle;
     engine::obj_handle_create(&handle, ptr<engine::HandleTable>(u32(g_00577518)), nullptr, h, 5);

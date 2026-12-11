@@ -82,7 +82,9 @@ void fx_listener_clip_done2(void* listener, u8* eval);
 struct FxHandleVt2 : GameHandleVt {
     void (*clip_done)(FxHandle2* self, u8* eval);   // 0x14
 };
-const GameHandleVt k_game_handle_vt2 = {base_dtor2, base_destroy2, base_kind2, nop2, nop2};
+}
+const GameHandleVt k_game_handle_vt2 = {base_dtor2, base_destroy2, base_kind2, nop2, nop2};   // @gow2 00511e90
+namespace {
 const FxHandleVt2 k_fx_handle_vt2 = {{fx_dtor2, fx_destroy2, fx_kind2, fx_update2, nop2}, fx_clip_done2};
 void (*const k_fx_listener_vt2[1])(void*, u8*) = {fx_listener_clip_done2};
 

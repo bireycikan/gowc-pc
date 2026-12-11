@@ -14,6 +14,7 @@
 #include "gow1/core/trig.h"
 #include "gow1/render/view.h"
 #include "gow2/game/saved_objs2.h"
+#include "gow2/game/vtables2.h"
 
 namespace gowc::rope { struct Creature; u32 creature_slot14(Creature*); }
 #define RET0 reinterpret_cast<void (*)()>(gowc::rope::creature_slot14)
@@ -168,7 +169,7 @@ f32 reactive_damage_rate2(u8* o, s32) { return damage_scale2(f(rel(p8(w(o, 0xc))
 
 // @gow2 00098e4c @gow2 00099178
 void reactive_obj_construct2(u8* o) {
-    w(o, 0) = 0x005113c8u;
+    w(o, 0) = addr_of(engine::k_listener_base_vt);
     w(o, 8) = 0u;
     w(o, 0x1c) = 1u;
     w(o, 4) = 0u;
@@ -208,7 +209,7 @@ void reactive_obj_destruct2(u8* o) {
     w(p8(next), 4) = prev;
     w(n, 4) = 0u;
     mem::pool_free(mem::g_heaps.pool_12.get(), n);
-    w(o, 0) = 0x005113c8u;
+    w(o, 0) = addr_of(engine::k_listener_base_vt);
 }
 
 // @gow2 00099244

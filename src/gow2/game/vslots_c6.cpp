@@ -1,6 +1,8 @@
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
+#include "gow2/game/vtables2.h"
+#include "gow1/engine/touch_slots.h"
 
 using namespace gowc;
 
@@ -26,8 +28,6 @@ void pool_f7ab8_b173(void* b);
 void pool_f8dec_b173(void* b);
 void pool_fb444_b173(void* b);
 }
-extern gowc::u8 g_00511420[8], g_00511438[8], g_00511448[8];
-extern gowc::u8 g_005113e8[8], g_00511400[8], g_00511410[8];
 
 namespace gowc::game {
 void ai_actor_base_destruct2(u8* o);
@@ -134,21 +134,21 @@ f32 actor38_block_f24_c6(const u8* s) { return actor_block_f24_c6(s - 0x38); }
 f32 actor38_block_f28_c6(const u8* s) { return actor_block_f28_c6(s - 0x38); }
 
 namespace {
-void buffer_chain2(u8* a, const u8* base, const u8* root) {
+void buffer_chain2(u8* a, const engine::HeapArrayVt* base, const engine::HeapArrayVt* root) {
     set_word(a, 0, addr_of(base));
     if (const u32 data = word(a, 8)) mem::free_checked(ptr<void>(data));
     set_word(a, 0, addr_of(root));
 }
 }
 // @gow2 0039c628
-void array32_root_dtor2(u8* a) { set_word(a, 0, addr_of(g_00511448)); }
+void array32_root_dtor2(u8* a) { set_word(a, 0, addr_of(&k_array32_root_vt2)); }
 // @gow2 0039c5f8
 void array32_root_delete2(u8* a) {
     array32_root_dtor2(a);
     mem::free_checked(a);
 }
 // @gow2 0039c7e8
-void array32_base_dtor2(u8* a) { buffer_chain2(a, g_00511438, g_00511448); }
+void array32_base_dtor2(u8* a) { buffer_chain2(a, &k_array32_base_vt2, &k_array32_root_vt2); }
 // @gow2 0039c780
 void array32_base_delete2(u8* a) {
     array32_base_dtor2(a);
@@ -156,8 +156,8 @@ void array32_base_delete2(u8* a) {
 }
 // @gow2 0039c670
 void array32_dtor2(u8* a) {
-    set_word(a, 0, addr_of(g_00511420));
-    buffer_chain2(a, g_00511438, g_00511448);
+    set_word(a, 0, addr_of(&k_array32_vt2));
+    buffer_chain2(a, &k_array32_base_vt2, &k_array32_root_vt2);
 }
 // @gow2 0039c838
 void array32_delete2(u8* a) {
@@ -165,14 +165,14 @@ void array32_delete2(u8* a) {
     mem::free_checked(a);
 }
 // @gow2 0039c664
-void array16_root_dtor2(u8* a) { set_word(a, 0, addr_of(g_00511410)); }
+void array16_root_dtor2(u8* a) { set_word(a, 0, addr_of(&k_array16_root_vt2)); }
 // @gow2 0039c634
 void array16_root_delete2(u8* a) {
     array16_root_dtor2(a);
     mem::free_checked(a);
 }
 // @gow2 0039c730
-void array16_base_dtor2(u8* a) { buffer_chain2(a, g_00511400, g_00511410); }
+void array16_base_dtor2(u8* a) { buffer_chain2(a, &k_array16_base_vt2, &k_array16_root_vt2); }
 // @gow2 0039c6c8
 void array16_base_delete2(u8* a) {
     array16_base_dtor2(a);
@@ -180,14 +180,23 @@ void array16_base_delete2(u8* a) {
 }
 // @gow2 0039c918
 void array16_dtor2(u8* a) {
-    set_word(a, 0, addr_of(g_005113e8));
-    buffer_chain2(a, g_00511400, g_00511410);
+    set_word(a, 0, addr_of(&k_array16_vt2));
+    buffer_chain2(a, &k_array16_base_vt2, &k_array16_root_vt2);
 }
 // @gow2 0039c8a8
 void array16_delete2(u8* a) {
     array16_dtor2(a);
     mem::free_checked(a);
 }
+
+#define S(fn) reinterpret_cast<void (*)()>(fn)
+const engine::HeapArrayVt k_array16_vt2 = {S(array16_dtor2), S(array16_delete2), engine::heap_array_grow_halves};   // @gow2 005113e8
+const engine::HeapArrayVt k_array16_base_vt2 = {S(array16_base_dtor2), S(array16_base_delete2), nullptr};   // @gow2 00511400
+const engine::HeapArrayVt k_array16_root_vt2 = {S(array16_root_dtor2), S(array16_root_delete2), nullptr};   // @gow2 00511410
+const engine::HeapArrayVt k_array32_vt2 = {S(array32_dtor2), S(array32_delete2), engine::heap_array_grow_words};   // @gow2 00511420
+const engine::HeapArrayVt k_array32_base_vt2 = {S(array32_base_dtor2), S(array32_base_delete2), nullptr};   // @gow2 00511438
+const engine::HeapArrayVt k_array32_root_vt2 = {S(array32_root_dtor2), S(array32_root_delete2), nullptr};   // @gow2 00511448
+#undef S
 
 // @gow2 003a75b8
 void behaviour_dtor_f77ac_c6(u8* b) {

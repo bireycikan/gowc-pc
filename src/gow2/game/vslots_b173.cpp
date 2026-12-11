@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include "gow1/engine/object.h"
 #include "gow1/render/video.h"
+#include "gow2/game/vtables2.h"
 namespace gowc::game { extern void (*const k_ai_actor_vt_c19[])(); extern void (*const k_ai_actor38_vt_c19[])(); }
 
 extern "C" {
@@ -581,7 +582,7 @@ void ai_actor_base_destruct2(u8* o) {
         hit_volumes_free2(hv);
     }
     if (u8* x = ptr<u8>(u32(w176(o, 0x1fc)))) engine::vcall<void>(x, 1);
-    w176(o, 0x38) = 0x00511800u;
+    w176(o, 0x38) = addr_of(k_phys_actor_vt2);
     actor_destruct2(o + 0x38);
     engine::enemy_ai_base_destruct2(o);
 }

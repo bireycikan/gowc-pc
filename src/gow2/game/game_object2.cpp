@@ -1783,7 +1783,7 @@ s32 game_move_entry_find2(void* g, s32 id) {
 // @gow2 000344bc
 // @gow2 00034570
 void game_destruct2(u8* g) {
-    word(g, 0) = 0x511320u;
+    word(g, 0) = addr_of(k_game_vt2);
     game_level_movie_stop2(addr_of(g), nullptr);
     auto* body = ptr<engine::ObjHdr>(u32(word(g, 0x1fd8)));
     engine::ObjClass* c = engine::obj_class_of(body);

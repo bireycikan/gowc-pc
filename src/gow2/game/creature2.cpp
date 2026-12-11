@@ -29,6 +29,7 @@ void rope_anchor_remove(SkinnedRope* r, s32 n);
 #include "sdk/cxxrt.h"
 #include "gowc/arena.h"
 #include "gow2/game/creature_slots2.h"
+#include "gow2/game/vtables2.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_007eec74[];
@@ -234,13 +235,14 @@ void phys_actor_delete2(u8* a);
 
 }
 namespace gowc::engine {
-const ActorFn k_actor_root_vt[5] = {reinterpret_cast<ActorFn>(actor_root_destruct),
+const ActorFn k_actor_root_vt[5] = {reinterpret_cast<ActorFn>(actor_root_destruct),   // @gow2 005117f0
                                     reinterpret_cast<ActorFn>(actor_root_destroy), nullptr, nullptr, nullptr};
 }
 namespace gowc::game {
 namespace {
 const VFn* const k_actor_root_vt2 = engine::k_actor_root_vt;
-const VFn k_actor_vt2[] = {
+}
+const VFn k_actor_vt2[] = {   // @gow2 00511750
     reinterpret_cast<VFn>(actor_destruct2), reinterpret_cast<VFn>(actor_delete2), sdk::pure_virtual_called,
     reinterpret_cast<VFn>(actor_reset2),
     reinterpret_cast<VFn>(engine::vec4_set_up), reinterpret_cast<VFn>(actor_place2), reinterpret_cast<VFn>(actor_stop2),
@@ -250,7 +252,7 @@ const VFn k_actor_vt2[] = {
     sdk::pure_virtual_called, sdk::pure_virtual_called, sdk::pure_virtual_called, reinterpret_cast<VFn>(phys_actor_zero_26_2), reinterpret_cast<VFn>(phys_actor_one_27_2),
     reinterpret_cast<VFn>(phys_actor_ret0_a2), reinterpret_cast<VFn>(phys_actor_ret0_b2), reinterpret_cast<VFn>(phys_actor_ret0_c2), reinterpret_cast<VFn>(phys_actor_ret0_d2), reinterpret_cast<VFn>(phys_actor_aim_point2), reinterpret_cast<VFn>(phys_actor_ret0_e2), reinterpret_cast<VFn>(phys_actor_ret0_f2), reinterpret_cast<VFn>(phys_actor_ret0_g2),
     reinterpret_cast<VFn>(phys_actor_ret0_h2), reinterpret_cast<VFn>(game::phys_actor_sound_base2)};
-const VFn k_phys_actor_vt2[] = {
+const VFn k_phys_actor_vt2[] = {   // @gow2 00511800
     reinterpret_cast<VFn>(phys_actor_destruct2), reinterpret_cast<VFn>(phys_actor_delete2), sdk::pure_virtual_called, reinterpret_cast<VFn>(phys_actor_reset2), reinterpret_cast<VFn>(phys_actor_up2), reinterpret_cast<VFn>(phys_actor_place2), reinterpret_cast<VFn>(actor_stop2),
     reinterpret_cast<VFn>(phys_actor_ret0_7_2), reinterpret_cast<VFn>(phys_actor_none_a2), reinterpret_cast<VFn>(phys_actor_nop_9_2), reinterpret_cast<VFn>(actor_hurt2), reinterpret_cast<VFn>(actor_push2), sdk::pure_virtual_called,
     sdk::pure_virtual_called, sdk::pure_virtual_called, sdk::pure_virtual_called, sdk::pure_virtual_called,
@@ -258,6 +260,7 @@ const VFn k_phys_actor_vt2[] = {
     sdk::pure_virtual_called, sdk::pure_virtual_called, sdk::pure_virtual_called, reinterpret_cast<VFn>(phys_actor_zero_26_2), reinterpret_cast<VFn>(phys_actor_one_27_2),
     reinterpret_cast<VFn>(phys_actor_ret0_a2), reinterpret_cast<VFn>(phys_actor_ret0_b2), reinterpret_cast<VFn>(phys_actor_ret0_c2), reinterpret_cast<VFn>(phys_actor_ret0_d2), reinterpret_cast<VFn>(phys_actor_aim_point2), reinterpret_cast<VFn>(phys_actor_ret0_e2), reinterpret_cast<VFn>(phys_actor_ret0_f2), reinterpret_cast<VFn>(phys_actor_ret0_g2),
     reinterpret_cast<VFn>(phys_actor_ret0_h2), reinterpret_cast<VFn>(gowc::game::phys_actor_sound2)};
+namespace {
 const VFn k_creature_vt2[] = {
     reinterpret_cast<VFn>(creature_destruct2), reinterpret_cast<VFn>(creature_delete2), reinterpret_cast<VFn>(creature_update2), reinterpret_cast<VFn>(creature_reset2), reinterpret_cast<VFn>(phys_actor_up2), reinterpret_cast<VFn>(creature_place2),
     reinterpret_cast<VFn>(creature_stop2), reinterpret_cast<VFn>(creature_rope2),

@@ -35,4 +35,6 @@ void fx_handle_set_bones2(FxHandle2* h, void* bd);
 void fx_handle_set_rate2(FxHandle2* h, f32 rate);
 void fx_handle_register2(GameHandle* h);
 
+extern const GameHandleVt k_game_handle_vt2;
+
 }

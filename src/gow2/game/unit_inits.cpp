@@ -9,6 +9,7 @@
 #include "gow1/engine/script_registry.h"
 #include "gow1/game/statics.h"
 #include "gow2/engine/dyna_desc.h"
+#include "gow2/game/vtables2.h"
 
 extern "C" {
 extern gowc::u8 g_0058de30[0x380];
@@ -19,7 +20,6 @@ extern gowc::u8 g_0058dc30[0xec];
 extern gowc::u8 g_0058dbb8[0x1e];
 extern gowc::u8 g_0058dad8[0x54];
 extern gowc::u8 g_0058da88[0x50];
-extern gowc::u8 g_00512b10[4];
 extern gowc::u8 g_0058da4c[8];
 extern gowc::u8 g_0058d7f4[0x250];
 extern gowc::u8 g_0056bc90[0x30];
@@ -42,13 +42,10 @@ extern gowc::u8 g_0057796c[0x90];
 extern gowc::u8 g_005774f0[0xc];
 extern gowc::u8 g_cam_curve2[0x148];
 extern gowc::u8 g_00576b08[0x160];
-extern gowc::u8 g_00511420[8], g_00511438[8], g_00511448[8];
-extern gowc::u8 g_005113e8[8], g_00511400[8], g_00511410[8];
 extern gowc::u8 g_00576868[0x28c];
 extern gowc::u8 g_0057524c[0x5c];
 extern gowc::u8 g_005706cc[];
 extern gowc::u8 g_005708f0[4], g_0057217c[4], g_005751c0[4], g_00575184[4];
-extern gowc::u8 g_00511020[4], g_00511008[4], g_00510ff0[4], g_00510fd8[4], g_005112d0[4];
 extern gowc::u8 g_00570330[0x250];
 }
 
@@ -478,7 +475,7 @@ static void words_0005afb0(int initialize, int priority) {
 // @gow2 0005afd0
 void words_static_init_0005afd0() { words_0005afb0(1, 0xffff); }
 
-static void heap_buffer_construct(u8* o, const u8* vt, u32 capacity, u32 bytes) {
+static void heap_buffer_construct(u8* o, const engine::HeapArrayVt* vt, u32 capacity, u32 bytes) {
     word(o, 0xc) = addr(mem::heap_current());
     word(o, 0) = addr(vt);
     word(o, 0x10) = capacity;
@@ -503,9 +500,9 @@ static void buffers_00053914(int initialize, int priority) {
     u8* b = g_00576b08;
     if (initialize == 1) {
         if (priority != 0xffff) return;
-        heap_buffer_construct(b + 0x148, g_005113e8, 0x100, 0x200);
-        heap_buffer_construct(b + 0x130, g_00511420, 0x100, 0x400);
-        heap_buffer_construct(b + 0x10c, g_00511420, 0x100, 0x400);
+        heap_buffer_construct(b + 0x148, &k_array16_vt2, 0x100, 0x200);
+        heap_buffer_construct(b + 0x130, &k_array32_vt2, 0x100, 0x400);
+        heap_buffer_construct(b + 0x10c, &k_array32_vt2, 0x100, 0x400);
         word(b, 0x124) = addr(mem::alloc(0x2000));
         word(b, 0x128) = 0x400;
         word(b, 0x12c) = 0x400;
@@ -513,14 +510,14 @@ static void buffers_00053914(int initialize, int priority) {
         mem::free_checked(ptr<void>(word(b, 0x124)));
         for (u32 off : {0x10cu, 0x130u}) {
             if (u32 d = word(b, off + 8)) {
-                word(b, off) = addr(g_00511438);
+                word(b, off) = addr(&k_array32_base_vt2);
                 mem::free_checked(ptr<void>(d));
             }
-            word(b, off) = addr(g_00511448);
+            word(b, off) = addr(&k_array32_root_vt2);
         }
-        word(b, 0x148) = addr(g_00511400);
+        word(b, 0x148) = addr(&k_array16_base_vt2);
         if (u32 d = word(b, 0x150)) mem::free_checked(ptr<void>(d));
-        word(b, 0x148) = addr(g_00511410);
+        word(b, 0x148) = addr(&k_array16_root_vt2);
     }
 }
 u8* path_search_statics2() { return g_00576b08 + 0x108; }

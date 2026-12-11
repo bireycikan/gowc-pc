@@ -21,6 +21,7 @@
 #include "engine/game/watched_xform.h"
 #include "gow1/engine/model_obj.h"
 #include "gow2/engine/coll2.h"
+#include "gow2/game/vtables2.h"
 
 namespace gowc::game { void actor_push2(gowc::u8* a, gowc::engine::Vec4 v, gowc::u32 hard); }
 namespace gowc::game { gowc::s32 actor_hurt2(gowc::u8* c, gowc::f32 dmg); }
@@ -593,7 +594,7 @@ void passive_destruct2(u8* o) {
     if (u8* c = p8(w(o, 0x2bc))) engine::vcall<void>(c, 2);
     if (u8* b = p8(w(o, 0x2c4))) engine::vcall<void>(b, 1);
     if (u8* g = p8(w(o, 0x2c8))) engine::vcall<void>(g, 1);
-    w(o, 0) = 0x00511800u;
+    w(o, 0) = addr_of(k_phys_actor_vt2);
     actor_destruct2(o);
 }
 

@@ -24,6 +24,7 @@
 #include "gow2/game/c4_handle2.h"
 #include "sdk/cxxrt.h"
 #include "gow1/rope/rope.h"
+#include "gow2/game/vtables2.h"
 
 extern "C" {
 extern gowc::u8 g_0058cc30[];
@@ -55,6 +56,7 @@ extern gowc::be<gowc::u16> g_005434a0;
 namespace gowc::mem { Heap* heap_of(u32 addr); }
 
 namespace gowc::game { void reactive_obj_move_stop2(u8* o, u32 set); }
+namespace gowc::game { double number_none2(void*); }
 namespace gowc::engine { struct C4Obj; }
 namespace gowc::game { void scr_seek_rider2(engine::C4Obj* co); void scr_seek_mount2(engine::C4Obj* co); }
 namespace gowc::engine {
@@ -206,16 +208,25 @@ u32 ai_byte_90(u8* ai) { return ai[0x90]; }
 // @gow2 0039c5b4
 f32 ai_radius(u8* ai) { return f(ai, 0x70); }
 const VFn k_enemy_ai_vt2[] = {R(enemy_ai_destruct2), R(enemy_ai_destroy2), R(game::enemy_ai_damage_rate2), R(ai_mode_bit_200), R(game::enemy_ai_block2),
-                              R(ai_byte_90), R(ai_radius)};
+                              R(ai_byte_90), R(ai_radius)};   // @gow2 00511378
 #undef R
 }
 
+void enemy_ai_base_destruct2(u8* a);
+void enemy_ai_base_delete_c17(u8* a);
+
+#define R(fn) reinterpret_cast<void (*)()>(fn)
+void (*const k_enemy_ai_base_vt2[7])() = {R(enemy_ai_base_destruct2), R(enemy_ai_base_delete_c17), R(listener_slot_2),
+                                          R(listener_slot_4), R(listener_slot_4), R(listener_slot_4),
+                                          R(game::number_none2)};   // @gow2 005113a0
+#undef R
+
 // @gow2 000463a4 @gow2 0004755c
 void enemy_ai_base_construct2(u8* a) {
-    w(a, 0) = 0x005113c8u;
+    w(a, 0) = addr_of(k_listener_base_vt);
     w(a, 4) = 0u;
     w(a, 8) = 0u;
-    w(a, 0) = 0x005113a0u;
+    w(a, 0) = addr_of(k_enemy_ai_base_vt2);
     w(a, 0x10) = 0u;
     w(a, 0x18) = 0u;
     w(a, 0x14) = 0u;
@@ -234,7 +245,7 @@ void enemy_ai_base_construct2(u8* a) {
 
 // @gow2 000479a0 @gow2 000478c4
 void enemy_ai_base_destruct2(u8* a) {
-    w(a, 0) = 0x005113a0u;
+    w(a, 0) = addr_of(k_enemy_ai_base_vt2);
     u8* head = g_00576868 + 0x280;
     u32 n = w(head, 0);
     while (n != addr_of(head) && u32(w(p8(n), 8)) != addr_of(a)) n = w(p8(n), 0);
@@ -249,7 +260,7 @@ void enemy_ai_base_destruct2(u8* a) {
         mem::pool_free(mem::g_heaps.pool_12.get(), nd);
     }
     if (u8* site = p8(w(a, 0x2c))) site_release2(site);
-    w(a, 0) = 0x005113c8u;
+    w(a, 0) = addr_of(k_listener_base_vt);
 }
 
 // @gow2 000470ac

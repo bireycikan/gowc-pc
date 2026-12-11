@@ -179,6 +179,7 @@ void enemy_ai_debug_mark2(f32 height, engine::Vec4 p) {
 }
 
 #include "gow1/engine/frame_registry.h"
+#include "gow2/game/vtables2.h"
 namespace gowc::engine { void c26_obj_play2(void* emitter, u32 sound); }
 namespace gowc::game {
 // @gow2 000bd15c
@@ -242,8 +243,8 @@ void cam_mode_construct2(u8* m) {
 
 // @gow2 00062f98 @gow2 00063cdc
 void actor_base_init2(u8* a) {
-    *reinterpret_cast<be<u32>*>(a) = 0x005117f0u;
-    *reinterpret_cast<be<u32>*>(a) = 0x00511750u;
+    *reinterpret_cast<be<u32>*>(a) = addr_of(engine::k_actor_root_vt);
+    *reinterpret_cast<be<u32>*>(a) = addr_of(k_actor_vt2);
     *reinterpret_cast<be<u32>*>(a + 4) = 0u;
     actor_fields_clear2(a);
 }
@@ -251,7 +252,7 @@ void actor_base_init2(u8* a) {
 // @gow2 000677d0 @gow2 00067b08
 void phys_actor_base_init2(u8* a) {
     actor_base_init2(a);
-    *reinterpret_cast<be<u32>*>(a) = 0x00511800u;
+    *reinterpret_cast<be<u32>*>(a) = addr_of(k_phys_actor_vt2);
     phys_actor_fields_clear2(a);
 }
 
@@ -293,7 +294,7 @@ void handle_owner_destruct2(u8* o) {
     reinterpret_cast<orb::GameHandle*>(o)->vt = &k_arrow_handle_vt_b181;
     if (in) engine::instance_def_release2(ptr<engine::Instance>(in));
     const u32 h = word(o, 8);
-    *vt = 0x00511e90u;
+    *vt = addr_of(&orb::k_game_handle_vt2);
     const u32 t = g_00577518;
     const u32 e = t + (h & 0x1ff) * 0xc + 8;
     if (u32(*ptr<be<u32>>(e)) != h) return;

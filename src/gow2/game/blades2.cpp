@@ -610,9 +610,9 @@ void chained_destruct2(u8* e) {
         destroy(o, (at<be<u16>>(o, 4) & 4) != 0);
         if (u8* hd = p8(w(e, off + 4))) {
             u8* x = hd + 0x14;
-            w(x, 0) = 0x00511fc0u;
+            w(x, 0) = addr_of(&engine::g_class8_array_base_vt);
             if (const u32 buf = w(x, 8)) mem::free_checked(ptr<void>(buf));
-            w(x, 0) = 0x00511fd0u;
+            w(x, 0) = addr_of(&engine::g_class8_array_root_vt);
             mem::free_checked(hd);
         }
     }
