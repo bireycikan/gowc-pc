@@ -1,12 +1,12 @@
-# M2 Inherited bugs
+# M3 Inherited bugs
 
-**Status:** planned, next.
+**Status:** planned.
 
 Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on this build.
 
 ## Decisions
 
-- The bugs from v0.1.4 are fixed before any other improvement and before the launcher (user, 2026-12-11).
+- The bugs from v0.1.4 are fixed after [M2](controls.md) and before the launcher (user, 2026-12-11).
 - They are too many for the TODO, so they are tracked here; the TODO keeps the in-game checks and hypotheses each
   step opens (user, 2026-12-11).
 - A reported problem is first checked on this build. One that does not show is deleted from this plan; one that
@@ -32,5 +32,5 @@ Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on
      scenery and red orbs; low-detail Kratos in two GOW1 close-up menus in Pandora's Temple.
    - Audio: ambient sound bleeding into the Oracle cutscene; general audio problems.
    - Performance and display: 1–2 FPS in the settings menu; ultrawide; fullscreen on an 8K desktop stops at start.
-   - Controllers: vibration; DualSense; wrong Xbox button names in the moves list.
+   - Controllers: vibration; wrong Xbox button names in the moves list.
    - Languages: language selection and translations.
