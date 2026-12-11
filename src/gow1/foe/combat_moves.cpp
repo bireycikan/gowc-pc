@@ -12,7 +12,7 @@
 extern "C" {
 extern gowc::bep<void> g_0053a6b4;
 extern gowc::be<gowc::u32> g_player_obj;
-extern gowc::u8 g_0053aaa4[];
+extern gowc::u8 g_0053aaa4[0x294];
 }
 
 namespace gowc::engine {

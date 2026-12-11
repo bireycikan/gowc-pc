@@ -738,7 +738,6 @@ asm(".globl g_0052bbc0\n.set g_0052bbc0, g_0056bc90");   // gow1 0052bbc0 = gow2
 asm(".globl g_00539bec\n.set g_00539bec, g_00576758");   // gow1 00539bec = gow2 00576758
 asm(".globl g_00539c40\n.set g_00539c40, g_005761f8+0x5b4");   // gow1 00539c40 = gow2 005767ac
 asm(".globl g_0053a6b4\n.set g_0053a6b4, g_00577518");   // gow1 0053a6b4 = gow2 00577518
-asm(".globl g_0053b614\n.set g_0053b614, g_00577ea8+0x48c");   // gow1 0053b614 = gow2 00578334
 asm(".globl g_0053b61c\n.set g_0053b61c, g_00578694");   // gow1 0053b61c = gow2 00578694
 asm(".globl g_00562688\n.set g_00562688, g_006b86dc");   // gow1 00562688 = gow2 006b86dc
 asm(".globl g_005626fc\n.set g_005626fc, g_006b8a08");   // gow1 005626fc = gow2 006b8a08 (near 005626f8)

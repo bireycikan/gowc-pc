@@ -286,6 +286,73 @@ def compare(g1, a, ws1, g2, b, ws2, gvotes, anchor=False):
     return None, calls
 
 
+def parse_manual_callees(spec, c1, c2):
+    trusted = set()
+    if spec == 'none':
+        return [], [], trusted
+    if '=' in spec and not spec.startswith('size='):
+        extra2 = set()
+        for t in spec.split(','):
+            if t.endswith('!'):
+                x, y = t[:-1].split('=')
+                trusted.add((int(y, 16), int(x, 16)))
+            elif t.endswith('=-'):
+                extra2.add(int(t[:-2], 16))
+        c2 = [t for t in c2 if t not in extra2]
+        cp = dict((int(x, 16), int(y.rstrip('!'), 16)) for x, y in (t.split('=') for t in spec.split(',')
+                                                                    if not t.endswith('=-')))
+        if all(t in cp for t in c2):
+            c2 = sorted(set(c2))
+            c1 = [cp[t] for t in c2]
+    return c1, c2, trusted
+
+
+def load_rejects(paths):
+    rejects = set()
+    for rp in paths:
+        if not os.path.exists(rp):
+            continue
+        with open(rp, encoding='utf-8') as f:
+            lines = f.readlines()[1:]
+        for l in lines:
+            r = l.rstrip('\n').split('\t')
+            if len(r) < 2 or not r[0].strip() or r[0].startswith('#'):
+                continue
+            rejects.add((int(r[0], 16), int(r[1], 16)))
+    return rejects
+
+
+def collect_same_name(root):
+    import gow2_tag
+    import srcnames
+    n1 = srcnames.scan([os.path.join(root, 'src')])['gow1']
+    n2 = srcnames.scan([os.path.join(root, 'src', 'gow2')], exclude=('gow2/boot/static_init.cpp',))['gow2']
+    for d, _, fs in os.walk(os.path.join(root, 'src')):
+        rel_d = os.path.relpath(d, root).replace(os.sep, '/')
+        if os.path.basename(d) == 'gen' or rel_d.startswith('src/gow2'):
+            continue
+        for f in fs:
+            if not f.endswith(('.cpp', '.h')):
+                continue
+            p = os.path.join(d, f)
+            with open(p, encoding='utf-8', errors='replace') as fh:
+                lines = fh.read().split('\n')
+            own2 = gow2_tag.gow2_only_lines(lines)
+            if not own2:
+                continue
+            fnames = srcnames.scan_file(p)['gow2']
+            for i in own2:
+                for m in gow2_tag.TOK.finditer(lines[i]):
+                    if m.group(3) == 'gow2' and (m.group(4) or '') != '-open':
+                        b = int(m.group(5), 16)
+                        if b in fnames:
+                            n2.setdefault(b, fnames[b])
+    by_n1 = collections.defaultdict(list)
+    for a, nm in n1.items():
+        by_n1[nm].append(a)
+    return {(a, b) for b, nm in n2.items() for a in by_n1.get(nm, ())}, n1, n2
+
+
 def main():
     g1, g2 = Game('gow1'), Game('gow2')
     done = progress.tags(skip=progress.quarantined())['gow1']
@@ -370,6 +437,7 @@ def main():
         return out
     mp = os.path.join(ROOT, 'work', 'gow2', 'pairs_manual.tsv')
     manual = 0
+    manual_pairs = set()
     trusted = set()
     if os.path.exists(mp):
         for l in open(mp, encoding='utf-8').readlines()[1:]:
@@ -381,24 +449,14 @@ def main():
             if len(r) >= 4 and r[3].startswith('size='):
                 w2b = [int.from_bytes(g2.rd(b + 4 * i, 4), 'big') for i in range(int(r[3][5:], 16) // 4)]
             c1, c2 = bl_targets(g1, a, ws1[a]), bl_targets(g2, b, w2b)
-            if len(r) >= 4 and '=' in r[3] and not r[3].startswith('size='):
-                extra2 = set()
-                for t in r[3].split(','):
-                    if t.endswith('!'):
-                        x, y = t[:-1].split('=')
-                        trusted.add((int(y, 16), int(x, 16)))
-                    elif t.endswith('=-'):
-                        extra2.add(int(t[:-2], 16))
-                c2 = [t for t in c2 if t not in extra2]
-                cp = dict((int(x, 16), int(y.rstrip('!'), 16)) for x, y in (t.split('=') for t in r[3].split(',')
-                                                                            if not t.endswith('=-')))
-                if all(t in cp for t in c2):
-                    c2 = sorted(set(c2))
-                    c1 = [cp[t] for t in c2]
+            if len(r) >= 4 and r[3].strip():
+                c1, c2, tr = parse_manual_callees(r[3].strip(), c1, c2)
+                trusted.update(tr)
             if len(c1) != len(c2):
                 print('  manual pair %08x/%08x: %d/%d calls, skipped' % (b, a, len(c2), len(c1)))
                 continue
             ok[b] = {a: list(zip(c1, c2))}
+            manual_pairs.add((b, a))
             v = collections.Counter()
             if len(ws1[a]) == len(w2b):
                 for w1, w2 in zip(ws1[a], w2b):
@@ -415,21 +473,16 @@ def main():
             diff.pop(b, None)
             manual += 1
     print('  pairs checked by hand: %d' % manual)
-    rp = os.path.join(ROOT, 'work', 'gow2', 'pairs_reject.tsv')
-    if os.path.exists(rp):
-        for l in open(rp, encoding='utf-8').readlines()[1:]:
-            r = l.rstrip('\n').split('\t')
-            if len(r) < 2 or not r[0].strip():
-                continue
-            b, a = int(r[0], 16), int(r[1], 16)
-            if b in ok:
-                ok[b].pop(a, None)
-                if not ok[b]:
-                    del ok[b]
-    import srcnames
-    n1 = srcnames.scan()['gow1']
-    n2 = srcnames.scan([os.path.join(ROOT, 'src', 'gow2')], exclude=('gow2/boot/static_init.cpp',))['gow2']
-    same_name = {(a, b) for b, nm in n2.items() for a in [a for a, x in n1.items() if x == nm]}
+    rejects = load_rejects([
+        os.path.join(ROOT, 'src', 'gow2', 'pairs_reject.tsv'),
+        os.path.join(ROOT, 'work', 'gow2', 'pairs_reject.tsv'),
+    ])
+    for b, a in rejects:
+        if b in ok:
+            ok[b].pop(a, None)
+            if not ok[b]:
+                del ok[b]
+    same_name, _, _ = collect_same_name(ROOT)
     print('  callees decompiled for GOW2 under the GOW1 name: %d' % len(same_name))
 
     sdk1 = set()
@@ -522,6 +575,8 @@ def main():
         dropped = 0
         for b in list(ok):
             for a in list(ok[b]):
+                if (b, a) in manual_pairs:
+                    continue
                 wrong = next((k for k, n in votes[(b, a)].items() if n and len(k) == 2 and k[0] in best and best[k[0]][0] != k[1] and best[k[0]][1][0] > 0), None)
                 if wrong:
                     diff.setdefault(b, '%08x: global %08x is %08x here, %08x elsewhere' % (a, wrong[0], wrong[1], best[wrong[0]][0]))

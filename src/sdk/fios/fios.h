@@ -382,7 +382,7 @@ void dearchiver_construct(dearchiver* d, media* lower, decompressor* dec, u32 ar
 // @lib gow1 0024ec30 scheduler @lib gow2 00309600 scheduler
 // @lib gow1 0024ed8c scheduler @lib gow2 0030975c scheduler
 // @lib gow1 0024f408 scheduler @lib gow2 00309dd8 scheduler
-// @lib gow1 0024f6d8 @lib gow2 0030a0a8 scheduler
+// @lib gow1 0024f6d8 scheduler @lib gow2 0030a0a8 scheduler
 // @lib gow1 0024fa00 scheduler @lib gow2 0030a3d0 scheduler
 // @lib gow1 0024fd54 scheduler @lib gow2 0030a724 scheduler
 // @lib gow1 0024ff38 scheduler @lib gow2 0030a908 scheduler
@@ -539,7 +539,7 @@ void dearchiver_construct(dearchiver* d, media* lower, decompressor* dec, u32 ar
 // @lib gow1 0025eba0 cache @lib gow2 00319570 cache
 // @lib gow1 0025f1b8 cache @lib gow2 00319b88 cache
 // @lib gow1 0025f458 cache @lib gow2 00319e28 cache
-// @lib gow1 0025f8a4 @lib gow2 0031a274 cache
+// @lib gow1 0025f8a4 cache @lib gow2 0031a274 cache
 // @lib gow1 0025fbc0 cache @lib gow2 0031a590 cache
 // @lib gow1 00260448 scheduler @lib gow2 0031ae18 scheduler
 // @lib gow1 00260720 scheduler @lib gow2 0031b0f0 scheduler

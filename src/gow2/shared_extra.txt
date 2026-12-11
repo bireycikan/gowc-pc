@@ -32,3 +32,5 @@ src/gow1/scream/grain_table.cpp       # the grain handler table only (data, no f
 src/gow1/engine/coll_sheet_b.cpp      # sheet_sphere_triangle 0x1ab178 / sheet_sphere_quad 0x1aaebc differ (GOW2 0x2a0a54 / 0x2a0798 in src/gow2/engine/coll_record2.cpp); only sheet_hit_sphere 0x1ab3f0 calls them, through the GOW1 sheet vtable in coll_record.cpp (not wired in gow2)
 src/gow1/game/game_view_b.cpp         # view_packets_build 0x148b84 differs (GOW2 0x23b264, src/gow2/game/view_packets2.cpp) and squares_64 0x1488dc (GOW2 0x23a714 keeps arenas [5] [6] before the others); neither has a caller in either game
 src/gow1/engine/anim_channel_b.cpp    # class3_channel_toggle_in 0x11ff60, class3_channel_uses_heap 0x120bcc, anim_player_uses_heap 0x1179c4 differ (GOW2 0x210f5c / 0x211a3c / 0x20ef88 in src/gow2/engine/class3_track2.cpp); called only from GOW1 code (0x120e88, 0x38598), no table
+src/gow1/engine/flash_text.cpp
+src/gow1/game/camera_b.cpp

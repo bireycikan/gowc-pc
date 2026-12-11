@@ -2,10 +2,9 @@ import collections
 import difflib
 import hashlib
 import os
+import random
 import struct
 import sys
-
-import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ps3elf import Elf
@@ -49,20 +48,17 @@ def fp(seq):
 
 
 NH, BANDS = 24, 8
-_rng = np.random.default_rng(64)
-_A = _rng.integers(1, (1 << 31) - 1, NH, dtype=np.int64)
-_B = _rng.integers(0, (1 << 31) - 1, NH, dtype=np.int64)
+_rng = random.Random(64)
+_A = [_rng.randrange(1, (1 << 31) - 1) for _ in range(NH)]
+_B = [_rng.randrange(0, (1 << 31) - 1) for _ in range(NH)]
 _P = (1 << 31) - 1
 
 
 def minhash(nw):
     if len(nw) < 3:
         return None
-    a = np.array(nw, dtype=np.int64)
-    sh = (a[:-2] * 1000003 ^ a[1:-1] * 7919 ^ a[2:]) & 0x7fffffff
-    sh = np.unique(sh)
-    h = (sh[None, :] * _A[:, None] + _B[:, None]) % _P
-    return h.min(axis=1)
+    sh = {(nw[i] * 1000003 ^ nw[i + 1] * 7919 ^ nw[i + 2]) & 0x7fffffff for i in range(len(nw) - 2)}
+    return [min((s * a + b) % _P for s in sh) for a, b in zip(_A, _B)]
 
 
 def main():

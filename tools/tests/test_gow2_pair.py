@@ -2,11 +2,12 @@ import collections
 import os
 import struct
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from gow2_pair import compare
+from gow2_pair import compare, load_rejects, parse_manual_callees
 
 
 class FakeGame:
@@ -69,6 +70,29 @@ class AnchorVotes(unittest.TestCase):
         err, _ = compare(g1, 0x10000, ws1, g2, 0x20000, ws2, votes, anchor=True)
         self.assertIsNone(err)
         self.assertEqual(votes[(0x00562000, 0x0058c014)], 1)
+
+
+class ManualHelpers(unittest.TestCase):
+    def test_none_clears_calls_for_inlined_gow2_function(self):
+        c1, c2, tr = parse_manual_callees('none', [0x100, 0x200], [])
+        self.assertEqual((c1, c2, tr), ([], [], set()))
+
+    def test_callee_map_tracks_trusted_and_drops_gow2_only_calls(self):
+        c1, c2, tr = parse_manual_callees('0020=0010!,0030=-', [0x10], [0x20, 0x30, 0x20])
+        self.assertEqual(c1, [0x10])
+        self.assertEqual(c2, [0x20])
+        self.assertEqual(tr, {(0x10, 0x20)})
+
+    def test_load_rejects_combines_multiple_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            p1 = os.path.join(d, 'r1.tsv')
+            p2 = os.path.join(d, 'r2.tsv')
+            with open(p1, 'w', encoding='utf-8') as f:
+                f.write('gow2\tgow1\tnote\n001080ec\t000ec9e4\ta\n')
+            with open(p2, 'w', encoding='utf-8') as f:
+                f.write('gow2\tgow1\tnote\n00142a94\t000fa594\tb\n')
+            self.assertEqual(load_rejects([p1, p2, os.path.join(d, 'missing.tsv')]),
+                             {(0x001080ec, 0x000ec9e4), (0x00142a94, 0x000fa594)})
 
 
 if __name__ == '__main__':

@@ -206,9 +206,7 @@ src/gow1/game/player_controls.cpp
 src/gow1/game/player_stats_b.cpp
 src/gow1/game/std_string.cpp
 src/gow1/libm/libm.cpp
-src/gow1/magic/medusa_head.cpp
 src/gow1/magic/sonic_scream.cpp
-src/gow1/magic/thunderbolt.cpp
 src/gow1/mem/frame_arena.cpp
 src/gow1/mem/node_pool.cpp
 src/gow1/particle/emitter_bones_b.cpp

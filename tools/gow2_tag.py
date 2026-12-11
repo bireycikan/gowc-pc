@@ -10,6 +10,37 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOK = re.compile(r'(\s*)@(lib\s+)?(gow[12])(-inline|-open)?\s+([0-9a-fA-F]{8})(?(2)(\s+\w+)|)')
 
 
+def gow2_only_lines(lines):
+    out = set()
+    stack = []
+    for i, line in enumerate(lines):
+        t = line.strip()
+        if t.startswith('#if'):
+            if re.match(r'#if\s+GOWC_GAME\s*==\s*2\b', t):
+                stack.append('gow2')
+            elif re.match(r'#if\s+GOWC_GAME\s*==\s*1\b', t):
+                stack.append('gow1')
+            else:
+                stack.append('other')
+        elif t.startswith('#elif') and stack:
+            if re.match(r'#elif\s+GOWC_GAME\s*==\s*2\b', t):
+                stack[-1] = 'gow2'
+            elif re.match(r'#elif\s+GOWC_GAME\s*==\s*1\b', t):
+                stack[-1] = 'gow1'
+            else:
+                stack[-1] = 'other'
+        elif t.startswith('#else') and stack:
+            if stack[-1] == 'gow1':
+                stack[-1] = 'gow2'
+            elif stack[-1] == 'gow2':
+                stack[-1] = 'gow1'
+        elif t.startswith('#endif') and stack:
+            stack.pop()
+        elif 'gow2' in stack:
+            out.add(i)
+    return out
+
+
 def drop_tags(line, addrs):
     if '//' not in line or 'gow2' not in line:
         return line, 0
@@ -136,7 +167,7 @@ def main():
                     n[0] += 1
                     return ''
                 return m.group(0)
-            if own and last[0] is None:
+            if (own or sfx == '-inline' or lib) and last[0] is None:
                 have2.add(a)
                 return m.group(0)
             ok = a in partner and (last[0] is None or partner[a] == last[0])
@@ -171,7 +202,9 @@ def main():
             own = rel.startswith('src/gow2/')
             add = phase == 'add' and (rel.startswith(('src/gow2/', 'src/engine/', 'src/sdk/', 'src/platform/'))
                                       or rel in built)
-            res = [fix(l, have2, add, own) for l in text.split(chr(10))]
+            lines = text.split(chr(10))
+            own2 = set() if own else gow2_only_lines(lines)
+            res = [fix(l, have2, add, own or (i in own2)) for i, l in enumerate(lines)]
             k = sum(r[1] for r in res)
             if not k:
                 continue
@@ -187,7 +220,9 @@ def main():
                 print('changed meanwhile, patched as it is now:', os.path.relpath(p, ROOT))
                 have2.clear()
                 have2.update(before)
-                res = [fix(l, have2, add, own) for l in text2.split('\n')]
+                lines2 = text2.split('\n')
+                own2 = set() if own else gow2_only_lines(lines2)
+                res = [fix(l, have2, add, own or (i in own2)) for i, l in enumerate(lines2)]
             tmp = p + '.g2tag.tmp'
             open(tmp, 'w', encoding='utf-8', errors='surrogateescape', newline='').write('\n'.join(r[0] for r in res))
             os.replace(tmp, p)

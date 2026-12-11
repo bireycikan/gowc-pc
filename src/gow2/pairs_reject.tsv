@@ -1,0 +1,5 @@
+gow2	gow1	note
+000b1340	00097c0c	GOW2 plunge_report2 is already in src/gow2
+001080ec	000ec9e4	GOW2 scr_earth_trigger_release2 is not GOW1 medusa_aim_release
+0011853c	000ec9e4	GOW2 count_58db78_down_c7 is not GOW1 medusa_aim_release
+00142a94	000fa594	GOW2 scr_wind_trigger_release2 is not GOW1 thunderbolt_trigger_release

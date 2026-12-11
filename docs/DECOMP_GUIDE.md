@@ -66,7 +66,11 @@ GOW2 (BCUS98229 `GOW2.self`, `work/bin/GOW2.elf`: entry 0x519570 -> crt 0x10230/
 .ctors 0x510004-0x5102a4 (168, run from the end), main 0x25c444, data 0x510000) contains most of GOW1's
 engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files whose code GOW2 has as it is.
 
-- `python tools/gow2_pair.py` -> `work/gow2/pairs.tsv` + `gmap.tsv`. Every GOW2 function whose normalized words
+- `python tools/gow2_share.py` builds the similarity table (`shape` / `near`) under `work/`; `python tools/gow2_seed.py`
+  seeds the hand-checked pair and global tables under `work/` from the existing `@gow1` / `@gow2` tags and stub notes,
+  then runs `python tools/gow2_pair.py`. Rejected false pairs live under `src/gow2/` (and optional local overrides under
+  `work/`).
+- `python tools/gow2_pair.py` builds the verified pair and global tables under `work/`. Every GOW2 function whose normalized words
   equal a GOW1 function's is checked field by field: li/lis/ori immediates, branch displacements, TOC
   constants, strings and rodata values read through TOC pointers must be equal; data addresses become the
   GOW1 -> GOW2 global map; callees must be pairs too. Classes: `closed` (shareable as is), `open` (a callee
@@ -109,10 +113,9 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
   than the layout gets its own GOW2 version in src/gow2.
 - **Hand-checked pairs (work/gow2/pairs_manual.tsv).** Columns: gow2, gow1, note, and an optional 4th column:
   - `size=<hex>`: the GOW2 function list cut the function short; its words over this size.
-  - a callee map `gow2=gow1,...`: GOW2's calls given by hand (code that drops or adds calls under `#if`).
-    `gow2=gow1!` also counts that callee pair as closed (the C++ calls a per-game helper there, e.g. GOW1
-    mem::alloc against GOW2 string_node_alloc). `gow2=-` is a call only GOW2 makes (`#if GOWC_GAME == 2`).
-    A GOW1-only call is left out of the map (gs_frame_end_packet 0x2d6184).
+  - a callee map `gow2=gow1,...` (or `none` when GOW2 inlined every call): GOW2's calls given by hand (code that drops or adds calls under `#if`).
+    `gow2=gow1!` also counts that callee pair as closed (the C++ calls a per-game helper there). `gow2=-` is a call only GOW2 makes (`#if GOWC_GAME == 2`).
+    A GOW1-only call is left out of the map (`@gow2 002d6184`).
 - **GOW2 vtables over shared code.** A GOW1 vtable stays in its GOW1 file; when GOW2 reaches a class whose
   file is not shared, its GOW2 table goes in src/gow2 (e.g. g_world_vt2, g_default_level_vt2, g_clock_vt2 in
   src/gow2/engine/class_manager.cpp) naming the shared C++ for closed slots and fn_ placeholders (GOW2

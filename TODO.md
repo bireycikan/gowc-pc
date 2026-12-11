@@ -2,8 +2,6 @@
 
 ## Open
 
-- [ ] GOW1's Medusa head (`@gow1 000ec9e4`) and Thunderbolt (`@gow1 000fa594`) units are still compiled into GOW2 as shared files even though nothing in GOW2 calls them and their bogus `@gow2` tags were dropped (leaving a dead link stub in `src/gow2/gen/`). Drop them from the shared list once the GOW2 pairing tables are rebuilt cleanly.
-- [ ] Running a full tag sync (`python tools/gow2_pair.py` then `python tools/gow2_tag.py`) without the hand-checked pair tables that stayed out of git wants to alter or drop 1039 existing `@gow2` tags across 197 files. Decide whether to rebuild or seed those tables from the current tags before running full syncs (use `--drop` for targeted removals until then).
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
 
 ## In-game checks
