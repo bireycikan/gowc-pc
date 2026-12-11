@@ -12,7 +12,9 @@ Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
 - Never write into the game dump `<your game copy>`; work on
   `work/bin/*.elf` only. Never touch running RPCS3 processes.
 
-## Reading tools (run from `F:\gowc_pc` with plain `python`, not `python -I`)
+## Reading tools (run from the repo root with plain `python`, not `python -I`)
+
+The disassembler needs the capstone package: `python -m pip install capstone`.
 
 | Command | What it shows |
 |---|---|
