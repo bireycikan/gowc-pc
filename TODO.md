@@ -7,6 +7,8 @@
 
 ## In-game checks
 
+Run once all milestones are done (CLAUDE.md, critical rule 4).
+
 - [ ] GOW1 and GOW2 — debug logs and test aids removed: at 60 FPS and with an unlocked frame rate, start a new game of each from `gamesel.exe` (GOW1 starts in the Aegean Sea, GOW2 in Rhodes), then load a save. Fight with combos, a grab and a QTE (button press and stick rotation), let a movie play (GOW2: the opening of Rhodes) and skip a movie seen before, reach a checkpoint and load it again, and in GOW2 fly a Pegasus section. Nothing crashes, enemies fight back, damage and QTEs work as before, and `gow1.log` and `gow2.log` hold none of the removed debug lines.
 - [ ] GOW2 — objects that now point at C++ tables: in Rhodes, at 60 FPS and with an unlocked frame rate, fight until enemies (including archers) spawn, die and vanish, break crates and other breakable objects, then quit to the main menu and load the save again. Nothing crashes and enemies, arrows and objects behave as before.
 - [ ] GOW1 and GOW2 — the last debug hooks removed, the part left after GOW2 passed at 60 FPS: in GOW2's Rhodes with an unlocked frame rate, fight enemies through a few combos and grabs while turning the camera so objects leave and enter the view, and walk past large scenery; in GOW1, at 60 FPS and with an unlocked frame rate, listen to music, effects and reverb through a level and a cutscene. Hit volumes catch and release as before, no object or piece of scenery pops out while it is still on screen, and the sound plays without crackles or dropouts.

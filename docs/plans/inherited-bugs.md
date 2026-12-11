@@ -1,9 +1,9 @@
 # M3 Inherited bugs
 
-**Status:** in progress: step 1. The debug hooks are gone from decompiled code; next is checking the reported
-problems on this build.
+**Status:** in progress: step 1. The debug hooks are gone from decompiled code; next is tracing the reported
+problems in code.
 
-Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on this build.
+Goal: every bug the port had at v0.1.4 is traced in code and fixed where the port differs from the PS3 code.
 
 ## Decisions
 
@@ -11,12 +11,13 @@ Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on
   before M2 starts (user, 2026-12-11).
 - They are too many for the TODO, so they are tracked here; the TODO keeps the in-game checks and hypotheses each
   step opens (user, 2026-12-11).
-- A reported problem is first checked on this build. One that does not show is deleted from this plan; one that
-  shows becomes a fix step with its in-game check.
+- Each reported problem is traced in code, not by playing: the code behind it is read against the PS3
+  disassembly (decompiled code) or the official docs (PC code), and what differs is fixed. Its in-game check waits
+  in the TODO until all milestones are done (user, 2026-12-11).
 
 ## Steps
 
-1. Reported problems, each first checked on this build (in-game checks in the TODO):
+1. Reported problems, each traced in code:
    - Gameplay: hit and grapple detection; enemies spawning out of walls and falling.
    - Graphics: texture flicker; impact effects; the water snake trail at high frame rates; GOW1 shadows, far
      scenery and red orbs; low-detail Kratos in two GOW1 close-up menus in Pandora's Temple.

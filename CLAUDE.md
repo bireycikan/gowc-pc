@@ -34,7 +34,7 @@ Folders:
 1. Game data never goes into git or a release: nothing from the game copy or `work/`, and no file extracted from or made out of game files (ELF bytes, assets, textures, audio, video, game text). The generated stubs under `gen/` are the one exception, and only as the tools write them.
 2. Never write into the game copy. The port and the tools only read it.
 3. Decompiled code does what the PS3 code does, odd cases included, as its disassembly shows ([decompilation guide](docs/DECOMP_GUIDE.md)). A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
-4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `build/`.
+4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. The user runs the in-game checks only once all milestones are done; until then every change is checked in code (Testing). Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `build/`.
 5. Licensed SDK files (NVIDIA DLSS, AMD FidelityFX DLLs) never go into git; [third_party](third_party/README.md) says what is added by hand.
 
 ## Docs
@@ -75,9 +75,10 @@ The game code has no automated tests yet (TODO, User decisions); the tools' test
 
 - All three exes build, and the lines the change touches add no compiler warnings.
 - A change to a tool ships with its tests in the same step, and the tools' tests pass.
-- A change to code both games run (`src/engine/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked in both games.
-- Changed decompiled code is read against the PS3 disassembly when `work/bin/` has the ELFs; without them, the TODO says the change was not checked against it.
-- What the change does in game is an in-game check in the TODO (critical rule 4), with the frame rate cap it needs: many port bugs show only with an unlocked frame rate.
+- A change to code both games run (`src/engine/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked for both games.
+- Changed decompiled code is read against the PS3 disassembly of each game it runs in when `work/bin/` has the ELFs; without them, the TODO says the change was not checked against it.
+- Changed PC code is read against the official docs it relies on (Following the docs).
+- What the change does in game is an in-game check in the TODO (critical rule 4), with the frame rate cap it needs: many port bugs show only with an unlocked frame rate. A step and a milestone are done once their code is checked; their in-game checks wait in the TODO.
 
 ## Following the docs
 
