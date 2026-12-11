@@ -3,148 +3,19 @@
 #include <windows.h>
 #include <xinput.h>
 
-#include <atomic>
-#include <cstdlib>
-#include <cstring>
-#include <mutex>
-
-#include "platform/settings.h"
-
 namespace gowc::platform::bindings {
 namespace {
 
-struct ActionDef {
-    const char* id;
-    const char* name;
-    Binding def;
-};
-const ActionDef kActions[kActionCount] = {
-    {"Cross", "Cross", {{VK_SPACE, 'K'}, kPadA}},
-    {"Circle", "Circle", {{'L', 0}, kPadB}},
-    {"Square", "Square", {{'J', 0}, kPadX}},
-    {"Triangle", "Triangle", {{'I', 0}, kPadY}},
-    {"L1", "L1", {{'Q', 0}, kPadLB}},
-    {"R1", "R1", {{'E', 0}, kPadRB}},
-    {"L2", "L2", {{'1', 0}, kPadLT}},
-    {"R2", "R2", {{'3', 0}, kPadRT}},
-    {"L3", "L3", {{0, 0}, kPadLS}},
-    {"R3", "R3", {{0, 0}, kPadRS}},
-    {"Start", "Start", {{VK_RETURN, 0}, kPadMenu}},
-    {"Select", "Select", {{VK_BACK, 0}, kPadView}},
-    {"Up", "D-pad up", {{VK_UP, 0}, kPadUp}},
-    {"Down", "D-pad down", {{VK_DOWN, 0}, kPadDown}},
-    {"Left", "D-pad left", {{VK_LEFT, 0}, kPadLeft}},
-    {"Right", "D-pad right", {{VK_RIGHT, 0}, kPadRight}},
-    {"LsUp", "Left stick up", {{'W', 0}, kPadLsUp}},
-    {"LsDown", "Left stick down", {{'S', 0}, kPadLsDown}},
-    {"LsLeft", "Left stick left", {{'A', 0}, kPadLsLeft}},
-    {"LsRight", "Left stick right", {{'D', 0}, kPadLsRight}},
-    {"RsUp", "Right stick up", {{0, 0}, kPadRsUp}},
-    {"RsDown", "Right stick down", {{0, 0}, kPadRsDown}},
-    {"RsLeft", "Right stick left", {{0, 0}, kPadRsLeft}},
-    {"RsRight", "Right stick right", {{0, 0}, kPadRsRight}},
+const uint8_t kPadOf[kActionCount] = {
+    kPadA, kPadB, kPadX, kPadY, kPadLB, kPadRB, kPadLT, kPadRT, kPadLS, kPadRS, kPadMenu, kPadView,
+    kPadUp, kPadDown, kPadLeft, kPadRight,
+    kPadLsUp, kPadLsDown, kPadLsLeft, kPadLsRight,
+    kPadRsUp, kPadRsDown, kPadRsLeft, kPadRsRight,
 };
 
-const char* const kPadNames[kPadInputCount] = {
-    "-", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "Menu", "View", "D-pad up", "D-pad down",
-    "D-pad left", "D-pad right", "Left stick up", "Left stick down", "Left stick left", "Left stick right",
-    "Right stick up", "Right stick down", "Right stick left", "Right stick right",
-};
-const char* const kPadIds[kPadInputCount] = {
-    "None", "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "Menu", "View", "DUp", "DDown", "DLeft",
-    "DRight", "LsUp", "LsDown", "LsLeft", "LsRight", "RsUp", "RsDown", "RsLeft", "RsRight",
-};
-
-std::mutex g_lock;
-Binding g_bind[kActionCount];
-bool g_loaded = false;
-std::atomic<int> g_device{kDevicePad};
-std::atomic<int> g_icon_mode{0};
-std::atomic<uint16_t> g_menu_key{VK_F1};
-
-void init_defaults() {
-    if (g_loaded) return;
-    for (int a = 0; a < kActionCount; ++a) g_bind[a] = kActions[a].def;
-    g_loaded = true;
 }
 
-void ensure() { (void)settings::get(settings::kVibration); }
-
-}
-
-Binding default_binding(Action a) { return kActions[a].def; }
-
-Binding get(Action a) {
-    ensure();
-    std::lock_guard lk(g_lock);
-    init_defaults();
-    return g_bind[a];
-}
-
-void set(Action a, const Binding& b) {
-    ensure();
-    {
-        std::lock_guard lk(g_lock);
-        init_defaults();
-        g_bind[a] = b;
-    }
-    settings::save_now();
-}
-
-void reset_defaults() {
-    ensure();
-    {
-        std::lock_guard lk(g_lock);
-        for (int a = 0; a < kActionCount; ++a) g_bind[a] = kActions[a].def;
-        g_loaded = true;
-    }
-    g_menu_key = VK_F1;
-    settings::save_now();
-}
-
-const char* action_name(Action a) { return kActions[a].name; }
-const char* action_id(Action a) { return kActions[a].id; }
-const char* pad_name(uint8_t p) { return p < kPadInputCount ? kPadNames[p] : "?"; }
-
-const char* key_name(uint16_t vk) {
-    static const struct { uint16_t vk; const char* name; } kNames[] = {
-        {VK_SPACE, "Space"}, {VK_RETURN, "Enter"}, {VK_BACK, "Bksp"}, {VK_TAB, "Tab"}, {VK_ESCAPE, "Esc"},
-        {VK_UP, "Up"}, {VK_DOWN, "Down"}, {VK_LEFT, "Left"}, {VK_RIGHT, "Right"}, {VK_SHIFT, "Shift"},
-        {VK_LSHIFT, "LShift"}, {VK_RSHIFT, "RShift"}, {VK_CONTROL, "Ctrl"}, {VK_LCONTROL, "LCtrl"},
-        {VK_RCONTROL, "RCtrl"}, {VK_MENU, "Alt"}, {VK_LMENU, "LAlt"}, {VK_RMENU, "RAlt"}, {VK_CAPITAL, "Caps"},
-        {VK_INSERT, "Ins"}, {VK_DELETE, "Del"}, {VK_HOME, "Home"}, {VK_END, "End"}, {VK_PRIOR, "PgUp"},
-        {VK_NEXT, "PgDn"}, {VK_OEM_1, ";"}, {VK_OEM_2, "/"}, {VK_OEM_3, "`"}, {VK_OEM_4, "["}, {VK_OEM_5, "\\"},
-        {VK_OEM_6, "]"}, {VK_OEM_7, "'"}, {VK_OEM_COMMA, ","}, {VK_OEM_PERIOD, "."}, {VK_OEM_MINUS, "-"},
-        {VK_OEM_PLUS, "="}, {VK_LBUTTON, "Mouse1"}, {VK_RBUTTON, "Mouse2"}, {VK_MBUTTON, "Mouse3"},
-        {VK_XBUTTON1, "Mouse4"}, {VK_XBUTTON2, "Mouse5"}, {VK_NUMPAD0, "Num0"}, {VK_NUMPAD1, "Num1"},
-        {VK_NUMPAD2, "Num2"}, {VK_NUMPAD3, "Num3"}, {VK_NUMPAD4, "Num4"}, {VK_NUMPAD5, "Num5"},
-        {VK_NUMPAD6, "Num6"}, {VK_NUMPAD7, "Num7"}, {VK_NUMPAD8, "Num8"}, {VK_NUMPAD9, "Num9"},
-        {VK_ADD, "Num+"}, {VK_SUBTRACT, "Num-"}, {VK_MULTIPLY, "Num*"}, {VK_DIVIDE, "Num/"}, {VK_DECIMAL, "Num."},
-    };
-    if (vk == 0) return "";
-    for (const auto& k : kNames)
-        if (k.vk == vk) return k.name;
-    static char buf[8][8];
-    static std::atomic<int> slot{0};
-    char* b = buf[slot++ & 7];
-    if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) {
-        b[0] = char(vk);
-        b[1] = 0;
-    } else if (vk >= VK_F1 && vk <= VK_F24) {
-        std::snprintf(b, 8, "F%d", vk - VK_F1 + 1);
-    } else {
-        std::snprintf(b, 8, "#%u", vk);
-    }
-    return b;
-}
-
-uint16_t key_from_name(const char* s) {
-    if (!s || !*s || std::strcmp(s, "-") == 0) return 0;
-    if (s[0] == '#') return uint16_t(std::atoi(s + 1));
-    for (int vk = 1; vk < 256; ++vk)
-        if (_stricmp(key_name(uint16_t(vk)), s) == 0) return uint16_t(vk);
-    return 0;
-}
+uint8_t pad_input(Action a) { return kPadOf[a]; }
 
 float pad_value(const RawPad& p, uint8_t input) {
     auto pos = [](int v) { return v > 0 ? float(v) / 32767.0f : 0.0f; };
@@ -179,32 +50,10 @@ float pad_value(const RawPad& p, uint8_t input) {
     }
 }
 
-bool key_down(uint16_t vk) { return vk && (GetAsyncKeyState(vk) & 0x8000) != 0; }
-
-Ps3Pad map(const RawPad* pad, bool focused) {
-    Binding b[kActionCount];
-    for (int a = 0; a < kActionCount; ++a) b[a] = get(Action(a));
+Ps3Pad map(const RawPad* pad) {
     float v[kActionCount] = {};
-    bool any_key = false;
-    static bool pad_was_used = false, key_was_used = false;
-    bool pad_used = false;
-    for (int a = 0; a < kActionCount; ++a) {
-        if (focused)
-            for (uint16_t k : b[a].key)
-                if (key_down(k)) v[a] = 1.0f, any_key = true;
-        if (pad && b[a].pad) {
-            const float pv = pad_value(*pad, b[a].pad);
-            if (pv > v[a]) v[a] = pv;
-        }
-    }
-    if (pad) {
-        for (uint8_t i = 1; i < kPadInputCount; ++i)
-            if (pad_value(*pad, i) > 0.35f) pad_used = true;
-    }
-    if (any_key && !key_was_used) note_device(kDeviceKeyboard);
-    else if (pad_used && !pad_was_used) note_device(kDevicePad);
-    key_was_used = any_key;
-    pad_was_used = pad_used;
+    if (pad)
+        for (int a = 0; a < kActionCount; ++a) v[a] = pad_value(*pad, kPadOf[a]);
 
     Ps3Pad o{};
     auto on = [&](Action a) { return v[a] > 0.5f; };
@@ -245,107 +94,6 @@ Ps3Pad map(const RawPad* pad, bool focused) {
     return o;
 }
 
-Device last_device() { return Device(g_device.load()); }
-void note_device(Device d) { g_device = d; }
-
-int icon_mode() {
-    ensure();
-    static const int env = [] {
-        const char* e = std::getenv("GOWC_ICON_MODE");
-        if (!e) return -1;
-        if (!_stricmp(e, "xbox")) return 1;
-        if (!_stricmp(e, "keyboard")) return 2;
-        if (!_stricmp(e, "ps")) return 3;
-        return 0;
-    }();
-    return env >= 0 ? env : g_icon_mode.load();
-}
-void set_icon_mode(int m) {
-    ensure();
-    g_icon_mode = m < 0 || m > 3 ? 0 : m;
-    settings::save_now();
-}
-int icon_set() {
-    const int m = icon_mode();
-    if (m) return m;
-    return last_device() == kDeviceKeyboard ? 2 : 1;
-}
-
-uint16_t menu_key() {
-    ensure();
-    return g_menu_key.load();
-}
-void set_menu_key(uint16_t vk) {
-    ensure();
-    g_menu_key = vk ? vk : uint16_t(VK_F1);
-    settings::save_now();
-}
-
-bool load_line(const char* name, const char* value) {
-    if (_stricmp(name, "ButtonIcons") == 0) {
-        const int m = std::atoi(value);
-        g_icon_mode = m < 0 || m > 3 ? 0 : m;
-        return true;
-    }
-    if (_stricmp(name, "ControlsKey") == 0) {
-        const uint16_t k = key_from_name(value);
-        g_menu_key = k ? k : uint16_t(VK_F1);
-        return true;
-    }
-    if (_strnicmp(name, "Bind.", 5) != 0) return false;
-    std::lock_guard lk(g_lock);
-    init_defaults();
-    for (int a = 0; a < kActionCount; ++a) {
-        if (_stricmp(name + 5, kActions[a].id) != 0) continue;
-        char buf[96];
-        std::snprintf(buf, sizeof buf, "%s", value);
-        char* f[3] = {buf, nullptr, nullptr};
-        for (int i = 1; i < 3; ++i) {
-            f[i] = f[i - 1] ? std::strchr(f[i - 1], ',') : nullptr;
-            if (f[i]) *f[i]++ = 0;
-        }
-        auto trim = [](char* s) {
-            if (!s) return s;
-            while (*s == ' ') ++s;
-            for (size_t n = std::strlen(s); n && (s[n - 1] == ' ' || s[n - 1] == '\r' || s[n - 1] == '\n'); --n) s[n - 1] = 0;
-            return s;
-        };
-        Binding b{};
-        b.key[0] = key_from_name(trim(f[0]));
-        b.key[1] = key_from_name(trim(f[1]));
-        if (char* p = trim(f[2]))
-            for (uint8_t i = 0; i < kPadInputCount; ++i)
-                if (_stricmp(p, kPadIds[i]) == 0) b.pad = i;
-        g_bind[a] = b;
-        return true;
-    }
-    return true;
-}
-
-const char* key_token(uint16_t vk) {
-    if (!vk) return "-";
-    const char* n = key_name(vk);
-    if (std::strpbrk(n, ",=;#") || !*n) {
-        static char buf[4][8];
-        static int slot = 0;
-        char* b = buf[slot++ & 3];
-        std::snprintf(b, 8, "#%u", vk);
-        return b;
-    }
-    return n;
-}
-
-void save_lines(FILE* f) {
-    std::lock_guard lk(g_lock);
-    init_defaults();
-    std::fputs("; controls (PC): Bind.<PS3 input>=key,key,controller  (keys by name, '-' none; F1 screen in game)\r\n", f);
-    std::fprintf(f, "ButtonIcons=%d\r\n", g_icon_mode.load());
-    std::fprintf(f, "ControlsKey=%s\r\n", key_token(g_menu_key.load()));
-    for (int a = 0; a < kActionCount; ++a) {
-        const Binding& b = g_bind[a];
-        std::fprintf(f, "Bind.%s=%s,%s,%s\r\n", kActions[a].id, key_token(b.key[0]), key_token(b.key[1]),
-                     kPadIds[b.pad < kPadInputCount ? b.pad : 0]);
-    }
-}
+int icon_set() { return 1; }
 
 }

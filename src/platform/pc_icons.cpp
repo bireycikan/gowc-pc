@@ -323,24 +323,6 @@ void gilded(Ctx& c, const CovFn& m, float v0, float v1, float outline, C3 tint, 
     });
 }
 
-void engraved(Ctx& c, const CovFn& m) {
-    const Field f = field(c, m);
-    if (f.x1 < f.x0) return;
-    const int e = std::max(1, int(std::lround(0.022f * c.H)));
-    layer_box(c, f.x0, f.y0, f.x1 + e, f.y1 + e, [&](int x, int y, float, float, C3& col) {
-        const float a = f.at(x - e, y - e) * (1.0f - f.at(x, y));
-        col = {0.97f, 0.93f, 0.84f};
-        return a * 0.55f;
-    });
-    layer_box(c, f.x0, f.y0, f.x1, f.y1, [&](int x, int y, float, float, C3& col) {
-        const float a = f.at(x, y);
-        if (a <= 0.0f) return 0.0f;
-        const float sh = a * (1.0f - f.at(x - e, y - e));
-        col = mixc(C3{0.20f, 0.15f, 0.10f}, C3{0.05f, 0.035f, 0.02f}, sat(sh * 1.2f));
-        return a;
-    });
-}
-
 const C3 kBronze{0.54f, 0.39f, 0.21f};
 const C3 kBronzeSpec{1.0f, 0.86f, 0.60f};
 const C3 kOutline{0.03f, 0.025f, 0.02f};
@@ -422,39 +404,6 @@ void disc(Ctx& c, float dia, bool gem_face, C3 gem, bool dish) {
                 col = shade(kStoneDark * (0.86f + 0.28f * g), n, 0.60f, 0.62f, C3{0.9f, 0.8f, 0.6f}, 30.0f, 0.12f);
             }
             col = col * (1.0f - 0.6f * shadow);
-        }
-        return cv;
-    });
-}
-
-void key_cap(Ctx& c, float cu, float cv0, float hw, float hh) {
-    const float r = std::min(hw, hh) * 0.34f, o = 1.25f * c.px;
-    const float leaf = std::max(0.042f * hh * 2.0f, 1.2f * c.px), bevel = 0.13f * hh * 2.0f;
-    auto d = [&](float u, float v) { return sd_rbox(u - cu, v - cv0, hw, hh, r); };
-    layer(c, [&](int x, int y, float u, float v, C3& col) {
-        const float dist = d(u, v);
-        const float cv = c.cov(dist);
-        if (cv <= 0.0f) return 0.0f;
-        const float in = -dist;
-        float gx, gy;
-        grad(d, u, v, gx, gy);
-        const float g = grain(c.fx(x), c.fy(y));
-        if (in < o) {
-            col = kOutline;
-        } else if (in < o + leaf) {
-            const V3 n = nrm({gx * 1.1f, gy * 1.1f, 1.0f});
-            col = shade(C3{0.80f, 0.60f, 0.28f}, n, 0.30f, 0.95f, C3{1.0f, 0.92f, 0.70f}, 18.0f, 0.9f);
-        } else if (in < o + leaf + bevel) {
-            const V3 n = nrm({gx * 0.95f, gy * 0.95f, 1.0f});
-            const C3 stone = C3{0.50f, 0.46f, 0.40f} * (0.88f + 0.24f * g);
-            col = shade(stone, n, 0.42f, 0.70f, C3{1.0f, 0.95f, 0.85f}, 20.0f, 0.15f);
-        } else {
-            const float t = sat((v - (cv0 - hh)) / (2.0f * hh));
-            C3 stone = mixc(C3{0.66f, 0.62f, 0.55f}, C3{0.52f, 0.48f, 0.42f}, t);
-            const float vein = std::fabs(std::sin((c.fx(x) * 0.21f + c.fy(y) * 0.13f) + g * 5.0f));
-            stone = stone * (0.90f + 0.18f * g - 0.07f * smooth(0.0f, 0.09f, 0.09f - vein));
-            const V3 n = nrm({-gx * 0.12f, -gy * 0.12f, 1.0f});
-            col = shade(stone, n, 0.62f, 0.45f, C3{1.0f, 0.95f, 0.85f}, 24.0f, 0.06f);
         }
         return cv;
     });
@@ -691,99 +640,6 @@ void draw_stick(Ctx& c, bool right, int dir) {
     }
 }
 
-int arrow_of(const std::string& lab) {
-    if (lab == "Up") return 0;
-    if (lab == "Down") return 1;
-    if (lab == "Left") return 2;
-    if (lab == "Right") return 3;
-    return -1;
-}
-std::string upper(const std::string& s) {
-    std::string r = s;
-    for (char& ch : r)
-        if (ch >= 'a' && ch <= 'z') ch = char(ch - 32);
-    return r;
-}
-float label_cap(const std::string& lab) { return lab.size() <= 2 ? 0.36f : 0.27f; }
-
-int glyph_of(const std::string& lab) {
-    if (lab == "Space") return 1;
-    if (lab == "Enter") return 2;
-    if (lab == "Shift" || lab == "LShift" || lab == "RShift") return 3;
-    if (lab == "Bksp") return 4;
-    if (lab == "Tab") return 5;
-    return 0;
-}
-
-float sd_glyph(int g, float u, float v) {
-    switch (g) {
-        case 1: {
-            const float bar = sd_rbox(u, v - 0.07f, 0.18f, 0.024f, 0.012f);
-            const float l = sd_rbox(u + 0.156f, v, 0.024f, 0.07f, 0.012f);
-            const float r = sd_rbox(u - 0.156f, v, 0.024f, 0.07f, 0.012f);
-            return std::min(bar, std::min(l, r));
-        }
-        case 2: {
-            const float down = sd_rbox(u - 0.13f, v + 0.05f, 0.026f, 0.11f, 0.01f);
-            const float across = sd_rbox(u - 0.02f, v - 0.06f, 0.13f, 0.026f, 0.01f);
-            const float head = sd_arrow(u + 0.15f, v - 0.06f, 0.13f, 2);
-            return std::min(std::min(down, across), head);
-        }
-        case 3: {
-            const float head = sd_arrow(u, v + 0.06f, 0.17f, 0);
-            const float stem = sd_rbox(u, v - 0.07f, 0.055f, 0.065f, 0.0f);
-            return std::fabs(std::min(head, stem)) - 0.02f;
-        }
-        case 4: {
-            const float head = sd_arrow(u + 0.13f, v, 0.14f, 2);
-            const float shaft = sd_rbox(u - 0.04f, v, 0.14f, 0.026f, 0.01f);
-            return std::min(head, shaft);
-        }
-        default: {
-            const float head = sd_arrow(u - 0.08f, v, 0.13f, 3);
-            const float shaft = sd_rbox(u + 0.06f, v, 0.10f, 0.026f, 0.01f);
-            const float bar = sd_rbox(u - 0.17f, v, 0.022f, 0.1f, 0.01f);
-            return std::min(std::min(head, shaft), bar);
-        }
-    }
-}
-
-struct KeyFit { float cap, width; int glyph; };
-KeyFit key_fit(const std::string& lab, float hpx, bool compact) {
-    if (lab.empty() || arrow_of(lab) >= 0) return {0.0f, 0.92f, 0};
-    if (compact && glyph_of(lab)) return {0.0f, 0.96f, glyph_of(lab)};
-    float cap = label_cap(lab);
-    const Mask m = text_mask(upper(lab), cap * hpx * 2.0f, 0, 0);
-    float tw = m.inkw / (hpx * 2.0f);
-    if (compact && tw + 0.46f > 1.12f) {
-        const float k = std::max(0.62f, (1.12f - 0.46f) / tw);
-        cap *= k;
-        tw *= k;
-    }
-    return {cap, std::max(0.92f, tw + 0.46f), 0};
-}
-
-void draw_key(Ctx& c, float cu, float cv0, float hw, float hh, const std::string& lab, float scale,
-              const KeyFit* fit = nullptr) {
-    key_cap(c, cu, cv0, hw, hh);
-    const int ar = arrow_of(lab);
-    if (ar >= 0) {
-        auto tri = [=](float u, float v) { return sd_arrow(u - cu, v - cv0 + 0.02f * scale, 0.30f * scale, ar); };
-        engraved(c, sdf_fn(c, tri));
-        return;
-    }
-    if (fit && fit->glyph) {
-        const int g = fit->glyph;
-        auto sign = [=](float u, float v) { return sd_glyph(g, (u - cu) / scale, (v - cv0 + 0.02f * scale) / scale) * scale; };
-        engraved(c, sdf_fn(c, sign));
-        return;
-    }
-    if (lab.empty()) return;
-    const float cap = (fit ? fit->cap : label_cap(lab)) * scale;
-    const Mask m = text_mask(upper(lab), cap * c.H, c.cx + cu * c.H, c.cy + (cv0 - 0.035f * scale) * c.H);
-    engraved(c, mask_fn(m));
-}
-
 int size_px(float h) {
     int p = int(std::lround(h));
     if (p > 32) p = (p + 1) & ~1;
@@ -812,67 +668,16 @@ std::shared_ptr<Sprite> make_pad(uint8_t in, int hpx) {
     });
 }
 
-std::shared_ptr<Sprite> make_key(const std::string& lab, int hpx, bool compact) {
-    const KeyFit fit = key_fit(lab, float(hpx), compact);
-    return render(hpx, fit.width, [&](Ctx& c) { draw_key(c, 0.0f, 0.0f, fit.width * 0.5f, 0.45f, lab, 1.0f, &fit); });
-}
-
-std::shared_ptr<Sprite> make_cluster(const std::string& u, const std::string& l, const std::string& d,
-                                     const std::string& r, int hpx) {
-    const float k = 0.47f, gap = 0.035f;
-    const float wu = 3.0f * k + 2.0f * gap;
-    return render(hpx, wu, [&](Ctx& c) {
-        const float vy0 = -0.5f + k * 0.5f, vy1 = 0.5f - k * 0.5f;
-        draw_key(c, 0.0f, vy0, k * 0.5f, k * 0.5f, u, k * 1.05f);
-        draw_key(c, -(k + gap), vy1, k * 0.5f, k * 0.5f, l, k * 1.05f);
-        draw_key(c, 0.0f, vy1, k * 0.5f, k * 0.5f, d, k * 1.05f);
-        draw_key(c, k + gap, vy1, k * 0.5f, k * 0.5f, r, k * 1.05f);
-    });
-}
-
 std::shared_ptr<Sprite> pad_sprite(uint8_t in, int hpx) {
     return cached("p" + std::to_string(in) + "/" + std::to_string(hpx), [&] { return make_pad(in, hpx); });
 }
 
-std::shared_ptr<Sprite> key_sprite(const std::string& lab, int hpx, bool compact = false) {
-    return cached(std::string(compact ? "kc" : "k") + lab + "/" + std::to_string(hpx),
-                  [&] { return make_key(lab, hpx, compact); });
-}
-
-std::shared_ptr<Sprite> cluster_sprite(const std::string& u, const std::string& l, const std::string& d,
-                                       const std::string& r, int hpx) {
-    return cached("c" + u + l + d + r + "/" + std::to_string(hpx), [&] { return make_cluster(u, l, d, r, hpx); });
-}
-
-std::string key_label(int action, int which = 0) {
-    const bd::Binding b = bd::get(bd::Action(action));
-    const uint16_t k = which == 0 ? (b.key[0] ? b.key[0] : b.key[1]) : b.key[1];
-    return k ? bd::key_name(k) : "";
-}
 uint8_t pad_of(int action) {
     if (action == -1) return bd::kPadLS;
     if (action == -2) return bd::kPadRS;
-    return bd::get(bd::Action(action)).pad;
+    return bd::pad_input(bd::Action(action));
 }
-bool stick_keys(int action, std::string k[4]) {
-    const int base = action == -1 ? bd::kLsUp : bd::kRsUp;
-    for (int i = 0; i < 4; ++i) {
-        k[i] = key_label(base + i);
-        if (k[i].size() != 1 && arrow_of(k[i]) < 0) return false;
-    }
-    return true;
-}
-
-std::shared_ptr<Sprite> action_sprite(int action, int set, int hpx, bool compact = false) {
-    if (set == 2) {
-        if (action == -1 || action == -2) {
-            std::string k[4];
-            if (stick_keys(action, k)) return cluster_sprite(k[0], k[2], k[1], k[3], hpx);
-            return key_sprite(key_label(action == -1 ? bd::kLsUp : bd::kRsUp), hpx, compact);
-        }
-        const std::string l = key_label(action);
-        return key_sprite(l.empty() ? "-" : l, hpx, compact);
-    }
+std::shared_ptr<Sprite> action_sprite(int action, int, int hpx, bool = false) {
     uint8_t p = pad_of(action);
     if (p == bd::kPadLS && action == bd::kL3) p = 0xfe;
     if (p == bd::kPadRS && action == bd::kR3) p = 0xff;
@@ -881,25 +686,10 @@ std::shared_ptr<Sprite> action_sprite(int action, int set, int hpx, bool compact
 
 using BakedSprite = Sprite;
 
-int arrow_of_c(const char* l) {
-    if (!std::strcmp(l, "Up")) return 0;
-    if (!std::strcmp(l, "Down")) return 1;
-    if (!std::strcmp(l, "Left")) return 2;
-    if (!std::strcmp(l, "Right")) return 3;
-    return -1;
-}
-
 }
 
 void pad_icon(Canvas& c, float cx, float cy, float h, uint8_t in, float alpha) {
     const auto s = pad_sprite(in, size_px(h));
-    blit(c, *s, cx, cy, alpha);
-}
-
-float key_icon_width(const char* lab, float h) { return key_sprite(lab, size_px(h))->width; }
-
-void key_icon(Canvas& c, float cx, float cy, float h, const char* lab, float alpha) {
-    const auto s = key_sprite(lab, size_px(h));
     blit(c, *s, cx, cy, alpha);
 }
 
@@ -918,38 +708,10 @@ namespace {
 
 constexpr int kLadder[] = {64, 45, 90, 32, 128, 23, 181, 16, 12};
 
-constexpr uint64_t kArtPad = 1, kArtKey = 2, kArtKeyCompact = 3, kArtCluster = 4;
+constexpr uint64_t kArtPad = 1;
 uint64_t art(uint64_t kind, uint64_t payload) { return kind << 56 | payload; }
 
-const char* vk_label(uint16_t vk, bool blank) { return vk ? bd::key_name(vk) : blank ? "" : "-"; }
-
-uint64_t art_of(int action, int set, bool compact) {
-    if (set == 2) {
-        uint16_t vk = 0;
-        bool blank = false;
-        if (action == -1 || action == -2) {
-            const int base = action == -1 ? bd::kLsUp : bd::kRsUp;
-            uint16_t k[4];
-            bool all = true;
-            for (int i = 0; i < 4 && all; ++i) {
-                const bd::Binding b = bd::get(bd::Action(base + i));
-                k[i] = b.key[0] ? b.key[0] : b.key[1];
-                const char* l = k[i] ? bd::key_name(k[i]) : "";
-                all = k[i] < 256 && (std::strlen(l) == 1 || arrow_of_c(l) >= 0);
-            }
-            if (all) return art(kArtCluster, uint64_t(k[0]) | uint64_t(k[2]) << 8 | uint64_t(k[1]) << 16 | uint64_t(k[3]) << 24);
-            const bd::Binding b = bd::get(bd::Action(base));
-            vk = b.key[0] ? b.key[0] : b.key[1];
-            blank = true;
-        } else {
-            const bd::Binding b = bd::get(bd::Action(action));
-            vk = b.key[0] ? b.key[0] : b.key[1];
-        }
-        const uint64_t payload = uint64_t(vk) | (blank ? 1ull << 16 : 0ull);
-        const char* l = vk_label(vk, blank);
-        const bool same = !compact || std::strlen(l) <= 1 || arrow_of_c(l) >= 0;
-        return art(same ? kArtKey : kArtKeyCompact, payload);
-    }
+uint64_t art_of(int action, int, bool) {
     uint8_t p = pad_of(action);
     if (p == bd::kPadLS && action == bd::kL3) p = 0xfe;
     if (p == bd::kPadRS && action == bd::kR3) p = 0xff;
@@ -960,12 +722,6 @@ std::shared_ptr<BakedSprite> make_art(uint64_t a, int hpx) {
     const uint64_t kind = a >> 56, pl = a & ((1ull << 56) - 1);
     switch (kind) {
     case kArtPad: return make_pad(uint8_t(pl), hpx);
-    case kArtKey: case kArtKeyCompact:
-        return make_key(vk_label(uint16_t(pl), (pl >> 16) & 1), hpx, kind == kArtKeyCompact);
-    case kArtCluster: {
-        auto lab = [&](int i) { return std::string(vk_label(uint16_t((pl >> (8 * i)) & 0xff), true)); };
-        return make_cluster(lab(0), lab(1), lab(2), lab(3), hpx);
-    }
     }
     return nullptr;
 }
@@ -1001,14 +757,9 @@ struct KeyHash {
 };
 
 void collect_arts(std::vector<uint64_t>& out) {
-    const int first = bd::icon_set() == 2 ? 2 : 1;
-    for (int pass = 0; pass < 2; ++pass) {
-        const int set = pass == 0 ? first : 3 - first;
-        for (int a = -2; a < bd::kActionCount; ++a)
-            for (int compact = 0; compact < (set == 2 ? 2 : 1); ++compact) {
-                const uint64_t x = art_of(a, set, compact != 0);
-                if (std::find(out.begin(), out.end(), x) == out.end()) out.push_back(x);
-            }
+    for (int a = -2; a < bd::kActionCount; ++a) {
+        const uint64_t x = art_of(a, 1, false);
+        if (std::find(out.begin(), out.end(), x) == out.end()) out.push_back(x);
     }
 }
 
@@ -1228,17 +979,6 @@ void want(uint64_t a, int hpx, bool first_of_art) {
     }
 }
 
-uint32_t bindings_sum() {
-    uint32_t h = 2166136261u;
-    for (int a = 0; a < bd::kActionCount; ++a) {
-        const bd::Binding b = bd::get(bd::Action(a));
-        h = (h ^ b.key[0]) * 16777619u;
-        h = (h ^ b.key[1]) * 16777619u;
-        h = (h ^ b.pad) * 16777619u;
-    }
-    return h;
-}
-
 }
 
 void take_uploads(UploadFn fn, void* ctx) {
@@ -1250,13 +990,6 @@ void take_uploads(UploadFn fn, void* ctx) {
         for (int i = 0; i < 2; ++i) std::thread(baker).detach();
     }
     ++g_frame;
-    static uint32_t sum = bindings_sum();
-    if (const uint32_t now = bindings_sum(); now != sum) {
-        sum = now;
-        std::lock_guard lk(g_sh->lock);
-        g_sh->rescan = true;
-        g_sh->cv.notify_one();
-    }
     static std::vector<Done> work;
     {
         std::lock_guard lk(g_sh->lock);

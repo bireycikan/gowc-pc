@@ -9,7 +9,6 @@
 #include <mutex>
 #include <string>
 
-#include "platform/input_bindings.h"
 #include "platform/window.h"
 
 namespace gowc::platform::settings {
@@ -56,10 +55,8 @@ void load() {
         char* eq = std::strchr(line, '=');
         if (!eq) continue;
         *eq = 0;
-        bool known = false;
         for (int k = 0; k < kKeyCount; ++k)
-            if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), std::atoi(eq + 1)), known = true;
-        if (!known) bindings::load_line(line, eq + 1);
+            if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), std::atoi(eq + 1));
     }
     std::fclose(f);
 }
@@ -72,7 +69,6 @@ void save() {
     if (!f) return;
     std::fputs("; God of War Collection PC settings\r\n", f);
     for (int k = 0; k < kKeyCount; ++k) std::fprintf(f, "%s=%d\r\n", kDefs[k].name, g_val[k].load());
-    bindings::save_lines(f);
     std::fclose(f);
 }
 
@@ -89,11 +85,6 @@ int menu_var(const char* name) {
     for (const auto& n : kNames)
         if (std::strcmp(name, n.name) == 0) return n.key;
     return -1;
-}
-
-void save_now() {
-    ensure();
-    save();
 }
 
 int get(Key k) {

@@ -23,7 +23,7 @@ A copy placed next to the exe (in the exe's folder or one folder below) is found
 
 ## Changing it later
 
-In the launcher, press **Square** (keyboard **J**), shown as "= Game Copy". Pick another copy and the launcher
+In the launcher, press **Square** (X on an Xbox pad), shown as "= Game Copy". Pick another copy and the launcher
 starts again with it.
 
 ## Other versions

@@ -27,8 +27,6 @@ float text(Canvas& c, float x, float y, const char* s, float px, TextStyle st, i
 float text_width(const char* s, float px);
 
 void pad_icon(Canvas& c, float cx, float cy, float h, uint8_t input, float alpha = 1.0f);
-void key_icon(Canvas& c, float cx, float cy, float h, const char* label, float alpha = 1.0f);
-float key_icon_width(const char* label, float h);
 void action_icon(Canvas& c, float cx, float cy, float h, int action, int set, float alpha = 1.0f, bool compact = false,
                  const float* tint = nullptr);
 float action_icon_width(int action, int set, float h, bool compact = false);

@@ -58,7 +58,7 @@ up in place. To read the original assets unchanged and keep struct layouts ident
   - `GOWC_PADFILE=<file>`: read every 50 ms; its steps start at the current frame, `<frame>[+<count>]:<inputs>`
     joined by `;`, inputs being PS3 button names (`cross`, `square`, `r1`, `start`, `up`, ...) or `lx=`, `ly=`,
     `rx=`, `ry=` stick values. Steps run only when the text changes, so end each one with a changing `#<n>`.
-    `GOWC_SCRIPT_ONLY=1` ignores the real pad and keyboard.
+    `GOWC_SCRIPT_ONLY=1` ignores the real pad.
   - `GOWC_SHOT_FILE=<file>`: while the file exists, a screenshot every 100 ms.
   - `GOWC_DRAWLOG_FILE=<file>`: writing a number k logs every draw of the frame k frames later (textures, blend,
     attributes, constants) into the exe's log, with a screenshot of that frame.

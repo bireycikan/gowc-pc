@@ -76,7 +76,7 @@ struct Menu {
 struct Input {
     float ly = 0, lx = 0;
     bool up = false, down = false, left = false, right = false;
-    bool cross = false, circle = false, quit_key = false;
+    bool cross = false, circle = false;
     bool controls = false;
     bool copy = false;
     bool update = false;
@@ -111,7 +111,7 @@ void update(Menu& m, const Input& in) {
         } else if (in.cross) {
             if (m.index == 2) m.overlay = kTiny;
             else m.leave = kTiny;
-        } else if (in.circle || in.quit_key) {
+        } else if (in.circle) {
             m.quit = true;
         }
     }
@@ -255,8 +255,7 @@ void add_hints(float alpha, float bonus) {
 bool g_input_resync = false;
 
 Input read_input(Menu& m) {
-    static bool was_cross = false, was_circle = false, was_esc = false, was_triangle = false, was_square = false,
-                was_select = false;
+    static bool was_cross = false, was_circle = false, was_triangle = false, was_square = false, was_select = false;
     Input in;
     CellPadData pad{};
     if (cellPadGetData(0, &pad) == 0 && pad.len > 0) {
@@ -273,11 +272,6 @@ Input read_input(Menu& m) {
         in.copy = edge(d2 & 0x80, was_square);
         in.update = edge(d1 & 0x01, was_select);
     }
-    const HWND w = HWND(gowc::platform::window::hwnd());
-    const bool focus = w && GetForegroundWindow() == w;
-    const bool esc = focus && (GetAsyncKeyState(VK_ESCAPE) & 0x8000);
-    if (gowc::platform::pc_menu::is_open()) was_esc = true;
-    in.quit_key = edge(esc, was_esc);
     if (g_input_resync) {
         g_input_resync = false;
         return Input{};

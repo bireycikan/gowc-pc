@@ -20,7 +20,6 @@ enum Key {
 int get(Key k);
 inline bool fps_unlocked() { return get(kUnlockedFps) != 0; }
 void set(Key k, int v);
-void save_now();
 
 inline int menu_value(Key k, int v) { return k == kRenderScale ? v - 1 : v; }
 inline int from_menu(Key k, int v) { return k == kRenderScale ? v + 1 : v; }

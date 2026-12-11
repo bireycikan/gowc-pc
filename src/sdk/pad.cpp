@@ -296,7 +296,7 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
     if (!script_only || raw_on) {
         if (pc_menu::poll(raw_on ? &raw : nullptr, focused)) {
         } else {
-            mp = bindings::map(raw_on ? &raw : nullptr, focused);
+            mp = bindings::map(raw_on ? &raw : nullptr);
         }
     }
     u32 d1 = mp.d1 | sp.d1, d2 = mp.d2 | sp.d2;

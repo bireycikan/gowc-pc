@@ -12,7 +12,7 @@ You need your own copy of the game. Nothing from the disc is in this repo or in 
 
 - Windows 10 or 11, 64-bit
 - A GPU with Direct3D 12
-- A controller (anything XInput, so Xbox pads or a DualShock/DualSense through Steam or DS4Windows) or a keyboard
+- A controller: anything XInput, so Xbox pads, or a DualShock or DualSense through Steam or DS4Windows
 - **Your own God of War Collection, the US PS3 disc (BCUS98229)**, dumped from your console. Either:
   - the folder with `PS3_GAME` in it (the same kind of dump RPCS3 uses), or
   - a decrypted `.iso` of the disc.
@@ -30,7 +30,7 @@ Encrypted dumps won't work. Other regions can be picked, but only the US disc is
    `.iso`. It remembers this in `gowc.ini`.
 4. Pick God of War or God of War II.
 
-To use a different copy later, press Square (X on an Xbox pad, J on the keyboard) in the launcher.
+To use a different copy later, press Square (X on an Xbox pad) in the launcher.
 More about this in [docs/GAME_COPY.md](docs/GAME_COPY.md).
 
 Saves go in `userdata` next to the exes.
@@ -38,29 +38,23 @@ Saves go in `userdata` next to the exes.
 ### Updates
 
 From v0.1.1 on, the launcher checks this page for a newer release when it starts. When there is one it shows
-"Update to ..." at the bottom: press Select (View on an Xbox pad, Backspace on the keyboard) and it downloads,
+"Update to ..." at the bottom: press Select (View on an Xbox pad) and it downloads,
 checks and installs it, then starts again. Only the port's own files are replaced; your saves, settings and
 game copy stay. To turn the check off, add the line `updates=off` to `gowc.ini`.
 
 ## Controls
 
-Controllers just work. Keyboard defaults:
+Both games and the launcher are played with a controller. On an Xbox pad the PS3 buttons are:
 
-| PS3 | Key |
+| PS3 | Xbox |
 |---|---|
-| Left stick | W A S D |
-| Cross | Space or K |
-| Square | J |
-| Triangle | I |
-| Circle | L |
-| L1 / R1 | Q / E |
-| L2 / R2 | 1 / 3 |
-| D-pad | Arrow keys |
-| Start / Select | Enter / Backspace |
+| Cross / Circle / Square / Triangle | A / B / X / Y |
+| L1 / R1 | LB / RB |
+| L2 / R2 | LT / RT |
+| L3 / R3 | Left / right stick click |
+| Start / Select | Menu / View |
 
-Press **F1** in game (or Triangle in the launcher) to remap anything. The button icons follow whatever you used
-last, Xbox, PlayStation or keyboard, or you can pin one in the same screen. **Alt+Enter** or **F11** switches
-fullscreen.
+The game shows Xbox button icons. On the keyboard, **Alt+Enter** or **F11** switches fullscreen.
 
 ## Settings
 
