@@ -30,5 +30,5 @@
 
 ## Hypotheses to confirm
 
-None open.
+- GOW1 and GOW2: the SCREAM mix runs with denormals flushed to zero on the PS3, so the PC tick thread (@gow1 003ea5c8, @gow2 00454898) sets the flush mode. Evidence so far: only the `PC:` line on that thread; the mixer's disassembly is not read yet. Confirmed, the flush stays and the hook goes; disproven, the PS3 behaviour stays and the user decides on the PC difference.
 

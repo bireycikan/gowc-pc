@@ -1,6 +1,7 @@
 # M3 Inherited bugs
 
-**Status:** in progress: step 1, on the local branch `fix/inherited-bugs`.
+**Status:** in progress: step 1, on the local branch `fix/inherited-bugs`. The debug logs and test aids are gone;
+next are the three hooks below.
 
 Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on this build.
 
@@ -18,8 +19,12 @@ Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on
 
 ## Steps
 
-1. Debug hooks in decompiled code: three hooks that pick between two versions of the code are left, the GOW2 hit
-   volume blend, audio denormals and GOW2 view culling.
+1. Debug hooks in decompiled code: three hooks that pick between two versions of the code are left.
+   - GOW2 hit volume blend: the default is the marked frame-rate difference; it stays and the hook goes.
+   - GOW2 view culling (four uses): the default is the PS3 view test; it stays, each use read against the
+     disassembly.
+   - Audio denormals: the default flushes them, marked "as on the SPU"; that claim is a hypothesis in the TODO and
+     decides which version stays.
 2. Reported problems, each first checked on this build (in-game checks in the TODO):
    - Gameplay: hit and grapple detection; enemies spawning out of walls and falling.
    - Graphics: texture flicker; impact effects; the water snake trail at high frame rates; GOW1 shadows, far
