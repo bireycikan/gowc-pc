@@ -69,7 +69,6 @@ struct Menu {
     bool lx_left = false, lx_right = false, dpad_left = false, dpad_right = false;
     bool quit = false;                   // +0x344
     int launch = -1;
-    bool change_copy = false;
     bool do_update = false;
 };
 
@@ -77,7 +76,6 @@ struct Input {
     float ly = 0, lx = 0;
     bool up = false, down = false, left = false, right = false;
     bool cross = false, circle = false;
-    bool copy = false;
     bool update = false;
 };
 
@@ -101,9 +99,7 @@ void update(Menu& m, const Input& in) {
         if (edge(in.left, m.dpad_left)) dir = -1;
         if (edge(in.right, m.dpad_right)) dir = 1;
         if (dir) m.index = (m.index + dir + 4) % 4;
-        if (in.copy) {
-            m.change_copy = true;
-        } else if (in.update) {
+        if (in.update) {
             m.do_update = true;
         } else if (in.cross) {
             if (m.index == 2) m.overlay = kTiny;
@@ -230,8 +226,7 @@ void add_hints(float alpha, float bonus) {
     const std::string newer = gowc::updater::newer_version();
     const std::string update = newer.empty() ? std::string() : "= Update to " + newer;
     if (set == 3) {
-        ov::add_text("Square = Game Copy", 345.0f / kW, cy / kH, cap / kH, alpha);
-        if (!update.empty()) ov::add_text(("Select " + update).c_str(), 345.0f / kW, (cy + 28.0f) / kH, cap / kH, alpha);
+        if (!update.empty()) ov::add_text(("Select " + update).c_str(), 345.0f / kW, cy / kH, cap / kH, alpha);
         return;
     }
     float x = 126.0f;
@@ -244,14 +239,13 @@ void add_hints(float alpha, float bonus) {
         x += gowc::platform::ui::text_width(text, cap) + 34.0f;
     };
     item(bd::kCross, "= Select");
-    item(bd::kSquare, "= Game Copy");
     if (!update.empty()) item(bd::kSelect, update.c_str());
 }
 
 bool g_input_resync = false;
 
 Input read_input(Menu& m) {
-    static bool was_cross = false, was_circle = false, was_square = false, was_select = false;
+    static bool was_cross = false, was_circle = false, was_select = false;
     Input in;
     CellPadData pad{};
     if (cellPadGetData(0, &pad) == 0 && pad.len > 0) {
@@ -264,7 +258,6 @@ Input read_input(Menu& m) {
         in.ly = (int(pad.button[7]) * 2 - 255) / 255.0f;
         in.cross = edge((d2 & 0x40) || (d1 & 0x08), was_cross);
         in.circle = edge(d2 & 0x20, was_circle);
-        in.copy = edge(d2 & 0x80, was_square);
         in.update = edge(d1 & 0x01, was_select);
     }
     if (g_input_resync) {
@@ -408,15 +401,8 @@ int main(int, char**) {
     while (!m.quit) {
         QueryPerformanceCounter(&now);
         const u64 due = u64((now.QuadPart - t0.QuadPart) * 60 / freq.QuadPart) + 1;
-        for (int n = 0; steps < due && n < 4 && !m.quit && !m.change_copy && !m.do_update; ++n, ++steps) update(m, read_input(m));
+        for (int n = 0; steps < due && n < 4 && !m.quit && !m.do_update; ++n, ++steps) update(m, read_input(m));
         if (steps < due) steps = due;
-        if (m.change_copy) {
-            m.change_copy = false;
-            if (gowc::game_copy::choose(gowc::platform::window::hwnd())) restart();
-            g_input_resync = true;
-            QueryPerformanceCounter(&t0);
-            steps = 0;
-        }
         if (m.do_update) {
             m.do_update = false;
             if (!gowc::updater::newer_version().empty()) {

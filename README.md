@@ -31,7 +31,7 @@ Encrypted dumps won't work. Other regions can be picked, but only the US disc is
    `.iso`. It remembers this in `gowc.ini`.
 4. Pick God of War or God of War II.
 
-To use a different copy later, press Square (X on an Xbox pad) in the launcher.
+To use a different copy later, change or delete the `disc=` line in `gowc.ini`.
 More about this in [docs/GAME_COPY.md](docs/GAME_COPY.md).
 
 Saves go in `userdata` next to the exes.

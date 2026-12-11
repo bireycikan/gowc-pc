@@ -17,6 +17,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Removed
 
+- The launcher no longer has a "Game Copy" option; another copy is picked by changing the `disc=` line in `gowc.ini`.
 - The launcher, GOW1 and GOW2 are played with a controller only: keyboard play and button remapping are gone, and the keyboard keeps F1, F11 and Alt+Enter.
 - The launcher, GOW1 and GOW2 no longer offer AMD FSR or NVIDIA DLSS upscaling; the F1 screen drops its upscaler and sharpness rows.
 

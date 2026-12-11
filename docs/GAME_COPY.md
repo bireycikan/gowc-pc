@@ -23,8 +23,8 @@ A copy placed next to the exe (in the exe's folder or one folder below) is found
 
 ## Changing it later
 
-In the launcher, press **Square** (X on an Xbox pad), shown as "= Game Copy". Pick another copy and the launcher
-starts again with it.
+Write the new path in the `disc=` line of `gowc.ini`, or delete that line: at the next start the port looks for a copy
+again as on the first start.
 
 ## Other versions
 
