@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] The static-initializer relinker (`python tools/gow2_ctors.py`) wants to unlink three GOW2 initializers whose `@gow2` tags are found nowhere else: 001411c4, 00115494, 0010bf6c. It did so already before this fork's changes. Find out why before running it with `--apply`.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
 
 ## In-game checks

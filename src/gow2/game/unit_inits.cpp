@@ -1285,8 +1285,11 @@ void far_clip_unit2(s32 initialize, s32 priority) {
     if (initialize != 1 || priority != 0xffff) return;
     engine::register_script_type("SCR_FarClip", script_factory(reinterpret_cast<void (*)()>(scr_far_clip_setup2)));
 }
+// @gow2 001411c4
 void weather_static_init2() { weather_unit2(1, 0xffff); }
+// @gow2 00115494
 void lens_flare_static_init2() { lens_flare_unit2(1, 0xffff); }
+// @gow2 0010bf6c
 void far_clip_static_init2() { far_clip_unit2(1, 0xffff); }
 
 }
