@@ -7,7 +7,9 @@
 /tools/ngx_shim/obj/
 
 gowc.ini
-gowc.log
+gamesel.log
+gow1.log
+gow2.log
 settings.ini
 userdata/
 cache/

@@ -6,12 +6,12 @@ disable-model-invocation: true
 
 Run this at the end of a session, before I switch to a new one. The goal: a new session started with `/project-status` finds everything it needs in the repo, not in this conversation and not in a temporary folder.
 
-1. **Collect what changed.** Review this conversation and the git state: uncommitted changes, and commits on the current branch that are not on `develop`. List the decisions taken in the conversation (including ones that changed or reversed a plan), new rules, deferred items and open questions. List every reverse-engineering finding as well: PS3 addresses, struct fields and their offsets, globals, what a function does, where GOW1 and GOW2 differ. Give each one its evidence (the address, the disassembly, the data value, the `gowc.log` line) and mark it confirmed or hypothesis.
+1. **Collect what changed.** Review this conversation and the git state: uncommitted changes, and commits on the current branch that are not on `develop`. List the decisions taken in the conversation (including ones that changed or reversed a plan), new rules, deferred items and open questions. List every reverse-engineering finding as well: PS3 addresses, struct fields and their offsets, globals, what a function does, where GOW1 and GOW2 differ. Give each one its evidence (the address, the disassembly, the data value, the log line) and mark it confirmed or hypothesis.
 
 2. **Save work that lives only in temporary places.** Scripts, notes and results from the scratchpad or another temp folder that are still needed go to `tools/` or the docs; one-off experiments are dropped. Decrypted ELFs, Ghidra exports and anything else made from the game stay in `work/`, out of git.
 
 3. **Check the docs against it.** Follow the Docs rules in CLAUDE.md: each fact lives in exactly one place, and stale lines are updated or deleted instead of appended to.
-   - Code: each confirmed finding is in the code (names, address tags, offset checks, a one-line _why_ where the code alone cannot say it); each deliberate PC difference has its `PC:` line.
+   - Code: each confirmed finding is in the code (names, address tags, offset checks); each deliberate PC difference has its `PC:` line.
    - Active plan in `docs/plans/`: Status line (last done step, next step), step text and acceptance criteria that changed, decisions.
    - `TODO.md`: delete what was done; add new open items, user decisions, unverified acceptance criteria, hypotheses with their evidence and the in-game checks waiting for me.
    - `ROADMAP.md`: milestone rows and their status.

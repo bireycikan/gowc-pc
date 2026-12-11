@@ -25,7 +25,7 @@ Folders:
 - `tools/`: the decompilation tools (Python, Ghidra scripts), the comment remover and the DLSS shim. `tools/tests/`: the tools' tests.
 - `third_party/`: upscaler SDK headers; their DLLs are added by hand.
 - `work/`: decompilation inputs and outputs (decrypted ELFs, Ghidra exports, function tables), made from the user's own copy. Not in git.
-- `build/`: the build. The exes run from here and write `gowc.ini`, `gowc.log`, `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
+- `build/`: the build. The exes run from here and write `gowc.ini`, their logs (`gamesel.log`, `gow1.log`, `gow2.log`), `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
 - `game-iso/`: the game copy, the user's own BCUS98229 disc as a decrypted `.iso`. Not in git.
 
 ## Critical rules
@@ -33,7 +33,7 @@ Folders:
 1. Game data never goes into git or a release: nothing from the game copy or `work/`, and no file extracted from or made out of game files (ELF bytes, assets, textures, audio, video, game text). The generated stubs under `gen/` are the one exception, and only as the tools write them.
 2. Never write into the game copy. The port and the tools only read it.
 3. Decompiled code does what the PS3 code does, odd cases included ([decompilation guide](docs/DECOMP_GUIDE.md)). When Ghidra's pseudo-C and the disassembly disagree, the disassembly wins. A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
-4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads `gowc.log` in `build/`.
+4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `build/`.
 5. Licensed SDK files (NVIDIA DLSS, AMD FidelityFX DLLs) never go into git; [third_party](third_party/README.md) says what is added by hand.
 
 ## Docs

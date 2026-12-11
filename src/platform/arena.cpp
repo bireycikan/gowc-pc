@@ -8,21 +8,50 @@
 #include <cstdlib>
 #include <map>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace gowc {
 
-static FILE* g_log;
+namespace {
+
+std::wstring log_path() {
+    std::wstring path(32768, L'\0');
+    path.resize(GetModuleFileNameW(nullptr, path.data(), DWORD(path.size())));
+    if (path.empty()) return L"gowc.log";
+    const size_t slash = path.find_last_of(L"\\/");
+    const size_t dot = path.find_last_of(L'.');
+    if (dot != std::wstring::npos && (slash == std::wstring::npos || dot > slash)) path.resize(dot);
+    return path + L".log";
+}
+
+FILE* log_file() {
+    static FILE* const file = _wfopen(log_path().c_str(), L"w");
+    return file;
+}
+
+}
+
+const char* log_name() {
+    static const std::string name = [] {
+        const std::wstring path = log_path();
+        const std::wstring file = path.substr(path.find_last_of(L"\\/") + 1);
+        const int n = WideCharToMultiByte(CP_UTF8, 0, file.data(), int(file.size()), nullptr, 0, nullptr, nullptr);
+        std::string out(size_t(n > 0 ? n : 0), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, file.data(), int(file.size()), out.data(), n, nullptr, nullptr);
+        return out;
+    }();
+    return name.c_str();
+}
 
 void log(const char* fmt, ...) {
-    if (!g_log) g_log = std::fopen("gowc.log", "w");
+    FILE* const file = log_file();
+    if (!file) return;
     va_list ap;
     va_start(ap, fmt);
-    if (g_log) {
-        std::vfprintf(g_log, fmt, ap);
-        std::fflush(g_log);
-    }
+    std::vfprintf(file, fmt, ap);
     va_end(ap);
+    std::fflush(file);
 }
 
 void fatal(const char* fmt, ...) {

@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] Each exe writes `gowc.log` from scratch, so only the last exe's run is kept: after the launcher, GOW1 and GOW2, only GOW2's log is left.
 - [ ] The sound looper check (`@gow1 003dab98 @gow2 00444e68`) returns no value when the block is an `SBlk` block. Read the disassembly for what the PS3 returns there. Evidence: the build's `-Wreturn-type` warning.
 - [ ] 23 more warnings in the inherited code: 12 `offsetof` on non-standard-layout types, 6 enum conversions, 3 string-plus-int, 2 unused lambda captures, and a precedence warning in GOW2's tree draw (`@gow2 0028b4e0`). Part of the linter decision below.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.

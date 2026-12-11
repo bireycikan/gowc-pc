@@ -69,7 +69,7 @@ void log_removed() {
         }
     }
 }
-[[noreturn]] void die() { log_removed(); gowc::fatal("[d3d12] Direct3D 12 error (details in gowc.log)"); }
+[[noreturn]] void die() { log_removed(); gowc::fatal("[d3d12] Direct3D 12 error (details in %s)", gowc::log_name()); }
 
 constexpr int FRAMES = 3;
 constexpr uint64_t ARENA = 96ull << 20;

@@ -93,7 +93,8 @@ Things I know about:
 - GOW1: some shadows are wrong, far-away scenery can look off, and the red orbs don't look quite like the PS3.
 - A couple of GOW1 close-up menus in Pandora's Temple show Kratos with a low-detail model.
 
-If something breaks, open an issue and attach `gowc.log` from the game folder. A save from right before the
+If something breaks, open an issue and attach the log of the exe it
+happened in (`gamesel.log`, `gow1.log` or `gow2.log`) from the game folder. A save from right before the
 problem helps a lot.
 
 ## Building

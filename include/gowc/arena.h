@@ -17,4 +17,5 @@ namespace gowc {
 [[noreturn]] void not_decompiled(u32 ps3_addr);
 [[noreturn]] void not_implemented(const char* ps3_function);
 void log(const char* fmt, ...);
+const char* log_name();
 }
