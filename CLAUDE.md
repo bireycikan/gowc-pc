@@ -80,7 +80,7 @@ The game code has no automated tests yet (TODO, User decisions); the tools' test
 
 ## Following the docs
 
-PC code follows the current official docs: Microsoft's docs for Direct3D 12, DXGI, Win32, XInput and WinHTTP, and CMake's docs. Where they document a way, that way is used. Read them (search the web when unsure) before writing something Windows or the C++ standard library already covers. No undocumented behavior. PS3 behavior comes from the PS3 code itself, never from a guess.
+PC code follows the current official docs: Microsoft's docs for Direct3D 12, DXGI, Win32, XInput, HID and WinHTTP, and CMake's docs. Where they document a way, that way is used. Read them (search the web when unsure) before writing something Windows or the C++ standard library already covers. No undocumented behavior. PS3 behavior comes from the PS3 code itself, never from a guess.
 
 ## Code rules
 

@@ -1,6 +1,6 @@
 # M4 Shader cache
 
-**Status:** planned, next. Its steps are written when it starts.
+**Status:** planned, next. Its steps are written when it starts, beginning with the measurement in Decisions.
 
 Goal: the shaders and pipelines a game needs are ready before play, so no draw is skipped while they compile.
 
