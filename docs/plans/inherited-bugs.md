@@ -1,14 +1,14 @@
 # M3 Inherited bugs
 
-**Status:** in progress: step 1. Done: the debug hooks, the F1 screen frame rate, GOW1 water surfaces. Next: the
-graphics problems, starting with the particle texture hypothesis in the TODO, then the moves list button names.
+**Status:** paused in step 1. Done: the debug hooks, the F1 screen frame rate, GOW1 water surfaces. Next when it
+resumes: the graphics problems, starting with the particle texture hypothesis in the TODO, then the moves list button
+names.
 
 Goal: every bug the port had at v0.1.4 is traced in code and fixed where the port differs from the PS3 code.
 
 ## Decisions
 
-- The bugs from v0.1.4 are fixed before [M2](controls.md) and the launcher: this milestone is finished and closed
-  before M2 starts (user, 2026-12-11).
+- Paused so that [M2](controls.md) and then [M4](shader-cache.md) come first (user, 2026-12-11).
 - They are too many for the TODO, so they are tracked here; the TODO keeps the in-game checks and hypotheses each
   step opens (user, 2026-12-11).
 - Each reported problem is traced in code, not by playing: the code behind it is read against the PS3

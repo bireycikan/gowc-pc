@@ -3,7 +3,7 @@
 ## Open
 
 - [ ] Before the first release: settle how the release zip is made. The launcher's update check takes the first `GOWC-PC*.zip` asset of this repo's latest GitHub release and checks it against the size and SHA-256 digest GitHub gives for it.
-- [ ] Feature requests from before v0.1.4, for a milestone after [M3](docs/plans/inherited-bugs.md): the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
+- [ ] Feature requests from before v0.1.4, for a later milestone: the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
 - [ ] Upscaling: AMD FSR and NVIDIA DLSS were removed (user, 2026-12-11) and may be added again in a later milestone.
 
 ## In-game checks

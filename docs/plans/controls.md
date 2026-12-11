@@ -1,13 +1,13 @@
 # M2 Controls and window
 
-**Status:** planned, after [M3](inherited-bugs.md).
+**Status:** in progress: step 1.
 
 Goal: the games and the launcher are played with a controller only, a DualSense works without any extra program,
 the keyboard keeps only management keys, and no console window opens.
 
 ## Decisions
 
-- This milestone starts once [M3](inherited-bugs.md) is finished and closed (user, 2026-12-11).
+- This milestone comes before [M3](inherited-bugs.md), which is paused (user, 2026-12-11).
 - No keyboard in play: the games and the launcher menu read controllers only. The keyboard keeps management keys:
   F11 (and Alt+Enter) for fullscreen and F1 for the management panel (user, 2026-12-11).
 - The F1 panel offers only "Quit", which closes the game completely (user, 2026-12-11).
