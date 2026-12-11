@@ -37,8 +37,8 @@ namespace gowc::updater {
 namespace {
 
 constexpr const wchar_t* kTitle = L"God of War Collection PC";
-constexpr const wchar_t* kLatest = L"https://api.github.com/repos/Supermedo/gowc-pc/releases/latest";
-constexpr const wchar_t* kReleasePage = L"https://github.com/Supermedo/gowc-pc/releases/latest";
+constexpr const wchar_t* kLatest = L"https://api.github.com/repos/bireycikan/gowc-pc/releases/latest";
+constexpr const wchar_t* kReleasePage = L"https://github.com/bireycikan/gowc-pc/releases/latest";
 
 std::wstring widen(const std::string& s) {
     if (s.empty()) return {};

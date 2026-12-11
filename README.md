@@ -2,9 +2,6 @@
 
 A native Windows port of **God of War** and **God of War II**, the versions from the PS3 God of War Collection.
 
-This project continues [Supermedo's port](https://github.com/Supermedo/gowc-pc) from its v0.1.4. Supermedo
-decompiled both games and wrote the port; this fork builds on that work.
-
 There's no emulator here. Both games were decompiled from the PS3 executables, one function at a time, into
 plain C++, and they run on a new Direct3D 12 renderer. The collection's game-select menu came along too, so
 you start in the same launcher the PS3 version had.
@@ -30,7 +27,7 @@ You need your own copy of the game. Nothing from the disc is in this repo or in 
 A dump made to a FAT32 drive splits the two big game archives into `.66600`, `.66601`... pieces. That's fine,
 leave them as they are.
 
-Encrypted dumps won't work. Other regions can be picked but I've only tested the US disc.
+Encrypted dumps won't work. Other regions can be picked, but only the US disc is tested.
 
 ## Playing
 
@@ -84,11 +81,11 @@ The release has AMD FSR. DLSS is supported too, but only if you build it yoursel
 
 ## How far it goes
 
-Both games boot, play and save. I've played GOW1 from the start up to Pandora's Temple, and GOW2 through Rhodes,
+Both games boot, play and save. GOW1 has been played from the start up to Pandora's Temple, and GOW2 through Rhodes,
 the Colossus, the Pegasus flights and into the Island of Creation. Neither has been played start to finish on
 this port yet, so expect bugs, especially later on.
 
-Things I know about:
+Known problems:
 
 - GOW1: some shadows are wrong, far-away scenery can look off, and the red orbs don't look quite like the PS3.
 - A couple of GOW1 close-up menus in Pandora's Temple show Kratos with a low-detail model.
@@ -122,7 +119,7 @@ checked in so you can build without those.
 - `src/sdk`: PC versions of the PS3 libraries the games linked in (file system, pads, audio, SPU jobs, GCM)
 - `src/platform`: the Windows side, D3D12 renderer, window, input, settings, the PC menus
 - `src/gamesel`: the launcher
-- `tools`: the Python scripts I used while decompiling (they need the decrypted ELFs, which aren't here)
+- `tools`: the decompilation tools in Python (they need the decrypted ELFs, which aren't here)
 
 Every decompiled function has a tag with its PS3 address, like `// @gow1 0016670c @gow2 001a2b10`, so you can
 find the original. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECOMP_GUIDE.md](docs/DECOMP_GUIDE.md)

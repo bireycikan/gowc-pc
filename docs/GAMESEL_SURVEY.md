@@ -5,8 +5,8 @@ Boot chain on the PS3: `EBOOT.BIN` → `GAMESEL.self` → `GOW1.self` / `GOW2.se
 Survey tables: `work/gamesel/` (functions.tsv, imports.tsv, strings.tsv, match_gow1/2.tsv, dups.tsv),
 `work/eboot/`.
 
-I went the fast route here: no full decompile. `gamesel.exe` (src/gamesel/main_pc.cpp) is a PC launcher that
-draws the same screen from the same disc files and follows GAMESEL's menu logic.
+There is no full decompile: `gamesel.exe` is a PC launcher that draws the same screen from the same disc files and
+follows GAMESEL's menu logic.
 
 ## GAMESEL.elf
 
@@ -65,7 +65,7 @@ checks, HDD game dir, NP/network init, pad init, reads `demo.pack` (KROTOS_HIDDE
 `defaultSettings.cxml`, a logo sound bank, then exitspawns GAMESEL.self. Nothing the PC needs: gamesel.exe is
 the PC entry.
 
-## The PC launcher (src/gamesel/main_pc.cpp, target `gamesel`, built in build_g)
+## The PC launcher (target `gamesel`)
 
 - Pictures and music read from the disc dump through the SDK's cellFs (`/dev_bdvd` = GOWC_DISC / gowc.ini
   `disc=`), read only. Drawn on the CPU into two 1280x720 ARGB8 display buffers in RSX local memory and shown

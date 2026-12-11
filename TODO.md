@@ -2,10 +2,11 @@
 
 ## Open
 
-- [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
+- [ ] Before the first release: settle how the release zip is made. The launcher's update check takes the first `GOWC-PC*.zip` asset of this repo's latest GitHub release and checks it against the size and SHA-256 digest GitHub gives for it.
 
 ## In-game checks
 
+- [ ] Launcher, GOW1 and GOW2 — window title: start `gamesel.exe`, then each game from it, in a window (Alt+Enter). Each title bar reads "God of War Collection PC".
 - [ ] GOW2 — HUD and footsteps: in Rhodes, take hits, use magic and build or drain rage at 60 FPS and with an unlocked frame rate. The health, magic, rage and orb meters hide when quiet and reappear on change, context prompts appear near interactive objects, and footsteps and step effects play normally when meters update.
 - [ ] GOW2 — Save screen: open a save altar in Rhodes and save a slot at 60 FPS and with an unlocked frame rate. The save screen opens, saves cleanly and reloads without corrupting game state.
 - [ ] GOW2 — Grapple points: reach a grapple point (such as the swing points in Rhodes) at 60 FPS and with an unlocked frame rate. The R1 prompt appears in range, Kratos latches on and swings reliably, and active and inactive grapple points switch cleanly.
@@ -17,10 +18,10 @@
 ## User decisions
 
 - [ ] The next milestone: the improvements you want in the port come before the launcher. Open since 2026-12-11.
-- [ ] The docs inherited from Supermedo (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
+- [ ] The docs from v0.1.4 (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
 - [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.
 - [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.
-- [ ] Licence: neither this repo nor Supermedo's has one, so the code is not under an open licence. Decide before the first release whether to publish builds and under what terms. Open since 2026-12-11.
+- [ ] Licence: the repo has none, nor had the code at v0.1.4, so the code is not under an open licence. Decide before the first release whether to publish builds and under what terms. Open since 2026-12-11.
 
 ## Hypotheses to confirm
 

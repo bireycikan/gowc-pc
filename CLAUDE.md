@@ -9,14 +9,14 @@
 
 - Commit messages are one subject line (≤72 chars, imperative, Conventional Commits, e.g. `fix: keep the settings menu at full frame rate`): no body, no trailers, no `Co-Authored-By`.
 - **Never** commit or push without the user's approval of that change: show the files and the subject, then wait. Every commit and every push needs its own approval.
-- The only remote is `origin` (bireycikan/gowc-pc). Supermedo/gowc-pc is not a remote: nothing is merged from it or sent to it.
+- The only remote is `origin` (bireycikan/gowc-pc): nothing is merged from or sent to any other repository.
 - `main` holds releases, `develop` is the integration branch. A milestone or other multi-step work gets its own branch off `develop` (`<type>/<topic>`); a short change goes on `develop` directly.
 - A branch stays local and is never pushed. After each commit on it, `develop` fast-forwards to it; only `develop` is pushed. When its work is done, the branch is deleted.
 - A release moves the CHANGELOG's `[Unreleased]` entries under `[X.Y.Z] — <date>`, raises `GOWC_VERSION` in `CMakeLists.txt`, fast-forwards `main` to `develop` and tags it with an annotated `vX.Y.Z`.
 
 ## Project
 
-God of War Collection PC: a native Windows port of God of War and God of War II from the PS3 God of War Collection (US disc BCUS98229). The PS3 executables are decompiled by hand into C++ that runs on a Direct3D 12 renderer, with a PC launcher in place of the disc's game-select menu. The project is the user's fork of Supermedo/gowc-pc at its v0.1.4 (2026-12-10) and continues on its own, with its own rules.
+God of War Collection PC: a native Windows port of God of War and God of War II from the PS3 God of War Collection (US disc BCUS98229). The PS3 executables are decompiled by hand into C++ that runs on a Direct3D 12 renderer, with a PC launcher in place of the disc's game-select menu. The project continues on its own from v0.1.4 (2026-12-10), with its own rules.
 
 Folders:
 
@@ -51,7 +51,7 @@ How docs are written:
 
 Docs stay this way through every change, so they never need a separate clean-up:
 
-- A change updates the docs it affects in the same step and leaves the lines it touches to this standard; the docs inherited from Supermedo are brought to it this way too. A correction replaces the old text, never sits beside it.
+- A change updates the docs it affects in the same step and leaves the lines it touches to this standard; the docs from v0.1.4 are brought to it this way too. A correction replaces the old text, never sits beside it.
 - A user decision or correction goes into the doc it belongs to in the same step, never into Claude's memory (`~/.claude/projects/<project>/memory/`), not even a preference. Only plans date decisions.
 - A done to-do is deleted. A finished plan step is deleted from its plan (the CHANGELOG and the code keep its facts); open work moves to the TODO; a rule that reaches this file leaves the plan. A plan with nothing of its own left is deleted, and its roadmap row keeps only the status.
 - A CHANGELOG entry is one short line per change a player notices, in the player's words, naming the game it affects.

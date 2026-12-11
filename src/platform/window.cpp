@@ -15,7 +15,7 @@
 namespace gowc::platform::window {
 namespace {
 
-constexpr wchar_t kTitle[] = L"God of War — SuperMedo";
+constexpr wchar_t kTitle[] = L"God of War Collection PC";
 constexpr UINT WM_GOWC_TITLE = WM_APP + 1;
 constexpr UINT WM_GOWC_FULLSCREEN = WM_APP + 2;
 constexpr UINT WM_GOWC_SIZE = WM_APP + 3;
@@ -148,7 +148,7 @@ void window_thread(uint32_t width, uint32_t height) {
     wc.hCursor = LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_ARROW));
     wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1));
     wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-    wc.lpszClassName = L"SuperMedoGoWC";
+    wc.lpszClassName = L"GowcPcWindow";
     RegisterClassExW(&wc);
     RECT r{0, 0, LONG(width), LONG(height)};
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
