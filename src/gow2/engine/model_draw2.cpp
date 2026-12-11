@@ -787,8 +787,6 @@ void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u3
         u32 node, planes;
     } stack[32];
     u32 sp = 0;
-    static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid, no view tests
-    if (no_view_cull) planes = 0;
     for (;;) {
         const BoundSphere& s = tree[node - 1];
         const Vec3f c = xform(*mv, s.x, s.y, s.z);
@@ -825,7 +823,7 @@ void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u3
                 node = node * 2 + 1;
                 continue;
             }
-            if (sphere_in_view(c.x, c.y, c.z, r, view) != 0x80000000u || no_view_cull) {
+            if (sphere_in_view(c.x, c.y, c.z, r, view) != 0x80000000u) {
                 if (!g_model_pass.rec) {
                     part_setup2(r, o, part);
                     model_obj_materials2(o);
@@ -915,8 +913,7 @@ void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
             const Vec3f v = xform(mv, sph->x, sph->y, sph->z);
             const f32 r = f32(sph->r) * f32(g_model_pass.scale);
             const u32 res = sphere_in_view(v.x, v.y, v.z, r, view);
-            static const bool no_view_cull = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid
-            if (res != 0x80000000u || always || no_view_cull) part_draw2(r, c, o, i, part, &mv, res);
+            if (res != 0x80000000u || always) part_draw2(r, c, o, i, part, &mv, res);
         } else if (inside) {
             part_draw2(f32(sph->r) * f32(g_model_pass.scale), c, o, i, part, &mv, 0);
         } else {

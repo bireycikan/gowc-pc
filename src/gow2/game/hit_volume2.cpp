@@ -1486,8 +1486,7 @@ void hit_volumes_frame2(u8* hv) {
             if (!any || allow) hit_volumes_start_now2(-1.0f, hv, 0, p8(ring_pop(q)));
         }
     }
-    static const bool old_blend = std::getenv("GOWC_OLD_HVBLEND") != nullptr;   // PC: test aid, the share unscaled
-    const f32 k = old_blend ? 0.100000001f : engine::pc_ease2(0.100000001f);   // PC: a tenth of the way a 60 Hz frame
+    const f32 k = engine::pc_ease2(0.100000001f);   // PC: a tenth of the way a 60 Hz frame
     f(hv, 0x34) = std::fmaf(f32(f(hv, 0x38)) - f32(f(hv, 0x34)), k, f(hv, 0x34));
     const f32 left = f32(f(hv, 0x3c)) - engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(c, 4))), 0);
     f(hv, 0x3c) = left;

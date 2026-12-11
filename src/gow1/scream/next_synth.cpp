@@ -188,8 +188,7 @@ s32 tick(s32) {
 // @gow1 003ea5c8 @gow2 00454898
 void tick_thread(u64 arg) {
     // PC: mixing runs with denormals flushed to zero, as on the SPU
-    static const bool keep_denormals = [] { const char* e = std::getenv("GOWC_AUDIO_DENORMALS"); return e && *e == '1'; }();
-    if (!keep_denormals) _mm_setcsr(_mm_getcsr() | 0x8040);
+    _mm_setcsr(_mm_getcsr() | 0x8040);
     s32 a = s32(arg);
     while (g_tick_running) {
         tick(a);
