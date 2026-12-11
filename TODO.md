@@ -1,32 +1,32 @@
-# TODO
-
-## Open
-
-- [ ] Before the first release: settle how the release zip is made. The launcher's update check takes the first `GOWC-PC*.zip` asset of this repo's latest GitHub release and checks it against the size and SHA-256 digest GitHub gives for it.
-- [ ] Feature requests from before v0.1.4, for a milestone after [M3](docs/plans/inherited-bugs.md): the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
-
-## In-game checks
-
-- [ ] GOW2 — plankton: in an area with drifting plankton particles (most likely underwater or murky water; the area is not known yet), at 60 FPS and with an unlocked frame rate. The area loads without a crash and the plankton drifts around the camera.
-- [ ] GOW1 and GOW2 — reported problems from v0.1.4, each at 60 FPS and with an unlocked frame rate; answer which still show: hits that do not land or grapples that do not catch; enemies spawning inside walls and falling; flickering textures; missing or wrong impact effects; the water snake's trail breaking at high frame rates; GOW1 shadows, far scenery and red orbs looking wrong; Kratos at low detail in GOW1's close-up menus in Pandora's Temple; ambient sound playing over the Oracle cutscene (GOW1, Athens); 1–2 FPS while the settings menu is open; an ultrawide monitor; fullscreen on an 8K desktop stopping at start; vibration; Xbox button names in the moves list.
-- [ ] Launcher, GOW1 and GOW2 — window title: start `gamesel.exe`, then each game from it, in a window (Alt+Enter). Each title bar reads "God of War Collection PC".
-- [ ] GOW2 — HUD and footsteps: in Rhodes, take hits, use magic and build or drain rage at 60 FPS and with an unlocked frame rate. The health, magic, rage and orb meters hide when quiet and reappear on change, context prompts appear near interactive objects, and footsteps and step effects play normally when meters update.
-- [ ] GOW2 — Save screen: open a save altar in Rhodes and save a slot at 60 FPS and with an unlocked frame rate. The save screen opens, saves cleanly and reloads without corrupting game state.
-- [ ] GOW2 — Grapple points: reach a grapple point (such as the swing points in Rhodes) at 60 FPS and with an unlocked frame rate. The R1 prompt appears in range, Kratos latches on and swings reliably, and active and inactive grapple points switch cleanly.
-- [ ] GOW2 — Earth rain and rock attack: trigger an earth rain or rock attack sequence at 60 FPS and with an unlocked frame rate. Falling rocks and earth effects spawn, animate and finish without crashes or visual glitches.
-- [ ] GOW2 — Concussion: trigger a concussion camera shake (such as a heavy Colossus impact in Rhodes) at 60 FPS and with an unlocked frame rate. The shake starts, decays and settles cleanly.
-- [ ] GOW1 and GOW2 — Model and asset loading: start a new game and load into the first playable area of each game at 60 FPS and with an unlocked frame rate. Characters, weapons and world models load cleanly with no missing placeholders or crashes on exit.
-- [ ] GOW1 and GOW2 — Enemy combat moves and magic triggers: fight enemies in the opening ship battle (GOW1) and in Rhodes (GOW2), using combos and magic triggers at 60 FPS and with an unlocked frame rate. Enemy move selection behaves normally for the chosen difficulty, magic triggers activate and release cleanly, and GOW2 hits no missing link stub or crash.
-
-## User decisions
-
-- [ ] DualSense vibration: it needs an output report Sony does not document, which CLAUDE.md does not allow; [M2](docs/plans/controls.md) supports the DualSense without it. Decide whether to make an exception. Open since 2026-12-11.
-- [ ] The docs from v0.1.4 (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
-- [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.
-- [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.
-- [ ] Licence: the repo has none, nor had the code at v0.1.4, so the code is not under an open licence. Decide before the first release whether to publish builds and under what terms. Open since 2026-12-11.
-
-## Hypotheses to confirm
-
-None open.
-
+# TODO
+
+## Open
+
+- [ ] Before the first release: settle how the release zip is made. The launcher's update check takes the first `GOWC-PC*.zip` asset of this repo's latest GitHub release and checks it against the size and SHA-256 digest GitHub gives for it.
+- [ ] Feature requests from before v0.1.4, for a milestone after [M3](docs/plans/inherited-bugs.md): the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
+
+## In-game checks
+
+- [ ] GOW2 — plankton: in an area with drifting plankton particles (most likely underwater or murky water; the area is not known yet), at 60 FPS and with an unlocked frame rate. The area loads without a crash and the plankton drifts around the camera.
+- [ ] GOW1 and GOW2 — reported problems from v0.1.4, each at 60 FPS and with an unlocked frame rate; answer which still show: hits that do not land or grapples that do not catch; enemies spawning inside walls and falling; flickering textures; missing or wrong impact effects; the water snake's trail breaking at high frame rates; GOW1 shadows, far scenery and red orbs looking wrong; Kratos at low detail in GOW1's close-up menus in Pandora's Temple; ambient sound playing over the Oracle cutscene (GOW1, Athens); 1–2 FPS while the settings menu is open; an ultrawide monitor; fullscreen on an 8K desktop stopping at start; vibration; Xbox button names in the moves list.
+- [ ] Launcher, GOW1 and GOW2 — window title: start `gamesel.exe`, then each game from it, in a window (Alt+Enter). Each title bar reads "God of War Collection PC".
+- [ ] GOW2 — HUD and footsteps: in Rhodes, take hits, use magic and build or drain rage at 60 FPS and with an unlocked frame rate. The health, magic, rage and orb meters hide when quiet and reappear on change, context prompts appear near interactive objects, and footsteps and step effects play normally when meters update.
+- [ ] GOW2 — Save screen: open a save altar in Rhodes and save a slot at 60 FPS and with an unlocked frame rate. The save screen opens, saves cleanly and reloads without corrupting game state.
+- [ ] GOW2 — Grapple points: reach a grapple point (such as the swing points in Rhodes) at 60 FPS and with an unlocked frame rate. The R1 prompt appears in range, Kratos latches on and swings reliably, and active and inactive grapple points switch cleanly.
+- [ ] GOW2 — Earth rain and rock attack: trigger an earth rain or rock attack sequence at 60 FPS and with an unlocked frame rate. Falling rocks and earth effects spawn, animate and finish without crashes or visual glitches.
+- [ ] GOW2 — Concussion: trigger a concussion camera shake (such as a heavy Colossus impact in Rhodes) at 60 FPS and with an unlocked frame rate. The shake starts, decays and settles cleanly.
+- [ ] GOW1 and GOW2 — Model and asset loading: start a new game and load into the first playable area of each game at 60 FPS and with an unlocked frame rate. Characters, weapons and world models load cleanly with no missing placeholders or crashes on exit.
+- [ ] GOW1 and GOW2 — Enemy combat moves and magic triggers: fight enemies in the opening ship battle (GOW1) and in Rhodes (GOW2), using combos and magic triggers at 60 FPS and with an unlocked frame rate. Enemy move selection behaves normally for the chosen difficulty, magic triggers activate and release cleanly, and GOW2 hits no missing link stub or crash.
+
+## User decisions
+
+- [ ] DualSense vibration: it needs an output report Sony does not document, which CLAUDE.md does not allow; [M2](docs/plans/controls.md) supports the DualSense without it. Decide whether to make an exception. Open since 2026-12-11.
+- [ ] The docs from v0.1.4 (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
+- [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.
+- [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.
+- [ ] Licence: the repo has none, nor had the code at v0.1.4, so the code is not under an open licence. Decide before the first release whether to publish builds and under what terms. Open since 2026-12-11.
+
+## Hypotheses to confirm
+
+None open.
+
