@@ -34,7 +34,7 @@ s32 fail(s32 cell_err) {
 constexpr u32 k_fd_slots = 0x100;
 s32 g_fd_flag[k_fd_slots];
 s32 g_fd_aux[k_fd_slots];
-[[maybe_unused]] s32 g_fd_stdin = 0, g_fd_stdout = 1, g_fd_stderr = 2;
+constexpr u32 k_fd_std_slots = 3;
 
 }
 
@@ -266,10 +266,11 @@ s32 fs_write(s32 fd, const void* buf, u32 nbytes) {
 
 // @gow1 00327ef4 @gow2 00376cac
 void fd_table_init() {
-    g_fd_stdin = 0;
-    g_fd_stdout = 1;
-    g_fd_stderr = 2;
-    for (u32 i = 0; i < k_fd_slots; ++i) {
+    for (u32 i = 0; i < k_fd_std_slots; ++i) {
+        g_fd_flag[i] = s32(i);
+        g_fd_aux[i] = 0;
+    }
+    for (u32 i = k_fd_std_slots; i < k_fd_slots; ++i) {
         g_fd_flag[i] = -1;
         g_fd_aux[i] = 0;
     }
