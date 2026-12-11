@@ -10,8 +10,9 @@
 - Commit messages are one subject line (≤72 chars, imperative, Conventional Commits, e.g. `fix: keep the settings menu at full frame rate`): no body, no trailers, no `Co-Authored-By`.
 - **Never** commit or push without the user's approval of that change: show the files and the subject, then wait. Every commit and every push needs its own approval.
 - The only remote is `origin` (bireycikan/gowc-pc): nothing is merged from or sent to any other repository.
-- `main` holds releases, `develop` is the integration branch. A milestone or other multi-step work gets its own branch off `develop` (`<type>/<topic>`); a short change goes on `develop` directly.
-- A branch stays local and is never pushed. After each commit on it, `develop` fast-forwards to it; only `develop` is pushed. When its work is done, the branch is deleted.
+- `main` holds releases, `develop` is the integration branch. Each piece of work gets a new branch off `develop` (`<type>/<topic>`) and is committed there.
+- A branch stays local and is never pushed. Once its work is committed, `develop` fast-forwards to it and the branch is deleted.
+- Local `develop` and `origin/develop` are always in sync: each fast-forward of `develop` is followed by its push.
 - A release moves the CHANGELOG's `[Unreleased]` entries under `[X.Y.Z] — <date>`, raises `GOWC_VERSION` in `CMakeLists.txt`, fast-forwards `main` to `develop` and tags it with an annotated `vX.Y.Z`.
 
 ## Project

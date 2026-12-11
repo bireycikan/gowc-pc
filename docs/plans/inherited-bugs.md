@@ -1,7 +1,7 @@
 # M3 Inherited bugs
 
-**Status:** in progress: step 1, on the local branch `fix/inherited-bugs`. The debug hooks are gone from decompiled
-code; next is checking the reported problems on this build.
+**Status:** in progress: step 1. The debug hooks are gone from decompiled code; next is checking the reported
+problems on this build.
 
 Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on this build.
 
