@@ -11,7 +11,6 @@ extern "C" {
 extern gowc::game::FollowVols2 g_follow_vols2;
 extern gowc::be<gowc::f32> g_0056baf0;
 extern gowc::be<gowc::f32> g_0056bafc[];
-extern gowc::u8 g_0056c4f0[0x90];
 extern gowc::be<gowc::u32> g_007eec74[];
 }
 
@@ -32,6 +31,15 @@ namespace {
 
 be<f32>& f(u8* p, u32 off) { return *reinterpret_cast<be<f32>*>(p + off); }
 u32 w(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + off); }
+
+struct WeatherKind2 {
+    void (*init)(u8* s);                       // 0x00 / 0x04
+    const engine::C13PartFrameFn* frame;       // 0x08
+    const char* system;                        // 0x0c
+    f32 size;                                  // 0x10
+    u32 follows_camera;                        // 0x14
+};
+extern const WeatherKind2 g_weather_kinds2[6];
 
 bool part_active(engine::ObjHdr* o) { return u16(o->state) & engine::kObjStateActive; }
 void part_on(engine::ObjHdr* o) { engine::ObjClass* c = engine::obj_class_of(o); c->vt->activate(c, o); }
@@ -58,7 +66,7 @@ void weather_frame2(u32 state, engine::C4Obj*) {
     u8* s = ptr<u8>(state);
     auto* part = ptr<engine::ObjHdr>(w(s, 0x88));
     const u32 kind = w(ptr<u8>(w(s, 0x80)), 0);
-    if (w(g_0056c4f0, kind * 0x18 + 0x14) == 0) {
+    if (g_weather_kinds2[kind].follows_camera == 0) {
         f(s, 0x10) = 0.0f;
         f(s, 0) = f32(f(s, 0x50));
         f(s, 4) = f32(f(s, 0x54));
@@ -194,9 +202,17 @@ void weather_plankton_init2(u8* s) {
     }
 }
 
+const WeatherKind2 g_weather_kinds2[6] = {   // @gow2 0056c4f0
+    {nullptr, nullptr, nullptr, 0.0f, 1},
+    {nullptr, nullptr, nullptr, 0.0f, 1},
+    {weather_plankton_init2, &g_plankton_frame2, "goplankton", 14.0f, 1},
+    {nullptr, nullptr, nullptr, 0.0f, 1},
+    {nullptr, nullptr, nullptr, 0.0f, 1},
+    {nullptr, nullptr, nullptr, 0.0f, 1},
+};
+
 }
 
-// PC: kind 2 (plankton) is called by name, as the kinds hold PS3 function descriptors
 // @gow2 00142634 @gow2 00142170
 void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     u8* s = p8(state);
@@ -210,15 +226,15 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     wr(s, 0x84) = addr_of(in);
     if (engine::ObjHdr* own = child_of_class(in, 15); own && hdr_active(own)) part_off(own);
     const u32 kind = w(def, 0);
-    u8* k = g_0056c4f0 + kind * 0x18;
-    const u32 name = w(k, 0xc);
+    const WeatherKind2& k = g_weather_kinds2[kind];
+    const char* name = k.system;
     // PC: a kind with no name has nothing to find
-    if (!name || !engine::find_named(ptr<const char>(name))) {
+    if (!name || !engine::find_named(name)) {
         *reinterpret_cast<be<s16>*>(o + 0x2a) = -1;
         return;
     }
     u8* sys = nullptr;
-    if (auto* d = static_cast<engine::ObjHdr*>(engine::find_named(ptr<const char>(name)))) {
+    if (auto* d = static_cast<engine::ObjHdr*>(engine::find_named(name))) {
         engine::ObjClass* c = engine::obj_class_of(d);
         engine::ObjHdr* made = c->vt->create(c, reinterpret_cast<const engine::ObjDef*>(d));
         engine::ObjClass* c2 = engine::obj_class_of(made);
@@ -230,7 +246,7 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     wr(s, 0x88) = addr_of(part);
     if (part) {
         wr(reinterpret_cast<u8*>(part), 0x184) = state;
-        wr(reinterpret_cast<u8*>(part), 0x180) = kind == 2 ? addr_of(&g_plankton_frame2) : w(k, 8);
+        wr(reinterpret_cast<u8*>(part), 0x180) = addr_of(k.frame);
     }
     engine::instance_add_child(ptr<engine::Instance>(w(o, 0x18)), ptr<engine::Obj>(w(s, 0x84)));
     u8* si = p8(w(s, 0x84));
@@ -238,7 +254,7 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     engine::g_xform_stamp = u64(engine::g_xform_stamp) + 1;
     *reinterpret_cast<be<u64>*>(si + 0x68) =
         s16(u16(*reinterpret_cast<be<u16>*>(si + 0x60))) == -1 ? u64(engine::g_xform_stamp) : 0u;
-    const f32 size = f32(f(k, 0x10)) * 16.0f;
+    const f32 size = k.size * 16.0f;
     f(s, 0x94) = size;
     const f32 lo = size * -0.5f, hi = f32(f(s, 0x94)) * 0.5f;
     f(s, 0x30) = lo; f(s, 0x34) = lo; f(s, 0x38) = lo; f(s, 0x3c) = 0.0f;
@@ -251,7 +267,7 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     f(s, 0x50) = x; f(s, 0x54) = y; f(s, 0x58) = z; f(s, 0x5c) = ww;
     f(s, 0x60) = x - ax; f(s, 0x64) = y - ay; f(s, 0x68) = z - az; f(s, 0x6c) = ww + 0.0f;
     f(s, 0x70) = ax + x; f(s, 0x74) = ay + y; f(s, 0x78) = az + z; f(s, 0x7c) = ww + 0.0f;
-    if (kind == 2) weather_plankton_init2(p8(state + w(k, 4)));
+    k.init(p8(state));
     wr(o, 0x44) = bfn<void(engine::C4Obj*)>::to_addr(weather_part_off2);
     wr(o, 0x38) = bfn<void(engine::C4Obj*)>::to_addr(weather_nothing2);
 }

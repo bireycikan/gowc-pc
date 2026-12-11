@@ -11,6 +11,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Fixed
 
+- GOW2: areas with drifting plankton find their particle system by name again, where the game could crash or leave the plankton out.
 - The launcher, GOW1 and GOW2 each keep their own log next to their exe (`gamesel.log`, `gow1.log`, `gow2.log`), so starting one no longer wipes the log of the one before.
 - GOW2: screen fades take their size from the game's own data again, not partly from the fade before them.
 - GOW1 and GOW2: startup no longer overflows the platform name string into the default empty asset slot.

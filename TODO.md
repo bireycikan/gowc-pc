@@ -7,6 +7,7 @@
 
 ## In-game checks
 
+- [ ] GOW2 — plankton: in an area with drifting plankton particles (most likely underwater or murky water; the area is not known yet), at 60 FPS and with an unlocked frame rate. The area loads without a crash and the plankton drifts around the camera.
 - [ ] Launcher, GOW1 and GOW2 — window title: start `gamesel.exe`, then each game from it, in a window (Alt+Enter). Each title bar reads "God of War Collection PC".
 - [ ] GOW2 — HUD and footsteps: in Rhodes, take hits, use magic and build or drain rage at 60 FPS and with an unlocked frame rate. The health, magic, rage and orb meters hide when quiet and reappear on change, context prompts appear near interactive objects, and footsteps and step effects play normally when meters update.
 - [ ] GOW2 — Save screen: open a save altar in Rhodes and save a slot at 60 FPS and with an unlocked frame rate. The save screen opens, saves cleanly and reloads without corrupting game state.
