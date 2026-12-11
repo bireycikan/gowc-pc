@@ -638,7 +638,7 @@ void water_construct(Water* s, C4Obj* o, const u8* def) {
     o->_38 = bfn<void(C4Obj*)>::to_addr(water_obj_leave);
 }
 
-// @gow1 0009db00 @gow2-twin 00141164 @gow1 0009db04 @gow2-twin 00141168
+// @gow1 0009db00 @gow1 0009db04
 void water_nop_a() {}
 void water_nop_b() {}
 

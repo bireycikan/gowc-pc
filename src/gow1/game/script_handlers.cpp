@@ -535,7 +535,7 @@ void init_pure(LevelScriptObj*, const be<u16>*, u32) { sdk::pure_virtual_called(
 
 }
 
-const LevelScriptObjVt g_level_script_obj_vt = {   // @gow1 004d1010 @gow2-twin 00511038
+const LevelScriptObjVt g_level_script_obj_vt = {   // @gow1 004d1010
     level_script_obj_enabled, level_script_obj_destruct, level_script_obj_destroy, init_pure, message_none,
     run_none, act_none, nullptr, nullptr, nullptr,
 };

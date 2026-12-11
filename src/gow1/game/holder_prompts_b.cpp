@@ -65,7 +65,7 @@ s32 holder_claim_joint(u8* h) {
     return -1;
 }
 
-// @gow1 00035000 @gow2-twin 0003ddcc
+// @gow1 00035000
 void holder_follow(u8* h, const engine::Mat4* m) {
     Instance* in = holder_instance(h);
     const auto* src = reinterpret_cast<const be<f32>*>(m);

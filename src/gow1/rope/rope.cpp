@@ -111,7 +111,7 @@ void rope_tweaks_defaults(RopeTweaks* t) {
 // @gow1 0007c75c
 void rope_tweaks_touch(RopeTweaks* t) { t->frame = u32(render::g_video.frame); }
 
-// @gow1 0007c76c @gow2-twin 00131228
+// @gow1 0007c76c
 void rope_call_slot2(void* o) { engine::vcall<void>(o, 2); }
 
 // @gow1 0007ccb4
@@ -127,7 +127,7 @@ static RopeAnchor* anchor(SkinnedRope* r, s32 n) {
     return reinterpret_cast<RopeAnchor*>(reinterpret_cast<u8*>(r) + 0x5c + n * 0x24);
 }
 
-// @gow1 0007c7ac @gow2-twin 00131268
+// @gow1 0007c7ac
 s32 rope_anchor_add(SkinnedRope* r, f32 dist, f32 width) {
     s32 n = 0;
     for (; n < 16; ++n)
@@ -141,17 +141,17 @@ s32 rope_anchor_add(SkinnedRope* r, f32 dist, f32 width) {
     return n;
 }
 
-// @gow1 0007c820 @gow2-twin 001312dc
+// @gow1 0007c820
 void rope_anchor_remove(SkinnedRope* r, s32 n) {
     r->anchors[n].used = 0;
     r->settle = 0.0f;
     r->anchor_count = s32(r->anchor_count) - 1;
 }
 
-// @gow1 0007c858 @gow2-twin 00131314
+// @gow1 0007c858
 f32 rope_anchor_dist(const SkinnedRope* r, s32 n) { return r->anchors[n].dist; }
 
-// @gow1 0007c878 @gow2-twin 00131334
+// @gow1 0007c878
 void rope_point_at(Vec4* out, const SkinnedRope* r, f32 dist) {
     const f32 seg = r->seg;
     const s32 i = s32(dist / seg);
@@ -177,13 +177,13 @@ void rope_point_at(Vec4* out, const SkinnedRope* r, f32 dist) {
     out->w = std::fmaf(t, dw, aw);
 }
 
-// @gow1 0007c98c @gow2-twin 00131448
+// @gow1 0007c98c
 Vec4* rope_anchor_point(Vec4* out, const SkinnedRope* r, s32 n) {
     rope_point_at(out, r, r->anchors[n].dist);
     return out;
 }
 
-// @gow1 0007cdac @gow2-twin 001316d8
+// @gow1 0007cdac
 f32 rope_closest(SkinnedRope* r, Vec4 target, f32* dist_out) {
     const f32 length = r->length;
     f32 step = length / 15.0f;
@@ -231,7 +231,7 @@ f32 rope_closest(SkinnedRope* r, Vec4 target, f32* dist_out) {
     return best;
 }
 
-// @gow1 0007cfec @gow2-twin 00131500
+// @gow1 0007cfec
 f32 rope_anchor_move(SkinnedRope* r, s32 n, f32 dist) {
     RopeAnchor* me = &r->anchors[n];
     const f32 w = me->width;
@@ -252,7 +252,7 @@ f32 rope_anchor_move(SkinnedRope* r, s32 n, f32 dist) {
     return dist;
 }
 
-// @gow1 0007cd60 @gow2-twin 0013168c
+// @gow1 0007cd60
 void rope_set_anchor(SkinnedRope* r, u32 n, Vec4 v) {
     RopeAnchor* a = &r->anchors[n];
     a->force.x = v.x;
@@ -262,7 +262,7 @@ void rope_set_anchor(SkinnedRope* r, u32 n, Vec4 v) {
     r->settle = 0.0f;
 }
 
-// @gow1 0007d724 @gow2-twin 00131d3c
+// @gow1 0007d724
 bool rope_anchor_can_move(SkinnedRope* r, s32 n, Vec4 delta) {
     RopeAnchor* me = &r->anchors[n];
     Vec4 end, start;
@@ -288,7 +288,7 @@ bool rope_anchor_can_move(SkinnedRope* r, s32 n, Vec4 delta) {
     return true;
 }
 
-// @gow1 0007d8cc @gow2-twin 0013234c
+// @gow1 0007d8cc
 f32 rope_pin(SkinnedRope* r, f32 dist, Vec4 pos) {
     if (u32(r->flags) & kRopeFrozen) return dist;
     const f32 seg = r->seg;
@@ -756,7 +756,7 @@ void rope_skinned_update(SkinnedRope* r) {
     rope_update_bounds(r);
 }
 
-const ActorFn k_skinned_rope_vt[] = {   // @gow1 004d1ff8 @gow2-twin 00512c50
+const ActorFn k_skinned_rope_vt[] = {   // @gow1 004d1ff8
     reinterpret_cast<ActorFn>(rope_skinned_destruct), reinterpret_cast<ActorFn>(rope_skinned_delete),
     reinterpret_cast<ActorFn>(rope_skinned_update), reinterpret_cast<ActorFn>(rope_skinned_slot3),
 };

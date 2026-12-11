@@ -47,7 +47,7 @@ void lens_flare_cmd_dtor(render::RenderCmd* c);
 void lens_flare_cmd_destroy(render::RenderCmd* c);
 
 const render::RenderCmdVt k_lens_flare_vt = {lens_flare_cmd_dtor, lens_flare_cmd_destroy, lens_flare_cmd_apply,
-                                             render::render_cmd_pending};   // @gow1 004d1f08 @gow2-twin 00512b28
+                                             render::render_cmd_pending};   // @gow1 004d1f08
 
 // @gow1 00070a84
 Vec4* lens_flare_point(Vec4* out, LensFlare* f) {
@@ -122,7 +122,7 @@ void lens_flare_unlink(LensFlare* f) {
     f->linked = 0;
 }
 
-// @gow1 00071378 @gow2-twin 001156f4 @gow2-twin 00115d70 @gow1 000713fc
+// @gow1 00071378 @gow1 000713fc
 void lens_flare_cmd_dtor(render::RenderCmd* c) {
     auto* f = static_cast<LensFlare*>(c);
     f->vt = &k_lens_flare_vt;
@@ -130,7 +130,7 @@ void lens_flare_cmd_dtor(render::RenderCmd* c) {
     f->vt = &render::g_render_cmd_vt;
 }
 
-// @gow1 000712cc @gow2-twin 00115df4
+// @gow1 000712cc
 void lens_flare_cmd_destroy(render::RenderCmd* c) {
     lens_flare_cmd_dtor(c);
     mem::free(c);
@@ -188,7 +188,7 @@ void lens_flare_release(C4Obj* o) {
 // @gow1 00356c64
 void scr_lens_flare_run(C4Obj*) {}
 
-// @gow1 00070a1c @gow2-twin 000816a8 @gow2-twin 0011543c @gow2-twin 0012c9d0 @gow2-twin 0012c9d4
+// @gow1 00070a1c
 void lens_flare_nothing() {}
 
 // @gow1 00356d08

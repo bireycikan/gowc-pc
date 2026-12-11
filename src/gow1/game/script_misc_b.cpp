@@ -109,7 +109,7 @@ void mix_test_instance(u8* tmpl) {
     music_player_set_mix(0.0f, music_player(), u16(*ptr<be<u16>>(addr_of(tmpl) + 0x10)));
 }
 
-// @gow1 0036058c @gow2-twin 003a73e8
+// @gow1 0036058c
 void brain_base_destruct(bep<const void>* self) { *self = g_player_brain_base_vt; }
 
 // @gow1 0036055c

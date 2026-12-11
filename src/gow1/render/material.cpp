@@ -588,9 +588,9 @@ void material_alloc_layer_buffers(engine::ObjHdr* o, u32 k, MaterialLayer* l) {
     std::memcpy(ptr<void>(u32(l->_98[k * 2 + 1])), ptr<void>(tmpl + 0x18), n << 4);
 }
 
-// @gow1 001e21dc @gow2-twin 002daf10
+// @gow1 001e21dc
 void material_nop_1e21dc() {}
-// @gow1 001e272c @gow2-twin 002db744
+// @gow1 001e272c
 void material_nop_1e272c() {}
 
 namespace {

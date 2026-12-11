@@ -82,7 +82,7 @@ struct AiDeleter {
 };
 }
 
-bep<mem::Pool> g_creature_ai_pool;   // @gow1 00535148 @gow2-twin 00575204
+bep<mem::Pool> g_creature_ai_pool;   // @gow1 00535148
 bep<mem::Pool> g_ai_instance_pool;   // @gow1 00535144
 
 namespace {

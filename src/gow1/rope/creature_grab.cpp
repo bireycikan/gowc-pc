@@ -857,7 +857,7 @@ u32 creature_rope_grab(Creature* c, u32 h, f32 dist) {
     return 1;
 }
 
-// @gow1 00092ef4 @gow2-twin 00135258 @gow2-twin 0013525c @gow2-twin 00135260 @gow2-twin 00135264
+// @gow1 00092ef4
 void creature_grab_nop_c() {}
 
 }

@@ -64,11 +64,11 @@ void saved_delay_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     mem::pool_free(g_script_entity_lists.pools[8].get(), o);
 }
-// @gow1 00360a54 @gow2-twin 003a703c
+// @gow1 00360a54
 u32 saved_delay_kind(SavedObj*) { return 0xf; }
 // @gow1 000db85c
 u32 saved_delay_data_offset(SavedObj*) { return 0xc; }
-// @gow1 00360a5c @gow2-twin 003a7044
+// @gow1 00360a5c
 u32 saved_delay_data_size(SavedObj*) { return 10; }
 
 }
@@ -76,7 +76,7 @@ u32 saved_delay_data_size(SavedObj*) { return 10; }
 void saved_obj_save(SavedObj*);
 void saved_obj_load(SavedObj*);
 
-const SavedObjVt g_saved_delay_vt = {   // @gow1 004d2be0 @gow2-twin 005121d0
+const SavedObjVt g_saved_delay_vt = {   // @gow1 004d2be0
     saved_delay_dtor, saved_delay_destroy, saved_delay_kind, saved_delay_data_offset, saved_delay_data_size,
     saved_obj_slot_14, saved_obj_slot_18,
     saved_obj_save, saved_obj_load, nullptr, nullptr, nullptr,
@@ -87,7 +87,7 @@ SavedDelay* saved_delay_alloc(u32) {
     return static_cast<SavedDelay*>(mem::pool_alloc(g_script_entity_lists.pools[8].get()));
 }
 
-// @gow1 000155e0 @gow2-twin 000149c8 @gow1 0001b37c @gow2-twin 0001ac64
+// @gow1 000155e0 @gow1 0001b37c
 void saved_delay_construct(SavedDelay* s, f32 time, u16 handler_id, u16 a, u16 b) {
     s->link.next = nullptr;
     s->link.prev = nullptr;

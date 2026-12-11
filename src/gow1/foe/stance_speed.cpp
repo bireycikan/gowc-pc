@@ -381,14 +381,14 @@ void anim_player_tell_done(void* player, f32 a, f32 b) {
         engine::class3_channel_tell_done(node(l), a, b);
 }
 
-// @gow1 0012399c @gow2-twin 00215630
+// @gow1 0012399c
 s32 vec_major_axis(engine::Vec4 v) {
     const f32 ax = std::fabs(f32(v.x)), ay = std::fabs(f32(v.y)), az = std::fabs(f32(v.z));
     if (!(ax > ay)) return ay > az ? 1 : 2;
     return ax > az ? 0 : 2;
 }
 
-// @gow1 001239f4 @gow2-twin 00215688
+// @gow1 001239f4
 void points_from_position(be<f32>* m, const be<f32>* p) {
     m[8] = p[0];
     m[9] = p[1];

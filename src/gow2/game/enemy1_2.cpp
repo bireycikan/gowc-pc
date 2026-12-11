@@ -199,17 +199,16 @@ void site_release2(u8* s);
 
 namespace {
 #define R(fn) reinterpret_cast<VFn>(fn)
+// @gow2 0039c59c
 u32 ai_mode_bit_200(u8* ai) { return u16(h16(ai, 0x78)) & 0x200; }
+// @gow2 0039c5ac
 u32 ai_byte_90(u8* ai) { return ai[0x90]; }
+// @gow2 0039c5b4
 f32 ai_radius(u8* ai) { return f(ai, 0x70); }
 const VFn k_enemy_ai_vt2[] = {R(enemy_ai_destruct2), R(enemy_ai_destroy2), R(game::enemy_ai_damage_rate2), R(ai_mode_bit_200), R(game::enemy_ai_block2),
                               R(ai_byte_90), R(ai_radius)};
 #undef R
 }
-
-// @gow2 0039c59c
-// @gow2 0039c5ac
-// @gow2 0039c5b4
 
 // @gow2 000463a4 @gow2 0004755c
 void enemy_ai_base_construct2(u8* a) {
@@ -3076,10 +3075,10 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
     return arrived;
 }
 
-// @gow2 0004ddac
 namespace {
 const Mat4 k_identity2{{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
 }
+// @gow2 0004ddac
 void enemy_ai_steer_surface2(u8* a, Vec4* move, Vec4* look, Vec4 goal, Vec4 pos) {
     u8* c = p8(w(a, 4));
     if (!(u32(w(c, 0x168)) & 0x400)) {

@@ -130,7 +130,7 @@ void level_coll_free(ObjClass*, ObjHdr* o) {
 bool level_server_mark_dirty(ObjClass*, ObjHdr*);
 }
 
-const ObjClassVt g_level_server_vt = {   // @gow1 004d4788 @gow2-twin 00515490
+const ObjClassVt g_level_server_vt = {   // @gow1 004d4788
     level_server_dtor, level_server_destroy, pooled_register, obj_class_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, level_server_slot_1c, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(collision_record_load), obj_class_slot_2c,
@@ -246,13 +246,13 @@ ObjClass* levels_make_default(ObjClass* c) {
     g_00563984 = l;
     return l;
 }
-// @gow1 00380f8c @gow2-twin 0041272c @gow1 003810a4 @gow2-twin 00412608
+// @gow1 00380f8c @gow1 003810a4
 void levels_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_levels_set_vt = GOWC_LEVEL_SET_VT(set_dtor, levels_set_destroy_self, world_update_all,
-                                                     levels_make_default);   // @gow1 004d46a8 @gow2-twin 005153b0
+                                                     levels_make_default);   // @gow1 004d46a8
 
 // @gow1 0013ef58 @gow1 0013daa4
 void levels_set_construct(void* obj, const ObjDef* def) {
@@ -572,7 +572,7 @@ struct C4ObjRecord {
 
 struct C4Obj;
 
-// @gow1 001d93d0 @gow2-twin 002d22a4 @gow2-twin 002d22a8
+// @gow1 001d93d0
 void c4_no_run(C4Obj*) {}
 
 // @gow1 0015c538 @gow1 0015c054
@@ -608,7 +608,7 @@ void* c4_level_record_load(ObjClass*, ObjHdr* record, void* payload) {
     return d;
 }
 
-// @gow1 003835d0 @gow2-twin 0041b338
+// @gow1 003835d0
 void c4_level_record_done(ObjClass*) {}
 
 // @gow1 0015c218
@@ -634,7 +634,7 @@ ObjHdr* c4_obj_alloc(ObjClass* c, const ObjDef* def) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// @gow1 00383bb8 @gow1 003857e4 @gow2-twin 0041dd94 @gow1 0039e8d0
+// @gow1 00383bb8 @gow1 003857e4 @gow1 0039e8d0
 bool c4_obj_construct(ObjClass* c, ObjHdr* o, const ObjDef*) {
     o->slot = u16(s32(c->_20));
     return true;
@@ -722,7 +722,7 @@ void c4_obj_free(ObjClass* c, ObjHdr* o) {
     mem::pool_free(reinterpret_cast<C4Level*>(c)->pool.get(), o);
 }
 
-// @gow1 003831d4 @gow2-twin 0041af3c
+// @gow1 003831d4
 void c4_obj_destroy(ObjClass* c, ObjHdr* o) {
     if (c->vt->can_free(c)) c->vt->free(c, o);
 }
@@ -751,7 +751,7 @@ bool c4_obj_can_deactivate(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow1 00383a08 @gow2-twin 0041ba58
+// @gow1 00383a08
 bool c4_obj_deactivate(ObjClass* c, ObjHdr* o) {
     if (!c->vt->can_deactivate(c, o)) return false;
     auto* l = reinterpret_cast<C4Level*>(c);
@@ -847,7 +847,7 @@ void c4_update_all(ObjClass* c) {
     }
 }
 
-const ObjClassVt g_c4_obj_vt = {   // @gow1 004d4ab8 @gow2-twin 005157e8
+const ObjClassVt g_c4_obj_vt = {   // @gow1 004d4ab8
     node_level_dtor, node_level_destroy_self, c4_level_register, c4_update_all, c4_obj_shutdown, obj_class_create, c4_obj_activate, obj_class_update,
     c4_obj_deactivate, c4_obj_destroy, reinterpret_cast<decltype(ObjClassVt::slot_28)>(c4_level_record_load), c4_level_record_done, reinterpret_cast<void (*)(gowc::engine::ObjClass*)>(gowc::engine::c4_obj_pause_all), reinterpret_cast<void (*)(gowc::engine::ObjClass*)>(gowc::engine::c4_obj_resume_all), c4_level_root_def, obj_class_slot_3c,
     obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c4_obj_alloc, obj_class_alloc_none, c4_obj_free, c4_obj_construct,
@@ -943,22 +943,22 @@ bool c4_level_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 003834d8 @gow2-twin 0041b240
+// @gow1 003834d8
 void slot_003834d8(ObjClass*) {}
 
-const ObjClassVt g_c4_level_vt = {   // @gow1 004d4a40 @gow2-twin 00515770
+const ObjClassVt g_c4_level_vt = {   // @gow1 004d4a40
     level_base_dtor, level_base_destroy_self, slot_003834d8, c4_levels_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c4_level_alloc, obj_class_slot_50, level_server_free, node_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(c4_level_can_free), c4_level_can_deactivate, c4_level_can_activate, instance_level_find_existing,
 };
-// @gow1 00384a58 @gow2-twin 0041cca0 @gow1 0038490c @gow2-twin 0041cffc @gow1 00391748 @gow2-twin 0024fdb4
+// @gow1 00384a58 @gow1 0038490c @gow1 00391748
 ObjClass* c4_make_default(ObjClass* c) {
     return make_default_level(c, 0x40040004, &g_c4_level_vt);
 }
-// @gow1 00392f14 @gow2-twin 0041da18 @gow1 003931b8 @gow2-twin 0041cbe0
+// @gow1 00392f14 @gow1 003931b8
 void c4_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c4_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c4_set_destroy_self, world_update_all, c4_make_default);   // @gow1 004d63d8 @gow2-twin 00515708
+const ObjClassVt g_c4_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c4_set_destroy_self, world_update_all, c4_make_default);   // @gow1 004d63d8
 ObjHdr* c4_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c4_set_vt);
@@ -970,20 +970,20 @@ ObjHdr* c4_set_alloc(const ObjDef* def) {
 extern "C" {
 }
 namespace gowc::engine {
-const ObjClassVt g_c7_level_vt = {   // @gow1 004d7ab8 @gow2-twin 005180c0
+const ObjClassVt g_c7_level_vt = {   // @gow1 004d7ab8
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c4_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 003a6e60 @gow2-twin 004360a4 @gow1 003a6e18 @gow2-twin 004360c4 @gow1 003912d4 @gow2-twin 00428e98
+// @gow1 003a6e60 @gow1 003a6e18 @gow1 003912d4
 ObjClass* c7_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c7_level_vt);
 }
-// @gow1 00392da4 @gow2-twin 0042a7e8 @gow1 00393338 @gow2-twin 0042ab88
+// @gow1 00392da4 @gow1 00393338
 void c7_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c7_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c7_set_destroy_self, world_update_all, c7_make_default);   // @gow1 004d6510 @gow2-twin 00517058
+const ObjClassVt g_c7_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c7_set_destroy_self, world_update_all, c7_make_default);   // @gow1 004d6510
 ObjHdr* c7_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c7_set_vt);
@@ -994,20 +994,20 @@ ObjHdr* c7_set_alloc(const ObjDef* def) {
 extern "C" {
 }
 namespace gowc::engine {
-const ObjClassVt g_c9_level_vt = {   // @gow1 004d1608 @gow2-twin 005114c8
+const ObjClassVt g_c9_level_vt = {   // @gow1 004d1608
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, camera_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 00352268 @gow2-twin 0039f2e4 @gow1 0035195c @gow2-twin 0039f464 @gow1 003505ac @gow2-twin 0039d6b0
+// @gow1 00352268 @gow1 0035195c @gow1 003505ac
 ObjClass* c9_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c9_level_vt);
 }
-// @gow1 003523d0 @gow2-twin 0039f5a4 @gow1 003519a4 @gow2-twin 0039f304
+// @gow1 003523d0 @gow1 003519a4
 void c9_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c9_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c9_set_destroy_self, world_update_all, c9_make_default);   // @gow1 004d15a0 @gow2-twin 00511460
+const ObjClassVt g_c9_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c9_set_destroy_self, world_update_all, c9_make_default);   // @gow1 004d15a0
 ObjHdr* c9_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c9_set_vt);
@@ -1033,17 +1033,17 @@ ObjHdr* c20_server_make(ObjClass*, const ObjDef* def);
 const ObjClassVt g_c20_level_vt = {   // @gow1 004d7088
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c20_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 00397ecc @gow1 00397f8c @gow1 001d1ba0 @gow2-twin 002be01c
+// @gow1 00397ecc @gow1 00397f8c @gow1 001d1ba0
 ObjClass* c20_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c20_level_vt);
 }
-// @gow1 001d2124 @gow2-twin 002be5b4 @gow2-twin 002be62c @gow1 001d219c @gow1 001d2214 @gow2-twin 002be6a4
+// @gow1 001d2124 @gow1 001d219c @gow1 001d2214
 void c20_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c20_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c20_set_destroy_self, world_update_all, c20_make_default);   // @gow1 004d7020 @gow2-twin 00517628
+const ObjClassVt g_c20_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c20_set_destroy_self, world_update_all, c20_make_default);   // @gow1 004d7020
 // @gow1 001d1ebc @gow1 001d179c
 void c20_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -1058,22 +1058,22 @@ extern gowc::be<gowc::u32> g_006a2508;
 namespace gowc::engine {
 // @gow1 0039e31c
 void slot_0039e31c(ObjClass*) {}
-const ObjClassVt g_c30_level_vt = {   // @gow1 004d7220 @gow2-twin 00517930
+const ObjClassVt g_c30_level_vt = {   // @gow1 004d7220
     level_base_dtor, level_base_destroy_self, slot_0039e31c, c30_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c30_level_alloc, obj_class_slot_50, level_server_free, c30_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(c30_level_can_free), c30_level_can_deactivate, c30_level_can_activate, c30_level_find_existing,
 };
-// @gow1 003a0808 @gow2-twin 0043004c @gow1 003a07c0 @gow2-twin 0042fff0 @gow1 001d70e0 @gow2-twin 002d029c
+// @gow1 003a0808 @gow1 003a07c0 @gow1 001d70e0
 ObjClass* c30_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c30_level_vt);
 }
-// @gow1 001d7b74 @gow2-twin 002d0da0 @gow1 001d7e20 @gow2-twin 002d104c @gow1 001d7e98 @gow2-twin 002d10c4
+// @gow1 001d7b74 @gow1 001d7e20 @gow1 001d7e98
 void c30_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 ObjClass* base_level(ObjClass* c);
 void c30_set_update_all(ObjClass* c);
-const ObjClassVt g_c30_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c30_set_destroy_self, c30_set_update_all, c30_make_default);   // @gow1 004d71b8 @gow2-twin 005178c8
+const ObjClassVt g_c30_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c30_set_destroy_self, c30_set_update_all, c30_make_default);   // @gow1 004d71b8
 // @gow1 001d7630 @gow1 001d6e78
 void c30_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -1088,7 +1088,7 @@ extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;
 namespace gowc::engine {
 
 
-const ObjClassVt g_lights_level_vt = {   // @gow1 004d5740 @gow2-twin 005164b8
+const ObjClassVt g_lights_level_vt = {   // @gow1 004d5740
     lights_level_dtor, lights_level_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown,
     obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38,
@@ -1116,7 +1116,7 @@ ObjClass* lights_make_default(ObjClass* c) {
     return l;
 }
 const ObjClassVt g_lights_set_vt = GOWC_LEVEL_SET_VT(set_dtor, lights_set_destroy_self, world_update_all,
-                                                     lights_make_default);   // @gow1 004d64a8 @gow2-twin 00516ff0
+                                                     lights_make_default);   // @gow1 004d64a8
 ObjHdr* lights_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_lights_set_vt);
@@ -1236,20 +1236,20 @@ extern "C" {
 extern gowc::be<gowc::u32> g_006a20c8, g_006a20cc, g_006a20d0, g_006a20d4, g_006a20d8, g_006a20dc, g_006a20e0, g_006a20e4;
 }
 namespace gowc::engine {
-const ObjClassVt g_c8_level_vt = {   // @gow1 004d5990 @gow2-twin 00516698
+const ObjClassVt g_c8_level_vt = {   // @gow1 004d5990
     level_base_dtor, level_base_destroy_self, level_base_register, c8_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c8_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0038c48c @gow2-twin 004248a0 @gow1 0038c524 @gow2-twin 004247e0 @gow1 0038bef8 @gow2-twin 00423da0
+// @gow1 0038c48c @gow1 0038c524 @gow1 0038bef8
 ObjClass* c8_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c8_level_vt);
 }
-// @gow1 0038c4ac @gow2-twin 00424828 @gow1 0038c048 @gow2-twin 0042439c
+// @gow1 0038c4ac @gow1 0038c048
 void c8_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c8_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c8_set_destroy_self, c8_set_update_all, c8_make_default);   // @gow1 004d5a80 @gow2-twin 00516788
+const ObjClassVt g_c8_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c8_set_destroy_self, c8_set_update_all, c8_make_default);   // @gow1 004d5a80
 // @gow1 0018d4fc @gow1 0018d088
 void c8_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -1288,15 +1288,15 @@ bool texture_level_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-const ObjClassVt g_c12_level_vt = {   // @gow1 004d5568 @gow2-twin 005162e0
+const ObjClassVt g_c12_level_vt = {   // @gow1 004d5568
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, render::texture_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), texture_level_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0038a180 @gow2-twin 00422878 @gow1 0038a0c0 @gow2-twin 00422910 @gow1 00389ad0 @gow2-twin 004224a0
+// @gow1 0038a180 @gow1 0038a0c0 @gow1 00389ad0
 ObjClass* c12_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c12_level_vt);
 }
-// @gow1 0038a108 @gow2-twin 00422898 @gow1 00389e38 @gow2-twin 004225f0
+// @gow1 0038a108 @gow1 00389e38
 void c12_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
@@ -1306,7 +1306,7 @@ static ObjClassVt c12_set_vt_make() {
     v.slot_3c = render::c12_set_textures_relayout;
     return v;
 }
-const ObjClassVt g_c12_set_vt = c12_set_vt_make();   // @gow1 004d55e0 @gow2-twin 00516358
+const ObjClassVt g_c12_set_vt = c12_set_vt_make();   // @gow1 004d55e0
 // @gow1 00186888 @gow1 00186bb0
 void c12_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -1333,7 +1333,7 @@ void c12_set_construct(void* obj, const ObjDef* def) {
 extern "C" {
 }
 namespace gowc::engine {
-const ObjClassVt g_render_level_vt = {   // @gow1 004d5648 @gow2-twin 005163c0
+const ObjClassVt g_render_level_vt = {   // @gow1 004d5648
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, obj_class_alloc, obj_class_slot_50, obj_class_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
 const ObjClassVt g_line_level_vt = {   // @gow1 004d79c0
@@ -1345,7 +1345,7 @@ const ObjClassVt g_line_level_vt = {   // @gow1 004d79c0
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0 @gow2-twin 00422af8 @gow1 0038a510 @gow2-twin 00422ab0 @gow1 0038b29c @gow1 003a6cf8 @gow1 003a6d18
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 0038b29c @gow1 003a6cf8 @gow1 003a6d18
 ObjClass* c35_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_line_level_vt);
@@ -1406,7 +1406,7 @@ bool sound_level_can_deactivate(ObjClass* c, ObjHdr* o) {
 const ObjClassVt g_sound_level_vt = {   // @gow1 004d6270
     level_base_dtor, level_base_destroy_self, level_base_register, level_base_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, sound_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), sound_level_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0039061c @gow2-twin 0042c8f0 @gow2-twin 00428cd0 @gow1 0039063c @gow2-twin 0042c910 @gow2-twin 00428c88 @gow1 001b3830 @gow2-twin 002a78a0
+// @gow1 0039061c @gow1 0039063c @gow1 001b3830
 ObjClass* sound_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_sound_level_vt);
@@ -1521,17 +1521,17 @@ void sound_set_update_all(ObjClass* c) {
     if ((pressed & 0x100) || (pressed & 0x800)) snd::plugin_call5(kSmpd, 0x12, 0, 0, 0, 0, 0);
 }
 
-// @gow1 001b56d0 @gow1 001b5e08 @gow2-twin 002a9a44 @gow2-twin 002aa0b0
+// @gow1 001b56d0 @gow1 001b5e08
 void sound_set_dtor(ObjClass* c) {
     snd::stop_sound_system();
     set_dtor(c);
 }
-// @gow1 001b634c @gow2-twin 002a9f60
+// @gow1 001b634c
 void sound_set_destroy_self(ObjClass* c) {
     sound_set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_sound_set_vt = [] {   // @gow1 004d6208 @gow2-twin 00516d78
+const ObjClassVt g_sound_set_vt = [] {   // @gow1 004d6208
     ObjClassVt vt = GOWC_LEVEL_SET_VT(sound_set_dtor, sound_set_destroy_self, sound_set_update_all, sound_make_default);
     vt.pause_all = obj_class_slot_2c;
     vt.resume_all = obj_class_slot_2c;
@@ -1801,7 +1801,7 @@ ObjHdr* c26_record_load(ObjClass*, void* rec, void* payload);
 void c26_server_update_all(ObjClass* c);
 void c26_server_dtor(ObjClass* c);
 void c26_server_destroy_self(ObjClass* c);
-const ObjClassVt g_c26_server_vt = {   // @gow1 004d6190 @gow2-twin 00516ed0
+const ObjClassVt g_c26_server_vt = {   // @gow1 004d6190
     c26_server_dtor, c26_server_destroy_self, pooled_register, c26_server_update_all, obj_class_shutdown, obj_class_create, obj_class_activate,
     obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c26_record_load), obj_class_slot_2c, obj_class_pause_all,
@@ -1867,7 +1867,7 @@ void c26_sound_resume(u8* h) {
     snd::plugin_call5(0x534d5044, 0x18, u32(s32(*reinterpret_cast<be<s32>*>(h + 0x20))), 0, 0, 0, 0);
 }
 
-// @gow1 001aeaec @gow2-twin 002a3648
+// @gow1 001aeaec
 u8 c26_obj_paused(C26Obj* o) { return s8(o->_cf) > 0 ? 1 : 0; }
 
 // @gow1 001aebf8
@@ -2080,7 +2080,7 @@ void c26_obj_play_named(C26Obj* o, const char* name) {
     if (void* s = find_named(name)) c26_obj_play(o, addr_of(s));
 }
 
-// @gow1 0011f738 @gow2-twin 00210758
+// @gow1 0011f738
 f32 anim_channel_rate(u8* channel) {
     if (u8* e = anim_first_busy(channel)) return f32(*reinterpret_cast<be<f32>*>(e + 0x10));
     return 1.0f;
@@ -2091,8 +2091,6 @@ f32 anim_track_rate(u8* anim) {
     const u32 t = *reinterpret_cast<be<u32>*>(anim + 0x20);
     return anim_channel_rate(t ? ptr<u8>(t - 4) : nullptr);
 }
-
-// @gow1 0011f638
 
 // @gow1 001aefe8
 bool c26_obj_anim_says_stop(C26Obj* o) {
@@ -2458,8 +2456,8 @@ namespace gowc::engine {
 extern "C" {
 }
 namespace gowc::engine {
-// @gow1 0038d18c @gow2-twin 00425558 @gow1 0038d230 @gow2-twin 004255fc
-const ObjClassVt g_c0f_level_vt = {   // @gow1 004d5c48 @gow2-twin 00516950
+// @gow1 0038d18c @gow1 0038d230
+const ObjClassVt g_c0f_level_vt = {   // @gow1 004d5c48
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all,
@@ -2468,17 +2466,17 @@ const ObjClassVt g_c0f_level_vt = {   // @gow1 004d5c48 @gow2-twin 00516950
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0 @gow1 0038a510 @gow1 0038ca7c @gow2-twin 00425164
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 0038ca7c
 ObjClass* c0f_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c0f_level_vt);
 }
-// @gow1 0038d278 @gow2-twin 004252f8 @gow1 0038d1ac @gow2-twin 00425578
+// @gow1 0038d278 @gow1 0038d1ac
 void c0f_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c0f_set_vt = GOWC_RENDER_SET_VT(set_dtor, c0f_set_destroy_self, c0f_set_update_all, c0f_make_default);   // @gow1 004d5b20 @gow2-twin 00516860
+const ObjClassVt g_c0f_set_vt = GOWC_RENDER_SET_VT(set_dtor, c0f_set_destroy_self, c0f_set_update_all, c0f_make_default);   // @gow1 004d5b20
 // @gow1 00190fe8 @gow1 00191350
 void c0f_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -2490,8 +2488,8 @@ void c0f_set_construct(void* obj, const ObjDef* def) {
 extern "C" {
 }
 namespace gowc::engine {
-// @gow1 003a68f8 @gow2-twin 00435e24 @gow1 003a68b0 @gow2-twin 00435d1c
-const ObjClassVt g_c1c_level_vt = {   // @gow1 004d78c8 @gow2-twin 00517fc8
+// @gow1 003a68f8 @gow1 003a68b0
+const ObjClassVt g_c1c_level_vt = {   // @gow1 004d78c8
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all,
@@ -2500,17 +2498,17 @@ const ObjClassVt g_c1c_level_vt = {   // @gow1 004d78c8 @gow2-twin 00517fc8
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0 @gow1 0038a510 @gow1 001de4a4 @gow2-twin 002d74a8
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 001de4a4
 ObjClass* c1c_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c1c_level_vt);
 }
-// @gow1 003a6b08 @gow2-twin 00435f74 @gow1 003a69c4 @gow2-twin 00435e44
+// @gow1 003a6b08 @gow1 003a69c4
 void c1c_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c1c_set_vt = GOWC_RENDER_SET_VT(set_dtor, c1c_set_destroy_self, world_update_all, c1c_make_default);   // @gow1 004d7858 @gow2-twin 00517f58
+const ObjClassVt g_c1c_set_vt = GOWC_RENDER_SET_VT(set_dtor, c1c_set_destroy_self, world_update_all, c1c_make_default);   // @gow1 004d7858
 // @gow1 001de6a8 @gow1 001de928
 void c1c_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -2523,8 +2521,8 @@ extern "C" {
 extern gowc::be<gowc::f32> g_006a24d4[3];
 }
 namespace gowc::engine {
-// @gow1 0038d650 @gow2-twin 00426664 @gow1 0038d608 @gow2-twin 00426730
-const ObjClassVt g_c27_level_vt = {   // @gow1 004d5f90 @gow2-twin 00516c98
+// @gow1 0038d650 @gow1 0038d608
+const ObjClassVt g_c27_level_vt = {   // @gow1 004d5f90
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all,
@@ -2533,17 +2531,17 @@ const ObjClassVt g_c27_level_vt = {   // @gow1 004d5f90 @gow2-twin 00516c98
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0 @gow1 0038a510 @gow1 0019d92c @gow2-twin 00295068
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 0019d92c
 ObjClass* c27_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c27_level_vt);
 }
-// @gow1 0019eea0 @gow2-twin 002965f0 @gow1 0019f58c @gow2-twin 00296e28 @gow1 0019ef18 @gow2-twin 00296ea0
+// @gow1 0019eea0 @gow1 0019f58c @gow1 0019ef18
 void c27_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c27_set_vt = GOWC_RENDER_SET_VT(set_dtor, c27_set_destroy_self, world_update_all, c27_make_default);   // @gow1 004d5ea0 @gow2-twin 00516ba8
+const ObjClassVt g_c27_set_vt = GOWC_RENDER_SET_VT(set_dtor, c27_set_destroy_self, world_update_all, c27_make_default);   // @gow1 004d5ea0
 // @gow1 0019de34 @gow1 0019e0cc
 void c27_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
@@ -2563,15 +2561,15 @@ void c13_level_release_active(ObjClass* l);
 bool c13_level_can_deactivate(ObjClass* c, ObjHdr* o);
 
 extern const ObjClassVt g_c13_level_vt;
-const ObjClassVt g_c13_level_vt = {   // @gow1 004d5d30 @gow2-twin 00516a38
+const ObjClassVt g_c13_level_vt = {   // @gow1 004d5d30
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c13_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), c13_level_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0038d434 @gow2-twin 00425788 @gow1 0038d368 @gow2-twin 004256bc @gow1 00197f44 @gow2-twin 0028ec04
+// @gow1 0038d434 @gow1 0038d368 @gow1 00197f44
 ObjClass* c13_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c13_level_vt);
 }
-// @gow1 0038d2f0 @gow2-twin 00425644 @gow1 0038d3b0 @gow2-twin 00425704
+// @gow1 0038d2f0 @gow1 0038d3b0
 void c13_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
@@ -2583,7 +2581,7 @@ void c13_set_frame_begin(ObjClass* c) {
 }
 void c13_set_pause_all(ObjClass* c);
 void c13_set_resume_all(ObjClass* c);
-const ObjClassVt g_c13_set_vt = [] {   // @gow1 004d5cc0 @gow2-twin 005169c8
+const ObjClassVt g_c13_set_vt = [] {   // @gow1 004d5cc0
     ObjClassVt vt = GOWC_RENDER_SET_VT(set_dtor, c13_set_destroy_self, world_update_all, c13_make_default);
     vt.can_free = reinterpret_cast<bool (*)(ObjClass*)>(c13_set_frame_begin);
     vt.pause_all = c13_set_pause_all;
@@ -2603,20 +2601,20 @@ extern gowc::u8 g_0069e7e8[];
 }
 namespace gowc::engine {
 extern const ObjClassVt g_c21_level_vt;
-const ObjClassVt g_c21_level_vt = {   // @gow1 004d5388 @gow2-twin 00516100
+const ObjClassVt g_c21_level_vt = {   // @gow1 004d5388
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c21_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 001830e0 @gow1 00182168 @gow2-twin 002781cc @gow2-twin 00277684 @gow1 00182d68 @gow2-twin 00278184 @gow1 00181bfc @gow2-twin 00276f08
+// @gow1 001830e0 @gow1 00182168 @gow1 00182d68 @gow1 00181bfc
 ObjClass* c21_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c21_level_vt);
 }
-// @gow1 00389658 @gow2-twin 00421df8 @gow1 00389790 @gow2-twin 00421f1c
+// @gow1 00389658 @gow1 00389790
 void c21_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-const ObjClassVt g_c21_set_vt = GOWC_RENDER_SET_VT(set_dtor, c21_set_destroy_self, world_update_all, c21_make_default);   // @gow1 004d5318 @gow2-twin 00516090
+const ObjClassVt g_c21_set_vt = GOWC_RENDER_SET_VT(set_dtor, c21_set_destroy_self, world_update_all, c21_make_default);   // @gow1 004d5318
 // @gow1 00181620 @gow1 0018189c
 void c21_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);

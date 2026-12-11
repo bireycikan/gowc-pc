@@ -94,7 +94,7 @@ namespace gowc::engine {
 
 void class8_array_dtor(HeapArray* a);
 
-// @gow1 00196c94 @gow2-twin 0028d5dc @gow2-twin 0028d64c @gow1 00196d04
+// @gow1 00196c94 @gow1 00196d04
 void class8_record_destruct(u8* r) {
     mem::free(ptr<void>(u32(*reinterpret_cast<const be<u32>*>(r + 0x6c))));
     class8_array_dtor(reinterpret_cast<HeapArray*>(r + 0x10));

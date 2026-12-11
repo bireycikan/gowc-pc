@@ -3,7 +3,7 @@
 
 namespace gowc::game {
 
-// @gow1 00563774 @gow2-twin 006b9ad8
+// @gow1 00563774
 BehaviourSetupRegistry g_behaviour_setups = {};
 
 be<u32>& current_hfsm_word() { return g_behaviour_setups.current_hfsm; }

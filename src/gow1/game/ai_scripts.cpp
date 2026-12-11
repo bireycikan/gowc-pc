@@ -129,11 +129,11 @@ struct AiFunctionTable {
 GOWC_OFFSET(AiFunctionTable, pools, 0x1c0);
 GOWC_OFFSET(AiFunctionTable, values, 0x1cc);
 GOWC_SIZE(AiFunctionTable, 0x1ec);
-AiFunctionTable g_ai_functions;   // @gow1 00535150 @gow2-twin 00570330
+AiFunctionTable g_ai_functions;   // @gow1 00535150
 
 static const char kNoName[] = "";
 
-// @gow1 00013820 @gow2-twin 00012450 @gow2-twin 000124d8
+// @gow1 00013820
 static mem::Pool* ai_functions_no_pool_2() { return nullptr; }
 // @gow1 00013828
 static mem::Pool* ai_functions_no_pool_1() { return nullptr; }
@@ -207,11 +207,11 @@ const EntityListOwnerVt g_entity_list_owner_vt = {   // @gow1 004d12d0
     reinterpret_cast<void (*)()>(gowc::game::entity_anim_done),
 };
 
-ScriptVariables g_script_variables;   // @gow1 00535340 @gow2-twin 00570588
+ScriptVariables g_script_variables;   // @gow1 00535340
 
 namespace {
 
-// @gow1 001acde0 @gow2-twin 002a198c
+// @gow1 001acde0
 void table_register(void* table) {
     for (auto& slot : engine::g_script_tables.tables)
         if (slot.get() == table) return;
@@ -499,7 +499,7 @@ void* dtre_instance_alloc() { return ai_pool_alloc(1, 0x24); }
 void dtre_instance_free(void* p) { mem::pool_free(g_ai_functions.pools[1].get(), p); }
 // @gow1 00013eb4
 vfs::Var* decision_tree_var_alloc() { return static_cast<vfs::Var*>(ai_pool_alloc(2, sizeof(vfs::Var))); }
-// @gow1 00013bac @gow2-twin 000108a8
+// @gow1 00013bac
 void decision_tree_changed(vfs::Var*) {}
 
 const vfs::VarVt g_decision_tree_var_vt = {vslot(dt_var_dtor), vslot(dt_var_destroy), vfs::object_set_name,

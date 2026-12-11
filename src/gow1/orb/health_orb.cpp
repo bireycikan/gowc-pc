@@ -66,7 +66,7 @@ const be<f32>* player_pos() { return &player_actor()->instance->local.m[12]; }
 
 void orb_vt_dtor(GameHandle* h) { orb_handle_dtor(static_cast<OrbHandle*>(h)); }
 void orb_vt_destroy(GameHandle* h) { orb_handle_destroy(static_cast<OrbHandle*>(h)); }
-// @gow1 0035c980 @gow2-twin 003a1bf8 @gow2-twin 003a6644 @gow2-twin 003b6884 @gow2-twin 003b688c
+// @gow1 0035c980
 s32 orb_vt_kind(GameHandle*) { return 1; }
 void orb_vt_update(GameHandle* h) { orb_update(static_cast<OrbHandle*>(h)); }
 void orb_vt_stop(GameHandle* h) { orb_stop(static_cast<OrbHandle*>(h)); }

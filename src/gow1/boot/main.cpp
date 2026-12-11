@@ -129,8 +129,8 @@ int game_main(int argc, char** argv) {
     return 0;
 }
 
-// @gow1-inline 0016691c @gow2-twin 0025c4e0
-// @gow1 00166920 @gow2-twin 000108ac @gow2-twin 000fbea4 @gow2-twin 00233a6c
+// @gow1-inline 0016691c
+// @gow1 00166920
 void main_static_init() {}
 
 }

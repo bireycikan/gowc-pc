@@ -172,7 +172,7 @@ void watched_xform_destroy(WatchedXform* w) {
 const VFn k_watched_xform_vt[] = {reinterpret_cast<VFn>(watched_xform_dtor),
                                   reinterpret_cast<VFn>(watched_xform_destroy)};   // @gow1 004d2ae0
 const VFn k_brain_base_vt[] = {reinterpret_cast<void (*)()>(gowc::game::brain_base_destruct), reinterpret_cast<void (*)()>(gowc::game::brain_base_destroy), gowc::sdk::pure_virtual_called, gowc::sdk::pure_virtual_called,
-                               gowc::sdk::pure_virtual_called, gowc::sdk::pure_virtual_called, reinterpret_cast<VFn>(foe::scr_ares_sky_first_run)};   // @gow1 004d2aa8 @gow2-twin 005122c8
+                               gowc::sdk::pure_virtual_called, gowc::sdk::pure_virtual_called, reinterpret_cast<VFn>(foe::scr_ares_sky_first_run)};   // @gow1 004d2aa8
 void player_brain_attach(PlayerBrain* b, rope::Creature* c);
 void player_brain_bind(PlayerBrain* b, rope::Creature* c);
 const VFn k_brain_vt[] = {reinterpret_cast<void (*)()>(gowc::game::player_brain_destruct), reinterpret_cast<void (*)()>(gowc::game::player_brain_destroy), reinterpret_cast<VFn>(player_brain_bind), reinterpret_cast<VFn>(player_brain_after),
@@ -238,7 +238,7 @@ struct AiBrainView {
 };
 static_assert(sizeof(AiBrainView) == 0x30);
 
-// @gow1 003605a8 @gow2-twin 003a73f4 @gow2-twin 003a75dc @gow2-twin 003ad7cc @gow2-twin 003b41f4 @gow2-twin 004122ac
+// @gow1 003605a8
 void ai_brain_dtor(PlayerBrain* b) { b->vt = k_brain_base_vt; }
 // @gow1 00360598 @gow2-open 003a75b8 @gow2-open 003a77c4 @gow2-open 003ad8a8 @gow2-open 003b40bc
 // @gow1-inline 000d4e50
@@ -246,7 +246,7 @@ void ai_brain_destroy(PlayerBrain* b) {
     b->vt = k_brain_base_vt;
     mem::pool_free(g_brain_pools.ai.get(), b);
 }
-// @gow1 00360558 @gow2-twin 003a8250 @gow2-twin 003a6b5c
+// @gow1 00360558
 void ai_brain_slot_2(PlayerBrain*, rope::Creature*) {}
 // @gow1 000d49b8
 void ai_brain_slot_3(PlayerBrain*) {}
@@ -367,7 +367,7 @@ void obj_set_active(engine::ObjHdr* h, bool on) {
 }
 bool obj_active(const engine::ObjHdr* h) { return u16(h->state) & engine::kObjStateActive; }
 
-// @gow1 000d523c @gow2-twin 000df094
+// @gow1 000d523c
 void hero_bubbles_fill(HeroBubbles* b) {
     engine::hero_bubbles_fill_part(reinterpret_cast<engine::C13Part*>(b->emitter.get()));
 }
@@ -398,7 +398,7 @@ void hero_ripples_update(HeroRipples* r) {
     }
 }
 
-// @gow1 000d63a0 @gow2-twin 000e02d0
+// @gow1 000d63a0
 void hero_ripples_emit(f32 rate, HeroRipples* r, engine::Vec4 pos) {
     engine::hero_ripples_emit_part(rate, &at<be<f32>>(r, 0x10), reinterpret_cast<engine::C13Part*>(r->emitter.get()), pos);
 }

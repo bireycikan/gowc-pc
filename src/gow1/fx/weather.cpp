@@ -175,7 +175,7 @@ void weather_rain_init(Weather* s) {
     writer_fill(w, s, box, true, dir);
 }
 
-// @gow1 000a1f08 @gow2-twin 001411d4 @gow1 000a1bc4
+// @gow1 000a1f08 @gow1 000a1bc4
 void weather_snow_init(Weather* s) {
     RandBox box;
     box_generator(box, s);
@@ -608,7 +608,7 @@ void weather_obj_leave(C4Obj* o) {
     if (active(part)) deactivate(part);
 }
 
-// @gow1 0009db08 @gow2-twin 0014116c
+// @gow1 0009db08
 void weather_obj_enter(C4Obj*) {}
 
 // @gow1 0009e150 @gow1 0009e54c

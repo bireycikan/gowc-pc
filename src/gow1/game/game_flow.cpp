@@ -184,7 +184,7 @@ void game_set_pause(s32 mode) {
     }
 }
 
-// @gow1 0006376c @gow2-twin 0010bf7c
+// @gow1 0006376c
 void viewports_set_far(f32 far_plane) {
     auto* v = static_cast<render::View*>(engine::find_named("The_Viewport"));
     v->far_plane = far_plane;
@@ -775,11 +775,11 @@ void game_flow_pause_frame() {
     }
 }
 
-// @gow1 000a6948
 }
 extern "C" unsigned char g_00505040[];
 namespace gowc::game {
 namespace { const char* g_00505040_name() { return reinterpret_cast<const char*>(g_00505040); } }
+// @gow1 000a6948
 void game_flow_frame() {
     {
         static const u32 every = [] { const char* e = std::getenv("GOWC_FLOWLOG"); return e ? u32(std::atoi(e)) : 0u; }();
@@ -871,10 +871,10 @@ void death_timer_clear() {
     *reinterpret_cast<be<u32>*>(g_0053b060 + 0x18) = 0u;
 }
 
-// @gow1 000a2a6c @gow2-twin 000b4538
+// @gow1 000a2a6c
 s32 death_timer_running() { return *reinterpret_cast<be<f32>*>(g_0053b060 + 0x18) > 0.0f ? 1 : 0; }
 
-// @gow1 000a2a90 @gow2-twin 000b455c
+// @gow1 000a2a90
 s32 death_timer_tick() {
     be<f32>& t = *reinterpret_cast<be<f32>*>(g_0053b060 + 0x18);
     const f32 left = f32(t) - f32(g_0052b74c);

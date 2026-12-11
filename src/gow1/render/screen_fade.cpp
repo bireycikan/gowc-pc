@@ -70,12 +70,12 @@ s32 to_int(f32 v) {
 }
 }
 
-// @gow1 001c08f8 @gow2-twin 002b52c8
+// @gow1 001c08f8
 void pad_end() {
     if (const s32 r = cellPadEnd()) core::log_printf("ERROR: cellPadEnd () error %d\n", r);
 }
 
-// @gow1 0014f43c @gow2-twin 00242370
+// @gow1 0014f43c
 void render_shutdown() {
     pad_end();
     platform::trophy_shutdown();

@@ -206,7 +206,7 @@ void wad_info_sample_destroy(vfs::TemplateInstance* s) {
     s->vt = &k_wad_info_sample_vt;
     wad_info_sample_free(s);
 }
-// @gow1 00360dac @gow2-twin 003b4580 @gow2-twin 003b4594
+// @gow1 00360dac
 void wad_info_group_list_slot_08(vfs::TweakTemplate*) {}
 
 // @gow1 000de678 @gow1 000de510

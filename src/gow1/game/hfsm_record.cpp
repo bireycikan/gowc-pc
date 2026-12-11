@@ -17,7 +17,7 @@ void swap16(u8* p) { std::swap(p[0], p[1]); }
 
 }
 
-// @gow1 0013a474 @gow2-twin 0022cd4c
+// @gow1 0013a474
 void hfsm_swap_flags(u8* p) { swap16(p + 0x1c); }
 
 // @gow1 0013bc8c

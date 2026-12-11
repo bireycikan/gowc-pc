@@ -48,7 +48,7 @@ namespace gowc::vfs {
 
 namespace {
 
-// @gow1 0034d7d0 @gow2-twin 0039c594
+// @gow1 0034d7d0
 double number_none(Var*) { return 0; }
 // @gow1 0034d7d8
 s32 int_none(Var*) { return 0; }

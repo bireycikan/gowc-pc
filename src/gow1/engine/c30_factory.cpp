@@ -269,7 +269,7 @@ static const C30ObjVt g_c30_d0_vt = C30_D0_VT;        // @gow1 004d7440
 static const C30ObjVt g_c30_d0_vt_73d0 = C30_D0_VT;   // @gow1 004d73d0
 static const C30ObjVt g_c30_d0_vt_7408 = C30_D0_VT;   // @gow1 004d7408
 static const C30ObjVt g_c30_d0_vt_7478 = C30_D0_VT;   // @gow1 004d7478
-static const C30ObjVt g_c30_d0_vt_74b0 = C30_D0_VT;   // @gow1 004d74b0 @gow2-twin 00517c50
+static const C30ObjVt g_c30_d0_vt_74b0 = C30_D0_VT;   // @gow1 004d74b0
 static const C30ObjVt g_c30_d0_vt_7508 = C30_D0_VT;   // @gow1 004d7508
 static const C30ObjVt g_c30_d0_vt_7540 = C30_D0_VT;   // @gow1 004d7540
 static const C30ObjVt g_c30_d0_vt_7578 = C30_D0_VT;   // @gow1 004d7578
@@ -446,7 +446,7 @@ GOWC_SIZE(C30Obj90, 0x90);
 void c30_obj90_dtor(u8* p);
 void c30_obj90_destroy(u8* p);
 
-static const C30ObjVt g_c30_obj90_vt = {   // @gow1 004d7bd8 @gow2-twin 005181b0
+static const C30ObjVt g_c30_obj90_vt = {   // @gow1 004d7bd8
     c30_obj90_dtor, c30_obj90_destroy, c30_obj_nop, c30_obj_nop, c30_obj_nop,
 };
 
@@ -471,30 +471,30 @@ void* c30_fact_alloc_7600(void*, const ObjDef* def) {
 }
 
 extern const C30FactVt g_c30_fact_vt_7388 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7388),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7ca8)};  // @gow1 004d7388 @gow2-twin 00517a98
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7ca8)};  // @gow1 004d7388
 extern const C30FactVt g_c30_fact_vt_73b8 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_73d0),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7bf8)};  // @gow1 004d73b8 @gow2-twin 00517ac8
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7bf8)};  // @gow1 004d73b8
 extern const C30FactVt g_c30_fact_vt_73f0 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7408),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c08)};  // @gow1 004d73f0 @gow2-twin 00517b00
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c08)};  // @gow1 004d73f0
 extern const C30FactVt g_c30_fact_vt_7428 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7440),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7440)};  // @gow1 004d7428 @gow2-twin 00517b38
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7440)};  // @gow1 004d7428
 extern const C30FactVt g_c30_fact_vt_7460 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7478),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c68)};  // @gow1 004d7460 @gow2-twin 00517b70
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c68)};  // @gow1 004d7460
 extern const C30FactVt g_c30_fact_vt_7498 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_74b0),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c58)};  // @gow1 004d7498 @gow2-twin 00517ba8
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c58)};  // @gow1 004d7498
 extern const C30FactVt g_c30_fact_vt_74f0 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7508),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c48)};  // @gow1 004d74f0 @gow2-twin 00517c00
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c48)};  // @gow1 004d74f0
 extern const C30FactVt g_c30_fact_vt_7528 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7540),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c38)};  // @gow1 004d7528 @gow2-twin 00517c38
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c38)};  // @gow1 004d7528
 extern const C30FactVt g_c30_fact_vt_7560 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7578),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c28)};  // @gow1 004d7560 @gow2-twin 00517c70
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c28)};  // @gow1 004d7560
 extern const C30FactVt g_c30_fact_vt_7598 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_75b0),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c18)};  // @gow1 004d7598 @gow2-twin 00517ca8
-extern const C30FactVt g_c30_fact_vt_75d0 = {c30_fact_load_64, reinterpret_cast<void (*)()>(trail_alloc), reinterpret_cast<void (*)()>(c30_list_alloc_4a00)};  // @gow1 004d75d0 @gow2-twin 00517ce0
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7c18)};  // @gow1 004d7598
+extern const C30FactVt g_c30_fact_vt_75d0 = {c30_fact_load_64, reinterpret_cast<void (*)()>(trail_alloc), reinterpret_cast<void (*)()>(c30_list_alloc_4a00)};  // @gow1 004d75d0
 extern const C30FactVt g_c30_fact_vt_75e8 = {c30_fact_load_74, reinterpret_cast<void (*)()>(c30_fact_alloc_75e8),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7650)};  // @gow1 004d75e8 @gow2-twin 00517cf8
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7650)};  // @gow1 004d75e8
 extern const C30FactVt g_c30_fact_vt_7600 = {c30_fact_load_34, reinterpret_cast<void (*)()>(c30_fact_alloc_7600),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_7650)};  // @gow1 004d7600 @gow2-twin 00517d10
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_7650)};  // @gow1 004d7600
 extern const C30FactVt g_c30_fact_vt_7618 = {c30_fact_load_a4, reinterpret_cast<void (*)()>(c30_fact_alloc_7630),
-                                     reinterpret_cast<void (*)()>(c30_list_alloc_77b8)};  // @gow1 004d7618 @gow2-twin 00517d28
+                                     reinterpret_cast<void (*)()>(c30_list_alloc_77b8)};  // @gow1 004d7618
 }

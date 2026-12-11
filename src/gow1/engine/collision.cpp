@@ -17,8 +17,8 @@ extern gowc::bep<void> g_00563984;
 
 namespace gowc::engine {
 
-CollQuery g_coll_query;                 // @gow1 00563988 @gow2-twin 006b9cec
-CollHit g_coll_hit;                     // @gow1 005639b0 @gow2-twin 006b9d10
+CollQuery g_coll_query;                 // @gow1 00563988
+CollHit g_coll_hit;                     // @gow1 005639b0
 be<u32> g_coll_material_flags;          // @gow1 005639f0
 CollScratch g_coll_scratch;             // @gow1 00699544
 
@@ -108,7 +108,7 @@ void coll_resource_copy(CollResource* r, const u8* data) {
     r->data2 = nullptr;
 }
 
-// @gow1 00168664 @gow2-twin 0025da70
+// @gow1 00168664
 void coll_resource_copy2(CollResource* r, const u8* data) {
     u32 size = rd32(data, 0xc);
     u8* copy = static_cast<u8*>(mem::heap_alloc(mem::heap_current(), size, 0x10));
@@ -116,7 +116,7 @@ void coll_resource_copy2(CollResource* r, const u8* data) {
     std::memcpy(copy, data, rd32(data, 0xc));
 }
 
-// @gow1 00166930 @gow1 0016697c @gow2-twin 0025c63c @gow2-twin 0025c688
+// @gow1 00166930 @gow1 0016697c
 void coll_resource_free(CollResource* r) {
     mem::free(r->data);
     if (r->data2) mem::free(r->data2);
@@ -1324,10 +1324,10 @@ void shape_view_begin(CollShape*) {}
 void shape_view_pass(CollShape*, u32);
 void shape_view_at(CollShape*, Vec4, u32);
 
-// @gow1 00388f30 @gow2-twin 00421660
+// @gow1 00388f30
 void shape_destruct(CollShape* s) { s->vt = &g_coll_shape_vt; }
 
-// @gow1 00388f00 @gow2-twin 00421630
+// @gow1 00388f00
 void shape_destroy(CollShape* s) {
     s->vt = &g_coll_shape_vt;
     mem::free(s);
@@ -1343,7 +1343,7 @@ void shape_nop(CollShape*);
 // @gow1 00388eac
 void shape_query_nop(CollShape*, Vec4, f32) {}
 
-const CollShapeVt g_coll_shape_vt = {   // @gow1 004d51a8 @gow2-twin 00515f40
+const CollShapeVt g_coll_shape_vt = {   // @gow1 004d51a8
     shape_destruct, shape_destroy, pure_type, shape_no_bounds, shape_no_joint, pure_segment, pure_sphere, pure_sphere2,
     pure_point, pure_collide, pure_sphere,
     shape_query_nop, shape_nop, {shape_nop, shape_nop, shape_nop, shape_nop, shape_nop, shape_nop},

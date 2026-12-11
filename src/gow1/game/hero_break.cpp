@@ -9,7 +9,7 @@ HfsmState* hero_break_follow_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg);
 // @gow1 00361d64 @gow1 00361d70 @gow1 00366c14
 void behaviour_destruct(Behaviour* b) { b->vt = &g_behaviour_base_vt; }
 
-// @gow1 00361be0 @gow2-twin 003a7588 @gow1 00366b98
+// @gow1 00361be0 @gow1 00366b98
 void behaviour_destroy(Behaviour* b) {
     b->vt = &g_behaviour_base_vt;
     mem::free(b);
@@ -66,7 +66,7 @@ static const HfsmStateVt k_hero_break_root_vt = {hfsm_state_handle_none, hfsm_st
 static const HfsmStateVt k_hero_break_follow_vt = {hero_break_follow_handle, hfsm_child_state_exit};             // @gow1 004d30e8
 static const HfsmStateVt k_hero_break_broken_vt = {hero_break_broken_handle, hfsm_child_state_exit}; // @gow1 004d30f8
 
-// @gow1 000dfbdc @gow1 000df384 @gow2-twin 000f76dc @gow2-twin 000f8d1c
+// @gow1 000dfbdc @gow1 000df384
 HfsmState* hero_break_enter(Behaviour* b, Hfsm*, HfsmMsg*) { return &static_cast<HeroBreak*>(b)->follow; }
 
 static const BehaviourVt k_hero_break_vt = {behaviour_destruct, behaviour_destroy, hero_break_enter};   // @gow1 004d30a0

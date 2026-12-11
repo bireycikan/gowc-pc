@@ -242,7 +242,7 @@ void spring_frame_beam(Spring* s) {
     fld<be<f32>>(model, 0x128) = f32(s->length) * 1.5f;
 }
 
-// @gow1 00359b9c @gow2-twin 003b60a4 @gow2-twin 003b6454 @gow2-twin 003b69f0
+// @gow1 00359b9c
 void scr_spring_run(C4Obj*) {}
 
 // @gow1 00359ba0

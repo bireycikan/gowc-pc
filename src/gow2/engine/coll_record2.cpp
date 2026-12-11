@@ -1152,7 +1152,6 @@ void collision_mesh_transform2(CollisionMesh2* m) {
     }
 }
 
-// @gow2 0025d7e0
 namespace {
 void mesh_update_if_stale2(CollisionMesh2* m) {
     const u64 stamp = g_xform_stamp;
@@ -1171,6 +1170,7 @@ void mesh_update_if_stale2(CollisionMesh2* m) {
 }
 }
 
+// @gow2 0025d7e0
 void collision_mesh_world_bounds2(CollisionMesh2* m, Vec4* out) {
     mesh_update_if_stale2(m);
     const Vec4* s = m->world_spheres.get();

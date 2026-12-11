@@ -134,7 +134,7 @@ void group_link_destruct(GroupLink* l);
 void group_link_destroy(GroupLink* l);
 
 using VFn = void (*)(GroupLink*);
-const VFn k_group_link_vt[] = {group_link_destruct, group_link_destroy};   // @gow1 004d2ad0 @gow2-twin 00512060
+const VFn k_group_link_vt[] = {group_link_destruct, group_link_destroy};   // @gow1 004d2ad0
 
 void group_link_destruct(GroupLink* l) {
     l->vt = k_group_link_vt;
@@ -183,7 +183,7 @@ GroupLink* group_link_alloc(u32) {
     return static_cast<GroupLink*>(mem::pool_alloc(g_group_link_pool.get()));
 }
 
-// @gow1 000d7ddc @gow2-twin 000e1e98
+// @gow1 000d7ddc
 void walker_set_matrix(u8* w, const engine::Mat4* m) { std::memcpy(w + 4, m, sizeof(engine::Mat4)); }
 
 // @gow1 000d7e6c

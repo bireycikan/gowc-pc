@@ -148,14 +148,14 @@ Node* actor_make_body(Instance* in, Node* src) {
 }
 
 // @gow1 0034f4d8 @gow1 0034f4f0 @gow1 0034f500 @gow1 0034f508 @gow1 0034f510 @gow1 0034f518
-// @gow1 003556ac @gow2-twin 003a0d90 @gow2-twin 003a0dac @gow2-twin 003a0dfc @gow2-twin 003a0e04 @gow2-twin 003a0e0c @gow2-twin 003a0e14 @gow2-twin 003a0e1c @gow2-twin 003a0e24 @gow2-twin 003a0e2c @gow2-twin 003a0e34 @gow1 003556b4 @gow1 003556bc @gow1 003556c4 @gow1 003556d4 @gow1 003556dc
+// @gow1 003556ac @gow1 003556b4 @gow1 003556bc @gow1 003556c4 @gow1 003556d4 @gow1 003556dc
 // @gow1 00355790 @gow1 00355798 @gow1 003557a0 @gow1 003557a8 @gow1 003557b8 @gow1 003557c0 @gow1 00355e78 @gow1 00355e80 @gow1 00355e88 @gow1 00355e90 @gow1 00355ea0 @gow1 00355ea8
 u32 actor_slot_ret0(Actor*) { return 0; }
 
 // @gow1 0034f4e0 @gow1 0034f4e4 @gow1 0034f4e8 @gow1 0034f4ec
 void actor_slot_nop(Actor*) {}
 
-// @gow1 0034f4f8 @gow2-twin 003a0df4
+// @gow1 0034f4f8
 f32 actor_slot_one(Actor*) { return 1.0f; }
 
 // @gow1 0034f550
@@ -173,13 +173,13 @@ void actor_set_facing(Actor* a, Vec4 v) {
     a->_0e8.w = w;
 }
 
-// @gow1 003556e4 @gow2-twin 003a0dec @gow1 003557c8 @gow1 00355eb0 @gow2-twin 003a1098 @gow2-twin 003a1170 @gow2-twin 003a11d4
+// @gow1 003556e4 @gow1 003557c8 @gow1 00355eb0
 f32 push_object_slot_zero(PushObject*) { return 0.0f; }
-// @gow1 003556ec @gow1 003557d0 @gow1 00355eb8 @gow2-twin 003a10a0 @gow2-twin 003a1178 @gow2-twin 003a11dc
+// @gow1 003556ec @gow1 003557d0 @gow1 00355eb8
 f32 push_object_slot_two(PushObject*) { return 2.0f; }
-// @gow1 003556f4 @gow1 003557d8 @gow1 00355ec0 @gow2-twin 003a10a8 @gow2-twin 003a1180 @gow2-twin 003a11e4
+// @gow1 003556f4 @gow1 003557d8 @gow1 00355ec0
 f32 push_object_slot_half(PushObject*) { return 0.5f; }
-// @gow1 003556fc @gow1 003557e0 @gow1 00355ec8 @gow2-twin 003a1188 @gow2-twin 003a11ec
+// @gow1 003556fc @gow1 003557e0 @gow1 00355ec8
 void push_object_slot_vec_nop(PushObject*, Vec4) {}
 // @gow1 00355708
 s32 push_object_slot_28(PushObject* o) {
@@ -234,7 +234,7 @@ void phys_actor_reset(PhysActor* a);
 Vec4* phys_actor_up(Vec4* out, PhysActor* a);
 void push_object_reset(PushObject* o, u32);
 
-const ActorFn k_actor_root_vt[] = {   // @gow1 004d1af8 @gow2-twin 005117f0
+const ActorFn k_actor_root_vt[] = {   // @gow1 004d1af8
     reinterpret_cast<void (*)()>(gowc::engine::actor_root_destruct), reinterpret_cast<void (*)()>(gowc::engine::actor_root_destroy), reinterpret_cast<void (*)()>(gowc::game::scr_far_clip_first_run), reinterpret_cast<ActorFn>(game::scr_fog_first_run),
     reinterpret_cast<ActorFn>(game::scr_layered_fog_first_run),
 };
@@ -717,7 +717,7 @@ void phys_actor_stop(PhysActor* a) {
     a->_238 = 0;
 }
 
-// @gow1 000668d8 @gow2-twin 00079000
+// @gow1 000668d8
 void push_object_stop(PushObject*) {}
 
 // @gow1 00067458

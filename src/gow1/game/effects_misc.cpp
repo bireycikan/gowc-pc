@@ -26,7 +26,7 @@ extern gowc::be<gowc::u32> g_0053b5f0;
 
 namespace gowc::game {
 
-// @gow1 00353edc @gow2-twin 003b5098
+// @gow1 00353edc
 void far_clip_setup(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0x0, 1);
@@ -43,7 +43,7 @@ void layered_fog_setup(void* data, u16 flags) {
     engine::script_data_swap(data, 0x0, 20);
     engine::script_data_swap(data, 0x68, 2);
 }
-// @gow1 00356c04 @gow2-twin 003b6044
+// @gow1 00356c04
 void lens_flare_setup(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0x0, 2);
@@ -59,7 +59,7 @@ void water_setup(void* data, u16 flags) {
     engine::script_data_swap(data, 0x0, 4);
     engine::script_data_swap(data, 0x28, 7);
 }
-// @gow1 0035a334 @gow2-twin 003b6d34
+// @gow1 0035a334
 void weather_setup(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0x0, 7);
@@ -141,7 +141,7 @@ void aim_joint_static_init() {
     g_aim_joint_pools[3] = aim_joint_no_pool_3();
 }
 
-// @gow1 00063708 @gow2-twin 0010bf18 @gow1 0006375c @gow2-open 0010a448 @gow2-twin 0010bf6c @gow2-open 00115f08
+// @gow1 00063708 @gow1 0006375c @gow2-open 0010a448 @gow2-open 00115f08
 void far_clip_static_init() { ::gowc::engine::register_script_type("SCR_FarClip", reinterpret_cast<void (*)()>(far_clip_setup)); }
 
 mem::Pool* g_fog_pool;   // @gow1 0053a6a8
@@ -184,7 +184,7 @@ static mem::Pool* windup_no_pool() { return nullptr; }
 // @gow1 00070204 @gow1 00070254 @gow2-open 001144f4
 void windup_static_init() { g_windup_pool = windup_no_pool(); }
 
-// @gow1 00070a20 @gow2-twin 00115440 @gow1 00070a74 @gow2-twin 00115494
+// @gow1 00070a20 @gow1 00070a74
 void lens_flare_static_init() { ::gowc::engine::register_script_type("SCR_LensFlare", reinterpret_cast<void (*)()>(lens_flare_setup)); }
 
 struct PlayerStatsTweaks {
@@ -390,7 +390,7 @@ void tu_00092efc_static_init() { g_tu_00092efc_pool = tu_00092efc_no_pool(); }
 // @gow1 0009abd4 @gow1 0009ac28
 void water_static_init() { ::gowc::engine::register_script_type("SCR_Water", reinterpret_cast<void (*)()>(water_setup)); }
 
-// @gow1 0009db0c @gow2-twin 00141170 @gow1 0009db60 @gow2-open 0013fe24 @gow2-open 00141154 @gow2-twin 001411c4 @gow2-open 000b3690 @gow2-open 000b4680
+// @gow1 0009db0c @gow1 0009db60 @gow2-open 0013fe24 @gow2-open 00141154 @gow2-open 000b3690 @gow2-open 000b4680
 void weather_static_init() { ::gowc::engine::register_script_type("SCR_Weather", reinterpret_cast<void (*)()>(weather_setup)); }
 
 // @gow1 000a2adc
@@ -419,9 +419,9 @@ SaveFile g_save_files[6] = {   // @gow1 0052ce48
     {"ICON0.PNG", g_00505748, 0, 2, -1},
 };
 
-SaveManager g_save_manager;   // @gow1 0053b188 @gow2-twin 00577ea8
+SaveManager g_save_manager;   // @gow1 0053b188
 
-SaveStatus g_save_status = {-1, -1, -2, -1};   // @gow1 00505730 @gow2-twin 00543718
+SaveStatus g_save_status = {-1, -1, -2, -1};   // @gow1 00505730
 
 // @gow1 000a84d4
 u32 save_status_reset() {

@@ -158,7 +158,7 @@ void balance_tilt_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow1 00361b54 @gow2-twin 003af81c
+// @gow1 00361b54
 void balance_root_exit(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*) {}
 
 const HfsmStateVt k_balance_root_vt = {hfsm_state_handle_none, balance_root_exit};   // @gow1 004d2e58

@@ -118,7 +118,7 @@ ScriptObj* trigger_listeners(u32 key, s32 sub, s32 first) {
     return nullptr;
 }
 
-// @gow1 000158e0 @gow2-twin 00014cd8
+// @gow1 000158e0
 s32 entity_trigger_note(ScriptEntity* e, u32 key, s16 sub, u32 now) {
     s32 free_slot = -1;
     for (s32 i = 0; i < 12; ++i) {
@@ -810,7 +810,7 @@ SavedInstance* saved_instance_alloc(u32) {
     return static_cast<SavedInstance*>(mem::pool_alloc(g_script_entity_lists.pools[9].get()));
 }
 
-// @gow1 00015614 @gow2-twin 000149fc @gow1 0001b348 @gow2-twin 0001ac30
+// @gow1 00015614 @gow1 0001b348
 void saved_timer_construct(SavedTimer* s, f32 time, u16 handler_id, u16 entity_id, u16 node_id) {
     s->link.next = nullptr;
     s->link.prev = nullptr;
@@ -822,7 +822,7 @@ void saved_timer_construct(SavedTimer* s, f32 time, u16 handler_id, u16 entity_i
     s->node_id = node_id;
 }
 
-// @gow1 00015574 @gow2-twin 0001495c @gow1 0001b3b0 @gow2-twin 0001ac98
+// @gow1 00015574 @gow1 0001b3b0
 void saved_instance_construct(SavedInstance* s, f32 scale, f32 anim_time, f32 anim_rate, u16 node_id,
                               u16 stopped, u32 joints, u8 anim_paused, s16 clip, u32 anim_flags, u32 sounds) {
     s->link.next = nullptr;

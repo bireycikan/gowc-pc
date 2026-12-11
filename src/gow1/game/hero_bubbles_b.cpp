@@ -42,7 +42,7 @@ void joint_pos(engine::Model* m, s32 joint, f32 out[4]) {
 
 }
 
-// @gow1 000d54d4 @gow2-twin 000dec9c @gow2-twin 000df2f8 @gow2-twin 000df4bc
+// @gow1 000d54d4
 void hero_bubbles_destruct(HeroBubbles* b) { fx_instance_drop(b->fx.get()); }
 
 // @gow1 000d5728 @gow1 000d5b48

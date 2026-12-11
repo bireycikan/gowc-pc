@@ -44,7 +44,7 @@ void instance_blob_record(void* record, void* payload) {
 
 }
 
-RecordTypes g_types;   // @gow1 006d0a40 @gow2-twin 008227f4
+RecordTypes g_types;   // @gow1 006d0a40
 
 be<u32>& record_loader_stop() { return g_types.stop; }
 

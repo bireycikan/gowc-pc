@@ -160,7 +160,7 @@ void script_entity_end(ScriptEntity* e, u32 ending) {
     e->flags = u32(e->flags) | kEntityDead;
 }
 
-// @gow1 00015a08 @gow2-twin 00014e00
+// @gow1 00015a08
 u32 script_entity_unclaim(ScriptEntity* e) {
     if (!e->level) return 1;
     e->level = nullptr;
@@ -555,7 +555,7 @@ const char* go_name(const char* name) {
     return name;
 }
 
-// @gow1 00360ab4 @gow2-twin 003a70bc @gow2-twin 003a70f8 @gow2-twin 003a7134 @gow2-twin 003a7170 @gow2-twin 003a71ac @gow2-twin 003a71e8 @gow2-twin 003a7224 @gow2-twin 003a7260 @gow2-twin 003a729c @gow2-twin 003a72d8 @gow2-twin 003a7314 @gow1 00360c94 @gow1 00360be0
+// @gow1 00360ab4 @gow1 00360c94 @gow1 00360be0
 void saved_spawn_dtor(SavedObj* o) { o->vt = &g_saved_obj_vt; }
 // @gow1 00360ca0
 // @gow1-inline 000191b0
@@ -563,9 +563,9 @@ void saved_spawn_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     mem::pool_free(g_script_entity_lists.pools[11].get(), o);
 }
-// @gow1 00360a24 @gow2-twin 003a6fcc @gow1 00448ee0 @gow2-twin 0048e260
+// @gow1 00360a24 @gow1 00448ee0
 u32 saved_spawn_kind(SavedObj*) { return 3; }
-// @gow1 000db844 @gow2-twin 000f4114 @gow2-twin 000f411c @gow2-twin 000f4124 @gow2-twin 000f412c @gow2-twin 000f4134 @gow2-twin 000f413c @gow2-twin 000f4144 @gow1 000db86c
+// @gow1 000db844 @gow1 000db86c
 u32 saved_spawn_data_offset(SavedObj*) { return 0xc; }
 // @gow1 00360a2c
 u32 saved_spawn_data_size(SavedObj*) { return 0x25; }
@@ -652,11 +652,11 @@ void saved_level_obj_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     mem::pool_free(g_script_entity_lists.pools[10].get(), o);
 }
-// @gow1 00360a34 @gow2-twin 003a701c
+// @gow1 00360a34
 u32 saved_level_obj_kind(SavedObj*) { return 7; }
 // @gow1 000db84c
 u32 saved_level_obj_data_offset(SavedObj*) { return 0xc; }
-// @gow1 00360a3c @gow2-twin 003a7024
+// @gow1 00360a3c
 u32 saved_level_obj_data_size(SavedObj*) { return 0x32; }
 // @gow1 0001abf4
 void* saved_level_obj_level_find(SavedObj* o, void* world) {

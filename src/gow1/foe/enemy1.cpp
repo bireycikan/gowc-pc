@@ -176,7 +176,7 @@ void free_slot(EnemyAi* a) {
 
 }
 
-// @gow1 000df4d0 @gow2-twin 000fae14
+// @gow1 000df4d0
 const Enemy1Data* enemy1_data(Hfsm* h) {
     return reinterpret_cast<const Enemy1Data*>(reinterpret_cast<const engine::HfsmDef*>(h->obj.def.get())->data.get());
 }

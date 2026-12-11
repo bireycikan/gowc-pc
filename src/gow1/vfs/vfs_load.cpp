@@ -31,7 +31,7 @@ namespace {
 u8 stream_pure_peek(Stream* s) { stream_pure(s); }
 void stream_pure_read(Stream* s, void*, u32) { stream_pure(s); }
 
-// @gow1 001e7ed0 @gow2-twin 003171a8
+// @gow1 001e7ed0
 void stream_destroy(Stream* s) {
     stream_destruct(s);
     mem::free_checked(s);
@@ -104,7 +104,7 @@ void scratch_stream_take(ScratchStream* s, FileStream* in, u16 size) {
 
 }
 
-const StreamVt g_stream_vt = {stream_destruct, stream_destroy, stream_pure_read, stream_pure_peek};   // @gow1 004d7bc0 @gow2-twin 00518318
+const StreamVt g_stream_vt = {stream_destruct, stream_destroy, stream_pure_read, stream_pure_peek};   // @gow1 004d7bc0
 const StreamVt g_file_stream_vt = {
     reinterpret_cast<void (*)(Stream*)>(file_stream_destruct),
     reinterpret_cast<void (*)(Stream*)>(file_stream_destroy),
@@ -118,7 +118,7 @@ const StreamVt g_scratch_stream_vt = {
     reinterpret_cast<u8 (*)(Stream*)>(scratch_stream_peek),
 };   // @gow1 004d6da8
 
-// @gow1 001e7f00 @gow2-twin 003171d8 @gow1 001e7f0c @gow2-twin 003171e4
+// @gow1 001e7f00 @gow1 001e7f0c
 void stream_destruct(Stream* s) { s->vt = &g_stream_vt; }
 
 // @gow1 001e8140 @gow1 001e8020

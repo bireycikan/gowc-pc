@@ -44,12 +44,12 @@ void text_dtor(FlashObj* o);
 void text_destroy(FlashObj* o);
 void edit_dtor(FlashObj* o);
 void edit_destroy(FlashObj* o);
-// @gow1 00389008 @gow2-twin 00421738
+// @gow1 00389008
 u32 flash_obj_no(FlashObj*) { return 0; }
-// @gow1 00389010 @gow2-twin 00421740
+// @gow1 00389010
 u32 flash_obj_yes(FlashObj*) { return 1; }
 
-const FlashObjVt k_flash_obj_vt = {flash_obj_dtor, flash_obj_destroy, flash_obj_no};   // @gow1 004d52e8 @gow2-twin 00516060
+const FlashObjVt k_flash_obj_vt = {flash_obj_dtor, flash_obj_destroy, flash_obj_no};   // @gow1 004d52e8
 const FlashObjVt k_sprite_vt = {sprite_dtor, sprite_destroy, flash_obj_yes};          // @gow1 004d52d0
 const FlashObjVt k_edit_vt = {edit_dtor, edit_destroy, flash_obj_no};                 // @gow1 004d52a0
 const FlashObjVt k_text_vt = {text_dtor, text_destroy, flash_obj_no};                // @gow1 004d52b8
@@ -70,7 +70,7 @@ void flash_obj_destroy(FlashObj* o) {
     o->vt = &k_flash_obj_vt;
     mem::free_checked(o);
 }
-// @gow1 00177a4c @gow1 00177a58 @gow2-twin 0026d3c4
+// @gow1 00177a4c @gow1 00177a58
 void text_dtor(FlashObj* o) { o->vt = &k_flash_obj_vt; }
 // @gow1 00177a1c
 void text_destroy(FlashObj* o) {

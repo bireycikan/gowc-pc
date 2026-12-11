@@ -152,7 +152,7 @@ GOWC_SIZE(DrawSystem, 0x16c);
 
 namespace {
 
-// @gow1 0019acb8 @gow2-twin 00291780
+// @gow1 0019acb8
 void draw_ring_apply(DrawSystem* s, View* view, u32 mask, u32 group, u32 slot) {
     auto* ring = &s->rings[0][0] + (group * 8 + slot);
     for (engine::ObjLink* l = ring->next.get(); l != ring; l = l->next.get()) {
@@ -222,9 +222,9 @@ void pass_list_slot_b_flush(PassList* p, u32 group, u32 kind, u32 slot, u32 vari
 namespace gowc::render {
 
 namespace {
-// @gow1 001a1290 @gow1 0019f604 @gow2-twin 00296f24
+// @gow1 001a1290 @gow1 0019f604
 void pass_list_nop(PassList*) {}
-// @gow1 001a129c @gow2-twin 002be7fc @gow1 0019f610 @gow2-twin 00296f30
+// @gow1 001a129c @gow1 0019f610
 void pass_list_reset(PassList* p) {
     for (u32 g = 0; g < 2; ++g)
         for (u32 i = 0; i < 8; ++i) p->used[g][i] = 0u;
@@ -888,9 +888,9 @@ void frame_draw(DrawSystem* sys) {
 }
 
 namespace {
-// @gow1 0038d468 @gow2-twin 00425e28
+// @gow1 0038d468
 void draw_system_destroy_self(engine::ObjClass* c) { mem::free_checked(c); }
-// @gow1 0019abe4 @gow2-twin 002916ac
+// @gow1 0019abe4
 engine::ObjHdr* draw_system_alloc(engine::ObjClass*, const engine::ObjDef*) { return nullptr; }
 
 // @gow1 0019b818
@@ -928,7 +928,7 @@ engine::ObjClassVt make_vt() {
 }
 }
 
-const engine::ObjClassVt g_draw_system_vt = make_vt();   // @gow1 004d5e28 @gow2-twin 00516b30
+const engine::ObjClassVt g_draw_system_vt = make_vt();   // @gow1 004d5e28
 
 // @gow1 0019c568 @gow1 0019cae4
 void draw_system_construct(void* obj, const engine::ObjDef* def) {

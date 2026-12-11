@@ -185,7 +185,7 @@ void instance_deactivate_children(Instance* in) {
     }
 }
 
-// @gow1 001591b4 @gow2-twin 0024cb80
+// @gow1 001591b4
 void instance_deactivate_class(Instance* in, u32 cls) {
     for (void* link = in->children[child_slot(cls)]; link;) {
         Obj* o = obj_from_link(link);
@@ -196,7 +196,7 @@ void instance_deactivate_class(Instance* in, u32 cls) {
     }
 }
 
-// @gow1 00159278 @gow2-twin 0024cc44
+// @gow1 00159278
 void instance_deactivate_anims(Instance* in) { instance_deactivate_class(in, kClassAnim); }
 
 // @gow1 00159334

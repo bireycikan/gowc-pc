@@ -109,7 +109,7 @@ s32 slot_save_points(be<s32> out[4]) {
 
 }
 
-// @gow1 000a84f4 @gow2-twin 000ba9f8
+// @gow1 000a84f4
 s64 save_file_mtime(s32 i) { return s64(game::g_save_files[i].mtime); }
 
 static u32 data_sum() {

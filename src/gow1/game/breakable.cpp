@@ -743,7 +743,7 @@ HfsmState* breakable_done_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, h, msg);
 }
 
-// @gow1 000df1a8 @gow2-twin 000f7ed0
+// @gow1 000df1a8
 HfsmState* breakable_enter(Behaviour* b, Hfsm*, HfsmMsg*) { return &static_cast<Breakable*>(b)->states[0]; }
 
 void breakable_destruct(Behaviour* b);

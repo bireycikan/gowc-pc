@@ -106,7 +106,7 @@ ObjHdr* world_pop(ObjClass* c) {
     return hdr_of_sub(lc);
 }
 
-// @gow1 001cea6c @gow2-twin 002baae0
+// @gow1 001cea6c
 u32 level_slot_38(ObjClass*) { return 0; }
 
 // @gow1 001cf8bc @gow1 001cf59c
@@ -386,13 +386,13 @@ void self_ring_release(SelfRing* head) {
 }
 }
 
-// @gow1 003974f4 @gow2-twin 0042bd70
+// @gow1 003974f4
 void world_level_base_dtor(ObjClass* c) {
     auto* l = static_cast<WorldLevel*>(static_cast<System*>(reinterpret_cast<System*>(c)));
     self_ring_release(&l->ring);
     c->vt = &g_obj_class_root_vt;
 }
-// @gow1 00397410 @gow2-twin 0042be68
+// @gow1 00397410
 void world_level_base_destroy_self(ObjClass* c) {
     world_level_base_dtor(c);
     mem::free_checked(c);
@@ -576,7 +576,7 @@ bool world_level_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 00391424 @gow2-twin 004292f8
+// @gow1 00391424
 bool world_level_base_can_deactivate(ObjClass*, ObjHdr* o) {
     WorldLevel* l = o ? reinterpret_cast<WorldLevel*>(sub_of_hdr(o)) : nullptr;
     l->_30 = u32(l->_30) - 1;
@@ -598,7 +598,7 @@ bool world_level_base_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-const ObjClassVt g_default_level_vt = {   // @gow1 004d6eb8 @gow2-twin 005174c0
+const ObjClassVt g_default_level_vt = {   // @gow1 004d6eb8
     level_base_dtor, level_base_destroy_self, level_register, level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(world_level_make_def),
     obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_slot_38, obj_class_slot_3c,
@@ -729,7 +729,7 @@ bool instance_obj_can_deactivate(ObjClass* c, ObjHdr* o);
 bool instance_obj_can_activate(ObjClass* c, ObjHdr* o);
 void instance_level_obj_shutdown(ObjClass* c);
 
-const ObjClassVt g_instance_level_obj_vt = {   // @gow1 004d4df0 @gow2-twin 00515b88
+const ObjClassVt g_instance_level_obj_vt = {   // @gow1 004d4df0
     node_level_dtor, node_level_destroy_self, instance_level_obj_register, instance_level_obj_update_all, instance_level_obj_shutdown, obj_class_create, instance_obj_activate, obj_class_update,
     instance_obj_deactivate, instance_obj_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(instance_record_load), obj_class_slot_2c, reinterpret_cast<void (*)(gowc::engine::ObjClass*)>(gowc::engine::node_level_pause_all), reinterpret_cast<void (*)(gowc::engine::ObjClass*)>(gowc::engine::node_level_resume_all), instance_level_obj_root_def, obj_class_slot_3c,
     obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, instance_obj_alloc, obj_class_slot_50, instance_obj_free, instance_obj_construct,
@@ -859,7 +859,7 @@ void c30_obj_destroy_self(ObjClass* c);
 
 void c30_obj_shutdown(ObjClass* c);
 
-const ObjClassVt g_c30_obj_vt = {   // @gow1 004d7298 @gow2-twin 005179a8
+const ObjClassVt g_c30_obj_vt = {   // @gow1 004d7298
     c30_obj_dtor, c30_obj_destroy_self, c30_level_register, c30_obj_update_all, c30_obj_shutdown, obj_class_create,
     c30_obj_activate, obj_class_update, c30_obj_deactivate, c30_obj_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c30_record_load),
@@ -922,7 +922,7 @@ Instance* instance_level_find_node(InstanceLevel* l, ObjClass* parent, u16 node_
     return nullptr;
 }
 
-// @gow1 0015d7ac @gow2-twin 00252be0
+// @gow1 0015d7ac
 InstanceLevel* instance_level_find(LevelClass* l, ObjClass* world, u32 key) {
     for (u32 link = addr_of(l->active.get()); link != 0; link = u32(*ptr<be<u32>>(link))) {
         auto* il = link == 8 ? nullptr : ptr<InstanceLevel>(link - 0xc);
@@ -1214,7 +1214,7 @@ bool instance_obj_can_free(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 0015ecd0 @gow2-twin 00254560
+// @gow1 0015ecd0
 bool instance_obj_can_deactivate(ObjClass* c, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
     InstanceMsg m = instance_msg(0x7a);
@@ -1275,7 +1275,7 @@ bool instance_level_can_activate(ObjClass*, ObjHdr* o);
 bool instance_level_can_deactivate(ObjClass*, ObjHdr* o);
 bool instance_level_can_free(ObjClass* c, ObjHdr* o);
 
-const ObjClassVt g_instance_level_vt = {   // @gow1 004d4d78 @gow2-twin 00515b10
+const ObjClassVt g_instance_level_vt = {   // @gow1 004d4d78
     instance_level_dtor, instance_level_destroy_self, instance_level_register, instance_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(instance_level_make_def),
     obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c,
@@ -1283,7 +1283,7 @@ const ObjClassVt g_instance_level_vt = {   // @gow1 004d4d78 @gow2-twin 00515b10
     instance_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(instance_level_can_free), instance_level_can_deactivate, instance_level_can_activate, instance_level_find_existing,
 };
 
-// @gow1 00385d14 @gow2-twin 0041e2d4
+// @gow1 00385d14
 ObjClass* instance_set_make_default(ObjClass* c) {
     LevelSet* w = lset(c);
     auto* l = static_cast<LevelClass*>(mem::alloc(0x3c));
@@ -1306,9 +1306,9 @@ ObjClass* instance_set_make_default(ObjClass* c) {
     return l;
 }
 
-// @gow1 0037fc1c @gow2-twin 00411300
+// @gow1 0037fc1c
 void class3_set_dtor(ObjClass* c) { set_dtor(c); }
-// @gow1 0037fa24 @gow2-twin 00411108
+// @gow1 0037fa24
 void class3_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
@@ -1574,26 +1574,26 @@ void class3_channel_3f18_destruct(u8* ch);
 void class3_channel_4000_destruct(u8* ch);
 void class3_channel_43f8_destruct(u8* ch);
 extern const C3ChFn class3_channel_base_vt[];
-const C3ChFn class3_channel_base_vt[] = {C3K(class3_channel_destruct), C3K(class3_channel_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), gowc::sdk::pure_virtual_called, C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), gowc::sdk::pure_virtual_called, C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d4120 @gow2-twin 00514e28
-static const C3ChFn k_c3ch_4180[] = {C3K(class3_pose_channel_destruct), C3K(class3_pose_channel_destruct), C3K(class3_pose_channel_changed), C3K(class3_pose_channel_apply), C3K(class3_pose_track_make), C3K(class3_pose_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_0), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset_kind0), C3K(class3_channel_play), C3K(class3_pose_channel_hold)};  // @gow1 004d4180 @gow2-twin 00514e88
+const C3ChFn class3_channel_base_vt[] = {C3K(class3_channel_destruct), C3K(class3_channel_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), gowc::sdk::pure_virtual_called, C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), gowc::sdk::pure_virtual_called, C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d4120
+static const C3ChFn k_c3ch_4180[] = {C3K(class3_pose_channel_destruct), C3K(class3_pose_channel_destruct), C3K(class3_pose_channel_changed), C3K(class3_pose_channel_apply), C3K(class3_pose_track_make), C3K(class3_pose_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_0), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset_kind0), C3K(class3_channel_play), C3K(class3_pose_channel_hold)};  // @gow1 004d4180
 static const C3ChFn k_c3ch_3af8[] = {C3K(class3_channel_3af8_destruct), C3K(class3_channel_3af8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3af8
 static const C3ChFn k_c3ch_3a50[] = {C3K(class3_channel_3a50_destruct), C3K(class3_channel_3a50_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_3), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3a50
 static const C3ChFn k_c3ch_3cc8[] = {C3K(class3_channel_3cc8_destruct), C3K(class3_channel_3cc8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_4), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3cc8
 static const C3ChFn k_c3ch_3c20[] = {C3K(class3_channel_3c20_destruct), C3K(class3_channel_3c20_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_4), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3c20
 static const C3ChFn k_c3ch_3be0[] = {C3K(class3_channel_3be0_destruct), C3K(class3_channel_3be0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_5), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3be0
-static const C3ChFn k_c3ch_3b38[] = {C3K(class3_channel_3b38_destruct), C3K(class3_channel_3b38_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_5), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_5), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3b38 @gow2-twin 005148b8
+static const C3ChFn k_c3ch_3b38[] = {C3K(class3_channel_3b38_destruct), C3K(class3_channel_3b38_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_5), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_5), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3b38
 static const C3ChFn k_c3ch_3db0[] = {C3K(class3_channel_3db0_destruct), C3K(class3_channel_3db0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_8), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3db0
-static const C3ChFn k_c3ch_3d08[] = {C3K(class3_channel_3d08_destruct), C3K(class3_channel_3d08_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_8), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_8), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3d08 @gow2-twin 005149a0
+static const C3ChFn k_c3ch_3d08[] = {C3K(class3_channel_3d08_destruct), C3K(class3_channel_3d08_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_8), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_8), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3d08
 static const C3ChFn k_c3ch_3e98[] = {C3K(class3_channel_3e98_destruct), C3K(class3_channel_3e98_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_9), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3e98
-static const C3ChFn k_c3ch_3df0[] = {C3K(class3_channel_3df0_destruct), C3K(class3_channel_3df0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_9), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_9), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3df0 @gow2-twin 00514a88
+static const C3ChFn k_c3ch_3df0[] = {C3K(class3_channel_3df0_destruct), C3K(class3_channel_3df0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_9), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_9), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3df0
 static const C3ChFn k_c3ch_3ed8[] = {C3K(class3_channel_3ed8_destruct), C3K(class3_channel_3ed8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_10), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3ed8
 void class3_follow_channel_update(u8* ch);
 void* class3_track_make_s16(void* chv, u32 flags);
 static const C3ChFn k_c3ch_3fc0[] = {C3K(class3_channel_3fc0_destruct), C3K(class3_channel_3fc0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_11), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3fc0
 static const C3ChFn k_c3ch_3f18[] = {C3K(class3_channel_3f18_destruct), C3K(class3_channel_3f18_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_11), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_11), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3f18
 static const C3ChFn k_c3ch_4000[] = {C3K(class3_channel_4000_destruct), C3K(class3_channel_4000_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_s16), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d4000
-static const C3ChFn k_c3ch_4438[] = {C3K(class3_channel12_destruct), C3K(class3_channel12_destruct), C3K(morph_channel_apply), C3K(morph_channel_changed), C3K(morph_track_make), C3K(morph_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_12), C3K(c3ch_ret1), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop), C3K(morph_channel_tell_done)};  // @gow1 004d4438 @gow2-twin 00515140
-static const C3ChFn k_c3ch_43f8[] = {C3K(class3_channel_43f8_destruct), C3K(class3_channel_43f8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_follow_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_13), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d43f8 @gow2-twin 00515100
+static const C3ChFn k_c3ch_4438[] = {C3K(class3_channel12_destruct), C3K(class3_channel12_destruct), C3K(morph_channel_apply), C3K(morph_channel_changed), C3K(morph_track_make), C3K(morph_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_12), C3K(c3ch_ret1), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop), C3K(morph_channel_tell_done)};  // @gow1 004d4438
+static const C3ChFn k_c3ch_43f8[] = {C3K(class3_channel_43f8_destruct), C3K(class3_channel_43f8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_follow_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_13), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d43f8
 
 void class3_channel_init(u8* ch, u8* def, u8* anim, u32 off, u8 a, u8 b);
 
@@ -1760,7 +1760,7 @@ u8* class3_alloc_kind(u8* ch, u32 kind) {
     return static_cast<u8*>(mem::pool_alloc(class3_pool_at(l, 0xc0 + kind * 4).get()));
 }
 
-static const C3ChFn k_c3tr_4210[] = {C3K(class3_track_destruct), C3K(class3_track_destruct), gowc::sdk::pure_virtual_called, C3K(class3_track_update)};  // @gow1 004d4210 @gow2-twin 00514f18
+static const C3ChFn k_c3tr_4210[] = {C3K(class3_track_destruct), C3K(class3_track_destruct), gowc::sdk::pure_virtual_called, C3K(class3_track_update)};  // @gow1 004d4210
 void* class3_track_make_eval(void* track, u8* data, u32 mode);
 void* class3_track_make_eval_3(void* track, u8* data, u32 mode);
 void* class3_track_make_eval_4(void* track, u8* data, u32 mode);
@@ -1776,10 +1776,10 @@ static const C3ChFn k_c3tr_3f58[] = {C3K(class3_track_destruct), C3K(class3_trac
 void class3_eval_open(u8* e);
 void step16_eval_advance(u8* e, f32 t0, f32 t1);
 void s32_eval_advance(u8* e, f32 t0, f32 t1);
-static const C3ChFn k_c3ev_41e8[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), engine::engine_empty_slot, C3K(class3_eval_open), gowc::sdk::pure_virtual_called, gowc::sdk::pure_virtual_called, C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d41e8 @gow2-twin 00514ef0
+static const C3ChFn k_c3ev_41e8[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), engine::engine_empty_slot, C3K(class3_eval_open), gowc::sdk::pure_virtual_called, gowc::sdk::pure_virtual_called, C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d41e8
 static const C3ChFn k_c3ev_3e48[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(step16_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3e48
 static const C3ChFn k_c3ev_3aa8[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(float_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3aa8
-static const C3ChFn k_c3ev_3c78[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(s32_eval_advance), C3K(class3_eval_open), C3K(class3_eval_lists), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3c78 @gow2-twin 005149f8
+static const C3ChFn k_c3ev_3c78[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(s32_eval_advance), C3K(class3_eval_open), C3K(class3_eval_lists), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3c78
 static const C3ChFn k_c3ev_3b90[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(flag_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3b90
 static const C3ChFn k_c3ev_3d60[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(fixed_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3d60
 static const C3ChFn k_c3ev_3f70[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(step_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3f70
@@ -1807,7 +1807,7 @@ static u8* class3_track_make(u8* ch, u32 flags, const C3ChFn* vt) {
 void* class3_pose_track_make_eval(u8* track, u8* data, u32 mode);
 static const C3ChFn k_c3tr_4160[] = {C3K(class3_track_destruct), C3K(class3_track_destruct),
                                      C3K(class3_pose_track_make_eval), C3K(class3_track_update),
-                                     C3K(class3_pose_track_update)};  // @gow1 004d4160 @gow2-twin 00514e68
+                                     C3K(class3_pose_track_update)};  // @gow1 004d4160
 
 // @gow1 0037dbd4
 void* class3_pose_track_make(void* chv, u32 flags) {
@@ -2763,14 +2763,14 @@ void morph_eval_open(u8* e) {
 // @gow1 00373ad4 @gow1 00373b5c
 u32 class3_eval_lists(u8* e) { return c3flags(e, 0x68); }
 
-// @gow1 0037fdfc @gow2-twin 004113e4
+// @gow1 0037fdfc
 u32 morph_eval_needs_sample(u8* e, f32 w) {
     if (s32(c3flags(e, 0x30)) < 0 || w == 0.0f) return 0;
     if (c3flags(e, 0x34) != c3flags(e, 0x30)) return 1;
     return c3get(e, 0xc) != c3get(e, 0x14) ? 1 : 0;
 }
 
-// @gow1 00136b50 @gow2-twin 002292dc
+// @gow1 00136b50
 void morph_eval_mark_data(u8* e) {
     c3setflags(e, 0x40, c3flags(e, 0x3c));
     const auto* w = c3words(e);
@@ -2781,7 +2781,7 @@ void morph_eval_mark_data(u8* e) {
 
 static const C3ChFn k_c3ev_4490[] = {C3K(morph_eval_destruct), C3K(morph_eval_destruct), C3K(morph_eval_advance),
                                      C3K(morph_eval_open), C3K(class3_eval_lists), C3K(c3ch_ret0),
-                                     C3K(morph_eval_needs_sample), C3K(morph_eval_mark_data)};  // @gow1 004d4490 @gow2-twin 00515198
+                                     C3K(morph_eval_needs_sample), C3K(morph_eval_mark_data)};  // @gow1 004d4490
 
 // @gow1 0037ffbc @gow2-open 004116a4
 void* morph_track_make_eval(u8* track, u8* data, u32) {
@@ -2848,7 +2848,7 @@ u32 morph_track_update(u8* t) {
 }
 
 static const C3ChFn k_c3tr_4478[] = {C3K(class3_track_destruct), C3K(class3_track_destruct),
-                                     C3K(morph_track_make_eval), C3K(morph_track_update)};  // @gow1 004d4478 @gow2-twin 00515180
+                                     C3K(morph_track_make_eval), C3K(morph_track_update)};  // @gow1 004d4478
 
 // @gow1 0037fd00
 void* morph_track_make(void* chv, u32 flags) {
@@ -2907,7 +2907,7 @@ void morph_channel_update(u8* ch) {
         std::memcpy(ptr<u8>(c3at(w[0x1c], i)), ptr<u8>(c3at(w[0x1d], i)), (c3at(w[0x19], i) & 0x7fffffff) * 2);
 }
 
-// @gow1 001361f8 @gow2-twin 00228960 @gow2-twin 00228964
+// @gow1 001361f8
 void morph_channel_changed(u8*) {}
 
 // @gow1 00120a38 @gow2-open 00211b84
@@ -3275,7 +3275,7 @@ struct AnimRecordPatch {
     const char* anim;
     u32 offsets[5];
 };
-const AnimRecordPatch g_anim_record_patches[3] = {   // @gow1 004d0508 @gow2-twin 00510764
+const AnimRecordPatch g_anim_record_patches[3] = {   // @gow1 004d0508
     {"bog40", "ANM_brdoor01", {0xa10, 0xa50, 0xa90, 0xad0, 0}},
     {"bog40", "ANM_brdoor02", {0xf10, 0xf50, 0xf90, 0xfd0, 0}},
     {"R_Cerbus10", "ANM_cscerbusfailx2", {0x11c, 0, 0, 0, 0}},
@@ -3450,7 +3450,7 @@ ObjHdr* class3_level_alloc(ObjClass*, const ObjDef* def) {
 // @gow1 0035086c
 void level_base_register(ObjClass*) {}
 
-const ObjClassVt g_class3_level_vt = {   // @gow1 004d4308 @gow2-twin 00515010
+const ObjClassVt g_class3_level_vt = {   // @gow1 004d4308
     level_base_dtor, level_base_destroy_self, level_base_register, level_base_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def),
     obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c,
@@ -3497,14 +3497,14 @@ ObjClass* make_default_level(ObjClass* c, u32 id, const ObjClassVt* vt, u32 size
     l->vt = vt;
     return l;
 }
-// @gow1 0037f620 @gow2-twin 00410fb8
+// @gow1 0037f620
 ObjClass* class3_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_class3_level_vt);
 }
 
 
-const ObjClassVt g_class3_set_vt = {   // @gow1 004d42a0 @gow2-twin 00514fa8
+const ObjClassVt g_class3_set_vt = {   // @gow1 004d42a0
     class3_set_dtor, class3_set_destroy_self, world_register, class3_update_all, set_shutdown, set_create,
     set_activate, set_update, set_deactivate, set_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(set_slot_28),
@@ -3516,14 +3516,14 @@ const ObjClassVt g_class3_set_vt = {   // @gow1 004d42a0 @gow2-twin 00514fa8
     nullptr, nullptr, nullptr, nullptr,
 };
 
-// @gow1 00380f68 @gow2-twin 00412518 @gow1 00380df0 @gow2-twin 004125bc
+// @gow1 00380f68 @gow1 00380df0
 void hfsm_level_dtor(ObjClass* c) { level_base_dtor(c); }
 void hfsm_level_destroy_self(ObjClass* c) { level_base_destroy_self(c); }
 
 ObjHdr* hfsm_record_load(ObjClass*, void*, void*);
 void hfsm_class_dtor(ObjClass* c);
 void hfsm_class_destroy_self(ObjClass* c);
-const ObjClassVt g_hfsm_obj_vt = {   // @gow1 004d4590 @gow2-twin 00515298
+const ObjClassVt g_hfsm_obj_vt = {   // @gow1 004d4590
     hfsm_class_dtor, hfsm_class_destroy_self, pooled_register, hfsm_class_update_all, obj_class_shutdown, obj_class_create, obj_class_activate,
     obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(hfsm_record_load), obj_class_slot_2c, obj_class_pause_all,
     obj_class_resume_all, obj_class_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48,
@@ -3552,7 +3552,7 @@ void hfsm_levels_update_all(ObjClass* c) {
     render::vif::pop_arena();
 }
 
-const ObjClassVt g_hfsm_level_vt = {   // @gow1 004d4518 @gow2-twin 00515220
+const ObjClassVt g_hfsm_level_vt = {   // @gow1 004d4518
     hfsm_level_dtor, hfsm_level_destroy_self, level_base_register, hfsm_levels_update_all, obj_class_shutdown,
     obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38,
@@ -3561,14 +3561,14 @@ const ObjClassVt g_hfsm_level_vt = {   // @gow1 004d4518 @gow2-twin 00515220
     level_base_find_existing,
 };
 
-// @gow1 00380a94 @gow2-twin 0041215c
+// @gow1 00380a94
 ObjClass* hfsm_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_hfsm_level_vt);
 }
-// @gow1 00380ef0 @gow2-twin 00412348
+// @gow1 00380ef0
 void hfsm_set_dtor(ObjClass* c) { set_dtor(c); }
-// @gow1 00380ccc @gow2-twin 00412538
+// @gow1 00380ccc
 void hfsm_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
@@ -3581,15 +3581,15 @@ void default_hfsm_destroy(behavior::BehaviorType* t) {
     behavior::destruct(t);
     mem::pool_free(behavior::g_registry.factory_pool.get(), t);
 }
-// @gow1 00380a04 @gow2-twin 004120ec
+// @gow1 00380a04
 const char* default_hfsm_name(behavior::BehaviorType*) { return "DefaultHFSM"; }
-// @gow1 00380a0c @gow2-twin 004120f4 @gow2-twin 004120fc @gow2-twin 00412104
+// @gow1 00380a0c
 u32 default_hfsm_data_size(behavior::BehaviorType*) { return 0; }
 const behavior::BehaviorTypeVt k_default_hfsm_vt = {default_hfsm_dtor, default_hfsm_destroy, engine::default_hfsm_create,
                                                     default_hfsm_name, default_hfsm_data_size};   // @gow1 004d4670
 
 
-const ObjClassVt g_hfsm_set_vt = {   // @gow1 004d4608 @gow2-twin 00515348
+const ObjClassVt g_hfsm_set_vt = {   // @gow1 004d4608
     hfsm_set_dtor, hfsm_set_destroy_self, world_register, world_update_all, set_shutdown, set_create,
     set_activate, set_update, set_deactivate, set_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(set_slot_28),
@@ -3602,7 +3602,7 @@ const ObjClassVt g_hfsm_set_vt = {   // @gow1 004d4608 @gow2-twin 00515348
 };
 
 
-const ObjClassVt g_instance_set_vt = {   // @gow1 004d4d10 @gow2-twin 00515aa8
+const ObjClassVt g_instance_set_vt = {   // @gow1 004d4d10
     instance_set_dtor, instance_set_destroy_self, world_register, world_update_all, set_shutdown, set_create,
     set_activate, set_update, set_deactivate, set_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(set_slot_28),
@@ -3614,14 +3614,14 @@ const ObjClassVt g_instance_set_vt = {   // @gow1 004d4d10 @gow2-twin 00515aa8
     nullptr, nullptr, nullptr, nullptr,
 };
 
-// @gow1 0015d558 @gow2-twin 00252170
+// @gow1 0015d558
 void child_slot_assign(u32 cls) {
     g_00698648[cls] = u32(g_00698644);
     g_00698644 = u32(g_00698644) + 1;
 }
 
 
-const ObjClassVt g_world_vt = {   // @gow1 004d65f0 @gow2-twin 005170c0
+const ObjClassVt g_world_vt = {   // @gow1 004d65f0
     world_dtor, world_destroy_self, world_register, world_update_all, set_shutdown, set_create,
     set_activate, set_update, set_deactivate, set_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(set_slot_28),

@@ -90,7 +90,7 @@ struct Tu000b71f8Statics {
 };
 GOWC_OFFSET(Tu000b71f8Statics, records, 0x0c);
 GOWC_SIZE(Tu000b71f8Statics, 0x104);
-Tu000b71f8Statics g_tu_000b71f8;   // @gow1 0056085c @gow2-twin 0058b930
+Tu000b71f8Statics g_tu_000b71f8;   // @gow1 0056085c
 MusicPlayer* music_player() { return g_tu_000b71f8.player.get(); }
 
 namespace {
@@ -117,7 +117,7 @@ void music_player_snapshot(const u8* p, u8* dst) {
 // @gow1 000b85f8 @gow2-open 000cb800
 void music_snapshot(u8* dst) { music_player_snapshot(reinterpret_cast<const u8*>(music_player()), dst); }
 
-// @gow1 000b80c0 @gow1 004680f4 @gow2-twin 004ad474 @gow1 0044c8ac @gow2-twin 00491c2c @gow1 00449064 @gow2-twin 0048e3e4 @gow1 0044905c @gow2-twin 0048e3dc @gow1 00448ee8 @gow2-twin 0048e268 @gow1 00448ed8 @gow2-twin 0048e258 @gow1 004354b4 @gow2-twin 0047e0e4 @gow2-twin 00401ec0 @gow1 004354ac @gow2-twin 0047e0dc @gow1 0042afb0 @gow2-twin 003f9fc0 @gow1 00426700 @gow2-twin 00475638 @gow1 004046b0 @gow2-twin 004663e4 @gow1 0039e434 @gow1 0039e428 @gow1 0039e414 @gow1 0038b294 @gow2-twin 004238b8 @gow2-twin 004238c0 @gow2-twin 004238f4 @gow2-twin 004238fc @gow1 0038b258 @gow1 00385bcc @gow2-twin 0041e17c @gow1 00385bc4 @gow1 003835ec @gow2-twin 0041b354 @gow1 003835e4 @gow2-twin 0041b34c @gow1 003835d4 @gow2-twin 0041b33c @gow1 00373b64 @gow1 0036965c @gow1 00368dfc @gow1 00368de8 @gow1 003678c0 @gow1 003630ac @gow2-twin 003ad700 @gow2-twin 003ad70c @gow2-twin 003add10 @gow2-twin 003add74 @gow2-twin 003ae538 @gow2-twin 003ae59c @gow2-twin 003b1ae4 @gow1 00361b58 @gow2-twin 003b2920 @gow2-twin 003b2984 @gow2-twin 003b4058 @gow2-twin 003a7384 @gow2-twin 003a75d4 @gow1 0035b59c @gow2-twin 003a5ed0 @gow2-twin 003b6860 @gow2-twin 003b6868 @gow2-twin 003b6870 @gow1 0034ece8 @gow1 003455b4 @gow2-twin 0039436c @gow1 00272580 @gow2-twin 001939f8 @gow1 001ce90c @gow2-twin 002ba978 @gow1 001cafec @gow2-twin 002b6e0c @gow1 001cafdc @gow2-twin 002b6dfc @gow1 001cafcc @gow2-twin 002b6dec @gow1 001c0548 @gow2-twin 002b4fbc @gow1 001bd758 @gow2-twin 002b226c @gow1 001b6ae0 @gow1 00197538 @gow2-twin 0028dea8 @gow1 00165f3c @gow2-twin 0025bc68 @gow1 0010fa00 @gow2-twin 001878c8 @gow2-twin 00205e40 @gow1 000a2ac8 @gow2-twin 000b45b8
+// @gow1 000b80c0 @gow1 004680f4 @gow1 0044c8ac @gow1 00449064 @gow1 0044905c @gow1 00448ee8 @gow1 00448ed8 @gow1 004354b4 @gow1 004354ac @gow1 0042afb0 @gow1 00426700 @gow1 004046b0 @gow1 0039e434 @gow1 0039e428 @gow1 0039e414 @gow1 0038b294 @gow1 0038b258 @gow1 00385bcc @gow1 00385bc4 @gow1 003835ec @gow1 003835e4 @gow1 003835d4 @gow1 00373b64 @gow1 0036965c @gow1 00368dfc @gow1 00368de8 @gow1 003678c0 @gow1 003630ac @gow1 00361b58 @gow1 0035b59c @gow1 0034ece8 @gow1 003455b4 @gow1 00272580 @gow1 001ce90c @gow1 001cafec @gow1 001cafdc @gow1 001cafcc @gow1 001c0548 @gow1 001bd758 @gow1 001b6ae0 @gow1 00197538 @gow1 00165f3c @gow1 0010fa00 @gow1 000a2ac8
 static mem::Pool* tu_000b71f8_no_pool_a() { return nullptr; }
 // @gow1 000b8178
 static mem::Pool* tu_000b71f8_no_pool_b() { return nullptr; }
@@ -361,7 +361,7 @@ struct MusicPlayer {
 };
 GOWC_SIZE(MusicPlayer, 0x18c);
 
-// @gow1 000b8294 @gow2-twin 000c9d14 @gow2-twin 000c9d18 @gow2-twin 000c9d1c @gow2-twin 000c9d28 @gow2-twin 000cb5b0 @gow2-twin 000d03d4
+// @gow1 000b8294
 void music_hook_b8294(MusicPlayer*, u32) {}
 
 // @gow1 000b86b4
@@ -583,7 +583,7 @@ void music_channel_set_state(f32 fade, MusicChannel* c, u32 state) {
     c->state = state;
 }
 
-// @gow1 000b8298 @gow2-twin 000cb5b4
+// @gow1 000b8298
 void music_fade_set(f32 target, f32 time, MusicChannel* c, u32 i) {
     c->fades[i].time = time;
     c->fades[i].target = target;
@@ -614,7 +614,7 @@ void music_fades_set(MusicPlayer* p, s32 mask, s32 level, f32 time) {
         if ((mask >> i) & 1) music_fade_set(f32(s64(level)) * 0.0009765625f, time, &p->channels[u32(p->_0c0)], i);
 }
 
-// @gow1 000b843c @gow2-twin 000cb5f0
+// @gow1 000b843c
 void music_master_reset(f32 fade, MusicChannel* c) {
     if (c->special) {
         c->special = 0;
@@ -663,7 +663,7 @@ void music_track_start(f32 fade, MusicChannel* c, const char* track) {
     music_fade_set(1.0f, 0.0f, c, 2);
 }
 
-// @gow1 000b8424 @gow2-twin 000cb5d8
+// @gow1 000b8424
 void music_channel_orphan(MusicChannel* c) {
     c->special = 1;
     c->fades[3].target = 0.0f;
@@ -1006,13 +1006,13 @@ u32 saved_pure(SavedObj*) {
 mem::Pool* saved_pool(u32 i) { return g_script_entity_lists.pools[i].get(); }
 }
 
-// @gow1 0034ddf8 @gow2-twin 0039ba80
+// @gow1 0034ddf8
 void saved_obj_dtor(SavedObj* o);
-// @gow1 0034ddc8 @gow2-twin 0039ba50
+// @gow1 0034ddc8
 void saved_obj_destroy(SavedObj* o);
 // @gow1 0034d884
 void* saved_obj_slot_14(SavedObj*, void*) { return nullptr; }
-// @gow1 0034d88c @gow2-twin 0039b55c @gow2-twin 0039b564
+// @gow1 0034d88c
 engine::Instance* saved_obj_slot_18(SavedObj*, void*, be<u16>*, be<u16>*) { return nullptr; }
 
 // @gow1 0034dea8
@@ -1029,7 +1029,7 @@ void saved_obj_load(SavedObj* o) {
     stream_read(reinterpret_cast<u8*>(o) + off, n);
 }
 
-const SavedObjVt g_saved_obj_vt = {   // @gow1 004d12f0 @gow2-twin 005112f0
+const SavedObjVt g_saved_obj_vt = {   // @gow1 004d12f0
     saved_obj_dtor, saved_obj_destroy, saved_pure, saved_pure, saved_pure, saved_obj_slot_14,
     saved_obj_slot_18, saved_obj_save, saved_obj_load, nullptr, nullptr, nullptr,
 };
@@ -1047,14 +1047,14 @@ void saved_timer_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     mem::pool_free(saved_pool(7), o);
 }
-// @gow1 00360a64 @gow2-twin 003a704c
+// @gow1 00360a64
 u32 saved_timer_kind(SavedObj*) { return 0x13; }
 // @gow1 000db864
 u32 saved_timer_data_offset(SavedObj*) { return 0xc; }
-// @gow1 00360a6c @gow2-twin 003a7054
+// @gow1 00360a6c
 u32 saved_timer_data_size(SavedObj*) { return 10; }
 
-const SavedObjVt g_saved_timer_vt = {   // @gow1 004d2bb0 @gow2-twin 005121a0
+const SavedObjVt g_saved_timer_vt = {   // @gow1 004d2bb0
     saved_timer_dtor, saved_timer_destroy, saved_timer_kind, saved_timer_data_offset, saved_timer_data_size,
     saved_obj_slot_14, saved_obj_slot_18, saved_obj_save, saved_obj_load, nullptr, nullptr, nullptr,
 };
@@ -1067,20 +1067,20 @@ void saved_instance_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     mem::pool_free(saved_pool(9), o);
 }
-// @gow1 00360a44 @gow2-twin 003a702c
+// @gow1 00360a44
 u32 saved_instance_kind(SavedObj*) { return 0xb; }
 // @gow1 000db854
 u32 saved_instance_data_offset(SavedObj*) { return 0xc; }
-// @gow1 00360a4c @gow2-twin 003a7034 @gow2-twin 003a8d28 @gow2-twin 003aed60
+// @gow1 00360a4c
 u32 saved_instance_data_size(SavedObj*) { return 0x1c; }
 
-const SavedObjVt g_saved_instance_vt = {   // @gow1 004d2c10 @gow2-twin 00512200
+const SavedObjVt g_saved_instance_vt = {   // @gow1 004d2c10
     saved_instance_dtor, saved_instance_destroy, saved_instance_kind, saved_instance_data_offset,
     saved_instance_data_size, saved_obj_slot_14, saved_obj_slot_18, saved_obj_save, saved_obj_load, nullptr,
     nullptr, nullptr,
 };
 
-// @gow1 000db76c @gow2-twin 000f403c
+// @gow1 000db76c
 s32 list_length(const ListHead* head) {
     s32 n = 0;
     for (const ListHead* l = head->next.get(); l != head; l = l->next.get()) ++n;
@@ -1151,11 +1151,11 @@ void saved_chest_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     saved_chest_free(o);
 }
-// @gow1 00360a94 @gow2-twin 003a707c
+// @gow1 00360a94
 u32 saved_chest_kind(SavedObj*) { return 0x1f; }
-// @gow1 000db87c @gow1 000db874 @gow2-twin 000f414c @gow2-twin 000f4154 @gow2-twin 000f415c @gow2-twin 000f4164
+// @gow1 000db87c @gow1 000db874
 u32 saved_chest_data_offset(SavedObj*) { return 0x14; }
-// @gow1 00360a9c @gow2-twin 003a7094
+// @gow1 00360a9c
 u32 saved_chest_data_size(SavedObj*) { return 9; }
 // @gow1 00028724 @gow1 00028678 @gow2-open 00026054 @gow2-open 00026100 @gow2-open 000261ac @gow2-open 00026258 @gow1 000287d0
 void saved_chest_load(SavedObj* o) {
@@ -1245,11 +1245,11 @@ void saved_tandf_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     saved_tandf_free(o);
 }
-// @gow1 00360aa4 @gow2-twin 003a708c
+// @gow1 00360aa4
 u32 saved_tandf_kind(SavedObj*) { return 0x23; }
 // @gow1 000db884
 u32 saved_tandf_data_offset(SavedObj*) { return 0x14; }
-// @gow1 00360aac @gow2-twin 003a70a4
+// @gow1 00360aac
 u32 saved_tandf_data_size(SavedObj*) { return 6; }
 
 const SavedObjVt g_saved_tandf_vt = {   // @gow1 004d2af0
@@ -1308,7 +1308,7 @@ void saved_push_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     saved_push_free(o);
 }
-// @gow1 00360a84 @gow2-twin 003a706c
+// @gow1 00360a84
 u32 saved_push_kind(SavedObj*) { return 0x1b; }
 u32 saved_push_data_size(SavedObj*) { return 0x10; }
 
@@ -1367,9 +1367,9 @@ void saved_broken_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     saved_broken_free(o);
 }
-// @gow1 00360a74 @gow2-twin 003a705c
+// @gow1 00360a74
 u32 saved_broken_kind(SavedObj*) { return 0x17; }
-// @gow1 00360a7c @gow2-twin 003a664c @gow2-twin 003a7064 @gow2-twin 003a7074
+// @gow1 00360a7c
 u32 saved_broken_data_size(SavedObj*) { return 2; }
 
 const SavedObjVt g_saved_broken_vt = {   // @gow1 004d2b80
@@ -1783,7 +1783,7 @@ void balance_geom_setup(u32 arg) {
     swap32(p);
     swap32(p + 4);
 }
-// @gow1 003626e4 @gow2-twin 003a8220
+// @gow1 003626e4
 void breakable_setup(u32 arg) { swap32(setup_data(arg)); }
 // @gow1 00363110
 void creator_setup(u32 arg) { swap32(setup_data(arg)); }
@@ -1902,7 +1902,7 @@ static mem::Pool* timed_press_no_pool() { return nullptr; }
 // @gow1 000e8a08 @gow1 000e8a58 @gow2-open 001048e0
 void timed_press_static_init() { g_timed_press_pool = timed_press_no_pool(); }
 
-SubTrackState g_sub_track_state;   // @gow1 00561f28 @gow2-twin 0058dad8
+SubTrackState g_sub_track_state;   // @gow1 00561f28
 
 SubTrackRanges g_sub_track_ranges;   // @gow1 00562018
 

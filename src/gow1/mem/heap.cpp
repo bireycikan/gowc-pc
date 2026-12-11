@@ -72,7 +72,7 @@ Heap* heap_create(void* mem, u32 size, const char* name, u32 handles) {
     if (std::strcmp(name, "BP") == 0) {
         u32 lo = A(h->first.get()) + 0x1000;
         u32 hi = A(h->last.get()) - 0x1000;
-        g_bp_mspace = sdk::mspace_create(ptr(lo), hi - lo);   // @gow1-inline 0016d9d8 @gow2-twin 00263458
+        g_bp_mspace = sdk::mspace_create(ptr(lo), hi - lo);   // @gow1-inline 0016d9d8
     }
     return h;
 }
@@ -80,7 +80,7 @@ Heap* heap_create(void* mem, u32 size, const char* name, u32 handles) {
 // @gow1 0016d440
 void* heap_alloc(Heap* h, u32 size, u32 align) {
     if (is_bp_heap(h)) {
-        void* p = sdk::mspace_memalign(g_bp_mspace, align, size);   // @gow1-inline 0016d40c @gow2-twin 00262c18
+        void* p = sdk::mspace_memalign(g_bp_mspace, align, size);   // @gow1-inline 0016d40c
         if (bp_watch_on()) bp_watch_alloc(p, size);
         return p;
     }
@@ -187,7 +187,7 @@ void* heap_alloc_top(Heap* h, u32 size, u32 align) {
 // @gow1 0016d174
 void free(void* p) {
     Heap* h = heap_of(A(p));
-    if (is_bp_heap(h)) {   // @gow1-inline 0016d144 @gow2-twin 00262914
+    if (is_bp_heap(h)) {   // @gow1-inline 0016d144
         if (bp_watch_on()) bp_watch_free(p);
         sdk::mspace_free(g_bp_mspace, p);
         return;

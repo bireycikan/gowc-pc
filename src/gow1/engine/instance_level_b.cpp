@@ -15,7 +15,7 @@ InstanceLevel* each_level(ObjClass* c, F f) {
 }
 }
 
-// @gow1 0015d4f0 @gow2-twin 00252108
+// @gow1 0015d4f0
 u32 instance_level_words(InstanceLevel* l, be<u32>* second) {
     if (second != nullptr) *second = u32(l->_a0);
     return l->_9c;

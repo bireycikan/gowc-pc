@@ -96,8 +96,6 @@ void level_enter(u8* level) {
 
 }
 
-// @gow1 0005f854 @gow2-twin 000621c0
-
 // @gow1 000621a4
 void actor_deactivate_c39_tree(Actor* a) {
     engine::instance_deactivate_class(a->instance.get(), 39);

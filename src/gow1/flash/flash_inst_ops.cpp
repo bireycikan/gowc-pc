@@ -27,7 +27,7 @@ const char* font_name(FlashPlayer* p, const FlashFont* f) {
 
 }
 
-// @gow1 00173e78 @gow2-twin 00269184
+// @gow1 00173e78
 void stack_push_word(FlashStack* st, u32 word) {
     st->e[s32(st->count)].type = 9;
     st->e[s32(st->count)].off = u16(u32(st->top));
@@ -36,7 +36,7 @@ void stack_push_word(FlashStack* st, u32 word) {
     st->top = u32(st->top) + 4;
 }
 
-// @gow1 0017407c @gow2-twin 00269494
+// @gow1 0017407c
 void flash_nop() {}
 
 // @gow1 001775c8
@@ -87,7 +87,7 @@ void inst_goto_label(FlashInst* f, const char* label, s32 play) {
     inst_goto(f, label_frame(label, root), play);
 }
 
-// @gow1 0017b90c @gow2-twin 00270e70
+// @gow1 0017b90c
 u32 inst_remove_sprite(FlashInst* f, FlashSprite* s) {
     for (int i = 0; i < 4; ++i) {
         if (f->objs[i].get() == s) {

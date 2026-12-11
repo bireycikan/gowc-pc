@@ -17,7 +17,7 @@ void blanks_reset() { *reinterpret_cast<volatile u32*>(&g_006d0a1c) = 0u; }
 struct PlayerCtl;
 u32 player_item_level(PlayerCtl* p, u32 item);
 
-// @gow1 00015e28 @gow2-twin 00015278
+// @gow1 00015e28
 s32 name_hash_127(const char* s) {
     s32 h = 0;
     for (; *s != 0; s++) h = h * 127 + s32(s8(*s));
@@ -29,7 +29,7 @@ s32 level_script_obj_f8(const u8* o) { return s32(*reinterpret_cast<const be<s32
 // @gow1 00015e6c
 s32 level_script_obj_fc(const u8* o) { return s32(*reinterpret_cast<const be<s32>*>(o + 0xfc)); }
 
-// @gow1 00034eb8 @gow2-twin 0003dc84
+// @gow1 00034eb8
 void flags8_clear_bit(u8* o, u32 bit) {
     auto* w = reinterpret_cast<be<u32>*>(o + 8);
     const u32 mask = ~(1u << (bit & 31));
@@ -42,14 +42,14 @@ void level_queue_pause() { g_level_system.paused = 1; }
 // @gow1 00071740
 u32 player_selected_magic_level(PlayerCtl* p) { return player_item_level(p, g_0053aaa4[0x412 - 0x394]); }
 
-// @gow1 000a227c @gow2-twin 000b34ec
+// @gow1 000a227c
 void wait_blanks(s32 blanks) {
     const s32 until = blanks_now() + blanks;
     while (until > blanks_now()) {
     }
 }
 
-// @gow1 000ddd64 @gow2-twin 000f76cc @gow2-twin 000f8254 @gow2-twin 000f8d0c @gow2-twin 000f9028 @gow2-twin 000f94f4 @gow2-twin 000f99c0 @gow2-twin 000f9eb4 @gow2-twin 000fa560 @gow2-twin 000fa954 @gow2-twin 000fae20 @gow2-twin 0020c0e0 @gow2-twin 00393368 @gow2-twin 003b6fa8
+// @gow1 000ddd64
 const char* empty_name() { return ""; }
 
 // @gow1 001bd500

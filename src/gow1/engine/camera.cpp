@@ -42,7 +42,7 @@ struct Attachment {
 
 }
 
-CameraDef g_camera_def_null;   // @gow1 0069e10c @gow2-twin 007f06e0
+CameraDef g_camera_def_null;   // @gow1 0069e10c
 
 // @gow1 0016ea1c @gow1 0016ef04
 void camera_def_init(CameraDef* def, const char* name) {
@@ -132,7 +132,7 @@ void camera_attach(Camera* cam) {
     if ((camera_owner_anim(cam) != nullptr && s16(cam->joint) >= 0) || a) cam->attached = 1;
 }
 
-// @gow1 0016f3b8 @gow2-twin 00264fa8
+// @gow1 0016f3b8
 const char* camera_server_name(CameraServer*) { return "Camera Server"; }
 
 // @gow1 0016f3c0 @gow2-open 00264fb0
@@ -217,7 +217,7 @@ ObjHdr* vt_alloc(ObjClass* c, const ObjDef* d) { return camera_server_alloc(serv
 void vt_free(ObjClass* c, ObjHdr* o) { camera_server_free(server(c), o); }
 }
 
-const ObjClassVt g_camera_server_vt = {   // @gow1 004d5210 @gow2-twin 00515f88
+const ObjClassVt g_camera_server_vt = {   // @gow1 004d5210
     vt_dtor, vt_destroy, ::gowc::engine::pooled_register, ::gowc::engine::obj_class_update_all, ::gowc::engine::obj_class_shutdown, ::gowc::engine::obj_class_create, ::gowc::engine::obj_class_activate, ::gowc::engine::obj_class_update,
     ::gowc::engine::obj_class_deactivate, ::gowc::engine::obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(vt_load_def), ::gowc::engine::obj_class_slot_2c, ::gowc::engine::obj_class_pause_all, ::gowc::engine::obj_class_resume_all, ::gowc::engine::obj_class_slot_38, ::gowc::engine::obj_class_slot_3c,
     ::gowc::engine::obj_class_slot_40, ::gowc::engine::obj_class_slot_44, ::gowc::engine::obj_class_slot_48, vt_alloc, ::gowc::engine::obj_class_slot_50, vt_free, ::gowc::engine::pooled_construct, ::gowc::engine::obj_class_can_free,

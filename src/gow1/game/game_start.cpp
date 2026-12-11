@@ -130,7 +130,7 @@ GOWC_OFFSET(SaveStream, slots, 0x82c);
 GOWC_OFFSET(SaveStream, current, 0xdcc);
 GOWC_OFFSET(SaveStream, store, 0xdd0);
 GOWC_SIZE(SaveStream, 0x10dd0);
-SaveStream g_save_stream;   // @gow1 0053b660 @gow2-twin 00578810
+SaveStream g_save_stream;   // @gow1 0053b660
 
 namespace {
 StreamSlot& slot_of(const be<s32>* id) { return g_save_stream.slots[s32(*id)]; }
@@ -148,7 +148,7 @@ void tu_000b6060_reset() {
     s._14 = 0;
 }
 
-// @gow1 000b6088 @gow2-twin 000ca470
+// @gow1 000b6088
 void stream_write_begin() {
     SaveStream& s = g_save_stream;
     s.total = 0;

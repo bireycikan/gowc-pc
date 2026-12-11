@@ -15,7 +15,7 @@ struct FarClip {
 };
 GOWC_SIZE(FarClip, 0xc);
 
-// @gow1 000636d0 @gow2-twin 0010bee0 @gow1 000636e8 @gow2-twin 0010bef8
+// @gow1 000636d0 @gow1 000636e8
 void far_clip_construct(FarClip* f, C4Obj* o, const u8* data) {
     f->obj = o;
     const f32 v = f32(*reinterpret_cast<const be<f32>*>(data));
@@ -23,7 +23,7 @@ void far_clip_construct(FarClip* f, C4Obj* o, const u8* data) {
     f->far_clip = v;
 }
 
-// @gow1 000637d4 @gow2-twin 0010bfe4
+// @gow1 000637d4
 void far_clip_apply(FarClip* f) {
     if (f32(f->applied) == f32(f->far_clip)) return;
     viewports_set_far(f32(f->far_clip) * 16.0f);

@@ -123,7 +123,7 @@ void music_channel_restore(Channel* c, const ChannelSnap* s) {
 
 }
 
-// @gow1 000b8280 @gow2-twin 000cb588
+// @gow1 000b8280
 void music_channel_fade_out(f32 target, f32 time, MusicChannel* mc) {
     auto* c = reinterpret_cast<Channel*>(mc);
     c->state = 4;

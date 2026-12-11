@@ -357,7 +357,7 @@ void game_load_messages() {
     last.msg = u16(u32(st.msg_count));
 }
 
-// @gow1 0002ca9c @gow2-twin 0002f7ac @gow2-twin 0026c400
+// @gow1 0002ca9c
 static int msg_index_compare(const void* a, const void* b) {
     return int(u16(static_cast<const MsgIndexEntry*>(a)->id)) - int(u16(static_cast<const MsgIndexEntry*>(b)->id));
 }
@@ -792,7 +792,7 @@ s32 game_src_command(Game* g, const char* cmd, const char* arg, s32) {
     return 0;
 }
 
-// @gow1 0002ca94 @gow2-twin 0002f7a0
+// @gow1 0002ca94
 s32 game_src_result(Game*, s32) { return 0; }
 
 // @gow1 0002f950 @gow1 0002f7dc
@@ -1120,7 +1120,7 @@ void game_prompt_controls(Game* g, u32 on) {
     game_set_menu_state(0);
 }
 
-// @gow1 0002cfa0 @gow2-twin 000301c0 @gow2-open 0003e1c0 @gow2-open 00054348 @gow2-open 0008bcb8
+// @gow1 0002cfa0 @gow2-open 0003e1c0 @gow2-open 00054348 @gow2-open 0008bcb8
 void game_flash_stop(Game*) { engine::flash_type_on_stop(); }
 
 // @gow1 0003468c

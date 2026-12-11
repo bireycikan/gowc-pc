@@ -49,9 +49,9 @@ struct HeroStatics {
 GOWC_OFFSET(HeroStatics, slot_count, 0x388);
 GOWC_OFFSET(HeroStatics, list, 0x38c);
 GOWC_SIZE(HeroStatics, 0x394);
-HeroStatics g_hero_statics;   // @gow1 00539c70 @gow2-twin 00576868
+HeroStatics g_hero_statics;   // @gow1 00539c70
 
-// @gow1 00039be4 @gow2-twin 00044ce4
+// @gow1 00039be4
 static u16 hero_reset_slots() {
     for (HeroSlot& s : g_hero_statics.slots) s.id = 0xffff;
     return 0;
@@ -81,22 +81,22 @@ void hero_list_level_gone(engine::ObjClass* level) {
 using engine::HeapArray;
 using engine::HeapArrayVt;
 
-const HeapArrayVt g_array16_vt = {   // @gow1 004d1428 @gow2-twin 005113e8
+const HeapArrayVt g_array16_vt = {   // @gow1 004d1428
     reinterpret_cast<void (*)()>(array16_dtor), reinterpret_cast<void (*)()>(array16_delete), gowc::engine::heap_array_grow_halves,
 };
-const HeapArrayVt g_array16_base_vt = {   // @gow1 004d1440 @gow2-twin 00511400
+const HeapArrayVt g_array16_base_vt = {   // @gow1 004d1440
     reinterpret_cast<void (*)()>(array16_base_dtor), reinterpret_cast<void (*)()>(array16_base_delete), nullptr,
 };
-const HeapArrayVt g_array16_base2_vt = {   // @gow1 004d1450 @gow2-twin 00511410
+const HeapArrayVt g_array16_base2_vt = {   // @gow1 004d1450
     reinterpret_cast<void (*)()>(array16_root_dtor), reinterpret_cast<void (*)()>(array16_root_delete), nullptr,
 };
-const HeapArrayVt g_array32_vt = {   // @gow1 004d1460 @gow2-twin 00511420
+const HeapArrayVt g_array32_vt = {   // @gow1 004d1460
     reinterpret_cast<void (*)()>(array32_dtor), reinterpret_cast<void (*)()>(array32_delete), gowc::engine::heap_array_grow_words,
 };
-const HeapArrayVt g_array32_base_vt = {   // @gow1 004d1478 @gow2-twin 00511438
+const HeapArrayVt g_array32_base_vt = {   // @gow1 004d1478
     reinterpret_cast<void (*)()>(array32_base_dtor), reinterpret_cast<void (*)()>(array32_base_delete), nullptr,
 };
-const HeapArrayVt g_array32_base2_vt = {   // @gow1 004d1488 @gow2-twin 00511448
+const HeapArrayVt g_array32_base2_vt = {   // @gow1 004d1488
     reinterpret_cast<void (*)()>(array32_root_dtor), reinterpret_cast<void (*)()>(array32_root_delete), nullptr,
 };
 
@@ -188,52 +188,52 @@ void viewport_array_chain(engine::HeapArray* a, const engine::HeapArrayVt* base,
 }
 }
 
-// @gow1 0034ee28 @gow2-twin 0039c628
+// @gow1 0034ee28
 void array32_root_dtor(engine::HeapArray* a) { a->vt = &g_array32_base2_vt; }
-// @gow1 0034edf8 @gow2-twin 0039c5f8
+// @gow1 0034edf8
 void array32_root_delete(engine::HeapArray* a) {
     a->vt = &g_array32_base2_vt;
     mem::free_checked(a);
 }
-// @gow1 0034efe8 @gow2-twin 0039c7e8
+// @gow1 0034efe8
 void array32_base_dtor(engine::HeapArray* a) { viewport_array_chain(a, &g_array32_base_vt, &g_array32_base2_vt); }
-// @gow1 0034ef80 @gow2-twin 0039c780
+// @gow1 0034ef80
 void array32_base_delete(engine::HeapArray* a) {
     viewport_array_chain(a, &g_array32_base_vt, &g_array32_base2_vt);
     mem::free_checked(a);
 }
-// @gow1 0034ee70 @gow2-twin 0039c670
+// @gow1 0034ee70
 void array32_dtor(engine::HeapArray* a) {
     a->vt = &g_array32_vt;
     viewport_array_chain(a, &g_array32_base_vt, &g_array32_base2_vt);
 }
-// @gow1 0034f0a8 @gow2-twin 0039c838
+// @gow1 0034f0a8
 void array32_delete(engine::HeapArray* a) {
     a->vt = &g_array32_vt;
     viewport_array_chain(a, &g_array32_base_vt, &g_array32_base2_vt);
     mem::free_checked(a);
 }
 
-// @gow1 0034ee64 @gow2-twin 0039c664
+// @gow1 0034ee64
 void array16_root_dtor(engine::HeapArray* a) { a->vt = &g_array16_base2_vt; }
-// @gow1 0034ee34 @gow2-twin 0039c634
+// @gow1 0034ee34
 void array16_root_delete(engine::HeapArray* a) {
     a->vt = &g_array16_base2_vt;
     mem::free_checked(a);
 }
-// @gow1 0034ef30 @gow2-twin 0039c730
+// @gow1 0034ef30
 void array16_base_dtor(engine::HeapArray* a) { viewport_array_chain(a, &g_array16_base_vt, &g_array16_base2_vt); }
-// @gow1 0034eec8 @gow2-twin 0039c6c8
+// @gow1 0034eec8
 void array16_base_delete(engine::HeapArray* a) {
     viewport_array_chain(a, &g_array16_base_vt, &g_array16_base2_vt);
     mem::free_checked(a);
 }
-// @gow1 0034f118 @gow2-twin 0039c918
+// @gow1 0034f118
 void array16_dtor(engine::HeapArray* a) {
     a->vt = &g_array16_vt;
     viewport_array_chain(a, &g_array16_base_vt, &g_array16_base2_vt);
 }
-// @gow1 0034f038 @gow2-twin 0039c8a8
+// @gow1 0034f038
 void array16_delete(engine::HeapArray* a) {
     a->vt = &g_array16_vt;
     viewport_array_chain(a, &g_array16_base_vt, &g_array16_base2_vt);

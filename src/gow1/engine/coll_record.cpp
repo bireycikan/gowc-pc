@@ -1181,13 +1181,13 @@ void sheet_levels_destroy(CollShape* cs) {
 // @gow1 0038fbb0
 u32 sheet_kind(CollShape*) { return 4; }
 
-// @gow1 001a71a0 @gow2-twin 0029db60
+// @gow1 001a71a0
 s32 sheet_no_point(CollShape*, Vec4) { return 0; }
 
-// @gow1 0038fbc8 @gow2-twin 0042dc48 @gow2-twin 00428c24
+// @gow1 0038fbc8
 s32 sheet_no_collide(CollShape*, CollShape*, CollQuery*, CollQuery*) { return 0; }
 
-// @gow1 0038fbb8 @gow2-twin 00428c14
+// @gow1 0038fbb8
 s32 sheet_no_touch(CollShape*, Vec4, f32) { return 0; }
 
 // @gow1 001a9908

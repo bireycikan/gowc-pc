@@ -430,11 +430,11 @@ void lights_server_made(ObjClass* c, ObjHdr* rec, const ObjDef* data) {
     frame_set(current_frame(), reinterpret_cast<const char*>(rec) + 8, addr_of(o));
     g_types.material_loaded = 0;
 }
-// @gow1 0038a5b0 @gow2-twin 00422b70
+// @gow1 0038a5b0
 void lights_server_free(ObjClass* c, ObjHdr* o) { mem::pool_free(ps(c)->pool.get(), o); }
 }
 
-const ObjClassVt g_lights_server_vt = {   // @gow1 004d57b8 @gow2-twin 00516530
+const ObjClassVt g_lights_server_vt = {   // @gow1 004d57b8
     lights_server_dtor, lights_server_destroy, pooled_register, obj_class_update_all, obj_class_shutdown,
     obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<decltype(ObjClassVt::slot_28)>(lights_server_load),
@@ -456,9 +456,9 @@ struct C21Server : PooledServer {
 GOWC_SIZE(C21Server, 0x50);
 
 namespace {
-// @gow1 00389814 @gow2-twin 00421e70
+// @gow1 00389814
 void c21_server_dtor(ObjClass* c) { pooled_server_release_nodes(ps(c)); }
-// @gow1 003896d0 @gow2-twin 00421fa0
+// @gow1 003896d0
 void c21_server_destroy(ObjClass* c) {
     pooled_server_release_nodes(ps(c));
     mem::free_checked(c);
@@ -481,7 +481,7 @@ void c21_server_update_all(ObjClass* c) {
         if (bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0xd8))) c->vt->update(c, h);
     }
 }
-// @gow1 003894dc @gow2-twin 00421c7c
+// @gow1 003894dc
 u32 pooled_class_def(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     const u32 w1c = c->_1c, max_active = c->max_active;
@@ -494,9 +494,9 @@ u32 pooled_class_def(ObjClass* c) {
     return addr_of(d);
 }
 
-// @gow1 00389464 @gow2-twin 00421c04
+// @gow1 00389464
 void c21_server_frame_begin(ObjClass*) {}
-// @gow1 00389468 @gow2-twin 00421c08
+// @gow1 00389468
 void c21_server_frame_end(ObjClass*) {}
 
 const RenderServerVt g_c21_server_vt = {{   // @gow1 004d5400
@@ -530,7 +530,7 @@ void c0f_server_update_all(ObjClass* c);
 void c0f_server_dtor(ObjClass* c);
 void c0f_server_destroy_self(ObjClass* c);
 
-const RenderServerVt g_c0f_server_vt = {{   // @gow1 004d5b90 @gow2-twin 005168d0
+const RenderServerVt g_c0f_server_vt = {{   // @gow1 004d5b90
     c0f_server_dtor, c0f_server_destroy_self, pooled_register, c0f_server_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(model_record_load),
@@ -544,7 +544,7 @@ const RenderServerVt g_c0f_server_vt = {{   // @gow1 004d5b90 @gow2-twin 005168d
 void c1c_server_dtor(ObjClass* c);
 void c1c_server_destroy_self(ObjClass* c);
 void c1c_server_update_all(ObjClass* cl);
-const RenderServerVt g_c1c_server_vt = {{   // @gow1 004d7940 @gow2-twin 00518040
+const RenderServerVt g_c1c_server_vt = {{   // @gow1 004d7940
     c1c_server_dtor, c1c_server_destroy_self, pooled_register, c1c_server_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, obj_class_slot_28, obj_class_slot_2c,
     obj_class_pause_all, obj_class_resume_all, pooled_class_def, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44,
@@ -695,7 +695,7 @@ void c1c_server_update_all(ObjClass* cl) {
 void c27_server_dtor(ObjClass* c);
 void c27_server_destroy(ObjClass* c);
 
-const RenderServerVt g_c27_server_vt = {{   // @gow1 004d5f10 @gow2-twin 00516c18
+const RenderServerVt g_c27_server_vt = {{   // @gow1 004d5f10
     c27_server_dtor, c27_server_destroy, pooled_register, c27_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, c27_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c27_record_load), obj_class_slot_2c,
@@ -940,7 +940,7 @@ bool c13_obj_can_deactivate(ObjClass*, ObjHdr* o) {
 
 void c13_server_dtor(ObjClass* c);
 void c13_server_destroy_self(ObjClass* c);
-const RenderServerVt g_c13_server_vt = {{   // @gow1 004d5da8 @gow2-twin 00516ab0
+const RenderServerVt g_c13_server_vt = {{   // @gow1 004d5da8
     c13_server_dtor, c13_server_destroy_self, pooled_register, c13_server_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c13_record_load),

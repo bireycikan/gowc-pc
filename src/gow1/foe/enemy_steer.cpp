@@ -99,7 +99,7 @@ void enemy_ai_steer_tied(f32 dist, f32 near, EnemyAi* a, Vec4 dir, Vec4* move, V
     move->w = 1.0f;
 }
 
-// @gow1 0003a0d4 @gow2-twin 000450a4 @gow2-twin 0002e05c @gow2-twin 0002e060 @gow2-twin 0002f7a8
+// @gow1 0003a0d4
 void enemy_ai_nop_3a0d4() {}
 
 // @gow1 0003a0d8

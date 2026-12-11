@@ -73,7 +73,7 @@ void pop_level() {
 
 }
 
-// @gow1 000e9d9c @gow2-twin 00115ea0
+// @gow1 000e9d9c
 bool lightning_active() { return main_bolt() != nullptr; }
 
 // @gow1 000e9eac

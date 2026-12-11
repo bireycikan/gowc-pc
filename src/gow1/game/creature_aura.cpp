@@ -51,7 +51,7 @@ void aura_destruct(CreatureAura* a);
 void aura_destroy(CreatureAura* a);
 
 using VFn = void (*)(CreatureAura*);
-const VFn k_aura_vt[] = {aura_destruct, aura_destroy};   // @gow1 004d28e0 @gow2-twin 00511f60
+const VFn k_aura_vt[] = {aura_destruct, aura_destroy};   // @gow1 004d28e0
 
 }
 void aura_release(CreatureAura* a);

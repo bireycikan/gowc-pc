@@ -772,7 +772,7 @@ void game_var_add2(void* g, u32 type, const char* name, u32 saved, be<u32>* valu
     v->_14 = 0;
 }
 
-// @gow2 00018c30
+// @gow2 00018c30 @gow2 00018d18
 s32 ev_var_get2(const char* name, u32* type, be<u32>* val) {
     for (u8* e = g_005710f4; e[8]; e += 0x1c) {
         if (std::strcmp(reinterpret_cast<const char*>(e + 8), name) == 0) {
@@ -784,7 +784,7 @@ s32 ev_var_get2(const char* name, u32* type, be<u32>* val) {
     return 0;
 }
 
-// @gow2 00018b60
+// @gow2 00018b60 @gow2 00018c2c
 s32 ev_var_set2(const char* name, u32, u32 val) {
     for (u8* e = g_005710f4; e[8]; e += 0x1c) {
         if (std::strcmp(reinterpret_cast<const char*>(e + 8), name) == 0) {
@@ -794,8 +794,6 @@ s32 ev_var_set2(const char* name, u32, u32 val) {
     }
     return 0;
 }
-
-// @gow2 00018d18 @gow2 00018c2c
 
 // @gow2 00031e84
 s32 game_var_find2(void* g, const char* name) {

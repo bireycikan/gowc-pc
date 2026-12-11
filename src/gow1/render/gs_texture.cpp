@@ -392,7 +392,7 @@ void gs_texture_send_frame(GsTexture* t) {
     vif::end_dma();
 }
 
-// @gow1 001dffd4 @gow2-twin 002d8d88
+// @gow1 001dffd4
 s32 gs_texture_upload(GsTexture* t) {
     if (!(t->flags & kGsTexInVram)) {
         t->uploads = u32(t->uploads) + 1;

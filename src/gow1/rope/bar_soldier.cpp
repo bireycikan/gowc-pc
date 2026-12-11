@@ -173,7 +173,7 @@ f32 creature_speed(Creature* s) { return std::fmaf(vcall<f32>(s, 25), 0.25f, 0.7
 void set_move(Creature* s, u16 code) { fld<be<u16>>(s->stance.get(), 0xd8) = code; }
 }
 
-bep<mem::Pool> g_bar_soldier_pool;   // @gow1 0053ae1c @gow2-twin 00576c68
+bep<mem::Pool> g_bar_soldier_pool;   // @gow1 0053ae1c
 bep<mem::Pool> g_bar_small_pool;   // @gow1 0053ae20
 be<u32> g_bar_box_centred;   // @gow1 0053ae24
 be<s32> g_bar_box_wait;      // @gow1 0053ae28
@@ -518,7 +518,7 @@ void creature_drop_spawned(Creature* s) {
     s->spawned = nullptr;
 }
 
-// @gow1 000812b8 @gow2-twin 0005436c
+// @gow1 000812b8
 void creature_pool_destroy() {
     mem::pool_destroy(g_bar_soldier_pool.get());
     g_bar_soldier_pool = nullptr;
@@ -544,7 +544,7 @@ void creature_small_pool_create() {
     g_bar_small_pool = mem::pool_create(*reinterpret_cast<bep<mem::Heap>*>(level + 0x74), 0x30, 1, 1, 0x10);
 }
 
-// @gow1 00081410 @gow2-twin 00054418
+// @gow1 00081410
 void creature_free(void* p) { mem::pool_free(g_bar_soldier_pool.get(), p); }
 
 // @gow1 000815e8
@@ -1721,7 +1721,7 @@ void walker_delete(u8* o) {
 
 extern const engine::ActorFn k_bar_counter_vt[];
 
-// @gow1 0035840c @gow2-twin 003a24c0 @gow2-twin 003a24f8 @gow2-twin 003a24dc
+// @gow1 0035840c
 void counter_destruct(u8* o) { fld<bep<const engine::ActorFn>>(o, 0) = k_bar_counter_vt; }
 
 // @gow1 003583fc @gow2-open 003a24e8 @gow2-open 003a24cc

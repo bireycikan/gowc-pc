@@ -131,7 +131,7 @@ void arena_cmd_b_apply(RenderCmd* self, render::View*) {
 
 const RenderCmdVt k_arena_cmd_a_vt = {reinterpret_cast<void (*)(gowc::render::RenderCmd*)>(gowc::game::frame_blur_cmd_dtor), reinterpret_cast<void (*)(gowc::render::RenderCmd*)>(gowc::game::frame_blur_cmd_destroy), reinterpret_cast<void (*)(gowc::render::RenderCmd*, gowc::render::View*)>(gowc::game::frame_blur_cmd_apply), render::render_cmd_pending};   // @gow1 004d7178
 const RenderCmdVt k_arena_cmd_b_vt = {arena_cmd_b_dtor, arena_cmd_b_destroy, arena_cmd_b_apply,
-                                      render::render_cmd_pending};   // @gow1 004d49a8 @gow2-twin 00515668
+                                      render::render_cmd_pending};   // @gow1 004d49a8
 
 void cmd_init(RenderCmd* c, const RenderCmdVt* vt, u32 value) {
     c->next = nullptr;
@@ -412,7 +412,7 @@ struct SourceLink {
 
 void game_view_unlist(GameView* g);
 
-// @gow1 00144450 @gow2-twin 00236720 @gow1 00144674 @gow2-twin 00236944
+// @gow1 00144450 @gow1 00144674
 void game_view_destruct(GameView* g) {
     game_view_unlist(g);
     auto drop = [](u32 group, u32 slot, RenderCmd* c) {

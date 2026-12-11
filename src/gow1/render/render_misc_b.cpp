@@ -36,7 +36,7 @@ void slot_table_destroy() {
 }
 
 namespace gowc::engine {
-// @gow1 0018f5b0 @gow2-twin 002858c8
+// @gow1 0018f5b0
 s32 model_pass_reset() {
     g_model_pass._00 = 0;
     return 0;

@@ -125,10 +125,10 @@ void vu_buffers_reset() {
 
 namespace {
 
-// @gow1 001a1294 @gow2-twin 002be7f4 @gow1 0019f608 @gow2-twin 00296f28
+// @gow1 001a1294 @gow1 0019f608
 void pass_list_note(PassListView*, u32, u32, u32, u32) {}
 
-// @gow1 001a15f4 @gow2-twin 002beb54 @gow1 0019f64c @gow2-twin 00296f6c
+// @gow1 001a15f4 @gow1 0019f64c
 void pass_list_clear(PassListView* p, u32 group, u32 half) {
     PassTable* t = &p->tables[group][half != 0 ? 1 : 0];
     if (u32(t->capacity) == 0) return;
@@ -245,7 +245,7 @@ void pass_list_a_flush(PassListView* p, u32 group, u32, u32 slot, u32 variant) {
 
 }
 
-// @gow1 001a1bd4 @gow2-twin 002bf1bc
+// @gow1 001a1bd4
 void pass_list_draw_chain(PassListView* p, u32 group, u32 kind, u32 slot) {
     vu_buffers_reset();
     const u64 first[2] = {0x3f8000000000ff00ull, 1};
@@ -360,7 +360,7 @@ void tex_layer_gs_default(TexLayer* l, MaterialLayer* ml, engine::ObjHdr* obj) {
     tex_layer_gs(l, ml, mode, ptr<u8>(u32(*reinterpret_cast<be<u32>*>(b + 0x98 + u32(g_006d0a24) * 4))));
 }
 
-// @gow1 001a0240 @gow2-twin 00297820
+// @gow1 001a0240
 s32 tex_layer_upload(TexLayer* l) {
     u32 changed = 0;
     if (l->clut) {

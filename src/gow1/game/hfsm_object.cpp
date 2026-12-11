@@ -193,7 +193,7 @@ void hfsm_construct(Hfsm* h, HfsmDef* def) {
     hfsm_reset(h, 1);
 }
 
-// @gow1 0013bea0 @gow2-twin 0022e684
+// @gow1 0013bea0
 void hfsm_class_update_all(ObjClass* c) {
     for (ObjLink* link = c->active; link;) {
         ObjHdr* o = obj_from_active_link(link);
@@ -219,7 +219,7 @@ ObjHdr* hfsm_class_alloc(ObjClass* c, const ObjDef* d) {
     return h ? &h->obj : nullptr;
 }
 
-// @gow1 0013bc14 @gow2-twin 0022e0fc
+// @gow1 0013bc14
 void hfsm_class_free(ObjClass* c, ObjHdr* o) {
     Hfsm* h = hfsm_of(o);
     h->vt->dtor(h);
@@ -233,7 +233,7 @@ bool hfsm_class_can_free(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 0013c074 @gow2-twin 0022e7e0
+// @gow1 0013c074
 bool hfsm_class_can_deactivate(ObjClass*, ObjHdr* o) {
     HfsmMsg msg = make_msg(0x7a);
     Hfsm* saved = current_hfsm();

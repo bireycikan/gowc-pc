@@ -459,21 +459,21 @@ GOWC_SIZE(EmptyHolder, 0xc);
 
 void empty_holder_destruct(EmptyHolder* self);
 void empty_holder_destroy(EmptyHolder* self);
-const EmptyHolderVt g_empty_holder_vt = {   // @gow1 004d13a0 @gow2-twin 00511368
+const EmptyHolderVt g_empty_holder_vt = {   // @gow1 004d13a0
     empty_holder_destruct, empty_holder_destroy,
 };
 
-// @gow1 00034e80 @gow1 00034e98 @gow2-twin 0003dc4c @gow2-twin 0003dc64
+// @gow1 00034e80 @gow1 00034e98
 void empty_holder_construct(EmptyHolder* self) {
     self->_08 = 0u;
     self->vt = &g_empty_holder_vt;
     self->_04 = 0u;
 }
 
-// @gow1 00034f6c @gow1 00034f78 @gow2-twin 0003dd38 @gow2-twin 0003dd44
+// @gow1 00034f6c @gow1 00034f78
 void empty_holder_destruct(EmptyHolder* self) { self->vt = &g_empty_holder_vt; }
 
-// @gow1 00034f3c @gow2-twin 0003dd08
+// @gow1 00034f3c
 void empty_holder_destroy(EmptyHolder* self) {
     self->vt = &g_empty_holder_vt;
     mem::free_checked(self);

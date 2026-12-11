@@ -152,7 +152,7 @@ struct CamVolumes {
     be<u32> names[32];  // 0x84
 };
 GOWC_SIZE(CamVolumes, 0x104);
-CamVolumes g_cam_volumes;   // @gow1 0053a0a8 @gow2-twin 00576b68
+CamVolumes g_cam_volumes;   // @gow1 0053a0a8
 
 // @gow1 00050f8c
 void cam_volume_add(const char* name, u32 id) {
@@ -183,7 +183,7 @@ void cam_volume_select(const char* name, u32 cut) {
     if (cut == 1) at<u8>(ptr<u8>(u32(g_hero_cam)), 0x75d) = 1;
 }
 
-// @gow1 00050ff0 @gow2-twin 00056604
+// @gow1 00050ff0
 void hero_cam_viewport_flag(u32 on) {
     u8* cam = ptr<u8>(u32(g_hero_cam));
     if (!cam || !u32(at<be<u32>>(cam, 8))) return;
@@ -197,10 +197,10 @@ const char* hero_cam_last_volume_name() { return ptr<const char>(u32(g_hero_cam)
 // @gow1 00051984
 const char* hero_cam_volume_name() { return ptr<const char>(u32(g_hero_cam) + 0x7a8); }
 
-// @gow1 0005103c @gow2-twin 00017760
+// @gow1 0005103c
 void hero_cam_set_volumes(u32 on) { g_cam_volumes_on = on; }
 
-// @gow1 00051048 @gow2-twin 0005afac @gow2-twin 000722c0 @gow2-twin 000722c4
+// @gow1 00051048
 void hero_cam_nop() {}
 
 // @gow1 0005104c

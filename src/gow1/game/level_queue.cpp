@@ -178,7 +178,7 @@ void level_slot_unlink_anims(s32 slot) {
     }
 }
 
-// @gow1 00035438 @gow2-twin 0003f478
+// @gow1 00035438
 void level_slot_wait_done(LevelSlot* slot) {
     if (sdk::stricmp(g_00505040, slot->name) == 0) {
         g_00505040[0] = 0;

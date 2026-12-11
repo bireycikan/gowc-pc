@@ -279,7 +279,7 @@ void fog_init(vfs::TemplateInstance* inst, const char*) {
     *reinterpret_cast<be<u32>*>(p + 0x44) = 0x10000;
     *reinterpret_cast<be<u16>*>(p + 0x48) = 0;
 }
-// @gow1 003545d8 @gow2-twin 003a0d98 @gow2-twin 003a0d9c @gow2-twin 003a0da0 @gow2-twin 003a0da4 @gow2-twin 003a0da8
+// @gow1 003545d8
 void fog_dir_changed(vfs::InstanceDir*) {}
 // @gow1 00354e0c
 void fog_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
@@ -2078,7 +2078,7 @@ struct WadInfoGroupExtra {
 };
 GOWC_SIZE(WadInfoGroupExtra, 0xc);
 
-// @gow1 00360cd0 @gow2-twin 003aed68 @gow2-twin 003b4054
+// @gow1 00360cd0
 void wad_info_group_extra_slot_08(vfs::TweakTemplate*) {}
 // @gow1 00360d68
 void wad_info_group_extra_slot_0c(vfs::TweakTemplate* t, vfs::InstanceDir* d) {
@@ -2087,7 +2087,7 @@ void wad_info_group_extra_slot_0c(vfs::TweakTemplate* t, vfs::InstanceDir* d) {
 
 const vfs::TweakTemplateVt k_wad_info_group_extra_vt = {
     wad_info_group_extra_dtor, wad_info_group_extra_destroy, wad_info_group_extra_slot_08,
-    reinterpret_cast<void (*)(vfs::TweakTemplate*)>(wad_info_group_extra_slot_0c)};   // @gow1 004d2dd8 @gow2-twin 00512a58
+    reinterpret_cast<void (*)(vfs::TweakTemplate*)>(wad_info_group_extra_slot_0c)};   // @gow1 004d2dd8
 
 // @gow1 000de02c
 void* wad_info_group_alloc() { return pool_alloc_for(g_pandora_pools[1], 0x140); }
@@ -2568,7 +2568,7 @@ void combat_file_apply(vfs::TemplateInstance* inst, void* blob, s32 n) {
 void* combat_file_alloc() { return pool_alloc_for(g_weapon_attachments.pool_a, 0x14); }
 // @gow1 000ca8f0
 void combat_file_init(vfs::TemplateInstance*, const char* path) { vfs::find(path); }
-// @gow1 0035f98c @gow2-twin 003a7380 @gow2-twin 003a75d0 @gow2-twin 003a8d30 @gow2-twin 003b2980 @gow2-twin 003b31a8
+// @gow1 0035f98c
 void combat_file_dir_changed(vfs::InstanceDir*) {}
 // @gow1 003600cc
 void combat_file_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }

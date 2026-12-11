@@ -69,7 +69,7 @@ void gs_packet_node_destruct(RenderNode* self);
 void gs_packet_node_destroy(RenderNode* self);
 void gs_packet_draw(RenderNode* self, const u8* vertex_map);
 
-const RenderNodeVt g_gs_packet_vt = {   // @gow1 004d7e48 @gow2-twin 00513288
+const RenderNodeVt g_gs_packet_vt = {   // @gow1 004d7e48
     gs_packet_node_destruct, gs_packet_node_destroy, gs_packet_draw, gs_packet_transform, gs_packet_set_transform,
     reinterpret_cast<void (*)(RenderNode*)>(node_stamp_frame),
 };
@@ -80,7 +80,7 @@ void gs_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u32 
 u64 gs_shader_sort_key(Shader* self, u32 data, u64 value);
 void gs_shader_bind(Shader* self, u32 entry);
 
-const ShaderVt g_gs_shader_vt = {   // @gow1 004d7e68 @gow2-twin 005132a8
+const ShaderVt g_gs_shader_vt = {   // @gow1 004d7e68
     gs_shader_destruct, gs_shader_destroy, shader_write_no_parameters, gs_shader_set_constants,
     shader_slot_10_nothing, shader_begin_draw, shader_end_draw, GOWC_SHADER_CAN_BATCH(shader_never_batch) gs_shader_bind, gs_shader_begin_pass,
     gs_shader_end_pass, shader_draw, gs_shader_sort_key,
@@ -88,8 +88,8 @@ const ShaderVt g_gs_shader_vt = {   // @gow1 004d7e68 @gow2-twin 005132a8
 
 u8 g_particle_path_ready;        // @gow1 00812028
 u8 g_blur_particle_path_ready;   // @gow1 00812030
-ShaderPath g_blur_particle_path; // @gow1 00812038 @gow2-twin 0083b390
-ShaderPath g_particle_path;      // @gow1 00812058 @gow2-twin 0083b3b0
+ShaderPath g_blur_particle_path; // @gow1 00812038
+ShaderPath g_particle_path;      // @gow1 00812058
 
 namespace {
 
@@ -217,7 +217,7 @@ void gs_packet_node_destroy(RenderNode* self);
 
 u32 primitive_gcm(s32 kind);
 
-// @gow1 001e54c4 @gow2-twin 002c5594 @gow2-twin 002c6978 @gow2-twin 002c85b4 @gow2-twin 002c85b8 @gow2-twin 002c85bc @gow2-twin 002c85c0 @gow2-twin 002c85c4 @gow2-twin 002de100
+// @gow1 001e54c4
 void frame_tables_nop() {}
 
 // @gow1 001e6024

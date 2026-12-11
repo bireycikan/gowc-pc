@@ -88,7 +88,7 @@ void trail_reset(Trail* t) {
     }
 }
 
-const C30ObjVt g_trail_vt = {   // @gow1 004d49e0 @gow2-twin 005156d8
+const C30ObjVt g_trail_vt = {   // @gow1 004d49e0
     trail_dtor, trail_destroy, trail_on_activate, trail_on_deactivate, c30_obj_nop,
 };
 

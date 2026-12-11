@@ -135,8 +135,8 @@ void frame_start_update_all(ObjClass*) {
 
 }
 
-const ObjClassVt g_clock_vt = SYSTEM_VT(clock_register, clock_update_all);            // @gow1 004d67b0 @gow2-twin 00517280
-const ObjClassVt g_frame_start_vt = SYSTEM_VT(system_register, frame_start_update_all);   // @gow1 004d6738 @gow2-twin 00517208
+const ObjClassVt g_clock_vt = SYSTEM_VT(clock_register, clock_update_all);            // @gow1 004d67b0
+const ObjClassVt g_frame_start_vt = SYSTEM_VT(system_register, frame_start_update_all);   // @gow1 004d6738
 
 // @gow1 001414b4
 void message_post(ObjClass* sys, void* instance, const void* msg) {
@@ -280,7 +280,7 @@ void system21_update_all(ObjClass* c) {
     set_listeners_call(ptr<LevelSet>(arg), &frame);
 }
 
-const ObjClassVt g_system21_vt = {   // @gow1 004d4810 @gow2-twin 00515508
+const ObjClassVt g_system21_vt = {   // @gow1 004d4810
     system21_dtor, system21_destroy_self, system_register, system21_update_all, system_shutdown,
     system_create, system_activate, obj_class_update, system_deactivate, system_destroy, system_slot_28,
     system_slot_2c, system21_pause_all, system21_resume_all, obj_class_slot_38, obj_class_slot_3c,
@@ -292,9 +292,9 @@ const ObjClassVt g_system21_vt = {   // @gow1 004d4810 @gow2-twin 00515508
 const ObjClassVt g_system_vt = SYSTEM_VT(system_register, system_update_all);   // @gow1 004d48c0
 
 namespace {
-// @gow1 003971e4 @gow2-twin 0042bb44
+// @gow1 003971e4
 void world_level_register(ObjClass*) {}
-// @gow1 003971d4 @gow2-twin 0042e150 @gow2-twin 0042bb34
+// @gow1 003971d4
 bool world_level_construct(ObjClass* c, ObjHdr* o, const ObjDef*) {
     o->slot = u16(u32(s32(c->_20)));
     return true;
@@ -302,7 +302,7 @@ bool world_level_construct(ObjClass* c, ObjHdr* o, const ObjDef*) {
 }
 
 #define WORLD_LEVEL_VT(dtor, destroy)                                                                           {dtor, destroy, world_level_register, system_update_all, system_shutdown, system_create, system_activate,      obj_class_update, system_deactivate, system_destroy, system_slot_28, system_slot_2c, system_pause_all,        system_resume_all, obj_class_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44,                obj_class_slot_48, system_alloc, system_slot_50, system_free, world_level_construct, system_can_free,          system_can_deactivate, system_can_activate, system_find_existing}
-const ObjClassVt g_world_level_base_vt = WORLD_LEVEL_VT(world_level_base_dtor, world_level_base_destroy_self);   // @gow1 004d6fa8 @gow2-twin 005175b0
+const ObjClassVt g_world_level_base_vt = WORLD_LEVEL_VT(world_level_base_dtor, world_level_base_destroy_self);   // @gow1 004d6fa8
 const ObjClassVt g_world_level_vt = WORLD_LEVEL_VT(world_level_dtor, world_level_destroy_self);        // @gow1 004d6f30
 void system_init(System* s, const ObjDef* def) { system_construct_hdr(s, def); }
 

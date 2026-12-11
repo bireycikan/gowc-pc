@@ -135,11 +135,11 @@ const AnimListenerVt g_anim_effect_listener_vt = {   // @gow1 004d26d8
 
 namespace {
 
-// @gow1 0035b58c @gow2-twin 003a5ec0
+// @gow1 0035b58c
 s32 game_handle_kind(GameHandle*) { return -1; }
 // @gow1 0035ddb4
 s32 spawn_handle_kind(GameHandle*) { return 2; }
-// @gow1 0035b594 @gow1 0035b598 @gow2-twin 003a5ec8 @gow2-twin 003a5ecc
+// @gow1 0035b594 @gow1 0035b598
 void handle_nop(GameHandle*) {}
 
 // @gow1 0035b7c0
