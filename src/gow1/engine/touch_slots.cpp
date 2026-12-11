@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the class 21 system's touch slots, timers and
-// handler list (see touch_slots.h / system21.h).
 #include <cmath>
 #include <cstring>
 
@@ -12,22 +10,21 @@
 #include "gow1/game/hfsm.h"
 #include "gow1/mem/heap.h"
 
-extern "C" gowc::bep<gowc::engine::ObjClass> g_00563984;   // the default level (level_sets.cpp)
+extern "C" gowc::bep<gowc::engine::ObjClass> g_00563984;
 
 namespace gowc::engine {
 
 namespace {
 
-System21* post_office() { return reinterpret_cast<System21*>(g_006cffd0[21].get()); }   // 0x6d0024
+System21* post_office() { return reinterpret_cast<System21*>(g_006cffd0[21].get()); }
 
-// the message a slot sends (0x14 bytes, id 0x77): the slot and the instance that entered / left
 struct TouchMsg {
-    be<u16> id;           // 0x00 0x77
-    be<u16> _02;          // 0x02 (left as it was on the stack on the PS3)
+    be<u16> id;           // 0x00
+    be<u16> _02;          // 0x02
     bep<Slot21> slot;     // 0x04
-    be<u32> _08;          // 0x08 0
-    be<u32> _0c;          // 0x0c 0
-    be<u32> instance;     // 0x10 the instance (from the inside list: may carry bit 31, see touch_slot_frame)
+    be<u32> _08;          // 0x08
+    be<u32> _0c;          // 0x0c
+    be<u32> instance;     // 0x10
 };
 GOWC_SIZE(TouchMsg, 0x14);
 
@@ -43,9 +40,7 @@ void post_touch(Slot21* slot, u32 instance) {
 
 be<u32>* words(HeapArray* a) { return reinterpret_cast<be<u32>*>(a->data.get()); }
 
-}  // namespace
-
-// ---- timers
+}
 
 // @gow1 00140f3c
 s32 timer_start(System21* s, u32 id, s32 ms) {
@@ -60,7 +55,7 @@ s32 timer_start(System21* s, u32 id, s32 ms) {
     return -1;
 }
 
-// @gow1 00140fc0  (no range check on `index`)
+// @gow1 00140fc0
 void timer_stop(System21* s, u32 id, s32 index) {
     Timed21& t = s->timed[index];
     if (u32(t.id) != id) return;
@@ -73,12 +68,10 @@ s32 timer_ms_left(System21* s, u32 index) {
     if (index > 0xff) return -1;
     const Timed21& t = s->timed[index];
     if (u32(t.id) == 0) return -1;
-    return s32(f32(t.timer) * 1000.0f);   // fctiwz: truncated
+    return s32(f32(t.timer) * 1000.0f);
 }
 
-// ---- handlers
-
-// @gow1 00141048  (no check for a full table)
+// @gow1 00141048
 void handler_add(System21* s, u32 id, u8* owner) {
     Handler21& h = s->handlers[u16(s->_4630)];
     h.owner = owner;
@@ -86,8 +79,6 @@ void handler_add(System21* s, u32 id, u8* owner) {
     *reinterpret_cast<be<u32>*>(owner + 0x44) = addr_of(&h);
     s->_4630 = u16(u16(s->_4630) + 1);
 }
-
-// ---- touch slots
 
 // @gow1 0014121c
 void touch_slot_stop(System21* s, Slot21* slot) {
@@ -103,7 +94,7 @@ void touch_slot_release(Slot21* slot) { touch_slot_stop(post_office(), slot); }
 void touch_slot_init(Slot21* slot, Instance* instance) {
     slot->instance = instance;
     if (HeapArray* in = slot->inside.get()) {
-        reinterpret_cast<void (*)(HeapArray*)>(in->vt->slot_04)(in);   // the deleting destructor
+        reinterpret_cast<void (*)(HeapArray*)>(in->vt->slot_04)(in);
         slot->inside = nullptr;
     }
     slot->radius = 160.0f;
@@ -130,7 +121,6 @@ void touch_slot_frame(Slot21* slot) {
     const f32 x = slot->pos[0], y = slot->pos[1], z = slot->pos[2];
     Vec4 c;
     if (slot->flags & kTouchLocal) {
-        // the position in the instance's frame (its matrix at +0x20, rows of 4)
         const Mat4& m = *reinterpret_cast<const Mat4*>(reinterpret_cast<const u8*>(slot->instance.get()) + 0x20);
         c.x = std::fmaf(z, m.m[8], std::fmaf(x, m.m[0], y * m.m[4])) + m.m[12];
         c.y = std::fmaf(z, m.m[9], std::fmaf(x, m.m[1], y * m.m[5])) + m.m[13];
@@ -146,8 +136,8 @@ void touch_slot_frame(Slot21* slot) {
     q._00 = u32(slot->mask);
     q._10[5] = 0;
     q.flags = 2;
-    q.report = touch_slot_report;   // (0x4e4b68)
-    q._10[1] = addr_of(slot->instance.get());   // the slot's own instance is skipped
+    q.report = touch_slot_report;
+    q._10[1] = addr_of(slot->instance.get());
     q.mask = 0;
     q._10[0] = 0;
     q._10[2] = 0;
@@ -155,7 +145,6 @@ void touch_slot_frame(Slot21* slot) {
     q._10[4] = addr_of(slot);
     level_touch_spheres(g_00563984.get(), c, slot->radius);
 
-    // the instances inside that were not seen this frame have left
     HeapArray* in = slot->inside.get();
     if (!in) return;
     u32 i = 0;
@@ -164,7 +153,7 @@ void touch_slot_frame(Slot21* slot) {
         if (i >= n) return;
         be<u32>* e = &words(in)[i];
         const u32 v = *e;
-        if (v & 0x80000000u) {   // seen: cleared for the next frame
+        if (v & 0x80000000u) {
             ++i;
             *e = v & 0x7fffffffu;
             continue;
@@ -176,8 +165,6 @@ void touch_slot_frame(Slot21* slot) {
             in->count = u32(in->count) - 1;
         }
         if (!(slot->flags & kTouchLeave)) continue;
-        // (the message carries the word now at this place, the next entry, or the dropped one when it was
-        // the last: as on the PS3)
         post_touch(slot, *e);
         if (!(slot->flags & kTouchKeep)) {
             touch_slot_release(slot);
@@ -193,14 +180,13 @@ s32 touch_slot_report() {
     const u32 wants = *reinterpret_cast<const be<u32>*>(ptr<u8>(inst) + 0xec);
     if (wants & ~u32(slot->mask)) return 0xb;
     if (!(slot->flags & (kTouchLeave | kTouchKeep))) {
-        // a one-shot slot: the first instance is told and the slot stops
         post_touch(slot, inst);
         touch_slot_release(slot);
         return kCollStop;
     }
     if (!slot->inside) {
         auto* a = static_cast<HeapArray*>(mem::alloc(0x18));
-        heap_array_init(a, &g_word_array_vt, 0);   // (base vtable 0x4d48a0 first)
+        heap_array_init(a, &g_word_array_vt, 0);
         a->grow_by = 2;
         slot->inside = a;
     }
@@ -208,17 +194,14 @@ s32 touch_slot_report() {
     be<u32>* d = words(in);
     for (u32 k = 0, n = in->count; k < n; ++k) {
         if ((u32(d[k]) & 0x7fffffffu) == inst) {
-            d[k] = u32(d[k]) | 0x80000000u;   // still inside
+            d[k] = u32(d[k]) | 0x80000000u;
             return kCollStop;
         }
     }
-    // a new one
     if (!(slot->flags & kTouchLeave)) post_touch(slot, inst);
     heap_array_push(in, inst | 0x80000000u);
     return kCollStop;
 }
-
-// ---- the HFSM wrappers
 
 // @gow1 0013ab00
 Slot21* hfsm_touch_slot_start(Hfsm*, Instance* instance) { return touch_slot_start(post_office(), instance); }
@@ -228,8 +211,6 @@ void hfsm_timer_stop(Hfsm* h, s32 index) { timer_stop(post_office(), addr_of(h->
 s32 hfsm_timer_start(Hfsm* h, s32 ms) { return timer_start(post_office(), addr_of(h->obj.owner.get()), ms); }
 // @gow1 0013a614
 void hfsm_handler_add(Hfsm* h, u8* owner) { handler_add(post_office(), addr_of(h->obj.owner.get()), owner); }
-
-// ---- the word array class of the inside lists (destructors write each class's vtable on the way down)
 
 namespace {
 
@@ -267,10 +248,7 @@ void word_array_delete(HeapArray* a) {
 
 template <class F> void (*vslot(F* f))() { return reinterpret_cast<void (*)()>(f); }
 
-// the grow and heap_array_grow_words / heap_array_grow_halves moved to
-// src/engine/engine/heap_arrays.cpp (GOW2 shares them)
-
-}  // namespace
+}
 
 const HeapArrayVt g_word_array_vt = {   // @gow1 004d4888
     vslot(word_array_dtor), vslot(word_array_delete), heap_array_grow_words,
@@ -282,4 +260,4 @@ const HeapArrayVt g_word_array_root_vt = {   // @gow1 004d48b0
     vslot(word_array_root_dtor), vslot(word_array_root_delete), nullptr,
 };
 
-}  // namespace gowc::engine
+}

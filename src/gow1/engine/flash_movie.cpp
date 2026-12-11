@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 21 Flash movies (FLP_HUD / FLP_Shell).
-// Little-endian Scaleform-like graph. Load = xfer then bswap; save = bswap, xfer, bswap. file==null is
-// in-place: xfer only advances the cursor (the dest already is the payload).
 #include <cstring>
 #include <initializer_list>
 #include <string>
@@ -17,7 +14,7 @@
 
 extern "C" {
 extern gowc::u8 g_0069e7e8[0x40];
-extern gowc::be<gowc::u16> g_0052b298[0x100];   // glyph widths
+extern gowc::be<gowc::u16> g_0052b298[0x100];
 gowc::u32 fn_0031bb88(const void* p, gowc::u32 size, gowc::u32 n, void* f);
 int fn_0031bab8(void* f, gowc::s32 offset, int whence);
 gowc::s32 fn_0031bb2c(void* f);
@@ -28,8 +25,6 @@ namespace gowc::engine {
 namespace {
 
 using namespace flp;
-// FlpIo, ru16/ru32/wu16/rp/wp, xfer, io_u32 / io_u16 / io_u8 and the leaf readers load_c914 / c3b8 / c010 / c6a0 /
-// c5b8 / ca34 / be3c / d3cc / d2bc / cb1c moved to src/engine/engine/flp_io.h/.cpp (GOW2 shares them).
 
 // @gow1 0017d484
 void align4(FlpIo* s, void* dest) {
@@ -133,7 +128,7 @@ void load_dfa4(FlpIo* s, int phase, u8* o) {
     load_n(s, ru16(o + 4), 0xc, o + 0x14, load_da90);
 }
 
-// @gow1 0017e4f8  (GOW2 0x273a2c: flp_load_e4f8_2 in src/gow2/engine/flp_load2.cpp)
+// @gow1 0017e4f8
 void load_e4f8(FlpIo* s, int phase, u8* o) {
     if (phase) {
         align4(s, o);
@@ -366,12 +361,10 @@ void patch_shell(FlpMovie* flp) {
 
 // PC: the Options list's hidden rows become PC settings (VSync, Anti-Aliasing, Unlock FPS, Resolution, vibration)
 
-// the root clip's action k's first block: +0 u32 its length, +4 the code
 u8* root_action_block(FlpMovie* flp, u32 k) { return rp(rp(flp->p7.get() + 0x14) + k * 0xc + 4); }
 
 u32 swf_op_size(const u8* p) { return p[0] < 0x80 ? 1u : 3u + (u32(p[1]) | u32(p[2]) << 8); }
 
-// every one-text push of `from` in the code renamed `to` (the same length), except the pushes at `keep`
 void rename_pushes(u8* code, const char* from, const char* to, std::initializer_list<u32> keep = {}) {
     const size_t n = std::strlen(from);
     for (u32 o = 0; code[o]; o += swf_op_size(code + o)) {
@@ -383,8 +376,6 @@ void rename_pushes(u8* code, const char* from, const char* to, std::initializer_
     }
 }
 
-// the block's code with the `del` bytes at `at` replaced by `ins`, its jumps and branches moved to match (a new
-// copy on the current heap; the block points at it)
 void swf_splice(u8* block, u32 at, u32 del, const u8* ins, u32 n) {
     const u8* code = rp(block + 4);
     const u32 len = ru32(block);
@@ -405,12 +396,11 @@ void swf_splice(u8* block, u32 at, u32 del, const u8* ins, u32 n) {
 }
 
 bool patch_pc_shell(FlpMovie* flp) {
-    // checked: Progressive Scan's turn-on ends "gotoFrame 21; play" at +0x2de in the change actions 13 / 14
     static const u8 kTurnOn[6] = {0x81, 2, 0, 21, 0, 0x06};
     for (u32 k : {13u, 14u})
         if (ru32(root_action_block(flp, k)) < 0x2e4 || std::memcmp(rp(root_action_block(flp, k) + 4) + 0x2de, kTurnOn, 6) != 0)
             return false;
-    for (u32 k : {7u, 11u, 12u, 13u, 14u}) {   // 7 shows the list, 11 / 12 move up / down, 13 / 14 change a value
+    for (u32 k : {7u, 11u, 12u, 13u, 14u}) {
         u8* c = rp(root_action_block(flp, k) + 4);
         if (k == 7) rename_pushes(c, "PS2_ProgressiveScan", "PS2_PC_AntiAliasing", {0x274});
         if (k >= 13) rename_pushes(c, "PS2_ProgressiveScan", "PS2_PC_AntiAliasing", {0x31d});
@@ -423,7 +413,7 @@ bool patch_pc_shell(FlpMovie* flp) {
         rename_pushes(c, "_level0/:PS2_Vibration", "_level0/:PS2_PC_Vibrat");
         rename_pushes(c, "_Level0/:PS2_Vibration", "_Level0/:PS2_PC_Vibrat");
     }
-    static const char kSet[] = "\x96\x18\x00\x00PS2_PC_AntiAliasing\x00\x00" "1\x00\x1d";   // push name, "1"; setVariable
+    static const char kSet[] = "\x96\x18\x00\x00PS2_PC_AntiAliasing\x00\x00" "1\x00\x1d";
     for (u32 k : {13u, 14u}) swf_splice(root_action_block(flp, k), 0x2de, 6, reinterpret_cast<const u8*>(kSet), sizeof kSet - 1);
     return true;
 }
@@ -433,7 +423,6 @@ bool patch_pc_hud(FlpMovie* flp) {
     if (u32(flp->n6) <= 233) return false;
     u8* shown = rp(rp(flp->p6.get() + 233 * 0x18 + 0x14) + 5 * 0xc + 4);
     u8* turn_on = root_action_block(flp, 18);
-    // checked: Progressive Scan's turn-on ends "setTarget '/PauseMenu'; gotoLabel 'ProgressiveFailsafe'; setTarget ''"
     const u8* c18 = rp(turn_on + 4);
     if (ru32(turn_on) != 0x14a || c18[0x120] != 0x8b || c18[0x12e] != 0x8c ||
         std::strcmp(reinterpret_cast<const char*>(c18 + 0x131), "ProgressiveFailsafe") != 0 || c18[0x149] != 0)
@@ -454,13 +443,13 @@ bool patch_pc_hud(FlpMovie* flp) {
     rename_pushes(c, "PS2_SoundMode", "PS2_PC_ResScl");
     rename_pushes(c, "_level0/:PS2_Vibration", "_level0/:PS2_PC_Vibrat");
     rename_pushes(c, "_Level0/:PS2_WideScreen", "_Level0/:PS2_PC_VSync_A");
-    static const char kSet[] = "\x96\x18\x00\x00PS2_PC_AntiAliasing\x00\x00" "1\x00\x1d";   // push name, "1"; setVariable
+    static const char kSet[] = "\x96\x18\x00\x00PS2_PC_AntiAliasing\x00\x00" "1\x00\x1d";
     swf_splice(turn_on, 0x120, 0x29, reinterpret_cast<const u8*>(kSet), sizeof kSet - 1);
     return true;
 }
 
 struct FlpBind {
-    be<u16> index;            // 0x00 into flp->p3
+    be<u16> index;            // 0x00
     be<u16> _02;
     bep<const char> name1;    // 0x04
     bep<const char> name2;    // 0x08
@@ -468,7 +457,7 @@ struct FlpBind {
     be<s16> ov[2];            // 0x10
     be<s16> extra1[2];        // 0x14
     be<s16> extra2[2];        // 0x18
-    u8 code[0x200];           // 0x1c rewritten actions
+    u8 code[0x200];           // 0x1c
 };
 GOWC_SIZE(FlpBind, 0x21c);
 
@@ -686,15 +675,15 @@ void flp_bind_right(FlpBind* b, FlpMovie* flp) {
 // PC: a tenth Options row, Controls, opens the PC controls screen
 
 struct PcControlsList {
-    const char* clip;           // the clip of the rows, by its instance name in the root (null: the root itself)
-    const char* var;            // the list's state variable as its handlers name it
-    const char* up_label;       // the root frames whose actions move the selection up / down
+    const char* clip;
+    const char* var;
+    const char* up_label;
     const char* down_label;
-    u16 cross_flags;            // the cross button condition's flags (5: on press, 9: on release)
-    const char* rows;           // the rows' target path in the handlers ("" / "/PauseMenu/")
-    const char* hints;          // the button hints' path ("/" / "/PauseMenu/")
-    const char* config_var;     // (pause menu) down from Controller Display only while this is 0 (its screen is not up)
-    s16 first_y, step;          // the ten rows' places (twips, in the clip)
+    u16 cross_flags;
+    const char* rows;
+    const char* hints;
+    const char* config_var;
+    s16 first_y, step;
 };
 
 const PcControlsList kShellControls = {nullptr, "_level0/:ShellOptions_State", "OptionsUp", "OptionsDown", 5, "", "/",
@@ -702,14 +691,12 @@ const PcControlsList kShellControls = {nullptr, "_level0/:ShellOptions_State", "
 const PcControlsList kHudControls = {"PauseMenu", "PauseOptions_State", "PressUp", "PressDown", 9, "/PauseMenu/",
                                      "/PauseMenu/", "_level0/:PauseConfig_State", -3000, 650};
 
-// the ten rows from the top; the new one is "PCControls"
 const char* const kPcRows[10] = {"WideScreen", "ProgressiveScan", "Deflicker", "MusicVolume", "SFXVolume", "SoundMode",
                                  "Controller", "PCControls", "Vibration", "Return"};
 
 FlpBind g_shell_controls_bind = {0, 0, "Controls", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}};
 FlpBind g_hud_controls_bind = {0, 0, "Controls", nullptr, nullptr, {0, 0}, {0, 0}, {0, 0}, {}};
 
-// flp_bind with the new text centred where the old one was (a row's text is centred on its clip)
 void flp_bind_centre(FlpBind* b, FlpMovie* flp) {
     u8* e = flp->p3.get() + u16(b->index) * 0x24;
     const s32 old_w = text_width(rp(e + 0x18));
@@ -722,15 +709,12 @@ void flp_bind_centre(FlpBind* b, FlpMovie* flp) {
     }
 }
 
-// zeroed movie memory (the movie's own arrays live in the 32-bit space)
 u8* pc_alloc(u32 size) {
     auto* p = static_cast<u8*>(mem::heap_alloc(mem::heap_current(), size, 0x10));
     std::memset(p, 0, size);
     return p;
 }
 
-// the array `arr` (n elements of `stride` bytes) copied with room for `add` more; arr points at the copy. Returns the
-// first new element. (The old array stays as it was: pointers into it read the same data.)
 u8* pc_grow(bep<u8>& arr, u32 n, u32 stride, u32 add) {
     u8* q = pc_alloc((n + add) * stride);
     std::memcpy(q, arr.get(), n * stride);
@@ -747,7 +731,6 @@ bool place_named(FlpMovie* flp, const FlashPlace& p, const char* name) {
     return s && std::strcmp(s, name) == 0;
 }
 
-// the first track of the clip with a placement named `name` (null: none)
 FlashTrack* track_named(FlpMovie* flp, const FlashSpriteDef* def, const char* name) {
     for (u32 d = 0; d < u32(def->depths); ++d) {
         auto* t = const_cast<FlashTrack*>(&def->tracks.get()[d]);
@@ -757,7 +740,6 @@ FlashTrack* track_named(FlpMovie* flp, const FlashSpriteDef* def, const char* na
     return nullptr;
 }
 
-// the character a track's first placement named `name` shows (0: none)
 u16 named_chr(FlpMovie* flp, const FlashTrack* t, const char* name) {
     for (u32 i = 0; i < u32(t->count); ++i)
         if (place_named(flp, t->places.get()[i], name)) return t->places.get()[i].chr;
@@ -767,12 +749,10 @@ u16 named_chr(FlpMovie* flp, const FlashTrack* t, const char* name) {
 u16 chr_kind(FlpMovie* flp, u16 chr) { return ru16(flp->p0.get() + u32(chr) * 4); }
 u16 chr_index(FlpMovie* flp, u16 chr) { return ru16(flp->p0.get() + u32(chr) * 4 + 2); }
 
-// a placement's y in its clip (twips)
 s16 place_y(FlpMovie* flp, const FlashPlace& p) {
     return u32(p.matrix) ? s16(ru16(flp->p8.get() + u32(p.matrix) * 0x14 + 0x12)) : s16(0);
 }
 
-// the root frame labelled `label`: its first action block (+0 the code's length, +4 the code), null: none
 u8* labelled_block(FlpMovie* flp, const char* label) {
     auto* def = reinterpret_cast<const FlashSpriteDef*>(flp->p7.get());
     for (u32 k = 0; k < u32(def->labels); ++k) {
@@ -783,7 +763,6 @@ u8* labelled_block(FlpMovie* flp, const char* label) {
     return nullptr;
 }
 
-// the offset of the code's first push of exactly `text` (0: none; no handler starts with it)
 u32 first_push(const u8* code, const char* text) {
     const u32 n = u32(std::strlen(text));
     for (u32 o = 0; code[o]; o += swf_op_size(code + o)) {
@@ -793,8 +772,6 @@ u32 first_push(const u8* code, const char* text) {
     return 0;
 }
 
-// the one button condition watching cross with `flags` whose code pushes `var` (its block: +0 the code's length, +4
-// the code), null: none or more than one
 u8* cross_block(FlpMovie* flp, u16 flags, const char* var) {
     u8* found = nullptr;
     for (u32 i = 0; i < u32(flp->n5); ++i) {
@@ -809,8 +786,6 @@ u8* cross_block(FlpMovie* flp, u16 flags, const char* var) {
     return found;
 }
 
-// the code's insertion point for the new state blocks: its first push of the state variable (0: none), checked to
-// end with the end op
 u32 chain_start(const u8* block, const char* var) {
     if (!block || ru32(block) < 2) return 0;
     const u8* code = rp(const_cast<u8*>(block) + 4);
@@ -818,7 +793,6 @@ u32 chain_start(const u8* block, const char* var) {
     return first_push(code, var);
 }
 
-// GOW1 action code (SWF records, texts inline) for the splices
 struct SwfAsm {
     u8 b[0x400];
     u32 n = 0;
@@ -830,7 +804,7 @@ struct SwfAsm {
         std::memcpy(b + n, d, len);
         n += len;
     }
-    void push(const char* s) {   // one text
+    void push(const char* s) {
         const u32 len = u32(std::strlen(s)) + 1;
         b[n++] = 0x96;
         b[n++] = u8(len + 1);
@@ -839,19 +813,18 @@ struct SwfAsm {
         std::memcpy(b + n, s, len);
         n += len;
     }
-    void set(const char* var, const char* value) {   // var = value
+    void set(const char* var, const char* value) {
         push(var);
         push(value);
         op(0x1d);
     }
-    // setTarget path; gotoLabel label; play; setTarget '' (the rows' and hints' On / Off, as the handlers do them)
     void show(const std::string& path, const char* label) {
         rec(0x8b, path.c_str(), u32(path.size()) + 1);
         rec(0x8c, label, u32(std::strlen(label)) + 1);
         op(0x06);
         rec(0x8b, "", 1);
     }
-    u32 branch(u8 o) {   // an if (0x9d) or jump (0x99), aimed by land()
+    u32 branch(u8 o) {
         const u32 at = n;
         const u8 z[2] = {0, 0};
         rec(o, z, 2);
@@ -862,7 +835,6 @@ struct SwfAsm {
         b[at + 3] = u8(off);
         b[at + 4] = u8(u32(off) >> 8);
     }
-    // "if (var == value) {": the branch past the block, aimed by land() at its end
     u32 if_is(const char* var, const char* value) {
         push(var);
         op(0x1c);
@@ -873,8 +845,6 @@ struct SwfAsm {
     }
 };
 
-// the assembled blocks put in front of the code at `at`, their jumps `ends` aimed at the code's end op (the jumps the
-// old code makes keep their targets: swf_splice)
 void splice_blocks(u8* block, u32 at, SwfAsm& a, const u32* ends, u32 n_ends) {
     const u32 len = ru32(block);
     for (u32 i = 0; i < n_ends; ++i) a.land(ends[i], len - 1 + a.n - at);
@@ -882,9 +852,8 @@ void splice_blocks(u8* block, u32 at, SwfAsm& a, const u32* ends, u32 n_ends) {
 }
 
 bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
-    // ---- checks
     auto* root = reinterpret_cast<FlashSpriteDef*>(flp->p7.get());
-    s32 clip = -1;   // the rows' clip in p6 (-1: the root)
+    s32 clip = -1;
     if (L.clip) {
         const FlashTrack* t = track_named(flp, root, L.clip);
         const u16 c = t ? named_chr(flp, t, L.clip) : 0;
@@ -896,7 +865,6 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
     };
     for (const char* r : kPcRows)
         if ((std::strcmp(r, "PCControls") == 0) == (track_named(flp, list_def(), r) != nullptr)) return false;
-    // the template: Controller Display's clip, one depth showing one text
     const FlashTrack* tt = track_named(flp, list_def(), "Controller");
     const u16 tchr = named_chr(flp, tt, "Controller");
     if (chr_kind(flp, tchr) != 7 || chr_index(flp, tchr) >= u32(flp->n6)) return false;
@@ -907,13 +875,11 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
     if (chr_kind(flp, text_chr) != 4 || chr_index(flp, text_chr) >= u32(flp->n3)) return false;
     for (u32 i = 0; i < u32(ttext.count); ++i)
         if (u32(ttext.places.get()[i].chr) != text_chr) return false;
-    // the handlers
     u8* up = labelled_block(flp, L.up_label);
     u8* down = labelled_block(flp, L.down_label);
     u8* cross = cross_block(flp, L.cross_flags, L.var);
     const u32 at_up = chain_start(up, L.var), at_down = chain_start(down, L.var), at_cross = chain_start(cross, L.var);
     if (!at_up || !at_down || !at_cross) return false;
-    // the matrices to add: every placement of the rows, the new one's (a copy of Controller Display's) counted twice
     u32 moved = 0;
     for (const char* r : kPcRows) {
         const char* name = std::strcmp(r, "PCControls") == 0 ? "Controller" : r;
@@ -924,12 +890,9 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
     }
     if (u32(u16(flp->n8)) + moved > 0xffff || u32(u16(flp->n10)) + 16 > 0xffff) return false;
 
-    // ---- the row
-    // its text: a copy of Controller Display's record, bound to "Controls" below
     const u32 text_idx = flp->n3;
     std::memcpy(pc_grow(flp->p3, text_idx, 0x24, 1), flp->p3.get() + chr_index(flp, text_chr) * 0x24, 0x24);
     flp->n3 = text_idx + 1;
-    // its characters: the text and the clip
     const u32 clip_idx = flp->n6;
     const u16 new_text_chr = u16(u32(flp->n0)), new_clip_chr = u16(u32(flp->n0) + 1);
     u8* ch = pc_grow(flp->p0, flp->n0, 4, 2);
@@ -938,7 +901,6 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
     wu16(ch + 4, 7);
     wu16(ch + 6, u16(clip_idx));
     flp->n0 = u32(flp->n0) + 2;
-    // its clip: Controller Display's, its one track showing the new text (tdef stays readable: pc_grow keeps the old)
     auto* nd = reinterpret_cast<FlashSpriteDef*>(pc_grow(flp->p6, clip_idx, 0x18, 1));
     flp->n6 = clip_idx + 1;
     std::memcpy(nd, tdef, 0x18);
@@ -951,7 +913,6 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
     }
     ntrack->places = nplaces;
     nd->tracks = ntrack;
-    // its placements in the list: Controller Display's (the run named "Controller" and the removal after it)
     const u16 name_off = u16(flp->n10);
     {
         static const char kName[] = "PCControls";
@@ -959,7 +920,7 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
         std::memcpy(s, kName, sizeof kName);
         flp->n10 = u16(u32(u16(flp->n10)) + sizeof kName);
     }
-    FlashSpriteDef* def = list_def();   // (p6 was copied: the list's clip is the new copy's)
+    FlashSpriteDef* def = list_def();
     const FlashTrack* ct = track_named(flp, def, "Controller");
     auto* rplaces = reinterpret_cast<FlashPlace*>(pc_alloc((u32(ct->count) + 1) * sizeof(FlashPlace)));
     u32 rn = 0;
@@ -980,13 +941,12 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
     auto* tracks = reinterpret_cast<FlashTrack*>(pc_alloc((u32(def->depths) + 1) * sizeof(FlashTrack)));
     std::memcpy(tracks, def->tracks.get(), u32(def->depths) * sizeof(FlashTrack));
     FlashTrack& nt = tracks[u32(def->depths)];
-    nt.depth = ct->depth;   // drawn at Controller Display's depth (the rows do not overlap)
+    nt.depth = ct->depth;
     nt.count = u16(rn);
     nt.places = rplaces;
     def->tracks = tracks;
     def->depths = u16(u32(def->depths) + 1);
 
-    // ---- the ten rows spread evenly: each placement a new matrix, moved by its row's step
     u8* mx = pc_grow(flp->p8, u16(flp->n8), 0x14, moved);
     u16 next = u16(flp->n8);
     flp->n8 = u16(u32(u16(flp->n8)) + moved);
@@ -1002,7 +962,7 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
                 const s32 dy = s32(L.first_y) + s32(r) * s32(L.step) - base;
                 if (u32(pl[i].matrix)) {
                     std::memcpy(mx, flp->p8.get() + u32(pl[i].matrix) * 0x14, 0x14);
-                } else {   // (the parent's: identity)
+                } else {
                     std::memset(mx, 0, 0x14);
                     *reinterpret_cast<be<u32>*>(mx) = 0x10000u;
                     *reinterpret_cast<be<u32>*>(mx + 0xc) = 0x10000u;
@@ -1014,15 +974,13 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
         }
     }
 
-    // ---- its text
     bind->index = u16(text_idx);
     flp_bind_centre(bind, flp);
 
-    // ---- its actions
     auto row = [&](const char* name) { return std::string(L.rows) + name; };
     auto hint = [&](const char* name) { return std::string(L.hints) + name; };
     u32 ends[3];
-    {   // up: Vibration -> Controls -> Controller Display
+    {
         SwfAsm a;
         u32 s = a.if_is(L.var, "8");
         a.show(row("Vibration"), "Off");
@@ -1040,7 +998,7 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
         a.land(s, a.n);
         splice_blocks(up, at_up, a, ends, 2);
     }
-    {   // down: Controller Display -> Controls -> Vibration
+    {
         SwfAsm a;
         u32 s = a.if_is(L.var, "7");
         const u32 c = L.config_var ? a.if_is(L.config_var, "0") : 0;
@@ -1060,7 +1018,7 @@ bool add_controls_row(FlpMovie* flp, const PcControlsList& L, FlpBind* bind) {
         a.land(s, a.n);
         splice_blocks(down, at_down, a, ends, 2);
     }
-    {   // cross on Controls: the select sound, the controls screen
+    {
         SwfAsm a;
         const u32 s = a.if_is(L.var, "11");
         a.set("PS2_Sound1", "SND_MM_SELECT");
@@ -1092,7 +1050,7 @@ void resolve_name_list(u8* list, u8* strings) {
     }
 }
 
-}  // namespace
+}
 
 // @gow1 00182530 @gow1 00182d2c
 ObjHdr* flp_record_load(ObjClass*, RecordHeader* rec, u8* payload) {
@@ -1144,4 +1102,4 @@ ObjHdr* flp_record_load(ObjClass*, RecordHeader* rec, u8* payload) {
     return reinterpret_cast<ObjHdr*>(flp);
 }
 
-}  // namespace gowc::engine
+}

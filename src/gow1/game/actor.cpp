@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: actor construction (see actor.h), the object handle
-// table (0x66600) and the class 26 body an actor keeps on its instance.
 #include "gow1/render/video.h"
 #include "gow1/foe/actor_util.h"
 #include "gow1/game/game_object.h"
@@ -29,47 +27,39 @@
 #include "gow1/game/fog.h"
 #include "engine/game/obj_handles.h"
 
-namespace gowc::engine { void actor_root_destruct(void* a); }   // actor_root_b.cpp
-namespace gowc::engine { void actor_root_destroy(void* a); }   // actor_root_b.cpp
-namespace gowc::engine { be<f32>* vec4_set_up(be<f32>* v); }   // actor_root_b.cpp
-namespace gowc::game { void scr_far_clip_first_run(gowc::engine::C4Obj* o); }   // 0x353f64 (B)
+namespace gowc::engine { void actor_root_destruct(void* a); }
+namespace gowc::engine { void actor_root_destroy(void* a); }
+namespace gowc::engine { be<f32>* vec4_set_up(be<f32>* v); }
+namespace gowc::game { void scr_far_clip_first_run(gowc::engine::C4Obj* o); }
 extern "C" {
-// not decompiled yet
-// vtable slots
-extern gowc::be<gowc::u32> g_player_obj;   // the player object
+extern gowc::be<gowc::u32> g_player_obj;
 extern gowc::be<gowc::f32> g_00539c00;
-// the collision material record's field offsets (level_queue.cpp material_fields_find)
-extern gowc::be<gowc::u32> g_00539c54, g_00539c58, g_00539c60;   // Damage, AIDamage, SheetFX
-extern gowc::be<gowc::f32> g_0052b750;               // the frame's scaled step
-extern gowc::bep<void> g_0053a6b4;              // the object handle table (level_loader.cpp)
-extern gowc::u8 g_0052bbc0[0x2c];                 // +0x28 copied into new PhysActors (ai_scripts.cpp)
+extern gowc::be<gowc::u32> g_00539c54, g_00539c58, g_00539c60;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::u8 g_0052bbc0[0x2c];
 }
 
 namespace gowc::game {
-extern be<u32> g_wad_info_prefilling;   // 0x561e54 behaviours.cpp
+extern be<u32> g_wad_info_prefilling;
 }
 
 namespace gowc::game {
 struct CreatureAura;
-void trail_pair_reset(void* pair);   // 0xbd5dc blade_trail.cpp
-void script_player_jumped();        // 0x1c434 script_level.cpp
-void player_note_placed(u32 player_actor);   // 0x7b75c player.cpp
-void aura_show(CreatureAura* a, s32 i);   // 0xbde48 creature_aura.cpp
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+void trail_pair_reset(void* pair);
+void script_player_jumped();
+void player_note_placed(u32 player_actor);
+void aura_show(CreatureAura* a, s32 i);
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::engine {
 
 struct C13Part;
 struct C26Obj;
-void c26_obj_kill_all(C26Obj* o);                 // 0x1af178 level_sets.cpp
-void c13_part_mask(C13Part* o, u32 bits);         // 0x186f4c c13_record.cpp
-void c13_part_set_alpha(C13Part* o, f32 alpha);   // 0x186ed8 c13_record.cpp
-
-// ---- the object handle table: obj_handle_create (0x66600) and its structs moved to
-// src/engine/game/obj_handles.{h,cpp} (shared with GOW2 0x72558)
-
-// ---- a level's frame tree (level +0x88): each node has a frame at +0x4c and up to 6 children
+void c26_obj_kill_all(C26Obj* o);
+void c13_part_mask(C13Part* o, u32 bits);
+void c13_part_set_alpha(C13Part* o, f32 alpha);
 
 struct FrameTreeNode {
     u8 _00[0x4c];
@@ -77,7 +67,7 @@ struct FrameTreeNode {
     bep<FrameTreeNode> children[6];  // 0x50
 };
 
-// @gow1 001ceab0  depth first: the node whose frame has an entry `name`
+// @gow1 001ceab0
 FrameTreeNode* frame_tree_find(FrameTreeNode* n, const char* name) {
     if (frame_has(n->frame.get(), name)) return n;
     for (int i = 0; i < 6; ++i) {
@@ -87,9 +77,6 @@ FrameTreeNode* frame_tree_find(FrameTreeNode* n, const char* name) {
     }
     return nullptr;
 }
-
-// ---- class 26 bodies
-
 
 // @gow1 001b0390 @gow1 001afee4
 void c26_def_init(C26Def* d, f32 a, f32 b, u8 kind) {
@@ -105,7 +92,7 @@ void c26_def_init(C26Def* d, f32 a, f32 b, u8 kind) {
     d->_45 = 0;
 }
 
-// @gow1 001b00e8 @gow1 001b017c  an empty class 26 definition (no kind, zero sizes)
+// @gow1 001b00e8 @gow1 001b017c
 void c26_def_init_empty(C26Def* d) {
     objdef_init(d, 0x1a, 0);
     d->flags = 0x400;
@@ -119,8 +106,7 @@ void c26_def_init_empty(C26Def* d) {
     d->a = 0.0f;
 }
 
-// @gow1 001b050c  marks a class 26 object (+0xc2 bit 0x40) and every object on its child ring (+0x74;
-// the link sits at +0x10 of each child) with +0x1a bit 0x800
+// @gow1 001b050c
 void c26_obj_mark_fixed(Obj* o) {
     u8* b = reinterpret_cast<u8*>(o);
     auto& flags = *reinterpret_cast<be<u16>*>(b + 0xc2);
@@ -133,10 +119,7 @@ void c26_obj_mark_fixed(Obj* o) {
     }
 }
 
-// c26_obj_set_flags (0x1aebc8) moved to src/engine/engine/c26_node.cpp
-
-// @gow1 0006310c  a class 26 body on the instance: a copy of `src` (its kind, sizes, joint and local
-// matrix), or a default one (8, 30, kind 1) on the owner's world matrix; activated at once
+// @gow1 0006310c
 Node* actor_make_body(Instance* in, Node* src) {
     C26Def def;
     const u8* s = reinterpret_cast<const u8*>(src);
@@ -164,20 +147,17 @@ Node* actor_make_body(Instance* in, Node* src) {
     return n;
 }
 
-// ---- small virtual slots shared by the actor classes
-
 // @gow1 0034f4d8 @gow1 0034f4f0 @gow1 0034f500 @gow1 0034f508 @gow1 0034f510 @gow1 0034f518
 // @gow1 003556ac @gow2-twin 003a0d90 @gow2-twin 003a0dac @gow2-twin 003a0dfc @gow2-twin 003a0e04 @gow2-twin 003a0e0c @gow2-twin 003a0e14 @gow2-twin 003a0e1c @gow2-twin 003a0e24 @gow2-twin 003a0e2c @gow2-twin 003a0e34 @gow1 003556b4 @gow1 003556bc @gow1 003556c4 @gow1 003556d4 @gow1 003556dc
-// @gow1 00355790 @gow1 00355798 @gow1 003557a0 @gow1 003557a8 @gow1 003557b8 @gow1 003557c0 @gow1 00355e78 @gow1 00355e80 @gow1 00355e88 @gow1 00355e90 @gow1 00355ea0 @gow1 00355ea8  (the chest's, the TAndF actor's)
+// @gow1 00355790 @gow1 00355798 @gow1 003557a0 @gow1 003557a8 @gow1 003557b8 @gow1 003557c0 @gow1 00355e78 @gow1 00355e80 @gow1 00355e88 @gow1 00355e90 @gow1 00355ea0 @gow1 00355ea8
 u32 actor_slot_ret0(Actor*) { return 0; }
 
 // @gow1 0034f4e0 @gow1 0034f4e4 @gow1 0034f4e8 @gow1 0034f4ec
 void actor_slot_nop(Actor*) {}
 
-// @gow1 0034f4f8 @gow2-twin 003a0df4  slot 25
+// @gow1 0034f4f8 @gow2-twin 003a0df4
 f32 actor_slot_one(Actor*) { return 1.0f; }
 
-// Slot 9: the facing (+0xe8); a zero vector becomes (0, 0.0001, 0, 0).
 // @gow1 0034f550
 void actor_set_facing(Actor* a, Vec4 v) {
     f32 x = v.x, y = v.y, z = v.z, w = v.w;
@@ -193,15 +173,15 @@ void actor_set_facing(Actor* a, Vec4 v) {
     a->_0e8.w = w;
 }
 
-// @gow1 003556e4 @gow2-twin 003a0dec @gow1 003557c8 @gow1 00355eb0 @gow2-twin 003a1098 @gow2-twin 003a1170 @gow2-twin 003a11d4  PushObject slot 22 (and the chest's, the TAndF actor's)
+// @gow1 003556e4 @gow2-twin 003a0dec @gow1 003557c8 @gow1 00355eb0 @gow2-twin 003a1098 @gow2-twin 003a1170 @gow2-twin 003a11d4
 f32 push_object_slot_zero(PushObject*) { return 0.0f; }
-// @gow1 003556ec @gow1 003557d0 @gow1 00355eb8 @gow2-twin 003a10a0 @gow2-twin 003a1178 @gow2-twin 003a11dc  PushObject slot 23 (and the chest's, the TAndF actor's)
+// @gow1 003556ec @gow1 003557d0 @gow1 00355eb8 @gow2-twin 003a10a0 @gow2-twin 003a1178 @gow2-twin 003a11dc
 f32 push_object_slot_two(PushObject*) { return 2.0f; }
-// @gow1 003556f4 @gow1 003557d8 @gow1 00355ec0 @gow2-twin 003a10a8 @gow2-twin 003a1180 @gow2-twin 003a11e4  PushObject slot 24 (and the chest's, the TAndF actor's)
+// @gow1 003556f4 @gow1 003557d8 @gow1 00355ec0 @gow2-twin 003a10a8 @gow2-twin 003a1180 @gow2-twin 003a11e4
 f32 push_object_slot_half(PushObject*) { return 0.5f; }
-// @gow1 003556fc @gow1 003557e0 @gow1 00355ec8 @gow2-twin 003a1188 @gow2-twin 003a11ec  PushObject slot 21 (takes a vector, does nothing; and the chest's, the TAndF actor's)
+// @gow1 003556fc @gow1 003557e0 @gow1 00355ec8 @gow2-twin 003a1188 @gow2-twin 003a11ec
 void push_object_slot_vec_nop(PushObject*, Vec4) {}
-// @gow1 00355708  PushObject slot 28: the Push entry's +0x16
+// @gow1 00355708
 s32 push_object_slot_28(PushObject* o) {
     return s16(*reinterpret_cast<const be<u16>*>(reinterpret_cast<const u8*>(o->tmpl.get()) + 0x16));
 }
@@ -217,12 +197,10 @@ void push_link_delete(PushLink* l) {
     mem::free_checked(l);
 }
 
-void push_free(PushObject* p);   // 0x672bc push_pull.cpp
+void push_free(PushObject* p);
 extern const ActorFn k_push_object_vt[];
 
 namespace {
-// the PushObject teardown its two destructors share: the second body node taken off the instance and destroyed
-// (deactivated first when active), the grab handles deleted, the link and the vtable back, then the Actor's
 void push_object_teardown(PushObject* o) {
     o->vt = k_push_object_vt;
     if (Obj* b = o->body2.get()) {
@@ -238,14 +216,14 @@ void push_object_teardown(PushObject* o) {
     o->vt = k_phys_actor_vt;
     actor_destruct_body(o);
 }
-}  // namespace
+}
 
-u32 push_object_frame(PushObject* o);   // 0x6a984 (B: game/push_object_b.cpp), slot 2
+u32 push_object_frame(PushObject* o);
 
-// @gow1 00067f70 @gow1 000680b8  the PushObject destructor (slot 0)
+// @gow1 00067f70 @gow1 000680b8
 void push_object_destruct(PushObject* o) { push_object_teardown(o); }
 
-// @gow1 00067e24  the PushObject deleting destructor (slot 1): torn down, back to the push pool
+// @gow1 00067e24
 void push_object_delete(PushObject* o) {
     push_object_teardown(o);
     push_free(o);
@@ -282,9 +260,7 @@ const ActorFn k_push_link_vt[] = {   // @gow1 004d1c68
     reinterpret_cast<ActorFn>(push_link_destruct), reinterpret_cast<ActorFn>(push_link_delete),
 };
 
-// ---- construction
-
-// @gow1 000633d8  binds an actor to its instance: the level frame its def names, its class 26 body, a handle
+// @gow1 000633d8
 void actor_bind_instance(Actor* a, Instance* in) {
     a->instance = in;
     ObjClass* c = g_006cffd0[1];
@@ -334,8 +310,6 @@ void actor_show_circle(Actor* a, u32 on);
 void actor_untie(Actor* a);
 
 namespace {
-// the Actor's teardown, shared by its destructors: the vtable back to Actor's, the circle off, the ties (state
-// 0x4000: its own, 0x8000: link2's) dropped, the instance's handle released, the vtable back to ActorRoot's
 void actor_teardown(Actor* a) {
     a->vt = k_actor_vt;
     actor_show_circle(a, 0);
@@ -344,27 +318,27 @@ void actor_teardown(Actor* a) {
     foe::actor_release_handle(a);
     a->vt = k_actor_root_vt;
 }
-}  // namespace
+}
 
-// @gow1 000615f4  the Actor destructor (slot 0)
+// @gow1 000615f4
 void actor_destruct(Actor* a) { actor_teardown(a); }
 
-// @gow1 000616ac  the Actor destructor body (the same code again; derived destructors call this one)
+// @gow1 000616ac
 void actor_destruct_body(Actor* a) { actor_teardown(a); }
 
-// @gow1 00061524  the Actor deleting destructor (slot 1): torn down and freed
+// @gow1 00061524
 void actor_delete(Actor* a) {
     actor_teardown(a);
     mem::free(a);
 }
 
-// @gow1 0034f520  the PhysActor destructor (slot 0)
+// @gow1 0034f520
 void phys_actor_destruct(PhysActor* a) {
     a->vt = k_phys_actor_vt;
     actor_destruct_body(a);
 }
 
-// @gow1 0034f5b4  the PhysActor deleting destructor (slot 1)
+// @gow1 0034f5b4
 void phys_actor_delete(PhysActor* a) {
     a->vt = k_phys_actor_vt;
     actor_destruct_body(a);
@@ -403,8 +377,6 @@ void push_object_construct(PushObject* o, Obj* owner, vfs::TemplateInstance* t, 
     push_object_init(o, t, b);
 }
 
-// ---- the grab handles (GrabHandles, actor.h): their own pool of 0x40-byte slots on the permanent level's heap
-
 bep<mem::Pool> g_grab_handle_pool;   // @gow1 00560a44
 
 // @gow1 000d8cbc
@@ -420,7 +392,7 @@ void grab_handle_pool_destroy() {
     g_grab_handle_pool = nullptr;
 }
 
-// @gow1 000d8d5c  (the size argument is not used)
+// @gow1 000d8d5c
 void* grab_handles_alloc(u32) {
     if (!g_grab_handle_pool) grab_handle_pool_create();
     return mem::pool_alloc(g_grab_handle_pool.get());
@@ -444,8 +416,6 @@ const ActorFn k_grab_handles_vt[2] = {   // @gow1 004d1c78
     reinterpret_cast<ActorFn>(grab_handles_destruct), reinterpret_cast<ActorFn>(grab_handles_delete),
 };
 
-// Looks up the model's joints "handle1", "handle2", ... (at most 8; the first one is kept even when missing,
-// and a lone missing one leaves the count at 0).
 // @gow1 000d8b54
 void grab_handles_find(GrabHandles* h, Model* model) {
     h->count = 0;
@@ -466,25 +436,19 @@ void grab_handles_find(GrabHandles* h, Model* model) {
     h->_30 = 0.3f;
 }
 
-// ---- actor model parts
-
 namespace {
-// the first object of one of the instance's child lists (null when empty)
 Obj* first_child(Instance* in, u32 cls) {
     void* link = in->children[child_slot(cls)].get();
     return link ? obj_from_link(link) : nullptr;
 }
-}  // namespace
+}
 
-// Every class 15 part of the instance gets the alpha.
 // @gow1 0005fda4 @gow2-open 0006264c
 void instance_set_alpha(Instance* in, f32 alpha) {
     for (void* link = in->children[child_slot(15)].get(); link; link = obj_from_link(link)->sibling.get())
         c13_part_set_alpha(reinterpret_cast<C13Part*>(obj_from_link(link)), alpha);
 }
 
-// A hero-like instance's parts come up: class 39 and 17 activated (and 3, the poses, unless one of its
-// behaviours is a Breakable), every class 30 value of types 0..10 set to 1; +0xf8 -1.
 // @gow1 0005fe1c
 void instance_wake_parts(Instance* in) {
     in->_f8 = -1;
@@ -492,7 +456,6 @@ void instance_wake_parts(Instance* in) {
     instance_activate_class(in, 0x11);
     bool breakable = false;
     for (void* link = in->children[child_slot(23)].get(); link; link = obj_from_link(link)->sibling.get()) {
-        // the HFSM object (its Obj at +4)
         const u8* def = reinterpret_cast<bep<u8>*>(static_cast<u8*>(link) - 0x18 + 0x20)->get();
         if (!def) continue;
         const s8 type = s8(def[8]);
@@ -508,7 +471,6 @@ void instance_wake_parts(Instance* in) {
     }
 }
 
-// The actor's instance and every instance hanging under it (scene lists, depth first, at most 16 deep).
 // @gow1 000607b8
 void actor_set_alpha(Actor* a, f32 alpha) {
     instance_set_alpha(a->instance, alpha);
@@ -537,7 +499,6 @@ void actor_set_alpha(Actor* a, f32 alpha) {
     }
 }
 
-// Finds the instance's model part (shown, mask 0x40, opaque) and class 39 object.
 // @gow1 00060970
 void actor_bind_model(Actor* a) {
     Obj* part = first_child(a->instance, 15);
@@ -557,19 +518,13 @@ void actor_bind_model(Actor* a) {
 // @gow1 000667c8
 void actor_set_state(Actor* a, u32 s) { a->state = (u32(a->state) & 0xfffff800u) | s; }
 
-// ---- actor reset (PhysActor slot 3 0x472fc -> 0x61764) and the push object's slot 3
-
 namespace {
 template <class R, class... A>
 R actor_vcall(Actor* a, u32 slot, A... args) {
     return reinterpret_cast<R (*)(Actor*, A...)>(a->vt.get()[slot])(a, args...);
 }
-}  // namespace
+}
 
-// moved to src/engine/game/actor_fields.cpp (shared with GOW2): actor_set_164 0x5f8bc
-
-// Unties the actor from the one it is tied to (+0x174). When this actor's state has bit 31, the tie's
-// object (by kind, the low byte of +0x180) is reported with event 0x419 first.
 // @gow1 0005faac
 void actor_untie(Actor* a) {
     if (Actor* other = a->link) {
@@ -599,10 +554,6 @@ void actor_untie(Actor* a) {
     a->link = nullptr;
 }
 
-// moved to src/engine/game/actor_fields.cpp (shared with GOW2): actor_set_xform 0x60db4
-
-// Shows (on) or removes the "goMiniGameCircle" marker under the instance: unit scale by the listener's
-// radius (slot 6 .w), at its position * 16 raised by the actor's slot 23. Then slot 19 (on).
 // @gow1 0006112c
 void actor_show_circle(Actor* a, u32 on) {
     if (!on) {
@@ -637,8 +588,6 @@ void actor_show_circle(Actor* a, u32 on) {
     actor_vcall<void>(a, 19, 1u);
 }
 
-// Back to the basis: bodies woken (state bit 31), no marker, instance matrix = basis, transform, velocity
-// and offsets cleared, ties dropped.
 // @gow1 00061764
 void actor_reset(Actor* a) {
     if (s32(u32(a->state)) < 0) {
@@ -662,10 +611,7 @@ void actor_reset(Actor* a) {
     a->state = u32(a->state) & ~0x0c000000u;
 }
 
-// moved to src/engine/game/actor_fields.cpp (shared with GOW2): ease_speed 0x4724c
-
-// @gow1 0004742c  the flat direction (x, z) turned from `from` towards `to` by the fraction t of the angle
-// between them (the short way round; the game's pi is 0x40490fd8); *turned (may be null) gets that whole angle
+// @gow1 0004742c
 Vec4* turn_flat(f32 t, Vec4* out, Vec4 from, Vec4 to, f32* turned) {
     const f32 pi = std::bit_cast<f32>(0x40490fd8u), two_pi = std::bit_cast<f32>(0x40c90fd8u);
     const f32 a_to = math::atan2_xy(to.z, to.x);
@@ -690,15 +636,13 @@ Vec4* turn_flat(f32 t, Vec4* out, Vec4 from, Vec4 to, f32* turned) {
     return out;
 }
 
-// @gow1 0005f900  bit 0x200 of the combat control's (slot 12) +0x1ac: set, the hero's aim skips the actor
-// (target_collect 0x75210 and combo_target_collect 0x755c4 both skip non-zero; combat event 38 sets it)
+// @gow1 0005f900
 u32 actor_targetable(void* a) {
     if (!vcall<u8*>(a, 12)) return 0;
     return u32(*reinterpret_cast<be<u32>*>(vcall<u8*>(a, 12) + 0x1ac)) & 0x200;
 }
 
-// @gow1 00047908  PhysActor slot 4: the up of what the actor stands on: on the ground (state bits 0 / 1)
-// +0x1fc, on a wall or a ledge (bits 4 / 5) +0x20c, else straight up
+// @gow1 00047908
 Vec4* phys_actor_up(Vec4* out, PhysActor* a) {
     const u32 st = a->state;
     if (st & 3) {
@@ -711,7 +655,7 @@ Vec4* phys_actor_up(Vec4* out, PhysActor* a) {
     return out;
 }
 
-// @gow1 000472fc  PhysActor slot 3
+// @gow1 000472fc
 void phys_actor_reset(PhysActor* a) {
     actor_reset(a);
     a->_224 = 0;
@@ -727,9 +671,6 @@ void phys_actor_reset(PhysActor* a) {
     a->_228 = 0;
 }
 
-// The actor put at a place (slot 5): its transform and its instance's local matrix set, untied, its basis
-// position the place's lifted by point.y along the up row; slot 13's object (if any) told; an actor of a
-// tie (state bit 31) also tells the player.
 // @gow1 00060f10
 void actor_place(Actor* a, const Mat4* m) {
     actor_set_xform(a, m);
@@ -750,7 +691,6 @@ void actor_place(Actor* a, const Mat4* m) {
     }
 }
 
-// PhysActor slot 5: placed, its motion cleared as in its reset
 // @gow1 00047394
 void phys_actor_place(PhysActor* a, const Mat4* m) {
     actor_place(a, m);
@@ -767,7 +707,6 @@ void phys_actor_place(PhysActor* a, const Mat4* m) {
     a->_228 = 0;
 }
 
-// Stops the motion (state 8).
 // @gow1 00066788
 void phys_actor_stop(PhysActor* a) {
     vec4_zero(a->_1fc);
@@ -778,15 +717,10 @@ void phys_actor_stop(PhysActor* a) {
     a->_238 = 0;
 }
 
-// moved to src/engine/game/actor_fields.cpp (shared with GOW2): actor_point 0x46fb8
-
-// @gow1 000668d8 @gow2-twin 00079000  a push object told to stop (0x3f9): nothing
+// @gow1 000668d8 @gow2-twin 00079000
 void push_object_stop(PushObject*) {}
 
-// @gow1 00067458  a push object's progress set (0x3f7, 0..1) by its kind: 0 / 8 its instance flags
-// 0x80000c00 set; 1 / 2 / 4 its flag 0x1000 cleared and done (+0x282 bit 8); 3 done and its target time
-// (+0x260) the clip length x t (0..length), +0x282 bit 4 while the animation is short of it; 5 / 6 its +0x250
-// to -4; 7 its flags 0x80100000 set
+// @gow1 00067458
 void push_object_set_progress(PushObject* o, f32 t) {
     auto flags = [o]() -> be<u32>& { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o->instance.get()) + 0xec); };
     switch (u16(o->kind)) {
@@ -824,7 +758,6 @@ void push_object_set_progress(PushObject* o, f32 t) {
     }
 }
 
-// The push object's sizes, grab point and handle tuning from its Push template entry.
 // @gow1 000675f8
 void push_object_load_template(PushObject* o) {
     const u8* t = reinterpret_cast<const u8*>(o->tmpl.get());
@@ -853,7 +786,7 @@ void push_object_load_template(PushObject* o) {
     gh->_30 = c;
 }
 
-// @gow1 000676e8  PushObject slot 3: reset, template, stopped; the grab point is evaluated and dropped
+// @gow1 000676e8
 void push_object_reset(PushObject* o, u32) {
     phys_actor_reset(o);
     push_object_load_template(o);
@@ -866,11 +799,8 @@ void push_object_reset(PushObject* o, u32) {
 }
 
 
-// ---- the push object's init
-
 namespace {
 f32 length3(f32 x, f32 y, f32 z) { return std::sqrt(std::fma(z, z, std::fma(x, x, y * y))); }
-// scales a row to length 1 unless it is 0
 void normalize3(be<f32>* v) {
     const f32 x = v[0], y = v[1], z = v[2];
     const f32 len = length3(x, y, z);
@@ -885,10 +815,8 @@ void obj_ensure_active(Obj* o) {
     ObjClass* m = obj_class_of(o);
     m->vt->activate(m, o);
 }
-}  // namespace
+}
 
-// (Re)starts a push object on Push template entry `t`: instance flags by kind, its basis from the instance's
-// local matrix (unit rows unless the up row already is), grab handles, start clip, bodies, kind state.
 // @gow1 0006837c
 void push_object_init(PushObject* o, vfs::TemplateInstance* t, s32 arg) {
     Instance* in = o->instance;
@@ -900,7 +828,7 @@ void push_object_init(PushObject* o, vfs::TemplateInstance* t, s32 arg) {
     const u16 kind = *reinterpret_cast<const be<u16>*>(reinterpret_cast<const u8*>(t) + 0x14);
     Mat4 m = in->local;
     o->kind = kind;
-    auto& iflags = *reinterpret_cast<be<u32>*>(&in->children[13]);   // not a list here: kind flags
+    auto& iflags = *reinterpret_cast<be<u32>*>(&in->children[13]);
     switch (kind) {
     case 0:
     case 8: iflags = u32(iflags) | 0x80000c00u; break;
@@ -999,12 +927,11 @@ void push_object_init(PushObject* o, vfs::TemplateInstance* t, s32 arg) {
     o->_282 = 1;
 }
 
-// @gow1 003556cc  vt slot 14
+// @gow1 003556cc
 GrabHandles* push_object_handles(PushObject* o) { return o->handles; }
 
 
 namespace {
-// every instance of the ring of child instances (+0xb4 of the parent; node +8) woken, depth first
 void wake_child_tree(u8* list) {
     for (u32 n = *reinterpret_cast<be<u32>*>(list); n != addr_of(list); n = *ptr<be<u32>>(n)) {
         auto* child = ptr<Instance>(u32(*ptr<be<u32>>(n + 8)));
@@ -1013,10 +940,9 @@ void wake_child_tree(u8* list) {
         if (sub && u32(*reinterpret_cast<be<u32>*>(sub)) != addr_of(sub)) wake_child_tree(sub);
     }
 }
-}  // namespace
+}
 
-// @gow1 00061be0  the actor's instance and all its child instances (+0xb4, depth first; the PS3 walks it with
-// a 16-deep stack) woken; its aura's (slot 13) two attachments shown
+// @gow1 00061be0
 void actor_wake(PhysActor* a) {
     auto* in = a->instance.get();
     instance_wake_parts(in);
@@ -1028,9 +954,7 @@ void actor_wake(PhysActor* a) {
     }
 }
 
-// @gow1 00046c2c  a wall / ground hit's material damages the actor: the material's "Damage" (or "AIDamage"
-// when state +0x160 is not negative) as a float, through slot 0x54 with the hit, its normal, the material's
-// "SheetFX" and 0 (nothing when the hit has no material or the damage is 0)
+// @gow1 00046c2c
 void actor_hit_material(Actor* a, CollHit* hit) {
     const u32 mat = hit->material;
     if (mat == 0) return;
@@ -1038,7 +962,7 @@ void actor_hit_material(Actor* a, CollHit* hit) {
     const s32 damage = *ptr<be<s32>>(mat + off);
     if (damage == 0) return;
     const s32 fx = *ptr<be<s32>>(mat + u32(g_00539c60));
-    actor_vcall<void>(a, 21, hit, hit->normal, fx, 0u, f32(damage));   // (f1 = the damage)
+    actor_vcall<void>(a, 21, hit, hit->normal, fx, 0u, f32(damage));
 }
 
-}  // namespace gowc::engine
+}

@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "Creator" behaviour. A level object
-// that fires its ArrowEmitter entry (the behaviour data's word) when it is told 0x3fc: the arrows leave the
-// owner instance along its forward row (row 2 of its world matrix), with no target and no lead. Everything
-// else goes to the root state, which takes nothing.
-//
-// Layout (0x14 bytes, made by 0xdf46c): +0 the behaviour vtable 0x4d2f10, +4 not set, +8 the root state
-// (0x4d2f48), +0xc the one child state (0x4d2f58) whose parent is the root. The type's slots are in
-// game_behaviour_types.cpp (k_creator_vt 0x4d2f28); its destroy 0x363318 is in enemy1.cpp.
 #include "gow1/core/behavior_types.h"
 #include "gow1/engine/object.h"
 #include "gow1/game/hfsm.h"
@@ -14,13 +6,13 @@
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;   // the ArrowEmitter template (game_templates.cpp)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;
 }
 
 namespace gowc::engine {
-HfsmState* hero_break_enter(Behaviour* b, Hfsm*, HfsmMsg*);                      // 0xdf384 hero_break.cpp
-HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);                   // 0x3669d4 hero_break.cpp
-void hfsm_child_state_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg);   // 0x3669dc
+HfsmState* hero_break_enter(Behaviour* b, Hfsm*, HfsmMsg*);
+HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);
+void hfsm_child_state_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg);
 }
 
 namespace gowc::foe {
@@ -34,9 +26,9 @@ using engine::HfsmState;
 using engine::HfsmStateVt;
 
 struct Creator : Behaviour {
-    be<u32> _04;              // 0x04 not set by the constructor
+    be<u32> _04;              // 0x04
     HfsmState root;           // 0x08
-    HfsmChildState fire;      // 0x0c the first state (hero_break_enter returns +0xc)
+    HfsmChildState fire;      // 0x0c
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -45,7 +37,7 @@ GOWC_OFFSET(Creator, fire, 0x0c);
 #pragma clang diagnostic pop
 GOWC_SIZE(Creator, 0x14);
 
-// @gow1 0036330c  the behaviour's destructor: back to the base vtable
+// @gow1 0036330c
 void creator_destruct(Behaviour* b) { b->vt = &engine::g_behaviour_base_vt; }
 
 // @gow1 00363364
@@ -54,11 +46,10 @@ void creator_destroy(Behaviour* b) {
     mem::free(b);
 }
 
-// @gow1 003630a8  the root's exit
+// @gow1 003630a8
 static void creator_root_exit(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*) {}
 
-// @gow1 00363168  0x3fc fires the ArrowEmitter entry (none when it is negative) from the owner along its
-// forward row; anything else goes to the root
+// @gow1 00363168
 HfsmState* creator_fire_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 0x3fc) {
         HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -87,7 +78,7 @@ static const BehaviourVt k_creator_behaviour_vt = {creator_destruct, creator_des
 static const HfsmStateVt k_creator_root_vt = {engine::hfsm_state_handle_none, creator_root_exit};   // @gow1 004d2f48
 static const HfsmStateVt k_creator_fire_vt = {creator_fire_handle, engine::hfsm_child_state_exit};  // @gow1 004d2f58
 
-// @gow1 000df46c  the Creator type's create slot
+// @gow1 000df46c
 void* creator_create(behavior::BehaviorType*) {
     auto* c = static_cast<Creator*>(mem::heap_alloc(mem::heap_current(), sizeof(Creator), 0x10));
     c->root.vt = &k_creator_root_vt;
@@ -97,7 +88,7 @@ void* creator_create(behavior::BehaviorType*) {
     return c;
 }
 
-// @gow1 00363138  the Creator type's destructor
+// @gow1 00363138
 void creator_type_destruct(behavior::BehaviorType* t) { behavior::destruct(t); }
 
-}  // namespace gowc::foe
+}

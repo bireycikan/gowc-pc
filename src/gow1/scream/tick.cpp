@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, the sound tick (see tick.h).
 #include "gow1/scream/tick.h"
 #include "gow1/scream/handler.h"
 #include "gow1/scream/lfo.h"
@@ -7,9 +6,8 @@
 
 #include "gow1/scream/voice.h"
 
-// other parts of the SCREAM core (relinked by the coordinator)
 namespace gowc::snd {
-}  // namespace gowc::snd
+}
 
 namespace gowc::snd {
 
@@ -21,7 +19,7 @@ s32 sound_tick() {
     if (got == 0) {
         s32 n = s32(u32(g_pending_ticks)) + 1;
         g_pending_ticks = u32(n);
-        if (n == (n / 480) * 480) {   // every 2 seconds of ticks
+        if (n == (n / 480) * 480) {
             print("Sound System Tick locked out for 2 seconds.\n");
             print("     Tick Owner list:\n");
         }
@@ -71,4 +69,4 @@ s32 sound_tick() {
 // @gow1 003ddac0 @gow2 00447d90
 void sound_tick_shutdown() {}
 
-}  // namespace gowc::snd
+}

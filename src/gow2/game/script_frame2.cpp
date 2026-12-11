@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the script entity system's frame (GOW1
-// src/gow1/game/script_frame.cpp script_entities_frame 0x2645c, groups_frame, countdowns_frame, script_fade_update
-// 0x186ec). GOW2 keeps the lists' fields as separate globals around 0x575200 (script_entities2.cpp), finds the
-// triggers an entity touches with a sphere query (0x231b64) instead of a point hit, shows the countdowns in the game
-// object's HUD words itself, and after the fade steps a table of sixteen level faders (0x570588).
 #include "gow2/engine/pc_frames2.h"   // PC: per-frame shares at an unlocked frame rate
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/model.h"
@@ -20,85 +15,80 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-// GOW2 globals (not named yet)
-extern gowc::be<gowc::s32> g_00577de8;        // the game state (GOW1 0x53b080)
-extern gowc::be<gowc::u32> g_005708e8;        // (GOW1 g_script_entity_lists.now)
-extern gowc::be<gowc::f32> g_00575268, g_0057526c;   // (GOW1 .time, .restart_time)
-extern gowc::be<gowc::u32> g_005752d4;        // cleared every frame
-extern gowc::be<gowc::u32> g_005752a8;        // the player instance (GOW1 .player)
-extern gowc::be<gowc::u32> g_005752ac;        // its flag 8 is cleared after this stamp (.player_flag8_until)
-extern gowc::be<gowc::u32> g_005752d8;        // the entity being run (.current)
-extern gowc::be<gowc::u32> g_00572178;        // the script object being told (GOW2 only)
-extern gowc::u8 g_0057529c[8];                // gone defs list head (.gone_defs)
-extern gowc::u8 g_00575294[8];                // gone levels list head (.gone_levels)
-extern gowc::u8 g_0057524c[0x5c];             // +0 objects waiting for a level to go (.list_5394f8), +0xc the calls
-extern gowc::be<gowc::u32> g_00575200[15];    // the entity pools ([14] the timers)
-extern gowc::be<gowc::u32> g_007eec74[];       // the child-list slot of each class
-extern gowc::u8 g_004b9870[0x40];              // the classes whose parts have an alpha ({0xf, 0x17, 0x20, 0} twice, ...)
-extern gowc::be<gowc::u32> g_00575248, g_00575254, g_005752b4;   // pending nodes, calls, value nodes
-extern gowc::be<gowc::u32> g_005752e4;        // 1: the script time restarts (.restart)
-extern gowc::be<gowc::u32> g_00575270;        // the followed entity (.followed)
-extern gowc::be<gowc::u32> g_005752b0;        // 1: it jumped (.skip_follow)
-extern gowc::be<gowc::f32> g_005752e8[4];     // its last position (.followed_pos)
-extern gowc::be<gowc::u32> g_0057523c, g_00575240, g_00575244;   // a timer's three words while it runs
-extern gowc::u8 g_005706cc[];                // script variables: +0 the timers, +0x8 countdowns, +0x18 totals, +0x28 flags
-extern gowc::u8 g_005751e8[0x18];             // the fade: rgb, frame, frames, mode (GOW1 ScriptVariables.fade_*)
-extern gowc::u8 g_006b9f0c[0x10];             // the fade colour and alpha (GOW1 0x563a08)
-extern gowc::be<gowc::f32> g_0057518c;        // the script time (0x570588 +0x4c04)
-extern gowc::u8 g_00570588[0x364];            // sixteen faders of 0x14 bytes, then their count
-extern gowc::be<gowc::s32> g_0054ed04;        // (GOW1 g_checkpoint_load_step)
-extern gowc::be<gowc::u32> g_00577e94;        // (GOW1 0x53b118)
-extern gowc::be<gowc::u32> g_0057795c;        // nonzero: the followed entity is swept
-extern gowc::be<gowc::u32> g_005761f4;        // the game object (game_init.cpp)
-extern gowc::be<gowc::u32> g_006b9ce8;        // the default level (GOW1 0x563984)
-extern gowc::be<gowc::f32> g_0056baf0;        // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];      // the time-scale groups' rates
-// not decompiled yet (GOW2)
-extern gowc::be<gowc::s32> g_005752e0;        // the slot trigger_left2 is at (GOW1 .left_at)
-extern gowc::be<gowc::u16> g_005752c8;        // the trigger listeners left (GOW1 .listeners_left)
-extern gowc::be<gowc::u32> g_005752cc;        // their visited record (GOW1 .listeners_record)
-extern gowc::be<gowc::u32> g_005752d0;        // 1 while a new entity's triggers are reported (.spawning)
-extern gowc::u8 g_00543398[0xa4];             // +0x54 the next trigger listener index (GOW1 g_trigger_listener_next)
-extern "C++" { namespace gowc::game { void scr_entities_release2(gowc::u8* o); } }   // 0x22ee0 SCR_Entities' release (scr_entities2.cpp)
-extern gowc::be<gowc::u32> g_00577518;        // the object handle table (GOW1 0x53a6b4)
-extern gowc::u8 g_0058c6d0[0x4e4];             // +0: the script handlers there are (script_vars.cpp)
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_005708e8;
+extern gowc::be<gowc::f32> g_00575268, g_0057526c;
+extern gowc::be<gowc::u32> g_005752d4;
+extern gowc::be<gowc::u32> g_005752a8;
+extern gowc::be<gowc::u32> g_005752ac;
+extern gowc::be<gowc::u32> g_005752d8;
+extern gowc::be<gowc::u32> g_00572178;
+extern gowc::u8 g_0057529c[8];
+extern gowc::u8 g_00575294[8];
+extern gowc::u8 g_0057524c[0x5c];
+extern gowc::be<gowc::u32> g_00575200[15];
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::u8 g_004b9870[0x40];
+extern gowc::be<gowc::u32> g_00575248, g_00575254, g_005752b4;
+extern gowc::be<gowc::u32> g_005752e4;
+extern gowc::be<gowc::u32> g_00575270;
+extern gowc::be<gowc::u32> g_005752b0;
+extern gowc::be<gowc::f32> g_005752e8[4];
+extern gowc::be<gowc::u32> g_0057523c, g_00575240, g_00575244;
+extern gowc::u8 g_005706cc[];
+extern gowc::u8 g_005751e8[0x18];
+extern gowc::u8 g_006b9f0c[0x10];
+extern gowc::be<gowc::f32> g_0057518c;
+extern gowc::u8 g_00570588[0x364];
+extern gowc::be<gowc::s32> g_0054ed04;
+extern gowc::be<gowc::u32> g_00577e94;
+extern gowc::be<gowc::u32> g_0057795c;
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::s32> g_005752e0;
+extern gowc::be<gowc::u16> g_005752c8;
+extern gowc::be<gowc::u32> g_005752cc;
+extern gowc::be<gowc::u32> g_005752d0;
+extern gowc::u8 g_00543398[0xa4];
+extern "C++" { namespace gowc::game { void scr_entities_release2(gowc::u8* o); } }
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::u8 g_0058c6d0[0x4e4];
 }
 
 namespace gowc::engine {
-void instance_def_release2(Instance* in);   // 0x24ea98 (src/gow2/engine/instance_put2.cpp)
+void instance_def_release2(Instance* in);
 }
 
-namespace gowc::engine { void instance_set_flags2(Instance* in, u32 bits); }   // 0x24c0fc (instance2.cpp)
-namespace gowc::engine { void instance_clear_flags2(Instance* in, u32 bits); }   // 0x24c17c (instance2.cpp)
+namespace gowc::engine { void instance_set_flags2(Instance* in, u32 bits); }
+namespace gowc::engine { void instance_clear_flags2(Instance* in, u32 bits); }
 
 namespace gowc::game {
 
-void save_snapshot_restore2();   // 0xcaac8 (save_snapshot2.cpp)
+void save_snapshot_restore2();
 
-// @gow2 00017980  (GOW1 script_set_4154 0x187d8) the script time kept at 0x57518c (0x570588 +0x4c04)
+// @gow2 00017980
 void script_time_set2(f32 t) { g_0057518c = t; }
 
-// @gow2 0001bec8  GOW1 script_player_jumped 0x1c434: the player's instance flag 8 set (cleared again after this frame
-// stamp); the followed entity jumped
+// @gow2 0001bec8
 void script_player_jumped2() {
     engine::instance_set_flags2(ptr<engine::Instance>(u32(g_005752a8)), 8);
     g_005752b0 = 1u;
     g_005752ac = u32(s32(render::g_video.frame));
 }
-void instance_set_alpha2(f32 alpha, engine::Instance* in);   // 0x1808c (below)
-u32 script_group_list2(s32 i);   // the i-th list of script groups (script_vars.cpp, GOW2 0xf3fd4)
-s32 listener_takes2(u32 obj, u32 id);   // 0x1db04 (script_handlers2.cpp)
-void game_prompts_redraw2(u32 g);   // 0x31bc0 (game_object2.cpp)
-ScriptEntity* script_entity_of2(u32 instance, ListHead** groups_out);   // 0x20694 (script_spawn2.cpp)
+void instance_set_alpha2(f32 alpha, engine::Instance* in);
+u32 script_group_list2(s32 i);
+s32 listener_takes2(u32 obj, u32 id);
+void game_prompts_redraw2(u32 g);
+ScriptEntity* script_entity_of2(u32 instance, ListHead** groups_out);
 
 
 
 void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
-void hero_point2(engine::Vec4* out);   // 0x8a390 (hero_stats2.cpp)
+void hero_point2(engine::Vec4* out);
 
-// @gow2 0001a33c  GOW1 script_entity_pos 0x1a9a8: the entity's point in the world (its offset +8 through its
-// instance's (+0x18) joint +0x20: the model's world joint when current, else worked out on the side); the followed
-// entity (0x575270) is the hero's point
+// @gow2 0001a33c
 void script_entity_pos2(engine::Vec4* out, u32 entity) {
     if (u32(g_00575270) == entity) {
         hero_point2(out);
@@ -126,10 +116,7 @@ void script_entity_pos2(engine::Vec4* out, u32 entity) {
     }
 }
 
-// @gow2 0001bba8  GOW1 script_entities_in_sphere 0x1c18c (same body; the group lists from 0xf3fd4): fn(instance,
-// arg) for every entity of the active groups in use (the owner's state bit 4) whose instance is active (state bit 4)
-// and whose point is less than sphere.w from (x, y, z). (`arg` is a native pointer here: the GOW2 callers pass a
-// stack block.)
+// @gow2 0001bba8
 void script_entities_in_sphere2(engine::Vec4 sphere, void (*fn)(u8* instance, void* arg), void* arg) {
     const f32 x = sphere.x, y = sphere.y, z = sphere.z;
     const f32 r2 = f32(sphere.w) * f32(sphere.w);
@@ -148,7 +135,7 @@ void script_entities_in_sphere2(engine::Vec4 sphere, void (*fn)(u8* instance, vo
                 script_entity_pos2(&p, e);
                 const f32 dy = f32(p.y) - y, dx = f32(p.x) - x, dz = f32(p.z) - z;
                 const f32 d2 = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
-                if (!(d2 >= r2)) fn(ptr<u8>(wd(e + 0x18)), arg);   // (bge skips: a NaN distance calls)
+                if (!(d2 >= r2)) fn(ptr<u8>(wd(e + 0x18)), arg);
             }
         }
     }
@@ -160,28 +147,24 @@ struct Link {
     bep<Link> next;   // 0x00
     bep<Link> prev;   // 0x04
 };
-// a list node holding one word (GOW1 ValueNode2)
 struct ValueNode2 {
     Link link;           // 0x00
     be<u32> value;       // 0x08
 };
-// an object waiting for its level to go (GOW1 PendingObj2)
 struct PendingObj2 {
     Link link;           // 0x00
-    be<u32> obj;         // 0x08 its level at +0x5c (GOW1 +0x58)
+    be<u32> obj;         // 0x08
 };
-// a timer (GOW1 ScriptTimer; pools[14], 0x20 bytes)
 struct ScriptTimer2 {
     Link link;           // 0x00
     be<u32> obj;         // 0x08
-    be<u32> entity;      // 0x0c its +0x2c counts the timers naming it
-    be<f32> time;        // 0x10 when it is due
-    be<u32> args[3];     // 0x14 copied to 0x57523c..0x575244 while it runs
+    be<u32> entity;      // 0x0c
+    be<f32> time;        // 0x10
+    be<u32> args[3];     // 0x14
 };
 GOWC_SIZE(ScriptTimer2, 0x20);
-// a fader (0x14 bytes)
 struct Fader {
-    be<u32> id;          // 0x00 0: free
+    be<u32> id;          // 0x00
     be<f32> t;           // 0x04
     be<f32> duration;    // 0x08
     be<f32> from;        // 0x0c
@@ -213,9 +196,9 @@ f32 frame_step() { return f32(g_0056bafc[0]) * f32(g_0056baf0); }
 Fader* faders() { return reinterpret_cast<Fader*>(g_00570588); }
 be<s32>& fader_count() { return *reinterpret_cast<be<s32>*>(g_00570588 + 0x140); }
 
-}  // namespace
+}
 
-// @gow2 0001481c  the first fader in use (none while the count is 0)
+// @gow2 0001481c
 Fader* fader_first() {
     if (s32(fader_count()) == 0) return nullptr;
     for (u32 i = 0; i != 16; ++i)
@@ -226,13 +209,13 @@ Fader* fader_first() {
 // @gow2 00014864
 s32 fader_count_get() { return fader_count(); }
 
-// @gow2 00014874  every fader freed
+// @gow2 00014874
 void faders_clear() {
     for (u32 i = 0; i != 16; ++i) faders()[i].id = 0;
     fader_count() = 0;
 }
 
-// @gow2 000148a0  the next fader in use after f
+// @gow2 000148a0
 Fader* fader_next(Fader* f) {
     const s32 i = s32(f - faders()) + 1;
     if (i > 15) return nullptr;
@@ -241,15 +224,14 @@ Fader* fader_next(Fader* f) {
     return nullptr;
 }
 
-// @gow2 0001493c  f freed; the next one in use
+// @gow2 0001493c
 Fader* fader_remove(Fader* f) {
     fader_count() = s32(fader_count()) - 1;
     f->id = 0;
     return fader_next(f);
 }
 
-// @gow2 00018150  GOW1 script_fade_update 0x186ec: the screen fade's colour and alpha to 0x6b9f0c; then every fader
-// steps on (its level, clamped to [0, 1] past 0.001 / 0.999, applied) and is freed once its time is up
+// @gow2 00018150
 void script_fade_update2() {
     auto* fade = g_005751e8;
     auto fw = [fade](u32 off) -> be<s32>& { return *reinterpret_cast<be<s32>*>(fade + off); };
@@ -259,7 +241,7 @@ void script_fade_update2() {
         const s32 frame = fw(0xc);
         // PC: at an unlocked frame rate the fade counts 60 Hz frames of game time
         static f32 part = 0.0f;
-        static s32 expect = -1;   // the count this left; another one: a new fade
+        static s32 expect = -1;
         if (frame != expect) part = 0.0f;
         f32 alpha = frames == 0 ? 1.0f : (f32(frame) + part) / f32(frames);
         if (alpha > 1.0f) alpha = 1.0f;
@@ -293,11 +275,9 @@ void script_fade_update2() {
     }
 }
 
-u8* visited_record_of2(u32 level);   // 0xf4648 (script_spawn2.cpp)
+u8* visited_record_of2(u32 level);
 
-// @gow2 00014cd8  GOW1 entity_trigger_note 0x158e0 (same layout: keys +0x30, subs +0x60, stamps +0x78): an entity
-// notes it is in trigger (key, sub) at stamp `now`: 0 when it already was (its stamp renewed), else 1 with the trigger
-// in its first free slot of 12 (none free: slot -1, as the PS3 code does)
+// @gow2 00014cd8
 s32 entity_trigger_note2(u32 entity, u32 key, s16 sub, u32 now) {
     u8* e = ptr<u8>(entity);
     s32 free_slot = -1;
@@ -315,10 +295,7 @@ s32 entity_trigger_note2(u32 entity, u32 key, s16 sub, u32 now) {
     return 1;
 }
 
-// @gow2 0001fdd4  GOW1 trigger_listeners 0x1f40c: the trigger's listeners one by one (first: from the start). The
-// trigger instance's SCR_Entities object (its class-4 child whose release is 0x22ee0) gives the range of handlers
-// (+0x50: low half the first index, high half the count) in its level's visited record (+0x74 the handlers); a
-// handler whose sub (+0x4a) is `sub` is given out. Unlike GOW1, empty handler slots do not count against the range
+// @gow2 0001fdd4
 u32 trigger_listeners2(u32 key, s32 sub, s32 first) {
     auto& next = *reinterpret_cast<be<s16>*>(g_00543398 + 0x54);
     if (first) {
@@ -392,11 +369,9 @@ void trigger_entered2(u32 e, u32 key, s32 sub) {
     }
 }
 
-bool entity_names_handler2(const void* e, const LevelScriptObj* o);   // 0x14d9c (script_handlers2.cpp)
+bool entity_names_handler2(const void* e, const LevelScriptObj* o);
 
-// @gow2 0001ff90  (GOW1 followed_sweep_report 0x1fdb0) the followed entity's sweep report: for the trigger the segment
-// crossed (the hit shape's owner, +0x18, and the low half of its material id), each listener taking the entity's id
-// that the entity's slots do not name yet is told it went in (message 2); then, in a second pass, out (message 4)
+// @gow2 0001ff90
 s32 followed_sweep_report2() {
     const u32 e = coll_query2().data;
     const CollHit2& hit = coll_hit2();
@@ -416,8 +391,6 @@ s32 followed_sweep_report2() {
 
 namespace {
 
-// a handler's parameter (its code at `off`, run while that is not -1; the value kept at off + 4), run in `kind`
-// (GOW1 base_param_eval; GOW2 0x1ed44 the "may run" bool at +0x80, 0x1d55c the "on run" code at +0x88)
 u32 handler_param2(u32 o, u32 off, u32 kind) {
     auto& at = *ptr<be<s32>>(o + off);
     auto& v = *ptr<be<u32>>(o + off + 4);
@@ -429,14 +402,13 @@ u32 handler_param2(u32 o, u32 off, u32 kind) {
     return v;
 }
 
-// @gow2 0001ed44  (GOW1 base_param_eval's "may run" use) the handler may run: its bool parameter (+0x80)
+// @gow2 0001ed44
 u32 handler_may_run2(u32 o) { return handler_param2(o, 0x80, engine::kScriptBool); }
 
-// @gow2 00025e64  (GOW1 handler_string 0x25a74; GOW2 +0x90) its string parameter
+// @gow2 00025e64
 [[maybe_unused]] u32 handler_string2(u32 o) { return handler_param2(o, 0x90, engine::kScriptString); }
 
-// @gow2 0001edb0 (GOW1 timer_run 0x263dc)  a timer's call: when its handler may run (0x1ed44), the handler's run code
-// (0x1d55c), then obj->run(entity) (GOW1 also ran its string parameter)
+// @gow2 0001edb0
 void timer_run2(u32 obj, u32 entity) {
     if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(ptr<LevelScriptObj>(obj)->name.get(), fl))
         std::fprintf(stderr, "[timer] %s may %d\n", ptr<LevelScriptObj>(obj)->name.get(), s32(handler_may_run2(obj)));   // PC: test aid
@@ -446,10 +418,7 @@ void timer_run2(u32 obj, u32 entity) {
     so->vt->run(so, ptr<ScriptEntity>(entity));
 }
 
-// @gow2 00021028 (GOW1 script_call_run 0x20a5c)  a queued call run: its target's entity becomes the current one, and
-// every object of the polled list (0x57528c) whose event (its code at +0xa0, run while that is not -1; the value
-// kept at +0xa4) is the call's (+8) gets the call's three values (+0xc/+0x10/+0x14, in 0x57523c..; GOW1 put them
-// in the object) and message 5
+// @gow2 00021028
 void script_call_run2(Link* n) {
     const u32 call = addr_of(n);
     const u32 h = word_at(call, 0x18);
@@ -459,8 +428,6 @@ void script_call_run2(Link* n) {
     ScriptEntity* ent = script_entity_of2(in, nullptr);
     g_005752d8 = addr_of(ent);
     Link* list = link_at(g_0057524c + 0x40);
-    // (b189 test aid GOWC_CALLLOG=1: each queued call's event, its three words, its target instance and the flow
-    // triggers it reaches, once per change)
     static const bool calllog = std::getenv("GOWC_CALLLOG") != nullptr;
     bool show = false;
     if (calllog) {
@@ -493,10 +460,7 @@ void script_call_run2(Link* n) {
     if (show) std::fprintf(stderr, "\n");
 }
 
-// @gow2 00021d94 (GOW1 trigger_left 0x1ec08)  the next trigger the entity has left (first: from its first slot): a
-// slot (key +0x30, stamp +0x78, part +0x60; 12 of them) whose stamp is not `now` (its key given out even when it is
-// then passed over), whose instance and that instance's level are active; the slot freed, its trigger given out.
-// 0 at the end.
+// @gow2 00021d94
 s32 trigger_left2(u32 e, be<u32>* key, be<s16>* sub, u32 now, s32 first) {
     if (first) g_005752e0 = 0;
     else if (s32(g_005752e0) > 11) return 0;
@@ -523,10 +487,9 @@ s32 trigger_left2(u32 e, be<u32>* key, be<s16>* sub, u32 now, s32 first) {
     }
 }
 
-}  // namespace
+}
 
-// @gow2 00014c04 @gow2 00014b58  (GOW1 script_entity_release 0x15814) with timers naming it (+0x2c), the timer ring (0x5706cc)
-// no longer names the entity (+0xc); its object (+0x1c) released
+// @gow2 00014c04 @gow2 00014b58
 void entity_release2(u32 e) {
     if (u32(word_at(e, 0x2c))) {
         const u32 head = addr_of(g_00570588 + 0x144);
@@ -541,9 +504,7 @@ void entity_release2(u32 e) {
 
 namespace {
 
-// @gow2 0001f718  (GOW1 script_entity_end_notify 0x1f614, without its polled listener loop) an entity ends: when it
-// came from a level object (+0x24) and the level its instance (+0x18) lives in is not going (its +0x88 record's +8
-// bit 2), that object gets message 6
+// @gow2 0001f718
 void entity_end_notify2(u32 e) {
     const u32 in = word_at(e, 0x18);
     if (!in || !u32(word_at(e, 0x24))) return;
@@ -554,7 +515,6 @@ void entity_end_notify2(u32 e) {
     so->vt->message(so, ptr<void>(e), 6);
 }
 
-// GOW1 entity_frame: the entity's triggers (a sphere query at its position), the listeners of each trigger it left
 void entity_frame2(u32 e) {
     const u32 f = word_at(e, 0x28);
     const u32 in = word_at(e, 0x18);
@@ -562,7 +522,6 @@ void entity_frame2(u32 e) {
         engine::Vec4 pos;
         script_entity_pos2(&pos, e);
         {   // PC: test aid, GOWC_TRIGNEAR
-            // entity whose trigger point is within r of (x, y, z), with its id)
             static const char* near_env = std::getenv("GOWC_TRIGNEAR");
             static f32 nx = 0, ny = 0, nz = 0, nr = -1;
             static u32 tick = 0;
@@ -575,7 +534,7 @@ void entity_frame2(u32 e) {
             }
         }
         CollHitList2 hits;
-        const s32 n = coll_level_point_query2(3, 0xff9ce00fu, pos, 0, &hits);   // (0x231b64)
+        const s32 n = coll_level_point_query2(3, 0xff9ce00fu, pos, 0, &hits);
         for (s32 i = 0; i < n; ++i) trigger_entered2(e, hits.e[i].owner, s32(u32(hits.e[i].mat_id)));
         be<u32> key;
         be<s16> sub;
@@ -598,19 +557,18 @@ void entity_frame2(u32 e) {
     }
 }
 
-}  // namespace
+}
 
-void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);   // 0x27c620 (creature2.cpp)
+void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);
 
 namespace {
-const be<u32>* alpha_classes2() { return reinterpret_cast<const be<u32>*>(g_004b9870); }   // {0xf, 0x17, 0x20, 0} twice
+const be<u32>* alpha_classes2() { return reinterpret_cast<const be<u32>*>(g_004b9870); }
 u32 first_child_link2(engine::Instance* in, u32 cls) {
     return *ptr<be<u32>>(addr_of(in) + 0xb8 + u32(g_007eec74[cls]) * 4);
 }
-}  // namespace
+}
 
-// @gow2 00014760  a fader of the instance (0x570588: 16 of 0x14 bytes, the count at +0x140) set: its own entry, else
-// the first free one (taken, counted); time, duration, from and to
+// @gow2 00014760
 void fader_set2(f32 t, f32 duration, f32 from, f32 to, engine::Instance* in) {
     Fader* free_one = nullptr;
     Fader* f = nullptr;
@@ -623,7 +581,7 @@ void fader_set2(f32 t, f32 duration, f32 from, f32 to, engine::Instance* in) {
         if (free_one == nullptr && u32(x->id) == 0) free_one = x;
     }
     if (f == nullptr) f = free_one;
-    if (f == nullptr) return;   // (all 16 in use: the PS3 writes through a null entry)
+    if (f == nullptr) return;
     if (u32(f->id) == 0) {
         f->id = addr_of(in);
         fader_count() = s32(fader_count()) + 1;
@@ -634,8 +592,7 @@ void fader_set2(f32 t, f32 duration, f32 from, f32 to, engine::Instance* in) {
     f->to = to;
 }
 
-// @gow2 0001798c  an instance's alpha: its first part's (+0xbc) of classes 0xf, 0x17, 0x20 (the first class that has
-// one); 0 with none
+// @gow2 0001798c
 f32 instance_alpha2(engine::Instance* in) {
     for (const be<u32>* c = alpha_classes2(); u32(*c) != 0; ++c) {
         if (const u32 link = first_child_link2(in, *c)) return *ptr<be<f32>>(link - 0x14 + 0xbc);
@@ -643,8 +600,7 @@ f32 instance_alpha2(engine::Instance* in) {
     return 0.0f;
 }
 
-// @gow2 0001808c  (GOW1 instance_children_alpha 0x18c68 for each class) the alpha of every part of classes 0xf, 0x17
-// and 0x20 of the instance
+// @gow2 0001808c
 void instance_set_alpha2(f32 alpha, engine::Instance* in) {
     for (const be<u32>* c = alpha_classes2() + 4; u32(*c) != 0; ++c) {
         for (u32 link = first_child_link2(in, *c); link != 0; link = *ptr<be<u32>>(link))
@@ -652,16 +608,14 @@ void instance_set_alpha2(f32 alpha, engine::Instance* in) {
     }
 }
 
-// @gow2 00017a10  the instance's parts faded from their alpha now to `to` over `time` seconds
+// @gow2 00017a10
 void instance_fade2(f32 time, f32 to, engine::Instance* in) {
     fader_set2(0.0f, time, instance_alpha2(in), to, in);
 }
 
 namespace {
 
-// GOW1 groups_frame: the active groups' entities (dead ones dropped, their defs kept for the next frame when
-// flag 8 says so), then the followed entity's sweep from its last position
-void groups_frame2() {   // (script_group_list2: script_vars.cpp)
+void groups_frame2() {
     Link* gone_defs = link_at(g_0057529c);
     for (s32 k = 0;; ++k) {
         auto* list = ptr<Link>(script_group_list2(k));
@@ -676,7 +630,7 @@ void groups_frame2() {   // (script_group_list2: script_vars.cpp)
                 g_005752d8 = e;
                 const u32 f = word_at(e, 0x28);
                 if (f & 4) {
-                    if (f & 8) {   // its def goes back next frame
+                    if (f & 8) {
                         auto* v = static_cast<ValueNode2*>(mem::pool_alloc(pool(g_005752b4)));
                         v->link.prev = nullptr;
                         v->value = word_at(e, 0x18);
@@ -688,7 +642,7 @@ void groups_frame2() {   // (script_group_list2: script_vars.cpp)
                     }
                     unlink(n);
                     entity_release2(e);
-                    mem::pool_free(pool(g_00575200[2]), n);   // 0x18654 (GOW1 ai1_free 0x10808: its pool is GOW2 0x575208)
+                    mem::pool_free(pool(g_00575200[2]), n);
                 } else {
                     entity_frame2(e);
                 }
@@ -738,8 +692,6 @@ void groups_frame2() {   // (script_group_list2: script_vars.cpp)
     }
 }
 
-// GOW1 countdowns_frame: the four countdowns run down (flag 2: held); one at 0 sends event 0x41a with its number;
-// a shown one (flag 4) puts its percentage gone and its seconds into the game object's HUD words
 void countdowns_frame2() {
     u8* v = g_005706cc;
     auto value = [v](s32 i) -> be<f32>& { return *reinterpret_cast<be<f32>*>(v + 0x8 + 4 * i); };
@@ -786,9 +738,9 @@ void countdowns_frame2() {
     }
 }
 
-}  // namespace
+}
 
-// @gow2 00021f2c  GOW1 script_entities_frame 0x2645c: the script entity system's frame (the class-4 handle's run)
+// @gow2 00021f2c
 void script_entities_frame2() {
     g_005752d4 = 0;
     g_005708e8 = u32(s32(render::g_video.frame));
@@ -803,7 +755,6 @@ void script_entities_frame2() {
         }
     }
 
-    // the defs of entities removed last frame
     g_005752d8 = 0;
     Link* gone_defs = link_at(g_0057529c);
     for (Link* n = gone_defs->next.get(); n != gone_defs;) {
@@ -815,7 +766,6 @@ void script_entities_frame2() {
     gone_defs->next = gone_defs;
     gone_defs->prev = gone_defs;
 
-    // levels that went away: the objects waiting for them are told, then dropped
     Link* gone_levels = link_at(g_00575294);
     if (gone_levels->next.get() != gone_levels) {
         Link* pending = link_at(g_0057524c);
@@ -851,7 +801,7 @@ void script_entities_frame2() {
             const u32 pe = addr_of(script_entity_of2(g_005752a8, nullptr));
             // PC: test aid, a GOWC_START_LEVEL start save keeps the hero's zones unheld
             static const bool direct = std::getenv("GOWC_START_LEVEL") != nullptr;
-            extern bool g_gowc_start_save2;   // (save_stream2.cpp)
+            extern bool g_gowc_start_save2;
             const u32 held = (direct && g_gowc_start_save2) ? 0u : 1u;
             word_at(pe, 0x28) = (u32(word_at(pe, 0x28)) & ~0x10u) | held;
         }
@@ -867,7 +817,6 @@ void script_entities_frame2() {
 
     if (playing()) groups_frame2();
 
-    // queued calls, then the timers that are due; a timer may queue more calls (up to 10 rounds)
     Link* calls = link_at(g_0057524c + 0xc);
     Link* timers = link_at(g_005706cc);
     for (s32 round = 0;; ++round) {
@@ -901,12 +850,8 @@ void script_entities_frame2() {
     script_fade_update2();
 }
 
-// @gow2 0001fc8c  GOW1 script_event_post 0x1fab0 (shape: GOW2's globals): event queued for the scripts (only while there
-// are script handlers); the target is the first object handle on the instance's +0xf4 list. An instance whose level's
-// owner has state bit 2 sends nothing.
+// @gow2 0001fc8c
 void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance) {
-    // (n1 test aid GOWC_MOVELOG=<names,...>: each move start (event 0x40b) and end (0x417), with its hash, the instance and the name
-    // from the list whose hash it is)
     if (static const char* ml = std::getenv("GOWC_MOVELOG"); ml && (event == 0x40b || event == 0x417)) {
         const char* nm = "?";
         static char buf[1024];
@@ -935,7 +880,6 @@ void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance) {
     *reinterpret_cast<be<u32>*>(call + 0xc) = arg;
     *reinterpret_cast<be<u32>*>(call + 0x10) = a;
     *reinterpret_cast<be<u32>*>(call + 0x14) = b;
-    // onto the tail of the calls (0x57524c + 0xc)
     Link* head = link_at(g_0057524c + 0xc);
     Link* last = head->prev.get();
     link->next = head;
@@ -944,8 +888,7 @@ void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance) {
     last->next = link;
 }
 
-// @gow2 0001959c  GOW1 script_event_queue 0x19df8: queues a call for the scripts with no target (a level script's
-// own event)
+// @gow2 0001959c
 void script_event_queue2(u32 event, u32 arg, u32 a, u32 b) {
     auto* call = static_cast<u8*>(mem::pool_alloc(pool(g_00575254)));
     Link* link = reinterpret_cast<Link*>(call);
@@ -963,9 +906,7 @@ void script_event_queue2(u32 event, u32 arg, u32 a, u32 b) {
     last->next = link;
 }
 
-// @gow2 000191ec  GOW1 script_timer_add 0x19a6c: a timed call, obj->run(e) once the script time reaches `time`
-// (sorted in, after the calls of the same time), with the three words of the running timer (0x57523c..); the entity
-// counts it
+// @gow2 000191ec
 void script_timer_add2(u32 obj, u32 e, f32 time) {
     if (e) word_at(e, 0x2c) = u32(word_at(e, 0x2c)) + 1;
     auto* t = static_cast<ScriptTimer2*>(mem::pool_alloc(pool(g_00575200[14])));
@@ -992,17 +933,15 @@ void script_timer_add2(u32 obj, u32 e, f32 time) {
     prev->next = &t->link;
 }
 
-u32 object_level2(u32 obj);                    // (records_save2.cpp)
-void script_groups_forget_level2(u32 level);   // 0x21ca0 (records_save2.cpp)
-void level_records_release2(u32 level);        // 0xf60b4 (records_save2.cpp)
+u32 object_level2(u32 obj);
+void script_groups_forget_level2(u32 level);
+void level_records_release2(u32 level);
 
-// @gow2 00022af0  (GOW1 script_level_release 0x21338; GOW2 also drops the faders of the level's instances) the scripts
-// let go of a level going away: the entities forget it, the queued calls (0x575258, pool 0x575254) whose target lives
-// in it are dropped, the faders of its instances freed, then the level's records (0xf60b4)
+// @gow2 00022af0
 void script_level_release2(engine::ObjClass* level) {
     const u32 lv = addr_of(level);
     script_groups_forget_level2(lv);
-    u8* head = g_0057524c + 0xc;   // the queued calls (0x575258)
+    u8* head = g_0057524c + 0xc;
     for (u32 n = word_at(addr_of(head), 0); n != addr_of(head);) {
         const u32 next = word_at(n, 0);
         const u32 h = word_at(n, 0x18);
@@ -1021,4 +960,4 @@ void script_level_release2(engine::ObjClass* level) {
     level_records_release2(lv);
 }
 
-}  // namespace gowc::game
+}

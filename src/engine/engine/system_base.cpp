@@ -1,18 +1,13 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: the system base's slots (vtable GOW1 0x4d48c0;
-// GOW2's systems 0x517208 / 0x517280 use the same bodies) and class 10's register (split from
-// src/gow1/engine/system_class.cpp).
 #include "gow1/engine/system_class.h"
 #include "gow1/engine/system21.h"
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_0052b878;   // set: the frame started (class 11 exists)
+extern gowc::be<gowc::u32> g_0052b878;
 }
 
 namespace gowc::engine {
 
-// a frame-end hook (set_frame_end_hook sets it, returning the old one; the movie player's frame while a movie is
-// on; moved from src/gow1/engine/system_class.cpp)
 bfn<void()> g_frame_end_hook;   // @gow1 006cffc4 @gow2 00821fc4
 
 // @gow1 001bd2ac @gow2 002b1db4
@@ -25,11 +20,11 @@ bfn<void()> set_frame_end_hook(bfn<void()> hook) {
 namespace {
 System* sys(ObjClass* c) { return reinterpret_cast<System*>(c); }
 void set_root(ObjClass* c) { c->vt = &g_obj_class_root_vt; }
-}  // namespace
+}
 
-// @gow1 00381740 @gow2 00412c28  @gow1 0039340c @gow2 0042ac5c  @gow1 003933f8 @gow2 0042ac0c
+// @gow1 00381740 @gow2 00412c28 @gow1 0039340c @gow2 0042ac5c @gow1 003933f8 @gow2 0042ac0c
 void system_dtor(ObjClass* c) { set_root(c); }
-// @gow1 00381710 @gow2 00412ad0  @gow1 003933bc @gow2 0042ac20  @gow1 00393420 @gow2 0042ac70
+// @gow1 00381710 @gow2 00412ad0 @gow1 003933bc @gow2 0042ac20 @gow1 00393420 @gow2 0042ac70
 void system_destroy_self(ObjClass* c) {
     set_root(c);
     mem::free_checked(c);
@@ -56,7 +51,7 @@ bool system_activate(ObjClass* c, ObjHdr* o) {
 #if GOWC_GAME == 1
     if (u32(s->active_count) >= u32(s->max_active) || !c->vt->can_activate(c, o)) return false;
 #else
-    if (!c->vt->can_activate(c, o)) return false;   // (GOW2 0x412a1c: no max_active check)
+    if (!c->vt->can_activate(c, o)) return false;
 #endif
     s->active_count = u32(s->active_count) + 1;
     o->state = u16(o->state) | kObjStateActive;
@@ -116,9 +111,7 @@ void system_construct_hdr(System* s, const ObjDef* def) {
     s->hdr.guard = u32(d[4]);
 }
 
-// ---- class 10
-
-// @gow1 001bd2d0 @gow2 002b1f10  a 0x300-byte double arena
+// @gow1 001bd2d0 @gow2 002b1f10
 void clock_register(ObjClass* c) {
     system_register(c);
     auto* a = static_cast<mem::DoubleArena*>(mem::alloc(sizeof(mem::DoubleArena)));
@@ -127,34 +120,32 @@ void clock_register(ObjClass* c) {
     reinterpret_cast<ClockSystem*>(c)->arena = a;
 }
 
-// @gow1 001bcc68  (class 10 in 0x1bbf84)
+// @gow1 001bcc68
 ObjHdr* clock_system_alloc(const ObjDef* def) {
     auto* s = static_cast<ClockSystem*>(mem::alloc(sizeof(ClockSystem)));
     system_construct_hdr(s, def);
 #if GOWC_GAME == 1
-    s->vt = &g_clock_vt;   // (0x4d48c0, then 0x4d67b0)
+    s->vt = &g_clock_vt;
 #else
-    s->vt = &g_clock_vt2;  // (GOW2 0x517280)
+    s->vt = &g_clock_vt2;
 #endif
     return &s->hdr;
 }
 
-// @gow1 001bcd08  (class 11 in 0x1bbf84)
+// @gow1 001bcd08
 ObjHdr* frame_start_system_alloc(const ObjDef* def) {
     auto* s = static_cast<System*>(mem::alloc(sizeof(System)));
     system_construct_hdr(s, def);
 #if GOWC_GAME == 1
     s->vt = &g_frame_start_vt;
 #else
-    s->vt = &g_frame_start_vt2;   // (GOW2 0x517208)
+    s->vt = &g_frame_start_vt2;
 #endif
     g_0052b878 = 1;
     return &s->hdr;
 }
 
-// ---- class 21 (GOW2 class 19), the post office: the slots both games share (split from system_class.cpp)
-
-// @gow1 00142038 @gow2 00234e68 @gow2 00234eb8 @gow1 001414a0  (two identical copies)
+// @gow1 00142038 @gow2 00234e68 @gow2 00234eb8 @gow1 001414a0
 void system21_dtor(ObjClass* c) { set_root(c); }
 // @gow1 00141ffc @gow2 00234e7c
 void system21_destroy_self(ObjClass* c) {
@@ -166,4 +157,4 @@ void system21_pause_all(ObjClass* c) { reinterpret_cast<System21*>(c)->paused = 
 // @gow1 003811ec @gow2 00412868
 void system21_resume_all(ObjClass* c) { reinterpret_cast<System21*>(c)->paused = 0; }
 
-}  // namespace gowc::engine
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 16's default level, the collision level (GOW1
-// class 17, src/gow1/engine/level_sets.cpp Level / level_construct / levels_make_default). GOW2's keeps six
-// sphere tables (GOW1 four) and has no id mask.
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -16,43 +13,39 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
+extern gowc::be<gowc::u32> g_006b9ce8;
 using gowc::engine::ObjClass;
 using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
-extern const gowc::be<gowc::u32> g_0056b890[6];    // the tables' sizes (0x100 each)
-extern const gowc::be<gowc::u32> g_0056c99c[7];    // the shape type names ("None", "Collision", ... "Visibility")
-// alloc: coll_level_server_make2 (below)
-// the level objects' slots (vtable 0x515490, GOW1 g_level_server_vt 0x4d4788; level_sets.cpp is not built for gow2)
+extern const gowc::be<gowc::u32> g_0056b890[6];
+extern const gowc::be<gowc::u32> g_0056c99c[7];
 }
 
-int g_ptdbg2 = 0;   // (n1 test aid: level_hit_point2 prints its candidates)
+int g_ptdbg2 = 0;
 namespace gowc::engine {
 
-CollisionObj2* collision_obj_create2(const ObjDef* def);   // 0x25def0 (coll_record2.cpp)
+CollisionObj2* collision_obj_create2(const ObjDef* def);
 
-// @gow2 002301f0  slot 0x54 (GOW1 level_coll_alloc 0x13e190): a collision object, only for a definition without a
-// parent joint/sub word (+8)
+// @gow2 002301f0
 ObjHdr* level_coll_alloc2(ObjClass*, const ObjDef* def) {
     if (*ptr<be<u32>>(addr_of(def) + 8) != 0) return nullptr;
     return collision_obj_create2(def);
 }
 
-// @gow2 00230a74 @gow2 00230a5c  slots 0x60 / 0x64 (GOW1 level_server_mark_dirty 0x13e918): the default level must
-// re-sort (its +0x1060; GOW1 +0x1058)
+// @gow2 00230a74 @gow2 00230a5c
 bool level_server_mark_dirty2(ObjClass*, ObjHdr*) {
     *ptr<be<u32>>(u32(g_006b9ce8) + 0x1060) = 1u;
     return true;
 }
 
-// @gow2 002315f0  slot 0x64 (GOW1 level_can_activate 0x13f2c8): the base's, then the level must re-sort
+// @gow2 002315f0
 bool level_can_activate2(ObjClass* c, ObjHdr* o) {
     if (!level_base_can_activate(c, o)) return false;
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x1060) = 1u;
     return true;
 }
 
-// @gow2 00231700  slot 0x60 (GOW1 level_can_deactivate 0x13f3d8)
+// @gow2 00231700
 bool level_can_deactivate2(ObjClass* c, ObjHdr* o) {
     if (!level_base_can_deactivate(c, o)) return false;
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x1060) = 1u;
@@ -60,22 +53,21 @@ bool level_can_deactivate2(ObjClass* c, ObjHdr* o) {
 }
 
 
-void level_server_dtor(ObjClass* c);   // 0x41268c (src/engine/engine/level_slots.cpp)
-void level_server_destroy(ObjClass* c);   // 0x4127a4 (src/engine/engine/level_slots.cpp)
-void level_server_slot_1c(ObjClass*, ObjHdr*);   // 0x412604 (src/engine/engine/level_slots.cpp)
-void default_collision_level_set(ObjClass* l);   // src/engine/engine/gow2_bridge.cpp
+void level_server_dtor(ObjClass* c);
+void level_server_destroy(ObjClass* c);
+void level_server_slot_1c(ObjClass*, ObjHdr*);
+void default_collision_level_set(ObjClass* l);
 struct RecordHeader;
-ObjHdr* collision_record_load2(ObjClass*, RecordHeader* rec, u8* p);   // 0x2325c8 (coll_record2.cpp)
+ObjHdr* collision_record_load2(ObjClass*, RecordHeader* rec, u8* p);
 
 struct SphereTable;
 
-// GOW2's collision level (0x1074 bytes, like GOW1's)
 struct CollLevel2 : LevelClass {
-    u8 _40[0x103c - 0x40];        // 0x40 (the collision objects, as in GOW1)
-    bep<SphereTable> tables[6];   // 0x103c one per shape type
+    u8 _40[0x103c - 0x40];        // 0x40
+    bep<SphereTable> tables[6];   // 0x103c
     be<u32> _1054;                // 0x1054
     be<u32> _1058;                // 0x1058
-    bep<SphereTable> table;       // 0x105c the first
+    bep<SphereTable> table;       // 0x105c
     be<u32> pairs_dirty;          // 0x1060
     be<u32> _1064, _1068, _106c, _1070;
 };
@@ -83,20 +75,20 @@ GOWC_SIZE(CollLevel2, 0x1074);
 GOWC_OFFSET(CollLevel2, tables, 0x103c);
 
 ObjHdr* level_base_find_existing(ObjClass*, const ObjDef* def);
-void pooled_register(ObjClass*);                                 // render/texture_server.cpp
+void pooled_register(ObjClass*);
 bool pooled_construct(ObjClass* c, ObjHdr* o, const ObjDef*);
-bool obj_class_construct(ObjClass*, ObjHdr*, const ObjDef*);     // obj_class.cpp
+bool obj_class_construct(ObjClass*, ObjHdr*, const ObjDef*);
 ObjHdr* obj_class_find_existing(ObjClass*, const ObjDef*);
 void obj_class_update_all(ObjClass*);
 
-// @gow2 0023017c  (GOW1 level_coll_free 0x13e11c) slot 0x54: the shape (+0x44, its slot 1), then the object
+// @gow2 0023017c
 void level_coll_free2(ObjClass*, ObjHdr* o) {
     if (const u32 sh = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x44)) vcall<void>(ptr<void>(sh), 1);
     obj_detach(static_cast<Obj*>(o));
     mem::free(o);
 }
 
-const ObjClassVt g_level_server_vt2 = {   // GOW2 0x515490 (GOW1 g_level_server_vt 0x4d4788)
+const ObjClassVt g_level_server_vt2 = {
     level_server_dtor, level_server_destroy, pooled_register, obj_class_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, level_server_slot_1c, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(collision_record_load2), obj_class_slot_2c,
     obj_class_pause_all, obj_class_resume_all, obj_class_slot_38, obj_class_slot_3c, obj_class_slot_40,
@@ -105,22 +97,21 @@ const ObjClassVt g_level_server_vt2 = {   // GOW2 0x515490 (GOW1 g_level_server_
     obj_class_find_existing,
 };
 
-// @gow2 002312a4  slot 0x4c (GOW1 level_server_make 0x13eca0): a level's object, a pooled manager without a
-// pool (0x48 bytes)  @gow2 0023119c @gow2 00230e24 (the constructor)
+// @gow2 002312a4
+// @gow2 0023119c @gow2 00230e24
 ObjHdr* coll_level_server_make2(ObjClass*, const ObjDef* def) {
-    auto* s = static_cast<PooledServer*>(mem::alloc(0x48));   // (PooledServer::pool is not there)
+    auto* s = static_cast<PooledServer*>(mem::alloc(0x48));
     pooled_server_init(s, def, &g_level_server_vt2, 0);
     return s ? &s->hdr : nullptr;
 }
 
-// @gow2 00231304  GOW1 default_level_update_all 0x140338: each sub-level's objects (inside its parent), then the
-// re-sort flag set (GOW2's at +0x1060, GOW1 +0x1058)
+// @gow2 00231304
 void coll_level_update_all2(ObjClass* c) {
     levels_update_all(c, 0x2c, 0x44);
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x1060) = 1;
 }
 
-// @gow2 0022fbd0  the six sphere tables (+0x103c..+0x1050) freed (GOW1 does it inline in level_dtor)
+// @gow2 0022fbd0
 void coll_level_tables_free2(CollLevel2* l) {
     for (int i = 0; i < 6; ++i)
         if (SphereTable* t = l->tables[i].get()) {
@@ -129,21 +120,20 @@ void coll_level_tables_free2(CollLevel2* l) {
         }
 }
 
-// @gow2 00232514  (identical code: a second copy of this destructor)
-// @gow2 00231888  slot 0 (GOW1 level_dtor 0x1402a4): the tables freed, then back to the root class (the level base's
-// vtable 0x511540 is stored on the way and overwritten at once)
+// @gow2 00232514
+// @gow2 00231888
 void coll_level_dtor2(ObjClass* c) {
     coll_level_tables_free2(reinterpret_cast<CollLevel2*>(c));
     level_base_dtor(c);
 }
 
-// @gow2 00232568  slot 1: destructed and freed
+// @gow2 00232568
 void coll_level_destroy_self2(ObjClass* c) {
     coll_level_dtor2(c);
     mem::free_checked(c);
 }
 
-const ObjClassVt g_coll_level_vt2 = {   // GOW2 0x515418 (GOW1 g_level_vt 0x4d4710)
+const ObjClassVt g_coll_level_vt2 = {
     coll_level_dtor2, coll_level_destroy_self2, obj_class_slot_2c, coll_level_update_all2, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, GOWC_LEVEL_MAKE_DEF2, obj_class_slot_2c,
     obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44,
@@ -152,9 +142,9 @@ const ObjClassVt g_coll_level_vt2 = {   // GOW2 0x515418 (GOW1 g_level_vt 0x4d47
     level_can_activate2, level_base_find_existing,
 };
 
-// @gow2 0022fc48  the sphere tables, one per shape type (GOW1 does it inline in level_construct)
+// @gow2 0022fc48
 void coll_level_tables_init(CollLevel2* l, const be<u32>* sizes, u32 flag) {
-    (void)flag;   // (passed in r6 = 1; sphere_table_init takes three arguments, as in GOW1)
+    (void)flag;
     for (int i = 0; i < 6; ++i) {
         auto* t = static_cast<SphereTable*>(mem::alloc(0xc));
         sphere_table_init(t, ptr<const char>(u32(g_0056c99c[i + 1])), u32(s32(u32(sizes[i]))));
@@ -164,20 +154,20 @@ void coll_level_tables_init(CollLevel2* l, const be<u32>* sizes, u32 flag) {
     l->pairs_dirty = 1;
 }
 
-// @gow2 00230b3c @gow2 00230d00  the collision level's constructor (the level base's part inlined)
+// @gow2 00230b3c @gow2 00230d00
 void coll_level_construct2(CollLevel2* l, const be<u32>* d) {
     l->hdr.state = kObjStateNew;
     l->hdr.id = (u32(d[0]) & 0x0fffffff) | 0x40000000;
     l->hdr.prev = nullptr;
     l->hdr.next = nullptr;
     l->hdr.guard = 0xdeadbeef;
-    l->max_active = u32(d[3]);   // (0x511630, 0x5115b8 between)
+    l->max_active = u32(d[3]);
     l->_1c = u32(d[2]);
     l->_20 = -1;
     l->active_tail = nullptr;
     l->active = nullptr;
     l->active_count = 0;
-    l->hdr.guard = u32(d[4]);   // (0x511540)
+    l->hdr.guard = u32(d[4]);
     l->_34 = u32(d[6]);
     l->_38 = u32(d[5]);
     l->hdr.state = u16(l->hdr.state) & ~kObjStateNew;
@@ -191,28 +181,23 @@ void coll_level_construct2(CollLevel2* l, const be<u32>* d) {
     l->_1070 = 0;
 }
 
-// @gow2 00230c60  slot 0x58 of class 16's set: the default level, a collision level kept in 0x6b9ce8
-// (GOW1 levels_make_default 0x13eeb8)
+// @gow2 00230c60
 ObjClass* levels_make_default2(ObjClass* c) {
     auto* w = reinterpret_cast<LevelSet*>(c);
     const u32 type = obj_type(c->hdr.id);
     const be<u32> d[7] = {(type << 16) | type, 0u, u32(c->_1c), u32(c->max_active), 0u, u32(w->_cc), u32(w->_d0)};
     auto* l = static_cast<CollLevel2*>(mem::alloc(sizeof(CollLevel2)));
     coll_level_construct2(l, d);
-    default_collision_level_set(l);   // (0x6b9ce8)
+    default_collision_level_set(l);
     return l;
 }
-
-// ---- the pairs
 
 namespace {
 CollShape2* shape_of(CollisionObj2* o) { return reinterpret_cast<CollShape2*>(o->shape.get()); }
 template <class F> F* shape_slot(CollShape2* s, u32 off) { return reinterpret_cast<F*>(s->vt->slot[off / 4]); }
-}  // namespace
+}
 
-// @gow2 0022fd18  GOW1 level_server_gather 0x13dd14: a level server's collision objects with a bounding sphere into
-// the list and into the table of their shape's type (their owner's +0xec mask, 0x80000000 when it is 0, is what
-// they look for). GOW2 first lets the shape of an owner with flag 0x20 (its +0xf0 halfword) update (slot 0x10, which makes the sphere again).
+// @gow2 0022fd18
 void level_server_gather2(ObjClass* server, bep<SphereTable>* tables, bep<CollisionObj2>* objs, be<s32>* count) {
     for (ObjLink* l = server->active.get(); l; l = l->next.get()) {
         auto* o = reinterpret_cast<CollisionObj2*>(obj_from_active_link(l));
@@ -223,7 +208,7 @@ void level_server_gather2(ObjClass* server, bep<SphereTable>* tables, bep<Collis
         *count = s32(*count) + 1;
         const u8* owner = reinterpret_cast<const u8*>(o->owner.get());
         if (u16(*reinterpret_cast<const be<u16>*>(owner + 0xf0)) & 0x20) {
-            shape_slot<void(CollShape2*, Vec4*)>(shape_of(o), 0x10)(shape_of(o), &sphere);   // the sphere made again
+            shape_slot<void(CollShape2*, Vec4*)>(shape_of(o), 0x10)(shape_of(o), &sphere);
             owner = reinterpret_cast<const u8*>(o->owner.get());
         }
         u32 wants = *reinterpret_cast<const be<u32>*>(owner + 0xec);
@@ -232,7 +217,7 @@ void level_server_gather2(ObjClass* server, bep<SphereTable>* tables, bep<Collis
     }
 }
 
-// @gow2 0022fef4  GOW1 level_rebuild_pairs 0x13de94: the six tables filled again from every server of the level
+// @gow2 0022fef4
 void level_rebuild_pairs2(CollLevel2* l) {
     l->_1064 = 0;
     l->pairs_dirty = 0;
@@ -245,8 +230,7 @@ void level_rebuild_pairs2(CollLevel2* l) {
     }
 }
 
-// @gow2 0023053c  GOW1 level_collide_pairs 0x13e4e8: (from the second frame on) the touching pairs of the first table
-// collide (GOW2's shape slot 0x28, with both objects' queries at +0x20)
+// @gow2 0023053c
 void level_collide_pairs2(ObjClass* level) {
     if (u32(render::g_video.frame) <= 1) return;
     auto* l = reinterpret_cast<CollLevel2*>(level);
@@ -261,13 +245,7 @@ void level_collide_pairs2(ObjClass* level) {
     }
 }
 
-// ---- the point query (GOW1 level_candidates / level_hit_point, src/gow1/engine/level_sets.cpp,
-// with GOW2's level layout, collision object and shape slots)
-
-// @gow2 0022ffbc  GOW1 level_candidates 0x13df5c: the collision objects whose spheres touch `sphere` (a
-// null-terminated list after the level's first _1058 query slots at +0x83c). The table in use is searched; when it
-// is the first one, only for the entries that look for *mask (with no mask the result is written but counts as
-// none). GOW2 searches at most 0x1ff - _1058 entries.
+// @gow2 0022ffbc
 bep<CollisionObj2>* level_candidates2(CollLevel2* l, Vec4 sphere, const be<u32>* mask) {
     if (u32(l->pairs_dirty) != 0) level_rebuild_pairs2(l);
     auto* list = reinterpret_cast<bep<CollisionObj2>*>(reinterpret_cast<u8*>(l) + 0x83c);
@@ -286,13 +264,11 @@ bep<CollisionObj2>* level_candidates2(CollLevel2* l, Vec4 sphere, const be<u32>*
     return s32(u32(*mask)) > 0 ? list + pre : list;
 }
 
-// @gow2 002318dc  GOW1 level_hit_point 0x13f940: the level's collision objects at a point (radius 0.5 for the
-// candidates): each one's shape point test (slot 0x24), skipping the objects of the query's _10[1] owner. With
-// query flag 2 the nearest contact (by t) is left in the contact. Returns the or of the results (12 when one stopped).
+// @gow2 002318dc
 s32 level_hit_point2(CollLevel2* level, Vec4 p) {
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
-    f32 best = 3.40282347e38f;   // (the float at 0x56bcb8)
+    f32 best = 3.40282347e38f;
     h._32 = 0;
     h.t = best;
     const bool nearest = (u32(q.flags) & 2) != 0;
@@ -308,7 +284,7 @@ s32 level_hit_point2(CollLevel2* level, Vec4 p) {
     bep<CollisionObj2>* list = level_candidates2(level, sphere, &q._00);
     const u32 skip = q._10[1];
     s32 r = 0;
-    CollHit2 kept = h;   // (PS3: registers, unset until the first nearer contact)
+    CollHit2 kept = h;
     for (; CollisionObj2* o = list->get(); ++list) {
         if (skip != 0 && addr_of(o->owner.get()) == skip) continue;
         h.shape = addr_of(o);
@@ -319,7 +295,7 @@ s32 level_hit_point2(CollLevel2* level, Vec4 p) {
         pt.z = p.z;
         pt.w = 1.0f;
         const s32 hit = shape_slot<s32(CollShape2*, Vec4)>(sh, 0x24)(sh, pt);
-        if (g_ptdbg2) {   // (n1 test aid: each candidate of a point query, its shape's point test and words)
+        if (g_ptdbg2) {
             const u32* w = reinterpret_cast<const u32*>(sh);
             const u32 own = addr_of(o->owner.get());
             const u32 odef = own > 0x10000000u && own < 0x30000000u ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
@@ -352,14 +328,12 @@ s32 level_hit_point2(CollLevel2* level, Vec4 p) {
     return r;
 }
 
-// @gow2 00231f34  level_hit_point2 for a sphere: radius below 1e-10 tests nothing (0); the
-// candidates of the sphere itself, each one's shape sphere test (slot 0x1c: the centre with w 1, the radius), the
-// query's _10[1] owner skipped, flag 2 keeps the nearest contact, 12 stops. Returns the or of the results.
+// @gow2 00231f34
 s32 level_hit_sphere_c16(f32 radius, CollLevel2* level, Vec4 c) {
-    if (!(radius >= 1e-10f)) return 0;   // (the float at 0x53e808)
+    if (!(radius >= 1e-10f)) return 0;
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
-    f32 best = 3.40282347e38f;   // (the float at 0x56bcb8)
+    f32 best = 3.40282347e38f;
     h._32 = 0;
     h.t = best;
     const bool nearest = (u32(q.flags) & 2) != 0;
@@ -370,7 +344,7 @@ s32 level_hit_sphere_c16(f32 radius, CollLevel2* level, Vec4 c) {
     bep<CollisionObj2>* list = level_candidates2(level, Vec4{c.x, c.y, c.z, radius}, &q._00);
     const u32 skip = q._10[1];
     s32 r = 0;
-    CollHit2 kept = h;   // (PS3: registers, unset until the first nearer contact)
+    CollHit2 kept = h;
     for (; CollisionObj2* o = list->get(); ++list) {
         if (skip != 0 && skip == addr_of(o->owner.get())) continue;
         h.shape = addr_of(o);
@@ -391,15 +365,12 @@ s32 level_hit_sphere_c16(f32 radius, CollLevel2* level, Vec4 c) {
     return r;
 }
 
-// @gow2 002303bc  GOW1 level_touch_spheres 0x13e35c (src/gow1/engine/coll_query.cpp; GOW2's contact and collision
-// object): the contact cleared, then each candidate of the sphere (center, radius) not owned by the query's _10[1]
-// owner is noted in the contact (+0x24) and its shape asked (slot 0x2c: radius, the point with w 1); a shape that
-// answers 12 stops it. Returns how many were asked.
+// @gow2 002303bc
 s32 level_touch_spheres2(f32 radius, CollLevel2* level, Vec4 center) {
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
     const f32 cx = center.x, cy = center.y, cz = center.z;
-    h.t = 3.40282347e38f;   // (the float at 0x56bcb8)
+    h.t = 3.40282347e38f;
     h._32 = 0;
     h.shape = 0;
     h._30 = 0;
@@ -418,16 +389,12 @@ s32 level_touch_spheres2(f32 radius, CollLevel2* level, Vec4 center) {
     return count;
 }
 
-// @gow2 00230634  GOW1 level_touch_bounds 0x13e5e0 (src/gow1/engine/coll_query.cpp; GOW2's contact keeps the
-// collision object, not its owner): the contact cleared, then each candidate of the sphere (center, radius) not
-// owned by the query's _10[1] owner whose shape gives a bounding sphere (slot 0x0c) goes into the contact (point
-// = its center, normal = from it to `center`, t = its radius, joint +0x30 from slot 0x14) and the query's report
-// is called: 11 skips it, anything else counts, 12 stops. Returns the count.
+// @gow2 00230634
 s32 level_touch_bounds2(f32 radius, CollLevel2* level, Vec4 center) {
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
     const f32 cx = center.x, cy = center.y, cz = center.z;
-    h.t = 3.40282347e38f;   // (the float at 0x56bcb8)
+    h.t = 3.40282347e38f;
     h._32 = 0;
     h.shape = 0;
     h._30 = 0;
@@ -471,9 +438,7 @@ s32 level_touch_bounds2(f32 radius, CollLevel2* level, Vec4 center) {
     return count;
 }
 
-// @gow2 00230230  GOW1 level_query_begin 0x13e1d0: the start of a batch of tests around a sphere (at, r): the
-// listed shapes told (slot 0x30), then the candidates of the sphere (for the query's category) written after them,
-// null-terminated; the list stays cached (+0x1064) until level_query_end2. GOW2 lists at most 0x1ff - listed.
+// @gow2 00230230
 void level_query_begin2(CollLevel2* l, Vec4 at, f32 r) {
     if (u32(l->pairs_dirty) != 0) level_rebuild_pairs2(l);
     auto* list = reinterpret_cast<bep<CollisionObj2>*>(reinterpret_cast<u8*>(l) + 0x83c);
@@ -489,8 +454,7 @@ void level_query_begin2(CollLevel2* l, Vec4 at, f32 r) {
     list[n + s32(u32(l->_1058))] = nullptr;
 }
 
-// @gow2 0022f75c  GOW1 level_query_end 0x13d2cc: the listed shapes told the batch is over (slot 0x34), the list
-// no longer cached
+// @gow2 0022f75c
 void level_query_end2(CollLevel2* l) {
     auto* list = reinterpret_cast<bep<CollisionObj2>*>(reinterpret_cast<u8*>(l) + 0x83c);
     for (s32 i = 0; i < s32(u32(l->_1058)); ++i) {
@@ -500,10 +464,7 @@ void level_query_end2(CollLevel2* l) {
     l->_1064 = 0u;
 }
 
-// @gow2 002321e4  GOW1 level_hit_segment 0x13f5f4: the level's collision objects along a segment (its middle and
-// half length as the candidates' sphere; nothing for a length squared below 0.0001 or from 1e20 on, or NaN): each
-// one's shape segment test (slot 0x18), skipping the objects of the query's _10[1] owner. With query flag 2 the
-// nearest contact (by t) is left in the contact. Returns the or of the results (12 when one stopped).
+// @gow2 002321e4
 s32 level_hit_segment2(CollLevel2* level, Vec4 from, Vec4 to) {
     const f32 fx = from.x, fy = from.y, fz = from.z;
     const f32 tx = to.x, ty = to.y, tz = to.z;
@@ -514,7 +475,7 @@ s32 level_hit_segment2(CollLevel2* level, Vec4 from, Vec4 to) {
     if (!(len2 >= 0.0001f) || !(len2 < 1e20f)) return 0;
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
-    f32 best = 3.40282347e38f;   // (the float at 0x56bcb8)
+    f32 best = 3.40282347e38f;
     h._32 = 0;
     h.t = best;
     const bool nearest = (u32(q.flags) & 2) != 0;
@@ -526,7 +487,7 @@ s32 level_hit_segment2(CollLevel2* level, Vec4 from, Vec4 to) {
     bep<CollisionObj2>* list = level_candidates2(level, sphere, &q._00);
     const u32 skip = q._10[1];
     s32 r = 0;
-    CollHit2 kept = h;   // (PS3: registers, unset until the first nearer contact)
+    CollHit2 kept = h;
     for (; CollisionObj2* o = list->get(); ++list) {
         if (skip != 0 && addr_of(o->owner.get()) == skip) continue;
         h.shape = addr_of(o);
@@ -551,17 +512,14 @@ s32 level_hit_segment2(CollLevel2* level, Vec4 from, Vec4 to) {
     return r;
 }
 
-// @gow2 00231c34  GOW1 level_hit_swept_sphere 0x13fc6c: a sphere (from, radius from.w) swept along `move`: the
-// candidates touching the sphere round the sweep (its middle, half its length plus the radius); each one's shape
-// sweep test (slot 0x20), skipping the objects of the query's _10[1] owner. With query flag 2 the nearest contact (by
-// t) is left in the contact. Returns the or of the results (12 when one stopped). Unlike the segment, no length check.
+// @gow2 00231c34
 s32 level_hit_swept_sphere2(CollLevel2* level, Vec4 from, Vec4 move) {
     const f32 ax = from.x, ay = from.y, az = from.z, ar = from.w;
     const f32 mx = move.x, my = move.y, mz = move.z;
     const f32 len = std::sqrt(std::fmaf(mz, mz, std::fmaf(mx, mx, my * my)));
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
-    f32 best = 3.40282347e38f;   // (the float at 0x56bcb8)
+    f32 best = 3.40282347e38f;
     h._32 = 0;
     h.t = best;
     h.shape = 0;
@@ -574,7 +532,7 @@ s32 level_hit_swept_sphere2(CollLevel2* level, Vec4 from, Vec4 move) {
     bep<CollisionObj2>* list = level_candidates2(level, sphere, &q._00);
     const u32 skip = q._10[1];
     s32 r = 0;
-    CollHit2 kept = h;   // (PS3: registers, unset until the first nearer contact)
+    CollHit2 kept = h;
     for (; CollisionObj2* o = list->get(); ++list) {
         if (skip != 0 && addr_of(o->owner.get()) == skip) continue;
         h.shape = addr_of(o);
@@ -599,9 +557,7 @@ s32 level_hit_swept_sphere2(CollLevel2* level, Vec4 from, Vec4 move) {
     return r;
 }
 
-// @gow2 0023087c  the point query's report (the descriptor 0x528e58): the contact's (group, material) into the
-// query's hit list (merged with an equal entry when the query says so; a new one while there are fewer than 64),
-// by the material's kind (+5): 0 keeps the largest t, 1 multiplies by it, 2 adds it. Always goes on.
+// @gow2 0023087c
 s32 coll_hit_list_report2() {
     CollQuery2& q = coll_query2();
     CollHit2& h = coll_hit2();
@@ -643,12 +599,11 @@ s32 coll_hit_list_report2() {
     return kCollContinue;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc {
 
-// @gow2 00231b64  the default level's objects in sphere table `table` at p (query category `category`, flags 8,
-// the report coll_hit_list_report2 into `out`); the table in use goes back to the first one after
+// @gow2 00231b64
 s32 coll_level_point_query2(s32 table, u32 category, engine::Vec4 p, u32 merge, CollHitList2* out) {
     out->count = 0;
     auto* l = ptr<engine::CollLevel2>(u32(g_006b9ce8));
@@ -669,7 +624,7 @@ s32 coll_level_point_query2(s32 table, u32 category, engine::Vec4 p, u32 merge, 
     return out->count;
 }
 
-}  // namespace gowc
+}
 
 namespace gowc {
 u32 level_hit_segment2(u32 level, engine::Vec4 from, engine::Vec4 to) {
@@ -688,7 +643,7 @@ s32 level_touch_spheres2(f32 radius, u32 level, engine::Vec4 center) {
 s32 level_touch_bounds2(f32 radius, u32 level, engine::Vec4 center) {
     return engine::level_touch_bounds2(radius, ptr<engine::CollLevel2>(level), center);
 }
-}  // namespace gowc
+}
 
 namespace gowc::engine {
 // PC: test aid, the warp file's collobjs
@@ -710,7 +665,7 @@ void coll_dump_near2(f32 x, f32 z, f32 r) {
     }
     std::fprintf(stderr, "collobjs %d in the level\n", n);
     auto* pre = reinterpret_cast<bep<CollisionObj2>*>(reinterpret_cast<u8*>(l) + 0x83c);
-    for (s32 i = 0; i < s32(u32(l->_1058)); ++i) {   // the listed (always tested) objects
+    for (s32 i = 0; i < s32(u32(l->_1058)); ++i) {
         CollisionObj2* o = pre[i].get();
         const u32 own = addr_of(o->owner.get());
         const u32 odef = own ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
@@ -718,4 +673,4 @@ void coll_dump_near2(f32 x, f32 z, f32 r) {
                      addr_of(o->shape.get()), own, odef ? ptr<const char>(odef + 8) : "-");
     }
 }
-}  // namespace gowc::engine
+}

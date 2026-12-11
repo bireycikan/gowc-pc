@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: materials (see material.h).
 #include "gowc/arena.h"
 #include "gow1/engine/pooled_server.h"
 #include "gow1/engine/material_pages.h"
@@ -17,21 +16,18 @@
 #include "sdk/libc.h"
 
 extern "C" {
-// not decompiled yet: a texture object built as a copy of another (texture server)
-extern gowc::be<gowc::u32> g_006a20c8;   // the GS state template (level_sets.cpp)
-extern gowc::be<gowc::u32> g_006a20cc;   // ... without a texture
+extern gowc::be<gowc::u32> g_006a20c8;
+extern gowc::be<gowc::u32> g_006a20cc;
 }
 
 namespace gowc::engine {
 struct C13Part;
-void c13_part_init_class8(C13Part* o);   // 0x1871e0 (engine/c13_record.cpp)
+void c13_part_init_class8(C13Part* o);
 }
 
 namespace gowc::render {
 
-// the level data byte swaps (swap_words4 .. material_def_swap): src/engine/render/material_swap.cpp
-
-// @gow1 001e2068  a layer's GPU parameters (single-precision products, in the PS3's order)
+// @gow1 001e2068
 void layer_params_make(const Material* m, LayerParams* p, const MaterialLayer* l, u64 flags, u64,
                        const f32 tint[4]) {
     p->color[1] = f32(m->color[1]) * f32(l->color[1]) * tint[1];
@@ -64,7 +60,7 @@ void layer_params_make(const Material* m, LayerParams* p, const MaterialLayer* l
     if (f & kLayer4000) p->flags = 4;
 }
 
-// @gow1 001e3138  @gow1 001e24e8
+// @gow1 001e3138 @gow1 001e24e8
 void material_layer_construct(MaterialLayer* l, const Material* m, const MaterialLayerDef* d) {
     l->flags = d->flags;
     l->flags2 = d->flags2;
@@ -98,7 +94,6 @@ void material_layer_construct(MaterialLayer* l, const Material* m, const Materia
     const f32 tint[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     layer_params_make(m, l->params, l, l->flags, l->flags2, tint);
 
-    // a zero 5-bit field (bits 32..36) becomes 4; flags2's is cleared
     constexpr u64 kField = 0x1full << 32;
     if ((u64(l->flags) & kField) == 0) {
         l->flags2 = u64(l->flags2) & ~kField;
@@ -120,7 +115,7 @@ void material_layer_construct(MaterialLayer* l, const Material* m, const Materia
     l->_a8[1] = -1;
 }
 
-// @gow1 001e3780  @gow1 001e337c
+// @gow1 001e3780 @gow1 001e337c
 void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* layer_base,
                         mem::Pool* layer_pool) {
     m->state = 0x20;
@@ -143,7 +138,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
 
     const u16 count = u16(s16(m->layer_count));
     if (count != 0) {
-        // (a negative count makes no layers but still reads layer 0 here, as on the PS3)
         const u16 base = *layer_base;
         m->flags = base;
         const MaterialLayer* l0 = m->layers[0];
@@ -153,7 +147,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
         }
         const u32 kind = u32(u64(l0->flags)) & 0xff000000;
         if (kind == 0x48000000 || kind == 0x42000000) m->flags |= kMaterialBlended;
-        // two materials patched by name in one level each
         if (std::strcmp(name, "MAT_M02literay") == 0) {
             if (sdk::stricmp(engine::g_types.level_name, "athn01b") == 0) m->flags |= kMaterialBlended;
         } else if (std::strcmp(name, "MAT_M01stnLightWall01") == 0) {
@@ -170,7 +163,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
     m->ref4[0] = nullptr;
     m->_50 = 0;
 
-    // the objects the record referred to: the last of type 3, the first two of type 4; then the list goes
     MaterialRefLink* head = d->refs;
     if (head) {
         for (MaterialRefLink* n = head->next; n != head; n = n->next) {
@@ -198,7 +190,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
 }
 
 namespace {
-// The data of the first non-empty segment of an animation resource (frame 0); null for compressed ones.
 u8* anim_first_frame(u8* res) {
     if (!res) return nullptr;
     u32 n = *reinterpret_cast<be<u16>*>(res + 0x12);
@@ -234,7 +225,6 @@ engine::ObjClass* class_of_hdr(const engine::ObjHdr* o) {
     return g_006cffd0[cls];
 }
 
-// clone of the texture's animation target (0x58-byte pool object of class 12)
 u8* clone_layer_target(u8* src) {
     if (!src || !*reinterpret_cast<be<u32>*>(src + 0x3c)) return src;
     engine::ObjClass* c12 = g_006cffd0[12];
@@ -246,7 +236,7 @@ u8* clone_layer_target(u8* src) {
     *reinterpret_cast<be<u16>*>(dst + 4) = u16(*reinterpret_cast<be<u16>*>(src + 4)) & 0x30;
     *reinterpret_cast<be<u32>*>(dst + 8) = 0;
     *reinterpret_cast<be<u32>*>(dst + 0xc) = 0;
-    *reinterpret_cast<be<u16>*>(dst + 0x22) = 0;   // the frame (+0x20, the first frame, is kept)
+    *reinterpret_cast<be<u16>*>(dst + 0x22) = 0;
     *reinterpret_cast<be<u16>*>(dst + 0x24) = 0;
     dst[0x30] = 0;
     *reinterpret_cast<be<u32>*>(dst + 0x3c) = 0;
@@ -257,13 +247,13 @@ u8* clone_layer_target(u8* src) {
     *reinterpret_cast<be<u32>*>(dst + 0x4c) = 0;
     *reinterpret_cast<be<u32>*>(dst + 0x50) = 0;
     *reinterpret_cast<bep<u8>*>(dst + 0x54) = src;
-    auto* owner = static_cast<engine::ObjClass*>(level);   // activated by the level the source is in
+    auto* owner = static_cast<engine::ObjClass*>(level);
     owner->vt->activate(owner, reinterpret_cast<engine::ObjHdr*>(dst));
     return dst;
 }
-}  // namespace
+}
 
-// @gow1 001e3b84  @gow1 001e43f4
+// @gow1 001e3b84 @gow1 001e43f4
 void material_bind_linked(Material* m) {
     if (engine::ObjHdr* ref = m->ref3; ref && !m->linked) {
         engine::ObjClass* c = class_of_hdr(ref);
@@ -312,8 +302,6 @@ void material_bind_linked(Material* m) {
     }
 }
 
-// dlist_find (0x1e17a8): moved to src/engine/render/dlist_find.cpp
-
 namespace {
 void dlist_push_front(engine::DList* head, void* value) {
     auto* n = static_cast<engine::DList*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
@@ -333,7 +321,6 @@ void dlist_free(engine::DList* head) {
     }
 }
 
-// GPU record at a named layer object +0x14: +0x14/+0x1a size, +0x38 pixels
 u8* layer_gpu(MaterialLayer* l) {
     if (!l || !u32(l->texture)) return nullptr;
     return *ptr<bep<u8>>(u32(l->texture) + 0x14);
@@ -351,9 +338,6 @@ void gpu_duplicate(u8* gpu, u8* dst) {
     std::memcpy(dst, src, n);            // @lib gow1 0031c028 memcpy
     std::memcpy(dst + n, src, n);
     *reinterpret_cast<bep<u8>*>(gpu + 0x38) = dst;
-    // the texture no longer owns its pixels (flag 0x04, GsTexture kGsTexOwnsData): rlwinm 29,1,31 + rotlwi 3
-    // clears the top bit of the byte rotated right by 3, which is bit 2. (Before s53 the port cleared bit 3,
-    // so the texture dtor freed this pointer into the material cache and broke the heap at the level unload.)
     gpu[0x30] = u8(gpu[0x30] & ~0x04);
     *reinterpret_cast<be<u16>*>(gpu + 0x1c) = 2;
 }
@@ -371,12 +355,9 @@ struct ListHead {
     bep<void> next;
     bep<void> prev;
 };
-}  // namespace
+}
 
-// moved to src/engine/render/texture_clone.cpp (shared with GOW2): texture_clone 0x1e729c
-
-// @gow1 001e22b8  @gow1 001e2954  a layer copied for a cloned material: its texture remapped through the clone map when
-// the map asks for it, its run-time state (+0x48.., +0x68.., +0x98..) reset
+// @gow1 001e22b8 @gow1 001e2954
 void material_layer_copy(MaterialLayer* d, const MaterialLayer* s, CloneMap* map) {
     d->flags = 0;
     d->flags2 = ~0ull;
@@ -431,9 +412,7 @@ void material_layer_copy(MaterialLayer* d, const MaterialLayer* s, CloneMap* map
     d->_a8[1] = -1;
 }
 
-// @gow1 001e2cc0  @gow1 001e2efc  a material copied for a clone: id kept (class bits 0x40000000), state bits
-// 0x30, references and run-time fields cleared; layers cloned from the server's pool when the map's flag 1
-// is set, else shared
+// @gow1 001e2cc0 @gow1 001e2efc
 void material_clone(Material* d, const Material* s, u8* server, CloneMap* map) {
     const u32 id = s->id;
     *reinterpret_cast<be<u16>*>(d->_06) = u16(*reinterpret_cast<const be<u16>*>(s->_06));
@@ -473,8 +452,7 @@ void material_clone(Material* d, const Material* s, u8* server, CloneMap* map) {
     d->_43 = s->_43;
 }
 
-// @gow1 001e1800  the instance's slot handed back to its cache (the slot id pushed back on the free list),
-// the object pointed at its material table again
+// @gow1 001e1800
 void material_instance_release(void* buf, void* obj) {
     auto* b = static_cast<u8*>(buf);
     auto* o = static_cast<u8*>(obj);
@@ -506,8 +484,6 @@ void material_instance_fill(void* buf, void* obj, u32 n) {
     u8* table = (*reinterpret_cast<bep<u8>*>(o + 0xd0)).get();
     const engine::ObjDef* def = *reinterpret_cast<bep<engine::ObjDef>*>(o + 0x1c);
     engine::ObjClass* mat = g_006cffd0[8];
-    // table is the object's class 8 HeapArray (+4 count, +8 data): the materials are its data words
-    // (fix 2026-11-15: this read +8 itself as the first material)
     auto* mats = table ? reinterpret_cast<bep<Material>*>((*reinterpret_cast<bep<u8>*>(table + 8)).get()) : nullptr;
     Material* first = mats ? mats[0].get() : nullptr;
     auto* server = static_cast<u8*>(mat->vt->slot_50(mat, reinterpret_cast<engine::ObjHdr*>(first)));
@@ -583,8 +559,6 @@ void material_instance_fill(void* buf, void* obj, u32 n) {
         for (engine::DList* node = list->next; node != list; node = node->next) {
             auto* gpu = static_cast<u8*>(node->value.get());
             u8* dst = *reinterpret_cast<bep<u8>*>(gpu + 0x38);
-            // guard 2026-11-17 (open): the PS3 reads the copy's source (+0x54) unchecked; the first
-            // Aegean soldier's layers reach here uncloned (+0x54 null), so those are left as they are
             if (!u32(*reinterpret_cast<be<u32>*>(gpu + 0x54))) {
                 static bool said = false;
                 if (!said) gowc::log("material_instance_fill: layer gpu %08x without a source (+0x54), not copied\n", addr_of(gpu));
@@ -599,8 +573,7 @@ void material_instance_fill(void* buf, void* obj, u32 n) {
     }
 }
 
-// @gow1 001e2b84  layer buffer pair k (_98[2k], _98[2k+1]): two copies of the GS state template's words
-// (gs[0] qwords from +0x18; the bare template unless the layer has flag 0x80), from the object's level heap
+// @gow1 001e2b84
 void material_alloc_layer_buffers(engine::ObjHdr* o, u32 k, MaterialLayer* l) {
     const u32 tmpl = (u64(l->flags) & 0x80) ? u32(g_006a20c8) : u32(g_006a20cc);
     engine::ObjClass* c8 = g_006cffd0[8];
@@ -615,21 +588,19 @@ void material_alloc_layer_buffers(engine::ObjHdr* o, u32 k, MaterialLayer* l) {
     std::memcpy(ptr<void>(u32(l->_98[k * 2 + 1])), ptr<void>(tmpl + 0x18), n << 4);
 }
 
-// @gow1 001e21dc @gow2-twin 002daf10  (empty)
+// @gow1 001e21dc @gow2-twin 002daf10
 void material_nop_1e21dc() {}
-// @gow1 001e272c @gow2-twin 002db744  (empty; called from 0x38ba0c)
+// @gow1 001e272c @gow2-twin 002db744
 void material_nop_1e272c() {}
 
 namespace {
-// the GS register shadow of the packet arena in use (the marks stack's top: arena + 0x18): last values,
-// pending values and dirty bits per register
 struct GsShadow {
     be<s64> last[99];     // 0x000
     be<u64> regs[99];     // 0x318
     be<u64> dirty[2];     // 0x630
 };
 static_assert(sizeof(GsShadow) == 0x640);
-extern "C" gowc::u8 g_0069e1b4[0x14];   // the marks stack (vif_packet.h)
+extern "C" gowc::u8 g_0069e1b4[0x14];
 GsShadow* gs_shadow() {
     const s32 n = *reinterpret_cast<be<s32>*>(g_0069e1b4 + 0x10);
     return ptr<GsShadow>(u32(reinterpret_cast<be<u32>*>(g_0069e1b4)[n]));
@@ -638,28 +609,26 @@ void gs_set(GsShadow* g, u32 reg, u64 v) {
     g->dirty[reg >> 6] = u64(g->dirty[reg >> 6]) | (1ull << (reg & 0x3f));
     g->regs[reg] = v;
 }
-}  // namespace
+}
 
 extern "C" {
 }
 
-// @gow1 001e2730  a layer's GS state for context ctx (0/1): TEXA with alpha a, ZBUF (no depth write when
-// flag 0x80000, forced when a is not 0x80 or flags 0x60000), ALPHA from the flags' byte 3 with FIX a, TEST
-// (alpha test when flag 0x80) and RGBAQ (r, g, b, a, Q = 1)
+// @gow1 001e2730
 void material_gs_state(u32 ctx, u32 r, u32 g, u32 b, u32 a, u64 flags) {
     GsShadow* gs = gs_shadow();
-    gs->regs[0x3b] = u64(a) | 0x8000 | (u64(a) << 32);   // TEXA
+    gs->regs[0x3b] = u64(a) | 0x8000 | (u64(a) << 32);
     gs->dirty[0] = u64(gs->dirty[0]) | (1ull << 0x3b);
     if (a != 0x80 || (flags & 0x60000)) flags |= 0x80000;
-    gs_set(gs, 0x4e + ctx, u64(u32(g_video.offsets[1])) | (u64(u32(g_video.color_fmt)) << 24) | (((flags >> 19) & 1) << 32));   // ZBUF
-    gs_set(gs, 0x42 + ctx, (u64(a) << 32) | ((flags >> 24) & 0xff));   // ALPHA
-    gs_set(gs, 0x47 + ctx, (flags & 0x80) ? 0x5360bull : 0x50000ull);   // TEST
+    gs_set(gs, 0x4e + ctx, u64(u32(g_video.offsets[1])) | (u64(u32(g_video.color_fmt)) << 24) | (((flags >> 19) & 1) << 32));
+    gs_set(gs, 0x42 + ctx, (u64(a) << 32) | ((flags >> 24) & 0xff));
+    gs_set(gs, 0x47 + ctx, (flags & 0x80) ? 0x5360bull : 0x50000ull);
     gs->dirty[0] = u64(gs->dirty[0]) | 2;
     gs->regs[1] = (u64(a) << 24) | u64(u32(r)) | (u64(u32(g)) << 8) | (u64(u32(b)) << 16) |
-                  0x3f80000000000000ull;   // RGBAQ
+                  0x3f80000000000000ull;
 }
 
-// @gow1 001e21e0  each layer's two buffers (_98[0] and _98[2]) freed, then linked / _4c / _50 cleared
+// @gow1 001e21e0
 void material_free_layer_buffers(Material* m) {
     for (s32 i = 0; i < s32(m->layer_count); ++i) {
         MaterialLayer* l = m->layers[i].get();
@@ -674,4 +643,4 @@ void material_free_layer_buffers(Material* m) {
     m->_4c = 0;
 }
 
-}  // namespace gowc::render
+}

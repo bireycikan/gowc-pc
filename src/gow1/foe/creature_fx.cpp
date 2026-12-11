@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the sounds and scripts a creature stance's events start
-// (0xbb494 a sound, 0xbb6b8 a script held by the stance), a creature's ground-material sound (0xa7758), its
-// footstep effect + sound at a joint (0xa7a28 / 0xa7e34) and the sound / effect of the object it rides
-// (0xa7244), looked up in the level set the creature stands in (0x47578).
-//
-// The ground material's MFX entry (g_0053b180, by the material's "SheetFX" ref) as these read it:
-//   +0x18 flags: 8 the effect follows the creature's joint, 4 its up is the instance's local row 2
-//   +0x30 the effect's hash (0: none)   +0x34 the sound's hash
 #include <cmath>
 #include "gow1/foe/combat_ctl.h"
 #include "gow1/engine/coll_query.h"
@@ -20,25 +12,24 @@
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00539c60;                  // the material's "SheetFX" offset (actor.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;  // the MFX template (game_templates.cpp)
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;    // the default level (level_sets.cpp)
+extern gowc::be<gowc::u32> g_00539c60;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
 }
 
 namespace gowc::game {
 struct CreatureStance;
-void stance_stop_sound(CreatureStance* s);   // 0xbb41c creature_stance.cpp
+void stance_stop_sound(CreatureStance* s);
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);     // 0x1af2f0 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
 
-// @gow1 001aebe0  a class-26 sound's switch i (+0xac + i * 4)
+// @gow1 001aebe0
 void c26_obj_set_switch(void* o, u32 i, s32 v) { *reinterpret_cast<be<s32>*>(static_cast<u8*>(o) + 0xa0 + i * 4 + 0xc) = v; }
 
-// @gow1 00047578  the level set an actor stands in: its +0x22c when standing or walking (state 1 / 2), +0x230
-// in the air (0x20), the set of the object it rides (0x400, slot 6), +0x234 for states 0x80..0x200, else none
+// @gow1 00047578
 ObjClass* actor_ground_set(u8* a) {
     const u32 st = *reinterpret_cast<be<u32>*>(a + 0x160);
     auto field = [&](u32 off) { return ptr<ObjClass>(u32(*reinterpret_cast<be<u32>*>(a + off))); };
@@ -56,7 +47,7 @@ ObjClass* actor_ground_set(u8* a) {
     return nullptr;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::foe {
 
@@ -78,16 +69,15 @@ void pop_set() {
     world->vt->slot_44(world);
 }
 
-// the set the creature's instance was placed in (class 1's slot 20, its +0x88)
 ObjClass* instance_set(u8* cr) {
     ObjClass* c1 = g_006cffd0[1];
     u8* lvl = static_cast<u8*>(c1->vt->slot_50(c1, ptr<ObjHdr>(u32(fld<be<u32>>(cr, 4)))));
     return ptr<ObjClass>(u32(fld<be<u32>>(lvl, 0x88)));
 }
 
-}  // namespace
+}
 
-// @gow1 000a76b4  the template entry's effect (+0x34, a hash) found with `set` pushed
+// @gow1 000a76b4
 void* creature_find_in_set(u8* entry, ObjClass* set) {
     push_set(set);
     void* found = engine::find_hashed(fld<be<u32>>(entry, 0x34));
@@ -95,8 +85,7 @@ void* creature_find_in_set(u8* entry, ObjClass* set) {
     return found;
 }
 
-// @gow1 000a7758  the sound of the ground's material (its "SheetFX" MFX entry) on the creature's body, with
-// switch 0 set to `kind` (only in the air, state 0x20, and over a material). `hash` is not used
+// @gow1 000a7758
 void creature_material_sound(engine::Actor* a, u32 hash, s32 kind) {
     (void)hash;
     u8* cr = reinterpret_cast<u8*>(a);
@@ -112,8 +101,7 @@ void creature_material_sound(engine::Actor* a, u32 hash, s32 kind) {
     engine::c26_obj_play(reinterpret_cast<engine::C26Obj*>(body), addr_of(fx));
 }
 
-// @gow1 000a6e78  with state bit 0x400, the sound named at +0x6c of the creature's slot-6 object's +0x2b4
-// (found in the current frame or the world) played on its body
+// @gow1 000a6e78
 void creature_named_sound(engine::Actor* a) {
     u8* cr = reinterpret_cast<u8*>(a);
     if (!(u32(fld<be<u32>>(cr, 0x160)) & 0x400)) return;
@@ -125,9 +113,7 @@ void creature_named_sound(engine::Actor* a) {
     engine::c26_obj_play(reinterpret_cast<engine::C26Obj*>(at(cr, 0x18c)), addr_of(snd));
 }
 
-// @gow1 000bb494  a stance event's sound (`name`, else the event's hash) from the creature's ground set (else
-// the set it was placed in), on its body. A looping sound is remembered (+0x90; the same one is not restarted)
-// and plays on the second body when the event asks (+0x1c; +0x94 then the event). n != -1: switch 0 = n
+// @gow1 000bb494
 void stance_event_sound(u8* s, u8* ev, const char* name, s32 n) {
     u8* cr = at(s, 0x88);
     ObjClass* set = engine::actor_ground_set(cr);
@@ -154,8 +140,7 @@ void stance_event_sound(u8* s, u8* ev, const char* name, s32 n) {
     engine::c26_obj_play(reinterpret_cast<engine::C26Obj*>(body), addr_of(sound));
 }
 
-// @gow1 000bb6b8  a stance event's script (the event's hash): a class-4 handle held by the stance (+0x8c), given
-// the creature's first live handle (+0x60), the event's window (+0x64 = event + 0xc) and its +0x18 (+0x68)
+// @gow1 000bb6b8
 void stance_event_script(u8* s, u8* ev) {
     void* script = engine::find_hashed(fld<be<u32>>(ev, 0xc));
     if (!script) return;
@@ -196,20 +181,14 @@ engine::Vec4 vec(f32 x, f32 y, f32 z, f32 w) {
     return v;
 }
 
-// the world matrix of joint j of the model, brought up to date first
 const engine::Mat4& joint_world(engine::Model* m, s32 j) {
     if (u64(m->stamp) != u64(engine::g_xform_stamp)) engine::model_update(m, engine::g_xform_stamp);
     return m->world_joints.get()[j];
 }
 
-}  // namespace
+}
 
-// @gow1 000a7a28  a footstep at joint j: the ground material's MFX entry gives an effect and a sound (played
-// on the body, +0x18c, with switch 0 = kind; kind -1: 0 / 1 / 2 by the speed against 16 * the run speed +0x150:
-// below 1/3, below 2/3, else). Standing (state bit 31 clear) the material is the creature's own (+0x220, set
-// +0x22c; with no set the null entry and set are read as is, as on the PS3) and only the sound plays.
-// Otherwise a segment 6 up / 6 down through the joint finds the ground: its material and set (g_coll_hit +0x2c
-// / +0x28), and the effect plays as well
+// @gow1 000a7a28
 void creature_joint_fx(engine::Actor* a, s32 j, s32 kind) {
     u8* cr = reinterpret_cast<u8*>(a);
     u8* entry = nullptr;
@@ -231,9 +210,8 @@ void creature_joint_fx(engine::Actor* a, s32 j, s32 kind) {
         q.mask = 0;
         q.report = nullptr;
         q._10[0] = 0;
-        q._10[1] = addr_of(inst);   // the creature itself is skipped
+        q._10[1] = addr_of(inst);
         for (int i = 2; i < 5; ++i) q._10[i] = 0;
-        // the + 0.0f are the PS3's (they turn -0 into +0)
         if (engine::level_hit_segment(g_00563984.get(), vec(x + 0.0f, y + 6.0f, z + 0.0f, w + 0.0f),
                                       vec(x, y - 6.0f, z, w)) == 0)
             return;
@@ -278,16 +256,13 @@ void creature_joint_fx(engine::Actor* a, s32 j, s32 kind) {
     engine::c26_obj_play(reinterpret_cast<engine::C26Obj*>(body), addr_of(sound));
 }
 
-// @gow1 000a7e34 @gow2-open 000ba9a8  creature_joint_fx at the joint named by `hash`
+// @gow1 000a7e34 @gow2-open 000ba9a8
 void creature_joint_fx_hash(engine::Actor* a, u32 hash, s32 kind) {
     auto* inst = ptr<engine::Instance>(u32(fld<be<u32>>(a, 4)));
     creature_joint_fx(a, engine::model_find_joint(inst->model.get(), hash), kind);
 }
 
-// @gow1 000a7244  riding (state 0x400): the ridden object's (vcall slot 6) sound (its +0x2b4 record, a name at
-// +0x54) on the body and its effect (name at +0x84; only with a joint hash) put on the creature's joint (the
-// effect instance's local matrix = the joint's world matrix), both looked up with the creature's ground set
-// pushed
+// @gow1 000a7244
 void creature_ride_fx(engine::Actor* a, u32 hash) {
     u8* cr = reinterpret_cast<u8*>(a);
     if (!(u32(fld<be<u32>>(cr, 0x160)) & 0x400)) return;
@@ -314,8 +289,7 @@ void creature_ride_fx(engine::Actor* a, u32 hash) {
     if (set) pop_set();
 }
 
-// @gow1 000a781c  a landing's MFX entry played at `pos`: its sound (looked up in `set`) on the creature's body
-// with switch 0 = 3, and its effect (+0x28, a hash, looked up with `set` pushed) at pos, facing `up`, free
+// @gow1 000a781c
 void creature_land_fx(u8* entry, engine::Actor* a, ObjClass* set, engine::Vec4 pos, engine::Vec4 up) {
     u8* cr = reinterpret_cast<u8*>(a);
     if (void* sound = creature_find_in_set(entry, set)) {
@@ -332,7 +306,7 @@ void creature_land_fx(u8* entry, engine::Actor* a, ObjClass* set, engine::Vec4 p
     pop_set();
 }
 
-// @gow1 000a75b8  an MFX entry's sound (+0x38, a hash, looked up in `set`) played on `body`; returns it (0: none)
+// @gow1 000a75b8
 void* creature_mfx_sound(u8* entry, ObjClass* set, void* body) {
     void* sound = nullptr;
     if (!fld<be<u32>>(entry, 0x38)) return sound;
@@ -343,8 +317,7 @@ void* creature_mfx_sound(u8* entry, ObjClass* set, void* body) {
     return sound;
 }
 
-// @gow1 000a7e84  an MFX entry's effect (+0x2c, a hash, looked up in `set`; the entry's camera shake too) made
-// at `pos` facing `up`, hung on `parent` / `joint`; *out = its object handle (0: none made or it died)
+// @gow1 000a7e84
 u32* creature_mfx_effect(u32* out, u8* entry, engine::Vec4 pos, engine::Vec4 up, ObjClass* set,
                          engine::Instance* parent, s32 joint) {
     if (fld<be<u32>>(entry, 0x2c)) {
@@ -367,4 +340,4 @@ u32* creature_mfx_effect(u32* out, u8* entry, engine::Vec4 pos, engine::Vec4 up,
     return out;
 }
 
-}  // namespace gowc::foe
+}

@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the time bar (the slow motion of the Amulet of the Fates; the HUD's third
-// value): its fill / drain on the hero state (+0x64, capped by GBL +8's per-level table), the mode switch that
-// blends the time groups (tmove2.cpp) and the six "FSE_Hermes" screen effects that fade with it (render effect
-// key 5). GOW1 has no such bar.
-//
-// State (all PS3 globals, one block each; see the pitfall about split placeholders: g_0054ed10 is g_0054ed0c + 4):
-//   0x54ed0c (initialized data, floats): +0 the target scale, +4 the scale now (tmove2.cpp reads it as the slow
-//     motion blend), +8 the effects' alpha at a switch, +0xc / +0x10 / +0x18 / +0x1c the fade times, +0x14 the hero
-//     camera's +0xc4 (x 65536)
-//   0x58da44: +0 bits (1 the mode on, 2 it drains, 4 the third group follows the blend), +4 the effects' alpha,
-//     +0x18 the scale's rate, +0x1c the alpha's step a frame, +0x20 the time since the switch, +0x24..+0x38 the six
-//     effects (objects; +8 their render effect)
 #include <cmath>
 
 #include "gow1/engine/object.h"
@@ -18,18 +6,18 @@
 extern "C" {
 extern gowc::u8 g_0054ed0c[0x20];
 extern gowc::u8 g_0058da44[0x3c];
-extern gowc::be<gowc::u32> g_00577968;     // the player (its listener; +4 the hero creature)
-extern gowc::be<gowc::u32> g_00576790;     // the "GBL_Global" block (+0x374.. the third bar's tweaks)
-extern gowc::be<gowc::f32> g_0056baec;     // the frame's step in seconds
-extern gowc::be<gowc::u32> g_007f43a4;     // the hero camera
-extern gowc::u8 g_005775b8[0x3b4];         // the hero state: +0x64 the third bar, +0x88 the level (byte)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::f32> g_0056baec;
+extern gowc::be<gowc::u32> g_007f43a4;
+extern gowc::u8 g_005775b8[0x3b4];
 }
 namespace gowc::engine {
-void* find_hashed(u32 hash);                          // 0x2b26c4 (class_loader.cpp)
-void c26_obj_play2(void* emitter, u32 sound);         // 0x2a3f68 (c26_server2.cpp)
-void c26_obj_stop_sound2(void* emitter, u32 sound);   // 0x2a35b0
-s32 c26_obj_has_sound2(void* emitter, u32 sound);     // 0x2a350c
-}  // namespace gowc::engine
+void* find_hashed(u32 hash);
+void c26_obj_play2(void* emitter, u32 sound);
+void c26_obj_stop_sound2(void* emitter, u32 sound);
+s32 c26_obj_has_sound2(void* emitter, u32 sound);
+}
 
 namespace gowc::game {
 
@@ -46,13 +34,11 @@ u8* gbl() { return p8(u32(g_00576790)); }
 u8* tweak() { return gbl() + 0x374; }
 u8* hero() { return p8(u32(w(p8(u32(g_00577968)), 4))); }
 
-// the effect at S +off keyed to v
 void effect_key(u32 off, f32 v) {
     const u32 fx = w(S(), off);
     render::render_effect_key_add(ptr<render::RenderEffect>(u32(w(p8(fx), 8))), 5, fx, v);
 }
 
-// x clamped to [0, 1]; `rest` gets 1 - x (0 when x reached 1)
 f32 unit(f32 x, f32& rest) {
     if (x <= 0.0f) x = 0.0f;
     else if (!(x < 1.0f)) {
@@ -63,21 +49,15 @@ f32 unit(f32 x, f32& rest) {
     return x;
 }
 
-// the bar's cap on this level: GBL +8 (self-relative) a table of s16 by the hero state's level byte
 f32 bar_cap() {
     const u32 at8 = addr_of(gbl()) + 8;
     const u32 off = *ptr<be<u32>>(at8);
     const u32 tab = off ? u32(s32(off) >> 12) + at8 : 0u;
     return f32(s16(*ptr<be<u16>>(tab + u32(g_005775b8[0x88]) * 2)));
 }
-}  // namespace
+}
 
-// @gow2 00112968  the time bar's mode switched: `on` 0 starts the fade back (target scale 1, its rate 1 / tweak +0x18,
-// the alpha falling over one second's step; while the hero has creature +0x16c bit 0x400000 the slow sound (tweak
-// +0x20) stops and the end sound (+0x24) plays if not playing; bit 1 off). Else `drain` sets bit 2, `follow` bit 4,
-// the target scale 0 (rate -1 / tweak +0x14), the alpha from K +8; `restart` sets the time to 0, else to the larger of
-// K +0xc / +0x10; the hero camera's +0xc4 = K +0x14 * 65536; without the hero's bit 0x400000 the start sounds (tweak
-// +0x20, +0x1c) play; bit 1 on
+// @gow2 00112968
 void fates_mode_set2(s32 on, s32 drain, s32 follow, s32 restart) {
     u8* p = hero();
     u8* t = tweak();
@@ -122,13 +102,7 @@ void fates_mode_set2(s32 on, s32 drain, s32 follow, s32 restart) {
     w(s, 0) = u32(w(s, 0)) | 1u;
 }
 
-// @gow2 001136d8  the time bar's frame (player_frame2's step 0x8bcb8): the scale (K +4) moves towards its target at
-// S +0x18 a second, clamped to [0, 1]; the hero's creature +0x16c bit 0x400000 is set while it is not at 1. Mode
-// off: the bar (hero state +0x64) fills by tweak +0x10 a second up to the level's cap. Mode on and draining: it
-// falls by tweak +0xc a second; at 0 the mode switches off. Then the effects' alpha (S +4) steps by S +0x1c (to 1
-// at most, the step then 0) and, while above 0, the time (S +0x20) runs and cross-fades the effects in two groups:
-// +0x24 -> +0x28 over [0, K +0x18], +0x28 -> +0x2c over [K +0x18, K +0x10]; +0x30 -> +0x34 over [0, K +0x1c],
-// +0x34 -> +0x38 over [K +0x1c, K +0xc]
+// @gow2 001136d8
 void fates_bar_frame2() {
     const f32 dt = g_0056baec;
     u8* k = K();
@@ -206,4 +180,4 @@ void fates_bar_frame2() {
     }
 }
 
-}  // namespace gowc::game
+}

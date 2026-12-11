@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the player put at a level's start point
-// (0x285c8): the start points are the polled level script objects (type 0x4d1128, list_539518) of mode 1,
-// found by the name of their world level; the player's actor takes the point's place (turned to keep its
-// heading while it moves), the level is told, and the point's linked triggers fire on the player.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -21,20 +17,19 @@
 #include "gow1/mem/heap.h"
 #include "sdk/libc.h"
 
-// not decompiled yet
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;   // the player object (+4 its actor)
-extern gowc::be<gowc::u32> g_hero_cam;   // the camera is up
-extern gowc::be<gowc::f32> g_0052b750;              // the frame step
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::game {
 
-void cam_volume_select(const char* name, u32 cut);   // hero_camera.cpp 0x517b0
-void hero_cam_follow_place(const engine::Mat4* from, const engine::Mat4* to);   // hero_camera.cpp 0x53bc8
-void script_movie_cancel();                     // script_requests.cpp 0x18c0c
-void trophy_movie(const char* name);            // trophy_watch.cpp 0xfe4a4
-extern be<s32> g_pandora_00505028;              // behaviours.cpp
+void cam_volume_select(const char* name, u32 cut);
+void hero_cam_follow_place(const engine::Mat4* from, const engine::Mat4* to);
+void script_movie_cancel();
+void trophy_movie(const char* name);
+extern be<s32> g_pandora_00505028;
 
 namespace {
 
@@ -46,11 +41,9 @@ engine::ObjClass* world_level_of(engine::Instance* in) {
     return reinterpret_cast<engine::NodeLevel*>(level_of(in))->parent.get();
 }
 
-}  // namespace
+}
 
-// @gow1 0001eda0  a movie asked for by name (mode: its start flags' index): not the one already named. The
-// queued one is dropped; with more than ~3.1 MB free in the Levels heap it is requested at once, else the level
-// slot the running script object's level is not in is unloaded first (-1: neither slot)
+// @gow1 0001eda0
 void movie_request(const char* name, s32 mode) {
     if (name[0] == 0) return;
     ScriptVariables& v = g_script_variables;
@@ -61,7 +54,7 @@ void movie_request(const char* name, s32 mode) {
     v.movie_name[9] = 0;
     v.movie_kind = u8(mode);
     mem::Heap* heap = g_level_system.levels_heap.get();
-    l.movie_flags = addr_of(heap);   // (the heap the movie will play from)
+    l.movie_flags = addr_of(heap);
     if (s32(mem::heap_largest_free(heap, 8)) > 0x31e417) {
         l.movie_request = 1;
         return;
@@ -84,7 +77,7 @@ void movie_request(const char* name, s32 mode) {
     g_pandora_00505028 = -1;
 }
 
-// @gow1 0001ef44  a movie played now (see movie_request); `wait` 1: the script waits for its end
+// @gow1 0001ef44
 void movie_play(const char* name, s32 mode, u32 wait) {
     if (name[0] != 0) movie_request(name, mode);
     ScriptVariables& v = g_script_variables;
@@ -95,7 +88,6 @@ void movie_play(const char* name, s32 mode, u32 wait) {
 }
 
 namespace {
-// the arguments on the value stack, popped from the top
 struct EntityArgs {
     engine::ScriptStack* s;
     u32 pop() { return u32(s->v[--s->n]); }
@@ -122,7 +114,6 @@ s32 fctiwz(f32 x) {
     if (x <= -2147483648.0f) return s32(0x80000000u);
     return s32(x);
 }
-// the fade's length in frames; a fade already running keeps its progress in proportion
 void fade_set_frames(ScriptVariables& v, f32 seconds) {
     // PC: at an unlocked frame rate the length is in 60 Hz frames
     const s32 n = fctiwz(seconds * engine::g_pc_frames / f32(g_0052b750));
@@ -135,29 +126,27 @@ void fade_set_frames(ScriptVariables& v, f32 seconds) {
     v.fade_frames = n;
     v.fade_frame = s32(u32(n) * u32(old - s32(v.fade_frame))) / old;
 }
-}  // namespace
+}
 
-// @gow1 0001efb8  the Entity variable table's functions (its vtable 0x4d0fc8 slot 0x0c): 17 of them, the
-// arguments on the value stack (the last on top), the result in `out` (0 unless one is given). The table's
-// variables are the screen fade (+0x4134..)
+// @gow1 0001efb8
 void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* stack) {
     EntityArgs a{reinterpret_cast<engine::ScriptStack*>(stack)};
     ScriptVariables& v = g_script_variables;
     *out = 0;
     switch (index) {
-    case 0: {   // the smaller (the second when they compare equal or unordered)
+    case 0: {
         const f32 y = a.popf();
         const u32 x = a.pop();
         *out = y > float_of(x) ? x : bits_of(y);
         return;
     }
-    case 1: {   // the larger
+    case 1: {
         const f32 y = a.popf();
         const u32 x = a.pop();
         *out = y >= float_of(x) ? bits_of(y) : x;
         return;
     }
-    case 2: {   // clamp(x, lo, hi)
+    case 2: {
         const u32 hi = a.pop();
         const f32 lo = a.popf();
         const f32 x = a.popf();
@@ -165,16 +154,16 @@ void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>*
         *out = m >= float_of(hi) ? hi : bits_of(m);
         return;
     }
-    case 3: {   // a random value in [lo, hi)
+    case 3: {
         const f32 hi = a.popf();
         const f32 lo = a.popf();
         *out = bits_of(std::fma(engine::rng_next(&engine::g_rng), hi - lo, lo));
         return;
     }
-    case 4:   // square root
+    case 4:
         *out = bits_of(std::sqrt(a.popf()));
         return;
-    case 5: {   // the screen fades in from a colour over a time (not while already fading in)
+    case 5: {
         const f32 t = a.popf();
         const f32 b = a.popf();
         const f32 g = a.popf();
@@ -187,14 +176,14 @@ void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>*
         fade_set_frames(v, t);
         return;
     }
-    case 6: {   // ... and out again (only after a fade in)
+    case 6: {
         const f32 t = a.popf();
         if (u32(v.fade_mode) != 1) return;
         v.fade_mode = 2;
         fade_set_frames(v, t);
         return;
     }
-    case 7: {   // the instance of that name (a "go" prefix of its name skipped), else 0
+    case 7: {
         const char* name = ptr<const char>(a.pop());
         engine::ObjClass* c1 = g_006cffd0[1].get();
         const u32 n = engine::instance_set_count(c1);
@@ -211,31 +200,31 @@ void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>*
         }
         return;
     }
-    case 8:   // five arguments dropped
+    case 8:
         a.s->n -= 5;
         return;
     case 9:
     case 10:
     case 11:
-    case 12: {   // the running object's argument 0..2
+    case 12: {
         const u32 k = a.pop();
         if (k > 2) return;
         *out = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(v.eval_obj.get()) + 0x60 + k * 4);
         return;
     }
-    case 13:   // a movie played (mode 0, no wait)
+    case 13:
         movie_play(ptr<const char>(a.pop()), 0, 0);
         return;
-    case 14: {   // a movie asked for: flag 0 -> mode 2, else 0
+    case 14: {
         const s32 flag = s32(a.pop());
         const char* name = ptr<const char>(a.pop());
         movie_request(name, flag == 0 ? 2 : 0);
         return;
     }
-    case 15:   // back to the game's start
+    case 15:
         g_script_entity_lists.req_new_game = 1;
         return;
-    case 16: {   // a movie asked for with a mode
+    case 16: {
         const s32 mode = s32(a.pop());
         const char* name = ptr<const char>(a.pop());
         movie_request(name, mode);
@@ -246,7 +235,7 @@ void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>*
     }
 }
 
-// @gow1 0001f7ec  the name of a handler's world level (its definition's +0x34; past a "WAD_" prefix)
+// @gow1 0001f7ec
 const char* handler_level_name(LevelScriptObj* o) {
     auto* w = reinterpret_cast<u8*>(world_level_of(o->instance.get()));
     u8* def = ptr<u8>(*reinterpret_cast<be<u32>*>(w + 0x34));
@@ -255,7 +244,7 @@ const char* handler_level_name(LevelScriptObj* o) {
     return name;
 }
 
-// @gow1 0001f884  the start point of a level (null: the first one), mode 1
+// @gow1 0001f884
 LevelScriptObj* start_point_find(const char* level) {
     ListHead& list = g_script_entity_lists.list_539518;
     for (ListHead* n = list.next.get(); n != &list; n = n->next.get()) {
@@ -266,7 +255,7 @@ LevelScriptObj* start_point_find(const char* level) {
     return nullptr;
 }
 
-// @gow1 0001f984  a polled handler by its name (null: any) in a level (null: any)
+// @gow1 0001f984
 LevelScriptObj* handler_find(const char* name, const char* level) {
     ListHead& list = g_script_entity_lists.list_539518;
     for (ListHead* n = list.next.get(); n != &list; n = n->next.get()) {
@@ -277,7 +266,7 @@ LevelScriptObj* handler_find(const char* name, const char* level) {
     return nullptr;
 }
 
-// @gow1 0002779c  a handler's place: its joint's world matrix times its own, the axes made unit length
+// @gow1 0002779c
 engine::Mat4* handler_place(engine::Mat4* out, LevelScriptObj* o) {
     engine::Model* m = o->instance->model.get();
     const u16 joint = o->joint;
@@ -295,8 +284,7 @@ engine::Mat4* handler_place(engine::Mat4* out, LevelScriptObj* o) {
     return out;
 }
 
-// @gow1 0002163c  the camera volume named for a handler taken (inside its world level; it cuts when a
-// movie ended this frame or the last)
+// @gow1 0002163c
 void handler_camera_select(LevelScriptObj* o, const char* volume) {
     if (!volume) return;
     ScriptEntityLists& l = g_script_entity_lists;
@@ -309,7 +297,7 @@ void handler_camera_select(LevelScriptObj* o, const char* volume) {
     world->vt->slot_44(world);
 }
 
-// @gow1 00023dec  a handler's run: its linked handlers (record handlers by index) fire on the entity
+// @gow1 00023dec
 void handler_links_fire(LevelScriptObj* o, ScriptEntity* e) {
     const u32 n = u16(o->link_count);
     VisitedRecord& r = g_visited_records[s16(o->record)];
@@ -319,8 +307,7 @@ void handler_links_fire(LevelScriptObj* o, ScriptEntity* e) {
     }
 }
 
-// @gow1 000282a8  the player's actor put at a start point; moving faster than 2 (or turning, when nearly
-// still) it is turned so that its heading is kept relative to its motion
+// @gow1 000282a8
 void player_place_at(LevelScriptObj* o, const char* volume) {
     u8* actor = ptr<u8>(*ptr<be<u32>>(u32(g_player_obj) + 4));
     if (!actor) return;
@@ -353,13 +340,12 @@ void player_place_at(LevelScriptObj* o, const char* volume) {
     handler_links_fire(o, pe);
 }
 
-// @gow1 000285c8  the player put at a level's start point (the player entity no longer frozen), its
-// camera volume (the point's parameter at +0xb0, a string) taken
+// @gow1 000285c8
 void player_to_start(const char* level) {
     LevelScriptObj* o = start_point_find(level);
     ScriptEntity* pe = script_entity_of(g_script_entity_lists.player.get());
-    pe->flags = u32(pe->flags) & ~u32(kEntityFrozen);   // (a rotate-and-mask)
-    ScriptParam& p = reinterpret_cast<ScriptParam*>(o + 1)[1];   // 0xb0
+    pe->flags = u32(pe->flags) & ~u32(kEntityFrozen);
+    ScriptParam& p = reinterpret_cast<ScriptParam*>(o + 1)[1];
     if (s32(p.code) != -1) {
         g_script_variables.eval_obj = reinterpret_cast<ScriptObj*>(o);
         p.value = engine::script_eval(&o->code, u32(o->code) + u32(s32(p.code)), engine::kScriptString);
@@ -367,4 +353,4 @@ void player_to_start(const char* level) {
     player_place_at(o, ptr<const char>(u32(p.value)));
 }
 
-}  // namespace gowc::game
+}

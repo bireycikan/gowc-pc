@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P28): a lazily created name-hash registry
-// (0x7fd4d0) owned by the last unit of the package, and the one entry the next unit puts in it.
 #include "gowc/types.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/component/component_type_base.h"
@@ -21,8 +19,7 @@ namespace {
 
 constexpr u32 kCgShaderComponent = 0x283f6879;
 
-// @gow1 0021f32c @gow2 003209d4  the ICGLdrShader component loader: {u32 id, u16 size} then the component's bytes
-// (registry_call passes the chunk reader's arguments, reader first, and owner 0)
+// @gow1 0021f32c @gow2 003209d4
 DefaultShader* load_cg_shader_component(bep<core::Reader>* args, void* owner) {
     core::Reader* r = args->get();
     be<u32> id;
@@ -38,7 +35,7 @@ DefaultShader* load_cg_shader_component(bep<core::Reader>* args, void* owner) {
         core::reader_read(r, nullptr, u16(size));
         return nullptr;
     }
-    auto* c = static_cast<DefaultShader*>(mem::alloc(sizeof(DefaultShader)));   // tagged with the id
+    auto* c = static_cast<DefaultShader*>(mem::alloc(sizeof(DefaultShader)));
     default_shader_construct(c);
     if (!owner) owner = c->base_38;
     c->vt->read(c, reinterpret_cast<ComponentReadArgs*>(args), owner);
@@ -46,11 +43,9 @@ DefaultShader* load_cg_shader_component(bep<core::Reader>* args, void* owner) {
     return c;
 }
 
-}  // namespace
+}
 
-// ---- the "Shader" component class (vtable 0x4d8240): the abstract base of the Cg shader component
-// ("DefaultShader", vtable 0x4d8330), itself on the engine's component base (vtable 0x4d8270)
-// @gow1 0022c7a8 @gow2 00320cc8  @gow1 0022c7e4 @gow2 00320d04  the component base constructed with the shader component type record
+// @gow1 0022c7a8 @gow2 00320cc8 @gow1 0022c7e4 @gow2 00320d04
 void component_base_construct(ShaderComponent* c) {
     component::component_type_base_construct(reinterpret_cast<component::ComponentType*>(c),
                                              reinterpret_cast<const be<u64>*>(g_00810300));
@@ -68,20 +63,20 @@ namespace {
 [[noreturn]] void pure(ShaderComponent*) { sdk::pure_virtual_called(); }
 [[noreturn]] u32 pure_u32(ShaderComponent*) { sdk::pure_virtual_called(); }
 [[noreturn]] const char* pure_name(ShaderComponent*) { sdk::pure_virtual_called(); }
-}  // namespace
+}
 
 const ShaderComponentVt g_shader_component_vt = {   // @gow1 004d8240 @gow2 005184b0
     shader_component_destruct, shader_component_destroy, pure, pure, pure_u32, shader_component_base_type,
     pure, shader_component_base_name, pure_name,
 };
 
-// @gow1 0021f520 @gow2 00320bc8  @gow1 0021f558 @gow2 00320c00
+// @gow1 0021f520 @gow2 00320bc8 @gow1 0021f558 @gow2 00320c00
 void shader_component_construct(ShaderComponent* c) {
     component_base_construct(c);
     c->vt = &g_shader_component_vt;
 }
 
-// @gow1 0021f4e4 @gow2 00320b8c  @gow1 0021f590 @gow2 00320c38  (the base destructor 0x3c8250 inlined)
+// @gow1 0021f4e4 @gow2 00320b8c @gow1 0021f590 @gow2 00320c38
 void shader_component_destruct(ShaderComponent* c) {
     c->vt = &g_shader_component_vt;
     c->vt = reinterpret_cast<const ShaderComponentVt*>(&component::g_component_engine_base_vt);
@@ -109,4 +104,4 @@ void entry_static_init() { entry_init_and_destruction(1, 0xffff); }
 // @gow1 0021f30c @gow2 003209b4
 void entry_static_term() { entry_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::render
+}

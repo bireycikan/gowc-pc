@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: tinyxml.cpp, first half (0x2f50e0..0x2fac68).
-//
-// Navigation by name, element printing and streaming, node/element/attribute construction and
-// destruction, the attribute accessors of TiXmlElement and the copy functions of the simple nodes.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,8 +8,6 @@
 
 namespace gowc::xml {
 
-// ---------------------------------------------------------------------------------------------- attributes
-
 // @gow1 002f50e0 @gow2 00345f98
 TiXmlAttribute* attribute_set_find(TiXmlAttributeSet* self, const StdString* name) {
     TiXmlAttribute* sentinel = &self->sentinel;
@@ -23,21 +17,16 @@ TiXmlAttribute* attribute_set_find(TiXmlAttributeSet* self, const StdString* nam
     return nullptr;
 }
 
-// atof(value)
 // @gow1 002f55c8 @gow2 00346480
 double attribute_double_value(const TiXmlAttribute* self) { return std::atof(self->value.c_str()); }
 
-// atoi(value)
 // @gow1 002f5610 @gow2 003464c8
 int attribute_int_value(const TiXmlAttribute* self) { return std::atoi(self->value.c_str()); }
 
-// ---------------------------------------------------------------------------------------------- printing
-
 static void print_indent(File* cfile, s32 depth) {
-    for (s32 i = 0; i < depth; ++i) fn_0031bb88("    ", 1, 4, cfile);   // fprintf(cfile, "    ")
+    for (s32 i = 0; i < depth; ++i) fn_0031bb88("    ", 1, 4, cfile);
 }
 
-// <name attr="..."> children </name>; a lone text child stays on the element's line
 // @gow1 002f52a0 @gow2 00346158
 void element_print(const TiXmlBase* self, File* cfile, s32 depth) {
     auto* e = static_cast<const TiXmlElement*>(self);
@@ -45,7 +34,7 @@ void element_print(const TiXmlBase* self, File* cfile, s32 depth) {
     fn_00324568(cfile, "<%s", e->value.c_str());
 
     const TiXmlAttributeSet* set = &e->attributeSet;
-    const TiXmlAttribute* first = set->sentinel.next;   // attributeSet.First()
+    const TiXmlAttribute* first = set->sentinel.next;
     const TiXmlAttribute* attrib = first == &set->sentinel ? nullptr : first;
     for (; attrib; attrib = attribute_next(attrib)) {
         fn_0031b5a4(' ', cfile);
@@ -70,9 +59,6 @@ void element_print(const TiXmlBase* self, File* cfile, s32 depth) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------- navigation
-
-// Adds a clone of add_this as the last child
 // @gow1 002f565c @gow2 00346514
 TiXmlNode* node_insert_end_child(TiXmlNode* self, const TiXmlNode* add_this) {
     TiXmlNode* node = clone(add_this);
@@ -122,7 +108,6 @@ TiXmlElement* node_next_sibling_element(TiXmlNode* self, const char* value) {
     return nullptr;
 }
 
-// The next child named value after previous (the first one if previous is null)
 // @gow1 002f5a5c @gow2 00346914
 const TiXmlNode* node_iterate_children(const TiXmlNode* self, const char* value, const TiXmlNode* previous) {
     if (!previous) return node_first_child(self, value);
@@ -134,8 +119,6 @@ TiXmlNode* node_iterate_children(TiXmlNode* self, const char* value, TiXmlNode* 
     if (!previous) return node_first_child(self, value);
     return node_next_sibling(previous, value);
 }
-
-// ---------------------------------------------------------------------------------------------- TiXmlHandle
 
 // @gow1 002f5834 @gow2 003466ec
 TiXmlHandle* handle_first_child(TiXmlHandle* ret, const TiXmlHandle* self, const char* value) {
@@ -150,7 +133,6 @@ TiXmlHandle* handle_first_child(TiXmlHandle* ret, const TiXmlHandle* self, const
     return ret;
 }
 
-// The index-th child named value
 // @gow1 002f5b48 @gow2 00346a00
 TiXmlHandle* handle_child(TiXmlHandle* ret, const TiXmlHandle* self, const char* value, s32 index) {
     if (self->node) {
@@ -165,7 +147,6 @@ TiXmlHandle* handle_child(TiXmlHandle* ret, const TiXmlHandle* self, const char*
     return ret;
 }
 
-// The index-th child element
 // @gow1 002f6124 @gow2 00346fdc
 TiXmlHandle* handle_child_element(TiXmlHandle* ret, const TiXmlHandle* self, s32 index) {
     if (self->node) {
@@ -193,24 +174,18 @@ TiXmlHandle* handle_first_child_element(TiXmlHandle* ret, const TiXmlHandle* sel
     return ret;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlElement
-
-// Deletes the children and every attribute
 // @gow1 002f601c @gow2 00346ed4
 void element_clear_this(TiXmlElement* self) {
     node_clear(self);
     TiXmlAttributeSet* set = &self->attributeSet;
     for (;;) {
-        TiXmlAttribute* node = set->sentinel.next;   // attributeSet.First()
+        TiXmlAttribute* node = set->sentinel.next;
         if (node == &set->sentinel || !node) break;
         attribute_set_remove(set, node);
         destroy(node);
     }
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlNode
-
-// TiXmlNode(type)
 // @gow1 002f6a14 @gow2 003478cc
 // @gow1 002f6aa8 @gow2 00347960
 void node_construct(TiXmlNode* self, NodeType type) {
@@ -225,7 +200,6 @@ void node_construct(TiXmlNode* self, NodeType type) {
     self->prev = nullptr;
 }
 
-// ~TiXmlNode(): deletes every child
 // @gow1 002f6398 @gow2 00347250
 // @gow1 002f64f8 @gow2 003473b0
 void node_destruct(TiXmlBase* self) {
@@ -247,14 +221,12 @@ void node_destroy(TiXmlBase* self) {
     mem::free_checked(self);
 }
 
-// target->SetValue(value.c_str()); target->userData = userData
 // @gow1 002faaa8 @gow2 0034b960
 void node_copy_to(const TiXmlNode* self, TiXmlNode* target) {
     str_assign(&target->value, self->value.c_str());
     target->userData = self->userData;
 }
 
-// operator>>(istream&, TiXmlNode&): reads one tag into a string and parses it
 // @gow1 002f7590 @gow2 00348448
 StdIStream* istream_get_node(StdIStream* in, TiXmlNode* base) {
     StdString tag;
@@ -266,9 +238,6 @@ StdIStream* istream_get_node(StdIStream* in, TiXmlNode* base) {
     return in;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlAttribute
-
-// ~TiXmlAttribute()
 // @gow1 002f6684 @gow2 0034753c
 // @gow1 002f76f4 @gow2 003485ac
 void attribute_destruct(TiXmlAttribute* self) {
@@ -278,7 +247,6 @@ void attribute_destruct(TiXmlAttribute* self) {
     self->vt = &g_base_vt;
 }
 
-// TiXmlAttributeSet(): the sentinel (an empty attribute) links to itself
 // @gow1 002f6968 @gow2 00347820
 // @gow1 002f6b3c @gow2 003479f4
 void attribute_set_construct(TiXmlAttributeSet* self) {
@@ -294,7 +262,6 @@ void attribute_set_construct(TiXmlAttributeSet* self) {
     s->next = s;
 }
 
-// TiXmlAttributeSet::Add (inlined into the callers)
 static void attribute_set_add_inline(TiXmlAttributeSet* self, TiXmlAttribute* add_me) {
     TiXmlAttribute* old_prev = self->sentinel.prev;
     add_me->next = &self->sentinel;
@@ -303,9 +270,6 @@ static void attribute_set_add_inline(TiXmlAttributeSet* self, TiXmlAttribute* ad
     old_prev->next = add_me;
 }
 
-// ---------------------------------------------------------------------------------------------- PutString
-
-// Copies str to out, escaping the five entities and control characters; "&#x" sequences pass unchanged
 // @gow1 002f7780 @gow2 00348638
 void base_put_string(const StdString* str, StdString* out) {
     s32 i = 0;
@@ -313,7 +277,6 @@ void base_put_string(const StdString* str, StdString* out) {
     while (i < len) {
         u8 c = u8(str->c_str()[i]);
         if (c == '&' && i < len - 2 && str->c_str()[i + 1] == '#' && str->c_str()[i + 2] == 'x') {
-            // Hexadecimal character reference: copy up to and including the ';'
             while (i < len - 1) {
                 str_append(out, str->c_str() + i, 1);
                 ++i;
@@ -355,8 +318,6 @@ void base_put_string(const StdString* str, StdOStream* stream) {
     str_destruct(&buffer);
 }
 
-// ---------------------------------------------------------------------------------------------- printing / streaming
-
 // @gow1 002f7af8 @gow2 003489b0
 void text_print(const TiXmlBase* self, File* cfile, s32 depth) {
     auto* t = static_cast<const TiXmlText*>(self);
@@ -375,14 +336,12 @@ void text_print(const TiXmlBase* self, File* cfile, s32 depth) {
     }
 }
 
-// <value>
 // @gow1 002f66ec @gow2 003475a4
 void unknown_stream_out(const TiXmlBase* self, StdOStream* out) {
     auto* n = static_cast<const TiXmlNode*>(self);
     ostream_put_cstr(ostream_put_string(ostream_put_cstr(out, "<"), &n->value), ">");
 }
 
-// <!--value-->
 // @gow1 002f6748 @gow2 00347600
 void comment_stream_out(const TiXmlBase* self, StdOStream* out) {
     auto* n = static_cast<const TiXmlNode*>(self);
@@ -413,8 +372,6 @@ void element_stream_out(const TiXmlBase* self, StdOStream* out) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------- saving
-
 // @gow1 002f65a4 @gow2 0034745c
 bool document_save_file(const TiXmlDocument* self, const char* filename) {
     File* fp = fn_0031b530(filename, "w");
@@ -429,7 +386,6 @@ bool document_save_file(const TiXmlDocument* self, const char* filename) {
     return true;
 }
 
-// Saves to the file named by the document's value
 // @gow1 002f6be8 @gow2 00347aa0
 bool document_save_file(const TiXmlDocument* self) {
     StringToBuffer f;
@@ -439,8 +395,6 @@ bool document_save_file(const TiXmlDocument* self) {
     string_to_buffer_destruct(&f);
     return result;
 }
-
-// ---------------------------------------------------------------------------------------------- TiXmlHandle by name
 
 // @gow1 002f6fec @gow2 00347ea4
 TiXmlHandle* handle_first_child_element(TiXmlHandle* ret, const TiXmlHandle* self, const char* value) {
@@ -455,7 +409,6 @@ TiXmlHandle* handle_first_child_element(TiXmlHandle* ret, const TiXmlHandle* sel
     return ret;
 }
 
-// The index-th child element named value
 // @gow1 002f6d34 @gow2 00347bec
 TiXmlHandle* handle_child_element(TiXmlHandle* ret, const TiXmlHandle* self, const char* value, s32 index) {
     if (self->node) {
@@ -470,9 +423,6 @@ TiXmlHandle* handle_child_element(TiXmlHandle* ret, const TiXmlHandle* self, con
     return ret;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlElement
-
-// TiXmlElement(const char*)
 // @gow1 002f9f80 @gow2 0034ae38
 // @gow1 002fa824 @gow2 0034b6dc
 void element_construct(TiXmlElement* self, const char* value) {
@@ -484,7 +434,6 @@ void element_construct(TiXmlElement* self, const char* value) {
     str_assign(&self->value, value);
 }
 
-// TiXmlElement(const std::string&)
 // @gow1 002f8010 @gow2 00348ec8
 // @gow1 002f816c @gow2 00349024
 void element_construct(TiXmlElement* self, const StdString* value) {
@@ -496,7 +445,6 @@ void element_construct(TiXmlElement* self, const StdString* value) {
     str_assign(&self->value, value);
 }
 
-// ~TiXmlElement()
 // @gow1 002f72e0 @gow2 00348198
 // @gow1 002f7438 @gow2 003482f0
 void element_destruct(TiXmlBase* self) {
@@ -513,7 +461,6 @@ void element_destroy(TiXmlBase* self) {
     mem::free_checked(self);
 }
 
-// Sets an existing attribute's value or appends a new attribute
 // @gow1 002f7d34 @gow2 00348bec
 void element_set_attribute(TiXmlElement* self, const StdString* name, const StdString* value) {
     TiXmlAttribute* node = attribute_set_find(&self->attributeSet, name);
@@ -521,7 +468,6 @@ void element_set_attribute(TiXmlElement* self, const StdString* name, const StdS
         str_assign(&node->value, value);
         return;
     }
-    // new TiXmlAttribute(name, value): no null check on the allocation
     auto* attrib = static_cast<TiXmlAttribute*>(mem::alloc(sizeof(TiXmlAttribute)));
     base_construct(attrib, &g_base_vt);
     attrib->vt = &g_attribute_vt;
@@ -535,13 +481,10 @@ void element_set_attribute(TiXmlElement* self, const StdString* name, const StdS
     attribute_set_add_inline(&self->attributeSet, attrib);
 }
 
-// SetAttribute(name, int): the PS3 code formats val with an inlined std::ostringstream in the "C"
-// locale (num_put, default flags), which writes plain decimal; snprintf("%d") gives the same text.
 // @gow1 002f9648 @gow2 0034a500
 void element_set_attribute(TiXmlElement* self, const StdString* name, int value) {
-    // std::ostringstream oss; oss << value; SetAttribute(name, oss.str());
     OStringStream oss;
-    ostringstream_construct(&oss, 2);   // ios::out
+    ostringstream_construct(&oss, 2);
     ostream_put_int(&oss, value);
     StdString v;
     ostringstream_str(&oss, &v);
@@ -563,7 +506,6 @@ void element_remove_attribute(TiXmlElement* self, const char* name) {
     str_destruct(&str);
 }
 
-// TIXML_SUCCESS, TIXML_NO_ATTRIBUTE, or TIXML_WRONG_TYPE when sscanf converts nothing
 // @gow1 002f8dfc @gow2 00349cb4
 int element_query_int_attribute(const TiXmlElement* self, const char* name, s32* ival) {
     StdString str;
@@ -596,7 +538,6 @@ int element_query_double_attribute(const TiXmlElement* self, const char* name, d
     return result;
 }
 
-// The attribute's value, or null
 // @gow1 002f9070 @gow2 00349f28
 const char* element_attribute(const TiXmlElement* self, const char* name) {
     StdString str;
@@ -622,18 +563,14 @@ const char* element_attribute(const TiXmlElement* self, const char* name, double
     return s;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlComment / TiXmlUnknown
-
-// TiXmlComment(const TiXmlComment&)
 // @gow1 002f87f4 @gow2 003496ac
 // @gow1 002f8aa0 @gow2 00349958
 void comment_construct_copy(TiXmlComment* self, const TiXmlComment* copy) {
     node_construct(self, NODE_COMMENT);
     self->vt = &g_comment_vt;
-    node_copy_to(copy, self);   // copy.CopyTo(this), inlined
+    node_copy_to(copy, self);
 }
 
-// operator=: Clear() then base.CopyTo(this)
 // @gow1 002f88d8 @gow2 00349790
 void comment_assign(TiXmlComment* self, const TiXmlComment* base) {
     node_clear(self);
@@ -658,9 +595,6 @@ TiXmlNode* unknown_clone(const TiXmlNode* self) {
     return clone;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlDeclaration
-
-// TiXmlDeclaration(const std::string& version, encoding, standalone)
 // @gow1 002f82c8 @gow2 00349180
 // @gow1 002f8440 @gow2 003492f8
 void declaration_construct(TiXmlDeclaration* self, const StdString* version, const StdString* encoding,
@@ -675,13 +609,9 @@ void declaration_construct(TiXmlDeclaration* self, const StdString* version, con
     str_assign(&self->standalone, standalone);
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlDocument
-
-// Node part, error flag and description, and clones of every child. errorId, tabsize and the error
-// location are not copied in this TinyXML version.
 // @gow1 002fa204 @gow2 0034b0bc
 void document_copy_to(const TiXmlDocument* self, TiXmlDocument* target) {
-    str_assign(&target->value, self->value.c_str());   // TiXmlNode::CopyTo, inlined
+    str_assign(&target->value, self->value.c_str());
     target->userData = self->userData;
     target->error = self->error;
     str_assign(&target->errorDesc, self->errorDesc.c_str());
@@ -699,14 +629,12 @@ TiXmlNode* document_clone(const TiXmlNode* self) {
     return clone;
 }
 
-// operator=: Clear() then copy.CopyTo(this)
 // @gow1 002fa5b0 @gow2 0034b468
 void document_assign(TiXmlDocument* self, const TiXmlDocument* copy) {
     node_clear(self);
     document_copy_to(copy, self);
 }
 
-// TiXmlDocument(const TiXmlDocument&)
 // @gow1 002fa654 @gow2 0034b50c
 // @gow1 002fa73c @gow2 0034b5f4
 void document_construct_copy(TiXmlDocument* self, const TiXmlDocument* copy) {
@@ -718,4 +646,4 @@ void document_construct_copy(TiXmlDocument* self, const TiXmlDocument* copy) {
     document_copy_to(copy, self);
 }
 
-}  // namespace gowc::xml
+}

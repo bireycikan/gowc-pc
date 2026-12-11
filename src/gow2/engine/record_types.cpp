@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the level records' loader table. GOW1 keeps 20
-// {type id, loader} sorted by id (src/gow1/engine/record_types.cpp); GOW2 indexes 23 loaders by a small type
-// number (the level file's record ids are numbered 0..0x16 in GOW2), in a bigger state block (0x8226f0) that
-// GOW2's level-file loader (src/gow2/engine/level_file.cpp) shares.
 #include <cstring>
 
 #include "gow1/engine/record_types.h"
@@ -10,15 +6,14 @@
 #include "gow1/scream/plugin.h"
 
 extern "C" {
-extern gowc::u8 g_008226f0[0x300];   // the record table and level-file loader state (data_static_init.cpp: a File at +0x64)
+extern gowc::u8 g_008226f0[0x300];
 }
 
 namespace gowc::engine {
 
-void level_value_record(void* record, void*);         // src/engine/engine/record_loaders.cpp
-void flash_record_load2(void* record, void*);          // 0x277548 (flash_player2.cpp)
-void class_record_load(void* record, void* payload);   // 0x2b0a8c (src/gow1/engine/class_loader.cpp)
-// 0xb .. 0x10: the named data modules (module_records2.cpp)
+void level_value_record(void* record, void*);
+void flash_record_load2(void* record, void*);
+void class_record_load(void* record, void* payload);
 struct Module2;
 void module_declare_record2(RecordHeader* rec, void*);
 void module_data_record2(RecordHeader* rec, u8* payload);
@@ -64,11 +59,9 @@ void record_types_init2() {
     const u32 heap = addr_of(mem::g_root_heap.get());
     level_loader2().ready = 1;
     level_loader2().heap = ptr<mem::Heap>(heap);
-    snd::plugin_call5(0x534d5044, 0x1f, 0xffffffffu, 0, 0, 0, 0);   // 'SMPD' function 31 (a nop)
+    snd::plugin_call5(0x534d5044, 0x1f, 0xffffffffu, 0, 0, 0, 0);
 }
 
-// a material record's data is kept in the table until the material is made (GOW1 kept it in g_types:
-// material_server.cpp): +4 set, the bytes at +0xa0, their count at +0x1a0
 // @gow2 002b9904
 void* record_material_keep(const void* data, u32 size) {
     LevelLoader2& t = level_loader2();
@@ -80,4 +73,4 @@ void* record_material_keep(const void* data, u32 size) {
 // @gow2 002b96fc
 void record_material_done() { level_loader2().material_loaded = 0; }
 
-}  // namespace gowc::engine
+}

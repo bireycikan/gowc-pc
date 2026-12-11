@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 0x17's (GOW1 28's) update_all, the VU batches drawn
-// for the view (GOW1 c1c_server_update_all 0x1deba8 in engine/pooled_server.cpp). The same steps as GOW1's, with:
-//   - the view being drawn at 0x7f2e4c (its level bits at +0x3b4, its packet word at +0x3b8);
-//   - the camera's inverse made here, from the shadow camera when its switch (0x7f0790) is on (as in the model
-//     server's c0f_server_update_all2);
-//   - the frame scratch at 0x7f2e60 / 0x7f2e64;
-//   - the lights call takes a second flag (bit 53 of the part's bits);
-//   - the sort lists at R+0x748c0 (volumes) / R+0xf4950 (opaque), key 0x8040000000000000 and word 8 zero.
 #include <bit>
 #include <cmath>
 
@@ -28,38 +20,33 @@
 #include "gow1/render/vu_batch.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f2e4c;   // the view being drawn (GOW1 0x6a0fe0)
-extern gowc::be<gowc::u32> g_007f0790;   // the shadow camera switch (shadow_volume.cpp)
-extern gowc::be<gowc::u32> g_007f2e60;   // the render server's frame scratch (GOW1 0x6a0fd8) ...
-extern gowc::be<gowc::u32> g_007f2e64;   // ... and the bytes of it used this frame (GOW1 0x6a0fdc)
+extern gowc::be<gowc::u32> g_007f2e4c;
+extern gowc::be<gowc::u32> g_007f0790;
+extern gowc::be<gowc::u32> g_007f2e60;
+extern gowc::be<gowc::u32> g_007f2e64;
 }
 
 namespace gowc::render {
-void shadow_camera(engine::Mat4* M);   // src/gow2/render/shadow_volume.cpp
+void shadow_camera(engine::Mat4* M);
 extern u8 g_renderer_state[];
 struct GsDrawPacket;
 void gs_shader_fill_kind0(GsDrawPacket* p, const engine::Mat4* proj, const engine::Mat4* extra, u32 extra_ptr,
-                          u64 flags, u32 pass_kind, u32 pass, u32 slot, const be<f32>* colour);   // 0x183030
-u64 gs_packet_begin_strip(GsDrawPacket* p, u32 count);                                            // 0x18319c
-void gs_strip_emit_positions(GsDrawPacket* p, s32 count, const be<f32>* in);                      // 0x182b00
-void gs_packet_bind_positions(GsDrawPacket* p);                                                   // 0x183aa8
-u32 gs_packet_set_vertices(GsDrawPacket* p, s32 count, u32 primitive, u32 extra);                  // 0x183288
+                          u64 flags, u32 pass_kind, u32 pass, u32 slot, const be<f32>* colour);
+u64 gs_packet_begin_strip(GsDrawPacket* p, u32 count);
+void gs_strip_emit_positions(GsDrawPacket* p, s32 count, const be<f32>* in);
+void gs_packet_bind_positions(GsDrawPacket* p);
+u32 gs_packet_set_vertices(GsDrawPacket* p, s32 count, u32 primitive, u32 extra);
 void gs_strip_emit_vertices(GsDrawPacket* p, s32 count, const be<s32>* pos, const be<s32>* a, const be<s32>* b,
-                            const be<s32>* c);                                                    // 0x182c18
-void gs_packet_bind_streams(GsDrawPacket* p);                                                     // 0x18344c
-}  // namespace gowc::render
+                            const be<s32>* c);
+void gs_packet_bind_streams(GsDrawPacket* p);
+}
 
 namespace gowc::engine {
-LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 desaturate, u32 skip_40);   // 0x27e664 (model_draw2.cpp)
+LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 desaturate, u32 skip_40);
 
-void* lights_default_level();   // class 6's default level (0x7f2e38; src/engine/engine/gow2_bridge.cpp)
+void* lights_default_level();
 
-// @gow2 002d792c  GOW1 c1c_server_update_all 0x1deba8: each batch whose mask the view takes (and, with info flag
-// 0x10, whose sphere the view sees; one outside ends the whole pass, as on the PS3) gets a draw record (its matrix
-// in the camera's space, twice, from the frame arena; the lights at its position when bits_c0 has 0x800), its
-// chain's material's first layer made into a colour and pass for its GS packet node, then its records of the slot
-// it built last emitted as strips: positions only when _148 is set (the volume list), else the vertex streams of
-// info flags 2 / 4 / 8 (the opaque list). (The PS3 also divides a copy of the layer's _10 by 128 that nothing reads.)
+// @gow2 002d792c
 void c1c_update_all2(ObjClass* cl) {
     auto* view = ptr<render::View>(u32(g_007f2e4c));
     auto* ring = reinterpret_cast<render::ViewLink*>(&view->cameras);
@@ -67,18 +54,17 @@ void c1c_update_all2(ObjClass* cl) {
     if (first == ring) return;
     Camera* cam = first->camera.get();
     if (!cam) return;
-    const u32 view_bits = view->_3b0;   // (+0x3b4)
+    const u32 view_bits = view->_3b0;
     if (!(view_bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(cl) + 0x48)))) return;
     for (ObjLink* l = cl->active.get(); l; l = l->next.get()) {
         auto* b = reinterpret_cast<render::VuBatch*>(obj_from_active_link(l));
-        auto* part = reinterpret_cast<C13Part*>(b);   // the render part prefix (colour, bits, materials, mask)
+        auto* part = reinterpret_cast<C13Part*>(b);
         const s32 slot = s8(b->slot);
         b->single = u8(slot);
         render::VuChain* chain = b->chain[slot].get();
         if (!chain) continue;
         if (!(u32(part->mask) & view_bits)) continue;
 
-        // the camera's inverse, made again when it moved
         const Mat4* cworld = &cam->local;
         if (s16(cam->joint) != kJointNone) {
             if (u64(cam->stamp) != u64(g_xform_stamp)) node_update_world(cam, g_xform_stamp);
@@ -113,7 +99,7 @@ void c1c_update_all2(ObjClass* cl) {
         const u32 used = g_007f2e64;
         g_007f2e64 = used + sizeof(ModelDrawRec);
         auto* rec = ptr<ModelDrawRec>(used + u32(g_007f2e60));
-        rec->packet = &view->_3b4;   // (+0x3b8)
+        rec->packet = &view->_3b4;
         rec->obj = reinterpret_cast<ModelObj*>(b);
         mem::Arena* arena = render::g_video.arena.get();
         auto* mats = reinterpret_cast<Mat4*>(arena->hi.get()) - 2;
@@ -134,7 +120,6 @@ void c1c_update_all2(ObjClass* cl) {
         }
         rec->lights = lights;
 
-        // the material named by the chain, its animation player run late when it plays
         auto* list = static_cast<HeapArray*>(part->class8.get());
         auto* mat = ptr<render::Material>(
             u32(reinterpret_cast<be<u32>*>(list->data.get())[u32(chain->_08)]));
@@ -177,7 +162,7 @@ void c1c_update_all2(ObjClass* cl) {
                                      colour);
 
         const u32 kinds = u32(b->info->flags);
-        auto count_of = [&](u32 r) {   // the qwords the record holds (its head's count word)
+        auto count_of = [&](u32 r) {
             render::VuRecord& rr = b->record.get()[r];
             return s32(u32(rr.start[slot].get()[s32(rr.head_words)]) & ~0x8000u);
         };
@@ -205,7 +190,6 @@ void c1c_update_all2(ObjClass* cl) {
             }
             render::gs_packet_bind_streams(node);
         }
-        // the shadow volumes' list (R+0x748c0, 0x72e958) or the opaque one (R+0xf4950, 0x7ae9e8)
         auto* out = reinterpret_cast<render::DrawList*>(render::g_renderer_state + (u32(b->_148) ? 0x748c0 : 0xf4950));
         const u32 i = u32(out->count) + 1;
         out->count = i;
@@ -216,4 +200,4 @@ void c1c_update_all2(ObjClass* cl) {
     }
 }
 
-}  // namespace gowc::engine
+}

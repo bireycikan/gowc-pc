@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: textures and render targets in video memory (see
-// gfx.h). Wide or antialiased colour and depth targets go in tiled memory (with a zcull region for depth),
-// small ones in linear memory with a pitch rounded up to 64.
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -12,7 +9,6 @@
 #include "gow1/render/gfx.h"
 #include "sdk/ps3_api.h"
 
-// not decompiled yet
 extern "C" {
 }
 
@@ -41,11 +37,10 @@ void texture_lock(Texture* t, bep<u8>* data, be<u32>* pitch);
 void texture_unlock(Texture* t);
 const TextureVt g_texture_vt = {texture_destruct, texture_destroy, texture_bind, texture_lock, texture_unlock};      // @gow1 004d7d90 @gow2 00512df8
 
-// CELL_GCM_TEXTURE_* of each format index (A8R8G8B8, ...); linear (| 0x20) when used
 const u32 kTextureFormats[9] = {0x85, 0x9a, 0x9c, 0x85, 0x86, 0x87, 0x88, 0x9b, 0x81};   // @gow1 00479018
-constexpr u32 kRemap = 0xaae4;   // CELL_GCM_TEXTURE_REMAP: ARGB from ARGB
+constexpr u32 kRemap = 0xaae4;
 
-// @gow1 001f4660 @gow2 0014dc98  @gow1 001f4684 @gow2 0014dcbc
+// @gow1 001f4660 @gow2 0014dc98 @gow1 001f4684 @gow2 0014dcbc
 void texture_base_construct(Texture* t, u32 format_index, u32 zero, u32 kind) {
     t->vt = &g_texture_base_vt;
     t->format_index = format_index;
@@ -70,9 +65,9 @@ void fill(Texture* t, u32 width, u32 height, u32 pitch, u8 location) {
     t->tex.location = location;
 }
 
-}  // namespace
+}
 
-// @gow1 001f47f8 @gow2 0014de30  min(in[0] ^ (1 + 127 * in[1]^2), 1) into all four of out (a specular falloff; no callers)
+// @gow1 001f47f8 @gow2 0014de30
 void specular_falloff(be<f32>* out, const be<f32>* in) {
     const f32 y = in[1];
     const f32 v = std::min(std::pow(f32(in[0]), std::fma(y * y, 127.0f, 1.0f)), 1.0f);
@@ -82,7 +77,7 @@ void specular_falloff(be<f32>* out, const be<f32>* in) {
     out[2] = v;
 }
 
-// @gow1 001fbebc @gow2 001554f4  @gow1 001fbf30 @gow2 00155568  (out-of-line copies of the constructor texture_create inlines; no callers)
+// @gow1 001fbebc @gow2 001554f4 @gow1 001fbf30 @gow2 00155568
 void texture_construct(Texture* t, u32 format_index, u32 zero, u32 kind) {
     texture_base_construct(t, format_index, zero, kind);
     t->vt = &g_texture_vt;
@@ -92,7 +87,7 @@ void texture_construct(Texture* t, u32 format_index, u32 zero, u32 kind) {
 }
 
 // @gow1 001fc38c @gow2 001559c4
-Texture* texture_create(s32 width, s32 height, u32 /*unused*/, u32 format_index, u32 kind, u32 aa, u32 location,
+Texture* texture_create(s32 width, s32 height, u32, u32 format_index, u32 kind, u32 aa, u32 location,
                         const ZcullOptions* zcull) {
     ZcullOptions defaults;
     defaults.enable = 1;
@@ -153,8 +148,8 @@ Texture* texture_create(s32 width, s32 height, u32 /*unused*/, u32 format_index,
             t->block = gfx_vram_alloc(g, u32(pitch) * u32(rows), 0x80, 0, -1);
         }
         set_aa(t, aa);
-        if (format_index == 0) t->tex.format = 0xa5;        // A8R8G8B8, linear (0x85 | 0x20)
-        else if (format_index == 3) t->tex.format = 0xb0;   // DEPTH24_D8, linear (0x90 | 0x20)
+        if (format_index == 0) t->tex.format = 0xa5;
+        else if (format_index == 3) t->tex.format = 0xb0;
         fill(t, u32(w), u32(h), pitch, 0);
     }
     return t;
@@ -181,9 +176,8 @@ void texture_lock(Texture* t, bep<u8>* data, be<u32>* pitch) {
 // @gow1 001fbdc0 @gow2 001553f8
 void texture_unlock(Texture*) {}
 
-}  // namespace
+}
 
-// RGBA to the texture's ARGB
 // @gow1 002670fc @gow2 00188114
 u32 rgba_to_argb(const be<u32>* rgba) {
     const u32 c = *rgba;
@@ -244,7 +238,7 @@ GcmHeapBlock* gfx_tile_alloc(Gfx* g, bool depth, u32 aa, u32 location, s32 width
     cellGcmAddressToOffset(b->address.get(), &offset);
 
     if (!depth) {
-        u8 comp = aa == 1 ? 7 : aa == 2 ? 8 : 0;   // COMPMODE_C32_2X1 / C32_2X2
+        u8 comp = aa == 1 ? 7 : aa == 2 ? 8 : 0;
         if (location == 1) comp = 0;
         cellGcmSetTileInfo(u8(slot), u8(location), offset, size, tiled_pitch, comp, 0, 0);
         cellGcmBindTile(u8(slot));
@@ -258,11 +252,11 @@ GcmHeapBlock* gfx_tile_alloc(Gfx* g, bool depth, u32 aa, u32 location, s32 width
             u32 w = u32(width), h = *height, aa_format = 0;
             if (aa == 1) {
                 w = u32(s32(w) >> 1);
-                aa_format = 3;   // CELL_GCM_SURFACE_DIAGONAL_CENTERED_2
+                aa_format = 3;
             } else if (aa == 2) {
                 w = u32(s32(w) >> 1);
                 h = u32(s32(h) >> 1);
-                aa_format = 5;   // CELL_GCM_SURFACE_SQUARE_ROTATED_4
+                aa_format = 5;
             }
             g->zculls[z] = b;
             const s32 r = cellGcmBindZcull(u8(z), offset, (w + 0x3f) & ~0x3fu, (h + 0x3f) & ~0x3fu, u32(cull_start), 2,
@@ -271,15 +265,14 @@ GcmHeapBlock* gfx_tile_alloc(Gfx* g, bool depth, u32 aa, u32 location, s32 width
         }
     }
 
-    // depth: z compression, and the tile's compression tag base
-    u8 comp = 9;   // COMPMODE_Z32_SEPSTENCIL
+    u8 comp = 9;
     u32 base = 0;
     if (aa == 1) {
         base = u32(s32(size) / 0x10000);
-        comp = 0xb;   // Z32_SEPSTENCIL_DIAGONAL
+        comp = 0xb;
     } else if (aa == 2) {
         base = u32(s32(size) / 0x10000);
-        comp = 0xc;   // Z32_SEPSTENCIL_ROTATED
+        comp = 0xc;
     }
     if (location == 1) comp = 0;
     cellGcmSetTileInfo(u8(slot), u8(location), offset, size, tiled_pitch, comp, u16(base), 3);
@@ -287,7 +280,7 @@ GcmHeapBlock* gfx_tile_alloc(Gfx* g, bool depth, u32 aa, u32 location, s32 width
     return b;
 }
 
-// @gow1 001f76e0 @gow2 00150d18  wait until the RSX is idle, unbind every zcull and the tile that hold this block, free it
+// @gow1 001f76e0 @gow2 00150d18
 void gfx_tile_free(Gfx* g, GcmHeapBlock* b) {
     gfx_wait_idle(g);
     for (u32 z = 0; z < 15; ++z) {
@@ -306,8 +299,8 @@ void gfx_tile_free(Gfx* g, GcmHeapBlock* b) {
     }
 }
 
-// @gow1 001fbfa4 @gow2 001555dc  tiled: unbind; else the heap frees the block in 3 frames
-// @gow1 001fc23c @gow2 00155874  unused clone
+// @gow1 001fbfa4 @gow2 001555dc
+// @gow1 001fc23c @gow2 00155874
 void texture_destruct(Texture* t) {
     t->vt = &g_texture_vt;
     if (GcmHeapBlock* b = t->block.get()) {
@@ -323,10 +316,8 @@ void texture_destroy(Texture* t) {
     mem::free_checked(t);
 }
 
-// a texture from a .ctxr file: {+8 version 1, +0x10 pixel offset, +0x14 pixel size, +0x18 CellGcmTexture};
-// the pixels are copied to local memory
 // @gow1 001fc894 @gow2 00155ecc
-Texture* texture_load_ctxr(const u8* data, u32 /*size*/) {
+Texture* texture_load_ctxr(const u8* data, u32) {
     if (*reinterpret_cast<const be<u32>*>(data + 8) != 1) return nullptr;
     const u8* hdr = data + 0xc;
     auto* t = static_cast<Texture*>(mem::alloc(sizeof(Texture)));
@@ -348,14 +339,12 @@ Texture* texture_load_ctxr(const u8* data, u32 /*size*/) {
     return t;
 }
 
-// the asset manager's ctxr factory
 // @gow1 001f478c @gow2 0014ddc4
 void texture_factory(const assets::AssetFactoryParams* p, bep<assets::AssetObject>* result) {
     if (!p->data || !u32(p->size)) return;
     *result = reinterpret_cast<assets::AssetObject*>(texture_load_ctxr(p->data.get(), p->size));
 }
 
-// Display name of a texture format index (-1 = invalid), for debug output.
 // @gow1 001f46a8 @gow2 0014dce0
 const char* texture_format_name(s32 format_index) {
     static const char* const names[] = {"Invalid", "ARGB8", "ABGR16",  "R32F", "F24X8",
@@ -364,4 +353,4 @@ const char* texture_format_name(s32 format_index) {
     return i <= 9 ? names[i] : "?????";
 }
 
-}  // namespace gowc::render
+}

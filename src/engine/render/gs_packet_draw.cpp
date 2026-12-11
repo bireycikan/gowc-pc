@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the GS/VU packet shader's slots and the
-// packet's draw (moved from src/gow1/render/gs_packet.cpp).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -12,7 +10,7 @@
 #include "gow1/render/shader_hashes.h"
 
 extern "C" {
-extern gowc::u8 g_00753180[];            // current scene target in the first word, the shader hashes after
+extern gowc::u8 g_00753180[];
 }
 
 namespace gowc::render {
@@ -29,14 +27,13 @@ void gs_shader_destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-// @gow1 003b4864 @gow2 003da554  the draw-list sort key: pass in bits 60..62, slot in bits 55..58
+// @gow1 003b4864 @gow2 003da554
 u64 gs_shader_sort_key(Shader* self, u32, u64) {
     auto* sh = static_cast<GsPacketShader*>(self);
     return (u64(u32(sh->pass)) & 7) << 60 | 0x0000080000080000ull | (u64(u32(sh->slot)) & 0xf) << 55;
 }
 
-// @gow1 003b488c @gow2 003da57c  one item's records: the projection and the target texture; a kind-0 shader also the
-// default shader's transform, colours and UV transforms
+// @gow1 003b488c @gow2 003da57c
 void gs_shader_set_constants(Shader* self, s32, const DrawEntry*, u32 kind, u32, ConstWriter* w) {
     if (kind != 1) return;
     auto* sh = static_cast<GsPacketShader*>(self);
@@ -56,7 +53,7 @@ void gs_shader_set_constants(Shader* self, s32, const DrawEntry*, u32 kind, u32,
     const_writer_put16(w, h->uv_transform[1], uv1);
 }
 
-// @gow1 00200d70 @gow2 00183610  extra bit 4: indexed; else CALL the scratch buffer, or draw arrays from vb_info
+// @gow1 00200d70 @gow2 00183610
 void gs_packet_draw(RenderNode* self, const u8* vertex_map) {
     auto* p = reinterpret_cast<GsDrawPacket*>(self);
     auto* fmt = reinterpret_cast<VertexFormat*>(reinterpret_cast<u8*>(p) + 0x48);
@@ -87,4 +84,4 @@ void gs_packet_draw(RenderNode* self, const u8* vertex_map) {
 // @gow1 001f4944 @gow2 0014df7c
 u32 primitive_gcm(s32 kind) { return u32(g_primitive_gcm[kind]); }
 
-}  // namespace gowc::render
+}

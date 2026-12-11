@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the creature on ropes and walls (0x92efc-0x95ec8; the unit's static init is A's effects_misc.cpp tu_00092efc_static_init). The climb state g_rope_climb,
-// the rope search and catch, the leap off a rope, the rope's transform, and the creature on a wall (its
-// stance moves, the start, the drop, the blend). The climb 0x93e44 (checked against the asm, s99).
 #include <bit>
 #include <cmath>
 #include "gow1/foe/actor_util.h"
@@ -13,24 +10,23 @@
 #include "gow1/game/combat_ctl.h"
 
 extern "C" {
-// not decompiled yet
-extern gowc::bep<void> g_0053a6b4;              // the object handle table
-extern gowc::be<gowc::u32> g_00563984;          // the default level
-extern gowc::be<gowc::f32> g_0052b750;          // the frame's scaled step
-extern gowc::be<gowc::f32> g_0050570c;          // 0.25; set again by the rope catch
-extern gowc::be<gowc::f32> g_00539c34;          // the steepest ground a landing keeps its feet on
-extern gowc::be<gowc::u32> g_00539c3c;          // the ground material flags' base
-extern gowc::be<gowc::u32> g_00539c50;          // the ground material floats' base
-extern gowc::u8 g_0052bbc0[0x2c];               // +0x28: the default wall grip
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_0050570c;
+extern gowc::be<gowc::f32> g_00539c34;
+extern gowc::be<gowc::u32> g_00539c3c;
+extern gowc::be<gowc::u32> g_00539c50;
+extern gowc::u8 g_0052bbc0[0x2c];
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);   // 0x1af2f0 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
 }
 
 namespace gowc::math {
-f32 atan2_xy(f32 x, f32 y);   // 0x1cb3e0 core/trig.cpp
+f32 atan2_xy(f32 x, f32 y);
 }
 
 namespace gowc::rope {
@@ -41,15 +37,12 @@ namespace {
 template <class T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the template entry's data
 u8* tdata(const Creature* c) { return ptr<u8>(u32(*reinterpret_cast<const be<u32>*>(
     reinterpret_cast<const u8*>(c->tmpl.get()) + 8))); }
 f32 tfloat(const Creature* c, u32 off) { return *reinterpret_cast<const be<f32>*>(tdata(c) + off); }
 
-// the creature's rope (vtable slot 6; null: none)
 SkinnedRope* held_rope(Creature* c) { return engine::vcall<SkinnedRope*>(c, 6); }
 
-// the ground material's flags / value of a material index (+0x220 / +0x224)
 u32 material_flags(u32 index) { return *ptr<be<u32>>(u32(g_00539c3c) + index); }
 
 Vec4 row(const engine::Mat4& x, u32 i) { return Vec4{x.m[4 * i], x.m[4 * i + 1], x.m[4 * i + 2], x.m[4 * i + 3]}; }
@@ -60,7 +53,6 @@ void set_row(engine::Mat4& x, u32 i, Vec4 v) {
     x.m[4 * i + 3] = v.w;
 }
 
-// unit (x, y, z) (left as it is when 0)
 void norm3(f32& x, f32& y, f32& z) {
     const f32 len = std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y)));
     if (len != 0.0f) {
@@ -73,16 +65,9 @@ void norm3(f32& x, f32& y, f32& z) {
 
 void set_move(Creature* c, u16 code) { fld<be<u16>>(c->stance.get(), 0xd8) = code; }
 
-// the speed: 0.75 .. 1 by the health left (slot 25), times +0x158
 f32 creature_speed(Creature* c) { return std::fmaf(engine::vcall<f32>(c, 25), 0.25f, 0.75f) * f32(c->_158); }
-}  // namespace
+}
 
-// The rope search's report: a shape whose owner has a rope kind (+0xec bits 4..7) is matched to the rope
-// among the owner's children (rope handles, kind 1) whose +0x40 is the shape's joint; the rope held now
-// (g_rope_climb.rope) is skipped. A rope whose closest point to g_rope_climb.point is within 24 is kept
-// (its handle and distance along it) and stops the query.
-// NB with no rope matching the original goes on to ask a null rope while one is held; that, and a stale
-// handle (its object read at 0), is treated as no match here.
 // @gow1 00092efc
 s32 rope_search_report() {
     RopeClimb& g = g_rope_climb;
@@ -112,15 +97,6 @@ s32 rope_search_report() {
     return engine::kCollStop;
 }
 
-// The leap off a rope (the climb 0x93e44 hands its point `p`, `a` the wanted direction): the time on the rope
-// counts while state bit 31 is set. With +0x2f8 bit 0 and state bit 18 clear: on a rope held from below
-// (state bit 17) the creature stands (2) once no clip plays (with bit 31, after 0.5 s); otherwise, still on
-// its rope after 0.5 s, it jumps: +0x13c = (0.1, 1.11111), state bit 29, +0x248 y / z = the template's
-// +0x140 / +0x144 * 16; it turns to the side around the rope (the rope's row 2 `v` and v x up; tweak "Rope Dir
-// Type" 0: all four, 1: v / -v, else the two across) most against `a` (row 2; row 0 the side before it), its
-// velocity +0x248 y up row 1 and z back along row 2, kicks the rope (its hold's anchor) by -5 * the
-// velocity, scaled by the hold's distance / 4 up to 1, gets up and (state bit 16 clear) sets flags bit 24.
-// The result is then its previous position; otherwise `p`.
 // @gow1 00093094
 Vec4* creature_rope_leap(Vec4* out, Creature* c, Vec4 a, Vec4 p) {
     RopeClimb& g = g_rope_climb;
@@ -144,7 +120,6 @@ Vec4* creature_rope_leap(Vec4* out, Creature* c, Vec4 a, Vec4 p) {
             c->_248.y = tfloat(c, 0x140) * 16.0f;
             c->_248.z = tfloat(c, 0x144) * 16.0f;
             const f32 vx = r->_18.x, vy = r->_18.y, vz = r->_18.z, vw = r->_18.w;
-            // v x up
             const f32 cy = std::fmaf(vz, 0.0f, -(vx * 0.0f));
             const f32 cz = vx - vy * 0.0f;
             const f32 cx = vy * 0.0f - vz;
@@ -191,14 +166,6 @@ Vec4* creature_rope_leap(Vec4* out, Creature* c, Vec4 a, Vec4 p) {
     return out;
 }
 
-// The rope catch (each update, by the moves in state bits 2 / 3 / 6; `mask` the query's first word): a
-// sphere of 32 at the creature's top (size.y up row 1) asks for a rope (rope_search_report, skipping the one
-// held while +0x290 > 0). A rope found and taken (creature_rope_grab) starts the climb: its transform rows 0
-// / 2 are kept, g_0050570c = 0.25, the time 0, flags bit 15 cleared, and by the rope: frozen: state bit 16
-// (the rope's own move); free: flags bits 14 / 25, state bits 16..18 cleared; pinned: bit 17, flags bit 13
-// = the rope going up its hold away from the creature's facing (row 2); pinned and held: bit 18, flags
-// bit 13 = the rope's bottom below its top; +0x13c = (0.1, 1) and state bit 29 for those two. Then
-// creature_rope_move, +0x13c z / w = (0.1, 1.11111), +0x14c 0, state bit 30, flags bit 28.
 // @gow1 00093640
 void creature_rope_catch(Creature* c, u32 mask) {
     if (!(u32(c->state) & 0x4c)) return;
@@ -276,9 +243,6 @@ void creature_rope_catch(Creature* c, u32 mask) {
     c->flags = u32(c->flags) | 0x10000000;
 }
 
-// Places a creature on its rope at `p` (0x62734): on a rope held from below or frozen (state bits 16..18)
-// with its own transform; otherwise turned to the rope: row 1 the rope's direction (g_rope_climb.up, unit;
-// .w kept), row 2 = row 0 x up and row 0 = up x row 2 (unit), the position kept, raised by size.y.
 // @gow1 00093ae4
 void creature_rope_set_xform(Creature* c, Vec4 p) {
     const u32 st = c->state;
@@ -300,7 +264,6 @@ void creature_rope_set_xform(Creature* c, Vec4 p) {
     }
     const be<f32>* m = c->xf.m;
     const f32 m0 = m[0], m1 = m[1], m2 = m[2];
-    // A = row 0 x up
     f32 ay = std::fmaf(m2, ux, -(m0 * uz));
     f32 ax = std::fmaf(m1, uz, -(uy * m2));
     f32 az = std::fmaf(uy, m0, -(m1 * ux));
@@ -313,7 +276,6 @@ void creature_rope_set_xform(Creature* c, Vec4 p) {
             ay = ay * inv;
         }
     }
-    // B = up x A
     f32 by = std::fmaf(uz, ax, -(az * ux));
     f32 bx = std::fmaf(uy, az, -(uz * ay));
     f32 bz = std::fmaf(ay, ux, -(uy * ax));
@@ -334,30 +296,6 @@ void creature_rope_set_xform(Creature* c, Vec4 p) {
     foe::actor_place_smooth(c->size.y, c, p, xf);
 }
 
-// The climb on a rope (each update while holding one, state bit 10; `d` the wanted move, `face` the stick:
-// .x sideways, .y up / down, .w its strength). The step is the frame's times creature_speed; no rope:
-// flags bit 28 cleared and the result 0. The hold's distance moves along the rope (kept 0.25 .. its length
-// - 0.25): on a rope held from both ends (state bit 18) by +0x248 z eased to the template's +0x160 (rate
-// +0x164); else by the stick (+0x248 y: 0x470f0 by the template's +0x138 / +0x13c; flags bit 15, set by
-// pushing up hard with flags2 bit 15, runs it to +0x14c at +0x150 a second while held, back to 0 at +0x154,
-// clearing the bit); on a rope held from below (state bit 17) by `d` against row 2 while the playing clip
-// has flag 8 (turning the creature round, flags bit 13, when `d` points behind it) - eased each frame by how
-// straight the rope runs (the cosine between the hold and where it moves to, to the fourth). A tied creature
-// (+0x2f8 bit 4) on a plain rope stays put. The creature is then hung from the hold (its size.y below it;
-// velocity the move over the step unless flags bit 28) and turned: on the held ropes facing along it (flags
-// bit 13 flips it), on a plain one (not tied, no flags bit 15) to the side around the rope nearest its row 2
-// (tweak "Rope Dir Type" as for the leap) - stepped one side round by the stick's sideways push, or for the
-// two-sided kinds to the side most along `d` (each turn: +0x13c = (0.1, 1.11111), state bit 29). Below the
-// rope's end it moves and may leap (creature_rope_leap, creature_rope_move_to by the velocity); at the end
-// it stands (2). Losing state bit 10 lets go. A pinned rope with a script +8 (no state bits 16..18) swings:
-// g_rope_climb.up is the hold to the top, the push (the template's +0x148 times the distance) goes across
-// the rope while g_0050570c (counted down by the step) lasts - doubled by it, signed by which way the
-// creature faces the rope at the catch, nothing when it faces along it - else (tied, no flags bit 15; flags
-// bit 25) signed by the velocity's turn. The swing's quarter (g_rope_climb.phase, by the velocity against
-// row 2 and the creature's side of the top) plays the rope's "swing sound" at the ends (1 -> 2, 3 -> 0) and
-// picks the still move (step: the quarter, -2 / -3 hanging, -1 when slow and near the bottom); the push
-// eases into +0x280 by 0.1 and goes to the hold's anchor (rope_set_anchor). Without the swing: flags bit 14
-// cleared, the step -1. The result is where the creature is put; flags bit 28 is cleared.
 // @gow1 00093e44
 Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
     const f32 dx = d.x, dy = d.y, dz = d.z, dw = d.w;
@@ -378,7 +316,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
     be<f32>* m = c->xf.m;
 
     if (u32(c->state) & 0x40000) {
-        // held from both ends: slide by +0x248 z
         c->_248.x = 0.0f;
         c->_248.y = 0.0f;
         const f32 rate = dt * (tfloat(c, 0x164) * 16.0f);
@@ -409,7 +346,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
                 if (flag8 && !(dw <= 0.25f)) {
                     f32 k = dw * -std::fmaf(dz, m[10], std::fmaf(dx, m[8], dy * f32(m[9])));
                     if (k < 0.0f) {
-                        // `d` points behind it: turn round
                         for (u32 i = 0; i < 4; ++i) {
                             m[8 + i] = -f32(m[8 + i]);
                             m[i] = -f32(m[i]);
@@ -431,7 +367,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
                     if (!(u32(c->flags) & 0x2000)) delta = -delta;
                 }
             } else {
-                // the stick
                 u32 fl = c->flags;
                 const f32 vert = -(fy * fw);
                 if (!(std::fabs(vert) >= 0.1f) && std::fabs(fw * fx) < 0.1f) {
@@ -464,7 +399,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
                     delta = dt * (f32(c->_248.y) * 0.0625f);
                 }
             }
-            // ease the hold along the rope by how straight it runs
             Vec4 top, here, next;
             rope_point_at(&top, r, 0.0f);
             rope_point_at(&here, r, c->rope_dist);
@@ -486,7 +420,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
         }
     }
 
-    // hang from the hold
     creature_rope_update(c);
     Vec4 p;
     rope_point_at(&p, r, c->rope_dist);
@@ -511,9 +444,7 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
         rw = std::fmaf(ly, m[7], qw);
     }
 
-    // turn
     if (u32(c->state) & 0x60000) {
-        // along the rope
         Vec4 a;
         rope_point_at(&a, r, f32(c->rope_dist) + 0.25f);
         f32 x = f32(a.x) - px, y = 0.0f, z = f32(a.z) - pz, w = f32(a.w) - pw;
@@ -532,7 +463,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
         norm3(ox, oy, oz);
         set_row(c->xf, 0, Vec4{ox, oy, oz, 0.0f});
     } else if (!tied && !(u32(c->flags) & 0x8000)) {
-        // to a side around the rope
         const u32 fl = c->flags;
         const f32 vx = r->_18.x, vy = r->_18.y, vz = r->_18.z, vw = r->_18.w;
         const f32 cy = std::fmaf(vz, 0.0f, -(vx * 0.0f));
@@ -616,20 +546,17 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
         c->state = u32(c->state) | 0x20000000u;
         c->flags = u32(c->flags) & ~0x4000u;
     } else if (!(u32(c->state) & 0x70000) && fld<be<u32>>(r->script.get(), 8) != 0) {
-        // the swing
         f32 kick = tfloat(c, 0x148) * f32(c->rope_dist);
         Vec4 top;
         rope_point_at(&top, r, 0.0f);
         const f32 tx = top.x, ty = top.y, tz = top.z;
         const f32 ux = tx - px, uy = ty - py, uz = tz - pz;
         g.up = Vec4{ux, uy, uz, f32(top.w) - pw};
-        // the up's cosine with a row 2
         const auto up_dot = [&](f32 r2x, f32 r2y, f32 r2z) {
             f32 x = ux, y = uy, z = uz;
             norm3(x, y, z);
             return std::fmaf(z, r2z, std::fmaf(x, r2x, y * r2y));
         };
-        // up x a row 0, unit
         const auto across = [&](f32 r0x, f32 r0y, f32 r0z, f32& nx, f32& ny, f32& nz) {
             ny = std::fmaf(r0x, uz, -(r0z * ux));
             nx = std::fmaf(r0z, uy, -(r0y * uz));
@@ -669,7 +596,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
                 else kick = (k >= -0.1f) ? -kick : 0.0f;
             }
         }
-        // the swing's quarter and the still move
         const f32 r2x = m[8], r2y = m[9], r2z = m[10];
         const f32 vx = c->vel.x, vy = c->vel.y, vz = c->vel.z;
         const f32 along = -std::fmaf(rz - tz, r2z, std::fmaf(rx - tx, r2x, (ry - ty) * r2y));
@@ -712,14 +638,6 @@ Vec4* creature_rope_climb(Vec4* out, Creature* c, Vec4 d, Vec4 face) {
     return out;
 }
 
-// Puts a creature on a wall (motion state 0x20): `fresh` (a new cling) clears state bits 20..22, sets +0x2a8
-// to ~pi/2 and clears flags bit 15; flags bits 5 / 24 cleared; `side` bit 1 / bit 2: flags bit 8 / 9 (the
-// other cleared) and state bit 12, neither: both cleared and bit 12. The ground material (+0x224) picks the
-// wall kind: flag 19 state bit 21 (the flat wall); else bits 2 / 28 bit 20 (a ledge), bit 4 bit 22 (a
-// ladder), none of them. Then the stance move: on a ledge (bit 20) 0x35 / 0x36 / 0x37 by +0x248 x (0, +,
-// -), the speed +0x150 the template's +0x168; on the flat wall 0x38 / 0x39 / 0x3a the same; on a ladder
-// 0x4d (flags bit 15, speed "never") or 0x48 / 0x49 / 0x4a by +0x248 y (speed +0x124); else by flags bit 8
-// 0x1f, bit 9 0x20, bit 11 0x23 / bit 12 0x24 (the bit cleared), still 0x1e, moving 0x1d (speed +0x110).
 // @gow1 0009543c
 void creature_wall_set(Creature* c, u32 fresh, u32 side) {
     if (fresh) {
@@ -758,7 +676,6 @@ void creature_wall_set(Creature* c, u32 fresh, u32 side) {
         }
     }
     c->state = st;
-    // a move by the lean's sign: still / right / left
     auto by_sign = [](f32 v, u16 still, u16 pos, u16 neg) -> u16 {
         if (v < 0.0f) return neg;
         if (v <= 0.0f) return still;
@@ -806,12 +723,6 @@ void creature_wall_set(Creature* c, u32 fresh, u32 side) {
     set_move(c, code);
 }
 
-// Starts a wall cling (motion state 0x10, speed +0x150 the template's +0x104): flags bits 8 / 9 / 24 and
-// state bits 21 / 22 cleared. A ledge (the wall material +0x224 without flags 3 / 4 and the ground +0x220
-// with bits 2 / 28) sets flags bit 6 and the move 0x30 (bit 2) / 0x33, the grip +0x28c (flags bit 10 set
-// once) from the template's +0x22c or, 0 there, the default; otherwise (state bits 2 / 3 / 6 clear) the
-// grip from the ground's value (0: the default; kept while flags bit 10 and the grip are set), flags bit 6
-// cleared and the move 0x0c / 0x0e / 0x0f by +0x248 x; the move 0x0d with state bits 2 / 3 / 6.
 // @gow1 00095770
 void creature_wall_start(Creature* c) {
     c->flags = u32(c->flags) & 0xfefffcffu;
@@ -860,7 +771,7 @@ void creature_wall_start(Creature* c) {
     c->_150 = tfloat(c, 0x104);
 }
 
-// @gow1 00095958  lets go of a wall: +0x288 = 4, flags bit 5, state 8
+// @gow1 00095958
 void creature_drop_from_wall(Creature* c) {
     c->_288 = 4.0f;
     c->flags = u32(c->flags) | 0x20;
@@ -868,12 +779,6 @@ void creature_drop_from_wall(Creature* c) {
 }
 
 
-// The step of a creature sliding down a wall (motion state bit 5; not on a ledge or the flat wall, state
-// bits 20 / 21): going down (y below +0x108's by more than 0.0001, or about level with +0x24c < 0) it tests
-// the move from +0x108 for a landing (0x4c90c, mask 0x8000000). Ground too steep (the test's slope above
-// g_00539c34) or of material bit 5 / 17 keeps it on the wall (+0x238 0, +0x23c -1); else it lands: flags
-// bit 5, +0x288 0.25, +0x13c = (0.15, 1.176), vel.y 0, state bit 29, the clip stopped (unless one with
-// class 2 or no time left plays) and creature_land_plain. The result is `p` (as the test left it).
 // @gow1 00095980
 Vec4* creature_wall_drop_step(Vec4* out, Creature* c, Vec4 p) {
     if (!(u32(c->state) & 0x300000)) {
@@ -910,18 +815,13 @@ Vec4* creature_wall_drop_step(Vec4* out, Creature* c, Vec4 p) {
     return out;
 }
 
-// The wall moves' clip blend (0x95b7c, returns the stance's speed settle 0xbc474 with +0x15c and +0x2a4):
-// on a ledge / the flat wall (state bits 20 / 21) or starting (bit 4) by |+0x248 x| / 16; on a ladder (bit
-// 22) the climb's phase (position y / 32, its fraction; flags bit 15: 0); otherwise the sideways / up lean
-// (+0x248 x / y over the template's +0x10c / +0x110 * 16, each kept in -1..1) turns +0x2a8 (an angle,
-// eased 0.075 a frame at 60 Hz the short way round) and the angle splits into the four blend weights.
 // @gow1 00095b7c
 f32 creature_wall_anim(f32 spd, Creature* c) {
     const u32 st = c->state;
     const f32 base = c->_15c;
     f32 b = c->_2a4;
-    f32 w3 = 0.0f;   // the third weight
-    f32 w7;          // the seventh (the speed)
+    f32 w3 = 0.0f;
+    f32 w7;
     f32 a1 = base;
     if ((st & 0x300000) || (st & 0x10)) {
         w7 = std::fabs(f32(c->_248.x)) * 0.0625f;
@@ -989,4 +889,4 @@ f32 creature_wall_anim(f32 spd, Creature* c) {
     return foe::stance_frame(a1, b, w3, 0.0f, 0.0f, 0.0f, w7, c->_154, spd / f32(g_0052b750), c->stance.get(), c);
 }
 
-}  // namespace gowc::rope
+}

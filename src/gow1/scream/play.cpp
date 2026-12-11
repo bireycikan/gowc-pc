@@ -1,5 +1,3 @@
-// SCREAM (989 Sound) core: starting and stopping sounds, the tone/LFO/stream/child-sound grains and the
-// stream track volumes (GOW1 0x3e4e20..0x3e8000).
 #include "gow1/scream/play.h"
 #include "gow1/scream/grain.h"
 #include "gow1/scream/handler.h"
@@ -14,7 +12,6 @@
 #include <cstdio>
 #include <cstring>
 
-// other parts of the SCREAM core (relinked by the coordinator)
 extern "C" {
 }
 
@@ -22,34 +19,30 @@ namespace gowc::snd {
 
 namespace {
 
-// grain data of the Stream grain (type 45)
 struct StreamGrainData {
     u8 _00;                   // 0x00
-    s8 vol;                   // 0x01 0..127; -1..-4 registers, -5 random, <= -6 globals
+    s8 vol;                   // 0x01
     u8 _unk_02[2];            // 0x02
-    be<s16> pan;              // 0x04 0..359 (+ the sound's pan); -1..-4 registers, -5 random, -6..-19999
-                              //      globals, <= -20000 passed as is
+    be<s16> pan;              // 0x04
     u8 _unk_06[4];            // 0x06
-    be<u16> _0a;              // 0x0a -> StreamParams::_a4
-    be<u16> _0c;              // 0x0c -> StreamParams::_a6
-    be<u16> flags;            // 0x0e 0x100: chunks follow at 0x24
-    bep<char> name;           // 0x10 file name
-    be<u32> type;             // 0x14 bits 1-3: 8 = queue behind the sound's stream, 2/4/6 (or bit 0) = sync to
-                              //      it; 0x10 -> StreamParams flags 0x08000080
-    be<u32> _18;              // 0x18 -> StreamParams::_e4
-    be<u32> _1c;              // 0x1c -> StreamParams::_d0
-    be<u32> root;             // 0x20 g_user_data index of the directory (> 15: set to 0 in the bank data)
+    be<u16> _0a;              // 0x0a
+    be<u16> _0c;              // 0x0c
+    be<u16> flags;            // 0x0e
+    bep<char> name;           // 0x10
+    be<u32> type;             // 0x14
+    be<u32> _18;              // 0x18
+    be<u32> _1c;              // 0x1c
+    be<u32> root;             // 0x20
 };
 GOWC_SIZE(StreamGrainData, 0x24);
 
-// a chunk after StreamGrainData (flags 0x100); type 0 ends the list
 struct StreamChunk {
-    be<u32> type;             // 0x00 1 = 3D vector, 2 = range, 3 = track levels
-    be<u32> size;             // 0x04 to the next chunk
+    be<u32> type;             // 0x00
+    be<u32> size;             // 0x04
     union {
         struct {
             u8 _08[2];
-            be<u16> index;    // 0x0a Handler::vec[index] (0..3)
+            be<u16> index;    // 0x0a
             be<f32> y, z, x;  // 0x0c
             be<u32> mode;     // 0x18
         } vec;
@@ -59,57 +52,52 @@ struct StreamChunk {
         } range;
         struct {
             u8 _08[2];
-            u8 count;         // 0x0a levels given (up to 8)
+            u8 count;         // 0x0a
             u8 _0b;
-            s8 levels[8];     // 0x0c 0..127; -1..-4 registers, -5 = 0, <= -6 globals
+            s8 levels[8];     // 0x0c
         } tracks;
     };
 };
 
-// grain data of the LFO grain (type 4)
 struct LFOGrainData {
-    u8 index;                 // 0x00 h->lfo[index]
-    u8 target;                // 0x01 0 = stop the LFO
-    u8 _02;                   // 0x02 -> LFOTracker::_03
-    u8 wave;                  // 0x03 -> LFOTracker::_00
-    be<u16> _04;              // 0x04 -> LFOTracker::_18 for wave 2
-    be<u16> _06;              // 0x06 -> LFOTracker::_06, _08
-    be<u16> _08;              // 0x08 low byte -> LFOTracker::_04 (2 = random start phase)
-    be<u16> phase;            // 0x0a start phase
-    be<u32> _0c;              // 0x0c -> LFOTracker::_10, _14
+    u8 index;                 // 0x00
+    u8 target;                // 0x01
+    u8 _02;                   // 0x02
+    u8 wave;                  // 0x03
+    be<u16> _04;              // 0x04
+    be<u16> _06;              // 0x06
+    be<u16> _08;              // 0x08
+    be<u16> phase;            // 0x0a
+    be<u32> _0c;              // 0x0c
 };
 GOWC_SIZE(LFOGrainData, 0x10);
 
-// grain data of the Branch To Child Sound grain (type 8)
 struct BranchGrainData {
     u8 _unk_00[9];            // 0x00
-    s8 keep_voices;           // 0x09 0: silence the sound's voices first
+    s8 keep_voices;           // 0x09
     u8 _unk_0a[2];            // 0x0a
-    be<s32> index;            // 0x0c sound in the block; < 0: by name
+    be<s32> index;            // 0x0c
     char name[16];            // 0x10
 };
 GOWC_SIZE(BranchGrainData, 0x20);
 
-// grain data of the Start Child Sound grain (type 5)
 struct ChildGrainData {
-    be<s32> vol;              // 0x00 0..127 (128..255 are fixed up to -128..-1); -1..-4 registers, -5 random,
-                              //      <= -6 globals
-    be<s32> pan;              // 0x04 degrees; -1..-4 registers, -5 random, <= -6 globals
-    u8 type;                  // 0x08 bits 0-3 volume mode, bits 4-6 pan mode, bit 7 use this sound's volume group
+    be<s32> vol;              // 0x00
+    be<s32> pan;              // 0x04
+    u8 type;                  // 0x08
     u8 _unk_09[3];            // 0x09
-    be<s32> index;            // 0x0c sound in the block; < 0: by name
+    be<s32> index;            // 0x0c
     char name[16];            // 0x10
 };
 GOWC_SIZE(ChildGrainData, 0x20);
 
-// grain data of the Plugin grain (type 7)
 struct PluginGrainData {
     be<u32> id;               // 0x00
     be<s32> op;               // 0x04
-    u8 data[1];               // 0x08 passed to the plugin
+    u8 data[1];               // 0x08
 };
 
-}  // namespace
+}
 
 // @gow1 003e4e20 @gow2 0044f0f0
 s32 grain_stream(SoundHandler* h, SFX* sfx, Grain* g) {
@@ -129,7 +117,6 @@ s32 grain_stream(SoundHandler* h, SFX* sfx, Grain* g) {
     p.sync_handle = 0;
     p.flags = flags;
 
-    // a stream already playing under this sound (the handle test is only bit 26, true for kinds 4 and 5)
     u32 type = u32(d->type) & 0xe;
     if (type == 8) {
         for (Handler* c = h->first_child; c; c = c->next_sibling) {
@@ -188,7 +175,7 @@ s32 grain_stream(SoundHandler* h, SFX* sfx, Grain* g) {
         } else if (pan == -5) {
             p.pan = s16(rand16() % 360);
         } else {
-            p.pan = s16(g_global_regs[-6 - pan] * 360 / 127);   // no bounds check: pan -70.. reads past the 64
+            p.pan = s16(g_global_regs[-6 - pan] * 360 / 127);
         }
     } else if (pan <= -20000) {
         p.pan = pan;
@@ -223,7 +210,6 @@ s32 grain_stream(SoundHandler* h, SFX* sfx, Grain* g) {
     p._54 = h->_18;
     p._56 = h->_1a;
 
-    // chunks: set the sound's 3D vectors/range (only those not set yet) and the track levels
     u32 f3d = h->flags_3d;
     auto* c = (d->flags & 0x100) ? reinterpret_cast<StreamChunk*>(reinterpret_cast<u8*>(d) + 0x24) : nullptr;
     if (c && c->type != 0) {
@@ -297,14 +283,13 @@ s32 grain_stream(SoundHandler* h, SFX* sfx, Grain* g) {
     }
     debug_print("  filename: %s\n", filename);
     p._e4 = d->_18;
-    p.filename = filename;   // a stack buffer: the port's stacks must be below 4 GB like the PS3's
+    p.filename = filename;
     p._d0 = d->_1c;
     u32 stream = g_8126ac(&p);
     if (stream != 0) attach_child(h, stream);
     return 0;
 }
 
-// Replaces the sound's script with another sound of the block (or, by name, of any block) and goes on with it.
 // @gow1 003e5838 @gow2 0044fb08
 s32 grain_branch_to_child(SoundHandler* h, SFX*, Grain* g) {
     SFXBlock* block = h->block;
@@ -343,7 +328,6 @@ s32 grain_branch_to_child(SoundHandler* h, SFX*, Grain* g) {
     }
     SFX* s = &block->sounds[index];
     if (s->flags & 8) {
-        // instance limit: may stop an older instance (not this one)
         if (check_instance_limit(s, h->vol_base, 0, &other) == 0) return -1;
         if (other && other != h) stop_handler(other, 1, 0, 1);
     }
@@ -364,7 +348,6 @@ s32 grain_branch_to_child(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// Plays a tone (grain data = a Tone) on a new voice of the sound.
 // @gow1 003e60f8 @gow2 004503c8
 s32 grain_tone(SoundHandler* h, SFX* sfx, Grain* g) {
     auto* t = reinterpret_cast<Tone*>(grain_data(h, g));
@@ -376,14 +359,14 @@ s32 grain_tone(SoundHandler* h, SFX* sfx, Grain* g) {
     if (h->flags & 0x20) return 0;
     h->flags |= 0x10;
 
-    void* extra = nullptr;   // flags 0x100: more data follows the tone
+    void* extra = nullptr;
     if (t->flags & 0x100) extra = reinterpret_cast<u8*>(t) + 0x18;
     s8 priority = tone_priority(h, t);
     tick_lock();
     u16 tf = t->flags;
     s32 voice;
     if (tf & 8) {
-        voice = alloc_voice(sfx->vol_group, priority, tf & 0x20);   // noise: the SFX's volume group
+        voice = alloc_voice(sfx->vol_group, priority, tf & 0x20);
     } else {
         voice = alloc_voice(h->vol_group, priority, tf & 0x20);
     }
@@ -481,7 +464,6 @@ s32 grain_silence_voices(SoundHandler* h, SFX*, Grain*) {
 s32 grain_plugin(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Plugin");
     auto* d = reinterpret_cast<PluginGrainData*>(grain_data(h, g));
-    // the plugin's function gets the sound's handle, the grain's data after the two words, and the handler
     return plugin_call5(d->id, d->op, u32(h->handle), addr_of(d->data), addr_of(h), 0, 0);
 }
 
@@ -492,9 +474,6 @@ s32 grain_key_off_voices(SoundHandler* h, SFX*, Grain*) {
     return 0;
 }
 
-// Stops a sound's script. Without `immediate`, a sound with a marker grain runs its release part (the
-// grains after the marker) right away; one without keys its voices off. Returns nonzero while the sound
-// still has voices or children.
 // @gow1 003e5ca0 @gow2 0044ff70
 s32 stop_sound_script(SoundHandler* h, s32 immediate, s32 mark_stopping) {
     s32 marker = find_on_stop_marker(h);
@@ -588,9 +567,6 @@ s32 grain_lfo(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// Starts sound `index` of the block at one grain and runs only that grain now (no callers in GOW1).
-// `fx` = fx_send, fx_gains[8], vol_scale (as in PlayParams +0x24). Returns the handle while the sound
-// still plays, else 0.
 // @gow1 003e6688 @gow2 00450958
 u32 start_sound_at_grain(SFXBlock* block, u32 index, s16 grain, const be<f32>* fx) {
     SFX* s = &block->sounds[index];
@@ -646,7 +622,6 @@ u32 start_sound_at_grain(SFXBlock* block, u32 index, s16 grain, const be<f32>* f
     return h->handle;
 }
 
-// Grain debug output when a sound or stream starts.
 // @gow1 003e68f8 @gow2 00450bc8
 void print_handle_started(Handler* hd) {
     if (g_grain_debug == 0) return;
@@ -664,9 +639,9 @@ void print_handle_started(Handler* hd) {
         char name[17] = "";
         BlockNames* names = b->names;
         SoundName* sn = names->sounds;
-        std::snprintf(bank, 16, "%s", names->name);   // name[8] is not terminated: runs into the next field
+        std::snprintf(bank, 16, "%s", names->name);
         for (s32 empty = 0x20;; sn++) {
-            if (*reinterpret_cast<const be<u32>*>(sn->name) == 0) {   // empty slot
+            if (*reinterpret_cast<const be<u32>*>(sn->name) == 0) {
                 if (--empty == 0) break;
             } else if (sn->index == s32(index)) {
                 std::snprintf(name, 16, "%s", sn->name);
@@ -681,9 +656,6 @@ void print_handle_started(Handler* hd) {
     }
 }
 
-// Starts sound `index` of the block. vol_group -1 = the SFX's own; vol/pan are the sound's (Handler::sound_vol,
-// sound_pan); p gives the rest (PlayParams::mask). Runs the script's first grains (all grains up to the first
-// delay unless grain stepping is on). Returns the handle, or 0 if the sound is done or could not start.
 // @gow1 003e6af0 @gow2 00450dc0
 u32 play_sound(SFXBlock* block, s32 index, s8 vol_group, s16 vol, s16 pan, const PlayParams* p) {
     s32 steps = g_8126a8;
@@ -787,7 +759,7 @@ u32 play_sound(SFXBlock* block, s32 index, s8 vol_group, s16 vol, s16 pan, const
     }
     if (m & 0x80) {
         h->_8c = p->_14[0];
-        std::memcpy(h->_90, &p->_14[1], sizeof(h->_90));   // three floats
+        std::memcpy(h->_90, &p->_14[1], sizeof(h->_90));
     } else {
         h->_8c = 0;
     }
@@ -866,8 +838,6 @@ u32 play_sound(SFXBlock* block, s32 index, s8 vol_group, s16 vol, s16 pan, const
     return 0;
 }
 
-// Starts another sound of the block (or, by name, of any block) as a child of this one, with this sound's
-// current parameters.
 // @gow1 003e7308 @gow2 004515d8
 s32 grain_start_child_sound(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Start Child Sound");
@@ -876,11 +846,11 @@ s32 grain_start_child_sound(SoundHandler* h, SFX*, Grain* g) {
     auto* d = reinterpret_cast<ChildGrainData*>(grain_data(h, g));
     if (h->sound_vol == 0) {
         u32 mode = d->type & 0xf;
-        if (mode == 0 || mode == 2) return 0;   // the child would be silent
+        if (mode == 0 || mode == 2) return 0;
     }
     s32 index = d->index;
     if (index > -1) {
-        debug_print("  by index: %i\n", index);   // not range-checked
+        debug_print("  by index: %i\n", index);
     } else {
         const char* name = d->name;
         SFXBlock* found = nullptr;
@@ -898,7 +868,7 @@ s32 grain_start_child_sound(SoundHandler* h, SFX*, Grain* g) {
 
     s32 vol = d->vol;
     SFX* child = &block->sounds[index];
-    if (vol > 0x7f) {   // a byte value stored unsigned: fix it up in the bank data
+    if (vol > 0x7f) {
         vol -= 0x100;
         d->vol = vol;
     }
@@ -913,12 +883,12 @@ s32 grain_start_child_sound(SoundHandler* h, SFX*, Grain* g) {
         }
     }
     s32 a = s8(rv);
-    s8 av = s8(a < 0 ? -a : a);   // |value| as a byte (128 wraps to -128)
+    s8 av = s8(a < 0 ? -a : a);
     s8 cvol;
     switch (d->type & 0xf) {
-        case 0: cvol = s8(av * h->sound_vol / 127); break;                         // of this sound's volume
-        case 1: cvol = s8(av * child->vol / 127); break;                           // of the child's own
-        case 2: cvol = s8(av * (child->vol * h->sound_vol) / 16129); break;        // of both
+        case 0: cvol = s8(av * h->sound_vol / 127); break;
+        case 1: cvol = s8(av * child->vol / 127); break;
+        case 2: cvol = s8(av * (child->vol * h->sound_vol) / 16129); break;
         case 3: cvol = av; break;
         default: cvol = 127; break;
     }
@@ -954,7 +924,7 @@ s32 grain_start_child_sound(SoundHandler* h, SFX*, Grain* g) {
     p.pitch_bend = h->pb_base;
     for (int i = 0; i < 4; i++) p.regs[i] = h->regs[i];
     p._14[0] = h->_8c;
-    std::memcpy(&p._14[1], h->_90, sizeof(h->_90));   // three floats
+    std::memcpy(&p._14[1], h->_90, sizeof(h->_90));
     p.fx_send = h->fx_send;
     for (int i = 0; i < 8; i++) p.fx_gains[i] = h->fx_gains[i];
     p.vol_scale = h->vol_scale;
@@ -989,7 +959,6 @@ s32 grain_start_child_sound(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// Grain single-stepping (g_8126a4 = 1): lets the sound tick run one more grain.
 // @gow1 003e79f0 @gow2 00451cc0
 s32 grain_step() {
     if (g_8126a4 != 0) {
@@ -1001,8 +970,6 @@ s32 grain_step() {
     return 1;
 }
 
-// The track-volume effect (attached to a stream handler by set_track_volumes): moves each track level
-// towards its target by its step per tick.
 // @gow1 003e7a48 @gow2 00451d18
 s32 track_volume_effect(Effect* e, Handler* h) {
     auto* t = reinterpret_cast<TrackVolEffect*>(e);
@@ -1015,7 +982,7 @@ s32 track_volume_effect(Effect* e, Handler* h) {
             if (c->handle & 0x04000000) stream = get_handler(c->handle);
         }
         if (!stream) {
-            remove_effect(stream, e);   // null handler (only reached for non-stream handlers)
+            remove_effect(stream, e);
             return 0;
         }
     }
@@ -1050,7 +1017,6 @@ s32 track_volume_effect(Effect* e, Handler* h) {
     return 0;
 }
 
-// Fades a sound's stream tracks (the stream handle itself, or a sound with a stream child) to new levels.
 // @gow1 003e7cb8 @gow2 00451f88
 void set_track_volumes(u32 handle, const TrackVolumes* p) {
     if (!p) return;
@@ -1058,7 +1024,7 @@ void set_track_volumes(u32 handle, const TrackVolumes* p) {
     tick_lock();
     Handler* h = get_handler(handle);
     if (h) {
-        SoundHandler* owner;   // the sound whose registers -1..-4 read
+        SoundHandler* owner;
         Handler* stream;
         if ((handle >> 24 & 0x1f) == 4) {
             Handler* parent = h->parent;
@@ -1085,7 +1051,7 @@ void set_track_volumes(u32 handle, const TrackVolumes* p) {
                 t->flags = t->flags | 0x20;
                 t->callback = track_volume_effect;
                 t->_04 = 0;
-                t->mask = p->mask;   // past the 0x24-byte effect (see TrackVolEffect)
+                t->mask = p->mask;
                 t->_08 = 0;
                 add_effect(stream, reinterpret_cast<Effect*>(t));
             }
@@ -1107,7 +1073,6 @@ void set_track_volumes(u32 handle, const TrackVolumes* p) {
                     s32 n = s32(-v);
                     t->target[i] = float(g_global_regs[n - 6]) / 127.0f;
                 }
-                // v == -5 (random elsewhere) leaves the old target
                 t->time[i] = p->time[i];
                 float time = p->time[i];
                 float target = t->target[i];
@@ -1130,9 +1095,9 @@ void set_track_volumes(u32 handle, const TrackVolumes* p) {
 
 namespace {
 
-constexpr u32 kEffectAutoVol = 2;   // Effect::flags kind bit of the volume-fade effect
+constexpr u32 kEffectAutoVol = 2;
 constexpr s32 kKeepPan = -2;
-constexpr s32 kFadeStopVol = -4;    // fade to 0 then stop the handler
+constexpr s32 kFadeStopVol = -4;
 
 s16 auto_vol_current(Handler* h) {
     if (handle_kind(h->handle) == kHandlerBlock) {
@@ -1141,11 +1106,8 @@ s16 auto_vol_current(Handler* h) {
     return h->vol;
 }
 
-}  // namespace
+}
 
-// One step of a volume fade: moves the volume by _18 (units, or 1/32 unit when |_18| > 1) and stops at
-// the target _20. Target -4 means "fade to 0 then stop" (the callback returns 1 so update_handlers
-// stops the handler). In slow mode (_08 == 1) the next step is _1c ticks away.
 // @gow1 003e80d0 @gow2 004523a0
 s32 auto_vol_effect(Effect* e, Handler* h) {
     s32 stop_after = 0;
@@ -1191,9 +1153,6 @@ s32 auto_vol_effect(Effect* e, Handler* h) {
     return 0;
 }
 
-// Fades sound `handle` to `vol` (0..127, or -4 = fade out and stop). time: ticks for the move
-// (mode 4: ticks per full scale; mode 3: rescale a running fade's remaining time). A zero time sets
-// the volume at once (or stops when vol is -4).
 // @gow1 003e82c0 @gow2 00452590
 void auto_vol(u32 handle, s32 vol, s32 time, s32 mode) {
     tick_lock();
@@ -1208,7 +1167,6 @@ void auto_vol(u32 handle, s32 vol, s32 time, s32 mode) {
         vol = 0;
         stop_when_done = true;
     } else if ((kind - 4u) >= 2u) {
-        // not a stream or block: scale by the sound's own volume
         s32 scaled = s32(vol) * s32(s16(h->sound_vol)) >> 10;
         if (scaled >= 0x80) {
             vol = 0x7f;
@@ -1302,4 +1260,4 @@ void auto_vol(u32 handle, s32 vol, s32 time, s32 mode) {
     tick_unlock();
 }
 
-}  // namespace gowc::snd
+}

@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the creature's wall / ledge catch (0xaf0d8, GOW1
-// creature_wall_catch 0x95ec8 in src/gow1/rope/creature_wall.cpp), called from creature_steer2 when +0x36c bit 0 is set.
-// GOW2 rewrote it: no grip timer (+0x28c) but the hold timer +0x328, its wall tests are 0x6f708 (the side test,
-// GOW1 creature_side_test), 0x6d688 (the cling / ledge test), 0x6b0ec (a wall to climb), 0x6ad78 / 0x6b6e0 (the
-// ceiling ones, motion 0x800) and 0x6aaa0 (the hang-off); the start / set of the wall are 0xae054 / 0xaddb0.
-// The motion state +0x168: 1 ground, 2 / 4 / 8 / 0x40 / 0x1000 air, 0x10 hanging, 0x20 on a wall, 0x80 landing,
-// 0x800 on the ceiling. The transform is at +0x50 (rows +0x50 / +0x60 / +0x70), the wall's normal at +0x240.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -14,23 +7,23 @@
 #include "engine/game/frame_rows.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
-extern gowc::be<gowc::u32> g_0057683c;   // a ground material's flags word's offset (+0x254)
-extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (+0x258 / a contact's material)
-extern gowc::be<gowc::f32> g_0056bcb8;   // FLT_MAX (the hold timer's rest value)
-extern gowc::be<gowc::u32> g_00577968;   // the player (+4 its creature)
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_0057683c;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::f32> g_0056bcb8;
+extern gowc::be<gowc::u32> g_00577968;
 }
 
 namespace gowc::game {
-void creature_ladder_fit2(u8* c, engine::Vec4* p);   // 0x68884 (creature_walltest2.cpp)
-void creature_land2(u8* c, f32 rate, u32 how);   // 0x99e68 (creature2.cpp)
-void creature_stand2(u8* c);                     // 0x9fa78 (creature2.cpp)
-void creature_size_set2(u8* c);                  // 0x99760 (creature2.cpp)
-void hit_volumes_clear2(u8* hv);                 // 0xe56a0 (creature2.cpp)
-u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s32 back, s32 near);   // 0x6f708 (creature_walltest2.cpp)
-u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from);   // 0x6d688 (creature_walltest2.cpp)
-void creature_wall_set2(u8* c, s32 fresh);        // 0xaddb0 (creature_move2.cpp; GOW1 creature_wall_set)
-void creature_wall_start2(u8* c);                 // 0xae054 (creature_move2.cpp; GOW1 creature_wall_start)
+void creature_ladder_fit2(u8* c, engine::Vec4* p);
+void creature_land2(u8* c, f32 rate, u32 how);
+void creature_stand2(u8* c);
+void creature_size_set2(u8* c);
+void hit_volumes_clear2(u8* hv);
+u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s32 back, s32 near);
+u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from);
+void creature_wall_set2(u8* c, s32 fresh);
+void creature_wall_start2(u8* c);
 }
 
 namespace gowc::game {
@@ -49,7 +42,6 @@ void set_vec(u8* p, engine::Vec4 v) {
     f(p, 0xc) = v.w;
 }
 
-// every record on the creature's move list (+0x1c0 +0xa8) has flag 8 in its byte 4 (an empty list: yes)
 bool moves_all_flag8(u8* c) {
     u8* head = p8(u32(w(c, 0x1c0))) + 0xa8;
     u8 ok = 8;
@@ -57,7 +49,6 @@ bool moves_all_flag8(u8* c) {
     return ok != 0;
 }
 
-// +0x150 / +0x154 / +0x158 (the catch's blend in / scale / kind) and +0x16c bit 20
 void catch_set(u8* c, f32 a, f32 b, u32 kind) {
     w(c, 0x158) = kind;
     f(c, 0x150) = a;
@@ -65,8 +56,6 @@ void catch_set(u8* c, f32 a, f32 b, u32 kind) {
     w(c, 0x16c) = u32(w(c, 0x16c)) | 0x100000u;
 }
 
-// the motion state changed to `kind` (+0x168's low half), the animation told stance `stance`, the slide (+0x2d8) and
-// +0x15c cleared, velocity y = vy, +0x364 bit 14 and the hit volumes cleared
 void motion_switch(u8* c, u32 kind, u16 stance, f32 vy) {
     w(c, 0x15c) = 0;
     w(c, 0x168) = (u32(w(c, 0x168)) & 0xffff0000u) | kind;
@@ -78,9 +67,9 @@ void motion_switch(u8* c, u32 kind, u16 stance, f32 vy) {
     w(c, 0x364) = u32(w(c, 0x364)) | 0x4000u;
     hit_volumes_clear2(p8(u32(w(c, 0x1c0))));
 }
-}  // namespace
+}
 
-// @gow2 000ae3a8  the side sweep's contact report: only a material with flag 0x40000000 counts (0), else go on (0xb)
+// @gow2 000ae3a8
 s32 wall_sweep_report2() {
     const u32 mat = coll_hit2().material;
     s32 r = 0;
@@ -88,10 +77,7 @@ s32 wall_sweep_report2() {
     return r & 0xb;
 }
 
-// @gow2 0006b0ec  (GOW1 creature_climb_test) a wall to climb onto: a segment from the body's top back edge (p - row 1
-// * size.y - row 2 * size.y) along row 2 by size.z / 2 + size.y must hit a material with flag 0x18 (+0x258's table)
-// and without ground flag 0x800, and the point half the body depth out from that wall must be reachable from p.
-// Then p moves there, the wall's group (shape +0x48) / material / normal go to +0x264 / +0x258 / +0x240: 9. Else 0.
+// @gow2 0006b0ec
 s32 creature_climb_test2(u8* c, engine::Vec4* p) {
     const f32 sy = f(c, 0x124), sz = f(c, 0x128);
     const engine::Vec4 r1 = vec_at(c + 0x60), r2 = vec_at(c + 0x70);
@@ -136,11 +122,7 @@ s32 creature_climb_test2(u8* c, engine::Vec4* p) {
     return 9;
 }
 
-// @gow2 0006ad78  from the ceiling onto a wall: a segment from p + row 1 * size.y - row 2 * size.y along row 2 by
-// size.z / 2 + size.y must hit a material with surface flags 0x18 (+0x258's table) on a wall (|normal.y| <= 0.1), and
-// the point half the body depth out from it (at +0x124 - 2 * +0x134 above p's height) must be clear from p raised by
-// the same. Then p moves out from the wall (its height kept), the wall's group (shape +0x48) / material / normal go to
-// +0x264 / +0x258 / +0x240: 9. Else 0. Checked against the asm.
+// @gow2 0006ad78
 s32 creature_ceiling_to_wall2(u8* c, engine::Vec4* p) {
     const f32 sy = f(c, 0x124), sz = f(c, 0x128);
     const engine::Vec4 r1 = vec_at(c + 0x60), r2 = vec_at(c + 0x70);
@@ -192,10 +174,7 @@ s32 creature_ceiling_to_wall2(u8* c, engine::Vec4* p) {
     return 9;
 }
 
-// @gow2 0006aaa0  room to hang off a ledge: a segment from p - row 1 * size.y + n * size.y along -n by size.z / 2 +
-// size.y (n: row 2, negated without +0x16c bit 8) must hit a material without surface flag 0x20 (+0x258's table) and
-// with ground flag 0x10 (+0x254's), and the point half the body depth out from it must be clear from p: 1. Else 0.
-// Checked against the asm.
+// @gow2 0006aaa0
 s32 creature_hang_off_test2(u8* c, engine::Vec4* p) {
     engine::Vec4 n = vec_at(c + 0x70);
     if (!(u32(w(c, 0x16c)) & 0x100)) n = engine::Vec4{-f32(n.x), -f32(n.y), -f32(n.z), -f32(n.w)};
@@ -233,12 +212,7 @@ s32 creature_hang_off_test2(u8* c, engine::Vec4* p) {
     return level_hit_segment2(level, p0, to) == 0 ? 1 : 0;
 }
 
-// @gow2 0006b6e0  from a wall onto the ceiling: the move from `old` to p (at least 3.2; reach twice it, else 6.4) up
-// to the point above p by +0x134 - the move along -row 1 and by +0x128 / 2 + 3.2 along -row 2: a segment from that
-// far below must hit a material with surface flags 0x118 (+0x258's table) whose normal points down (y <= -0.99), and
-// the point below the hit by +0x124 - +0x134 must be clear from p. Then p.y = the hit's y + +0x134, the ceiling's
-// material / group (shape +0x48) / normal / hit +0x30 / shape +0x18 go to +0x254 / +0x260 / +0x230 / +0x270 /
-// +0x26c: 1. Else 0. Checked against the asm.
+// @gow2 0006b6e0
 s32 creature_ceiling_test2(u8* c, engine::Vec4* p, engine::Vec4 old) {
     const engine::Vec4 p0 = *p;
     const f32 dy = f32(p0.y) - f32(old.y), dx = f32(p0.x) - f32(old.x), dz = f32(p0.z) - f32(old.z);
@@ -294,31 +268,7 @@ s32 creature_ceiling_test2(u8* c, engine::Vec4* p, engine::Vec4 old) {
     return 1;
 }
 
-// @gow2 000af0d8  (GOW1 creature_wall_catch 0x95ec8) the wall catch: `p` the point moved to, `d` the stick (w its
-// reach), `steer` the steer's move flags (& 0x18). The result is `p` as the tests leave it. On the ground, a slope,
-// landing or a wall (+0x168 1 / 2 / 0x80 / 0x20) +0x368 bit 11 is cleared and the hold timer +0x328 = FLT_MAX. Then:
-// - free (not 0x10 / 0x20), not rising (or landing): in the air (0x104c) with every move flagged 8: a running hold
-//   timer asks the cling test (found: the cling, +0x158 1, the slide 0), else (no +0x368 bit 4 / +0x364 0x78) the
-//   side test puts it on a wall (+0x158 = +0x16c 0x300 set). On the ceiling (0x800, moving or not all moves flag 8)
-//   the near side test turns it onto a wall (stance 0x7d, velocity y -0.1), else 0x6ad78 a wall it faces (stance
-//   0x7f, the transform facing -the normal, +0x148.. set directly). On the ground / landing (all moves flag 8, no
-//   +0x368 bit 4, moving: +0x368 bit 5 or a slide): the side test (velocity y 0.1, p y + 1.6), with +0x368 bit 5 the
-//   flat one (+0x154 1), else (not landing, nothing at all) a wall to climb (+0x110 = p, the velocity 0).
-// - hanging (0x10): the jump command (+0x3a8 0x8000) drops it (land, +0x16c bit 24 cleared, the slide 0); else the
-//   hold timer counts down (out: it lands); the cling test keeps it, with the stick away from the wall (under -0.9
-//   along -row 2) the side test may put it on the wall, else the cling restarts.
-// - on a wall (0x20): moving down or along the wall (or not all moves flag 8) on a non-flat wall: the cling test
-//   catches a ledge (state 1, stance 0x4b) or starts the cling; going down (or not all flag 8) without +0x16c bit 9:
-//   0x6b6e0 onto the ceiling (0x800, stance 0x80); then the side test: none -> at a ledge's side (+0x16c 0x300) it
-//   stands (+0x368 bit 4, +0x324 0.25), else the near test on +0x110 (none: it lands). Found: a ledge with the jump
-//   command hangs off (0x6aaa0: +0x110 = p, velocity 0, stance 0x3e / 0x3f); otherwise the edge sweep: four
-//   segments from p + row 1 * (+0x140 - +0x124 / 2) along +-row 0 (+0x120 * 0.55) and +-row 1 (+0x124 * 0.55) by the
-//   move (+0x2d0 / +0x2d4, or the stick on rows 0 / 1 when not all moves flag 8) set +0x364 bits 3..6.
-// Afterwards +0x368 bit 5 is cleared. On a wall: +0x33c 0, row 2 = the normal (negated on a ceiling wall +0x16c
-// 0x200), the frame rebuilt; a ladder (+0x16c 0x400) not there at the start fits (0x68884) or drops the ladder bit.
-// Off the wall: a corner (bit 3) with the stick against the normal (or no steer) faces the normal flat. Then (unless
-// hanging with +0x16c bit 27) +0x148 / +0x14c = 0.1 / 1.11111 with +0x16c bit 19; off a ladder and not in a
-// switch (+0x364 bit 14) on a surface with flag 0x10 the point moves along row 0 by 48 per second (bit 5 out, 4 in).
+// @gow2 000af0d8
 engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p, engine::Vec4 d, s32 steer) {
     using engine::Vec4;
     const f32 dx = d.x, dy = d.y, dz = d.z, dw = d.w;
@@ -328,7 +278,7 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
         w(c, 0x368) = u32(w(c, 0x368)) & ~0x800u;
         f(c, 0x328) = g_0056bcb8;
     }
-    u32 r = 0;   // the last wall test's mask (bit 0 a wall, 3 a corner, 4 / 5 pushed in / out)
+    u32 r = 0;
     static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // PC: test aid
     const bool hero = wl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4));
     if (hero)
@@ -345,7 +295,6 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
     };
     st = w(c, 0x168);
     if (!(st & 0x30)) {
-        // free
         const f32 vy = f(c, 0xe4);
         const bool rising = !(vy <= 0.0f) && !(st & 0x80);
         if (rising && !(st & 0x800)) {
@@ -392,7 +341,7 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
                         return ret();
                     }
                 } else {
-                    ground = true;   // still on the ceiling: the ground checks below
+                    ground = true;
                 }
             }
             if (ground) {
@@ -431,7 +380,6 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
             }
         }
     } else if (!(st & 0x20)) {
-        // hanging
         if (u32(w(c, 0x3a8)) & 0x8000) {
             w(c, 0x328) = 0;
             creature_land2(c, rate, 2);
@@ -460,13 +408,12 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
             else creature_wall_start2(c);
         }
     } else {
-        // on a wall
-        const bool blocked = !moves_all_flag8(c);   // a move without flag 8
+        const bool blocked = !moves_all_flag8(c);
         const f32 vy = f(c, 0xe4);
-        bool cling = false;   // ask the cling test
+        bool cling = false;
         if (vy > 0.0f || blocked) cling = true;
         else if ((u32(w(c, 0x16c)) & 0x400) && vy >= 0.0f) cling = true;
-        bool down = false;   // go to the ceiling test
+        bool down = false;
         if (cling) {
             if (!(u32(w(c, 0x16c)) & 0x200) && (creature_cling_test2(c, &p, vec_at(c + 0x110)) & 1)) {
                 if (!(u32(w(c, 0x16c)) & 0x400) && !blocked) {
@@ -541,7 +488,6 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
             return ret();
         }
         {
-            // the edge sweep
             const f32 hw = f(c, 0x120), hh = f(c, 0x124);
             const f32 k = std::fmaf(hh, -0.5f, f32(f(c, 0x140)));
             const Vec4 r0 = vec_at(c + 0x50), r1 = vec_at(c + 0x60);
@@ -562,7 +508,7 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
             const u32 lvl = g_006b9ce8;
             level_query_begin2(lvl, ctr, 32.0f);
             w(c, 0x364) = u32(w(c, 0x364)) & ~0x78u;
-            f32 mx, my;   // the move along rows 0 / 1
+            f32 mx, my;
             if (blocked) {
                 mx = std::fmaf(dz, r0.z, std::fmaf(dx, r0.x, dy * r0.y));
                 my = std::fmaf(dz, r1.z, std::fmaf(dx, r1.x, dy * r1.y));
@@ -634,4 +580,4 @@ common:
     return ret();
 }
 
-}  // namespace gowc::game
+}

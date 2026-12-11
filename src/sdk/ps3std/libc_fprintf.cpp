@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - fprintf + _Printf fwrite sink (TinyXML print path).
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -23,7 +22,6 @@ s32 fprintf_f(xml::File* f, const char* fmt, ...) {
     return r;
 }
 
-// _Printf sink: fwrite `n` bytes from `p` to FILE `f`; return f on full write else 0.
 // @gow1 00324600 @gow2 003733b8
 void* printf_fwrite_sink(void* f, const void* p, u32 n) {
     if (!f || !p) return nullptr;
@@ -31,20 +29,18 @@ void* printf_fwrite_sink(void* f, const void* p, u32 n) {
     return wrote == n ? f : nullptr;
 }
 
-// @lib gow1 00322210 atoi @lib gow2 00370fc8 atoi (body; 0x31eaa0 thunks here on PS3)
+// @lib gow1 00322210 atoi @lib gow2 00370fc8 atoi
 s32 atoi_body(const char* s) { return s ? s32(std::atoi(s)) : 0; }
 
-// _Getptoupper(): the "C" toupper table (indexable by -1..255)
 // @gow1 003231e8 @gow2 00371fa0
 const be<s16>* get_ptoupper() { return &g_c_tables.upper[1]; }
 
-// Store a u32 via memcpy (va_arg helper).
 // @gow1 003234e0 @gow2 00372298
 void store_u32(void* dst, u32 v) {
     if (dst) std::memcpy(dst, &v, 4);
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::s32 fn_00324568(gowc::xml::File* f, const char* fmt, ...) {

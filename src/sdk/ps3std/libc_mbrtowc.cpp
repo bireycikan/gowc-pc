@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - mbrtowc / UTF-8 decode (0x330ca4) + trampoline.
 #include <cstring>
 #include <cwchar>
 
@@ -6,7 +5,6 @@
 
 namespace gowc::ps3std {
 
-// mbstate-ish blob used by Dinkumware (partial UTF-8 accumulator).
 struct MbState {
     u32 acc;
     u16 have;
@@ -14,7 +12,7 @@ struct MbState {
 };
 
 // @lib gow1 00330ca4 mbrtowc @lib gow2 0037fa5c mbrtowc
-s32 mbrtowc_f(wchar_t* pc, const char* s, u32 n, MbState* st, void* /*codecvt*/) {
+s32 mbrtowc_f(wchar_t* pc, const char* s, u32 n, MbState* st, void*) {
     static MbState local{};
     if (!st) st = &local;
     if (!s) {
@@ -32,13 +30,12 @@ s32 mbrtowc_f(wchar_t* pc, const char* s, u32 n, MbState* st, void* /*codecvt*/)
     return s32(r);
 }
 
-// 12-byte trampoline into mbrtowc.
 // @lib gow1 00331000 mbrtowc @lib gow2 0037fdb8 mbrtowc
 s32 mbrtowc_entry(wchar_t* pc, const char* s, u32 n, MbState* st, void* cvt) {
     return mbrtowc_f(pc, s, n, st, cvt);
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::s32 fn_00330ca4(wchar_t* pc, const char* s, gowc::u32 n, void* st, void* cvt) {

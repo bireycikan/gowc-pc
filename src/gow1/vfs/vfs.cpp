@@ -1,38 +1,35 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the VFS core (see vfs.h).
 #include "gow1/vfs/vfs.h"
 #include "gow1/vfs/tweak_template.h"
 
 #include <cstring>
 
-// not decompiled yet
 extern "C" {
 }
 
 namespace gowc::vfs {
 
 State g_vfs;   // @gow1 006d0924
-be<u32> g_vfs_loading;   // @gow1 006d0964 set while a level record VFS payload is parsed
+be<u32> g_vfs_loading;   // @gow1 006d0964
 
-void sound_vars_init();   // system_vars.cpp
+void sound_vars_init();
 void flash_vars_init();
 
 namespace {
 
-const char kDebugDir[] = "/Debug";   // (0x5316f4 points at it)
+const char kDebugDir[] = "/Debug";
 
 struct ListPools {
-    bep<mem::Pool> small;   // 0x6d0970 12-byte entries
-    bep<mem::Pool> nodes;   // 0x6d0974 list nodes
+    bep<mem::Pool> small;   // 0x6d0970
+    bep<mem::Pool> nodes;   // 0x6d0974
 };
 ListPools g_list_pools;   // @gow1 006d0970
 
-// the child arrays: 4, 8, 16, 32, 64, 128, 270 and 650 entries
 bep<mem::Pool> g_child_pools[8];   // @gow1 006d097c
 const u16 kChildCapacity[8] = {4, 8, 16, 32, 64, 128, 270, 650};
 const u16 kChildBytes[8] = {0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x438, 0xa28};
 
-const u32 kClassSize[12] = {12, 24, 36, 128, 256, 800, 2800, 6144, 10240, 14336, 26952, 53100};   // 0x478238
-const u16 kClassCount[12] = {1000, 1950, 2900, 635, 80, 62, 21, 8, 9, 2, 6, 1};                    // 0x478268
+const u32 kClassSize[12] = {12, 24, 36, 128, 256, 800, 2800, 6144, 10240, 14336, 26952, 53100};
+const u16 kClassCount[12] = {1000, 1950, 2900, 635, 80, 62, 21, 8, 9, 2, 6, 1};
 
 bool names_fold(const Object* o) {
     const u32 t = o->type();
@@ -42,9 +39,9 @@ bool names_fold(const Object* o) {
 
 
 
-}  // namespace
+}
 
-// @gow1 001c795c  the next path element into 'out'; what follows its '/', or null at the end
+// @gow1 001c795c
 const char* path_element(char* out, const char* path) {
     for (;; ++path, ++out) {
         *out = *path;
@@ -75,7 +72,7 @@ Dir* new_dir(Dir* parent, const char* name, u32 type) {
     return d;
 }
 
-// @gow1 001c82fc  the system directories and their variables
+// @gow1 001c82fc
 void system_dirs_init() {
     g_vfs.owner = nullptr;
     make_dir("/System");
@@ -85,9 +82,8 @@ void system_dirs_init() {
     g_vfs.owner = nullptr;
 }
 
-}  // namespace
+}
 
-// ---- Dir (vtable 0x4d6d70)
 // @gow1 0034d024
 void dir_open(Dir*) {}
 // @gow1 0034d028
@@ -95,7 +91,7 @@ Object* dir_child(Dir* d, s32 i) { return d->children.get()[i].get(); }
 // @gow1 0034d040
 s16 dir_count(Dir* d) { return s16(u16(d->child_count)); }
 
-// @gow1 001c5b8c  child i taken out of the list (the later ones move down), nothing else told
+// @gow1 001c5b8c
 void dir_erase_quiet(Dir* d, s32 i) {
     bep<Object>* at = d->children.get() + i;
     std::memmove(at, at + 1, u32((s32(u16(d->child_count)) - i) * 4 - 4));   // @lib gow1 0031c5ec memmove
@@ -106,7 +102,6 @@ const ObjectVt g_object_vt = {object_destruct, object_destruct, object_set_name,
 const ObjectVt g_dir_vt = {dir_destruct, dir_destroy, object_set_name, object_set_hash, dir_remove_at,
                            dir_remove, dir_open, dir_child, dir_count, dir_erase_at, dir_erase_quiet};   // @gow1 004d6d70
 
-// ---- Object (vtable 0x4d6dc0)
 // @gow1 001c757c
 void object_set_name(Object* o, const char* name) {
     if (!name) {
@@ -133,7 +128,7 @@ u32 name_hash_nocase(const char* s, u32 h) {
     return h;
 }
 
-// @gow1 001c42ec  the pool of the smallest class holding 'size' (all twelve made on first use)
+// @gow1 001c42ec
 mem::Pool* pool_for(u32 size) {
     for (int i = 0; i < 12; ++i) {
         if (size > kClassSize[i]) continue;
@@ -154,21 +149,20 @@ void list_push(bep<ListNode>* list, Object* o) {
     *list = n;
 }
 
-// @gow1 001c74d4 @gow1 001c74c4 (and 0x1c746c)
+// @gow1 001c74d4 @gow1 001c74c4
 void object_construct(Object* o, const char* name, u32 type) {
     o->vt = &g_object_vt;
     o->flags = (u32(o->flags) & 0x07ffffffu) | ((type << 27) & 0x78000000u) | 0x80000000u;
     o->vt->set_name(o, name);
 }
 
-// @gow1 001c754c @gow1 001c753c (and 0x1c74e4)  named by a hash
+// @gow1 001c754c @gow1 001c753c
 void object_construct_hashed(Object* o, u32 hash, u32 type) {
     o->vt = &g_object_vt;
     o->flags = (u32(o->flags) & 0x07ffffffu) | ((type << 27) & 0x78000000u) | 0x80000000u;
     o->vt->set_hash(o, hash);
 }
 
-// the Dir constructor as 0x1c4678 / 0x1c65d4 / 0x1c6744 inline it
 void dir_construct(Dir* d, Dir* parent, const char* name, u32 type) {
     object_construct(d, name, type);
     d->children = nullptr;
@@ -184,7 +178,7 @@ void dir_construct(Dir* d, Dir* parent, const char* name, u32 type) {
     if (owner) list_push(owner, d);
 }
 
-// @gow1 001c5060  an object off a registration list (self-terminated, singly linked)
+// @gow1 001c5060
 void list_remove(bep<ListNode>* list, Object* o) {
     auto* end = reinterpret_cast<ListNode*>(list);
     bep<ListNode>* link = list;
@@ -201,7 +195,7 @@ void list_remove(bep<ListNode>* list, Object* o) {
 // @gow1 001c7460 @gow1 001c7570 @gow1 001c7564
 void object_destruct(Object* o) { o->vt = &g_object_vt; }
 
-// @gow1 001c557c  -1 if not a child
+// @gow1 001c557c
 s16 dir_index_of(Dir* d, Object* child) {
     const s32 n = d->vt->count(d);
     for (s32 i = 0; i < n; ++i)
@@ -218,7 +212,7 @@ void dir_erase_at(Dir* d, s32 i) {
     d->child_count = u16(u16(d->child_count) - 1);
 }
 
-// @gow1 001c53f8  erased and destroyed
+// @gow1 001c53f8
 void dir_remove_at(Dir* d, s32 i) {
     if (i <= -1) return;
     Object* o = d->vt->child(d, i);
@@ -226,7 +220,7 @@ void dir_remove_at(Dir* d, s32 i) {
     if (o) o->vt->destroy(o);
 }
 
-// @gow1 001c5688  the child's index (-1: not one), erased and destroyed
+// @gow1 001c5688
 s16 dir_remove(Dir* d, Object* child) {
     const s16 i = dir_index_of(d, child);
     if (i > -1) {
@@ -236,12 +230,12 @@ s16 dir_remove(Dir* d, Object* child) {
     return i;
 }
 
-// @gow1 001c54cc  every child, from the last
+// @gow1 001c54cc
 void dir_clear(Dir* d) {
     for (s32 i = d->vt->count(d) - 1; i >= 0; --i) d->vt->remove_at(d, s16(i));
 }
 
-// @gow1 001c57ac  the children array back to its pool
+// @gow1 001c57ac
 void dir_free_children(Dir* d) {
     for (int k = 0; k < 8; ++k) {
         if (u16(d->capacity) == kChildCapacity[k]) {
@@ -264,7 +258,7 @@ void dir_destruct(Object* o) {
 // @gow1 0039694c
 void dir_destroy(Object* o) {
     dir_destruct(o);
-    mem::pool_free(pool_for(sizeof(Dir)), o);   // (0x1c4410)
+    mem::pool_free(pool_for(sizeof(Dir)), o);
 }
 
 // @gow1 00396850
@@ -272,7 +266,7 @@ void mark_dirty(Dir* d) {
     for (; d; d = d->parent.get()) d->dirty = u32(d->dirty) | 1;
 }
 
-// @gow1 001c61a8  appended; the array moves to the next pool when it fills
+// @gow1 001c61a8
 void dir_add(Dir* d, Object* child) {
     d->dirty = u32(d->dirty) | 1;
     if (d->parent) mark_dirty(d->parent.get());
@@ -297,7 +291,7 @@ void dir_add(Dir* d, Object* child) {
     child->parent = d;
 }
 
-// @gow1 001c58f0  a child by name ("..": the parent), searched from 'start' and wrapping around
+// @gow1 001c58f0
 Object* dir_find(Dir* d, const char* name, s16 start, be<u16>* index) {
     if (index) *index = 0;
     if (std::strcmp("..", name) == 0) return d->parent.get();
@@ -329,7 +323,7 @@ Dir* dir_create(Dir* parent, const char* name) { return new_dir(parent, name, kT
 // @gow1 001c6744
 Dir* group_create(Dir* parent, const char* name) { return new_dir(parent, name, kTypeGroup); }
 
-// @gow1 001c7628  into a directory: its remembered child, else its first
+// @gow1 001c7628
 void cursor_set_dir(Cursor* c, Dir* d) {
     c->dir = d;
     d->vt->open(d);
@@ -354,8 +348,7 @@ void cursor_enter(Cursor* c, const char* name) {
     cursor_set_dir(c, static_cast<Dir*>(dir_find(c->dir.get(), name, 0, nullptr)));
 }
 
-// @gow1 001c7b18  through every directory of 'path' ('/' first: from the root), the last element too
-// when 'last'; returns the last element's text
+// @gow1 001c7b18
 const char* cursor_walk(Cursor* c, const char* path, bool last) {
     if (*path == '/') {
         cursor_set_dir(c, c->root.get());
@@ -376,7 +369,7 @@ const char* cursor_walk(Cursor* c, const char* path, bool last) {
 // @gow1 001c7c50
 const char* cursor_walk_all(Cursor* c, const char* path) { return cursor_walk(c, path, true); }
 
-// @gow1 001c8124  the directory at 'path', made when missing (the cursor left where it was)
+// @gow1 001c8124
 Dir* cursor_make_dir(Cursor* c, const char* path) {
     Dir* was = c->dir.get();
     const char* name = cursor_walk(c, path, false);
@@ -402,8 +395,7 @@ Object* cursor_find(Cursor* c, const char* path) {
     return dir_find(c->dir.get(), last, 0, nullptr);
 }
 
-// @gow1 001c50f0  a template's instance noted on a level's frame (g_vfs.owner): its list at +0x08 of
-// {next, template, instance}
+// @gow1 001c50f0
 void frame_add_instance(ListNode* frame, void* tmpl, void* instance) {
     struct Node {
         be<u32> next;
@@ -418,9 +410,7 @@ void frame_add_instance(ListNode* frame, void* tmpl, void* instance) {
     head = addr_of(n);
 }
 
-// @gow1 001c4f58 @gow1 001c51f0  a level's frame torn down: each directory registered on it taken out of its parent (the
-// removal takes it off the list too), then each {template, instance} note freed and handed to the template's
-// slot 8 (the instance released)
+// @gow1 001c4f58 @gow1 001c51f0
 void frame_release(ListNode* frame) {
     auto* head = reinterpret_cast<bep<ListNode>*>(frame);
     auto* end = frame;
@@ -452,14 +442,14 @@ Object* find(const char* path) { return cursor_find(g_vfs.cursor.get(), path); }
 Dir* make_dir(const char* path) { return cursor_make_dir(g_vfs.cursor.get(), path); }
 // @gow1 001c4610
 Dir* make_group(const char* path) { return cursor_make_group(g_vfs.cursor.get(), path); }
-// @gow1 001c4418 (0x1c7c50)
+// @gow1 001c4418
 void change_dir(const char* path) { cursor_walk(g_vfs.cursor.get(), path, true); }
 
 // @gow1 001c4678
 void init() {
     mem::Heap* previous = mem::heap_current();
     void* block = mem::heap_alloc(mem::g_root_heap.get(), 0x4c4b40, 8);
-#if GOWC_GAME == 2   // (gow2: GOW2 heaps take two more unused words; GOW2 has no such init)
+#if GOWC_GAME == 2
     g_vfs.heap = mem::heap_create(block, 0x4c4b40, "VFS", 0x40, 0);
 #else
     g_vfs.heap = mem::heap_create(block, 0x4c4b40, "VFS", 0x40);
@@ -484,9 +474,8 @@ void init() {
     change_dir("/");
 }
 
-}  // namespace gowc::vfs
+}
 
-// (the small-entry pool for vfs_b.cpp, g_list_pools being file-local)
 namespace gowc::vfs {
 mem::Pool* list_pool_small() { return g_list_pools.small.get(); }
-}  // namespace gowc::vfs
+}

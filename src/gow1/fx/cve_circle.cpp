@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVECircleTangent / CVECircle_vector.
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,10 +12,10 @@ namespace gowc::fx {
 
 struct CveCircleTangent {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xc1406a0d float
-    SharedPtr<EvalBase> b;           // +0x0c  0x3cd06b6c float
-    SharedPtr<EvalBase> c;           // +0x14  0x102a2ef0 vector
-    SharedPtr<EvalBase> d;           // +0x1c  0x475cee12 vector
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
 };
 GOWC_OFFSET(CveCircleTangent, a, 0x04);
 GOWC_OFFSET(CveCircleTangent, d, 0x1c);
@@ -24,10 +23,10 @@ GOWC_SIZE(CveCircleTangent, 0x24);
 
 struct CveCircle {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xc1406a0d float
-    SharedPtr<EvalBase> b;           // +0x0c  0x3cd06b6c float
-    SharedPtr<EvalBase> c;           // +0x14  0x102a2ef0 vector
-    SharedPtr<EvalBase> d;           // +0x1c  0x475cee12 vector
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
 };
 GOWC_OFFSET(CveCircle, a, 0x04);
 GOWC_OFFSET(CveCircle, d, 0x1c);
@@ -131,7 +130,6 @@ static void load_circle_like(T* self, EvalLoadCtx* ctx, u32 arg, const char* unk
     } while (u16(count) != i);
 }
 
-// Alternate/expanded SharedCount release twin of the primary dtor at 0x2bbf18.
 // @gow1 002b8e68 @gow2 001d96b8 @gow1 002bbf18 @gow2 001dc768
 void cve_circle_tangent_dtor(CveCircleTangent* self) {
     self->vt = reinterpret_cast<const void*>(&g_cve_circle_tangent_vt);
@@ -202,4 +200,4 @@ u32 cve_circle_serialize(CveCircle* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

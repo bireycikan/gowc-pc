@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the Blades' chain (see blade_chain.h). Moved
-// here from src/gow1/game/blade_trail.cpp; the GOW2 pieces are in src/gow2/game/blades_frame2.cpp.
-// The two games' code is the same but for the effect's field offsets, the flags and where the tweaks come from (GOW1
-// the rope tweaks 0x50e84c, GOW2 the GBL block +0x9c), which the callers pass in.
 #include "engine/game/blade_chain.h"
 
 #include <cmath>
@@ -30,10 +26,8 @@ f32 chain_len3(f32 x, f32 y, f32 z) { return std::sqrt(std::fma(z, z, std::fma(x
 namespace {
 f32 len3(f32 x, f32 y, f32 z) { return chain_len3(x, y, z); }
 
-// x <= 0: 0, x < 1: x, else (NaN too) 1
 f32 clamp01(f32 x) { return x <= 0.0f ? 0.0f : (x < 1.0f ? x : 1.0f); }
 
-// fctiwz: toward zero, saturating (NaN the most negative)
 s32 to_int(f32 v) {
     if (!(v == v)) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
@@ -73,19 +67,16 @@ be<u32>* batch_data(render::VuBatch* b, s32 kind, s32 rec) {
     return render::vu_batch_data(b, kind, 0, rec, b->single == 0 ? 1 : 0);
 }
 
-// a record not used this frame: its first vertex breaks the strip and it counts one vertex
 void batch_blank(render::VuBatch* b, s32 rec) {
     batch_data(b, 0, rec)[3] = 0x8000;
     batch_set_count(b, rec, 0x8001);
 }
 
-// a x b, each part as a*b - c in one rounding (w 0)
 V4 cross(const V4& a, const V4& b) {
     return {std::fma(a.y, b.z, -(a.z * b.y)), std::fma(a.z, b.x, -(a.x * b.z)), std::fma(a.x, b.y, -(a.y * b.x)),
             0.0f};
 }
 
-// scaled to length 1 unless its length is 0
 V4 normalized(V4 v) {
     if (const f32 l = len3(v.x, v.y, v.z); l != 0.0f) {
         const f32 k = 1.0f / l;
@@ -111,7 +102,6 @@ void put3f(be<u32>* p, f32 x, f32 y, f32 z, u32 w) {
     p[3] = w;
 }
 
-// the shadow point of x on the ground plane, cast from `from` (w: 1 - (1 - from.w) * t)
 V4 shadow_point(const V4& x, const V4& n, f32 d, const V4& from) {
     const V4 dx{x.x - from.x, x.y - from.y, x.z - from.z, 0.0f};
     const f32 t = (d + std::fma(n.z, x.z, std::fma(n.x, x.x, n.y * x.y))) /
@@ -119,7 +109,7 @@ V4 shadow_point(const V4& x, const V4& n, f32 d, const V4& from) {
     return {x.x - dx.x * t, x.y - dx.y * t, x.z - dx.z * t, 1.0f - (1.0f - from.w) * t};
 }
 
-}  // namespace
+}
 
 ChainV4 chain_at(const BladeCurve& c, const f32* w) {
     return {bez(c.p0.x, c.c0.x, c.c1.x, c.p1.x, w), bez(c.p0.y, c.c0.y, c.c1.y, c.p1.y, w),
@@ -133,7 +123,7 @@ void chain_shape_point(be<f32>* out, const Mat4* m, const ChainV4& v) {
                  16.0f;
 }
 
-// @gow1 000c6bf8 @gow2 000db234  (see blade_chain.h)
+// @gow1 000c6bf8 @gow2 000db234
 void blade_chain_build(render::VuBatch* strip, bool ended, bool emitting, f32 reach, const BladeCurve& c,
                        const ChainV4& tip) {
     if (ended) return;
@@ -194,19 +184,12 @@ void blade_chain_build(render::VuBatch* strip, bool ended, bool emitting, f32 re
 }
 
 
-// @gow1 000c4f24 @gow2 000d953c  the chain from the wrist (p0, leaving along d0) to the blade (p1, along d1) as a cubic
-// curve (controls a third of the way out), walked from the blade back to the wrist in steps of the "Segment
-// Length" (x16, fixed point): the links' strip (half "Link Diameter" x 8 to each side, across the view) and
-// the glow's (half "Glow Diameter" x 8, moved one unit along the camera's row 2), their u running with the
-// links' count and 0..1; on the ground (+0xa8 bit 1) also its shadow volume: the curve cast onto the ground
-// plane from shadow_from, each step a 10-vertex box 4.8 down the plane's normal, capped at both ends. The
-// glow fades in over the first 16 links; a chain of one link or less stops the effect's pieces.
+// @gow1 000c4f24 @gow2 000d953c
 void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, const V4& p1, const V4& d1) {
     const f32 k = len3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z) * 0.330000013f;
     const V4 c0{std::fma(k, d0.x, p0.x), std::fma(k, d0.y, p0.y), std::fma(k, d0.z, p0.z), std::fma(d0.w, k, p0.w)};
     const V4 c1{std::fma(d1.x, k, p1.x), std::fma(d1.y, k, p1.y), std::fma(d1.z, k, p1.z), std::fma(d1.w, k, p1.w)};
 
-    // the camera's world matrix (no camera: the PS3 reads through address 0)
     WorldNode* cam = fx.cam;
     const engine::Mat4* cw = &cam->local;
     if (s16(cam->joint) != engine::kJointNone) {
@@ -215,7 +198,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
     }
     const f32 link_d = fx.link_d, glow_d = fx.glow_d, shadow_d = fx.shadow_d, seg_len = fx.seg_len;
 
-    // how many links: the mean of the straight line and the control polygon over the segment length
     const f32 len = len3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z);
     const f32 seg1 = len3(c0.x - p0.x, c0.y - p0.y, c0.z - p0.z);
     const f32 seg2 = len3(c1.x - c0.x, c1.y - c0.y, c1.z - c0.z);
@@ -232,7 +214,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
         return;
     }
 
-    // everything from here in the x16 units
     const auto x16 = [](const V4& v) { return V4{v.x * 16.0f, v.y * 16.0f, v.z * 16.0f, v.w * 16.0f}; };
     const V4 P0 = x16(p0), C0 = x16(c0), C1 = x16(c1), P1 = x16(p1);
     const V4 eye{f32(cw->m[12]) * 16.0f, f32(cw->m[13]) * 16.0f, f32(cw->m[14]) * 16.0f, 0.0f};
@@ -243,8 +224,7 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
     be<u32>* gpos = batch_data(fx.glow, 0, 0);
 
     const f32 L = link_d * 16.0f * 8.0f, G = glow_d * 16.0f * 8.0f;
-    const f32 L0 = L * 0.0f, G0 = G * 0.0f;   // the side vector's w (0) scaled
-    // the strips' two vertices at a point of the curve, across the view: links, then glow
+    const f32 L0 = L * 0.0f, G0 = G * 0.0f;
     struct Pair {
         I4 a_hi, a_lo, b_hi, b_lo;
     };
@@ -258,7 +238,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
     const V4 side1 = normalized(cross(V4{P1.x - eye.x, P1.y - eye.y, P1.z - eye.z, 0.0f}, d1));
     Pair last = pair_at(P1, side1);
     I4 luv_a{{0, 0, 0, 0}}, luv_b{{0, 0x1000, 0, 0}}, guv_a{{0, 0, 0, 0}}, guv_b{{0, 0x1000, 0, 0}};
-    // the record's first two vertices (the strip starts: w 0x8000)
     const auto first_pair = [&]() {
         put4(luv, luv_a);
         put4(luv + 4, luv_b);
@@ -275,7 +254,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
     };
     first_pair();
 
-    // the shadow: the ground plane's normal (4.8 of it: the box's depth), the plane moved by 1.6
     const V4 n{fx.ground[0], fx.ground[1], fx.ground[2], 0.0f};
     const V4 down{f32(fx.ground[0]) * 4.80000019f * 16.0f, f32(fx.ground[1]) * 4.80000019f * 16.0f,
                   f32(fx.ground[2]) * 4.80000019f * 16.0f, 0.0f};
@@ -285,9 +263,8 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
     const f32 u_scale = count * 4096.0f * 0.0625f;
     be<u32>* st = batch_data(fx.stencil, 0, 0);
     const f32 S8 = shadow_d * 16.0f * 8.0f;
-    V4 prev_s{}, prev_p{};   // the last shadow point and its side (x S8)
+    V4 prev_s{}, prev_p{};
     if (fx.shadow) {
-        // P1 cast with w 1 (its own w is not used)
         prev_s = shadow_point(V4{P1.x, P1.y, P1.z, 1.0f}, n, plane_d, from);
         const V4 perp = normalized(cross(n, d1));
         prev_p = {perp.x * S8, perp.y * S8, perp.z * S8, 0.0f};
@@ -296,15 +273,14 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
     const f32 step = 1.0f / count;
     f32 t = 1.0f;
     V4 prev{P1.x, P1.y, P1.z, 0.0f};
-    s32 rec = 0, n_verts = 2;        // the links' and glow's record and its vertices so far
-    s32 st_rec = 0, st_verts = 0;    // the stencil's
+    s32 rec = 0, n_verts = 2;
+    s32 st_rec = 0, st_verts = 0;
     be<u32>* luv_at = luv + 8;
     be<u32>* lpos_at = lpos + 8;
     be<u32>* guv_at = guv + 8;
     be<u32>* gpos_at = gpos + 8;
     bool links_full = false;
 
-    // the stencil record full: counted, the next one started (none left: false, the whole walk ends)
     const auto stencil_next = [&](s32 need) {
         batch_set_count(fx.stencil, st_rec, u32(st_verts) | 0x8000);
         ++st_rec;
@@ -317,7 +293,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
         t -= step;
         if (t < 0.0f) t = 0.0f;
         if (fx.verts - n_verts <= 1) {
-            // the record full: counted, the next one starts with the last two vertices again
             batch_set_count(fx.links, rec, u32(n_verts) | 0x8000);
             batch_set_count(fx.glow, rec, u32(n_verts) | 0x8000);
             ++rec;
@@ -331,8 +306,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
             guv = batch_data(fx.glow, 3, rec);
             gpos = batch_data(fx.glow, 0, rec);
             first_pair();
-            // (a PS3 quirk: the links' u go on at the record's first vertex, not its third, so in a later
-            // record they lag the positions by a vertex pair)
             luv_at = luv;
             lpos_at = lpos + 8;
             guv_at = guv + 8;
@@ -341,7 +314,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
             n_verts += 2;
         }
 
-        // the curve at t
         const f32 s = 1.0f - t;
         const f32 w[4] = {s * (s * s), t * (s * (s * 3.0f)), t * (t * (s * 3.0f)), t * (t * t)};
         const V4 x{bez(P0.x, C0.x, C1.x, P1.x, w), bez(P0.y, C0.y, C1.y, P1.y, w), bez(P0.z, C0.z, C1.z, P1.z, w),
@@ -368,8 +340,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
         gpos_at[7] = 0;
 
         if (fx.shadow) {
-            // the shadow volume's step: a box from the last shadow point to this one (the w words are the
-            // strip flags; the PS3 computes float w's first and overwrites them)
             if (fx.st_verts - st_verts > 9) {
                 st_verts += 10;
             } else if (!stencil_next(10)) {
@@ -398,7 +368,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
             st += 40;
             bool ok = true;
             if (!(t + step <= 0.999000013f)) {
-                // the blade's end capped
                 if (fx.st_verts - st_verts > 3) st_verts += 4;
                 else ok = stencil_next(4);
                 if (ok) {
@@ -410,7 +379,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
                 }
             }
             if (ok && t == 0.0f) {
-                // the wrist's end capped
                 if (fx.st_verts - st_verts > 3) st_verts += 4;
                 else ok = stencil_next(4);
                 if (ok) {
@@ -436,7 +404,6 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
         gpos_at += 8;
     }
 
-    // the records left: the current one counted, the rest blank
     if (!links_full && fx.records > rec) {
         s32 r = rec;
         if (n_verts != 0) {
@@ -460,4 +427,4 @@ void blade_chain_draw(const BladeChainDraw& fx, const V4& p0, const V4& d0, cons
 }
 
 
-}  // namespace gowc::engine
+}

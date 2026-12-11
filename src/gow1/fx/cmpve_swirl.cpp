@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CMPVESwirl_modifierPV (vt 0x4d8aa8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,14 +12,14 @@ namespace gowc::fx {
 
 struct CmpveSwirl {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x102a2ef0 vector
-    SharedPtr<EvalBase> b;           // +0x0c  0x2fcf838e float
-    SharedPtr<EvalBase> c;           // +0x14  0xcd770255 float
-    be<u32> mode;                    // +0x1c  0x2b8063ce enum
-    u8 flag0;                        // +0x20  0xe61b2a03
-    u8 flag1;                        // +0x21  0x4194b252
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    be<u32> mode;                    // +0x1c
+    u8 flag0;                        // +0x20
+    u8 flag1;                        // +0x21
     u8 _22[2];
-    SharedPtr<EvalBase> d;           // +0x24  0xc0d49ccb float
+    SharedPtr<EvalBase> d;           // +0x24
 };
 GOWC_OFFSET(CmpveSwirl, a, 0x04);
 GOWC_OFFSET(CmpveSwirl, d, 0x24);
@@ -155,4 +154,4 @@ u32 cmpve_swirl_serialize(CmpveSwirl* self, EvalBinWriter* w, void* helper) {
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the game's view over "The_Viewport" (GOW1
-// src/gow1/game/game_view.cpp game_view_construct 0x14561c and game_init's viewport part 0xa42ec). GOW2's views are
-// 0x3c0 bytes, its cameras 0x118 (src/gow2/engine/camera_server2.cpp), and arena command A is GOW2's own (0x1c bytes,
-// table 0x517800, a 0x240-byte half arena) instead of GOW1's fade blur.
 #include <cmath>
 
 #include "gow1/engine/camera.h"
@@ -15,40 +11,37 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-// GOW2 globals (not named yet)
-extern gowc::u8 g_00577c30[0x278];          // +0xa0 "The_Viewport"
-extern gowc::u8 g_007f2e3c[8];             // the viewport list head {next, prev}
-extern gowc::be<gowc::u32> g_007f2e44;     // the game view
-extern gowc::u8 g_006ba044[0x44];           // the 17 fixed packet arenas (GOW1 0x563a20; +0x38 GOW1 g_00563a58)
-extern gowc::u8 g_007f06e0[0xb0];           // the null camera definition (GOW1 engine::g_camera_def_null)
-// not decompiled yet (GOW2): the commands' slots
-extern gowc::u8 g_0056bc90[0x30];          // a constants block (+0x28 the far distance)
+extern gowc::u8 g_00577c30[0x278];
+extern gowc::u8 g_007f2e3c[8];
+extern gowc::be<gowc::u32> g_007f2e44;
+extern gowc::u8 g_006ba044[0x44];
+extern gowc::u8 g_007f06e0[0xb0];
+extern gowc::u8 g_0056bc90[0x30];
 }
 
 namespace gowc::engine {
-Camera* camera_alloc();                                     // 0x2647b4 (src/engine/engine/camera_alloc.cpp)
-void camera_construct2(void* cam, const ObjDef* def);      // 0x264594 (src/gow2/engine/camera_server2.cpp)
+Camera* camera_alloc();
+void camera_construct2(void* cam, const ObjDef* def);
 }
 
 namespace gowc::render {
-void view_add_camera(View* v, engine::Camera* cam, u32 priority);   // 0x298d80 (src/engine/render/view_cameras.cpp)
-void view_construct_camera2(View* v, engine::Camera* cam, u32 priority);   // 0x299ef4 (src/gow2/render/view.cpp)
+void view_add_camera(View* v, engine::Camera* cam, u32 priority);
+void view_construct_camera2(View* v, engine::Camera* cam, u32 priority);
 }
 
 namespace gowc::game {
 
-void frame_register_current(const char* name, void* value);   // 0x2b2418 (src/engine/engine/frame_registry.cpp)
-void arena_cmd_b_dtor(render::RenderCmd* self);     // 0x418cd0 (src/engine/game/game_view_list.cpp)
-void arena_cmd_b_destroy(render::RenderCmd* self);  // 0x418b94
+void frame_register_current(const char* name, void* value);
+void arena_cmd_b_dtor(render::RenderCmd* self);
+void arena_cmd_b_destroy(render::RenderCmd* self);
 struct GameView;
-void game_view_list(GameView* g);                   // 0x235d90 (src/engine/game/game_view_list.cpp)
+void game_view_list(GameView* g);
 
 namespace {
 
 using render::RenderCmd;
 using render::RenderCmdVt;
 
-// arena command A (GOW2): a render command with a double arena of 0x240-byte halves
 struct ArenaCmdA2 : RenderCmd {
     bep<mem::DoubleArena> arena;   // 0x18
 };
@@ -58,14 +51,12 @@ struct ArenaCmdB2 : RenderCmd {
 };
 GOWC_SIZE(ArenaCmdB2, 0x1c);
 
-// @gow2 00239ac4  (GOW1 0x14748c in src/gow1/game/game_view.cpp, the same code) a GIF A+D list of 11 registers: GS
-// context 2 set up to draw over the frame (ZBUF_2, TEST_2, XYOFFSET_2 0, SCISSOR_2, ALPHA_2, RGBAQ with Q 1.0,
-// FRAME_2, TEXFLUSH, TEX1_2 bilinear, TEX0_2, CLAMP_2 clamped)
+// @gow2 00239ac4
 void gs_context2_state2(u64 alpha, u64 test, u64 frame, u64 scissor, u64 zbuf, u64 tex0, u64 rgba) {
     namespace vif = render::vif;
-    vif::put_word(0xbu);   // NLOOP 11
+    vif::put_word(0xbu);
     vif::put_word(0x10000000u);
-    vif::put_word(0xeu);   // A+D
+    vif::put_word(0xeu);
     vif::put_word(0u);
     const u64 list[22] = {zbuf, 0x4f, test, 0x48, 0, 0x19, scissor, 0x41, alpha, 0x43,
                           rgba | 0x3f80000000000000ull, 1, frame, 0x4d, 0, 0x3f, 0x60, 0x15, tex0, 7, 5, 9};
@@ -75,24 +66,22 @@ void gs_context2_state2(u64 alpha, u64 test, u64 frame, u64 scissor, u64 zbuf, u
     }
 }
 
-// a DMA CALL tag (id 5) of `addr`, on a qword boundary
 void dma_call2(u32 addr) {
     render::vif::align16();
     render::vif::put_word(0x50000000u);
     render::vif::put_word(addr);
 }
 
-// @gow2 002c69e8  arena command A (GOW2's own): when pending, its arena is flipped and rewritten with only a DMA RET
-// (on qword boundaries), flags bits 1 and 2 cleared; then (always) a DMA CALL of its arena. Checked against the asm.
+// @gow2 002c69e8
 void arena_cmd_a_apply2(RenderCmd* self, render::View*) {
     auto* c = static_cast<ArenaCmdA2*>(self);
     if (c->vt->pending(c) != 0) {
         mem::Arena* a = c->arena.get();
-        render::vif::push_arena(a);   // the stack's top is now `a`
+        render::vif::push_arena(a);
         a->vt->swap(a);
         render::vif::use_arena(a);
         render::vif::align16();
-        render::vif::put_word(0x60000000u);   // DMA RET
+        render::vif::put_word(0x60000000u);
         render::vif::put_word(0u);
         render::vif::align16();
         render::vif::pop_arena();
@@ -101,20 +90,17 @@ void arena_cmd_a_apply2(RenderCmd* self, render::View*) {
     dma_call2(addr_of(c->arena->lo.get()));
 }
 
-// @gow2 0023609c  (GOW1 arena_cmd_b_apply 0x143d78) arena command B: when pending, its arena is flipped and
-// rewritten with the GS context 2 state packet, a DMA CALL of the fixed arena +0x38's packets and a RET, and flags
-// bits 1 and 2 are cleared (GOW1: bit 1 only); then (always) a DMA CALL of its arena. The marks count is GOW2's byte
-// (push_arena / pop_arena). Checked against the asm (tools/gow2_diff.py).
+// @gow2 0023609c
 void arena_cmd_b_apply2(RenderCmd* self, render::View*) {
     auto* c = static_cast<ArenaCmdB2*>(self);
     if (c->vt->pending(c) != 0) {
         mem::Arena* a = c->arena.get();
-        render::vif::push_arena(a);   // the stack's top is now `a` (the PS3 code reads it back from the stack)
+        render::vif::push_arena(a);
         a->vt->swap(a);
         render::vif::use_arena(a);
         const u32 off0 = render::g_video.offsets[0];
         render::vif::begin_dma(0x10000000u);
-        render::vif::put_word(0u);   // VIF NOP
+        render::vif::put_word(0u);
         render::vif::begin_direct();
         const u32 rw = render::g_video.render_w, rh = render::g_video.render_h;
         const u64 fbw = u64(rw >> 6);
@@ -127,7 +113,7 @@ void arena_cmd_b_apply2(RenderCmd* self, render::View*) {
         render::vif::end_dma();
         dma_call2(addr_of(reinterpret_cast<bep<mem::Arena>*>(g_006ba044 + 0x38)->get()->lo.get()));
         render::vif::align16();
-        render::vif::put_word(0x60000000u);   // DMA RET
+        render::vif::put_word(0x60000000u);
         render::vif::put_word(0u);
         render::vif::align16();
         render::vif::pop_arena();
@@ -141,8 +127,7 @@ void arena_cmd_a_destroy2(RenderCmd* self);
 void arena_cmd_a_apply2(RenderCmd* self, render::View*);
 const RenderCmdVt k_arena_cmd_a_vt2 = {arena_cmd_a_dtor2, arena_cmd_a_destroy2, arena_cmd_a_apply2, render::render_cmd_pending};
 
-// @gow2 002c6e50 @gow2 002c697c  arena command A's destructor (GOW1 arena_cmd_b_dtor's body): its arena destroyed (slot 1), the
-// plain render command's table left
+// @gow2 002c6e50 @gow2 002c697c
 void arena_cmd_a_dtor2(RenderCmd* self) {
     auto* c = static_cast<ArenaCmdA2*>(self);
     c->vt = &k_arena_cmd_a_vt2;
@@ -150,12 +135,11 @@ void arena_cmd_a_dtor2(RenderCmd* self) {
     if (a) a->vt->destroy(a);
     c->vt = &render::g_render_cmd_vt;
 }
-// @gow2 002c6dcc  the same, then freed
+// @gow2 002c6dcc
 void arena_cmd_a_destroy2(RenderCmd* self) {
     arena_cmd_a_dtor2(self);
     mem::free(self);
 }   // @gow2 00517800
-// GOW2's table 0x515668 (tagged on GOW1's k_arena_cmd_b_vt in game_view.cpp)
 const RenderCmdVt k_arena_cmd_b_vt2 = {arena_cmd_b_dtor, arena_cmd_b_destroy, arena_cmd_b_apply2, render::render_cmd_pending};
 
 mem::DoubleArena* small_arena(u32 half) {
@@ -174,17 +158,13 @@ void cmd_init(RenderCmd* c, const RenderCmdVt* vt, u32 mask) {
     c->mask = mask;
 }
 
-// @gow2 002c6c8c @gow2 002c6ebc  arena command A
+// @gow2 002c6c8c @gow2 002c6ebc
 void arena_cmd_a_construct2(ArenaCmdA2* c, u32 mask) {
     cmd_init(c, &k_arena_cmd_a_vt2, mask);
     c->arena = small_arena(0x240);
 }
 
-// @gow2 00236fc8  (GOW1 view_source_distance 0x144cf8) how far a view source (0x1c: +0x04 facing, +0x14 toward,
-// +0x24 its node) is from the eye; when its position is behind its node's forward axis (as seen from the eye) its
-// facing plane and direction are kept, else (or with node flag bit 54) the far distance. GOW2 takes the position
-// from the owner's object +0x54 (w 1.0; GOW1 +0x48 with its w) unless node +0x114 bit 3 picks the model's root
-// joint. Checked against the asm (tools/gow2_diff.py).
+// @gow2 00236fc8
 f32 view_source_distance2(u8* s, engine::Vec4 eye) {
     auto F = [](const u8* b, u32 o) -> f32 { return *reinterpret_cast<const be<f32>*>(b + o); };
     auto set = [](u8* b, u32 o, f32 v) { *reinterpret_cast<be<f32>*>(b + o) = v; };
@@ -250,32 +230,30 @@ f32 view_source_distance2(u8* s, engine::Vec4 eye) {
 
 render::DrawSystem* draw_system() { return reinterpret_cast<render::DrawSystem*>(engine::class_by_type(2)); }
 
-}  // namespace
+}
 
 struct GameView {
-    bep<render::View> viewport;            // 0x00 "The_Viewport"
+    bep<render::View> viewport;            // 0x00
     bep<engine::Camera> camera;            // 0x04
     bep<render::View> view;                // 0x08
     bep<render::RenderStateCmd> state_a;   // 0x0c
     bep<render::RenderStateCmd> state_b;   // 0x10
     bep<ArenaCmdA2> cmd_a;                 // 0x14
     bep<ArenaCmdB2> cmd_b;                 // 0x18
-    bep<void> ring_next;                   // 0x1c an empty ring
+    bep<void> ring_next;                   // 0x1c
     bep<void> ring_prev;                   // 0x20
-    be<u32> listed;                        // 0x24 on the viewport list
+    be<u32> listed;                        // 0x24
 };
 GOWC_SIZE(GameView, 0x28);
 
-}  // namespace gowc::game
+}
 namespace gowc::engine {
-void camera_destruct2(void* p);   // 0x26446c (src/gow2/engine/camera_server2.cpp)
+void camera_destruct2(void* p);
 }
 namespace gowc::game {
-void game_view_unlist(GameView* g);   // 0x23662c (src/engine/game/game_view_list.cpp)
+void game_view_unlist(GameView* g);
 
-// @gow2 00236720 @gow2 00236944  (GOW1 game_view_destruct 0x144450, the camera through GOW2's camera destructor) the
-// view's end: off the viewport list, its four commands out of their rings and destroyed, its renderer view freed, its
-// camera destructed, the source links freed
+// @gow2 00236720 @gow2 00236944
 void game_view_destruct2(GameView* g) {
     game_view_unlist(g);
     auto drop = [](u32 group, u32 slot, RenderCmd* c) {
@@ -304,7 +282,7 @@ void game_view_destruct2(GameView* g) {
     ring->next = ring;
 }
 
-// @gow2 002378ec @gow2 00237c8c  GOW1 game_view_construct 0x14561c
+// @gow2 002378ec @gow2 00237c8c
 void game_view_construct2(GameView* g, render::View* viewport) {
     g->ring_prev = &g->ring_next;
     g->ring_next = &g->ring_next;
@@ -340,8 +318,7 @@ void game_view_construct2(GameView* g, render::View* viewport) {
     game_view_list(g);
 }
 
-// @gow2 000b7654  GOW1 game_init's viewport part: "The_Viewport" (0x3c0 bytes) on the front of the viewport list,
-// then the game view over it
+// @gow2 000b7654
 void viewport_init2() {
     void* viewport = mem::heap_alloc(mem::heap_current(), 0x3c0, 0x10);
     render::view_construct(viewport);
@@ -366,22 +343,17 @@ void viewport_init2() {
     g_007f2e44 = addr_of(g);
 }
 
-// ---- the frame: the game camera follows the nearest view source in front of the viewport's
-// camera (GOW1 game_view_frame 0x144fbc, src/gow1/game/game_view.cpp)
-
 struct ViewSource2;
 struct ViewSourceVt2 {
-    // the camera's matrix for an eye matrix, and a near plane (left alone: not changed)
     void (*camera)(engine::Mat4* out, ViewSource2* self, engine::Mat4 eye, f32* near_plane);   // 0x00
 };
-// a member of GameView's ring (GOW1 ViewSource)
 struct ViewSource2 {
     bep<const ViewSourceVt2> vt;      // 0x00
     engine::Vec4 facing;              // 0x04
     engine::Vec4 toward;              // 0x14
     bep<engine::WorldNode> node;      // 0x24
-    be<u32> fade;                     // 0x28 the arena command A draws
-    be<u32> keep_bit7;                // 0x2c 0: the view gets bit 0x80
+    be<u32> fade;                     // 0x28
+    be<u32> keep_bit7;                // 0x2c
 };
 GOWC_SIZE(ViewSource2, 0x30);
 
@@ -392,7 +364,6 @@ engine::WorldNode* first_camera2(render::View* v) {
     return l != head ? reinterpret_cast<engine::WorldNode*>(l->camera.get()) : nullptr;
 }
 be<u32>& cam_flags(engine::WorldNode* c) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x100); }
-// the view's matrices are current (its camera's flags bits 0-1: changed)
 void view_refresh2(render::View* v) {
     engine::WorldNode* cam = first_camera2(v);
     if (u32(v->dirty) != 0 || (cam && (u32(cam_flags(cam)) & 3) != 0)) render::view_update(v);
@@ -403,12 +374,9 @@ const engine::Mat4& node_matrix2(engine::WorldNode* n) {
     return n->world;
 }
 be<u32>& cmd_kind2(void* cmd) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(cmd) + 0x10); }
-}  // namespace
+}
 
-// @gow2 00237284  GOW1 game_view_frame 0x144fbc: with a viewport camera and a source closer than 1e7, the game view
-// is on, takes the viewport's projection and rectangle, and its camera the source's matrix (and the viewport
-// camera's field of view, +0xf8); else it is off. The four render commands follow (bit 0 of +0x10; command A only
-// with the source's fade). GOW2 tests the camera's flags bits 0-1 for the refresh and ors bit 0 into them.
+// @gow2 00237284
 void game_view_frame2(GameView* g) {
     engine::WorldNode* cam = first_camera2(g->viewport.get());
     ViewSource2* best = nullptr;
@@ -422,7 +390,7 @@ void game_view_frame2(GameView* g) {
         auto* ring = reinterpret_cast<render::ViewLink*>(&g->ring_next);
         f32 nearest = 10000000.0f;
         for (auto* l = reinterpret_cast<render::ViewLink*>(g->ring_next.get()); l != ring; l = l->next.get()) {
-            auto* src = reinterpret_cast<ViewSource2*>(l->camera.get());   // (the link's +8)
+            auto* src = reinterpret_cast<ViewSource2*>(l->camera.get());
             const f32 d = view_source_distance2(reinterpret_cast<u8*>(src), eye);
             if (d < nearest) {
                 nearest = d;
@@ -489,9 +457,8 @@ void game_view_frame2(GameView* g) {
     cmd_kind2(g->cmd_b.get()) = u32(cmd_kind2(g->cmd_b.get())) | 1;
 }
 
-// gs_context2_state2 for other files (render/mpeg_copy_c14.cpp)
 void gs_context2_state_ext(u64 alpha, u64 test, u64 frame, u64 scissor, u64 zbuf, u64 tex0, u64 rgba) {
     gs_context2_state2(alpha, test, frame, scissor, zbuf, tex0, rgba);
 }
 
-}  // namespace gowc::game
+}

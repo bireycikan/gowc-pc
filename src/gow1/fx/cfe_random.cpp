@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFERandom_float / CFEInitialRandom_float.
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -195,4 +194,4 @@ u32 cfe_initial_random_serialize(CfeInitialRandom* self, EvalBinWriter* w, void*
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

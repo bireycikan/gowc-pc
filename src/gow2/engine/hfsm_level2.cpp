@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the HFSMs' levels (GOW2 class 0x14, GOW1 23; GOW1
-// src/gow1/engine/world_class.cpp hfsm_level_alloc 0x380c6c / g_hfsm_obj_vt 0x4d4590, game/hfsm_object.cpp).
-// GOW2's HFSM objects are 0x34 bytes (GOW1 0x38) and come from the world's class 0x14 pool ring.
 #include "gow1/engine/pooled_server.h"
 #include <cstdio>
 #include <cstdlib>
@@ -14,40 +11,37 @@ extern "C" {
 using gowc::engine::ObjClass;
 using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
-// not decompiled yet (GOW2): the HFSM level object's slots (vtable 0x515298); world_class.cpp / hfsm_object.cpp
-// are not built for gow2
-extern gowc::u8 g_006b9ad8[0x20c];   // the behaviour setup registry: +0 the current HFSM (behaviour_setup.cpp)
+extern gowc::u8 g_006b9ad8[0x20c];
 extern gowc::be<gowc::u32> g_00577968;   // PC: test aid
-extern gowc::be<gowc::u32> g_006b9ce4;   // the message an HFSM's handlers run on (GOW1 g_hfsm_message 0x563980)
+extern gowc::be<gowc::u32> g_006b9ce4;
 }
 
 namespace gowc::behavior {
-void* create2(int index);          // 0x25bb28 (src/gow2/game/hfsm_types2.cpp)
-const char* name2(int index);      // 0x25bad4
+void* create2(int index);
+const char* name2(int index);
 }
 
 namespace gowc::engine {
 
-void hfsm_class_dtor(ObjClass* c);   // 0x412478 (src/engine/engine/level_slots.cpp)
-void hfsm_class_destroy_self(ObjClass* c);   // 0x4123c0 (src/engine/engine/level_slots.cpp)
+void hfsm_class_dtor(ObjClass* c);
+void hfsm_class_destroy_self(ObjClass* c);
 
-ObjHdr* hfsm_record_load2(ObjClass*, void*, void* payload);   // 0x22e5a0 (src/gow2/game/hfsm_types2.cpp)
+ObjHdr* hfsm_record_load2(ObjClass*, void*, void* payload);
 
-void pooled_register(ObjClass*);                                 // render/texture_server.cpp
+void pooled_register(ObjClass*);
 bool pooled_construct(ObjClass* c, ObjHdr* o, const ObjDef*);
-bool obj_class_construct(ObjClass*, ObjHdr*, const ObjDef*);     // obj_class.cpp
+bool obj_class_construct(ObjClass*, ObjHdr*, const ObjDef*);
 ObjHdr* obj_class_find_existing(ObjClass*, const ObjDef*);
 void obj_class_slot_28(ObjClass*, ObjHdr*);
 void obj_class_slot_2c(ObjClass*);
-mem::Pool* world_shared_pool2(u32 cls, u32 size, u32 count, u16 grow, u32 align);   // instance_level2.cpp
+mem::Pool* world_shared_pool2(u32 cls, u32 size, u32 count, u16 grow, u32 align);
 
 namespace {
-// a GOW2 HFSM object (0x34 bytes; GOW1 Hfsm 0x38 keeps a word more before the behaviour)
 struct Hfsm2 {
     bep<const HfsmVt> vt;                    // 0x00
-    Obj obj;                                 // 0x04 the class sees +4; owner +0x1c, def +0x20
-    bfn<void(Hfsm2*, HfsmMsg*)> fallback;    // 0x24 called with messages the state did not take
-    be<u32> finished;                        // 0x28 finish ran
+    Obj obj;                                 // 0x04
+    bfn<void(Hfsm2*, HfsmMsg*)> fallback;    // 0x24
+    be<u32> finished;                        // 0x28
     bep<Behaviour> behaviour;                // 0x2c
     bep<HfsmState> state;                    // 0x30
 };
@@ -63,14 +57,13 @@ Instance* current_instance() {
 HfsmMsg make_msg(u16 type) {
     HfsmMsg m;
     m.type = type;
-    m._02[0] = m._02[1] = 0;   // padding (not written on the PS3)
+    m._02[0] = m._02[1] = 0;
     m.a = 0;
     m.b = 0;
     m.c = 0;
     m.d = 0;
     return m;
 }
-// the current state exits (message 0), then the behaviour is destroyed
 void hfsm2_release(Hfsm2* h) {
     if (!h->behaviour) return;
     if (HfsmState* s = h->state.get()) {
@@ -81,12 +74,12 @@ void hfsm2_release(Hfsm2* h) {
     Behaviour* b = h->behaviour.get();
     b->vt->destroy(b);
 }
-}  // namespace
+}
 
-void hfsm_def_destruct(HfsmDef* d);   // 0x22cfb4 (src/engine/game/hfsm_shared.cpp)
-u32 hfsm_slot_0c(Hfsm*);              // 0x22ce80
-void hfsm_slot_10(Hfsm*);             // 0x22ce88
-void hfsm_on_finish(Hfsm*);           // 0x412088
+void hfsm_def_destruct(HfsmDef* d);
+u32 hfsm_slot_0c(Hfsm*);
+void hfsm_slot_10(Hfsm*);
+void hfsm_on_finish(Hfsm*);
 
 void hfsm2_base_destruct(Hfsm* h);
 void hfsm2_base_destroy(Hfsm* h);
@@ -108,8 +101,7 @@ const HfsmVt g_hfsm_vt2 = {   // @gow2 005151c0
     hfsm2_destruct, hfsm2_destroy, hfsm2_handle, hfsm_slot_0c, hfsm_slot_10, hfsm2_update, hfsm_on_finish, hfsm2_reset, hfsm2_finish,
 };
 
-// @gow2 0022cec8 @gow2 0022d51c  (GOW1 hfsm_base_construct 0x13a678) the base constructor: the header written in place (state
-// 0x20), no owner; a "Breakable" clears bit 0 of the high half of the current instance's flags
+// @gow2 0022cec8 @gow2 0022d51c
 void hfsm2_base_construct(Hfsm* hv, HfsmDef* def) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     h->obj.id = (u32(def->id) & 0x0fffffffu) | 0x40000000u;
@@ -129,8 +121,7 @@ void hfsm2_base_construct(Hfsm* hv, HfsmDef* def) {
     h->finished = 0;
 }
 
-// @gow2 0022d8e0 @gow2 0022cfe8  (GOW1 hfsm_base_destruct 0x13aba4; GOW2 no longer tells the message system) the def
-// destructed and freed when the HFSM owns it, the object detached
+// @gow2 0022d8e0 @gow2 0022cfe8
 void hfsm2_base_destruct(Hfsm* hv) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     h->vt = &g_hfsm_base_vt2;
@@ -142,13 +133,13 @@ void hfsm2_base_destruct(Hfsm* hv) {
     obj_detach(&h->obj);
 }
 
-// @gow2 0022d0bc  (GOW1 hfsm_base_destroy 0x13b330)
+// @gow2 0022d0bc
 void hfsm2_base_destroy(Hfsm* h) {
     hfsm2_base_destruct(h);
     mem::free_checked(h);
 }
 
-// @gow2 0022cd64  (GOW1 hfsm_reset 0x13a48c) slot 7: the behaviour dropped; with restart, updated again
+// @gow2 0022cd64
 void hfsm2_reset(Hfsm* hv, u32 restart) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     hfsm2_release(h);
@@ -159,8 +150,7 @@ void hfsm2_reset(Hfsm* hv, u32 restart) {
     if (restart) h->vt->update(hv);
 }
 
-// @gow2 0022d420  (GOW1 hfsm_handle 0x13b064) slot 2: the current state handles the message; a state it returns
-// becomes current, a message nobody took goes to the fallback
+// @gow2 0022d420
 void hfsm2_handle(Hfsm* hv, HfsmMsg* msg) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     const u32 saved = g_006b9ce4;
@@ -186,8 +176,7 @@ void hfsm2_handle(Hfsm* hv, HfsmMsg* msg) {
     g_006b9ce4 = saved;
 }
 
-// @gow2 0022da44  (GOW1 hfsm_update 0x13b67c) slot 5: makes the behaviour (once there is a def) and lets it enter its
-// first state (message 0x66)
+// @gow2 0022da44
 void hfsm2_update(Hfsm* hv) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     if (!h->behaviour) {
@@ -203,7 +192,7 @@ void hfsm2_update(Hfsm* hv) {
     g_006b9ce4 = saved;
 }
 
-// @gow2 0022d980  (GOW1 hfsm_finish 0x13b5a4) slot 8: once, message 0x67 then on_finish
+// @gow2 0022d980
 void hfsm2_finish(Hfsm* hv) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     if (h->finished) return;
@@ -216,7 +205,7 @@ void hfsm2_finish(Hfsm* hv) {
     h->finished = 1;
 }
 
-// @gow2 0022d260 @gow2 0022d340  (GOW1 hfsm_destruct 0x13ad5c)
+// @gow2 0022d260 @gow2 0022d340
 void hfsm2_destruct(Hfsm* hv) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     h->vt = &g_hfsm_vt2;
@@ -224,13 +213,13 @@ void hfsm2_destruct(Hfsm* hv) {
     hfsm2_base_destruct(hv);
 }
 
-// @gow2 0022d174  (GOW1 hfsm_destroy 0x13ac70)
+// @gow2 0022d174
 void hfsm2_destroy(Hfsm* h) {
     hfsm2_destruct(h);
     mem::free_checked(h);
 }
 
-// @gow2 0022d678 @gow2 0022d608  (GOW1 hfsm_construct 0x13b1b8) owned by the current instance; starts right away
+// @gow2 0022d678 @gow2 0022d608
 void hfsm2_construct(Hfsm* hv, HfsmDef* def) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     hfsm2_base_construct(hv, def);
@@ -241,10 +230,7 @@ void hfsm2_construct(Hfsm* hv, HfsmDef* def) {
     hfsm2_reset(hv, 1);
 }
 
-// ---- the class 0x14 level's object slots
-
-// @gow2 0022e684  GOW1 hfsm_class_update_all 0x13bea0: killed objects are deactivated, the rest updated (the current
-// HFSM is left set)
+// @gow2 0022e684
 void hfsm2_class_update_all(ObjClass* c) {
     for (ObjLink* link = c->active; link;) {
         ObjHdr* o = obj_from_active_link(link);
@@ -261,7 +247,7 @@ void hfsm2_class_update_all(ObjClass* c) {
     }
 }
 
-// @gow2 0022e52c  GOW1 hfsm_class_alloc 0x13bdcc: only kind-1 defs get an object
+// @gow2 0022e52c
 ObjHdr* hfsm2_class_alloc(ObjClass* c, const ObjDef* d) {
     auto* def = reinterpret_cast<HfsmDef*>(const_cast<ObjDef*>(d));
     if (u32(def->kind) != 1) return nullptr;
@@ -270,21 +256,21 @@ ObjHdr* hfsm2_class_alloc(ObjClass* c, const ObjDef* d) {
     return h ? &h->obj : nullptr;
 }
 
-// @gow2 0022e0fc  GOW1 hfsm_class_free 0x13bc14
+// @gow2 0022e0fc
 void hfsm2_class_free(ObjClass* c, ObjHdr* o) {
     Hfsm2* h = hfsm2_of(o);
     h->vt->dtor(as_v1(h));
     mem::pool_free(static_cast<PooledServer*>(c)->pool.get(), h);
 }
 
-// @gow2 0022e77c  (GOW1 hfsm_class_can_free 0x13c01c) an HFSM with an owner is finished first, then it may go
+// @gow2 0022e77c
 bool hfsm2_class_can_free(ObjClass*, ObjHdr* o) {
     Hfsm2* h = hfsm2_of(o);
     if (h->obj.owner) h->vt->finish(as_v1(h));
     return true;
 }
 
-// @gow2 0022e7e0  GOW1 hfsm_class_can_deactivate 0x13c074: tells the HFSM (message 0x7a)
+// @gow2 0022e7e0
 bool hfsm2_class_can_deactivate(ObjClass*, ObjHdr* o) {
     HfsmMsg msg = make_msg(0x7a);
     const u32 saved = current_hfsm();
@@ -295,7 +281,6 @@ bool hfsm2_class_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// GOW2 0x515298 (GOW1 g_hfsm_obj_vt 0x4d4590; GOW2's slot 0x6c, past ObjClassVt, is hfsm_class_release_active)
 const ObjClassVt g_hfsm_obj_vt2 = {
     hfsm_class_dtor, hfsm_class_destroy_self, pooled_register, hfsm2_class_update_all, obj_class_shutdown, obj_class_create, obj_class_activate,
     obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(hfsm_record_load2), obj_class_slot_2c, obj_class_pause_all,
@@ -305,18 +290,17 @@ const ObjClassVt g_hfsm_obj_vt2 = {
     obj_class_find_existing,
 };
 
-// @gow2 0022ecb0 @gow2 0022e87c  the HFSM level's constructor (GOW1 0x13c710): a pooled server whose objects come from the
-// world's shared class 0x14 pool (made on the world level when there is none yet)
+// @gow2 0022ecb0 @gow2 0022e87c
 void hfsm_level_construct2(PooledServer* l, const ObjDef* def) {
     pooled_server_init(l, def, &g_hfsm_obj_vt2, 0);
     l->pool = world_shared_pool2(0x14, 0x34, 0, 0x20, 4);
 }
 
-// @gow2 004122e8  the HFSM levels' slot 0x4c (GOW1 hfsm_level_alloc 0x380c6c)
+// @gow2 004122e8
 ObjHdr* hfsm_level_alloc2(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<PooledServer*>(mem::alloc(sizeof(PooledServer)));
     hfsm_level_construct2(l, def);
     return l ? &l->hdr : nullptr;
 }
 
-}  // namespace gowc::engine
+}

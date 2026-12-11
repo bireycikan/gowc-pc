@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the wind (new in GOW2; no GOW1 code).
-// The wind at a point is the sum of the force objects of kind 6 in the collision objects around it (each scaled by
-// its own gust: a slowly changing sine mix kept for a moment per caller) and of the wind sources whose sphere holds
-// the point (some only between two frames, then dropped). SCR_cloth reads it every frame and limits it per axis.
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -16,49 +12,47 @@
 #include "gow2/game/c4_handle2.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_007eec74[];    // the instances' child-list slots by class
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::u32> g_007eec74[];
 }
 
 namespace gowc::engine {
-void message_system_watch(ObjClass*, Instance*);   // 0x2337d0 (src/engine/game/hfsm_shared.cpp)
+void message_system_watch(ObjClass*, Instance*);
 }
 
 namespace gowc::game {
 
-// a wind source (0x30): a sphere and the force inside it
 struct WindSource {
     be<f32> x, y, z;          // 0x00
     be<f32> radius;           // 0x0c
     engine::Vec4 force;       // 0x10
-    be<u32> flags;            // 0x20 the kind (bits 0..11 and 16..31: the query's `type`), 0x8000: timed
+    be<u32> flags;            // 0x20
     be<s32> id;               // 0x24
-    be<u32> start;            // 0x28 timed: the first frame (g_00822664)
-    be<u32> end;              // 0x2c timed: in force before this frame, dropped from it on
+    be<u32> start;            // 0x28
+    be<u32> end;              // 0x2c
 };
 GOWC_SIZE(WindSource, 0x30);
 
-// a gust (0x1c): one caller's scale of its force, a mix of sines of a running phase
 struct WindGust {
-    be<u32> type;             // 0x00 0: the sine mix
-    be<u32> mode;             // 0x04 1: running (the phase moves, the amplitude is the force's b.w)
+    be<u32> type;             // 0x00
+    be<u32> mode;             // 0x04
     be<f32> amp;              // 0x08
-    be<f32> t;                // 0x0c the phase (starts at random in [0, 100.531))
+    be<f32> t;                // 0x0c
     be<f32> value;            // 0x10
-    be<f32> life;             // 0x14 seconds left (set again by every lookup)
-    be<u32> key;              // 0x18 the caller's force entry (its address: see wind_gust_get2)
+    be<f32> life;             // 0x14
+    be<u32> key;              // 0x18
 };
 GOWC_SIZE(WindGust, 0x1c);
 
 struct WindState {
-    be<u32> count;            // 0x000 sources
+    be<u32> count;            // 0x000
     WindSource src[4];        // 0x004
-    be<u32> next_id;          // 0x0c4 the id the next source gets
+    be<u32> next_id;          // 0x0c4
     be<u32> gust_count;       // 0x0c8
     WindGust gusts[7];        // 0x0cc
     u8 _190[0x1c];            // 0x190
-    be<u32> ready;            // 0x1ac the gusts' handle made
+    be<u32> ready;            // 0x1ac
 };
 GOWC_SIZE(WindState, 0x1b0);
 #pragma clang diagnostic push
@@ -72,9 +66,9 @@ WindState g_wind;   // @gow2 006b9d5c
 
 namespace {
 template <class T> T& fld(u8* p, u32 off) { return *reinterpret_cast<T*>(p + off); }
-}  // namespace
+}
 
-// @gow2 00233ed0  a running gust moved on by dt; the sine mix (type 0): sin(cos(0.97 t) + sin(1.33 t) + cos(2 t)) * amp
+// @gow2 00233ed0
 void wind_gust_update2(WindGust* g, f32 dt) {
     if (u32(g->mode) != 1) return;
     const f32 t = dt + f32(g->t);
@@ -87,8 +81,7 @@ void wind_gust_update2(WindGust* g, f32 dt) {
     g->value = math::sin_cos(a + c, 0) * f32(g->amp);
 }
 
-// @gow2 002337d4  the gusts' handle, every frame: each gust's life runs down by the frame's time (the scale group
-// 0's rate * the frame step); a gust still alive moves on by it, the others are dropped (from the last one)
+// @gow2 002337d4
 void wind_gusts_frame2(u8*) {
     const f32 dt = f32(g_0056bafc[0]) * f32(g_0056baf0);
     for (u32 i = u32(g_wind.gust_count) - 1; i < u32(g_wind.gust_count); --i) {
@@ -104,7 +97,7 @@ void wind_gusts_frame2(u8*) {
     }
 }
 
-// @gow2 00233930  the first source with this id dropped (the ones after it move down)
+// @gow2 00233930
 void wind_source_remove2(s32 id) {
     const u32 n = g_wind.count;
     if (n == 0) return;
@@ -118,7 +111,7 @@ void wind_source_remove2(s32 id) {
     for (; i < u32(g_wind.count); ++i) g_wind.src[i] = g_wind.src[i + 1];
 }
 
-// @gow2 00233720  a new source (at most 3): kind 0, the next id (also put in *id); 0 when there is no room
+// @gow2 00233720
 s32 wind_source_add2(be<u32>* id) {
     const u32 n = g_wind.count;
     if (n > 2) return 0;
@@ -132,16 +125,15 @@ s32 wind_source_add2(be<u32>* id) {
 }
 
 namespace {
-// the first source with this id (null: none)
 WindSource* wind_source_find(s32 id) {
     const u32 n = g_wind.count;
     for (u32 i = 0; i < n; ++i)
         if (s32(g_wind.src[i].id) == id) return &g_wind.src[i];
     return nullptr;
 }
-}  // namespace
+}
 
-// @gow2 00233dd4  a new source in force for `frames` frames from the next one (flag 0x8000); its id in *id. 0: none
+// @gow2 00233dd4
 s32 wind_source_add_timed2(s32 frames, be<u32>* id) {
     if (!wind_source_add2(id)) return 0;
     WindSource* s = wind_source_find(s32(u32(*id)));
@@ -153,8 +145,7 @@ s32 wind_source_add_timed2(s32 frames, be<u32>* id) {
     return 1;
 }
 
-// @gow2 00233cfc  the source with this id placed: its sphere (centre, radius = at.w) and its force; its kind 1 (the
-// other flag bits 12..15 kept)
+// @gow2 00233cfc
 void wind_source_set2(s32 id, engine::Vec4 at, engine::Vec4 force) {
     WindSource* s = wind_source_find(id);
     if (!s) return;
@@ -169,7 +160,7 @@ void wind_source_set2(s32 id, engine::Vec4 at, engine::Vec4 force) {
     s->force.z = force.z;
 }
 
-// @gow2 00233a7c  the gusts' class-4 handle, made once (named "", params +0x1e 0x1000; its release does nothing)
+// @gow2 00233a7c
 void wind_init2() {
     if (u32(g_wind.ready) != 0) return;
     g_wind.gust_count = 0;
@@ -180,11 +171,8 @@ void wind_init2() {
     g_wind.ready = 1;
 }
 
-// @gow2 00233fb0  the gust of `key` (its life set to `life`), else a new one (at most 7: else none): type, mode,
-// a random phase, the amplitude (mode 1: the force entry's b.w, else 1), moved on by 0. The key is the address of
-// the caller's force entry (a stack slot on the PS3, the same every frame for one caller); the port keeps its low
-// 32 bits, which are as stable.
-WindGust* wind_gust_get2(f32 life, u32 type, u32 /*unused*/, u32 mode, const engine::ForceEntry* key) {
+// @gow2 00233fb0
+WindGust* wind_gust_get2(f32 life, u32 type, u32, u32 mode, const engine::ForceEntry* key) {
     wind_init2();
     const u32 k = u32(reinterpret_cast<std::uintptr_t>(key));
     const u32 n = g_wind.gust_count;
@@ -213,10 +201,7 @@ WindGust* wind_gust_get2(f32 life, u32 type, u32 /*unused*/, u32 mode, const eng
     return g;
 }
 
-// @gow2 00234118  the wind at p (w 0): type 1 adds the kind-6 force objects (class 25, subtype 12) listed under the
-// collision objects around p, each force's b * (its b.w + its gust); then every source of this type (from the last)
-// whose sphere holds p adds its force; a timed one only from its start frame, and from its end frame on it is
-// dropped instead
+// @gow2 00234118
 void wind_at2(u32 type, engine::Vec4 p, engine::Vec4* out) {
     CollHitList2 hits;
     const s32 n = coll_level_point_query2(4, 0, p, 1, &hits);
@@ -243,14 +228,14 @@ void wind_at2(u32 type, engine::Vec4 p, engine::Vec4* out) {
             out->w = w * k + f32(out->w);
         }
     }
-    const u32 now = u32(gowc::render::g_video.frame);   // (0x822664: g_video + 4)
+    const u32 now = u32(gowc::render::g_video.frame);
     for (u32 i = u32(g_wind.count) - 1; i < u32(g_wind.count); --i) {
         WindSource& s = g_wind.src[i];
         if ((u32(s.flags) & 0xffff0fff) != type) continue;
         if (u32(s.flags) & 0x8000) {
             if (u32(s.start) > now) continue;
             if (!(now < u32(s.end))) {
-                wind_source_remove2(s.id);   // (inlined in the PS3 code)
+                wind_source_remove2(s.id);
                 continue;
             }
         }
@@ -266,7 +251,7 @@ void wind_at2(u32 type, engine::Vec4 p, engine::Vec4* out) {
 }
 
 namespace {
-// @gow2 00233788  the scale that brings v up to `low` (same sign, below it) or down to `high` (above it); else 1
+// @gow2 00233788
 f32 wind_axis_scale2(f32 v, f32 low, f32 high) {
     if (std::fabs(v) > 0.0001f) {
         if (v * low > 0.0f && v < low) return low / v;
@@ -274,9 +259,9 @@ f32 wind_axis_scale2(f32 v, f32 low, f32 high) {
     }
     return 1.0f;
 }
-}  // namespace
+}
 
-// @gow2 00233bd0  v scaled (all four components) per axis in turn so that x, then y, then z lie within [low, high]
+// @gow2 00233bd0
 engine::Vec4* wind_limit2(engine::Vec4* out, engine::Vec4 v, engine::Vec4 low, engine::Vec4 high) {
     f32 x = v.x, y = v.y, z = v.z, w = v.w;
     out->x = x;
@@ -299,4 +284,4 @@ engine::Vec4* wind_limit2(engine::Vec4* out, engine::Vec4 v, engine::Vec4 low, e
     return out;
 }
 
-}  // namespace gowc::game
+}

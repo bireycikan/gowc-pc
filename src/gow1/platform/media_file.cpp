@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P23): the media File object's constructor,
-// destructor and vtable, and the global File (0x6d12f0) that one unit constructs at start-up.
-// Every FIOS request goes to the media state's scheduler (0x6d0730 + 0x14).
 #include "gowc/game.h"
 #include "gow1/platform/media.h"
 #include "gowc/arena.h"
@@ -14,17 +11,15 @@
 #include <cstring>
 
 extern "C" {
-int fn_0031b150(void* f);          // fclose
-extern gowc::be<gowc::s32> g_0052b630[0x20];    // the open C files (-1: a free slot)
-extern gowc::u8 g_006d0730[];   // the media state (media_fios.cpp)
+int fn_0031b150(void* f);
+extern gowc::be<gowc::s32> g_0052b630[0x20];
+extern gowc::u8 g_006d0730[];
 }
 
-namespace gowc::engine { void main_shutdown(); }   // 0x1bdf54 main_loop.cpp
+namespace gowc::engine { void main_shutdown(); }
 
 namespace gowc::media {
 
-// the game's wad names ("arena06.wad_ps3" ...; GOW1 223, GOW2 293). The PS3 table holds string addresses
-// (0x483f58..); here it holds host pointers.
 // @gow1 004d055c @gow2 005107ec
 static const char* const k_wad_names[GOWC_PICK(0xdf, 0x125)] = {
 #if GOWC_GAME == 1
@@ -165,9 +160,9 @@ static const char* const k_wad_names[GOWC_PICK(0xdf, 0x125)] = {
 namespace {
 
 fios::scheduler* sched() { return reinterpret_cast<MediaState*>(g_006d0730)->scheduler; }
-u8* movie_bytes() { return reinterpret_cast<u8*>(&g_movie); }   // the movie player's state (movie.cpp)
+u8* movie_bytes() { return reinterpret_cast<u8*>(&g_movie); }
 
-// @gow1 001bee6c @gow2 002b3830  completion callback of the asynchronous close: the op deletes itself
+// @gow1 001bee6c @gow2 002b3830
 s32 close_done(void*, fios::op* o, s32 event, void*) {
     if (event == fios::kOpEventComplete) {
         bep<fios::op> one = o;
@@ -177,12 +172,10 @@ s32 close_done(void*, fios::op* o, s32 event, void*) {
     return 0;
 }
 
-}  // namespace
+}
 
-// @gow1 001bf028 @gow2 002b39ec  a disc error: nothing more is read; the system callbacks run (0.5 ms apart) until the
-// system asks the game to quit, then the game shuts down
+// @gow1 001bf028 @gow2 002b39ec
 void media_fatal_error(u32 err) {
-    // (port) no system menu sends the quit event here, so the wait would never end: report and stop
     if (!platform::g_sysutil->exit_requested) gowc::fatal("media: disc read error 0x%08x", err);
     while (!platform::g_sysutil->exit_requested) {
         cellSysutilCheckCallback();
@@ -191,7 +184,7 @@ void media_fatal_error(u32 err) {
     engine::main_shutdown();
 }
 
-// @gow1 001bf094 @gow2 002b3a58  the file `path` (lower-cased) exists; a stat error other than "not found" is fatal
+// @gow1 001bf094 @gow2 002b3a58
 bool media_file_exists(const char* path) {
     char p[0x104];
     std::memset(p, 0, sizeof p);
@@ -208,14 +201,13 @@ bool media_file_exists(const char* path) {
     return result != 0;
 }
 
-// @gow1 001bf168 @gow2 002b3b2c  the op in flight is dropped, the file closed in the background
+// @gow1 001bf168 @gow2 002b3b2c
 void file_close(File* f) {
     if (f->op) {
         fios::scheduler_delete_op(sched(), f->op);
         f->op = nullptr;
     }
     if (f->fh) {
-        // the PS3 clears only the first 0x20 bytes of the attributes (the rest is stack garbage)
         fios::opattr_t attr{};
         attr.callback = close_done;
         fios::scheduler_close_file(sched(), &attr, f->fh);
@@ -230,7 +222,7 @@ void file_destroy(File* f) {
     mem::free_checked(f);
 }
 
-// @gow1 001bf330 @gow2 002b3cf4  true once the open finished (opened or failed); a missing file is not fatal
+// @gow1 001bf330 @gow2 002b3cf4
 bool file_poll_open(File* f) {
     fios::op* o = f->op;
     if (!o) return (u32(f->flags) & (kFileOpened | kFileFailed)) != 0;
@@ -251,13 +243,12 @@ bool file_poll_open(File* f) {
     return true;
 }
 
-// @gow1 001bf44c @gow2 002b3e10  "/wad/<name>.wad_ps3" or "/_movies/<name>.m2v"; with kFileSync it waits for the open and
-// tells whether the file exists
+// @gow1 001bf44c @gow2 002b3e10
 bool file_open_asset(File* f, const char* name, u32 flags) {
     char path[0x110];
     f->flags = flags;
     f->pos = 0;
-    if (flags & (kFileWad | kFileMovie)) {   // otherwise nothing is opened
+    if (flags & (kFileWad | kFileMovie)) {
         if (flags & kFileWad)
             std::sprintf(path, "/wad/%s%s", name, ".wad_ps3");
         else
@@ -271,8 +262,7 @@ bool file_open_asset(File* f, const char* name, u32 flags) {
     return f->fh.get() != nullptr;
 }
 
-// @gow1 001bf59c @gow2 002b3f60  a file by its path (lower-cased); a synchronous open of a must-exist file (0x80000000)
-// also gets 0x8000; with kFileSync it waits for the open and tells whether the file exists
+// @gow1 001bf59c @gow2 002b3f60
 bool file_open(File* f, const char* path, u32 flags) {
     if ((flags & 0x80000200u) == 0x80000200u) flags |= 0x8000u;
     char p[0x104];
@@ -288,7 +278,7 @@ bool file_open(File* f, const char* path, u32 flags) {
     return f->fh.get() != nullptr;
 }
 
-// @gow1 001bf6dc @gow2 002b40a0  true when no asynchronous read is in flight (it is finished off here)
+// @gow1 001bf6dc @gow2 002b40a0
 bool file_poll_read(File* f) {
     const u32 flags = f->flags;
     if ((flags & kFileSync) || !(flags & kFileReading)) return true;
@@ -301,8 +291,7 @@ bool file_poll_read(File* f) {
     return true;
 }
 
-// @gow1 001bf7a0 @gow2 002b4164  reads the next bytes (at most to the end of the file); asynchronous unless kFileSync.
-// Returns the byte count requested.
+// @gow1 001bf7a0 @gow2 002b4164
 u32 file_read(File* f, void* buf, u32 size) {
     if (size == 0) return 0;
     const u32 pos = f->pos;
@@ -323,10 +312,7 @@ u32 file_read(File* f, void* buf, u32 size) {
     return size;
 }
 
-// ---- the snd_stream file functions (the FileIo 0x5316ac the game gives SCREAM's streams: the movies'
-// .wav sound and the streamed music). The stream's "fd" is the FIOS file handle; every call waits.
-
-// @gow1 001bf8fc @gow2 002b42c0  slot 2: the file `name` (lower-cased) opened read-only; -2 (and *fd 0) when it fails
+// @gow1 001bf8fc @gow2 002b42c0
 s32 stream_file_open(const char* name, s32* fd, s32, s32, u32) {
     char path[0x104];
     std::memset(path, 0, sizeof path);
@@ -343,7 +329,7 @@ s32 stream_file_open(const char* name, s32* fd, s32, s32, u32) {
     return 0;
 }
 
-// @gow1 001bf2d4 @gow2 002b3c98  slot 4: seeks (whence 0 / 1 / 2: set / current / end); the new position, -3 on failure
+// @gow1 001bf2d4 @gow2 002b3c98
 s64 stream_file_seek(u32 fd, s64 offset, s32 whence, u32) {
     be<s64> pos = 0;
     if (fios::scheduler_seek_file_sync(sched(), nullptr, ptr<fios::filehandle>(fd), offset, u8(whence), &pos) != 0)
@@ -351,11 +337,9 @@ s64 stream_file_seek(u32 fd, s64 offset, s32 whence, u32) {
     return s64(pos);
 }
 
-// @gow1 001beee8 @gow2 002b38ac  slot 5: reads `size` bytes at the current position, due `ms` milliseconds from now;
-// -4 on failure, else 0 and *got = size
+// @gow1 001beee8 @gow2 002b38ac
 s32 stream_file_read(u32 fd, void* buf, s32 size, s32* got, s32 ms, s32, u32) {
     fios::opattr_t attr{};
-    // the PS3 multiplies the nanoseconds by its ticks-per-nanosecond double (0x8102a8)
     const u64 ns = u64(s64(ms)) * 1000000u;
     const f64 ticks = f64(ns) * (f64(platform::timebase_freq()) / 1e9);
     attr.deadline = s64(platform::timebase() + u64(ticks));
@@ -367,7 +351,7 @@ s32 stream_file_read(u32 fd, void* buf, s32 size, s32* got, s32 ms, s32, u32) {
     return 0;
 }
 
-// @gow1 001bf26c @gow2 002b3c30  slot 7: closed; -5 on failure
+// @gow1 001bf26c @gow2 002b3c30
 s32 stream_file_close(u32 fd, u32) {
     fios::op* o = fios::scheduler_close_file(sched(), nullptr, ptr<fios::filehandle>(fd));
     return fios::op_sync_wait(o, nullptr) == 0 ? 0 : -5;
@@ -378,7 +362,7 @@ const FileVt g_file_vt = {
     file_destruct, file_destroy, file_close, file_read, file_poll_read, nullptr,
 };
 
-// @gow1 001beb6c @gow2 002b3530  @gow1 001beb90 @gow2 002b3554
+// @gow1 001beb6c @gow2 002b3530 @gow1 001beb90 @gow2 002b3554
 void file_construct(File* f) {
     f->op = nullptr;
     f->vt = &g_file_vt;
@@ -387,36 +371,34 @@ void file_construct(File* f) {
     f->fh = nullptr;
 }
 
-// @gow1 001bf25c @gow2 002b3c20  @gow1 001bf24c @gow2-open 002a9f40 @gow2-open 002a9f50 @gow2 002b3c10
+// @gow1 001bf25c @gow2 002b3c20 @gow1 001bf24c @gow2-open 002a9f40 @gow2-open 002a9f50 @gow2 002b3c10
 void file_destruct(File* f) {
     f->vt = &g_file_vt;
     file_close(f);
 }
 
-// The movie player's state (0x6d0cd0; GOW2 0x822958, these fields 8 bytes later): +0x614 its stage (0: none, 1..10 playing), +0x61c the movie may be
-// skipped, +0x61d a skip was asked for.
 namespace {
 be<s32>& movie_stage() { return *reinterpret_cast<be<s32>*>(movie_bytes() + GOWC_PICK(0x614, 0x61c)); }
 }
 
-// @gow1 001d2370 @gow2 002bf4bc  1 when no movie plays (computed as (|stage| - 1) >> 31: only stage 0)
+// @gow1 001d2370 @gow2 002bf4bc
 u32 movie_idle() {
     const s32 st = movie_stage();
-    const u32 mag = u32(st < 0 ? -st : st);   // (INT_MIN stays INT_MIN, as with the PS3's xor / subtract)
+    const u32 mag = u32(st < 0 ? -st : st);
     return (mag - 1) >> 31;
 }
 
 // @gow1 001d2394 @gow2 002bf4e0
 void movie_set_skippable(u8 on) { movie_bytes()[GOWC_PICK(0x61c, 0x624)] = on; }
 
-// @gow1 001d23a0 @gow2 002bf4ec  the skip request, read and cleared
+// @gow1 001d23a0 @gow2 002bf4ec
 u8 movie_take_skip() {
     const u8 v = movie_bytes()[GOWC_PICK(0x61d, 0x625)];
     movie_bytes()[GOWC_PICK(0x61d, 0x625)] = 0;
     return v;
 }
 
-// @gow1 001d23bc @gow2 002bf508  (P24: a File inside the stream state at 0x6d0cd0 + 0x620; GOW2 0x822958 + 0x628)
+// @gow1 001d23bc @gow2 002bf508
 static void stream_file_init_and_destruction(int initialize, int priority) {
     File* f = reinterpret_cast<File*>(movie_bytes() + GOWC_PICK(0x620, 0x628));
     if (initialize == 1) {
@@ -430,7 +412,7 @@ void stream_file_static_init() { stream_file_init_and_destruction(1, 0xffff); }
 // @gow1 001d2440 @gow2-open 002b98e4 @gow2 002bf58c
 void stream_file_static_term() { stream_file_init_and_destruction(0, 0xffff); }
 
-// @gow1 001bec60 @gow2 002b3624  copies up to size bytes; the count copied
+// @gow1 001bec60 @gow2 002b3624
 s32 memstream_read(MemStream* s, void* buf, u32 size) {
     s32 n = 0;
     auto* out = static_cast<u8*>(buf);
@@ -445,7 +427,7 @@ s32 memstream_read(MemStream* s, void* buf, u32 size) {
 // @gow1 001becd8 @gow2 002b369c
 bool memstream_at_end(MemStream* s) { return s32(s->remaining) == 0; }
 
-// @gow1 001becf8 @gow2 002b36bc  copies up to size bytes in; the count copied
+// @gow1 001becf8 @gow2 002b36bc
 s32 memstream_write(MemStream* s, const void* buf, s32 size) {
     if (s32(s->remaining) == 0 || size <= 0) return 0;
     const auto* in = static_cast<const u8*>(buf);
@@ -479,16 +461,13 @@ const FileVt g_memstream_vt = {
     reinterpret_cast<s32 (*)(File*, const void*, s32)>(memstream_write),
 };
 
-// the name a file without one reports
 // @gow1 001bebb4 @gow2 002b3578
 const char* media_file_no_name() { return "?"; }
 
-// true unless the open failed
 // @gow1 001bebbc @gow2 002b3580
 bool file_found(const File* f) { return (u32(f->flags) & kFileFailed) == 0; }
 
-// ---- the open C file table (0x52b630, 32 slots)
-// @gow1 001bebcc @gow2 002b3590  into the first free slot (none free: dropped)
+// @gow1 001bebcc @gow2 002b3590
 void open_files_add(s32 f) {
     for (u32 i = 0; i < 0x20; ++i) {
         if (s32(g_0052b630[i]) < 0) {
@@ -506,7 +485,7 @@ void open_files_remove(s32 f) {
         }
     }
 }
-// @gow1 001bedec @gow2 002b37b0  the sound unit's SMPD update, then every open file closed
+// @gow1 001bedec @gow2 002b37b0
 void open_files_close_all() {
     sound::smpd_update();
     for (u32 i = 0; i < 0x20; ++i) {
@@ -517,10 +496,9 @@ void open_files_close_all() {
     }
 }
 
-// fn(name, arg) for each of the game's 223 wad names
 // @gow1 001bed70 @gow2 002b3734
 void wad_names_each(void* arg, void (*fn)(const char* name, void* arg)) {
     for (u32 i = 0; i < GOWC_PICK(0xdf, 0x125); ++i) fn(k_wad_names[i], arg);
 }
 
-}  // namespace gowc::media
+}

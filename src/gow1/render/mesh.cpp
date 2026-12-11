@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: renderer meshes built at run time (see mesh.h).
 #include "gow1/render/mesh.h"
 
 #include <cstring>
@@ -9,25 +8,21 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_00810638[];   // the asset unit's bounds record: +0x18 the empty box, +0x30 the infinite one
+extern gowc::u8 g_00810638[];
 }
 
 namespace gowc::render {
 
 const be<u32> g_vertex_type_bytes[10] = {8, 12, 16, 4, 4, 4, 8, 4, 8, 4};   // @gow1 0047973c @gow2 004ba08c
-// {CELL_GCM_VERTEX_*, components}: F2, F3, F4, UB4, UB256x4, SF2, SF4, S1x2, S1x4, CMP
 const VertexTypeGcm g_vertex_type_gcm[10] = {   // @gow1 00478f60 @gow2 004b9bd8
     {2, 2}, {2, 3}, {2, 4}, {4, 4}, {7, 4}, {3, 2}, {3, 4}, {1, 2}, {1, 4}, {6, 1},
 };
-// triangles, triangle strip, triangle fan, lines, points, quads, lines?, line strip
 const be<u32> g_primitive_gcm[8] = {5, 6, 7, 2, 1, 0x2601, 0x800, 0x801};   // @gow1 00478f40 @gow2 004b9bb8
 
 void mesh_destruct(Mesh* m);
 void mesh_destroy(Mesh* m);
 const MeshVt g_mesh_vt = {mesh_destruct, mesh_destroy};   // @gow1 004d81b8 @gow2 00513060
 const assets::AssetHandleVt g_handle_mesh_vt = {assets::handle_derived_destruct, assets::handle_derived_delete};   // @gow1 004d7db0 @gow2 00512e18
-
-// ---------------------------------------------------------------- vertex attribute lists
 
 // @gow1 00269330 @gow2 0018a348
 VertexAttributes* vertex_attributes_create(u32 capacity) {
@@ -47,7 +42,7 @@ void vertex_attributes_add(VertexAttributes* l, u32 name, u16 type, u16 flags, u
     l->count = u32(l->count) + 1;
 }
 
-// @gow1 00269398 @gow2 0018a3b0  the data the list owns
+// @gow1 00269398 @gow2 0018a3b0
 void vertex_attributes_free_data(VertexAttributes* l) {
     for (u32 i = 0; i < u32(l->count); ++i)
         if (u16(l->attrs[i].flags) & 4) sdk::free(l->attrs[i].data.get());
@@ -70,8 +65,6 @@ u32 vertex_attribute_size(const VertexAttribute* a) {
     return g_vertex_type_bytes[u16(a->type)];
 }
 
-// ---------------------------------------------------------------- RSX buffers
-
 namespace {
 
 // @gow1 00216960 @gow2 0016865c @gow1 002169d8 @gow2 001686d4
@@ -91,7 +84,7 @@ u8* vertex_buffer_data(VertexBuffer* vb) {
     return vb->block->address.get();
 }
 
-// @gow1 00216588 @gow1 0021664c @gow2 00180dc8 @gow2 00180e8c  32-bit indices
+// @gow1 00216588 @gow1 0021664c @gow2 00180dc8 @gow2 00180e8c
 void index_buffer_create(IndexBuffer* ib, const ps3std::vector<be<u32>>* indices) {
     const u32 bytes = indices->first ? u32(indices->last.get() - indices->first.get()) * 4 : 0;
     ib->block = gfx_vram_alloc(g_gfx, bytes, 4, 0, 1);
@@ -99,9 +92,9 @@ void index_buffer_create(IndexBuffer* ib, const ps3std::vector<be<u32>>* indices
     std::memcpy(ib->block->address.get(), indices->first.get(), bytes);
 }
 
-}  // namespace
+}
 
-// @gow1 00216c04 @gow2 00168904 @gow1 00216d60 @gow2 00168a60  (an identical copy at 0x216d60)
+// @gow1 00216c04 @gow2 00168904 @gow1 00216d60 @gow2 00168a60
 void vertex_format_init(VertexFormat* f, u32 base_vertex) {
     f->base_vertex = base_vertex;
     f->stream_count = 10;
@@ -116,7 +109,6 @@ void vertex_format_init(VertexFormat* f, u32 base_vertex) {
 }
 namespace {
 
-// copies one attribute of every vertex into the interleaved buffer
 void interleave(u8* dst, const u8* src, u32 bytes, u32 stride, s32 vertices) {
     for (s32 i = 0; i < vertices; ++i) {
         std::memcpy(dst, src, bytes);
@@ -125,9 +117,9 @@ void interleave(u8* dst, const u8* src, u32 bytes, u32 stride, s32 vertices) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 00216afc @gow2 001687fc  stream 'index' reads 'type' at 'attr_offset' in vertices of 'stride' bytes from vb
+// @gow1 00216afc @gow2 001687fc
 void vertex_format_set_stream(VertexFormat* f, u32 index, u32 attr_offset, u32 stride, u16 type, VertexBuffer* vb) {
     be<u32> offset;
     offset = 0;
@@ -149,7 +141,7 @@ void vertex_format_set_stream(VertexFormat* f, u32 index, u32 attr_offset, u32 s
     s.stride = u16(stride & 0xff);
 }
 
-// @gow1 0021a67c @gow2 0016c37c @gow2 0016cdc8  (the PS3 function takes a fourth argument it never reads)
+// @gow1 0021a67c @gow2 0016c37c @gow2 0016cdc8
 void vertex_format_construct(VertexFormat* f, VertexAttributes* attrs, ps3std::vector<be<u32>>* indices) {
     vertex_format_init(f, 0);
     f->buffer_count = 0;
@@ -165,7 +157,6 @@ void vertex_format_construct(VertexFormat* f, VertexAttributes* attrs, ps3std::v
     VertexAttribute* nrm = vertex_attributes_find(attrs, fourcc('N', 'R', 'M', '0'));
     VertexAttribute* boni = vertex_attributes_find(attrs, fourcc('B', 'O', 'N', 'I'));
 
-    // the positions: a buffer of their own (a mesh always has them)
     {
         const u32 size = u32(pos->size);
         auto* vb = static_cast<VertexBuffer*>(mem::alloc(4));
@@ -189,7 +180,6 @@ void vertex_format_construct(VertexFormat* f, VertexAttributes* attrs, ps3std::v
     const u32 stride = tex2_size + tex0_size + col0_size + col1_size + boni_size + tex1_size + nrm_size + col2_size;
     if (s32(stride) <= 0) return;
 
-    // everything else interleaved in a second buffer
     auto* vb = static_cast<VertexBuffer*>(mem::alloc(4));
     vertex_buffer_alloc(vb, u32(vertices) * stride);
     f->buffers[u32(f->buffer_count)] = vb;
@@ -203,7 +193,6 @@ void vertex_format_construct(VertexFormat* f, VertexAttributes* attrs, ps3std::v
         vertex_format_set_stream(f, 1, 0, s8, u16(nrm->type), vb);
         at = vertex_attribute_size(nrm);
     }
-    // a missing second/third colour (texture coordinate) repeats the last one present
     u32 last_type = 0xffffffff, last_size = 0;
     if (col0) {
         last_size = vertex_attribute_size(col0);
@@ -262,8 +251,6 @@ void vertex_format_construct(VertexFormat* f, VertexAttributes* attrs, ps3std::v
     }
 }
 
-// ---------------------------------------------------------------- bounds
-
 // @gow1 002d2ce4 @gow2 001f5784
 const Bounds* bounds_empty() {
     return reinterpret_cast<const Bounds*>(g_00810638 + 0x18);
@@ -274,7 +261,7 @@ const Bounds* bounds_infinite() {
     return reinterpret_cast<const Bounds*>(g_00810638 + 0x30);
 }
 
-// @gow1 002d3780 @gow2 001f6220  the box grown by both corners of another
+// @gow1 002d3780 @gow2 001f6220
 void bounds_add(Bounds* b, const Bounds* o) {
     auto grow = [b](const be<f32>* p) {
         for (int i = 0; i < 3; ++i) {
@@ -290,11 +277,8 @@ void bounds_add(Bounds* b, const Bounds* o) {
     grow(o->max);
 }
 
-// ---------------------------------------------------------------- meshes
-
 namespace {
 
-// vector<T>(const vector<T>&): exactly size() elements (none allocated for an empty one)
 template <class T, class Copy>
 void vector_copy(ps3std::vector<T>* dst, const ps3std::vector<T>* src, Copy copy) {
     dst->construct();
@@ -315,9 +299,9 @@ void copy_u32s(ps3std::vector<be<u32>>* dst, const ps3std::vector<be<u32>>* src)
     vector_copy(dst, src, [](be<u32>* d, const be<u32>& s) { *d = s; });
 }
 
-}  // namespace
+}
 
-// @gow1 003c5e58 @gow2 003cf4c8  (the out-of-line copy constructor)
+// @gow1 003c5e58 @gow2 003cf4c8
 MeshStream::MeshStream(const MeshStream& o) {
     std::memcpy(&bounds, &o.bounds, sizeof(bounds));
     material = o.material;
@@ -348,12 +332,10 @@ void mesh_stream_construct(MeshStream* s, const Bounds* bounds, s16 material, u3
     copy_u32s(&s->bones, bones);
 }
 
-// ---------------------------------------------------------------- destruction
-
 struct GsIndexBuffer;
-void gs_index_release(GsIndexBuffer* ib);   // 0x216244 gs_packet.cpp (called with the index buffer less 4)
+void gs_index_release(GsIndexBuffer* ib);
 
-// @gow1 0021a50c @gow2 0016c20c @gow1 0021a5c4 @gow2 0016c2c4  the vertex buffers (VRAM, then the objects) and the index block
+// @gow1 0021a50c @gow2 0016c20c @gow1 0021a5c4 @gow2 0016c2c4
 void vertex_format_destruct(VertexFormat* f) {
     for (s32 i = 0; i < s32(f->buffer_count); ++i) {
         if (VertexBuffer* vb = f->buffers[i].get()) {
@@ -365,7 +347,7 @@ void vertex_format_destruct(VertexFormat* f) {
     gs_index_release(reinterpret_cast<GsIndexBuffer*>(reinterpret_cast<u8*>(&f->indices) - 4));
 }
 
-// @gow1 00216ec0 @gow2 00168bc0  @gow1 002170d4 @gow2 00168dd4 (an identical copy)
+// @gow1 00216ec0 @gow2 00168bc0 @gow1 002170d4 @gow2 00168dd4
 void mesh_destruct(Mesh* m) {
     m->vt = &g_mesh_vt;
     if (MeshStream* first = m->streams.first.get()) {
@@ -392,9 +374,9 @@ void mesh_destroy(Mesh* m) {
     mem::free_checked(m);
 }
 
-// @gow1 00217b1c @gow2 0016981c  (unused goes to the vertex format constructor, which ignores it)
-// @gow1 00217510 @gow2 00169210  the same constructor; 0x217b1c inlines more of the stream/bounds copies
-// @gow1-inline 003c4ab8 @gow2 003ce128 (the materials vector's _Xlen)
+// @gow1 00217b1c @gow2 0016981c
+// @gow1 00217510 @gow2 00169210
+// @gow1-inline 003c4ab8 @gow2 003ce128
 void mesh_construct(Mesh* m, VertexAttributes* attrs, ps3std::vector<be<u32>>* indices,
                     const ps3std::vector<MeshStream>* streams, const ps3std::vector<SharedPtr<void>>* materials,
                     u8 unused, u8 flag) {
@@ -416,4 +398,4 @@ void mesh_construct(Mesh* m, VertexAttributes* attrs, ps3std::vector<be<u32>>* i
         bounds_add(&m->bounds, &m->streams.first.get()[i].bounds);
 }
 
-}  // namespace gowc::render
+}

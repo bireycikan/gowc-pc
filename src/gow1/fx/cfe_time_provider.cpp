@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFETimeProvider_float (vt 0x4d9348).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,7 +11,7 @@ namespace gowc::fx {
 
 struct CfeTimeProvider {
     bep<const void> vt;   // +0x00
-    be<u32> mode;         // +0x04  enum from property 0x2cecf817's payload
+    be<u32> mode;         // +0x04
 };
 GOWC_OFFSET(CfeTimeProvider, mode, 0x04);
 GOWC_SIZE(CfeTimeProvider, 0x08);
@@ -69,7 +68,6 @@ void cfe_time_provider_load(CfeTimeProvider* self, EvalLoadCtx* ctx, u32) {
         if (u32(key) == 0x2cecf817) {
             be<u32> mode;
             core::reader_read(r, &mode, 4);
-            // payload is itself a name-hash selecting the provider mode
             if (u32(mode) == 0x64ed1294) {
                 self->mode = 1;
             } else if (u32(mode) == 0x9dd50323) {
@@ -90,4 +88,4 @@ u32 cfe_time_provider_serialize(CfeTimeProvider* self, EvalBinWriter* w, void* h
     return eval_serialize_header(self, 0x08, w, helper) + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

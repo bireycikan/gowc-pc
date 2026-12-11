@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (same code): the levels' update: each level's
-// objects updated inside that level. Moved from gow1/engine/world_class.cpp so gow2 builds it.
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/level_set.h"
@@ -8,8 +6,6 @@
 
 namespace gowc::engine {
 
-// each level's objects, inside that level (its parent entered around it); the levels' "has objects" word
-// and parent sit at different offsets in the world's and the instances' levels
 void levels_update_all(ObjClass* c, u32 has_off, u32 parent_off) {
     bool entered = false;
     ObjClass* wc = world_class();
@@ -46,22 +42,21 @@ void levels_update_all(ObjClass* c, u32 has_off, u32 parent_off) {
     }
     if (entered) wc->vt->slot_44(wc);
 }
-// @gow1 00392018 @gow2 0042a124  (GOW2: the world is class 0x16, world_class())
+// @gow1 00392018 @gow2 0042a124
 void level_update_all(ObjClass* c) { levels_update_all(c, 0x28, 0x40); }
 
 // @gow1 00386bf0 @gow1 00384300 @gow2 0041c178 @gow2 0041f460
 void instance_level_update_all(ObjClass* c) { levels_update_all(c, 0x70, 0x88); }
 // @gow1 00351ef8 @gow2 0039ea30
 void level_base_update_all(ObjClass* c) { levels_update_all(c, 0x2c, 0x44); }
-// @gow1 0039f9a8 @gow2 0042f3f0  each c30 level's objects inside its parent (has-objects word +0x60, parent +0x78)
+// @gow1 0039f9a8 @gow2 0042f3f0
 void c30_level_update_all(ObjClass* c) { levels_update_all(c, 0x60, 0x78); }
-// @gow1 0015d0bc @gow2 00251474  class 4's levels: each level's objects (its "has objects" word at +0x70, parent at +0x88),
-// writing their packets into the video's small arena
+// @gow1 0015d0bc @gow2 00251474
 void c4_levels_update_all(ObjClass* c) {
-    render::vif::push_arena(render::g_video.small_arena.get());   // 0x6d0a08
+    render::vif::push_arena(render::g_video.small_arena.get());
     levels_update_all(c, 0x70, 0x88);
     render::vif::align16();
     render::vif::pop_arena();
 }
 
-}  // namespace gowc::engine
+}

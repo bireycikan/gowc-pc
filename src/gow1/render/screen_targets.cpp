@@ -1,11 +1,8 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the screen-sized render targets the renderer keeps
-// in its state block (R+0x30350 and R+0x30764..0x3077c): the main colour/depth pair (antialiased and
-// not), two full-size buffers, a quarter-size one, and four levels of half-sized blur buffers.
 #include <initializer_list>
 
 #include "gow1/render/gfx.h"
 
-extern "C" gowc::u8 g_00753180[];   // a renderer block (shader_hashes.cpp): the scene target first
+extern "C" gowc::u8 g_00753180[];
 
 namespace gowc::render {
 
@@ -16,18 +13,16 @@ namespace {
 template <class T>
 bep<T>& slot(u32 off) { return *reinterpret_cast<bep<T>*>(g_renderer_state + off); }
 
-// the blur chain: buffers per level and the size divisor of each level
 const u32 kBlurCounts[4] = {2, 2, 2, 2};     // @gow1 00478180 @gow2 004be610
 const u32 kBlurDivisors[4] = {2, 4, 8, 16};  // @gow1 00478190
 
-// the size set the renderer draws at (Gfx::_034 picks render, title-safe or UI sizes)
 s32 screen_width(const Gfx* g) { return s32((&g->layout.width)[u32(g->_034)]); }
 s32 screen_height(const Gfx* g) { return s32((&g->layout.height)[u32(g->_034)]); }
 
-}  // namespace
+}
 
 // @gow1 00200190 @gow2 00182a30
-void set_current_target(Texture* t) { *reinterpret_cast<bep<Texture>*>(g_00753180) = t; }   // its first word
+void set_current_target(Texture* t) { *reinterpret_cast<bep<Texture>*>(g_00753180) = t; }
 
 // @gow1 0014d910 @gow2 002400b0
 void create_blur_targets() {
@@ -62,7 +57,6 @@ void create_screen_targets() {
     Texture* quarter = gfx_render_target(g_gfx.get(), w / 4, h / 4, 0, 0, 1);
     slot<Texture>(0x3077c) = quarter;
 
-    // clear the quarter-size buffer to black
     RenderTargets t;
     t.color[0] = quarter;
     t.color[1] = nullptr;
@@ -79,12 +73,11 @@ void create_screen_targets() {
 }
 
 namespace {
-// a target's deleting destructor (null: nothing)
 void drop(u32 off) {
     if (Texture* t = slot<Texture>(off).get()) t->vt->destroy(t);
     slot<Texture>(off) = nullptr;
 }
-}  // namespace
+}
 
 // @gow1 0014d4e0 @gow2 0023fc80
 void release_blur_targets() {
@@ -92,7 +85,7 @@ void release_blur_targets() {
         for (s32 j = 0; j < s32(kBlurCounts[level]); ++j) drop(0x30350 + level * 8 + u32(j) * 4);
 }
 
-// @gow1 0014d710 @gow2 0023feb0  (a pair that aliases the antialiased one is only forgotten)
+// @gow1 0014d710 @gow2 0023feb0
 void release_screen_targets() {
     if (slot<Texture>(0x30768).get() == slot<Texture>(0x30764).get()) slot<Texture>(0x30768) = nullptr;
     if (slot<Texture>(0x3076c).get() == slot<Texture>(0x30770).get()) slot<Texture>(0x3076c) = nullptr;
@@ -108,8 +101,7 @@ void set_screen_aa(u8 mode) {
     g_renderer_state[0x30760] = mode;
 }
 
-// @gow1 0014dd64 @gow2 00240504  the screen targets dropped and made again (after the pending frees), the size set picked
-// by the antialiasing setting (0: 1, else 2)
+// @gow1 0014dd64 @gow2 00240504
 void recreate_screen_targets() {
     release_screen_targets();
     gfx_release_pending_frees(g_gfx.get());
@@ -117,4 +109,4 @@ void recreate_screen_targets() {
     create_screen_targets();
 }
 
-}  // namespace gowc::render
+}

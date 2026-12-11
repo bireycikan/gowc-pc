@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCESplineCR3_color (vt 0x4d8b68).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -117,4 +116,4 @@ u32 cce_spline_cr3_serialize(CceSplineCr3* self, EvalBinWriter* w, void* helper)
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

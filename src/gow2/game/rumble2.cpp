@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the force-feedback manager (0x5786c4) and the class-4
-// handle that runs it every frame (spawned by 0xc9ec8). Four channels follow the requests in the game's state block
-// (SMPD's mirrored state, 0x7eefc0 -> +0x514 + i*0x20: {id, name +4, .., strength +0x1c}); a request names an effect that is either a
-// sound-driven one (kind 0, a slot at +0x124) or a rumble player (kind 1, 0x34 bytes at +0x20). The five players'
-// motor levels (the largest of each) go to the pad.
 #include <bit>
 #include <cmath>
 #include "gow1/core/trig.h"
@@ -13,26 +8,26 @@
 #include "gow1/sound/sound_init.h"
 
 extern "C" {
-extern gowc::u8 g_005786c4[0x140];        // the manager
+extern gowc::u8 g_005786c4[0x140];
 
-extern gowc::be<gowc::u32> g_0054ecf8[3]; // +0 rumble on, +4 the sound strength scale, +8 the rumble one (f32)
-extern gowc::u8 g_00822544[];   // (no size: at 0x82253c + 8, not 16-byte aligned) the two pads (src/gow2/boot/data_static_init.cpp)
-extern gowc::be<gowc::f32> g_0056baec;    // the frame's step in seconds
+extern gowc::be<gowc::u32> g_0054ecf8[3];
+extern gowc::u8 g_00822544[];
+extern gowc::be<gowc::f32> g_0056baec;
 }
 
 namespace gowc::engine {
-void* find_named2(const char* name, u8* level);    // 0x23301c (named_find.cpp)
+void* find_named2(const char* name, u8* level);
 }
 
 namespace gowc::render {
-u32 effect_find2(const char* name, engine::ObjClass* level);   // 0x278508 (src/gow2/render/effects.cpp)
+u32 effect_find2(const char* name, engine::ObjClass* level);
 }
 
 namespace gowc::game {
 
-bool cam_shake_frame2(u8* slot, engine::Mat4* out, f32 k);   // 0x57f44 (follow_cam2.cpp)
-void cam_shake_add2(const engine::Mat4* m);                    // 0x58c60 (follow_cam2.cpp)
-void cam_shake_start2(u8* slot, u32 def);                      // 0x56784 (follow_cam2.cpp)
+bool cam_shake_frame2(u8* slot, engine::Mat4* out, f32 k);
+void cam_shake_add2(const engine::Mat4* m);
+void cam_shake_start2(u8* slot, u32 def);
 
 namespace {
 u32 w32(u32 a, u32 off) { return *ptr<be<u32>>(a + off); }
@@ -40,23 +35,17 @@ void set32(u32 a, u32 off, u32 v) { *ptr<be<u32>>(a + off) = v; }
 f32 scale(u32 i) { return std::bit_cast<f32>(u32(g_0054ecf8[i])); }
 u32 fn_addr(void (*f)(u8*)) { return static_cast<u32>(reinterpret_cast<uintptr_t>(f)); }
 
-// @gow2 002b4aa0  GOW1 rumble_player_release 0x1c00c8: the sustain ends
+// @gow2 002b4aa0
 void rumble_player_release2(u32 player) { *ptr<u8>(player + 0x20) = 0; }
 
-// the sound side's channel stopped
 void stop_sound(u32 ch) { snd::plugin_call5(0x534d5044, 0xc, u32(s32(w32(ch, 0))), 0, 0, 0, 0); }
-}  // namespace
+}
 
-// GOW2's rumble player (0x34 bytes; GOW1 RumblePlayer without the pad word): +0 the effect, +4 the time, +8 / +0xc
-// the two phases, +0x10 four parameters, +0x20 held, +0x24 the time left (< 0: unlimited), +0x28 / +0x2c the small /
-// large motor levels, +0x30 the envelope state (GOW1 kRumble*). The effect is GOW1's RumbleEffect moved by 0xc (+8 its
-// duration, rates +0xc / +0x20, wave bytes +0x1c / +0x30, envelope +0x34..+0x40) with its modifiers behind a
-// self-relative word at +0x44 (offset << 12 | count; 0xc bytes each: add, mul, targets, replace, param)
 namespace {
 f32 rf(u32 a, u32 off) { return *ptr<be<f32>>(a + off); }
 void set_rf(u32 a, u32 off, f32 v) { *ptr<be<f32>>(a + off) = v; }
 
-// @gow2 002b4aac  (GOW1 rumble_wave 0x1c00d4) the wave `shape` (kWave*) at `phase`
+// @gow2 002b4aac
 f32 rumble_wave2(u32 shape, f32 phase) {
     switch (shape) {
     case 1: return 1.0f;
@@ -72,7 +61,6 @@ f32 rumble_wave2(u32 shape, f32 phase) {
     }
 }
 
-// the phase at `off` moved on by rate * dt, wrapped into [0, 1)
 f32 advance_phase2(u32 p, u32 off, f32 rate) {
     f32 v = std::fmaf(rate, f32(g_0056baec), rf(p, off));
     set_rf(p, off, v);
@@ -88,9 +76,9 @@ f32 advance_phase2(u32 p, u32 off, f32 rate) {
     }
     return v;
 }
-}  // namespace
+}
 
-// @gow2 002b4a58  (GOW1 rumble_player_start 0x1c0084) effect `e` started: attack, held, its phases and duration
+// @gow2 002b4a58
 void rumble_player_start2(u32 p, u32 e) {
     set32(p, 0, e);
     set32(p, 4, 0);
@@ -101,11 +89,10 @@ void rumble_player_start2(u32 p, u32 e) {
     set_rf(p, 0x24, rf(e, 8));
 }
 
-// @gow2 002b4a8c  (GOW1 rumble_player_set_param 0x1c00b0)
+// @gow2 002b4a8c
 void rumble_player_set_param2(u32 p, f32 v, u32 index) { set_rf(p, 0x10 + index * 4, v); }
 
-// @gow2 002b4b80 @gow2 002b4ebc (its second part: the envelope states)  (GOW1 rumble_player_update 0x1c01a8) the duration counts down (its end lets go), the envelope
-// moves on and the two motor levels are kept in the player (+0x28 / +0x2c) instead of going to the pad
+// @gow2 002b4b80 @gow2 002b4ebc
 void rumble_player_update2(u32 p) {
     s32 state = s32(w32(p, 0x30));
     if (state == 0) return;
@@ -162,7 +149,7 @@ void rumble_player_update2(u32 p) {
     f32 rate2 = rf(e, 0x20), level2 = env * rf(e, 0x24), off2 = rf(e, 0x2c);
     const u32 mw = w32(e, 0x44);
     const u32 count = mw & 0xfff;
-    const u32 mods = mw ? u32(s32(mw) >> 12) + e + 0x44 : 0u;   // (self-relative, wraps at 32 bits)
+    const u32 mods = mw ? u32(s32(mw) >> 12) + e + 0x44 : 0u;
     for (u32 i = 0; i < count; ++i) {
         const u32 m = mods + i * 0xc;
         const s32 param = s8(*ptr<u8>(m + 0xa));
@@ -187,13 +174,13 @@ void rumble_player_update2(u32 p) {
     }
     const f32 ph1 = advance_phase2(p, 8, rate1);
     const f32 small = std::fmaf(rumble_wave2(*ptr<u8>(e + 0x1c), ph1), amp1, off1);
-    set32(p, 0x28, u32(u64(s64(small))));   // (fctidz; the low word)
+    set32(p, 0x28, u32(u64(s64(small))));
     const f32 ph2 = advance_phase2(p, 0xc, rate2);
     const f32 large = std::fmaf(rumble_wave2(*ptr<u8>(e + 0x30), ph2), level2, off2);
     set32(p, 0x2c, u32(s32(large)) & 0xff);
 }
 
-// @gow2 000c9de0  move event 11: the effect `def` played on the manager's fifth player (0x5787b4) at strength 100
+// @gow2 000c9de0
 void rumble_play_effect2(u8* def) {
     if (!def) return;
     const u32 player = addr_of(g_005786c4) + 0xf0;
@@ -201,7 +188,7 @@ void rumble_play_effect2(u8* def) {
     rumble_player_set_param2(player, 100.0f, 0);
 }
 
-// @gow2 000c9cec @gow2 000c9cc4  the four channels cleared
+// @gow2 000c9cec @gow2 000c9cc4
 void rumble_manager_construct2(u8*) {
     const u32 m = addr_of(g_005786c4);
     for (u32 i = 0; i < 4; ++i) {
@@ -210,8 +197,7 @@ void rumble_manager_construct2(u8*) {
     }
 }
 
-// @gow2 000ca0b4  each channel follows its request (the old effect stopped, the new one found and started), runs,
-// and the players' largest motor levels go to the pad
+// @gow2 000ca0b4
 void rumble_manager_frame2(u8*) {
     const u32 m = addr_of(g_005786c4);
     engine::Mat4 out;
@@ -223,7 +209,7 @@ void rumble_manager_frame2(u8*) {
         if (w32(req, 0) != w32(ch, 0)) {
             if (w32(ch, 0) != 0) {
                 const u32 kind = w32(w32(ch, 4), 4);
-                if (kind == 0) *ptr<be<u32>>(slot) = 0;   // 0x567b0 (zero_word)
+                if (kind == 0) *ptr<be<u32>>(slot) = 0;
                 else if (kind == 1) rumble_player_release2(player);
                 set32(ch, 0, 0);
                 set32(ch, 4, 0);
@@ -266,7 +252,6 @@ void rumble_manager_frame2(u8*) {
 }
 
 // @gow2 003a665c @gow2 003b6e58 @gow2 003b6310 @gow2 003b5ee8 @gow2 003b5d44 @gow2 003b50cc @gow2 003b5cfc @gow2 003b5ea0
-// the handle's state freed (also SCR_GrapplePoint's and SCR_HermesBeam's release, same code)
 void rumble_handle_release2(u8* o) {
     if (const u32 st = w32(addr_of(o), 0x50)) mem::free_checked(ptr<void>(st));
     set32(addr_of(o), 0x50, 0);
@@ -275,10 +260,9 @@ namespace {
 
 // @gow2 003a66a4
 void rumble_handle_run2(u8* o) { rumble_manager_frame2(ptr<u8>(w32(addr_of(o), 0x50))); }
-}  // namespace
+}
 
-// @gow2 003a66b0  the handle's first run (GOW1 0x3555cc's shape): a 1-byte state made, the release set, and (when
-// the object runs: active and its owner not off) the run set and done now unless delayed
+// @gow2 003a66b0
 void rumble_handle_first_run2(u8* o) {
     const u32 a = addr_of(o);
     if (!w32(a, 0x50)) {
@@ -296,25 +280,23 @@ void rumble_handle_first_run2(u8* o) {
 
 
 namespace {
-// @gow2 000c9e3c  the rumble effect named, else "FFB_Default". Checked against the asm.
+// @gow2 000c9e3c
 u8* rumble_effect_find2(const char* name) {
     if (void* e = engine::find_named2(name, nullptr)) return static_cast<u8*>(e);
     return static_cast<u8*>(engine::find_named2("FFB_Default", nullptr));
 }
-}  // namespace
+}
 
-// @gow2 000c9e9c  the effect named (or the default) played on the manager's fifth player. Checked against the asm.
+// @gow2 000c9e9c
 void rumble_named_play2(const char* name) { rumble_play_effect2(rumble_effect_find2(name)); }
 
-// @gow2 000c9fd4  (GOW1 rumble_one_shot's shape) the fifth player held on the effect named while the manager's +0x120
-// is clear (started at 100 and let go at once), updated, and its two motor levels (+0x2b / +0x2f's low bytes) sent
-// to the pad; 1 while +0x120 is set. Checked against the asm.
+// @gow2 000c9fd4
 u32 rumble_named_hold2(const char* name) {
     const u32 mgr = addr_of(g_005786c4);
     const u32 player = mgr + 0xf0;
     if (!w32(mgr, 0x120)) {
         u8* e = rumble_effect_find2(name);
-        rumble_player_set_param2(player, 100.0f, 0);   // TOC 0x53b248
+        rumble_player_set_param2(player, 100.0f, 0);
         rumble_player_start2(player, addr_of(e));
         rumble_player_release2(player);
     }
@@ -324,4 +306,4 @@ u32 rumble_named_hold2(const char* name) {
     return w32(mgr, 0x120) != 0 ? 1u : 0u;
 }
 
-}  // namespace gowc::game
+}

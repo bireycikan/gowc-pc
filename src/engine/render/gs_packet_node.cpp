@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the GS/VU packet render node's
-// constructor and destructor, its index buffer and the kind-0 shader fill (moved from src/gow1/render/gs_packet.cpp; the index
-// blocks' constructors).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -10,7 +7,7 @@
 #include "sdk/ps3std/vector.h"
 
 extern "C" {
-extern gowc::u8 g_00562688[];            // the 3x4 identity
+extern gowc::u8 g_00562688[];
 }
 
 namespace gowc::render {
@@ -19,15 +16,15 @@ namespace {
 void set_identity4(be<f32>* m) {
     for (u32 i = 0; i < 16; ++i) m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
-}  // namespace
+}
 
-const be<u32> g_index_stride[2] = {4, 2};   // @gow1 0047903c @gow2 004ba070 bytes per index (0: 32-bit, 1: 16-bit)
+const be<u32> g_index_stride[2] = {4, 2};   // @gow1 0047903c @gow2 004ba070
 
 
 // @gow1 003c4a20 @gow2 003ce080 @gow2 003ce084
 void gs_index_nop() {}
 
-// @gow1 00216348  @gow1 00216418 @gow2 00180b88 @gow2 00180c58
+// @gow1 00216348 @gow1 00216418 @gow2 00180b88 @gow2 00180c58
 void gs_index_block_construct(GsIndexBuffer* ib, s32 type, s32 count) {
     s32 bytes = 0;
     if (type == 0) bytes = count * 4;
@@ -36,7 +33,7 @@ void gs_index_block_construct(GsIndexBuffer* ib, s32 type, s32 count) {
     ib->type = type;
 }
 
-// @gow1 002164c4 @gow1 00216710 @gow2 00180f50 @gow2 00180d04  16-bit indices copied from a vector (an odd byte count rounded down)
+// @gow1 002164c4 @gow1 00216710 @gow2 00180f50 @gow2 00180d04
 void gs_index_block_construct_copy(GsIndexBuffer* ib, const ps3std::vector<be<u16>>* indices) {
     const auto* begin = reinterpret_cast<const u8*>(indices->first.get());
     const u32 bytes = begin ? u32(reinterpret_cast<const u8*>(indices->last.get()) - begin) & ~1u : 0;
@@ -45,7 +42,7 @@ void gs_index_block_construct_copy(GsIndexBuffer* ib, const ps3std::vector<be<u1
     if (bytes) std::memcpy(ib->block->address.get(), begin, bytes);
 }
 
-// @gow1 002163f4 @gow2 00180b64 @gow2 00180c34  @gow1 00216324
+// @gow1 002163f4 @gow2 00180b64 @gow2 00180c34 @gow1 00216324
 void gs_index_construct(GsIndexBuffer* ib) {
     ib->vt = &g_gs_index_vt;
     ib->type = -1;
@@ -53,12 +50,12 @@ void gs_index_construct(GsIndexBuffer* ib) {
     ib->bytes = 0;
 }
 
-// @gow1 00216244 @gow2 00180a84  @gow1 00216208 @gow2 00180a48  the RSX block (PS3 calls this with ib+4, past the vtable)
+// @gow1 00216244 @gow2 00180a84 @gow1 00216208 @gow2 00180a48
 void gs_index_release(GsIndexBuffer* ib) {
     if (ib->block) gfx_vram_free(g_gfx.get(), ib->block.get());
 }
 
-// @gow1 00216280 @gow2 00180ac0  a main-memory RSX index buffer of stride[type] * count (0x80 aligned)
+// @gow1 00216280 @gow2 00180ac0
 u8* gs_index_create(GsIndexBuffer* ib, u32 type, s32 count) {
     ib->type = s32(type);
     ib->bytes = s32(u32(g_index_stride[type]) * u32(count));
@@ -67,7 +64,7 @@ u8* gs_index_create(GsIndexBuffer* ib, u32 type, s32 count) {
     return ib->block->address.get();
 }
 
-// @gow1 002015a4 @gow2 00183e44  @gow1 00200eec @gow2 0018378c  a 0x130-byte GS/VU packet node: identity transform, empty format, a 0x128-byte shader
+// @gow1 002015a4 @gow2 00183e44 @gow1 00200eec @gow2 0018378c
 void gs_packet_node_construct(void* node) {
     auto* p = static_cast<GsDrawPacket*>(node);
     transform_mid_construct(reinterpret_cast<GfxTransform*>(p), 2);
@@ -127,7 +124,7 @@ void gs_packet_node_construct(void* node) {
     p->vb_info = info;
 }
 
-// @gow1 002014c0 @gow2 00183d60  @gow1 002012ec @gow2 00183b8c  scratch, vb_info, shader, index/vertex buffers, then the node base
+// @gow1 002014c0 @gow2 00183d60 @gow1 002012ec @gow2 00183b8c
 void gs_packet_node_destruct(RenderNode* self) {
     auto* p = reinterpret_cast<GsDrawPacket*>(self);
     p->node.vt = &g_gs_packet_vt;
@@ -151,9 +148,7 @@ const GsIndexVt g_gs_index_vt = {   // @gow1 004d81a8 @gow2 00513258
     gs_index_create, gs_index_nop, nullptr, nullptr,
 };
 
-// (moved from src/gow1/render/gs_packet.cpp)
-// @gow1 00200790 @gow2 00183030  shader kind 0: projection and extra matrices, pass kind / pass / slot, flags bits 20
-// and 22, an extra pointer and a colour
+// @gow1 00200790 @gow2 00183030
 void gs_shader_fill_kind0(GsDrawPacket* p, const engine::Mat4* proj, const engine::Mat4* extra, u32 extra_ptr,
                           u64 flags, u32 pass_kind, u32 pass, u32 slot, const be<f32>* colour) {
     auto* sh = static_cast<GsPacketShader*>(p->node.material.get());
@@ -169,4 +164,4 @@ void gs_shader_fill_kind0(GsDrawPacket* p, const engine::Mat4* proj, const engin
     sh->extra_ptr = extra_ptr;
 }
 
-}  // namespace gowc::render
+}

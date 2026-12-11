@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: quat→matrix helpers used by component
-// spline / orientation evaluators.
 #include "gowc/types.h"
 #include "gow1/component/quat_lib.h"
 
@@ -27,9 +25,7 @@ static void quat_to_m3x4(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
 }
 
 // @gow1 002ef0b8 @gow2 00202ad8
-// Limit the rotation from `from` toward the quat currently in `m` to `max_deg` degrees, then
-// overwrite `m` with the corresponding 3×4 rotation matrix (translation column cleared).
-void quat_delta_to_matrix3x4(f32 max_deg, be<f32>* from, void* /*unused*/, be<f32>* m) {
+void quat_delta_to_matrix3x4(f32 max_deg, be<f32>* from, void*, be<f32>* m) {
     f32 a[4], b[4];
     mat34_to_quat(a, from);
     mat34_to_quat(b, m);
@@ -48,8 +44,7 @@ void quat_delta_to_matrix3x4(f32 max_deg, be<f32>* from, void* /*unused*/, be<f3
     quat_to_m3x4(x, y, z, w, m);
 }
 
-// @gow1 002ef264 @gow2 00202c84  the outer Catmull-Rom points: a missing a becomes p0 - n, a missing b p1 - n, n the unit
-// p0 -> p1 (both minus, as on the PS3)
+// @gow1 002ef264 @gow2 00202c84
 void catmull_endpoints(f32* out_a, f32* out_b, f32* a, f32* p0, f32* p1, f32* b) {
     if (a && b) {
         for (int i = 0; i < 3; ++i) out_a[i] = a[i];
@@ -70,4 +65,4 @@ void catmull_endpoints(f32* out_a, f32* out_b, f32* a, f32* p0, f32* p1, f32* b)
     for (int i = 0; i < 3; ++i) out_b[i] = p1[i] - n[i];
 }
 
-}  // namespace gowc::component
+}

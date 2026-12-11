@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the creature's jump and fall phases and its moves on
-// walls (0x95ec8-0x99b08; the unit's static init is A's effects_misc.cpp). The jump runs through
-// three motion states: 0x200 in the air (creature_fall_move), 0x100 coming down (creature_land_move) and
-// 0x80 back on the ground (creature_touch_down); flags bit 18 is the crouch before a leap, bit 19 the leap
-// itself. A fall whose path ahead meets only water-flagged ground plunges (move 0x2d, flags bit 20).
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -15,17 +10,16 @@
 #include "engine/game/frame_rows.h"
 
 extern "C" {
-// not decompiled yet
-extern gowc::u8 g_0052bbc0[0x2c];               // +0x28: the default wall grip
-extern gowc::be<gowc::f32> g_0052b750;          // the frame's scaled step
-extern gowc::be<gowc::f32> g_00539bf8;          // the gravity scale
-extern gowc::be<gowc::u32> g_00539c3c;          // the ground material flags' base
-extern gowc::be<gowc::u32> g_00539c40;          // offset of the flag word in a collision material record
-extern gowc::be<gowc::u32> g_00563984;          // the default level
+extern gowc::u8 g_0052bbc0[0x2c];
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_00539bf8;
+extern gowc::be<gowc::u32> g_00539c3c;
+extern gowc::be<gowc::u32> g_00539c40;
+extern gowc::be<gowc::u32> g_00563984;
 }
 
 namespace gowc::engine {
-Vec4* actor_point(Vec4* out, Actor* a, Vec4 off, f32 t);   // 0x46fb8 actor.cpp
+Vec4* actor_point(Vec4* out, Actor* a, Vec4 off, f32 t);
 }
 
 namespace gowc::rope {
@@ -43,30 +37,21 @@ f32 tfloat(const Creature* c, u32 off) {
 
 void set_move(Creature* c, u16 code) { fld<be<u16>>(c->stance.get(), 0xd8) = code; }
 
-// the speed: 0.75 .. 1 by the health left (slot 25), times +0x158
 f32 creature_speed(Creature* c) { return std::fmaf(engine::vcall<f32>(c, 25), 0.25f, 0.75f) * f32(c->_158); }
 
 f32 default_grip() { return *reinterpret_cast<const be<f32>*>(g_0052bbc0 + 0x28); }
 
-// the ground test's height: (1 - the template's +0x1ec) * size.y - point.y
 f32 ground_reach(const Creature* c) { return std::fmaf(1.0f - tfloat(c, 0x1ec), c->size.y, -f32(c->point.y)); }
 
-// the clip playing (or the one set) has flag 8
 bool clip_flag8(Creature* c) {
     u8* ctl = c->anim_ctl.get();
     if (fld<be<u32>>(ctl, 0x4c) != 0) return (fld<u8>(fld<bep<u8>>(ctl, 0x54).get(), 0x12) & 8) != 0;
     return (u16(fld<be<u16>>(fld<bep<u8>>(ctl, 0x3c).get(), 0x34)) & 8) != 0;
 }
-}  // namespace
+}
 
-// the plunge path test saw something other than water (0x97c0c sets it)
 be<u32> g_plunge_blocked;   // @gow1 0053af98
 
-// The fall's move (motion state 9, flags bits 8, 9, 24 cleared): with no clip of flag 8 playing just +0x150 0;
-// else by what it fell from: state bit 14: tied by a kind with bit 3 (+0x180) 0x5e, else 0x62 / 0x26 by
-// bit 6; flags bit 18: 0x2a (+0x150 0); bit 19: 0x2c (+0x150 = +0x2ac); otherwise moving (+0x248 over 1.6)
-// 0x2c while faster than (the template's +0x1d4 + 1) * 16, else 0x26; still 0x27 (+0x150 = the template's
-// +0x1d4 for both).
 // @gow1 00097a78
 void creature_fall_move(Creature* c) {
     c->flags = u32(c->flags) & 0xfefffcffu;
@@ -99,9 +84,6 @@ void creature_fall_move(Creature* c) {
     set_move(c, move);
 }
 
-// The landing's move (motion state 8; flags bits 8, 9, 18, 19, 24 cleared; the clip stopped): flags bit 20
-// (the plunge): 0x26, or 0x2e while velocity y is below 0; else 0x28, or 0x26 while
-// +0x248 z is over 1.6. +0x150 = the template's +0x1d4.
 // @gow1 00097c68
 void creature_land_move(Creature* c) {
     c->flags = u32(c->flags) & 0xfef3fcffu;
@@ -114,10 +96,6 @@ void creature_land_move(Creature* c) {
     c->_150 = tfloat(c, 0x1d4);
 }
 
-// The fall off a wall's step (`p` the place moved to; flags bit 22 cleared, the wall grip +0x21c back to the
-// default): the drop test from +0x108 to `p` within (1 - the template's +0x1ec) * size.y - point.y. Ground
-// found: it lands (creature_land_move; velocity y * 0.4, not below -64; +0x288 1, flags bit 5, +0x2a4 and
-// +0x248 y 0). Then a grip other than the default while state bits 2 / 3 / 6 are set sets flags bit 22.
 // @gow1 00097e58
 void creature_wall_fall_step(Creature* c, Vec4 p) {
     c->flags = u32(c->flags) & ~0x400000u;
@@ -141,8 +119,6 @@ void creature_wall_fall_step(Creature* c, Vec4 p) {
 }
 
 
-// The plunge path's report: a contact counts only on a material whose flags have bit 1 (water) without bit
-// 25; anything else marks the path blocked and is passed over.
 // @gow1 00097c0c
 s32 plunge_report() {
     const u32 m = engine::g_coll_hit.material;
@@ -151,9 +127,6 @@ s32 plunge_report() {
     return engine::kCollContinue;
 }
 
-// Back on the ground after a jump (motion state 0x80; flags bits 8, 9, 18..21 and 24, state bit 12
-// cleared; the clip stopped): move 0x28, or 0x29 while the lean +0x248 is longer than 1.6; +0x150 = the
-// template's +0x1d8.
 // @gow1 00097d4c
 void creature_touch_down(Creature* c) {
     c->flags = u32(c->flags) & 0xfee3fcffu;
@@ -166,10 +139,6 @@ void creature_touch_down(Creature* c) {
     c->_150 = tfloat(c, 0x1d8);
 }
 
-// The jump's collision step (motion states 0x80..0x200; otherwise `p` as it is): the ground test from +0x108
-// (mask 0x8020000) - ground higher than the grip +0x21c over the ground reach lands the creature
-// (creature_land_plain), else a point pushed down is put back at its height (and velocity y restored) -
-// then the ceiling test: a hit in state 0x80, or in 0x100 with flags2 bit 5, starts the fall.
 // @gow1 00097fc8
 Vec4* creature_jump_collide(Vec4* out, Creature* c, Vec4 p) {
     if (u32(c->state) & 0x380) {
@@ -194,15 +163,11 @@ Vec4* creature_jump_collide(Vec4* out, Creature* c, Vec4 p) {
     return out;
 }
 
-// The plunge path test: the arc from `p` under the velocity and gravity (the gravity scale * -8 * t^2 on y)
-// between the times t1 and t2 is tested against the default level (and, with nothing on it, the arc's start
-// from `p` to t1) through plunge_report. Anything but water on the way sets flags bit 21 (no more tests
-// until the creature touches down) and gives 0; otherwise 1 when water was found.
 // @gow1 000981d8
 u32 creature_plunge_path(f32 t1, f32 t2, Creature* c, Vec4 p) {
     const f32 g = (f32(g_00539bf8) * -16.0f) * 0.5f;
     const f32 s1 = t1 * t1, s2 = t2 * t2;
-    const f32 z1 = s1 * 0.0f, z2 = s2 * 0.0f;   // the path's x / z / w acceleration is 0
+    const f32 z1 = s1 * 0.0f, z2 = s2 * 0.0f;
     const Vec4& v = c->vel;
     engine::CollQuery& q = engine::g_coll_query;
     q._00 = 0xff94e00cu;
@@ -221,7 +186,7 @@ u32 creature_plunge_path(f32 t1, f32 t2, Creature* c, Vec4 p) {
     const Vec4 b{std::fmaf(t2, v.x, p.x) + z2, std::fmaf(g, s2, std::fmaf(t2, v.y, p.y)),
                  std::fmaf(t2, v.z, p.z) + z2, std::fmaf(t2, v.w, p.w) + z2};
     const u32 r = gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), a, b);
-    if (r == 0 && !u32(g_plunge_blocked)) gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), p, a);   // its result is not used
+    if (r == 0 && !u32(g_plunge_blocked)) gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), p, a);
     if (u32(g_plunge_blocked)) {
         c->flags = u32(c->flags) | 0x200000;
         return 0;
@@ -229,10 +194,6 @@ u32 creature_plunge_path(f32 t1, f32 t2, Creature* c, Vec4 p) {
     return r != 0;
 }
 
-// The plunge (move 0x2d, motion state 8, state bit 12, flags bit 20): the first frame sets +0x13c x / y to
-// (0.1, 1.11111), state bit 29 and the timer 0, later ones count the timer up at the creature's speed. The
-// ground is dropped (+0x220 / +0x22c / +0x238 / +0x23c 0, +0x1fc cleared), the clip stopped, +0x150 = 1e13
-// and +0x2a4 0.
 // @gow1 00098408
 void creature_plunge(Creature* c) {
     if (!(u32(c->flags) & 0x100000)) {
@@ -255,14 +216,10 @@ void creature_plunge(Creature* c) {
     c->flags = u32(c->flags) | 0x100000;
     c->state = u32(c->state) | 0x1000;
     set_move(c, 0x2d);
-    c->_150 = std::bit_cast<f32>(0x551184e7u);   // 1e13
+    c->_150 = std::bit_cast<f32>(0x551184e7u);
     c->_2a4 = 0.0f;
 }
 
-// The plunge check of a creature in the air (creature_step): one already plunging goes on (1). Otherwise,
-// with no blocked path (flags bit 21) and no clip playing, a creature falling faster than the template's
-// +0xc4 * 16 tests its path 0.35..0.4 s ahead, one leaning forward over 80 (+0x248 z) 0.2..0.35 s ahead;
-// water there starts the plunge (1). 0: no plunge.
 // @gow1 0009854c
 u32 creature_plunge_check(Creature* c, Vec4 p) {
     const u32 fl = c->flags;
@@ -278,23 +235,6 @@ u32 creature_plunge_check(Creature* c, Vec4 p) {
     return 1;
 }
 
-// The jump's ground step (flags2 bit 4; flags bit 22 cleared first), by the motion state:
-// - none of 0x80..0x200, falling or still (velocity y <= 0): the plain ground test (the grip +0x21c set to
-//   the default); ground found lands the creature (creature_land_move; velocity y * 0.4, not below -64,
-//   +0x288 1, +0x2a4 and +0x248 y 0, flags bit 5); a grip other than the default then sets flags bit 22.
-// - 0x80 or 0x100 (rising or still: flags bit 20 and state bit 12 cleared): the jump's test; nothing under it
-//   brings it down (creature_land_move), ground puts it back on its feet (creature_touch_down); either way,
-//   with flags2 bit 5, +0x2f8 bit 6 and the forward lean +0x248 y <= 0 it falls again (creature_fall_move;
-//   on the first, not in state bit 26; on the second, only while the grip did not drop).
-// - 0x200 (in the air): nothing under it: it keeps falling; ground while rising slower than the template's
-//   +0x1d4 * 8 touches down (+0x13c z / w = 0.1 / 1, +0x14c 0, state bit 30); faster it plunges, its
-//   velocity scaled by the template's +0xc4 * 24 / velocity y (at most 2) and `p` kept. Then (state 0x200
-//   still) the leap: flags bit 19 counts the timer down at the creature's speed to 0 (then clears it);
-//   with +0x2f8 bit 11 and flags2 bit 21 (wanting to leap) the crouch (flags bit 18) starts with the timer
-//   0 and counts it up; otherwise a crouch ends (bit 18 cleared) and, outside state bit 26, leaps once the
-//   crouch time is past the template's +0x1f8: k = (timer - +0x1f8) / (+0x1fc - +0x1f8), at most 1, picks the
-//   leap's speed +0x2ac (+0x200..+0x204) and the timer (+0x208..+0x20c, plus 1); flags bit 19, the lean
-//   x / w 0, y scaled and z = (template +0x1d4 * 16 - |y|), both by +0x2ac / +0x1d4.
 // @gow1 00098674
 Vec4* creature_jump_ground_step(Vec4* out, Creature* c, Vec4 p) {
     c->flags = u32(c->flags) & ~0x400000u;
@@ -397,10 +337,6 @@ Vec4* creature_jump_ground_step(Vec4* out, Creature* c, Vec4 p) {
     return out;
 }
 
-// The creature's transform from its jump (motion states 0x80..0x200, or the plunge): it looks along its
-// forward row (-row 2 x / z / w * (the lean +0x248 z + 24)) with the height: the lean +0x248 y, or in the
-// plunge the velocity y (falling: * 0.4, not below -128), rolled by +0x2a4 * the template's +0x1f4, and is
-// put at `p` (lifted by size.y / 2).
 // @gow1 00098cc8
 void creature_jump_face(Creature* c, Vec4 p) {
     const f32 k = f32(c->_248.z) + 24.0f;
@@ -425,8 +361,6 @@ void creature_jump_face(Creature* c, Vec4 p) {
 
 
 namespace {
-// The transform after its forward row became fwd: the up row (0, 1, 0, 0), the forward row normalized
-// (w kept), the right row up x forward normalized (w 0) (as bar_soldier.cpp's).
 void upright_frame(Creature* c, Vec4 fwd) {
     Vec4* r = reinterpret_cast<Vec4*>(c->xf.m);
     r[2] = fwd;
@@ -458,53 +392,20 @@ void upright_frame(Creature* c, Vec4 fwd) {
     r[0] = Vec4{ox, oy, oz, 0.0f};
 }
 
-// The frame rebuilt around a new forward row 2 (kept as it is): moved to src/engine/game/frame_rows.cpp
-// (engine::frame_from_forward, shared with GOW2's wall catch).
 void frame_from_forward(Creature* c) { engine::frame_from_forward(c->xf.m); }
-}  // namespace
+}
 
 
-// The wall catch (flags2 bit 0: each move's step; `p` the point moved to, `d` the stick). The result is `p`
-// as the tests leave it (the creature's old place +0x108 when it is held back at a wall's edge).
-// First (on ground or wall: state bits 0 / 1 / 5 / 7) flags bit 10 is cleared and the grip +0x28c reset to
-// the default. Then by the motion state; the wall tests (0x4cd64 (sides), 0x4b770 (cling), 0x4a6a8 (a wall
-// to climb), 0x4a984 (a corner)) give bit masks: bit 0 a wall, bits 1 / 2 its side, bit 3 a corner, bits 4 /
-// 5 the wall pushing the creature back / forward:
-// - free (not 0x10 / 0x20): rising (velocity y > 0, not state 0x80) nothing. In the air (state 2 / 3 / 6, no
-//   clip): with a grip left a cling test sets +0x13c z / w = 0.1 / 1.111, +0x14c 1, state bit 30 and starts
-//   the cling (+0x250 0); otherwise (not flags bits 5 / 8 / 9) a wall puts it on it (+0x13c z / w = 0.1 /
-//   1.111, +0x14c = on a ledge or flat wall, state bit 30). Standing (state 0 / 7, no clip, not flags bit 5,
-//   flags bit 7 or moving): a side test puts it on a wall (velocity y 0.1, `p` y + 1.6, +0x13c 0.1 / 1.111);
-//   after a fall (flags bit 7) the far test does (velocity y 0.1, +0x13c 0.1 / 1); else (still standing, no
-//   wall at all) a climbable wall (0x4a6a8) takes it there (+0x108 = `p`, +0x13c 0.05 / 1.052, the velocity
-//   0); each of those sets state bit 30 and (state bit 31) the default box.
-// - clinging (0x10): the grip counts down at the creature's speed (out: it stands, how 2); a cling found
-//   with flags bit 6 or +0x250 over the template's +0x11c * -8 starts the cling again, else a wall puts it
-//   on it (none: the cling again); no cling: it stands.
-// - on a wall (0x20): coming off (velocity y > 0 or a clip with bit 5, not on a flat wall) a cling test
-//   either lets go (state 0 with move 0x4b, +0x150 / +0x250 0, velocity y 0.1, flags bit 23; on a ladder or
-//   with that clip) or starts the cling (+0x13c 0.1 / 1.111, +0x14c 0); else at a side edge (flags bit 8
-//   with +0x248 x < 0, bit 9 with x > 0) it is held at +0x108; else the side tests (both with state bit 21)
-//   keep it on the wall (wall_set 0) or it stands.
-// Afterwards (flags bit 7 cleared): on a wall the timer restarts, the forward row faces the wall's normal
-// +0x20c (negated on a flat wall) with the frame rebuilt upright, a ladder runs 0x49ac4 (not right at the
-// start), a fresh cling (or one without flags bit 6) sets +0x13c x / y = 0.1 / 1.11111 and state bit 29;
-// off a ladder on a wall material with flag 4 the result is pushed back (bit 4) or forward (bit 5) along row
-// 0 by 48 per second. Off the wall flags bits 11 / 12 are cleared; a corner (bit 3) with the stick against
-// the wall's normal faces the creature along the normal's x / z the same way; at a side edge (flags bits 8
-// / 9) without a corner the timer counts and after 0.2 s the corner test (0x10 / 0x20 by bit 8) turns it
-// round the corner (flags bit 11 / 12): a wall there puts it on (flags bits 8 / 9 cleared, velocity y 0.1,
-// +0x13c 0.1 / 1, +0x14c 0, state bit 30), else the transform is put back and bits 11 / 12 cleared.
 // @gow1 00095ec8
 Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
     const f32 dx = d.x, dy = d.y, dz = d.z;
     u32 st = c->state;
-    const u32 ladder0 = (st & 0x20) ? (st >> 22) & 1 : 0;   // already on a ladder at the start
+    const u32 ladder0 = (st & 0x20) ? (st >> 22) & 1 : 0;
     if ((st & 1) || (st & 2) || (st & 0x80) || (st & 0x20)) {
         c->flags = u32(c->flags) & ~0x400u;
         fld<be<f32>>(c, 0x28c) = default_grip();
     }
-    u32 r = 0;   // the last wall test's mask
+    u32 r = 0;
     u8* ctl = c->anim_ctl.get();
     auto clip = [&] { return fld<be<u32>>(ctl, 0x4c); };
     auto to_old = [&] {
@@ -525,7 +426,6 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
     st = c->state;
     if (!(st & 0x30)) {
         if ((!(f32(c->vel.y) <= 0.0f) && !(st & 0x80))) {
-            // rising: nothing to catch
         } else if (st & 0x4c) {
             if (clip() == 0) {
                 bool tried = false;
@@ -604,7 +504,7 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
         }
     } else {
         const u32 clip5 = clip() != 0 ? (u32(*ptr<be<u32>>(clip())) >> 5) & 1 : 0;
-        bool held = true;   // stays on the wall: the edge checks and the side tests follow
+        bool held = true;
         if ((!(f32(c->vel.y) <= 0.0f) || clip5) && !(st & 0x200000)) {
             if (creature_cling_test(c, &p, c->_108) & 1) {
                 held = false;
@@ -636,7 +536,6 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
         }
     }
 
-    // the common end
     const u32 fl = c->flags;
     c->flags = fl & ~0x80u;
     be<f32>* m = c->xf.m;
@@ -660,7 +559,6 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
             c->flags = (fl & ~0x80u) & ~0x1800u;
             turn = true;
         } else {
-            // at a side edge: round the corner after 0.2 s
             const f32 t = c->timer;
             const f32 step = g_0052b750;
             c->timer = std::fmaf(step, creature_speed(c), t);
@@ -673,7 +571,7 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
                 const u32 f2 = c->flags;
                 c->flags = (f2 & 0x100) ? (f2 | 0x800) : (f2 | 0x1000);
                 const engine::Mat4 keep = c->xf;
-                engine::frame_face_flat(m, fld<be<f32>>(c, 0x20c), fld<be<f32>>(c, 0x214));   // src/engine/game/frame_rows.cpp
+                engine::frame_face_flat(m, fld<be<f32>>(c, 0x20c), fld<be<f32>>(c, 0x214));
                 const u32 w = creature_side_test(c, &p, c->_108, 1, 0, 0);
                 if (w & 1) {
                     c->flags = u32(c->flags) & ~0x300u;
@@ -697,7 +595,7 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
             *out = p;
             return out;
         }
-        engine::frame_face_flat(m, nx, nz);   // src/engine/game/frame_rows.cpp
+        engine::frame_face_flat(m, nx, nz);
     }
     (void)face_wall;
     const u32 s2 = c->state;
@@ -723,24 +621,6 @@ Vec4* creature_wall_catch(Vec4* out, Creature* c, Vec4 p, Vec4 d) {
 }
 
 
-// The steered move on a wall (state bits 4 / 5 with steering; `d` the stick: x / z, w its reach; `face`
-// y * w the climb's push on a slippery wall; `off` the point to move by). The lean +0x248 x / y restart
-// at 0 (y kept as y0); `fwd` = the stick's push along -row 2:
-// - state bit 4 (hanging on a ledge), not bit 22: the side +0x248 x = +-the template's +0x104 * 16 by the
-//   stick along row 0 (beyond 0.0001; nothing with flags bit 6);
-// - bit 22 (climbing): the push `fwd` (or, in state bit 31 on a material with flag 0x20, face y * w) moves
-//   +0x248 y: with flags2 bit 14 (not on a material with flag 0x40) a push below -the template's +0x128
-//   while y0 < -16 starts the slide down (flags bit 15, y kept); sliding, y follows y0 by the template's
-//   +0x130 * -16 per step (pushing down) or +0x134 * 16 (otherwise; the slide ends once y is over the
-//   template's +0x124 * -16), between +0x12c * -16 and 0; else y = +-the template's +0x124 * 16;
-// - bits 20 / 21 (along a ledge): x = +-the template's +0x168 * 16 by the push along row 0;
-// - otherwise (on a wall): y = fwd * the template's +0x110 * 16 and x = the push along row 0 * +0x10c * 16,
-//   the pair scaled to a length between the template's +0x108 * 16 and +0x110 * 16 when over 0.1.
-// The lean z is fwd * the template's +0x11c * 16 (pushing back: the template's +0x11c * -16, unless state
-// bit 21). Velocity y is cleared; a ledge (flags2 bit 20, not state bit 26, creature_check_ledge) takes
-// over with the point moved plainly. Otherwise the velocity is x along row 0 plus y along row 1, the point
-// moves at the animation rate, +0x23c / +0x238 = -1 / 0, and steps through creature_wall_catch (flags2
-// bit 0, not state bit 26), creature_jump_ground_step (flags2 bit 4) and creature_step.
 // @gow1 000972ec
 Vec4* creature_wall_move(Vec4* out, Creature* c, Vec4 d, Vec4 face, Vec4 off) {
     const f32 step = g_0052b750;
@@ -750,9 +630,7 @@ Vec4* creature_wall_move(Vec4* out, Creature* c, Vec4 d, Vec4 face, Vec4 off) {
     c->_248.y = 0.0f;
     const be<f32>* m = c->xf.m;
     const f32 fwd = -std::fmaf(f32(d.z), m[10], std::fmaf(f32(d.x), m[8], f32(d.y) * f32(m[9]))) * f32(d.w);
-    // the stick's push along row 0
     auto side = [&] { return f32(d.w) * std::fmaf(f32(d.z), m[2], std::fmaf(f32(d.x), m[0], f32(d.y) * f32(m[1]))); };
-    // +-v by the sign of s (0 within 0.0001; a NaN gives -v here, 0 in signed_by0)
     auto signed_by = [](f32 s, f32 v) {
         if (!(s >= -0.0001f)) return -v;
         if (s > 0.0001f) return v;
@@ -763,7 +641,7 @@ Vec4* creature_wall_move(Vec4* out, Creature* c, Vec4 d, Vec4 face, Vec4 off) {
         if (s > 0.0001f) return v;
         return 0.0f;
     };
-    bool back = fwd < 0.0f;   // pushing back (a NaN push counts as back only on a plain wall)
+    bool back = fwd < 0.0f;
     const u32 st = c->state;
     if (st & 0x10) {
         if (!(st & 0x400000) && !(u32(c->flags) & 0x40)) c->_248.x = signed_by(side(), tfloat(c, 0x104) * 16.0f);
@@ -845,30 +723,6 @@ Vec4* creature_wall_move(Vec4* out, Creature* c, Vec4 d, Vec4 face, Vec4 off) {
 }
 
 
-// The move in the jump's motion states (0x80..0x200; `d` the stick: x / z, w its reach; `off` the point to
-// move by). The body box is the jump's: size (s, s, s, 0) with s = +0x154 * the template's +0x238 * 16
-// (a changed size sets +0x13c z / w = 0.1 / 1.111, +0x14c 0, state bit 30), point (0, +0x154 * +0x23c * 16,
-// 0, 0), +0x138 = s - that; the lean x is 0.
-// Without a steering clip (clip flags 0x18) the velocity is only damped (0x606e4, the template's +0x88).
-// With one the creature turns its forward row towards -`d` by the template's +0x1e8 per 1/60 s (the turn
-// wrapped to -pi..pi; the frame stays upright), the forward lean +0x248 z eases (0x4724c: at the template's
-// +0x1e0 / +0x1e4 * 16 per step, limit +0x1dc * 16, not below 0) to |reach (at most 1) * boost (+0x230 with
-// flags bit 2)| * the speed v (+0x1d8 * 16 in state 0x80, else +0x1d4 * 16), and the roll +0x2a4 eases by
-// 0.15 per 1/60 s to the turn left * +0x1e8 (0 while crouching), within +-1.25664. Then:
-// - in the air (0x200): the lean y eases to -v / v / 0 (+0x2f8 bit 6 / 5 / neither) and the velocity is y
-//   along row 1 plus z back along row 2, cut to the longer of v and z; while crouching the velocity just
-//   slows by 0.1 per 1/60 s; in the leap past its first second the leap speed w = +0x2ac * 16 drives y
-//   (eased at the rates * w / v), z = w - |y| and the velocity is cut to w;
-// - plunging into state 0x100 (flags bit 20) the lean y takes velocity y, else it eases to 0 and the
-//   ledge check runs (not in state bit 26) - with state bit 2 then the velocity is y along row 1 plus z back
-//   along row 2;
-// - otherwise the velocity is z back along row 2 with velocity y kept, plus the template's +0x1f0 * 16 per
-//   step.
-// The point `off` is moved (+0x238 / +0x23c = 0 / -1) and goes through creature_wall_catch (flags2 bit 0,
-// not state bit 26; a creature now on a wall (state bit 5) is pulled back along row 2 by (size.z -
-// +0x154 * the template's +0x234 * 32) / 2, gets its default box and +0x13c z / w = 0.1 / 1.111, +0x14c 0,
-// state bit 30), creature_jump_ground_step (flags2 bit 4) and creature_step; out of the jump states the
-// default box is put back.
 // @gow1 00098ed8
 Vec4* creature_jump_move(Vec4* out, Creature* c, Vec4 d, Vec4 off) {
     const f32 scale = c->_154;
@@ -932,12 +786,11 @@ Vec4* creature_jump_move(Vec4* out, Creature* c, Vec4 d, Vec4 off) {
         c->_248.z = z;
         f32 roll = ((u32(c->state) & 0x200) && (u32(c->flags) & 0x40000)) ? 0.0f : -diff;
         roll = roll * rate;
-        const f32 most = std::bit_cast<f32>(0x3fa0d97au);   // 1.25664
+        const f32 most = std::bit_cast<f32>(0x3fa0d97au);
         if (roll <= -most) roll = -most;
         else if (roll >= most) roll = most;
         const f32 r0 = c->_2a4;
         c->_2a4 = std::fmaf(frames, (roll - r0) * 0.15f, r0);
-        // y along row 1 plus z back along row 2
         auto lean_vel = [&](f32 y, f32 zz) {
             return Vec4{std::fmaf(y, m[4], zz * -f32(m[8])), std::fmaf(y, m[5], zz * -f32(m[9])),
                         std::fmaf(y, m[6], zz * -f32(m[10])), std::fmaf(y, m[7], zz * -f32(m[11]))};
@@ -954,7 +807,6 @@ Vec4* creature_jump_move(Vec4* out, Creature* c, Vec4 d, Vec4 off) {
             }
             c->vel = vv;
         };
-        // the lean y's target in the air: -v / v / 0 by +0x2f8 bits 6 / 5
         auto air_target = [&](f32 w) {
             const u32 b = c->_2f8;
             return (b & 0x40) ? -w : (b & 0x20) ? w : 0.0f;
@@ -1036,4 +888,4 @@ Vec4* creature_jump_move(Vec4* out, Creature* c, Vec4 d, Vec4 off) {
     return out;
 }
 
-}  // namespace gowc::rope
+}

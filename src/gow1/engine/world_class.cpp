@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class sets and the world (class 27). A class set
-// (vtable 0x4d1830) is a manager that hands each object to one of its sub-managers, kept in banks of
-// slots; ObjHdr::slot names the sub-manager. The world's sub-managers are the levels: it keeps a stack
-// of the levels being loaded (the current one gets the new objects) and makes the default level first.
 #include <cstdio>
 #include <cstdlib>
 #include <bit>
@@ -32,52 +28,36 @@
 #include "gow1/core/behavior_types.h"
 #include "gow1/mem/heap.h"
 #include "gow1/vfs/vfs.h"
-namespace gowc::foe { u32 channel_play_index(u8* ch, u32 index, s32 a, s32 b); }   // 0x121d88 stance_speed.cpp
+namespace gowc::foe { u32 channel_play_index(u8* ch, u32 index, s32 a, s32 b); }
 
-namespace gowc::engine { void node_level_pause_all(ObjClass* c); }   // world_class_b.cpp
-namespace gowc::engine { void node_level_resume_all(ObjClass* c); }   // world_class_b.cpp
+namespace gowc::engine { void node_level_pause_all(ObjClass* c); }
+namespace gowc::engine { void node_level_resume_all(ObjClass* c); }
 namespace gowc::engine { void c30_level_pause_all(ObjClass* c); }
-namespace gowc::engine { void c30_record_done(ObjClass* c, void* rec, ObjHdr* o); }   // 0x1d729c c30_record_b.cpp
+namespace gowc::engine { void c30_record_done(ObjClass* c, void* rec, ObjHdr* o); }
 namespace gowc::engine { void c30_level_resume_all(ObjClass* c); }
-namespace gowc::engine { void engine_empty_slot(); void* default_hfsm_create(behavior::BehaviorType*); }   // engine_slots_b.cpp 0x37f318, default_hfsm_b.cpp 0x380a14
+namespace gowc::engine { void engine_empty_slot(); void* default_hfsm_create(behavior::BehaviorType*); }
 extern "C" {
-extern gowc::bep<gowc::mem::Pool> g_006d0978;   // the registry headers' pool (level_file.cpp)                    // the root manager table (destructors only)
-// not decompiled yet
-// the default level's own slots (vtable 0x4d6eb8)
+extern gowc::bep<gowc::mem::Pool> g_006d0978;
 extern gowc::bep<gowc::engine::ObjClass> g_00563984;
-// the instances' default level (vtable 0x4d4d78)
-// an instance level's own slots (vtable 0x4d4df0, over 0x4d4e68)
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
-// class 3's default level (vtable 0x4d4308, over the level base 0x4d1680; level_base.cpp)
-// class 30's levels (vtable 0x4d7298)
-// class 3's levels (vtable 0x4d4228, over the pooled manager 0x4d4380)
-// class 23, the HFSMs: the default level (0x4d4518) and the "DefaultHFSM" behaviour type (0x4d4670)
-// an HFSM level (vtable 0x4d4590, over the pooled manager 0x4d4380)
+extern gowc::be<gowc::f32> g_0052b750;
 extern gowc::bep<gowc::behavior::BehaviorType> g_0056397c;
 extern gowc::be<gowc::u32> g_006a2508;
-extern gowc::be<gowc::u32> g_00698644;   // the next free child-list slot
-extern gowc::u8 g_006d16c8[];            // class 30 factory table (14 objects)
+extern gowc::be<gowc::u32> g_00698644;
+extern gowc::u8 g_006d16c8[];
 }
 namespace {
-// a class slot that makes nothing (the PS3 shares one "return 0" body)
 void* obj_class_alloc_none(gowc::engine::ObjClass*, gowc::engine::ObjHdr*) { return nullptr; }
 }
 
 
 namespace gowc::engine {
-void light_bind_target(ObjHdr* o);   // pooled_server.cpp 0x187d98
+void light_bind_target(ObjHdr* o);
 
 
-// the class set and the world's closed slots (set, lset, sub_at, set_* .. world_resume_all): src/engine/engine/class_set.cpp
-
-// world_slot_38: src/engine/engine/class_set.cpp
-
-// the level's own objects of other classes are told when it is entered (slot 0x40) or left (0x44)
-
-// @gow1 00391e68  a level starts loading: its heap, its registry frame, its objects' classes
+// @gow1 00391e68
 void world_push(ObjClass* c, ObjHdr* level) {
     World* w = world(c);
-    auto* l = reinterpret_cast<u8*>(level);   // the PS3 reads past a null level here; it never gets one
+    auto* l = reinterpret_cast<u8*>(level);
     ObjClass* lc = sub_of_hdr(level);
     mem::heap_push(ptr<bep<mem::Heap>>(addr_of(l) + 0x70)->get());
     sound_context_push(*reinterpret_cast<be<u32>*>(l + 0x48));
@@ -85,7 +65,7 @@ void world_push(ObjClass* c, ObjHdr* level) {
     top = s32(top) + 1;
     const u32 frame = *reinterpret_cast<be<u32>*>(l + 0x44);
     g_level_stacks.frames[s32(top)] = frame;
-    vfs::g_vfs.owner = ptr<vfs::ListNode>(frame);   // new VFS objects register on the level's frame
+    vfs::g_vfs.owner = ptr<vfs::ListNode>(frame);
     w->top = s32(w->top) + 1;
     w->levels[s32(w->top)] = lc;
     auto* head = reinterpret_cast<LevelLinkRing*>(reinterpret_cast<u8*>(lc) + 0x38);
@@ -100,12 +80,12 @@ void world_push(ObjClass* c, ObjHdr* level) {
     }
 }
 
-// @gow1 00391594  the level done: its classes told, its frame and heap left; the level's header
+// @gow1 00391594
 ObjHdr* world_pop(ObjClass* c) {
     World* w = world(c);
     const s32 t = w->top;
     w->top = t - 1;
-    ObjClass* lc = t < 0 ? nullptr : w->levels[t].get();   // (the PS3 reads through null when empty)
+    ObjClass* lc = t < 0 ? nullptr : w->levels[t].get();
     auto* head = reinterpret_cast<LevelLinkRing*>(reinterpret_cast<u8*>(lc) + 0x38);
     const u32 type = obj_type(lc->hdr.id);
     for (LevelLinkRing* r = head->next; r != head; r = r->next) {
@@ -126,24 +106,10 @@ ObjHdr* world_pop(ObjClass* c) {
     return hdr_of_sub(lc);
 }
 
-// world_current, world_pick: src/engine/engine/class_set.cpp
-
-// ---- the default level (0x4d6eb8): its objects are the levels, each a manager of its own objects
-
-// level_register: src/engine/engine/class_set.cpp
-
-// levels_update_all and level_update_all (0x392018 / GOW2 0x42a124) moved to src/engine/engine/levels_update.cpp
-//
-
 // @gow1 001cea6c @gow2-twin 002baae0
 u32 level_slot_38(ObjClass*) { return 0; }
 
-// find_loaded_level, level_find_existing: src/engine/engine/class_set.cpp
-
-// a level of the world (0x1a4 bytes, vtable 0x4d6f30): a system manager for the level's own objects, with
-// the level heap its definition carries
-
-// @gow1 001cf8bc @gow1 001cf59c  def: a world level definition (world_level_make_def, 0x64 bytes)
+// @gow1 001cf8bc @gow1 001cf59c
 void world_level_construct(WorldLevel* l, const ObjDef* def) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     const u32 id = d[0];
@@ -162,7 +128,6 @@ void world_level_construct(WorldLevel* l, const ObjDef* def) {
     l->vt = &g_world_level_base_vt;
     l->ring.next = &l->ring;
     l->ring.prev = &l->ring;
-    // its type is the definition's class: id = class << 16 | class (flag 0x40000000 kept)
     const u32 h = l->hdr.id;
     l->hdr.id = (h & 0xf000ffff) | (u32(*reinterpret_cast<const be<u16>*>(reinterpret_cast<const u8*>(def) + 2)) << 16);
     l->hdr.slot = 0xffff;
@@ -195,7 +160,7 @@ void world_level_construct(WorldLevel* l, const ObjDef* def) {
     l->outer = ptr<WorldLevel>(g_level_stacks.outer);
 }
 
-// @gow1 001cfad8  slot 0x4c: made on the level's own heap
+// @gow1 001cfad8
 ObjHdr* world_level_alloc(ObjClass*, const ObjDef* def) {
     mem::heap_push(ptr<mem::Heap>(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(def) + 0x60)));
     auto* l = static_cast<WorldLevel*>(mem::alloc(sizeof(WorldLevel)));
@@ -204,8 +169,7 @@ ObjHdr* world_level_alloc(ObjClass*, const ObjDef* def) {
     return l ? &l->hdr : nullptr;
 }
 
-// @gow1 003971e8  a level's definition (0x64 bytes): the level-base definition, two more words, and the
-// level heap being loaded; it is named after the record in the current level's frame (or the top frame)
+// @gow1 003971e8
 ObjHdr* world_level_make_def(ObjClass*, void* rec, const ObjDef* def) {
     const char* name = static_cast<const char*>(rec) + 8;
     LevelHeap* lh = g_level_stacks.heaps[s32(g_level_stacks.heap_top)];
@@ -223,7 +187,7 @@ ObjHdr* world_level_make_def(ObjClass*, void* rec, const ObjDef* def) {
     std::strcpy(reinterpret_cast<char*>(o + 0xd), name);
     o[0x13] = u32(d[0xc]);
     o[0x14] = u32(d[0xd]);
-    std::memcpy(o + 0x15, lh, sizeof(LevelHeap));   // +0x54
+    std::memcpy(o + 0x15, lh, sizeof(LevelHeap));
     ObjClass* wc = world_class();
     void* frame;
     if (!wc->vt->slot_48(wc)) {
@@ -239,12 +203,8 @@ ObjHdr* world_level_make_def(ObjClass*, void* rec, const ObjDef* def) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// ---- a level's slot 0x58 (construct), level_base_construct_obj's pattern for levels whose ring, def and
-// parent sit elsewhere: world levels (ring +0x38) and instance levels (ring +0x80)
-
 static LevelLinkRing* ring_head(WorldLevel* l) { return reinterpret_cast<LevelLinkRing*>(&l->ring); }
 
-// a new node at the front of a level's ring (as level_base's ring_add)
 template <class L>
 void level_ring_add(L* l, ObjClass* object) {
     LevelLinkRing* head = ring_head(l);
@@ -258,11 +218,9 @@ void level_ring_add(L* l, ObjClass* object) {
     first->prev = n;
 }
 
-// takes a slot in the level set's bank, hangs under its parent level and makes the objects its definition
-// lists (inside it)
 template <class L>
 void level_construct_obj(ObjClass* c, ObjHdr* o, LevelObjDef* d) {
-    auto* l = reinterpret_cast<L*>(sub_of_hdr(o));   // (the PS3 calls through a null level; never gets one)
+    auto* l = reinterpret_cast<L*>(sub_of_hdr(o));
     l->vt->register_class(reinterpret_cast<ObjClass*>(l));
     auto* lc = static_cast<LevelClass*>(c);
     ClassSet* w = ptr<ClassSet>(lc->world);
@@ -293,21 +251,19 @@ void level_construct_obj(ObjClass* c, ObjHdr* o, LevelObjDef* d) {
             auto* pd = static_cast<LevelObjDef*>(find_named(d->parent));
             parent = pd && pd->level ? reinterpret_cast<L*>(sub_of_hdr(pd->level.get())) : nullptr;
         }
-        // (an unknown name: the PS3 links into the ring offset of address 0; it never gets one)
         if (parent) level_ring_add(parent, reinterpret_cast<ObjClass*>(l));
     }
     auto* deps = static_cast<LevelLinkRing*>(d->deps.get());
     if (deps) {
         ws->vt->slot_40(ws, o);
         for (LevelLinkRing* n = deps->next; n != deps; n = n->next) {
-            auto* od = reinterpret_cast<const ObjDef*>(n->object.get());   // a {next, prev, ObjDef*} ring
+            auto* od = reinterpret_cast<const ObjDef*>(n->object.get());
             ObjClass* m = g_006cffd0[obj_class(od->id)];
             ObjHdr* h = m->vt->create(m, od);
             if (s32(u32(od->id)) >= 0) {
                 ObjClass* hm = obj_class_of(h);
                 hm->vt->activate(hm, h);
             } else {
-                // a level of another class: one of this level's, entered now
                 level_ring_add(l, sub_of_hdr(h));
                 if (obj_class(h->id) != obj_type(c->hdr.id)) {
                     ObjClass* hm = obj_class_of(h);
@@ -319,7 +275,7 @@ void level_construct_obj(ObjClass* c, ObjHdr* o, LevelObjDef* d) {
     }
 }
 
-// @gow1 001cea40  the six "current level" words cleared (up to the first empty one)
+// @gow1 001cea40
 void world_level_notes_clear(WorldLevel* l) {
     for (auto& w : l->_50) {
         if (u32(w) == 0) return;
@@ -327,7 +283,7 @@ void world_level_notes_clear(WorldLevel* l) {
     }
 }
 
-// @gow1 001ce98c  the first free of the level's six "current level" words takes cur (all six taken: dropped)
+// @gow1 001ce98c
 void world_level_note_current(WorldLevel* l, u32 cur) {
     for (auto& w : l->_50) {
         if (u32(w) == 0) {
@@ -337,7 +293,7 @@ void world_level_note_current(WorldLevel* l, u32 cur) {
     }
 }
 
-// @gow1 00397858  slot 0x58: and notes the set's current level
+// @gow1 00397858
 bool world_level_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj<WorldLevel>(c, o, reinterpret_cast<LevelObjDef*>(const_cast<ObjDef*>(def)));
     ObjClass* ws = ptr<ObjClass>(static_cast<LevelClass*>(c)->world);
@@ -405,9 +361,7 @@ bool world_level_can_activate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// level_free_common moved to src/engine/engine/level_free.cpp (GOW2 inlines it too)
-
-// @gow1 001cf200  slot 0x54: the level destroys itself, then its heap and the memory the heap was in go
+// @gow1 001cf200
 void world_level_free(ObjClass*, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<WorldLevel*>(sub_of_hdr(o)) : nullptr;
     u8* memory = l->memory.get();
@@ -421,7 +375,6 @@ void world_level_free(ObjClass*, ObjHdr* o) {
 }
 
 namespace {
-// a ring of 12-byte pool_12 nodes emptied (the nodes back to the pool, the head self-linked)
 void self_ring_release(SelfRing* head) {
     for (SelfRing* n = head->next.get(); n != head;) {
         SelfRing* next = n->next.get();
@@ -431,9 +384,9 @@ void self_ring_release(SelfRing* head) {
     head->next = head;
     head->prev = head;
 }
-}  // namespace
+}
 
-// @gow1 003974f4 @gow2-twin 0042bd70  the world level base's destructor (table 0x4d6fa8): its ring's nodes, then 0x4d1770
+// @gow1 003974f4 @gow2-twin 0042bd70
 void world_level_base_dtor(ObjClass* c) {
     auto* l = static_cast<WorldLevel*>(static_cast<System*>(reinterpret_cast<System*>(c)));
     self_ring_release(&l->ring);
@@ -445,10 +398,7 @@ void world_level_base_destroy_self(ObjClass* c) {
     mem::free_checked(c);
 }
 
-// @gow1 001d0508 @gow1 001d086c  a world level's destructor (table 0x4d6f30): its name taken out of the level lookup (twice),
-// its ring emptied, its manager's slot 0x40 told, the ring2 callbacks run ({fn, arg} records) and the ring
-// emptied, its registry frame released and freed, the world's slot 0x44, its sound context's tree and block
-// freed, the +0x44 block, every class's pool ring, the instance cache and map, then the base's
+// @gow1 001d0508 @gow1 001d086c
 void world_level_dtor(ObjClass* c) {
     auto* l = reinterpret_cast<WorldLevel*>(c);
     u8* self = reinterpret_cast<u8*>(l);
@@ -460,7 +410,7 @@ void world_level_dtor(ObjClass* c) {
     SelfRing* r2 = &l->ring2;
     for (SelfRing* n = r2->next.get(); n != r2; n = n->next.get()) {
         const u32 rec = *reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(n) + 8);
-        const u32 fn = *ptr<be<u32>>(rec);       // (a PS3 function descriptor: here the function)
+        const u32 fn = *ptr<be<u32>>(rec);
         const u32 arg = *ptr<be<u32>>(rec + 4);
         reinterpret_cast<void (*)(u32)>(uintptr_t(fn))(arg);
     }
@@ -501,8 +451,7 @@ void world_level_destroy_self(ObjClass* c) {
     mem::free_checked(c);
 }
 
-// @gow1 001cf7b8  every class's pool ring taken down: each ring's pools destroyed, its nodes given back, the
-// head freed and the slot cleared
+// @gow1 001cf7b8
 void world_level_pools_destroy(WorldLevel* l) {
     for (auto& pr : l->pools) {
         PoolRing* head = pr.get();
@@ -514,7 +463,7 @@ void world_level_pools_destroy(WorldLevel* l) {
                 n = next;
             }
             head = pr.get();
-            if (!head) {   // (a pool's destruction cleared it)
+            if (!head) {
                 pr = nullptr;
                 continue;
             }
@@ -531,18 +480,13 @@ void world_level_pools_destroy(WorldLevel* l) {
     }
 }
 
-void instance_level_detach_all(ObjClass* level);   // 0x15fdac below
-void light_target_forget(ObjHdr* light);          // 0x187d1c pooled_server.cpp
-}  // namespace gowc::engine
-namespace gowc::render { struct Material; void material_free_layer_buffers(Material* m); }   // 0x1e21e0
+void instance_level_detach_all(ObjClass* level);
+void light_target_forget(ObjHdr* light);
+}
+namespace gowc::render { struct Material; void material_free_layer_buffers(Material* m); }
 namespace gowc::engine {
 
-// @gow1 001d01c0  a world level emptied in place, to be kept loaded (level_slot_keep): its manager's slot
-// 0x40 told, marked (state bit 2), its instance cache dropped; every instance level's attached instances
-// detached; then over its ring: the light levels (class 6) forget their targets, the material levels
-// (class 8) free their layer buffers, and each instance level (class 1) is noted (+0x1a0: its definition),
-// taken out of the ring and destroyed. Then the world's slot 0x44, the +0x19c object's +0x48 slot 0x38, the
-// +0x44 block freed, the pools taken down, and the state's low two bits cleared
+// @gow1 001d01c0
 void world_level_empty(WorldLevel* l) {
     ObjClass* mgr = g_006cffd0[obj_class(u32(l->hdr.id))].get();
     mgr->vt->slot_40(mgr, &l->hdr);
@@ -568,8 +512,7 @@ void world_level_empty(WorldLevel* l) {
                 k = k->next.get();
             }
         } else if (cls == 1) {
-            l->_1a0 = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0x7c));   // its definition
-            // its ring node (the first that holds it), unlinked and given back
+            l->_1a0 = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0x7c));
             SelfRing* found = nullptr;
             for (SelfRing* m = head->next.get(); m != head; m = m->next.get()) {
                 if (u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(m) + 8)) == addr_of(o)) {
@@ -577,7 +520,6 @@ void world_level_empty(WorldLevel* l) {
                     break;
                 }
             }
-            // (none found: the PS3 unlinks address 0)
             SelfRing* prev = found->prev.get();
             prev->next = found->next.get();
             SelfRing* after = found->next.get();
@@ -601,8 +543,7 @@ void world_level_empty(WorldLevel* l) {
     l->hdr.state = u16(u16(l->hdr.state) & ~3u);
 }
 
-// @gow1 00397584  slot 0x5c: the instance cache always freed; the last definition gone (_2c), the common
-// free (level_free_common)
+// @gow1 00397584
 bool world_level_can_free(ObjClass* c, ObjHdr* o) {
     WorldLevel* l = o ? reinterpret_cast<WorldLevel*>(sub_of_hdr(o)) : nullptr;
     instance_cache_destroy(&l->instances);
@@ -612,9 +553,7 @@ bool world_level_can_free(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow1 001cfb4c  slot 0x60: a world level is let go only by its last user: then its objects still active
-// are deactivated and it leaves the default level's entered list (while others use it: false, and a level
-// marked for destruction counts one user less in _2c)
+// @gow1 001cfb4c
 bool world_level_can_deactivate(ObjClass*, ObjHdr* o) {
     WorldLevel* l = o ? reinterpret_cast<WorldLevel*>(sub_of_hdr(o)) : nullptr;
     l->_30 = u32(l->_30) - 1;
@@ -627,7 +566,7 @@ bool world_level_can_deactivate(ObjClass*, ObjHdr* o) {
         LevelLinkRing* next = n->next;
         ObjClass* child = n->object.get();
         ObjHdr* h = child ? &child->hdr : nullptr;
-        if (h && (u16(h->state) & kObjStateActive)) {   // (the PS3 reads a null one at 4)
+        if (h && (u16(h->state) & kObjStateActive)) {
             ObjClass* m = obj_class_of(h);
             m->vt->deactivate(m, h);
         }
@@ -637,9 +576,7 @@ bool world_level_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 00391424 @gow2-twin 004292f8  slot 0x60 of the world level base (0x4d6658; no table refers to it any more): the last user
-// (_30) deactivates the ring's active objects (the entered list is left alone, unlike 0x1cfb4c's); while
-// others use it: false (a level marked for destruction: _2c one less)
+// @gow1 00391424 @gow2-twin 004292f8
 bool world_level_base_can_deactivate(ObjClass*, ObjHdr* o) {
     WorldLevel* l = o ? reinterpret_cast<WorldLevel*>(sub_of_hdr(o)) : nullptr;
     l->_30 = u32(l->_30) - 1;
@@ -652,7 +589,7 @@ bool world_level_base_can_deactivate(ObjClass*, ObjHdr* o) {
         LevelLinkRing* next = n->next;
         ObjClass* child = n->object.get();
         ObjHdr* h = child ? &child->hdr : nullptr;
-        if (h && (u16(h->state) & kObjStateActive)) {   // (the PS3 reads a null one at 4)
+        if (h && (u16(h->state) & kObjStateActive)) {
             ObjClass* m = obj_class_of(h);
             m->vt->deactivate(m, h);
         }
@@ -669,12 +606,6 @@ const ObjClassVt g_default_level_vt = {   // @gow1 004d6eb8 @gow2-twin 005174c0
     world_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(world_level_can_free), world_level_can_deactivate, world_level_can_activate, level_find_existing,
 };
 
-// world_make_default: src/engine/engine/class_set.cpp
-
-// ---- class 1, the instances (0x4d4d10 over 0x4d5048): levels whose objects ring at +0x80
-
-// instance_set_dtor .. instance_level_register (tell_level_classes, instance_set_push / pop):
-// src/engine/engine/instance_sets.cpp
 void tell_level_classes(ObjClass* lvl, bool enter);
 void instance_set_dtor(ObjClass* c);
 void instance_set_destroy_self(ObjClass* c);
@@ -684,13 +615,9 @@ void instance_level_dtor(ObjClass* c);
 void instance_level_destroy_self(ObjClass* c);
 void instance_level_register(ObjClass*);
 
-// moved to src/engine/engine/levels_update.cpp: instance_level_update_all (0x386bf0 / 0x384300)
-// instance_level_find_existing: src/engine/engine/class_set.cpp
-
-// instance_level_def_swap: src/engine/engine/class_set.cpp
 void instance_level_def_swap(ObjDef* def);
 
-// @gow1 0015da94  an instance level's definition (0x50 bytes): the level-base definition and the word +0x30
+// @gow1 0015da94
 ObjHdr* instance_level_make_def(ObjClass*, void* rec, ObjDef* def) {
     instance_level_def_swap(def);
     auto* d = reinterpret_cast<const be<u32>*>(def);
@@ -709,14 +636,13 @@ ObjHdr* instance_level_make_def(ObjClass*, void* rec, ObjDef* def) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// @gow1 0037f774  from l, the outermost level's pool ring for a class (the PS3 passes a level's outer)
+// @gow1 0037f774
 PoolRing* world_pools(WorldLevel* l, u32 cls) {
     while (l->outer) l = l->outer;
     return l->pools[cls];
 }
 
-// @gow1 001ceb58  a pool made on the outermost level's heap (each outer level's heap current in turn),
-// added at the end of the class's ring there
+// @gow1 001ceb58
 mem::Pool* world_pool_create(WorldLevel* l, u32 cls, u32 size, u32 count, u16 grow, u32 align) {
     if (WorldLevel* outer = l->outer) {
         mem::heap_push(outer->heap);
@@ -742,7 +668,6 @@ mem::Pool* world_pool_create(WorldLevel* l, u32 cls, u32 size, u32 count, u16 gr
     return p;
 }
 
-// (inlined in the managers that share a pool through the world: 0x13c710, 0x15e66c, the camera server)
 mem::Pool* world_shared_pool(u32 cls, u32 size, u32 count, u16 grow, u32 align) {
     ObjClass* wc = world_class();
     auto* w = ptr<WorldLevel>(wc->vt->slot_48(wc));
@@ -750,19 +675,14 @@ mem::Pool* world_shared_pool(u32 cls, u32 size, u32 count, u16 grow, u32 align) 
     return ring ? ring->next->pool.get() : world_pool_create(w, cls, size, count, grow, align);
 }
 
-// heap_buffer_base_dtor .. heap_buffer_destroy_self, g_heap_buffer_vt, g_heap_buffer_base_vt:
-// src/engine/engine/heap_buffer.cpp
-
-// @gow1 0015f924  the instance level object's update_all: the instances of its tree (depth first, the same
-// explicit stack as c4_update_all) that are being killed or destroyed (state bits 0/1, not bit 4) are
-// collected and then deactivated through slot 0x20
+// @gow1 0015f924
 void instance_level_obj_update_all(ObjClass* c) {
     struct Frame {
         bep<LevelNodeRing> head, pos;
     };
     Frame stack[16];
     s32 top = -1;
-    const bool skip_children = false;   // (a local the PS3 code clears and never sets)
+    const bool skip_children = false;
     Instance* dying[64];
     s32 count = 0;
     LevelNodeRing* root = static_cast<LevelNode*>(reinterpret_cast<NodeLevel*>(c)->root.get())->children.get();
@@ -793,9 +713,7 @@ void instance_level_obj_update_all(ObjClass* c) {
 
 static LevelLinkRing* ring_head(NodeLevel* l) { return reinterpret_cast<LevelLinkRing*>(&l->ring_next); }
 
-// node_level_dtor (0x387758) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 void node_level_dtor(ObjClass* c);
-// node_level_destroy_self (0x3879e8) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 void node_level_destroy_self(ObjClass* c);
 
 void instance_level_obj_register(ObjClass* c);
@@ -809,7 +727,6 @@ void instance_obj_free(ObjClass* c, ObjHdr* o);
 bool instance_obj_can_free(ObjClass* c, ObjHdr* o);
 bool instance_obj_can_deactivate(ObjClass* c, ObjHdr* o);
 bool instance_obj_can_activate(ObjClass* c, ObjHdr* o);
-// instance_level_obj_shutdown (0x388b6c) moved to src/engine/engine/instance_level.cpp (GOW2 0x421164)
 void instance_level_obj_shutdown(ObjClass* c);
 
 const ObjClassVt g_instance_level_obj_vt = {   // @gow1 004d4df0 @gow2-twin 00515b88
@@ -819,7 +736,6 @@ const ObjClassVt g_instance_level_obj_vt = {   // @gow1 004d4df0 @gow2-twin 0051
     reinterpret_cast<bool (*)(ObjClass*)>(instance_obj_can_free), instance_obj_can_deactivate, instance_obj_can_activate, obj_class_find_existing,
 };
 
-// (inlined in 0x15e66c and 0x383734; the bases' tables 0x4d4f58, 0x4d4ee0 are set on the way)
 void node_level_init(NodeLevel* l, const ObjDef* def, const ObjClassVt* vt) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     l->hdr.id = (u32(def->id) & 0x0fffffff) | 0x40000000;
@@ -836,7 +752,7 @@ void node_level_init(NodeLevel* l, const ObjDef* def, const ObjClassVt* vt) {
     auto* head = reinterpret_cast<LevelLinkRing*>(&l->ring_next);
     l->ring_next = head;
     l->ring_prev = head;
-    l->hdr.id = (u32(l->hdr.id) & 0xf000ffff) | (obj_class(def->id) << 16);   // type = its own class
+    l->hdr.id = (u32(l->hdr.id) & 0xf000ffff) | (obj_class(def->id) << 16);
     l->_78 = 0;
     l->_74 = 1;
     l->vt = vt;
@@ -865,23 +781,17 @@ void instance_level_construct(InstanceLevel* l, const ObjDef* def) {
     l->_9c = 0;
 }
 
-// @gow1 00383e30  slot 0x58 (class 4's default level)
+// @gow1 00383e30
 bool node_level_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj<NodeLevel>(c, o, reinterpret_cast<LevelObjDef*>(const_cast<ObjDef*>(def)));
     return true;
 }
 
-// ---- class 30's levels (0x7c bytes): their own ring at +0x70, a shared pool of 12-byte nodes
-
-// struct C30Level: src/engine/engine/c30_level.h
 static LevelLinkRing* ring_head(C30Level* l) { return reinterpret_cast<LevelLinkRing*>(&l->ring_next); }
 
-// c30_level_can_activate, c30_level_can_free, c30_level_can_deactivate: src/engine/engine/c30_level.cpp
-
-// @gow1 0039e1f0  slot 8: nothing
+// @gow1 0039e1f0
 void c30_level_register(ObjClass*) {}
 
-// class 30 record (slot 28): byte-swap the payload header, then the factory for obj_type(id)
 namespace {
 void c30_swap16(u8* p) { std::swap(p[0], p[1]); }
 void c30_swap32(u8* p) {
@@ -904,16 +814,13 @@ ObjHdr* c30_record_load(ObjClass*, void*, void* payload) {
     return vcall<ObjHdr*>(fact, 0, p);
 }
 
-// c30_obj_alloc (0x1d7230) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 ObjHdr* c30_obj_alloc(ObjClass*, const ObjDef* def);
 
-// c30_obj_can_activate (0x1d69c8) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 bool c30_obj_can_activate(ObjClass*, ObjHdr* o);
 
-// c30_bind_type_list (0x1d68ec) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 void c30_bind_type_list(be<u32>* lists, u32 type);
 
-// @gow1 0039eae0  slot 0x18: append onto the per-type list at +0x24
+// @gow1 0039eae0
 bool c30_obj_activate(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<C30Level*>(c);
     if (u32(l->_60) >= u32(l->max_active)) return false;
@@ -932,35 +839,27 @@ bool c30_obj_activate(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// c30_obj_update_all (0x1d6b00) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 void c30_obj_update_all(ObjClass* c);
 
-// c30_obj_can_deactivate (0x1d6a64) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 bool c30_obj_can_deactivate(ObjClass*, ObjHdr* o);
 
-// c30_obj_free (0x1d6970) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 void c30_obj_free(ObjClass*, ObjHdr* o);
 
-// @gow1 0039e284  slot 0x24: freed when it may be
+// @gow1 0039e284
 void c30_obj_destroy(ObjClass* c, ObjHdr* o) {
     if (reinterpret_cast<bool (*)(ObjClass*, ObjHdr*)>(c->vt->can_free)(c, o)) c->vt->free(c, o);
 }
 
-// c30_obj_deactivate (0x39e8e0) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 bool c30_obj_deactivate(ObjClass* c, ObjHdr* o);
 
-// c30_type_lists_free (0x1d73b4) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 void c30_type_lists_free(C30Level* l);
 
-// c30_obj_dtor (0x1d7d6c) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 void c30_obj_dtor(ObjClass* c);
-// c30_obj_destroy_self (0x1d7bec) moved to src/engine/engine/c30_level.cpp (GOW2 shares it)
 void c30_obj_destroy_self(ObjClass* c);
 
-// c30_obj_shutdown (0x39f150) moved to src/engine/engine/c30_level.cpp (GOW2 0x42e6f8)
 void c30_obj_shutdown(ObjClass* c);
 
-const ObjClassVt g_c30_obj_vt = {   // @gow1 004d7298 @gow2-twin 005179a8 (over 0x4d76c8 and 0x4d7740)
+const ObjClassVt g_c30_obj_vt = {   // @gow1 004d7298 @gow2-twin 005179a8
     c30_obj_dtor, c30_obj_destroy_self, c30_level_register, c30_obj_update_all, c30_obj_shutdown, obj_class_create,
     c30_obj_activate, obj_class_update, c30_obj_deactivate, c30_obj_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c30_record_load),
@@ -970,7 +869,7 @@ const ObjClassVt g_c30_obj_vt = {   // @gow1 004d7298 @gow2-twin 005179a8 (over 
     c30_obj_can_deactivate, c30_obj_can_activate, obj_class_find_existing,
 };
 
-// @gow1 001d7a7c  slot 0x4c  (@gow1 001d7898 @gow1 001d744c the constructor)
+// @gow1 001d7a7c @gow1 001d7898 @gow1 001d744c
 ObjHdr* c30_level_alloc(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<C30Level*>(mem::alloc(sizeof(C30Level)));
     auto* d = reinterpret_cast<const be<u32>*>(def);
@@ -988,7 +887,7 @@ ObjHdr* c30_level_alloc(ObjClass*, const ObjDef* def) {
     auto* head = ring_head(l);
     l->ring_prev = head;
     l->ring_next = head;
-    l->hdr.id = (u32(l->hdr.id) & 0xf000ffff) | (obj_class(def->id) << 16);   // type = its own class
+    l->hdr.id = (u32(l->hdr.id) & 0xf000ffff) | (obj_class(def->id) << 16);
     l->active_refs = 0;
     l->refs = 1;
     l->hdr.slot = 0xffff;
@@ -997,17 +896,14 @@ ObjHdr* c30_level_alloc(ObjClass*, const ObjDef* def) {
     return &l->hdr;
 }
 
-// @gow1 0039fc8c  slot 0x58
+// @gow1 0039fc8c
 bool c30_level_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj<C30Level>(c, o, reinterpret_cast<LevelObjDef*>(const_cast<ObjDef*>(def)));
     return true;
 }
 
-// c30_level_find_existing: src/engine/engine/c30_level.cpp
-
 void NodeWalk::advance() {
     if (enter(ptr<LevelNodeRing>(addr_of(node()->scene_list.get())))) return;
-    // the next sibling, backing up as rings end
     stack[top].cursor = stack[top].cursor->next;
     while (stack[top].cursor == stack[top].head) {
         if (--top < 0) return;
@@ -1026,8 +922,7 @@ Instance* instance_level_find_node(InstanceLevel* l, ObjClass* parent, u16 node_
     return nullptr;
 }
 
-// @gow1 0015d7ac @gow2-twin 00252be0  the instance level of a default level made in this world level with this key (its
-// definition's +0x4c; null: none)
+// @gow1 0015d7ac @gow2-twin 00252be0
 InstanceLevel* instance_level_find(LevelClass* l, ObjClass* world, u32 key) {
     for (u32 link = addr_of(l->active.get()); link != 0; link = u32(*ptr<be<u32>>(link))) {
         auto* il = link == 8 ? nullptr : ptr<InstanceLevel>(link - 0xc);
@@ -1036,11 +931,6 @@ InstanceLevel* instance_level_find(LevelClass* l, ObjClass* world, u32 key) {
     return nullptr;
 }
 
-// level_class_first (0x1cf33c) and level_class_next (0x1cf1bc) moved to src/engine/engine/class_set.cpp
-// level_class_find: src/engine/engine/class_set.cpp
-
-// @gow1-inline (0x1f3a8)  the instances instance_set_nth counts over: class 1's default level's instance
-// levels' _70, added up
 u32 instance_set_count(ObjClass* set_class) {
     LevelSet* ls = lset(set_class);
     ObjClass* base = sub_at(ls, ls->base_slot);
@@ -1050,8 +940,7 @@ u32 instance_set_count(ObjClass* set_class) {
     return n;
 }
 
-// @gow1 0015fb50  the i-th instance of class 1's default level's instance levels (each counts _70), in the
-// pre-order of its tree (null: past the end, or the level's tree is empty)
+// @gow1 0015fb50
 Instance* instance_set_nth(ObjClass* set_class, u32 i) {
     LevelSet* ls = lset(set_class);
     ObjClass* base = sub_at(ls, ls->base_slot);
@@ -1070,7 +959,7 @@ Instance* instance_set_nth(ObjClass* set_class, u32 i) {
 
 // @gow1 00160238
 void instance_level_place(InstanceLevel* l) {
-    Instance* outside[32];   // placed under the default context's level: told again at the end
+    Instance* outside[32];
     s32 outside_count = 0;
     for (NodeWalk w(level_tree(l)); !w.done();) {
         Instance* n = w.node();
@@ -1078,7 +967,6 @@ void instance_level_place(InstanceLevel* l) {
         if (n->owner) continue;
         const s16 to = idef(n)->attach_to;
         if (to < 0) continue;
-        // its parent: another instance of this level with that id, else one of the default context's level
         Instance* target = nullptr;
         for (NodeWalk f(level_tree(l)); !f.done(); f.advance()) {
             Instance* m = f.node();
@@ -1094,11 +982,9 @@ void instance_level_place(InstanceLevel* l) {
                 target = instance_level_find_node(cxt, l->parent, u16(to));
                 outside[outside_count++] = n;
             }
-            // (none: the PS3 attaches to null and crashes)
         }
         const u16 joint = idef(n)->attach_joint;
         instance_attach(target, n, s16(joint));
-        // the target's class 3 object is updated with its +0x3c cleared (then put back, as k * x / k)
         if (void* link = target->children[child_slot(3)].get()) {
             if (Obj* o = obj_from_link(link)) {
                 auto& v = *reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(o) + 0x3c);
@@ -1109,7 +995,6 @@ void instance_level_place(InstanceLevel* l) {
                 v = keep;
             }
         }
-        // its local matrix, so far in the level's space, becomes relative to the joint
         Model* model = target->model;
         if (u64(model->stamp) != u64(g_xform_stamp)) model_update(model, g_xform_stamp);
         const Mat4 at = model->world_joints.get()[joint];
@@ -1120,7 +1005,6 @@ void instance_level_place(InstanceLevel* l) {
         n->local = rel;
         node_touch(n);
     }
-    // then every instance of the level, and those placed outside it, hears it is placed
     for (NodeWalk w(level_tree(l)); !w.done();) {
         Instance* n = w.node();
         w.advance();
@@ -1135,8 +1019,7 @@ void instance_level_place(InstanceLevel* l) {
     }
 }
 
-// @gow1 0015fdac  an instance level's attached instances (attach_to set and an owner) detached from their
-// owners (collected first, in the tree's pre-order), then the same for each instance level in its ring
+// @gow1 0015fdac
 void instance_level_detach_all(ObjClass* level) {
     auto* l = reinterpret_cast<InstanceLevel*>(level);
     Instance* attached[32];
@@ -1156,14 +1039,13 @@ void instance_level_detach_all(ObjClass* level) {
     }
 }
 
-// @gow1 00160d48  slot 0x58: then places its instances
+// @gow1 00160d48
 bool instance_level_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     node_level_construct_obj(c, o, def);
     instance_level_place(reinterpret_cast<InstanceLevel*>(sub_of_hdr(o)));
     return true;
 }
 
-// a group's child-def ring: {next, prev, ObjDef*} at def+4; groups chain through def+8
 struct ChildDefRing {
     bep<ChildDefRing> next, prev;
     bep<const ObjDef> def;
@@ -1177,7 +1059,7 @@ static void instance_obj_create_child(Instance* in, const ObjDef* def) {
     instance_add_child(in, static_cast<Obj*>(m->vt->create(m, def)));
 }
 
-// @gow1 0015d6d0  (GOW2 0x252654: src/gow2/engine/instance2.cpp)  slot 0x4c: a 0x108-byte Instance from pools[0]
+// @gow1 0015d6d0
 ObjHdr* instance_obj_alloc(ObjClass* c, const ObjDef* def) {
     auto* l = reinterpret_cast<InstanceLevel*>(c);
     auto* in = static_cast<Instance*>(mem::pool_alloc(l->pools[0].get()));
@@ -1185,7 +1067,7 @@ ObjHdr* instance_obj_alloc(ObjClass* c, const ObjDef* def) {
     return in;
 }
 
-// @gow1 0015e2c4  slot 0x58: non-script children, reset, then class 4 and 23
+// @gow1 0015e2c4
 bool instance_obj_construct(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     auto* in = static_cast<Instance*>(o);
     o->slot = u16(s32(c->_20));
@@ -1226,15 +1108,14 @@ bool instance_obj_construct(ObjClass* c, ObjHdr* o, const ObjDef* def) {
 }
 
 namespace {
-// the view classes among a level's objects (ring at +0x80): their word +0x48 is the views they are seen by
 bool is_view_class(u32 cls) { return cls == 0xf || cls == 0x13 || cls == 0x1c || cls == 0x27; }
 LevelLinkRing* level_objects(ObjClass* lvl) {
     return reinterpret_cast<LevelLinkRing*>(reinterpret_cast<u8*>(lvl) + 0x80);
 }
 be<u32>& view_word(ObjClass* o) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x48); }
-}  // namespace
+}
 
-// @gow1 0015dbfc  the views seeing a level: the mask of its first view-class object (0 without one)
+// @gow1 0015dbfc
 u32 level_view_mask(ObjClass* lvl) {
     LevelLinkRing* head = level_objects(lvl);
     for (LevelLinkRing* n = head->next; n != head; n = n->next) {
@@ -1244,7 +1125,7 @@ u32 level_view_mask(ObjClass* lvl) {
     return 0;
 }
 
-// @gow1 0015dc90  every view-class object of a level: mask = (mask & keep) | bits
+// @gow1 0015dc90
 void level_view_mask_set(ObjClass* lvl, u32 bits, u32 keep) {
     LevelLinkRing* head = level_objects(lvl);
     for (LevelLinkRing* n = head->next; n != head; n = n->next) {
@@ -1272,7 +1153,7 @@ bool instance_obj_can_activate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 00385fc0  insert a 12-byte node onto the current LevelNode's child ring
+// @gow1 00385fc0
 bool instance_obj_activate(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<InstanceLevel*>(c);
     if (u32(l->_70) >= u32(l->max_active)) return false;
@@ -1292,11 +1173,9 @@ bool instance_obj_activate(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// instance_obj_deactivate (0x3863bc) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 bool instance_obj_deactivate(ObjClass* c, ObjHdr* o);
 
 namespace {
-// the small message an instance's callback and children get (0x14 bytes, built on the stack)
 struct InstanceMsg {
     be<u16> type;
     u8 _02[2];
@@ -1312,12 +1191,11 @@ InstanceMsg instance_msg(u16 type) {
     m.c = 0;
     return m;
 }
-}  // namespace
+}
 
-// instance_obj_destroy (0x385884) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 void instance_obj_destroy(ObjClass* c, ObjHdr* o);
 
-// @gow1 0015db84 @gow2-open 00252a6c  slot 0x54: destructed, its model and itself back to the level's pools
+// @gow1 0015db84 @gow2-open 00252a6c
 void instance_obj_free(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<InstanceLevel*>(c);
     auto* in = static_cast<Instance*>(o);
@@ -1326,7 +1204,7 @@ void instance_obj_free(ObjClass* c, ObjHdr* o) {
     mem::pool_free(l->pools[0].get(), in);
 }
 
-// @gow1 0015d734  slot 0x5c: message 0x7b (going), its children destroyed, class 21 forgets it
+// @gow1 0015d734
 bool instance_obj_can_free(ObjClass*, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
     InstanceMsg m = instance_msg(0x7b);
@@ -1336,8 +1214,7 @@ bool instance_obj_can_free(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 0015ecd0 @gow2-twin 00254560  slot 0x60: message 0x7a (leaving), its children deactivated; one being destroyed takes
-// the child instances still in their managers' banks with it
+// @gow1 0015ecd0 @gow2-twin 00254560
 bool instance_obj_can_deactivate(ObjClass* c, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
     InstanceMsg m = instance_msg(0x7a);
@@ -1357,7 +1234,7 @@ bool instance_obj_can_deactivate(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow1 0015e89c  slot 0x38: a definition for its root node (class 1, an empty buffer on the current heap)
+// @gow1 0015e89c
 u32 instance_level_obj_root_def(ObjClass*) {
     auto* d = static_cast<LevelRootDef*>(mem::alloc(sizeof(LevelRootDef)));
     d->id = 1;
@@ -1370,10 +1247,10 @@ u32 instance_level_obj_root_def(ObjClass*) {
     return addr_of(d);
 }
 
-// @gow1 00385c24  slot 8: the root node, made on the current heap and pushed on the node stack
+// @gow1 00385c24
 void instance_level_obj_register(ObjClass* c) {
     auto* l = reinterpret_cast<InstanceLevel*>(c);
-    l->root_def = ptr<const ObjDef>(l->vt->slot_38(c));   // (the PS3 passes a second argument, 0)
+    l->root_def = ptr<const ObjDef>(l->vt->slot_38(c));
     auto* n = static_cast<LevelNode*>(mem::heap_alloc(mem::heap_current(), sizeof(LevelNode), 0x10));
     world_node_init_identity(n, l->root_def);
     n->children = nullptr;
@@ -1387,15 +1264,13 @@ void instance_level_obj_register(ObjClass* c) {
     l->nodes[s32(l->node_top)] = l->root.get();
 }
 
-// @gow1 00386a70 @gow2-open 0041ef20  slot 0x4c
+// @gow1 00386a70 @gow2-open 0041ef20
 ObjHdr* instance_level_alloc(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<InstanceLevel*>(mem::alloc(sizeof(InstanceLevel)));
     instance_level_construct(l, def);
     return l ? &l->hdr : nullptr;
 }
 
-// instance_level_set_callback, LevelEvent, instance_level_enter, instance_level_can_activate / _can_deactivate /
-// _can_free moved to src/engine/engine/instance_level.cpp (GOW2 shares them)
 bool instance_level_can_activate(ObjClass*, ObjHdr* o);
 bool instance_level_can_deactivate(ObjClass*, ObjHdr* o);
 bool instance_level_can_free(ObjClass* c, ObjHdr* o);
@@ -1408,7 +1283,7 @@ const ObjClassVt g_instance_level_vt = {   // @gow1 004d4d78 @gow2-twin 00515b10
     instance_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(instance_level_can_free), instance_level_can_deactivate, instance_level_can_activate, instance_level_find_existing,
 };
 
-// @gow1 00385d14 @gow2-twin 0041e2d4  slot 0x58: the instances' default level (0x3c bytes)
+// @gow1 00385d14 @gow2-twin 0041e2d4
 ObjClass* instance_set_make_default(ObjClass* c) {
     LevelSet* w = lset(c);
     auto* l = static_cast<LevelClass*>(mem::alloc(0x3c));
@@ -1427,13 +1302,9 @@ ObjClass* instance_set_make_default(ObjClass* c) {
     l->_34 = u32(w->_d0);
     l->_38 = u32(w->_cc);
     l->hdr.state = u16(l->hdr.state) & ~kObjStateNew;
-    l->vt = &g_instance_level_vt;   // (0x4d4fd0 between)
+    l->vt = &g_instance_level_vt;
     return l;
 }
-
-// ---- class 3 (0x4d42a0 over 0x4d17c8)
-
-// levelset_pop: src/engine/engine/class_set.cpp
 
 // @gow1 0037fc1c @gow2-twin 00411300
 void class3_set_dtor(ObjClass* c) { set_dtor(c); }
@@ -1442,10 +1313,8 @@ void class3_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-// moved to src/engine/engine/class_updates.cpp: class3_update_all (0x135c54)
 
-// @gow1 00135388  (the render server's frame, when the classes run) the listed players not yet run this
-// frame (their +0x40 holds the frame stamp of their last run)
+// @gow1 00135388
 void class3_late_update(ObjClass* c) {
     auto* s = reinterpret_cast<Class3Set*>(c);
     const u32 stamp = render::g_video.frame;
@@ -1460,17 +1329,15 @@ void class3_late_update(ObjClass* c) {
     }
 }
 
-// a class 3 level (0x118 bytes): a pooled manager whose objects come from a pool it makes when first
-// needed (+0xfc, sized +0x114), with its limits
 struct Class3Level : PooledServer {
     u8 _4c[0xb0];                 // 0x4c
-    bep<mem::Pool> objects;       // 0xfc 0x44-byte animation objects
-    be<u32> stride;               // 0x100 0x80
-    be<u32> n_sized;              // 0x104 0x28
-    be<u32> _108;                 // 0x108 0x1400
-    be<u32> grow;                 // 0x10c 4
-    be<u32> align;                // 0x110 0x10
-    bep<bep<mem::Pool>> sized;    // 0x114 0 until the pools are made
+    bep<mem::Pool> objects;       // 0xfc
+    be<u32> stride;               // 0x100
+    be<u32> n_sized;              // 0x104
+    be<u32> _108;                 // 0x108
+    be<u32> grow;                 // 0x10c
+    be<u32> align;                // 0x110
+    bep<bep<mem::Pool>> sized;    // 0x114
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -1599,22 +1466,20 @@ u8* class3_alloc_type(void* obj, s32 type) {
     return static_cast<u8*>(mem::pool_alloc(class3_pool_at(l, 0x48 + u32(type) * 4).get()));
 }
 
-// @gow1 001181e8  a channel of size class `type` back to the pool of obj's class 3 level
+// @gow1 001181e8
 void class3_free_type(void* obj, s32 type, void* ch) {
     Class3Level* l = class3_level_of(obj);
     if (!l->sized) class3_ensure_pools(l);
     mem::pool_free(class3_pool_at(l, 0x48 + u32(type) * 4).get(), ch);
 }
 
-// @gow1 00118290 @gow2-open 0020f810  every channel of the player's ring (+0x20) unlinked, destructed (slot 0) and freed (its
-// size class at +0x2c)
+// @gow1 00118290 @gow2-open 0020f810
 void anim_player_free_channels(Obj* anim) {
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head;) {
         u8* ch = n ? n - 4 : nullptr;
         n = (*reinterpret_cast<bep<u8>*>(n)).get();
         const s32 type = s32(*reinterpret_cast<be<s32>*>(ch + 0x2c));
-        // the link (+4: next, +8: prev) taken out, zeroed
         auto& next = *reinterpret_cast<bep<u8>*>(ch + 4);
         auto& prev = *reinterpret_cast<bep<u8>*>(ch + 8);
         u8* p = prev.get();
@@ -1628,13 +1493,13 @@ void anim_player_free_channels(Obj* anim) {
     }
 }
 
-// @gow1 00118378 @gow1 001183b0 @gow2-open 0020f8f8 @gow2-open 0020f930  the animation player's channels freed, it is detached from its owner
+// @gow1 00118378 @gow1 001183b0 @gow2-open 0020f8f8 @gow2-open 0020f930
 void anim_player_release(Obj* anim) {
     anim_player_free_channels(anim);
     obj_detach(anim);
 }
 
-// @gow1 0037f5d0  slot 0x5c of a class 3 level: an animation player freed (back to the level's pool)
+// @gow1 0037f5d0
 void class3_obj_free(ObjClass* c, ObjHdr* o) {
     anim_player_release(static_cast<Obj*>(o));
     mem::pool_free(reinterpret_cast<Class3Level*>(c)->objects.get(), o);
@@ -1648,35 +1513,20 @@ u32* class3_sized_info(void* obj) {
 }
 
 using C3ChFn = void (*)();
-// c3ch_kind_0 (0x37da3c) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_0(void*);
-// c3ch_kind_3 (0x373a80) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_3(void*);
-// c3ch_kind_5 (0x373a90) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_5(void*);
-// c3ch_kind_6 (0x373b54) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_6(void*);
-// c3ch_kind_8 (0x373a88) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_8(void*);
-// c3ch_kind_9 (0x373a98) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_9(void*);
-// c3ch_kind_10 (0x373aa0) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_10(void*);
-// c3ch_kind_11 (0x373ab0) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_11(void*);
-// c3ch_kind_12 (0x37fcb4) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_12(void*);
-// c3ch_kind_13 (0x37fcc4) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_kind_13(void*);
 #define C3K(f) reinterpret_cast<C3ChFn>(f)
-// c3ch_ret0 (0x373a74) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_ret0(void*);
-// an evaluator's entry count (+0x68; slot 4 of the keyed evaluators)
-// c3ev_entries (0x373b6c) moved to src/engine/engine/class3_track.cpp
 u32 c3ev_entries(void* e);
-// c3ch_ret1 (0x37da34) moved to src/engine/engine/class3_track.cpp
 u32 c3ch_ret1(void*);
-// c3ch_nop (0x373a7c) moved to src/engine/engine/class3_track.cpp
 void c3ch_nop(void*);
 u8* class3_channel_play(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c);
 void class3_channel_update(u8* ch);
@@ -1724,7 +1574,7 @@ void class3_channel_3f18_destruct(u8* ch);
 void class3_channel_4000_destruct(u8* ch);
 void class3_channel_43f8_destruct(u8* ch);
 extern const C3ChFn class3_channel_base_vt[];
-const C3ChFn class3_channel_base_vt[] = {C3K(class3_channel_destruct), C3K(class3_channel_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), gowc::sdk::pure_virtual_called, C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), gowc::sdk::pure_virtual_called, C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d4120 @gow2-twin 00514e28 (GOW2 0x514e28: src/gow2/engine/class3_level2.cpp)
+const C3ChFn class3_channel_base_vt[] = {C3K(class3_channel_destruct), C3K(class3_channel_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), gowc::sdk::pure_virtual_called, C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), gowc::sdk::pure_virtual_called, C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d4120 @gow2-twin 00514e28
 static const C3ChFn k_c3ch_4180[] = {C3K(class3_pose_channel_destruct), C3K(class3_pose_channel_destruct), C3K(class3_pose_channel_changed), C3K(class3_pose_channel_apply), C3K(class3_pose_track_make), C3K(class3_pose_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_0), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset_kind0), C3K(class3_channel_play), C3K(class3_pose_channel_hold)};  // @gow1 004d4180 @gow2-twin 00514e88
 static const C3ChFn k_c3ch_3af8[] = {C3K(class3_channel_3af8_destruct), C3K(class3_channel_3af8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3af8
 static const C3ChFn k_c3ch_3a50[] = {C3K(class3_channel_3a50_destruct), C3K(class3_channel_3a50_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_3), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3a50
@@ -1737,15 +1587,14 @@ static const C3ChFn k_c3ch_3d08[] = {C3K(class3_channel_3d08_destruct), C3K(clas
 static const C3ChFn k_c3ch_3e98[] = {C3K(class3_channel_3e98_destruct), C3K(class3_channel_3e98_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_9), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3e98
 static const C3ChFn k_c3ch_3df0[] = {C3K(class3_channel_3df0_destruct), C3K(class3_channel_3df0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_9), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_9), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3df0 @gow2-twin 00514a88
 static const C3ChFn k_c3ch_3ed8[] = {C3K(class3_channel_3ed8_destruct), C3K(class3_channel_3ed8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_10), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3ed8
-void class3_follow_channel_update(u8* ch);       // class3_follow_b.cpp
-void* class3_track_make_s16(void* chv, u32 flags);  // class3_follow_b.cpp
+void class3_follow_channel_update(u8* ch);
+void* class3_track_make_s16(void* chv, u32 flags);
 static const C3ChFn k_c3ch_3fc0[] = {C3K(class3_channel_3fc0_destruct), C3K(class3_channel_3fc0_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_11), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3fc0
 static const C3ChFn k_c3ch_3f18[] = {C3K(class3_channel_3f18_destruct), C3K(class3_channel_3f18_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_11), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_11), C3K(c3ch_ret0), C3K(c3ch_ret1), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d3f18
 static const C3ChFn k_c3ch_4000[] = {C3K(class3_channel_4000_destruct), C3K(class3_channel_4000_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_s16), C3K(class3_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_6), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d4000
 static const C3ChFn k_c3ch_4438[] = {C3K(class3_channel12_destruct), C3K(class3_channel12_destruct), C3K(morph_channel_apply), C3K(morph_channel_changed), C3K(morph_track_make), C3K(morph_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_12), C3K(c3ch_ret1), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop), C3K(morph_channel_tell_done)};  // @gow1 004d4438 @gow2-twin 00515140
 static const C3ChFn k_c3ch_43f8[] = {C3K(class3_channel_43f8_destruct), C3K(class3_channel_43f8_destruct), C3K(c3ch_nop), C3K(class3_channel_apply), C3K(class3_track_make_3), C3K(class3_follow_channel_update), C3K(::gowc::foe::channel_play_index), C3K(c3ch_kind_13), C3K(c3ch_ret0), C3K(c3ch_ret0), C3K(class3_channel_reset), C3K(class3_channel_play), C3K(c3ch_nop)};  // @gow1 004d43f8 @gow2-twin 00515100
 
-// class3_channel_init (0x120d10) moved to src/engine/engine/class3_track.cpp
 void class3_channel_init(u8* ch, u8* def, u8* anim, u32 off, u8 a, u8 b);
 
 static void class3_link_channel(u8* anim, u8* ch) {
@@ -1904,8 +1753,6 @@ void class3_bind_channels(u8* anim) {
     }
 }
 
-// class3_tail_insert / class3_insert_before moved to src/engine/engine/class3_track.cpp
-
 // @gow1 0012180c
 u8* class3_alloc_kind(u8* ch, u32 kind) {
     Class3Level* l = class3_level_of(*reinterpret_cast<bep<u8>*>(ch + 0x14));
@@ -1927,8 +1774,8 @@ static const C3ChFn k_c3tr_3b78[] = {C3K(class3_track_destruct), C3K(class3_trac
 static const C3ChFn k_c3tr_3d48[] = {C3K(class3_track_destruct), C3K(class3_track_destruct), C3K(class3_track_make_eval_8), C3K(class3_track_update)};  // @gow1 004d3d48
 static const C3ChFn k_c3tr_3f58[] = {C3K(class3_track_destruct), C3K(class3_track_destruct), C3K(class3_track_make_eval_11), C3K(class3_track_update)};  // @gow1 004d3f58
 void class3_eval_open(u8* e);
-void step16_eval_advance(u8* e, f32 t0, f32 t1);   // 0x377df8 anim_b.cpp (B)
-void s32_eval_advance(u8* e, f32 t0, f32 t1);      // 0x3776c0 anim_b.cpp (B)
+void step16_eval_advance(u8* e, f32 t0, f32 t1);
+void s32_eval_advance(u8* e, f32 t0, f32 t1);
 static const C3ChFn k_c3ev_41e8[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), engine::engine_empty_slot, C3K(class3_eval_open), gowc::sdk::pure_virtual_called, gowc::sdk::pure_virtual_called, C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d41e8 @gow2-twin 00514ef0
 static const C3ChFn k_c3ev_3e48[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(step16_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3e48
 static const C3ChFn k_c3ev_3aa8[] = {C3K(class3_eval_destruct), C3K(class3_eval_destruct), C3K(float_eval_advance), C3K(class3_eval_open), C3K(c3ev_entries), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d3aa8
@@ -1950,9 +1797,6 @@ static u8* class3_track_make(u8* ch, u32 flags, const C3ChFn* vt) {
     *reinterpret_cast<be<u32>*>(t + 0x14) = flags;
     class3_set_vt(t, vt);
     *reinterpret_cast<bep<u8>*>(t + 0x24) = ch;
-    // s73 fix: every maker (also 0x374038, make_9) copies the channel's values (lwz 0x60/0x64/0x20/0x24);
-    // make_9 used to store their addresses, so its evaluators read +0x64/+0x68 as pointers (crash in
-    // keyed_eval_advance at athn02b/03a/03c/07 start)
     *reinterpret_cast<be<u32>*>(t + 0x28) = u32(*reinterpret_cast<be<u32>*>(ch + 0x60));
     *reinterpret_cast<be<u32>*>(t + 0x2c) = u32(*reinterpret_cast<be<u32>*>(ch + 0x64));
     *reinterpret_cast<be<u32>*>(t + 0x30) = u32(*reinterpret_cast<be<u32>*>(ch + 0x20));
@@ -1960,17 +1804,16 @@ static u8* class3_track_make(u8* ch, u32 flags, const C3ChFn* vt) {
     return t;
 }
 
-// The pose channel's track (vtable 0x4d4160): +0x28 the channel's joints / 4.
 void* class3_pose_track_make_eval(u8* track, u8* data, u32 mode);
 static const C3ChFn k_c3tr_4160[] = {C3K(class3_track_destruct), C3K(class3_track_destruct),
                                      C3K(class3_pose_track_make_eval), C3K(class3_track_update),
                                      C3K(class3_pose_track_update)};  // @gow1 004d4160 @gow2-twin 00514e68
 
-// @gow1 0037dbd4 (GOW2 0x40f254: src/gow2/engine/class3_track2.cpp)  pose channel slot 4
+// @gow1 0037dbd4
 void* class3_pose_track_make(void* chv, u32 flags) {
     auto* ch = static_cast<u8*>(chv);
     u8* t = class3_alloc_kind(ch, 0);
-    // @gow1-inline 00125ca0 @gow1-inline 00126718 (the constructor)
+    // @gow1-inline 00125ca0 @gow1-inline 00126718
     class3_set_vt(t, k_c3tr_4210);
     *reinterpret_cast<be<u32>*>(t + 4) = 0;
     *reinterpret_cast<be<u32>*>(t + 8) = 0;
@@ -2015,8 +1858,6 @@ void* class3_track_make_8(void* ch, u32 flags) {
 void* class3_track_make_11(void* ch, u32 flags) {
     return class3_track_make(static_cast<u8*>(ch), flags, k_c3tr_3f58);
 }
-
-// class3_channel_add_track (0x11f5a0) moved to src/engine/engine/class3_track.cpp
 
 // @gow1 00134a1c
 u8* class3_track_alloc_eval(u8* track) {
@@ -2089,8 +1930,7 @@ void class3_eval_open(u8* e) {
     *reinterpret_cast<be<u32>*>(e + 0x30) = u32(*reinterpret_cast<be<u32>*>(data)) | keep;
 }
 
-void* class3_track_make_eval_owned(void* track, u8* data, u32 base);   // eval_owned_b.cpp (B)
-// mode bit 1 without bit 2: the evaluator that owns its targets (`base`: the base vtable's PS3 address)
+void* class3_track_make_eval_owned(void* track, u8* data, u32 base);
 static void* class3_track_make_eval_vt(u8* track, u8* data, u32 mode, const C3ChFn* vt, u32 base) {
     u8* e = nullptr;
     if (mode == 0 || (mode & 2)) {
@@ -2140,22 +1980,18 @@ void* class3_track_make_eval_11(void* track, u8* data, u32 mode) {
     return class3_track_make_eval_vt(static_cast<u8*>(track), data, mode, k_c3ev_3f70, 0x4d3f70);
 }
 
-// ---- the pose channel's evaluator (vtable 0x4d41c0, kind-0 eval pool 0x1f8 bytes) ----
-// A pose evaluator keeps up to three per-joint 16-byte buffers carved out of one block from the class 3
-// level's size-classed pools, chosen by the channel's animation flags 0x1000 / 0x2000 / 0x4000. Opening it
-// seeds them from the channel's bind pose (+0x208 / +0x20c / +0x210, one 16-byte entry per joint).
 struct PoseEval {
-    u8 _base[0x50];               // 0x00 the common evaluator (class3_eval_init)
-    bep<u8> channel;              // 0x50 the pose channel
+    u8 _base[0x50];               // 0x00
+    bep<u8> channel;              // 0x50
     u8 _54[8];                    // 0x54
-    bep<be<u32>> rot;             // 0x5c per joint, from channel +0x208 in 18.14 fixed point (flag 0x1000)
-    bep<be<u32>> pos;             // 0x60 per joint, copy of channel +0x20c (flag 0x2000)
-    bep<be<u32>> scale;           // 0x64 per joint, copy of channel +0x210 (flag 0x4000)
+    bep<be<u32>> rot;             // 0x5c
+    bep<be<u32>> pos;             // 0x60
+    bep<be<u32>> scale;           // 0x64
     be<u32> joints;               // 0x68
-    bep<JointDef> joint_defs;     // 0x6c the model's joints
-    be<u16> masks[3][0x40];       // 0x70 three per-joint-group words, cleared on open
-    be<u32> mask_count;           // 0x1f0 the track's +0x28 (joints / 4)
-    be<u32> fresh;                // 0x1f4 1 unless the frame data has flags 0x108
+    bep<JointDef> joint_defs;     // 0x6c
+    be<u16> masks[3][0x40];       // 0x70
+    be<u32> mask_count;           // 0x1f0
+    be<u32> fresh;                // 0x1f4
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -2167,17 +2003,14 @@ GOWC_OFFSET(PoseEval, mask_count, 0x1f0);
 #pragma clang diagnostic pop
 GOWC_SIZE(PoseEval, 0x1f8);
 
-void mat3_mul_in_place(be<f32>* a, const be<f32>* b);   // 0x1cc170 anim_compose.cpp
+void mat3_mul_in_place(be<f32>* a, const be<f32>* b);
 
-// @gow1 0012df3c  joint j's local matrix from the pose evaluator's buffers: the rotation (a quaternion,
-// normalised, when the joint's flags have 0x8000, else three angles; both 18.14 fixed point in units of
-// 2 pi / 16384), then the joint's bind rotation (flag 8: the channel's +0x70 table, entry +0xa), the scale
-// (flag 1: rows 0..2 by x, y, z) and the position as row 3
+// @gow1 0012df3c
 void class3_pose_joint_matrix(Mat4* out, void* eval, s32 j) {
     auto* e = static_cast<PoseEval*>(eval);
     const JointDef& jd = e->joint_defs.get()[j];
     const be<u32>* r = e->rot.get() + 4 * j;
-    constexpr f32 kUnit = 0.000383495f;   // 0x39c90fd8
+    constexpr f32 kUnit = 0.000383495f;
     auto angle = [&](int i) { return f32(s32(u32(r[i])) >> 14) * kUnit; };
     be<f32>* m = out->m;
     if (u32(jd.flags) & 0x8000) {
@@ -2225,12 +2058,11 @@ static void pose_zero(be<u32>* buf, u32 joints) {
     for (u32 i = 0; i < joints * 4; ++i) buf[i] = 0;
 }
 
-// one 16-byte joint entry of a pose buffer
 static void pose_copy4(be<u32>* dst, const be<u32>* src, u32 shift) {
     for (int k = 0; k < 4; ++k) dst[k] = u32(src[k]) << shift;
 }
 
-// @gow1 0012d7bc (GOW2 0x21fe94: src/gow2/engine/class3_track2.cpp)  slot 3: open; seeds the buffers from the bind pose (or zeroes them for an additive clip)
+// @gow1 0012d7bc
 void class3_pose_eval_open(PoseEval* e) {
     const u32 n = u32(e->joints);
     u8* raw = reinterpret_cast<u8*>(e);
@@ -2240,7 +2072,6 @@ void class3_pose_eval_open(PoseEval* e) {
     be<u32>* pos = e->pos.get();
     be<u32>* scale = e->scale.get();
     if ((flags & 8) && !(flags & 0x100)) {
-        // additive: every buffer starts at zero
         if (pos) pose_zero(pos, n);
         if (rot) pose_zero(rot, n);
         if (scale) pose_zero(scale, n);
@@ -2253,7 +2084,6 @@ void class3_pose_eval_open(PoseEval* e) {
         if (rot) for (u32 i = 0; i < n; ++i) pose_copy4(rot + i * 4, bind_rot + i * 4, 14);
         if (scale) for (u32 i = 0; i < n; ++i) pose_copy4(scale + i * 4, bind_scale + i * 4, 0);
     }
-    // 0x170 is cleared first, then 0xf0 and 0x70 (all the same index)
     for (u32 i = 0; i < u32(e->mask_count); ++i) {
         e->masks[2][i] = 0;
         e->masks[1][i] = 0;
@@ -2262,8 +2092,7 @@ void class3_pose_eval_open(PoseEval* e) {
     e->fresh = (flags & 0x108) ? 0 : 1;
 }
 
-// @gow1 0012f060 @gow1 0012f1a0 @gow1 0012f2e0  the pose evaluator's destructors (both slots do the same): its joint block
-// back to the channel level's sized pool, then the base destructor (binds released, the ring freed)
+// @gow1 0012f060 @gow1 0012f1a0 @gow1 0012f2e0
 static void class3_pose_eval_destruct(PoseEval* e) {
     u8* raw = reinterpret_cast<u8*>(e);
     u8* ch = e->channel.get();
@@ -2282,7 +2111,7 @@ static void class3_pose_eval_destruct(PoseEval* e) {
 static const C3ChFn k_c3ev_41c0[] = {C3K(class3_pose_eval_destruct), C3K(class3_pose_eval_destruct), C3K(pose_eval_advance), C3K(class3_pose_eval_open),
                                      C3K(c3ch_kind_3), C3K(c3ch_ret0), C3K(class3_eval_needs_sample), C3K(class3_eval_mark_data)};  // @gow1 004d41c0
 
-// @gow1 0012e410 @gow1 0012e2dc  the constructor: carves the joint buffers out of `block` and opens the evaluator
+// @gow1 0012e410 @gow1 0012e2dc
 static void class3_pose_eval_construct(PoseEval* e, u8* data, Model* model, u8* ch, u8* block, u32 mask_count) {
     u8* raw = reinterpret_cast<u8*>(e);
     class3_eval_init(raw, data, ch);
@@ -2291,8 +2120,8 @@ static void class3_pose_eval_construct(PoseEval* e, u8* data, Model* model, u8* 
     e->mask_count = mask_count;
     e->joints = joints;
     e->joint_defs = model->joints.get();
-    u8* anim = *reinterpret_cast<bep<u8>*>(e->channel.get() + 0xc);   // the channel's animation
-    const u32 have = u32(*reinterpret_cast<be<u32>*>(anim + 8));       // which joint tracks it carries
+    u8* anim = *reinterpret_cast<bep<u8>*>(e->channel.get() + 0xc);
+    const u32 have = u32(*reinterpret_cast<be<u32>*>(anim + 8));
     u8* at = block;
     auto take = [&](u32 bit) -> u8* {
         if (!(have & bit)) return nullptr;
@@ -2306,7 +2135,7 @@ static void class3_pose_eval_construct(PoseEval* e, u8* data, Model* model, u8* 
     class3_pose_eval_open(e);
 }
 
-// @gow1 0012637c  pose track slot 2: a pose evaluator for frame data `data` (`mode` unused)
+// @gow1 0012637c
 void* class3_pose_track_make_eval(u8* track, u8* data, u32) {
     u8* ch = *reinterpret_cast<bep<u8>*>(track + 0x24);
     const u32 buffers = u32(*reinterpret_cast<be<u32>*>(ch + 0x220));
@@ -2321,12 +2150,6 @@ void* class3_pose_track_make_eval(u8* track, u8* data, u32) {
     return e;
 }
 
-// class3_track_bind_frame (0x134b88) moved to src/engine/engine/class3_track.cpp
-
-// class3_channel_open_track (0x11fa94) moved to src/engine/engine/class3_track.cpp
-
-// Tracks hang off a channel's ring at +0x18 and evaluators off a track's ring at +0xc; both keep their
-// link at +4, so the object is 4 bytes behind the link (0 stays 0).
 static u8* class3_obj_of(u32 link) { return link ? reinterpret_cast<u8*>(uintptr_t(link - 4)) : nullptr; }
 static u32 class3_link_of(u8* o) { return o ? addr_of(o) + 4 : 0; }
 static u8* class3_first(u8* head) { return class3_obj_of(u32(*reinterpret_cast<be<u32>*>(head))); }
@@ -2342,7 +2165,6 @@ static void class3_unlink(u8* o) {
     link->prev = nullptr;
 }
 
-// A track's or evaluator's pool: kind-indexed by the channel's +0x2c.
 // @gow1 0011f778
 void class3_channel_free_track(u8* ch, u8* track) {
     Class3Level* l = class3_level_of(*reinterpret_cast<bep<u8>*>(ch + 0x14));
@@ -2351,7 +2173,7 @@ void class3_channel_free_track(u8* ch, u8* track) {
     mem::pool_free(class3_pool_at(l, 0xc0 + kind * 4).get(), track);
 }
 
-// @gow1 0011f820  (GOW2 0x210840: class3_track2.cpp)
+// @gow1 0011f820
 void class3_channel_remove_track(u8* ch, u8* track) {
     auto* n = reinterpret_cast<be<u32>*>(ch + 0x10);
     *n = u32(*n) - 1;
@@ -2369,7 +2191,7 @@ void class3_track_free_eval(u8* track, u8* e) {
     mem::pool_free(class3_pool_at(l, 0x84 + kind * 4).get(), e);
 }
 
-// @gow1 00134db0  (GOW2 0x22771c: class3_track2.cpp)
+// @gow1 00134db0
 void class3_track_remove_eval(u8* track, u8* e) {
     class3_unlink(e);
     vcall<void>(e, 0);
@@ -2378,7 +2200,6 @@ void class3_track_remove_eval(u8* track, u8* e) {
     *n = u32(*n) - 1;
 }
 
-// 1 when no evaluator of the track is still running (eval +0x30 bit 3); track flag 8 = busy, 0x20 = done.
 // @gow1 00134ae8
 s32 class3_track_idle(u8* track) {
     const u32 flags = u32(*reinterpret_cast<be<u32>*>(track + 0x14));
@@ -2391,14 +2212,10 @@ s32 class3_track_idle(u8* track) {
     return 1;
 }
 
-// The evaluator flag word (+0x30) of every evaluator of every track of a channel.
-// class3_channel_clear_eval_flags (0x1207ec) moved to src/engine/engine/class3_track.cpp (GOW2's channels use it)
 void class3_channel_clear_eval_flags(u8* ch, u32 mask);
 
-// class3_channel_set_eval_flags (0x1208ac) moved to src/engine/engine/class3_track.cpp (GOW2's channels use it)
 void class3_channel_set_eval_flags(u8* ch, u32 mask);
 
-// The longest clip (frame data +0x1c) any evaluator of the channel plays; 0 without one.
 // @gow1 0012146c
 f32 class3_channel_length(u8* ch) {
     f32 longest = 0.0f;
@@ -2414,7 +2231,6 @@ f32 class3_channel_length(u8* ch) {
     return longest;
 }
 
-// The latest time (+0xc) of any of the channel's evaluators (0 with none).
 // @gow1 00120668
 f32 class3_channel_time(u8* ch) {
     f32 latest = 0.0f;
@@ -2429,8 +2245,6 @@ f32 class3_channel_time(u8* ch) {
     return latest;
 }
 
-// Moves every evaluator's time (+0xc) to `time`, at most its clip length + its step. Tracks that are done
-// (0x20) are skipped unless flagged 0x40000.
 // @gow1 001231b4
 void class3_channel_seek(u8* ch, f32 time) {
     u8* head = ch + 0x18;
@@ -2447,7 +2261,6 @@ void class3_channel_seek(u8* ch, f32 time) {
     }
 }
 
-// Removes the evaluators that are not running.
 // @gow1 00134e64
 void class3_track_drop_evals(u8* track) {
     u8* head = track + 0xc;
@@ -2459,9 +2272,7 @@ void class3_track_drop_evals(u8* track) {
     }
 }
 
-// Channel slot 10: drops every track (keep_busy 0), or only the idle ones and the idle evaluators of the
-// others (tracks flagged 0x108 keep theirs).
-// @gow1 00120148  (GOW2 0x211144: src/gow2/engine/class3_track2.cpp)
+// @gow1 00120148
 void class3_channel_reset(u8* ch, u32 keep_busy, u32) {
     u8* head = ch + 0x18;
     u8* t = class3_first(head);
@@ -2476,13 +2287,9 @@ void class3_channel_reset(u8* ch, u32 keep_busy, u32) {
     }
 }
 
-// Channel slot 3 (apply): slot 3 of each evaluator of each track.
-// class3_channel_apply (0x120278) moved to src/engine/engine/class3_track.cpp (GOW2 shares it)
 void class3_channel_apply(u8* ch);
 
-// Slot 10 of the kind-0 channel (0x4d4180): the base reset; a full reset (b == 0) also destroys the
-// channel's own track at +0x74 (when +0x78 is set).
-// @gow1 001264a4  (GOW2 0x217fdc: class3_track2.cpp)
+// @gow1 001264a4
 void class3_channel_reset_kind0(u8* ch, u32 a, u32 b) {
     class3_channel_reset(ch, a, b);
     if (b != 0) return;
@@ -2495,15 +2302,12 @@ void class3_channel_reset_kind0(u8* ch, u32 a, u32 b) {
     *reinterpret_cast<be<u32>*>(ch + 0x74) = 0;
 }
 
-// The channel base destructor body (vtable 0x4d4120): drop every track.
-// @gow1 00120260 @gow2-open 0021125c @gow2-open 00211dd4 @gow2-open 00211dec @gow1 00120de4 @gow1 00120dcc (also vtable 0x4d4120 slots 0 and 1)
+// @gow1 00120260 @gow2-open 0021125c @gow2-open 00211dd4 @gow2-open 00211dec @gow1 00120de4 @gow1 00120dcc
 void class3_channel_destruct(u8* ch) {
     class3_set_vt(ch, class3_channel_base_vt);
     class3_channel_reset(ch, 0, 0);
 }
 
-// The pose channel's destructor (vtable 0x4d4180 slots 0 and 1): its track (if it has one) destroyed and
-// freed, then the base.
 // @gow1 0012684c @gow2-open 00218388 @gow1 00126548 @gow2-open 00218080 @gow1 001268d8 @gow2-open 00218414
 void class3_pose_channel_destruct(u8* ch) {
     class3_set_vt(ch, k_c3ch_4180);
@@ -2516,13 +2320,10 @@ void class3_pose_channel_destruct(u8* ch) {
 }
 
 namespace {
-// the pool of a level's sized blocks for `bytes` (info: what class3_sized_info gave, the level's +0x100)
 mem::Pool* class3_sized_pool(u32* info, u32 bytes) {
     auto* l = reinterpret_cast<Class3Level*>(reinterpret_cast<u8*>(info) - 0x100);
     return l->sized.get()[bytes / u32(l->stride)].get();
 }
-// the sized channels' common part (the 0x4d3af8 / 0x4d3cc8 / ... base classes): the tracks dropped, the
-// channel's block (+0x60, 8 bytes per joint) back to its sized pool, then the channel base
 void class3_sized_channel_destruct(u8* ch, const C3ChFn* vt) {
     class3_set_vt(ch, vt);
     class3_channel_reset(ch, 0, 1);
@@ -2531,10 +2332,8 @@ void class3_sized_channel_destruct(u8* ch, const C3ChFn* vt) {
     mem::pool_free(class3_sized_pool(info, (joints & 0x1fffffff) * 8), *reinterpret_cast<bep<u8>*>(ch + 0x60));
     class3_channel_destruct(ch);
 }
-}  // namespace
+}
 
-// Sized channel destructors (slots 0 and 1 of each vtable are the same code; a derived class stores its own
-// vtable, then its base's, then runs the base's body).
 // @gow1 0037ae04 @gow2-open 0040cbd4 @gow2-open 0040cc70 @gow1 0037ad68
 void class3_channel_3af8_destruct(u8* ch) { class3_sized_channel_destruct(ch, k_c3ch_3af8); }
 // @gow1 0037c140 @gow2-open 0040cb34 @gow2-open 0040d56c @gow2-open 0040d744 @gow1 003757f0 @gow2-open 00407678
@@ -2584,15 +2383,12 @@ void class3_channel_3f18_destruct(u8* ch) {
 }
 // @gow1 0037b0b8 @gow1 0037b01c
 void class3_channel_4000_destruct(u8* ch) { class3_sized_channel_destruct(ch, k_c3ch_4000); }
-// @gow1 003803d8 @gow2-open 00411a20 @gow2-open 00411fe8 @gow1 00380188  (type 13: 0x4d43f8 over 0x4d3a50 over 0x4d3af8)
+// @gow1 003803d8 @gow2-open 00411a20 @gow2-open 00411fe8 @gow1 00380188
 void class3_channel_43f8_destruct(u8* ch) {
     class3_set_vt(ch, k_c3ch_43f8);
     class3_channel_3a50_destruct(ch);
 }
 
-// The type 12 channel's destructor (vtable 0x4d4438 slots 0 and 1): the tracks dropped; each joint's block
-// (+0x70[i], its size in words at +0x64[i]), the joint table (+0x6c, 12 bytes per joint) and the +0x78
-// block (+0x7c halfwords) back to the sized pools of the info kept at +0x128; then the 0x4d4000 base.
 // @gow1 00380478 @gow2-open 00411ac0 @gow1 003807e4 @gow2-open 00411e2c
 void class3_channel12_destruct(u8* ch) {
     auto* w = reinterpret_cast<be<u32>*>(ch);
@@ -2612,11 +2408,9 @@ void class3_channel12_destruct(u8* ch) {
     class3_channel_4000_destruct(ch);
 }
 
-// Track destructor (GOW2: class3_track_destruct2, src/gow2/engine/class3_track2.cpp) (every track vtable's slot 0; the derived copies first store their own vtable, then
-// the base 0x4d4210): removes all evaluators.
-// @gow1 0037dc34 @gow1 0037dcdc (the pose track's two slots)
+// @gow1 0037dc34 @gow1 0037dcdc
 // @gow1 0037f4d0 @gow1 0037f434 @gow1 00376af0 @gow1 003769a0 @gow1 00376d90 @gow1 00376c40 @gow1 00376ee0 @gow1 00376850 @gow1 0037ff08 @gow2-open 0041153c @gow2-open 004115f0 @gow1 0037fe54 @gow1 00376700
-// @gow1 003767a8 @gow1 003768f8 @gow1 00376a48 @gow1 00376b98 @gow1 00376ce8 @gow1 00376e38 @gow1 00373bbc (slot 1 copies)
+// @gow1 003767a8 @gow1 003768f8 @gow1 00376a48 @gow1 00376b98 @gow1 00376ce8 @gow1 00376e38 @gow1 00373bbc
 void class3_track_destruct(u8* t) {
     class3_set_vt(t, k_c3tr_4210);
     u8* head = t + 0xc;
@@ -2628,15 +2422,10 @@ void class3_track_destruct(u8* t) {
     }
 }
 
-// Releases the objects an evaluator bound (ring at +0x48 of 12-byte nodes {next, prev, ObjHdr*}):
-// deactivate first when the object is active (state bit 2), then destroy, through its class manager.
-// class3_eval_release_binds (0x133b1c) moved to src/engine/engine/class3_track.cpp (GOW2's evaluators use it)
 void class3_eval_release_binds(u8* e);
 
-// Evaluator destructor (GOW2: class3_eval_destruct2, src/gow2/engine/class3_track2.cpp) (every evaluator vtable's slot 0; derived copies store their vtable, then the
-// base 0x4d41e8).
 // @gow1 0037f3a8 @gow1 0037f31c @gow1 0037a3a0 @gow1 0037a268 @gow1 0037a130 @gow1 0037a4d8 @gow1 0037a610 @gow1 0037a91c
-// @gow1 0037a1cc @gow1 0037a304 @gow1 0037a43c @gow1 0037a574 @gow1 0037a7e4 @gow1 0037a880 (slot 1 copies)
+// @gow1 0037a1cc @gow1 0037a304 @gow1 0037a43c @gow1 0037a574 @gow1 0037a7e4 @gow1 0037a880
 void class3_eval_destruct(u8* e) {
     class3_set_vt(e, k_c3ev_41e8);
     class3_eval_release_binds(e);
@@ -2650,14 +2439,11 @@ void class3_eval_destruct(u8* e) {
     head->next = head;
 }
 
-u8* class3_channel_toggle_in(u8* ch, u8* data, s32 keep, u32 unused);   // 0x11ff60 anim_channel_b.cpp
+u8* class3_channel_toggle_in(u8* ch, u8* data, s32 keep, u32 unused);
 
-// Number of evaluators over all tracks of a channel.
-// class3_channel_eval_count (0x11f6cc) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 u32 class3_channel_eval_count(u8* ch);
 
-// Removes the finished tracks (flag 0x20) unless flagged 0x108.
-// @gow1 0011f8c8 (GOW2 0x2108e8: src/gow2/engine/class3_track2.cpp)
+// @gow1 0011f8c8
 void class3_channel_drop_done(u8* ch) {
     u8* head = ch + 0x18;
     u8* t = class3_first(head);
@@ -2673,14 +2459,11 @@ void class3_channel_drop_done(u8* ch) {
     }
 }
 
-// class3_track_add_eval (0x134800) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 u8* class3_track_add_eval(u8* t, u8* clip, u32 mode, s32 key);
 
-// @gow1 00135060  the track's evaluators as a blend line: `at` (0..1) picks a point between neighbours (of the
-// count - 1 gaps); the two around it get weights (+0x1c) 1 - f and f, the others 0. Each of the two starts at
-// `start` of its clip's length (+0x1c of its +0x3c, 0 without one), held under the length plus a frame.
+// @gow1 00135060
 void class3_track_blend_at(u8* t, f32 start, f32 at) {
-    u8* evals[100];   // the PS3's stack buffer, unchecked
+    u8* evals[100];
     const u32 n = *reinterpret_cast<be<u32>*>(t + 0x18);
     u8* e = class3_first(t + 0xc);
     for (u32 i = 0; i < n; ++i) {
@@ -2709,8 +2492,6 @@ void class3_track_blend_at(u8* t, f32 start, f32 at) {
     place(b, false);
 }
 
-// A new track playing every clip of a set together (set flags & 0xc0e68 become the track's), each clip
-// keyed by its +0x10; the track remembers the set (+0x20). The float argument is not used.
 // @gow1 0011f9a0
 u8* class3_channel_play_set(u8* ch, u8* set, f32) {
     u8* t = static_cast<u8*>(class3_channel_add_track(ch, u32(*reinterpret_cast<be<u32>*>(set + 8)) & 0xc0e68));
@@ -2724,11 +2505,8 @@ u8* class3_channel_play_set(u8* ch, u8* set, f32) {
     return t;
 }
 
-// The first evaluator of a track, or 0.
 static u8* class3_track_first_eval(u8* t) { return class3_first(t + 0xc); }
 
-// Channel slot 5: every track updates (slot 3, its "changed" bits) and a dead one (flag 0x10) is removed;
-// anything changed (or the channel's owner +0x2c bits) runs the channel's slot 2.
 // @gow1 0012046c
 void class3_channel_update(u8* ch) {
     u32 changed = *reinterpret_cast<be<u32>*>(ptr<u8>(u32(*reinterpret_cast<be<u32>*>(ch + 0x14))) + 0x2c);
@@ -2748,18 +2526,11 @@ void class3_channel_update(u8* ch) {
     if (changed) vcall<void>(ch, 2);
 }
 
-// An evaluator's fields used below: +0xc the time, +0x10 the direction (+1 / -1), +0x14 the time last
-// sampled, +0x1c / +0x20 / +0x28 the weight factors (+0x20 the blend weight, +0x24 its rate), +0x2c the
-// weight last sampled, +0x30 the flags (1 loop, 2 hold at the end, 0x10 dead, 0x80 fading out, 0x10000
-// end when the channel stops), +0x34 the flags last sampled, +0x38 the fade-out time, +0x3c the clip,
-// +0x40 the clip last opened, +0x44 a listener told at either end, +0x48 the anims following the time,
-// +0x50 the channel. A clip's +0x1c is its length, +0x70 its sampling step.
 static f32 c3get(u8* o, u32 off) { return f32(*reinterpret_cast<be<f32>*>(o + off)); }
 static void c3set(u8* o, u32 off, f32 v) { *reinterpret_cast<be<f32>*>(o + off) = v; }
 static u32 c3flags(u8* o, u32 off) { return *reinterpret_cast<be<u32>*>(o + off); }
 static void c3setflags(u8* o, u32 off, u32 v) { *reinterpret_cast<be<u32>*>(o + off) = v; }
 
-// Eval slot 6: does the weight `w` need a new sample (a live evaluator whose flags, time or weight changed)?
 // @gow1 00373a00
 u32 class3_eval_needs_sample(u8* e, f32 w) {
     const u32 flags = c3flags(e, 0x30);
@@ -2769,11 +2540,8 @@ u32 class3_eval_needs_sample(u8* e, f32 w) {
     return w == c3get(e, 0x2c) ? 0 : 1;
 }
 
-// Eval slot 7: the clip is now the opened one
-// class3_eval_mark_data (0x373a68) moved to src/engine/engine/class3_track.cpp (GOW2's channels use it)
 void class3_eval_mark_data(u8* e);
 
-// The blend weight (+0x20) moves at its rate (+0x24) and stops at 0 or 1.
 // @gow1 00133a38
 static void class3_eval_blend_step(u8* e) {
     const f32 rate = c3get(e, 0x24);
@@ -2790,11 +2558,6 @@ static void class3_eval_blend_step(u8* e) {
     }
 }
 
-// The evaluator's frame: a new clip is opened (slot 3); the time moves on by the step (clamped to one
-// step past the clip), wrapping (loop), holding (2) or bouncing at either end, the listener told; the
-// blend weight steps (unless `no_blend`) and a fade-out runs down. When a sample is needed (slot 6) the
-// clip is played (slot 2) from the last sampled time to the new one in at most one sampling step at a
-// time, and the following anims seek to the new time. Returns whether anything changed.
 // @gow1 00134108
 static u32 class3_eval_update(u8* e, u32 no_blend) {
     u8* data = *reinterpret_cast<bep<u8>*>(e + 0x3c);
@@ -2819,7 +2582,7 @@ static u32 class3_eval_update(u8* e, u32 no_blend) {
         const f32 lim = len + dt;
         if (!(t < lim)) t = lim;
         c3set(e, 0xc, t);
-        if (t - c3get(data, 0x1c) > 0.0f) {   // past the end
+        if (t - c3get(data, 0x1c) > 0.0f) {
             tell();
             const u32 flags = c3flags(e, 0x30);
             if (flags & 1) {
@@ -2844,7 +2607,7 @@ static u32 class3_eval_update(u8* e, u32 no_blend) {
                 c3set(e, 0x10, -c3get(e, 0x10));
                 c3set(e, 0x14, c3get(data, 0x1c) + class3_eval_dt(e));
             }
-        } else if (t < 0.0f) {   // before the start
+        } else if (t < 0.0f) {
             tell();
             const u32 flags = c3flags(e, 0x30);
             if (flags & 1) {
@@ -2921,8 +2684,6 @@ static u32 class3_eval_update(u8* e, u32 no_blend) {
     return 1;
 }
 
-// Track slot 3: a fading track runs its fade down (then is dead), each live evaluator updates and a dead
-// one is removed. Returns whether anything changed.
 // @gow1 00134f10
 u32 class3_track_update(u8* t) {
     const u32 flags = c3flags(t, 0x14);
@@ -2948,8 +2709,6 @@ u32 class3_track_update(u8* t) {
     return changed;
 }
 
-// The weights of a channel's plain (not additive) evaluators are normalised: each blend weight steps, and
-// their +0x28 becomes 1 / the sum of +0x1c * +0x20 (0 when the sum is not positive).
 // @gow1 00121544
 static void class3_channel_normalize(u8* ch) {
     u8* head = ch + 0x18;
@@ -2970,21 +2729,12 @@ static void class3_channel_normalize(u8* ch) {
     }
 }
 
-// ---- the vertex morph channel (type 12, vtable 0x4d4438) ----
-// A morph channel moves some of a model's little-endian 16-bit vertex values. It has +0x24 lists (one per
-// vertex block); list i has +0x64[i] values, its rest values (+0x6c[i]), its output (+0x70[i], what the
-// mesh draws), a copy source used while idle (+0x74[i]) and 0x3e mask halfwords in the +0x78 block (one bit
-// per value; from group +0x12c[i] on the values are 4-halfword normals, below it scalars, all scalars
-// when +0x12c[i] is negative). A function at +0x110 replaces the output pass; +0x124 counts idle frames.
-// A track (0x44) keeps the channel's tables; its evaluators (vtable 0x4d4490) hold an 18.14 delta per value
-// (+0x5c[i]) and the masks they wrote (+0x74), which the track ORs into its own (+0x40).
-void morph_eval_advance(u8* e, f32 t0, f32 t1);   // 0x1379a0 anim_pose.cpp
+void morph_eval_advance(u8* e, f32 t0, f32 t1);
 
 static be<u32>* c3words(u8* o) { return reinterpret_cast<be<u32>*>(o); }
 static u32 c3at(u32 table, u32 i) { return *ptr<be<u32>>(table + i * 4); }
-static u32 morph_groups(u32 values) { return (values >> 4) + 1; }   // mask halfwords of a list
+static u32 morph_groups(u32 values) { return (values >> 4) + 1; }
 
-// Eval slot 0 / 1: the masks, the per-list deltas and their table back to the sized pools, then the base.
 // @gow1 00380228 @gow2-open 00411870 @gow1 00380634 @gow2-open 00411c7c
 void morph_eval_destruct(u8* e) {
     const auto* w = c3words(e);
@@ -2997,8 +2747,6 @@ void morph_eval_destruct(u8* e) {
     class3_eval_destruct(e);
 }
 
-// Eval slot 3: opened like any evaluator, the masks and deltas cleared, then sampled from the last time
-// to the current one.
 // @gow1 00136464 @gow2-open 00228bd0
 void morph_eval_open(u8* e) {
     class3_eval_open(e);
@@ -3012,11 +2760,9 @@ void morph_eval_open(u8* e) {
     vcall<void>(e, 2, c3get(e, 0x14), c3get(e, 0xc));
 }
 
-// Eval slot 4: the number of lists (also the 0x4d3c78 evaluators')
 // @gow1 00373ad4 @gow1 00373b5c
 u32 class3_eval_lists(u8* e) { return c3flags(e, 0x68); }
 
-// Eval slot 6: a live evaluator at a non-zero weight needs a sample when its flags or its time changed.
 // @gow1 0037fdfc @gow2-twin 004113e4
 u32 morph_eval_needs_sample(u8* e, f32 w) {
     if (s32(c3flags(e, 0x30)) < 0 || w == 0.0f) return 0;
@@ -3024,7 +2770,6 @@ u32 morph_eval_needs_sample(u8* e, f32 w) {
     return c3get(e, 0xc) != c3get(e, 0x14) ? 1 : 0;
 }
 
-// Eval slot 7: the clip is now the opened one; the masks are cleared.
 // @gow1 00136b50 @gow2-twin 002292dc
 void morph_eval_mark_data(u8* e) {
     c3setflags(e, 0x40, c3flags(e, 0x3c));
@@ -3038,9 +2783,6 @@ static const C3ChFn k_c3ev_4490[] = {C3K(morph_eval_destruct), C3K(morph_eval_de
                                      C3K(morph_eval_open), C3K(class3_eval_lists), C3K(c3ch_ret0),
                                      C3K(morph_eval_needs_sample), C3K(morph_eval_mark_data)};  // @gow1 004d4490 @gow2-twin 00515198
 
-// Track slot 2: a morph evaluator for `data`: one delta buffer per list (+0x5c, sized by the track's value
-// counts +0x60), the clip's first morph list (+0x64), the list count (+0x68), the first item (+0x6c, 1), the
-// rest tables (+0x70) and a mask block (+0x74, +0x78 halfwords).
 // @gow1 0037ffbc @gow2-open 004116a4
 void* morph_track_make_eval(u8* track, u8* data, u32) {
     u8* e = class3_track_alloc_eval(track);
@@ -3073,8 +2815,6 @@ void* morph_track_make_eval(u8* track, u8* data, u32) {
     return e;
 }
 
-// Track slot 3: like class3_track_update (the evaluators update without blending), and the masks of every
-// evaluator that changed are ORed into the track's.
 // @gow1 00136954
 u32 morph_track_update(u8* t) {
     const u32 flags = c3flags(t, 0x14);
@@ -3110,7 +2850,6 @@ u32 morph_track_update(u8* t) {
 static const C3ChFn k_c3tr_4478[] = {C3K(class3_track_destruct), C3K(class3_track_destruct),
                                      C3K(morph_track_make_eval), C3K(morph_track_update)};  // @gow1 004d4478 @gow2-twin 00515180
 
-// Channel slot 4: a new morph track (kind 12) with the channel's tables.
 // @gow1 0037fd00
 void* morph_track_make(void* chv, u32 flags) {
     auto* ch = static_cast<u8*>(chv);
@@ -3136,9 +2875,6 @@ void* morph_track_make(void* chv, u32 flags) {
     return t;
 }
 
-// Channel slot 5: the weights normalised, the channel's masks cleared, every live track updated (a dead one
-// removed); anything changed (or the anim's +0x2c bits) runs the output pass (slot 2). On the first two
-// idle frames after that the outputs are refreshed from the idle copies (+0x74).
 // @gow1 001365a0
 void morph_channel_update(u8* ch) {
     class3_channel_normalize(ch);
@@ -3171,14 +2907,9 @@ void morph_channel_update(u8* ch) {
         std::memcpy(ptr<u8>(c3at(w[0x1c], i)), ptr<u8>(c3at(w[0x1d], i)), (c3at(w[0x19], i) & 0x7fffffff) * 2);
 }
 
-// morph_channel_apply 0x136bcc (and its morph_bit / morph_step helpers) moved to src/engine/engine/class3_track.cpp
-// (GOW2 0x229358 is the same code)
-
-// Channel slot 3: nothing
 // @gow1 001361f8 @gow2-twin 00228960 @gow2-twin 00228964
 void morph_channel_changed(u8*) {}
 
-// Every finished track (flag 0x20) of a channel is told (a, b).
 // @gow1 00120a38 @gow2-open 00211b84
 void class3_channel_tell_done(u8* ch, f32 a, f32 b) {
     u8* head = ch + 0x18;
@@ -3186,20 +2917,17 @@ void class3_channel_tell_done(u8* ch, f32 a, f32 b) {
         if (c3flags(t, 0x14) & 0x20) class3_track_blend_at(t, a, b);
 }
 
-// Channel slot 13: class3_channel_tell_done unless held (+0x100).
 // @gow1 0037fccc @gow2-open 004113b0
 void morph_channel_tell_done(u8* ch, f32 a, f32 b) {
     if (c3flags(ch, 0x100) == 0) class3_channel_tell_done(ch, a, b);
 }
 
-// What a pose channel's frame learns from its tracks: a 16-bit hash (and byte sum) of the clip ids
-// played, and the first 100 ids.
 struct PoseClipSet {
-    u16 hash;          // 0x00 starts 0xd971
-    u16 mul;           // 0x02 0xce6d
-    u16 add;           // 0x04 0x58bf
+    u16 hash;          // 0x00
+    u16 mul;           // 0x02
+    u16 add;           // 0x04
     u16 _06;
-    u32 sum;           // 0x08 the hashed bytes added up
+    u32 sum;           // 0x08
     u32 ids[100];      // 0x0c
     u32 count;         // 0x19c
 };
@@ -3210,10 +2938,6 @@ static void pose_clip_hash_byte(PoseClipSet* s, u8 b) {
     s->hash = u16((x + s->hash) * s->mul + s->add);
 }
 
-// Pose track slot 4: like slot 3 (0x134f10), but each live evaluator first adds its clip's id (+0x40) to
-// the set, updates without stepping its blend (the channel did that), and when it changed ORs its three
-// joint masks (+0x70 / +0xf0 / +0x170) into the channel's (+0x84 / +0x104 / +0x184, +0x28 halfwords).
-// +0x2c becomes the number that changed.
 // @gow1 00126964
 u32 class3_pose_track_update(u8* t, PoseClipSet* set) {
     const u32 flags = c3flags(t, 0x14);
@@ -3256,11 +2980,6 @@ u32 class3_pose_track_update(u8* t, PoseClipSet* set) {
     return changed;
 }
 
-// Pose channel slot 5: the weights are normalised, the joint masks cleared (the root chain of the
-// skeleton kept when the anim's +0x34 bit 0 is set), every track updates (slot 4) and a dead one goes;
-// +0x7c is the only evaluator when exactly one plays. Anything changed: slot 2. When the clip set changed
-// (its byte sum against +0x230), the model's bounding spheres flagged 0x20 (+0x224's +0xe4 / +0xe8,
-// written to +0x228[i]) become the first clip's sphere merged with the others'.
 // @gow1 00126e40
 void class3_pose_channel_update(u8* ch) {
     class3_channel_normalize(ch);
@@ -3320,7 +3039,6 @@ void class3_pose_channel_update(u8* ch) {
                 for (u32 k = 4; k <= 0x10; k += 4) *reinterpret_cast<be<u32>*>(out + k) = *reinterpret_cast<const be<u32>*>(src + k);
                 continue;
             }
-            // a sphere: radius at +4, centre at +8 / +0xc / +0x10
             auto sphere = [&](u32 id) { return o + 0x50 + ((id + 1) * 5 + frames) * 4 - 0x14; };
             const u8* s0 = sphere(set.ids[0]);
             for (u32 k = 4; k <= 0x10; k += 4) *reinterpret_cast<be<u32>*>(out + k) = *reinterpret_cast<const be<u32>*>(s0 + k);
@@ -3330,7 +3048,7 @@ void class3_pose_channel_update(u8* ch) {
                 const f32 r2 = c3get(s, 4), x2 = c3get(s, 8), y2 = c3get(s, 0xc), z2 = c3get(s, 0x10);
                 const f32 dr = r2 - r1, dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
                 const f32 d2 = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
-                if (dr * dr >= d2) {   // one holds the other
+                if (dr * dr >= d2) {
                     if (dr >= 0.0f) {
                         c3set(out, 4, r2);
                         c3set(out, 8, x2);
@@ -3354,30 +3072,16 @@ void class3_pose_channel_update(u8* ch) {
     c3setflags(ch, 0x230, set.sum);
 }
 
-// class3_pose_fill_bind 0x125cec, the composer tables 0x52cf58.. and class3_pose_channel_changed 0x126764
-// moved to src/engine/engine/anim_compose.cpp (GOW2 0x217820 / 0x56c8bc / 0x2182a0)
-
-// Fading: an evaluator (+0x38 its fade-out time, flag 0x80 at +0x30) and a track (+0x1c, flag 0x80 at
-// +0x14) start fading out over a time, or stop fading (flags 0x90 cleared).
-// class3_eval_fade_out (0x133a98) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 void class3_eval_fade_out(u8* e, f32 time);
-// class3_eval_fade_stop (0x133af0) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 void class3_eval_fade_stop(u8* e);
-// class3_track_fade_out (0x1347d0) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 void class3_track_fade_out(u8* t, f32 time);
-// class3_track_fade_stop (0x1347e4) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 void class3_track_fade_stop(u8* t);
-// class3_track_set_rate (0x134914) moved to src/engine/engine/class3_track.cpp (shared with GOW2's channel play)
 void class3_track_set_rate(u8* t, f32 rate);
 
-// Cross-fade to clip `data` over its blend time (data+4): a live track already playing `set` is kept;
-// otherwise every other evaluator / set track fades out (rate -1/time) while the one playing `data` (or
-// `set`), unless `keep` (b), fades back in; nothing playing it: a new track (set 0) or the set's track
-// starts at rate 1/time. Returns the evaluator playing it (or the new track's binding), or 0.
 // @gow1 0011fb6c
 static u8* class3_channel_crossfade(u8* ch, u8* data, u8* set, s32 keep, u32) {
     const f32 time = f32(*reinterpret_cast<be<f32>*>(data + 4));
-    const f32 out = -1.0f / time;   // the fade-out rate (negative)
+    const f32 out = -1.0f / time;
     u8* head = ch + 0x18;
     for (u8* t = class3_first(head); class3_link_of(t) != addr_of(head); t = class3_next(t)) {
         const u32 flags = *reinterpret_cast<be<u32>*>(t + 0x14);
@@ -3388,7 +3092,7 @@ static u8* class3_channel_crossfade(u8* ch, u8* data, u8* set, s32 keep, u32) {
     u8* result = nullptr;
     for (u8* t = class3_first(head); class3_link_of(t) != addr_of(head); t = class3_next(t)) {
         const u32 flags = *reinterpret_cast<be<u32>*>(t + 0x14);
-        if (flags & 0x20) {   // a set's track
+        if (flags & 0x20) {
             if (ptr<u8>(u32(*reinterpret_cast<be<u32>*>(t + 0x20))) == set && !(found || keep)) {
                 result = class3_track_first_eval(t);
                 class3_track_fade_stop(t);
@@ -3433,10 +3137,6 @@ static u8* class3_channel_crossfade(u8* ch, u8* data, u8* set, s32 keep, u32) {
     return class3_track_first_eval(t);
 }
 
-// Channel slot 11: start clip `data` (of `set` when the set plays as a whole, else 0). Returns the
-// evaluator that plays it, or 0. A clip without keys for this channel's slots (u16 counts at
-// data+0x66, 0x14 apart, from the channel's first slot +0x20 for +0x24 slots) only resets the channel,
-// unless the clip is additive (flags 0x108).
 // @gow1 00120e88
 u8* class3_channel_play(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c) {
     const u32 dflags = *reinterpret_cast<be<u32>*>(data);
@@ -3455,7 +3155,6 @@ u8* class3_channel_play(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c) {
             return nullptr;
         }
     } else if (u32(*reinterpret_cast<be<u32>*>(set + 8)) & 0x108) {
-        // an additive set: toggles - a second start of the same set removes its track
         if (!vcall<u32>(ch, 8)) return nullptr;
         u8* head = ch + 0x18;
         for (u8* t = class3_first(head); class3_link_of(t) != addr_of(head); t = class3_next(t)) {
@@ -3477,7 +3176,6 @@ u8* class3_channel_play(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c) {
         return class3_track_first_eval(class3_channel_play_set(ch, set, 0.0f));
     }
 
-    // restart: the first free evaluator of a looping track (0x40) takes the clip, the others go
     class3_channel_drop_done(ch);
     u8* found = nullptr;
     u8* head = ch + 0x18;
@@ -3572,23 +3270,20 @@ ObjHdr* class3_obj_alloc(ObjClass* c, const ObjDef* def) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// animation records whose file data has words to clear before use (0-ended offsets into the payload);
-// the level name is not checked
 struct AnimRecordPatch {
     const char* level;
     const char* anim;
     u32 offsets[5];
 };
-const AnimRecordPatch g_anim_record_patches[3] = {   // @gow1 004d0508 @gow2-twin 00510764 (GOW2's copy: src/gow2/engine/class3_level2.cpp)
+const AnimRecordPatch g_anim_record_patches[3] = {   // @gow1 004d0508 @gow2-twin 00510764
     {"bog40", "ANM_brdoor01", {0xa10, 0xa50, 0xa90, 0xad0, 0}},
     {"bog40", "ANM_brdoor02", {0xf10, 0xf50, 0xf90, 0xfd0, 0}},
     {"R_Cerbus10", "ANM_cscerbusfailx2", {0x11c, 0, 0, 0, 0}},
 };
 
-// the payload's kind: the low 12 bits of its first u16 (0: a whole animation record in file byte order)
 u32 anim_record_kind(const u8* data) { return (u32(*reinterpret_cast<const be<u32>*>(data)) >> 16) & 0xfff; }
 
-// @gow1 00135da4  slot 0x28 (GOW2: class3_level_load2, src/gow2/engine/class3_level2.cpp): an animation record from a level file; the result is the animation data
+// @gow1 00135da4
 ObjHdr* class3_level_load(ObjClass*, RecordHeader* rec, u8* data) {
     if (anim_record_kind(data) == 0) {
         for (const AnimRecordPatch& p : g_anim_record_patches) {
@@ -3599,36 +3294,31 @@ ObjHdr* class3_level_load(ObjClass*, RecordHeader* rec, u8* data) {
             }
         }
     }
-    // read again: a patch may have cleared it
     if (anim_record_kind(data) == 0) anim_record_swap(data, 1);
     else anim_record_group_swap(data, 1);
 
     if (u16(rec->flags) & kRecordOwnBuffer) {
-        rec->flags = u16(rec->flags) | 0x5000;   // kRecordKeep | kRecordHeld: the data stays where it is
+        rec->flags = u16(rec->flags) | 0x5000;
         return reinterpret_cast<ObjHdr*>(data);
     }
-    // otherwise a copy on the current heap: the whole payload, or a record's own size (+0x0c)
     const u32 size = anim_record_kind(data) != 0 ? u32(rec->size) : u32(*reinterpret_cast<be<u32>*>(data + 0xc));
     void* copy = mem::heap_alloc(mem::heap_current(), size, 0x40);
     std::memcpy(copy, data, size);
     return static_cast<ObjHdr*>(copy);
 }
 
-// an animation group record (kind != 0) joins the animation record it belongs to: the group (+8) goes on
-// the front of that record's chain for its index (the chain's links are offsets from the record's start,
-// the head at record+0x18+4*index, each group's next at its +0x2c)
 struct AnimGroupRec {
     be<u32> kind;          // 0x00
-    bep<bep<u8>> owner;    // 0x04 the owner, whose first word points at a table holding the record at +8
-    be<u32> index;         // 0x08 the group: its index
+    bep<bep<u8>> owner;    // 0x04
+    be<u32> index;         // 0x08
     be<u32> _0c;
-    be<u32> flags;         // 0x10 bit 20: linked
+    be<u32> flags;         // 0x10
     be<u32> anim_count;    // 0x14
     u8 _18[4];
-    be<u32> name;          // 0x1c the name, overwritten by its hash
+    be<u32> name;          // 0x1c
     u8 _20[0x14];
-    be<u32> next;          // 0x34 the chain's next (an offset from the record)
-    be<u32> anims[1];      // 0x38 offsets from the group of its animations (name at +0x24)
+    be<u32> next;          // 0x34
+    be<u32> anims[1];      // 0x38
 };
 GOWC_OFFSET(AnimGroupRec, next, 0x34);
 GOWC_OFFSET(AnimGroupRec, anims, 0x38);
@@ -3639,12 +3329,12 @@ u8* anim_group_owner_record(AnimGroupRec* g) {
 }
 be<u32>& anim_group_head(u8* record, u32 index) { return *reinterpret_cast<be<u32>*>(record + 0x18 + index * 4); }
 
-// @gow1 0013531c  (a level cleanup) the group off its record's chain
+// @gow1 0013531c
 void anim_group_unlink(AnimGroupRec* g) {
     u8* record = anim_group_owner_record(g);
     u8* node = reinterpret_cast<u8*>(g) + 8;
     be<u32>& head = anim_group_head(record, u32(g->index));
-    const auto at_off = [record](u32 off) { return ptr<u8>(addr_of(record) + off); };   // 32-bit wrap
+    const auto at_off = [record](u32 off) { return ptr<u8>(addr_of(record) + off); };
     if (at_off(u32(head)) == node) {
         if (u32(head) != u32(g->next)) head = u32(g->next);
         return;
@@ -3665,8 +3355,6 @@ struct AnimCleanupNode {
 };
 
 
-// @gow1-inline (0x135a8c, 0x35790)  a group record joins an animation record's chain for its index (once:
-// not when it already heads it), its name and its animations' names hashed in place
 void anim_group_link(u8* record, u8* group) {
     auto* g = reinterpret_cast<AnimGroupRec*>(group);
     u8* node = group + 8;
@@ -3688,10 +3376,7 @@ void anim_group_link(u8* record, u8* group) {
     }
 }
 
-// @gow1 00135a8c  slot 0x2c (the level's end record, for what the level started): a group record is
-// linked into its animation record (once: not when it already heads its chain), its name and its
-// animations' names hashed in place; it comes off the chain with the level (a cleanup on the world's
-// current level, ring +0x7c)
+// @gow1 00135a8c
 void class3_level_end(ObjClass*, void*, ObjHdr* top) {
     auto* g = reinterpret_cast<AnimGroupRec*>(top);
     if (((u32(g->kind) >> 16) & 0xfff) == 0 || !g->owner) return;
@@ -3711,8 +3396,7 @@ void class3_level_end(ObjClass*, void*, ObjHdr* top) {
     tail->next = reinterpret_cast<SelfRing*>(n);
 }
 
-// @gow1 0013524c  class 3's update_all: every active player not paused; one being killed is deactivated,
-// one held (+0x34 bit 1) is skipped
+// @gow1 0013524c
 void class3_level_update_all(ObjClass* c) {
     for (ObjLink* l = c->active.get(); l;) {
         ObjHdr* h = obj_from_active_link(l);
@@ -3728,7 +3412,7 @@ void class3_level_update_all(ObjClass* c) {
     }
 }
 
-// @gow1 00135fb4 @gow1 0013606c  the class 3 level's destructor: its block at +0x114 freed, then the pooled server's
+// @gow1 00135fb4 @gow1 0013606c
 void class3_obj_dtor(ObjClass* c) {
     auto& block = *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(c) + 0x114);
     if (block) mem::free_checked(block.get());
@@ -3750,7 +3434,7 @@ const ObjClassVt g_class3_obj_vt = {   // @gow1 004d4228
     obj_class_find_existing,
 };
 
-// @gow1 0037f8d4  slot 0x4c: a class 3 level
+// @gow1 0037f8d4
 ObjHdr* class3_level_alloc(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<Class3Level*>(mem::alloc(sizeof(Class3Level)));
     pooled_server_init(l, def, &g_class3_obj_vt, 0);
@@ -3763,12 +3447,8 @@ ObjHdr* class3_level_alloc(ObjClass*, const ObjDef* def) {
     return &l->hdr;
 }
 
-// the level base (0x4d1680) as class 3's default level uses it
-// level_base_dtor, level_base_destroy_self: src/engine/engine/class_set.cpp
 // @gow1 0035086c
 void level_base_register(ObjClass*) {}
-// moved to src/engine/engine/levels_update.cpp: level_base_update_all (0x351ef8)
-// level_base_find_existing: src/engine/engine/class_set.cpp
 
 const ObjClassVt g_class3_level_vt = {   // @gow1 004d4308 @gow2-twin 00515010
     level_base_dtor, level_base_destroy_self, level_base_register, level_base_update_all, obj_class_shutdown, obj_class_create,
@@ -3778,10 +3458,8 @@ const ObjClassVt g_class3_level_vt = {   // @gow1 004d4308 @gow2-twin 00515010
     level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
 
-// a level set's default level (0x3c bytes; the three makers differ only in id and table)
-// @gow1 003503b4 @gow1 003927cc @gow1 00385ee8  a level's object definition: the record's class with flag 0x8000, the record's
-// name (+0x18) and the level's name (+8)
-// (identical copies: @gow1 003838a0  @gow1 0038a62c  @gow1 0039e4dc)
+// @gow1 003503b4 @gow1 003927cc @gow1 00385ee8
+// @gow1 003838a0 @gow1 0038a62c @gow1 0039e4dc
 ObjHdr* level_base_make_def(ObjClass*, void* level, const ObjDef* def) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     auto* o = static_cast<be<u32>*>(mem::alloc(0x4c));
@@ -3838,16 +3516,12 @@ const ObjClassVt g_class3_set_vt = {   // @gow1 004d42a0 @gow2-twin 00514fa8
     nullptr, nullptr, nullptr, nullptr,
 };
 
-// ---- class 23, the HFSMs (0x4d4608 over 0x4d17c8)
-
-// @gow1 00380f68 @gow2-twin 00412518  @gow1 00380df0 @gow2-twin 004125bc (with the free)
+// @gow1 00380f68 @gow2-twin 00412518 @gow1 00380df0 @gow2-twin 004125bc
 void hfsm_level_dtor(ObjClass* c) { level_base_dtor(c); }
 void hfsm_level_destroy_self(ObjClass* c) { level_base_destroy_self(c); }
 
-ObjHdr* hfsm_record_load(ObjClass*, void*, void*);   // 0x13be40 game/hfsm_record.cpp
-// hfsm_class_dtor (0x380d50) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
+ObjHdr* hfsm_record_load(ObjClass*, void*, void*);
 void hfsm_class_dtor(ObjClass* c);
-// hfsm_class_destroy_self (0x380e38) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 void hfsm_class_destroy_self(ObjClass* c);
 const ObjClassVt g_hfsm_obj_vt = {   // @gow1 004d4590 @gow2-twin 00515298
     hfsm_class_dtor, hfsm_class_destroy_self, pooled_register, hfsm_class_update_all, obj_class_shutdown, obj_class_create, obj_class_activate,
@@ -3858,8 +3532,8 @@ const ObjClassVt g_hfsm_obj_vt = {   // @gow1 004d4590 @gow2-twin 00515298
     obj_class_find_existing,
 };
 
-// @gow1 00380c6c @gow2-open 004122e8  slot 0x4c: an HFSM level, its 0x38-byte objects from the world's shared class 23 pool
-// (@gow1 0013c710 @gow1 0013c110 the constructor, two identical C1/C2 copies)
+// @gow1 00380c6c @gow2-open 004122e8
+// @gow1 0013c710 @gow1 0013c110
 ObjHdr* hfsm_level_alloc(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<PooledServer*>(mem::alloc(sizeof(PooledServer)));
     pooled_server_init(l, def, &g_hfsm_obj_vt, 0);
@@ -3867,15 +3541,12 @@ ObjHdr* hfsm_level_alloc(ObjClass*, const ObjDef* def) {
     return &l->hdr;
 }
 
-// hfsm_class_release_active (0x13bf98) and hfsm_level_can_deactivate (0x13cb78) moved to
-// src/engine/engine/level_release.cpp
 void hfsm_class_release_active(ObjClass* l);
 bool hfsm_level_can_deactivate(ObjClass* c, ObjHdr* o);
 
-// @gow1 0013cd50  the HFSM levels' update_all: each level's objects, writing their packets into the video's
-// small arena (pushed around the walk, the cursor left on a 16-byte boundary)
+// @gow1 0013cd50
 void hfsm_levels_update_all(ObjClass* c) {
-    render::vif::push_arena(render::g_video.small_arena.get());   // 0x6d0a08
+    render::vif::push_arena(render::g_video.small_arena.get());
     levels_update_all(c, 0x2c, 0x44);
     render::vif::align16();
     render::vif::pop_arena();
@@ -3903,7 +3574,6 @@ void hfsm_set_destroy_self(ObjClass* c) {
     mem::free_checked(c);
 }
 
-// the "DefaultHFSM" behaviour type
 // @gow1 00380a64
 void default_hfsm_dtor(behavior::BehaviorType* t) { behavior::destruct(t); }
 // @gow1 00380bf0
@@ -3944,7 +3614,7 @@ const ObjClassVt g_instance_set_vt = {   // @gow1 004d4d10 @gow2-twin 00515aa8
     nullptr, nullptr, nullptr, nullptr,
 };
 
-// @gow1 0015d558 @gow2-twin 00252170  gives a class the next child-list slot of Instance
+// @gow1 0015d558 @gow2-twin 00252170
 void child_slot_assign(u32 cls) {
     g_00698648[cls] = u32(g_00698644);
     g_00698644 = u32(g_00698644) + 1;
@@ -3963,14 +3633,12 @@ const ObjClassVt g_world_vt = {   // @gow1 004d65f0 @gow2-twin 005170c0
     nullptr, nullptr, nullptr, nullptr,
 };
 
-// class_set_construct (the class-set part of a constructor): src/engine/engine/class_set.cpp
-
-// @gow1 001bd04c  (class 27 in 0x1bbf84) the world
+// @gow1 001bd04c
 ObjHdr* world_alloc(const ObjDef* def) {
     auto* w = static_cast<World*>(mem::alloc(sizeof(World)));
     class_set_construct(w, def);
     auto* d = reinterpret_cast<const be<u32>*>(def);
-    w->vt = &g_world_vt;   // (0x4d66d0, then 0x4d65f0)
+    w->vt = &g_world_vt;
     w->top = -1;
     w->_d0 = u32(d[6]);
     w->base_slot = 0;
@@ -3981,7 +3649,7 @@ ObjHdr* world_alloc(const ObjDef* def) {
     return &w->hdr;
 }
 
-// @gow1 0015e034 @gow1 0015d804  (class 1 in 0x1bbf84) the instances' manager; the child-list slots start over
+// @gow1 0015e034 @gow1 0015d804
 void instance_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<InstanceSet*>(obj);
     class_set_construct(w, def);
@@ -3991,13 +3659,12 @@ void instance_set_construct(void* obj, const ObjDef* def) {
     w->_cc = u32(d[5]);
     w->base_slot = 0;
     w->hdr.guard = u32(d[4]);
-    w->vt = &g_instance_set_vt;   // (0x4d5048, then 0x4d4d10)
+    w->vt = &g_instance_set_vt;
     for (int i = 0; i < 0x40; ++i) g_00698648[i] = 0xffffffffu;
     child_slot_assign(1);
     w->_d8 = 0;
 }
 
-// a level set's part of its constructor (inlined)
 void level_set_construct(LevelSet* w, const ObjDef* def, const ObjClassVt* vt) {
     class_set_construct(w, def);
     auto* d = reinterpret_cast<const be<u32>*>(def);
@@ -4009,18 +3676,18 @@ void level_set_construct(LevelSet* w, const ObjDef* def, const ObjClassVt* vt) {
     w->hdr.guard = u32(d[4]);
 }
 
-// @gow1 001bc150  (class 3 in 0x1bbf84)
+// @gow1 001bc150
 ObjHdr* class3_set_alloc(const ObjDef* def) {
     auto* w = static_cast<Class3Set*>(mem::alloc(sizeof(Class3Set)));
-    level_set_construct(w, def, &g_class3_set_vt);   // (0x4d17c8, then 0x4d42a0)
+    level_set_construct(w, def, &g_class3_set_vt);
     child_slot_assign(3);
     return &w->hdr;
 }
 
-// @gow1 0013c8c4 @gow1 0013c45c  (class 23 in 0x1bbf84; two identical C1/C2 copies) the HFSMs' manager, and the default HFSM behaviour type
+// @gow1 0013c8c4 @gow1 0013c45c
 void hfsm_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
-    level_set_construct(w, def, &g_hfsm_set_vt);   // (0x4d17c8, then 0x4d4608)
+    level_set_construct(w, def, &g_hfsm_set_vt);
     child_slot_assign(0x17);
     if (!behavior::g_registry.factory_pool) behavior::create_factory_pool();
     auto* t = static_cast<behavior::BehaviorType*>(mem::pool_alloc(behavior::g_registry.factory_pool.get()));
@@ -4029,5 +3696,5 @@ void hfsm_set_construct(void* obj, const ObjDef* def) {
     g_0056397c = t;
 }
 
-}  // namespace gowc::engine#include "gow1/render/vif_packet.h"
+}
 

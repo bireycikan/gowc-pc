@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level slot swap.
-// When the hero crosses into the other loaded level, the scripts set the Pandora word (0x505028: the slot to
-// enter) and the two request words (+0xd8 / +0xdc of the script lists). The frame's script requests
-// (0x292b0) then swap the slots: the old level left and deactivated, the new one activated and entered, and the
-// hero put at the new level's entry point whose "from" parameter names the old level.
 #include "gow1/engine/object.h"
 #include "gow1/engine/script_vm.h"
 #include "gow1/game/level_system.h"
@@ -11,19 +6,15 @@
 
 namespace gowc::game {
 
-extern be<s32> g_pandora_00505028;   // 0x505028 (behaviours.cpp): the level slot to enter, -1 none
+extern be<s32> g_pandora_00505028;
 
-// script_start.cpp
-const char* handler_level_name(LevelScriptObj* o);                // 0x1f7ec
-void player_place_at(LevelScriptObj* o, const char* volume);      // 0x282a8
-// level_queue.cpp
-void level_deactivate(engine::ObjClass* level);                   // 0x35384
+const char* handler_level_name(LevelScriptObj* o);
+void player_place_at(LevelScriptObj* o, const char* volume);
+void level_deactivate(engine::ObjClass* level);
 
 namespace {
-// the handler kinds (LevelScriptObj::rec_4c) this looks at
-constexpr u16 kHandlerStart = 1;   // a level's start point
-constexpr u16 kHandlerEntry = 2;   // an entry point: its string parameter at +0xa8 names the level it is entered from
-// a handler's string parameters after the base ones (+0xa8 and +0xb0)
+constexpr u16 kHandlerStart = 1;
+constexpr u16 kHandlerEntry = 2;
 ScriptParam& handler_param(LevelScriptObj* o, int i) { return reinterpret_cast<ScriptParam*>(o + 1)[i]; }
 u32 handler_param_eval(LevelScriptObj* o, int i) {
     ScriptParam& p = handler_param(o, i);
@@ -33,10 +24,9 @@ u32 handler_param_eval(LevelScriptObj* o, int i) {
     }
     return u32(p.value);
 }
-}  // namespace
+}
 
-// @gow1 000243d4  the handler the hero enters level `to` by, coming from level `from`: the first entry point
-// of `to` whose "from" parameter is `from`, else its first start point (null: neither)
+// @gow1 000243d4
 LevelScriptObj* level_entry_find(const char* from, const char* to) {
     LevelScriptObj* start = nullptr;
     ListHead& list = g_script_entity_lists.list_539518;
@@ -54,9 +44,7 @@ LevelScriptObj* level_entry_find(const char* from, const char* to) {
     return start;
 }
 
-// @gow1 00037bb4  the level slots swapped: the other slot's level left and deactivated (when active), this
-// slot's level activated (when not) and entered. Going from athn07 into athn06c clears the new level's state
-// bit 0x10 and asks the class registry to resume every class.
+// @gow1 00037bb4
 void level_slots_swap(s32 slot) {
     LevelSystem& ls = g_level_system;
     const s32 other = 1 - slot;
@@ -84,9 +72,7 @@ void level_slots_swap(s32 slot) {
     level_slot_enter(slot);
 }
 
-// @gow1 000290fc  (each frame, from the script requests) with a slot to enter and both requests set, and both
-// level slots loaded (flag 1): the slots swapped and the hero put at the entry point of the new level (its
-// +0xb0 parameter: the camera volume); then the requests cleared. The script call request is always cleared.
+// @gow1 000290fc
 void level_swap_request_run() {
     const s32 slot = g_pandora_00505028;
     ScriptEntityLists& l = g_script_entity_lists;
@@ -108,4 +94,4 @@ void level_swap_request_run() {
     g_script_variables.script_call_request = 0;
 }
 
-}  // namespace gowc::game
+}

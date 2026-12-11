@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - the game window (Win32), see window.h.
 #include "platform/window.h"
 
 #include <windows.h>
@@ -17,9 +16,9 @@ namespace gowc::platform::window {
 namespace {
 
 constexpr wchar_t kTitle[] = L"God of War — SuperMedo";
-constexpr UINT WM_GOWC_TITLE = WM_APP + 1;      // set_status: update the title on the window thread
-constexpr UINT WM_GOWC_FULLSCREEN = WM_APP + 2; // set_fullscreen: wparam = on
-constexpr UINT WM_GOWC_SIZE = WM_APP + 3;       // set_window_size: wparam = width, lparam = height
+constexpr UINT WM_GOWC_TITLE = WM_APP + 1;
+constexpr UINT WM_GOWC_FULLSCREEN = WM_APP + 2;
+constexpr UINT WM_GOWC_SIZE = WM_APP + 3;
 
 std::atomic<HWND> g_hwnd{nullptr};
 std::atomic<bool> g_failed{false}, g_fullscreen{false}, g_focus{false};
@@ -59,7 +58,6 @@ void apply_fullscreen(HWND h, bool on) {
     g_fullscreen = on;
 }
 
-// the windowed client size w x h, fitted into the monitor's work area (same shape), centred on it
 void apply_size(HWND h, uint32_t w, uint32_t h_) {
     MONITORINFO mi{sizeof mi};
     GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
@@ -109,14 +107,14 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
         apply_size(h, uint32_t(w), uint32_t(l));
         return 0;
     case WM_SYSKEYDOWN:
-        if (w == VK_RETURN && (l & (1 << 29)) && !(l & (1 << 30))) {   // Alt+Enter, not auto-repeat
+        if (w == VK_RETURN && (l & (1 << 29)) && !(l & (1 << 30))) {
             apply_fullscreen(h, !g_fullscreen.load());
             settings::set(settings::kFullscreen, g_fullscreen.load() ? 1 : 0);
             return 0;
         }
         break;
     case WM_SYSCHAR:
-        if (w == VK_RETURN) return 0;   // no beep for Alt+Enter
+        if (w == VK_RETURN) return 0;
         break;
     case WM_KEYDOWN:
         if (w == VK_F11 && !(l & (1 << 30))) {
@@ -132,20 +130,17 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
         g_focus = false;
         break;
     case WM_ERASEBKGND:
-        return 1;   // the renderer paints everything
+        return 1;
     }
     return DefWindowProcW(h, m, w, l);
 }
 
 void window_thread(uint32_t width, uint32_t height) {
     SetThreadDescription(GetCurrentThread(), L"gowc window");
-    // (PC) per-monitor DPI aware: otherwise Windows hands a scaled display a smaller desktop (2560x1440 at
-    // 125 % is 2048x1152 to the game) and stretches the picture, so fullscreen and DLSS / FSR ran below the screen's
-    // resolution and came out blurred. Window sizes are real pixels now.
     using SetDpiCtx = BOOL(WINAPI*)(HANDLE);
     if (auto set_ctx = reinterpret_cast<SetDpiCtx>(reinterpret_cast<void*>(
             GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"))))
-        set_ctx(reinterpret_cast<HANDLE>(LONG_PTR(-4)));   // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+        set_ctx(reinterpret_cast<HANDLE>(LONG_PTR(-4)));
     WNDCLASSEXW wc{sizeof wc};
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = wndproc;
@@ -157,11 +152,8 @@ void window_thread(uint32_t width, uint32_t height) {
     RegisterClassExW(&wc);
     RECT r{0, 0, LONG(width), LONG(height)};
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-    // (PC test aid GOWC_NOACTIVATE=1: the window is shown without taking the focus, for scripted runs)
     const char* na = std::getenv("GOWC_NOACTIVATE");
     const bool no_activate = na && *na && *na != '0';
-    // (PC test aid GOWC_OTHER_MONITOR=1: the window opens on the first monitor that is not the primary one, at the
-    // top left of its work area; with one monitor it opens where Windows puts it)
     int wx = CW_USEDEFAULT, wy = CW_USEDEFAULT;
     if (const char* om = std::getenv("GOWC_OTHER_MONITOR"); om && *om && *om != '0') {
         RECT work{};
@@ -189,7 +181,7 @@ void window_thread(uint32_t width, uint32_t height) {
         return;
     }
     if (no_activate) ShowWindow(h, SW_SHOWNOACTIVATE);
-    if (settings::get(settings::kFullscreen)) apply_fullscreen(h, true);   // the PC setting (settings.ini)
+    if (settings::get(settings::kFullscreen)) apply_fullscreen(h, true);
     g_focus = GetForegroundWindow() == h;
     g_hwnd = h;
     gowc::log("[window] created %ux%u\n", width, height);
@@ -205,13 +197,12 @@ bool headless_env() {
     return e && *e && *e != '0';
 }
 
-}  // namespace
+}
 
 bool create(uint32_t width, uint32_t height) {
     std::lock_guard lk(g_create_lock);
     if (g_hwnd.load()) return true;
     if (headless_env() || g_failed.load()) return false;
-    // the window size from settings.ini when the caller asks for the default 1280x720
     if (width == 1280 && height == 720) {
         width = uint32_t(settings::get(settings::kWindowWidth));
         height = uint32_t(settings::get(settings::kWindowHeight));
@@ -248,7 +239,7 @@ void set_status(const wchar_t* status) {
         std::lock_guard lk(g_title_lock);
         std::swprintf(g_status, 160, L"%ls", status ? status : L"");
     }
-    if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_TITLE, 0, 0);   // never block the caller on the window thread
+    if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_TITLE, 0, 0);
 }
 
 void add_message_hook(MessageHook hook) {
@@ -261,4 +252,4 @@ void add_message_hook(MessageHook hook) {
 
 void set_close_handler(void (*handler)()) { g_close = handler; }
 
-}  // namespace gowc::platform::window
+}

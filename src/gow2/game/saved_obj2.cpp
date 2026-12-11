@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the saved object of a level entity
-// whose level goes away (GOW1 script_entity_saved_obj 0x24b84). GOW2 reads more behaviours: "PegasusEnemy" keeps
-// nothing, "Pegasus" and "Reactive" give spawn records of their own, "Enemy1" fills a longer state.
 #include <cstring>
 
 #include "gow1/engine/object.h"
@@ -10,34 +7,34 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007eec74[];     // the instances' child-list slots by class
-extern gowc::be<gowc::u32> g_00577518;       // the handle table (12-byte entries from +8)
-extern gowc::be<gowc::u32> g_00577968;       // the player
-extern gowc::be<gowc::u32> g_00572178;       // the object whose code runs (GOW1 eval_obj)
-extern gowc::be<gowc::f32> g_0056baf0;       // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];     // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_00575200[15];   // the entity pools: [12] level object records, [13] spawn records
-extern gowc::u8 g_0057524c[];                // SCR_Entities' lists (+0x58 the scripts' anim starter, 0x5752a4)
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00572178;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::u32> g_00575200[15];
+extern gowc::u8 g_0057524c[];
 }
 
-namespace gowc::behavior { int find2(const char* type_name); }   // 0x25bb7c (hfsm_types2.cpp)
+namespace gowc::behavior { int find2(const char* type_name); }
 
 namespace gowc::engine {
-f32 anim_player_time2(void* anim);              // 0x20f250 (class3_track2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);       // 0x24be88 (class3_track2.cpp)
-u32 enemy_ai_held_back2(u8* a);                 // 0x46514 (enemy1_2.cpp)
+f32 anim_player_time2(void* anim);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+u32 enemy_ai_held_back2(u8* a);
 }
 
 namespace gowc::game {
-s32 anim_player_clip2(engine::Obj* anim);       // 0x183bc (script_handlers2.cpp)
-u8* screen_obj2();                               // 0x11f528 (camera_object2.cpp)
+s32 anim_player_clip2(engine::Obj* anim);
+u8* screen_obj2();
 void place_pack(const engine::Mat4* m, be<f32>* x, be<f32>* y, be<f32>* z, be<u16>* scale, s8* qx, s8* qy,
-                s8* qz, s8* qw);                // 0x2334c (engine/game/place_pack.cpp)
+                s8* qz, s8* qw);
 engine::Mat4* place_unpack(f32 x, f32 y, f32 z, engine::Mat4* out, u16 scale, s8 bx, s8 by, s8 bz, s8 bw);
 void saved_spawn_construct2(u8* s, u16 handler_id, const engine::Mat4* place, const be<u32>* data, u16 entity_id);
 void saved_level_obj_construct2(u8* s, u16 handler_id, const engine::Mat4* place, const char* name, s16 clip,
                                 u32 anim_flags, f32 anim_time, f32 anim_rate, u8 script_anim, u16 listener,
-                                u32 hash, u8 kind, s16 state);   // 0x23528 (act_level_obj2.cpp)
+                                u32 hash, u8 kind, s16 state);
 }
 
 
@@ -49,7 +46,6 @@ template <class T> T& at(void* p, u32 off) { return *reinterpret_cast<T*>(static
 u8* p8(u32 a) { return a ? ptr<u8>(a) : nullptr; }
 u32 w(const void* p, u32 off) { return *reinterpret_cast<const be<u32>*>(static_cast<const u8*>(p) + off); }
 
-// the first of the instance's handles (the ring +0xf4, nodes {next, prev, handle}) with its top 3 bits clear; 0 if none
 u32 first_actor_handle(u8* in) {
     u8* head = p8(w(in, 0xf4));
     if (!head) return 0;
@@ -57,20 +53,16 @@ u32 first_actor_handle(u8* in) {
         if ((w(n, 8) & 0xe0000000u) == 0) return w(n, 8);
     return 0;
 }
-// a handle's table entry's object (null: a kind set, a stale handle or no object)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return w(e, 0) == h ? p8(w(e, 8)) : nullptr;
 }
-// the instance's place: its world matrix when it follows a joint (brought up to date), else its local one
 const Mat4* instance_place2(Instance* in) {
     if (s32(s16(in->joint)) == -1) return &in->local;
     if (u64(in->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(in, engine::g_xform_stamp);
     return &in->world;
 }
-// the place packed and unpacked with its scale over `s` (the actor's own scale taken out); the PS3 passes the
-// quaternion bytes and axes in a different order per caller, the same both ways
 void place_unscale(Mat4* m, f32 s) {
     be<f32> x, y, z;
     be<u16> scale;
@@ -81,27 +73,26 @@ void place_unscale(Mat4* m, f32 s) {
     place_unpack(x, y, z, &out, k, q[0], q[1], q[2], q[3]);
     *m = out;
 }
-// a self-relative word (0: null)
 u8* rel(u8* p) { const u32 v = w(p, 0); return v ? ptr<u8>(addr_of(p) + v) : nullptr; }
 
 template <class R, class... A> R vcall_slot(u8* o, u32 slot, A... a) { return engine::vcall<R>(o, slot, a...); }
 
 void* pool_alloc_n(u32 i) { return mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[i]))); }
-}  // namespace
+}
 
-// @gow2 00077724  a chest's open flag (bit 1 of +0x210) in a static byte (its guard 0x577550 set once)
+// @gow2 00077724
 u8* chest_open_flag2(u8* chest) {
     static u8 s_open;
     s_open = u8((w(chest, 0x210) >> 1) & 1);
     return &s_open;
 }
 
-// @gow2 000199a8  a level object record from entity pool 12 (0x575230)
+// @gow2 000199a8
 void* entity_pool12_alloc2(u32) { return pool_alloc_n(12); }
-// @gow2 000199d8  a spawn record from entity pool 13 (0x575234)
+// @gow2 000199d8
 void* entity_pool13_alloc2(u32) { return pool_alloc_n(13); }
 
-// @gow2 00018338  (GOW1 anim_player_starter) the starter (+0x44) of the first busy channel that has one, 0 if none
+// @gow2 00018338
 u32 anim_player_starter2(engine::Obj* anim) {
     for (u32 layer = 0; layer != 0x11; ++layer) {
         u8* ch = engine::anim_player_channel(anim, layer);
@@ -113,13 +104,7 @@ u32 anim_player_starter2(engine::Obj* anim) {
     return 0;
 }
 
-// @gow2 00027ed4  (GOW1 script_entity_saved_obj 0x24b84) the saved object of a level entity whose level goes away
-// (`level`: the level script handler it came from; none: nothing kept). The instance's behaviours (child class 20)
-// are read in order: "PegasusEnemy" keeps nothing; "Pegasus" makes a spawn record (the player's stage +0x504 and
-// rider state) and reading goes on; "Enemy1" and "Reactive" give a spawn record with the live actor's state put in
-// (an Enemy1 that is dead keeps nothing); "PushPull" (kind 2), "IO_CSM" (kind 3, with its chest's open flag 0x8000),
-// "Breakable" (kind 1) and "SavePoint" give their words. A Pegasus record made is returned; otherwise a level object
-// record: the place, the name, the animation (clip, time, rate over the frame step, flags, started by the scripts).
+// @gow2 00027ed4
 u32 script_entity_saved_obj2(u32 level, ScriptEntity* e) {
     static const s32 k_enemy1 = s8(behavior::find2("Enemy1"));
     static const s32 k_reactive = s8(behavior::find2("Reactive"));
@@ -142,7 +127,7 @@ u32 script_entity_saved_obj2(u32 level, ScriptEntity* e) {
 
     for (u32 link = w(ib, 0xb8 + u32(g_007eec74[20]) * 4); link; link = w(ptr<u8>(link), 0)) {
         u8* child = link == 0x14 ? nullptr : ptr<u8>(link - 0x18);
-        u8* bd = p8(w(child, 0x20));   // its behaviour: +4 data, +8 type
+        u8* bd = p8(w(child, 0x20));
         if (!bd) continue;
         type = s8(at<u8>(bd, 8));
         u8* data = p8(w(bd, 4));
@@ -184,7 +169,7 @@ u32 script_entity_saved_obj2(u32 level, ScriptEntity* e) {
                     place_unscale(&place, at<be<f32>>(actor, 0x160));
                 } else {
                     const u32 fl = at<be<u16>>(st, 0x78);
-                    if (fl & 0x200) return 0;   // (dead: nothing kept)
+                    if (fl & 0x200) return 0;
                     if (!(w(st, 0x64) & 0x40)) at<be<u32>>(buf, 8) = 0u;
                     auto& mode = at<be<u16>>(buf, 0xc);
                     if (fl & 4) {
@@ -222,7 +207,7 @@ u32 script_entity_saved_obj2(u32 level, ScriptEntity* e) {
             if (s) saved_spawn_construct2(s, at<be<u16>>(lv, 0x46), &place, reinterpret_cast<const be<u32>*>(buf), id);
             if (s) return addr_of(s);
             result = 0;
-            break;   // (none: the level object record)
+            break;
         }
         if (type == k_push_pull) {
             kind = 2;
@@ -285,4 +270,4 @@ u32 script_entity_saved_obj2(u32 level, ScriptEntity* e) {
     return addr_of(s);
 }
 
-}  // namespace gowc::game
+}

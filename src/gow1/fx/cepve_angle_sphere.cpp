@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CEPVEAngleSphere_emitterPV (vt 0x4d89b8).
-// Particle-velocity evaluator: random direction inside a yaw/pitch cone, optional euler orientation,
-// two speed scales into a pair of output vectors, optional offset (world or oriented).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -11,7 +8,7 @@
 #include "gow1/mem/heap.h"
 
 namespace gowc::component {
-be<f32>* random_cone_dir(be<f32>* out, be<u32>* seed, f32 span_y, f32 span_z);   // 0x2ea8d4 (perlin.cpp)
+be<f32>* random_cone_dir(be<f32>* out, be<u32>* seed, f32 span_y, f32 span_z);
 }
 
 namespace gowc::fx {
@@ -24,25 +21,25 @@ void cepve_angle_sphere_destroy(CepveAngleSphere* self);
 void cepve_angle_sphere_load(CepveAngleSphere* self, EvalLoadCtx* ctx, u32 arg);
 u32 cepve_angle_sphere_serialize(CepveAngleSphere* self, EvalBinWriter* w, void* helper);
 
-static constexpr f32 kDegToRad = 0.017453292f;   // TOC constant 0x503248 (0x3c8efa35)
-static constexpr f32 kZero = 0.0f;               // TOC constant 0x503108
+static constexpr f32 kDegToRad = 0.017453292f;
+static constexpr f32 kZero = 0.0f;
 
-}  // namespace gowc::fx
+}
 
-extern "C" gowc::be<gowc::f32> g_00562688[12];   // the identity 3x4 matrix (boot/data_static_init.cpp)
+extern "C" gowc::be<gowc::f32> g_00562688[12];
 
 namespace gowc::fx {
 
 struct CepveAngleSphere {
     bep<const void> vt;                       // +0x00
-    SharedPtr<FloatEval> speed_a;             // +0x04  0x3cd06b6c
-    SharedPtr<FloatEval> speed_b;             // +0x0c  0x47aeb4ff
-    SharedPtr<FloatEval> angle_a;             // +0x14  0x55ffc93d
-    SharedPtr<FloatEval> angle_b;             // +0x1c  0x59abd40c
-    SharedPtr<VectorEval> euler;              // +0x24  0xfd3d5fa2
-    u8 orient_offset;                         // +0x2c  0x04e3bb04
+    SharedPtr<FloatEval> speed_a;             // +0x04
+    SharedPtr<FloatEval> speed_b;             // +0x0c
+    SharedPtr<FloatEval> angle_a;             // +0x14
+    SharedPtr<FloatEval> angle_b;             // +0x1c
+    SharedPtr<VectorEval> euler;              // +0x24
+    u8 orient_offset;                         // +0x2c
     u8 _2d[3];
-    SharedPtr<VectorEval> offset;             // +0x30  0x73523e97
+    SharedPtr<VectorEval> offset;             // +0x30
 };
 GOWC_OFFSET(CepveAngleSphere, orient_offset, 0x2c);
 GOWC_SIZE(CepveAngleSphere, 0x38);
@@ -182,12 +179,9 @@ void cepve_angle_sphere_evaluate(CepveAngleSphere* self, EvalCtx* ctx, f32* out_
                                cone_a * deg2rad);
     f32 dir[3] = {dir_be[0], dir_be[1], dir_be[2]};
 
-    // scratch 3×4 - the PS3 loads these into NV regs before the euler branch; the oriented-offset
-    // path still uses those register names, so seed the offset-basis from the same slots.
     const be<f32>* S = g_00562688;
     f32 dx = dir[0], dy = dir[1], dz = dir[2];
 
-    // offset-basis registers as the prologue leaves them (f14,f23,f19 / f28,f0,f27 / f24,f31,f29 / f26,f21,f20)
     f32 b14 = S[5], b23 = S[3], b19 = S[4];
     f32 b28 = S[2], b00 = S[0], b27 = S[1];
     f32 b24 = S[8], b31 = S[6], b29 = S[7];
@@ -291,7 +285,6 @@ void cepve_angle_sphere_evaluate(CepveAngleSphere* self, EvalCtx* ctx, f32* out_
         dy = f20 + p12;
         dz = f26b + p13;
 
-        // NV regs the oriented-offset path will read after the speed calls
         b14 = x14;
         b23 = x23;
         b19 = x19;
@@ -348,4 +341,4 @@ void cepve_angle_sphere_evaluate(CepveAngleSphere* self, EvalCtx* ctx, f32* out_
     out_a[1] += c;
 }
 
-}  // namespace gowc::fx
+}

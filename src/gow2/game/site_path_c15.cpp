@@ -1,17 +1,13 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a site path followed ahead of the screen
-// object (camera_object2.cpp's screen_obj2): the point of the site's waypoint path nearest the screen's position
-// (+0x488), stepped back one when the screen's heading (+0x478.. negated in y and z) points past it, and the point a
-// given distance further on along the path. Checked against the asm.
 #include <cmath>
 
 #include "gow1/engine/object.h"
 
 namespace gowc::engine {
-u32 site_nearest2(u8* s, Vec4 p, f32 width, const Mat4* m);   // 0x52c4c (enemy1_2.cpp)
-Vec4* waypoint_point(Vec4* out, const u8* wp, u16 i);         // 0x2bd934 (src/engine/engine/waypoint_point.cpp)
+u32 site_nearest2(u8* s, Vec4 p, f32 width, const Mat4* m);
+Vec4* waypoint_point(Vec4* out, const u8* wp, u16 i);
 }
 namespace gowc::game {
-u8* screen_obj2();   // 0x11f528 (camera_object2.cpp)
+u8* screen_obj2();
 }
 
 namespace gowc::game {
@@ -24,10 +20,9 @@ f32 fl(const u8* p, u32 off) { return f32(*reinterpret_cast<const be<f32>*>(p + 
 u32 word(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + off); }
 const u8* site_path(const u8* site) { return ptr<u8>(word(site, 0x10)); }
 u32 path_count(const u8* wp) { return *ptr<be<u16>>(word(wp, 0x20) + 0x2e); }
-}  // namespace
+}
 
-// @gow2 0012533c  the site point nearest the screen object's position (any width, the identity frame); one back
-// when the screen's heading (x, -y, -z of +0x478) points away from it (heading . (screen - point) > 0)
+// @gow2 0012533c
 u32 site_nearest_screen_c15(u8* site) {
     const u8* s = screen_obj2();
     const f32 hx = fl(s, 0x478), hy = -fl(s, 0x47c), hz = -fl(s, 0x480);
@@ -45,9 +40,7 @@ u32 site_nearest_screen_c15(u8* site) {
     return dot > 0.0f ? (r - 1) & 0xffff : idx;
 }
 
-// @gow2 001254ac  out = the point `ahead` (scaled by the screen's +0x4e8) further on along the site's path than the
-// screen's projection onto the segment from the nearest point (site_nearest_screen_c15): whole segments are
-// stepped over while the distance left is longer, the last segment extended past its end
+// @gow2 001254ac
 Vec4* site_point_ahead_c15(Vec4* out, u8* site, f32 ahead) {
     f32 t = fl(screen_obj2(), 0x4e8);
     u32 start = site_nearest_screen_c15(site);
@@ -89,4 +82,4 @@ Vec4* site_point_ahead_c15(Vec4* out, u8* site, f32 ahead) {
     return out;
 }
 
-}  // namespace gowc::game
+}

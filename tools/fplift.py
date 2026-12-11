@@ -1,13 +1,3 @@
-"""SuperMedo GoW Collection decomp: lift straight-line float code (the matrix / curve kind) to expressions.
-
-usage: fplift.py gow1 <dis file> [from_addr] [to_addr]
-  <dis file> is ppudis.py output. Walks the instructions in order (branches are only noted), tracking the
-  float registers as expressions, the GPRs as symbols / stack addresses and the stack as memory, and prints
-  every store to non-stack memory and every call with its arguments. Packed vector arguments (two floats a
-  GPR, the PS3 ABI for 16-byte structs) are named a<k>.x/.y/.z/.w: r4/r5 a0, r6/r7 a1, r8/r9 a2, r10 + the
-  first stack doubleword a3, then a4 ... from the caller's frame. Constants read through the TOC (r2) come
-  from the ELF.
-"""
 import os
 import re
 import struct
@@ -15,9 +5,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
-TOC = 0x4fd8a0 + 0x50c4 + 0x8000 - 0x8000  # r2 of GOW1 code (lwz -0x50c4(r2) -> 0x4fd8a4 + ...)
+TOC = 0x4fd8a0 + 0x50c4 + 0x8000 - 0x8000
 
 
 def fnum(v):
@@ -30,7 +20,7 @@ class Lift:
         self.e = elf
         self.f = {i: ('f%d' % i) for i in range(32)}
         self.r = {i: ('r%d' % i) for i in range(32)}
-        self.mem = {}        # stack offset -> expr (32-bit)
+        self.mem = {}
         self.frame = 0
         self.tmp = 0
         self.out = []
@@ -41,7 +31,6 @@ class Lift:
             self.r[reg] = ('pair', 'a%d.%s' % (v // 4, names[v % 4]), 'a%d.%s' % (v // 4, names[v % 4 + 1]))
 
     def stack_arg(self, off):
-        # caller frame +0x70.. : arg doublewords 8, 9, ... (a3.z/w, a4.x/y, ...)
         k = 14 + (off - 0x70) // 4
         names = 'xyzw'
         return 'a%d.%s' % (k // 4, names[k % 4])
@@ -226,7 +215,6 @@ class Lift:
         if mn.startswith('b') or mn.startswith('cmp') or mn.startswith('fcmp') or mn.startswith('cror'):
             self.emit('%08x  ## %s %s %s' % (a, mn, ops, comment.strip()))
             return
-        # anything else: the destination becomes opaque
         if o and o[0].startswith('r'):
             R[reg(o[0])] = '%s(%s)' % (mn, ops)
         elif o and o[0].startswith('f'):

@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_GrowTimer (0xe302c-0xe41a0): a young
-// creature (the Cerberus pups) grows into its adult. The command spawns a timer command (run 0xe3d64) that waits
-// "ChangeTime" + rng * "ChangeWindow" seconds, has the adult ("Adult Entity Name") ready (spawned inactive)
-// and, from "FX Start Time" before the change, plays "FX Name" on the pup with its rate rising from
-// "FX Start Mod" to 1; at zero the pup plays its "Transform Move" and 0xe41a0 does the change: the pup
-// swells by "Adult Scale" as the move plays and near its end is replaced by a fresh adult.
-// The timer ends (and kills the effect) when the pup's first child object (its handle at +0x64) is gone.
 #include <cmath>
 #include "gow1/foe/spawn_handler.h"
 #include "gow1/foe/actor_util.h"
@@ -24,19 +17,18 @@
 #include "gow1/game/combat_ctl.h"
 
 extern "C" {
-// not decompiled yet
-extern gowc::bep<void> g_0053a6b4;                                 // the object handle table
-extern gowc::bep<gowc::engine::C4Obj> g_00698640;                  // the class-4 object being run
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00535134;             // the AI1 template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561eb0;             // the GrowChar template (script_commands.cpp)
-extern gowc::be<gowc::f32> g_0052b750;                             // the frame time
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::engine::C4Obj> g_00698640;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00535134;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561eb0;
+extern gowc::be<gowc::f32> g_0052b750;
 
-gowc::bep<gowc::mem::Pool> g_grow_timer_pool;                             // @gow1 00561eac the grow timers' pool
+gowc::bep<gowc::mem::Pool> g_grow_timer_pool;                             // @gow1 00561eac
 }
 
 namespace gowc::game {
-extern mem::Pool* g_balance_meter_pool;   // 0x561ea8 behaviours.cpp: the GrowChar instances' pool
-u8* level_perm_or_innermost();           // 0x36de8 level_loader.cpp
+extern mem::Pool* g_balance_meter_pool;
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::foe {
@@ -50,30 +42,26 @@ namespace {
 template <class T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the GrowChar template's fields
 struct GrowChar {
     u8 _00[0x14];
-    be<f32> change_time;     // 0x14 "ChangeTime" (10)
-    be<f32> change_window;   // 0x18 "ChangeWindow" (5)
-    be<f32> fx_start_mod;    // 0x1c "FX Start Mod" (0.25)
-    be<f32> fx_start_time;   // 0x20 "FX Start Time" (2)
-    be<f32> adult_scale;     // 0x24 "Adult Scale" (3)
-    u8 transform_move;       // 0x28 "Transform Move"
-    char adult_name[0x18];   // 0x29 "Adult Entity Name" ("GrowAdult")
-    char fx_name[0x18];      // 0x41 "FX Name" ("goCerGrow")
+    be<f32> change_time;     // 0x14
+    be<f32> change_window;   // 0x18
+    be<f32> fx_start_mod;    // 0x1c
+    be<f32> fx_start_time;   // 0x20
+    be<f32> adult_scale;     // 0x24
+    u8 transform_move;       // 0x28
+    char adult_name[0x18];   // 0x29
+    char fx_name[0x18];      // 0x41
 };
 
-// a grow timer's state (0x10 bytes, g_grow_timer_pool)
 struct GrowState {
-    be<f32> timer;           // 0x0 seconds to the change
+    be<f32> timer;           // 0x0
     bep<GrowChar> tmpl;      // 0x4
-    bep<ObjHdr> adult;       // 0x8 the adult, spawned inactive
-    be<u32> effect;          // 0xc the effect's handle
+    bep<ObjHdr> adult;       // 0x8
+    be<u32> effect;          // 0xc
 };
 static_assert(sizeof(GrowState) == 0x10);
 
-// a handle's table entry {handle, instance, object}; null when the entry is another handle's (NB without
-// the high-bit check of handle_obj)
 u8* handle_entry(u32 h) {
     const u32 e = addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12;
     return u32(*ptr<be<u32>>(e)) == h ? ptr<u8>(e) : nullptr;
@@ -88,8 +76,6 @@ void push_level(ObjClass* level) {
     c->vt->slot_40(c, &level->hdr);
 }
 
-// the adult let go of: activated first if it is not active (unless the running command is being torn
-// down), then its definition released
 void drop_adult(GrowState* s) {
     if (!s->adult) return;
     if (!(u32(fld<be<u16>>(reinterpret_cast<gowc::u8*>(gowc::engine::c4_obj_parent_level(reinterpret_cast<gowc::engine::ObjHdr*>(g_00698640.get()))), 8)) & 2)) {
@@ -104,7 +90,6 @@ void drop_adult(GrowState* s) {
     s->adult = nullptr;
 }
 
-// the effect of `s` stopped: rate 0, its bone-weight target freed
 void stop_effect(GrowState* s) {
     if (u8* fx = entry_obj(s->effect)) {
         auto* h = reinterpret_cast<orb::EffectHandle*>(fx);
@@ -118,10 +103,9 @@ void stop_effect(GrowState* s) {
 void grow_timer_run(C4Obj* o);
 void grow_timer_release(C4Obj* o);
 void grow_change(C4Obj* o);
-}  // namespace
+}
 
-// @gow1 000e302c  the adult spawned (by "Adult Entity Name" in `level`, its AI1 template's +0x14 name) and
-// deactivated until the change
+// @gow1 000e302c
 void grow_spawn_adult(GrowState* s, u32 level) {
     game::LevelScriptObj* sp = spawn_handler_find(s->tmpl->adult_name, ptr<engine::ObjClass>(level));
     if (!sp) return;
@@ -135,33 +119,32 @@ void grow_spawn_adult(GrowState* s, u32 level) {
     c->vt->deactivate(c, a);
 }
 
-// @gow1 000e30f8  a grow timer's state freed
+// @gow1 000e30f8
 void grow_state_free(void* p) { mem::pool_free(g_grow_timer_pool.get(), p); }
 
-// @gow1 000e3128  a GrowChar template instance freed
+// @gow1 000e3128
 void grow_char_free(void* p) { mem::pool_free(game::g_balance_meter_pool, p); }
 
-// @gow1 000e31d4  the grow timers' pool destroyed
+// @gow1 000e31d4
 void grow_pool_destroy() {
     mem::pool_destroy(g_grow_timer_pool.get());
     g_grow_timer_pool = nullptr;
 }
 
-// @gow1 000e3210  the grow timers' pool made (on the permanent / innermost level's heap: 2 of 0x10, grows by 2)
+// @gow1 000e3210
 void grow_pool_create() {
     if (g_grow_timer_pool) return;
     u8* lvl = game::level_perm_or_innermost();
     g_grow_timer_pool = mem::pool_create(fld<bep<mem::Heap>>(lvl, 0x74).get(), 0x10, 2, 2, 4);
 }
 
-// @gow1 000e3280  a grow timer's state
+// @gow1 000e3280
 void* grow_state_alloc() {
     if (!g_grow_timer_pool) grow_pool_create();
     return mem::pool_alloc(g_grow_timer_pool.get());
 }
 
-// @gow1 000e32f0  (a command run) unless the handle at +0x64 is still alive, the object of +0x60 gets the
-// message 0x405 (by the class-21 manager) and the command ends
+// @gow1 000e32f0
 void grow_tell_gone(C4Obj* o) {
     if (u8* e = handle_entry(fld<be<u32>>(o, 0x64)); e && fld<be<u32>>(e, 4)) return;
     if (u8* obj = handle_obj(fld<be<u32>>(o, 0x60))) {
@@ -172,9 +155,7 @@ void grow_tell_gone(C4Obj* o) {
     o->state = u16(o->state) | 3;
 }
 
-// @gow1 000e33f4  SCR_GrowTimer: a timer command for the pup (its state: the GrowChar template of +0x68, the
-// time to the change ChangeTime + rng * ChangeWindow), watching the pup's first child object; this command
-// ends (NB the pup's handle is not checked)
+// @gow1 000e33f4
 void scr_grow_timer(C4Obj* o) {
     auto* pup = reinterpret_cast<engine::Actor*>(cmd_obj(o));
     const s32 ref = s32(fld<be<u32>>(o, 0x68));
@@ -206,8 +187,6 @@ void scr_grow_timer(C4Obj* o) {
     fld<be<u32>>(h, 0x64) = child;
 }
 
-// The grow effect: the timer runs down; from "FX Start Time" on (with an "FX Name") the effect is made on
-// the pup (joint -3, in the pup's level), its rate then rises from "FX Start Mod" to 1 as the timer ends.
 // @gow1 000e3654
 void grow_fx_step(GrowState* s, engine::Actor* pup) {
     const f32 t = f32(s->timer) - f32(g_0052b750);
@@ -250,10 +229,7 @@ void grow_fx_step(GrowState* s, engine::Actor* pup) {
 
 namespace {
 
-// @gow1 000e3d64  (C4Obj::run) while the watched child lives: the adult is spawned (in the pup's level),
-// then the effect runs down the timer; at zero the pup's move ends and its "Transform Move" starts, the run
-// becomes the change 0xe41a0. When the child is gone: the effect stops (rate 0, its target freed), the adult
-// is dropped, the state freed and the command ends.
+// @gow1 000e3d64
 void grow_timer_run(C4Obj* o) {
     auto* pup = reinterpret_cast<engine::Actor*>(handle_obj(fld<be<u32>>(o, 0x60)));
     auto* s = static_cast<GrowState*>(o->type_state.get());
@@ -283,7 +259,7 @@ void grow_timer_run(C4Obj* o) {
     o->state = u16(o->state) | 3;
 }
 
-// @gow1 000e40ac  (C4Obj::release) the effect's handle forgotten, the adult dropped, the state freed
+// @gow1 000e40ac
 void grow_timer_release(C4Obj* o) {
     auto* s = static_cast<GrowState*>(o->type_state.get());
     if (!s) return;
@@ -293,19 +269,13 @@ void grow_timer_release(C4Obj* o) {
     o->type_state = nullptr;
 }
 
-// @gow1 000e41a0  (C4Obj::run) the change: while the pup's "Transform Move" plays (fraction f of its length)
-// the pup's local matrix is scaled by 1 + f * "Adult Scale" (no clip: 1 + Adult Scale; f <= 0: 1). Past 0.95
-// (or with no clip / at its end) the adult ("Adult Entity Name" in the pup's level, the pup's listener +0x7c
-// as its second parameter) is spawned fresh at the pup's orthonormalised matrix: the effect stops, the pup
-// goes (0x61994), the state is freed and the run becomes grow_tell_gone watching the adult's first child (no
-// spawner / no adult: the command ends). The scaling is still written to the pup's matrix afterwards. When the
-// watched child is gone the effect stops, the adult is dropped and the command ends.
+// @gow1 000e41a0
 void grow_change(C4Obj* o) {
     auto* pup = reinterpret_cast<engine::Actor*>(handle_obj(fld<be<u32>>(o, 0x60)));
     auto* s = static_cast<GrowState*>(o->type_state.get());
     u8* e = handle_entry(fld<be<u32>>(o, 0x64));
     if (!e || !fld<be<u32>>(e, 4)) {
-        stop_effect(s);   // NB s is read before the null check
+        stop_effect(s);
         if (s) {
             s->effect = 0;
             drop_adult(s);
@@ -379,6 +349,6 @@ void grow_change(C4Obj* o) {
     engine::node_touch(in);
 }
 
-}  // namespace
+}
 
-}  // namespace gowc::foe
+}

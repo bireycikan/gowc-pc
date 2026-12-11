@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the view's viewport, projection, rebuild and constructor
-// (GOW1 render/view.cpp; the screen / GS projection / planes and the matrix helpers are shared, view_math.cpp).
-// GOW2's view is 0x3c0 bytes: the viewport takes a tan_x scale (+0x378), tan_y may use the view's own aspect
-// (+0x3b0, the shell view's 4/3), the camera's +0x100 is a flags word (bit 0 dirty, bit 1 attached), and with
-// the 0x7f0790 switch the camera matrix is first turned into the shifted camera of shadow_volume.cpp.
 #include <cmath>
 
 #include "gow1/core/trig.h"
@@ -11,7 +6,7 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f0790;   // the shifted-camera switch (shadow_volume.cpp)
+extern gowc::be<gowc::u32> g_007f0790;
 }
 
 namespace gowc::render {
@@ -19,32 +14,31 @@ namespace gowc::render {
 using engine::Camera;
 using engine::Mat4;
 
-f32 gfx_aspect_now();                // shadow_volume.cpp (0x2b70d4)
-void shadow_camera(engine::Mat4* M);   // shadow_volume.cpp
+f32 gfx_aspect_now();
+void shadow_camera(engine::Mat4* M);
 
 namespace {
 
-const f32 kDefaultTan = 0.56723f;   // (0x3f1135fc) when there is no usable camera fov
+const f32 kDefaultTan = 0.56723f;
 
 Camera* first_camera(View* v) {
     ViewLink* head = reinterpret_cast<ViewLink*>(&v->cameras);
     if (v->cameras.next.get() == head) return nullptr;
     return v->cameras.next->camera;
 }
-// the camera's world matrix, brought up to date: its local one when it follows no joint
 const Mat4* camera_world(Camera* cam) {
     if (s16(cam->joint) == -1) return &cam->local;
     if (u64(cam->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(cam, engine::g_xform_stamp);
     return &cam->world;
 }
-be<u32>& camera_flags(Camera* cam) { return cam->dirty; }   // +0x100: bit 0 dirty, bit 1 attached
+be<u32>& camera_flags(Camera* cam) { return cam->dirty; }
 void set_identity(Mat4* m) {
     for (int i = 0; i < 16; i++) m->m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-}  // namespace
+}
 
-// @gow2 00298c1c  GOW1 0x1a1eac with the tan_x scale
+// @gow2 00298c1c
 void view_set_viewport(f32 x0, f32 y0, f32 x1, f32 y1, f32 fov_scale, f32 aspect_scale, View* v) {
     v->vp_x0 = x0;
     v->vp_y0 = y0;
@@ -55,8 +49,7 @@ void view_set_viewport(f32 x0, f32 y0, f32 x1, f32 y1, f32 fov_scale, f32 aspect
     v->aspect_scale = aspect_scale;
 }
 
-// @gow2 002993f8  GOW1 0x1a2774: tan_x scaled by fov_scale (<= 0: the default; NaN is kept), tan_y from the
-// view's aspect when it is above 0
+// @gow2 002993f8
 void view_set_projection(View* v) {
     Camera* cam = first_camera(v);
     if (cam) {
@@ -93,8 +86,7 @@ void view_set_projection(View* v) {
     q.m[12] = 0.0f;         q.m[13] = 0.0f;             q.m[14] = -1.0f; q.m[15] = (f + n) / (f * (n * -2.0f));
 }
 
-// @gow2 00299678  GOW1 0x1a2980: the camera's inverse comes from a copy of its world matrix, shifted first when
-// the 0x7f0790 switch is on; the camera's dirty bit is set and cleared in its flags word
+// @gow2 00299678
 void view_update(View* v) {
     Camera* cam = first_camera(v);
     view_set_projection(v);
@@ -130,7 +122,7 @@ void view_update(View* v) {
     if (cam) camera_flags(cam) = u32(camera_flags(cam)) & ~1u;
 }
 
-// @gow2 00299ff4 @gow2 0029a348  GOW1 0x1a336c: viewport (0, 0, 1, 1) with scales 1, the device's aspect, the 0x3b4 bits 0x41
+// @gow2 00299ff4 @gow2 0029a348
 void view_construct(void* p) {
     View* v = static_cast<View*>(p);
     ViewLink* head = reinterpret_cast<ViewLink*>(&v->cameras);
@@ -150,9 +142,9 @@ void view_construct(void* p) {
     v->_3bc = 0;
 }
 
-void view_add_camera(View* v, Camera* cam, u32 priority);   // 0x298d80 (src/engine/render/view_cameras.cpp)
+void view_add_camera(View* v, Camera* cam, u32 priority);
 
-// @gow2 00299ef4 @gow2 0029a248  GOW1 view_construct_camera 0x1a3450: view_construct with `cam` on the ring first
+// @gow2 00299ef4 @gow2 0029a248
 void view_construct_camera2(View* v, Camera* cam, u32 priority) {
     ViewLink* head = reinterpret_cast<ViewLink*>(&v->cameras);
     v->cameras.next = head;
@@ -172,12 +164,10 @@ void view_construct_camera2(View* v, Camera* cam, u32 priority) {
     v->_3bc = 0;
 }
 
-}  // namespace gowc::render
+}
 
 namespace gowc::render {
-// @gow2 0029af0c  (GOW1 view_to_camera 0x1a3120; GOW2 tests the camera's flags word & 3) a world point in the
-// camera's space: the view rebuilt first when dirty (+0x3a0) or its first camera is dirty / attached, then the point
-// (a row vector) times the view matrix
+// @gow2 0029af0c
 engine::Vec4* view_to_camera2(engine::Vec4* out, View* v, engine::Vec4 p) {
     Camera* cam = first_camera(v);
     if (u32(v->dirty) != 0 || (cam && (u32(camera_flags(cam)) & 3) != 0)) view_update(v);
@@ -193,14 +183,11 @@ engine::Vec4* view_to_camera2(engine::Vec4* out, View* v, engine::Vec4 p) {
     return out;
 }
 
-// The rest of GOW1's point family (view.cpp 0x1a40dc..0x1a4dfc; the same code but for the camera's flags test, as
-// view_to_camera2; no callers in GOW1's PS3 code)
 namespace {
 void refresh2(View* v) {
     Camera* cam = first_camera(v);
     if (u32(v->dirty) != 0 || (cam && (u32(camera_flags(cam)) & 3) != 0)) view_update(v);
 }
-// p (a row vector) times m, after the dirty check
 engine::Vec4* transform2(engine::Vec4* out, View* v, const engine::Vec4& p, const Mat4* m) {
     refresh2(v);
     const f32 x = p.x, y = p.y, z = p.z, w = p.w;
@@ -213,7 +200,6 @@ engine::Vec4* transform2(engine::Vec4* out, View* v, const engine::Vec4& p, cons
     out->w = r[3];
     return out;
 }
-// the same, then divided by w and all four scaled by 16 (the fixed-point screen units; w becomes 16)
 engine::Vec4* project2(engine::Vec4* out, View* v, const engine::Vec4& p, const Mat4* m) {
     engine::Vec4 t;
     transform2(&t, v, p, m);
@@ -225,32 +211,29 @@ engine::Vec4* project2(engine::Vec4* out, View* v, const engine::Vec4& p, const 
     out->w = ww * 16.0f;
     return out;
 }
-}  // namespace
+}
 
-// @gow2 0029ac24  (GOW1 view_project 0x1a46bc) a camera-space point on the screen (proj_screen, /w, x16)
+// @gow2 0029ac24
 engine::Vec4* view_project2(engine::Vec4* out, View* v, engine::Vec4 p) { return project2(out, v, p, &v->proj_screen); }
-// @gow2 0029a59c  (GOW1 0x1a40dc) a camera-space point in the world (camera_world)
+// @gow2 0029a59c
 engine::Vec4* view_camera_to_world2(engine::Vec4* out, View* v, engine::Vec4 p) { return transform2(out, v, p, &v->camera_world); }
-// @gow2 0029adb0  (GOW1 0x1a423c) a clip-space point back in camera space (inv_proj)
+// @gow2 0029adb0
 engine::Vec4* view_unproject2(engine::Vec4* out, View* v, engine::Vec4 p) { return transform2(out, v, p, &v->inv_proj); }
-// @gow2 0029a90c  (GOW1 0x1a439c) a clip-space point on the GS screen (gs_screen, /w, x16)
+// @gow2 0029a90c
 engine::Vec4* view_clip_to_gs_screen2(engine::Vec4* out, View* v, engine::Vec4 p) { return project2(out, v, p, &v->gs_screen); }
-// @gow2 0029aa98  (GOW1 0x1a452c) a clip-space point on the screen (screen, /w, x16)
+// @gow2 0029aa98
 engine::Vec4* view_clip_to_screen2(engine::Vec4* out, View* v, engine::Vec4 p) { return project2(out, v, p, &v->screen); }
-// @gow2 0029b070  (GOW1 0x1a484c) a camera-space point in GS clip space (gs_proj)
+// @gow2 0029b070
 engine::Vec4* view_gs_clip2(engine::Vec4* out, View* v, engine::Vec4 p) { return transform2(out, v, p, &v->gs_proj); }
-// @gow2 0029b1cc  (GOW1 0x1a49ac) a camera-space point in clip space (proj)
+// @gow2 0029b1cc
 engine::Vec4* view_clip2(engine::Vec4* out, View* v, engine::Vec4 p) { return transform2(out, v, p, &v->proj); }
-// @gow2 0029b328  (GOW1 0x1a4b0c) a world point on the screen (view_proj_screen, /w, x16)
+// @gow2 0029b328
 engine::Vec4* view_world_to_screen2(engine::Vec4* out, View* v, engine::Vec4 p) { return project2(out, v, p, &v->view_proj_screen); }
-// @gow2 0029a0ec  (GOW1 0x1a4c9c) a world point in GS clip space (view_gs_proj)
+// @gow2 0029a0ec
 engine::Vec4* view_world_to_gs_clip2(engine::Vec4* out, View* v, engine::Vec4 p) { return transform2(out, v, p, &v->view_gs_proj); }
-// @gow2 0029a440  (GOW1 0x1a4dfc) a world point in clip space (view_proj)
+// @gow2 0029a440
 engine::Vec4* view_world_to_clip2(engine::Vec4* out, View* v, engine::Vec4 p) { return transform2(out, v, p, &v->view_proj); }
-// @gow2 0029a6f8  the world point `depth` along the eye ray through the screen point p (x, y -1..1):
-// the near-plane point (tan_x near x, -tan_y near y, -near, 0) taken to the world (its xyz normalised, w kept),
-// then the camera's place minus depth times it. Dirty check, tan_x / near read, a second check, near read again
-// (as the PS3 does).
+// @gow2 0029a6f8
 engine::Vec4* view_screen_point2(f32 depth, engine::Vec4* out, View* v, engine::Vec4 p) {
     refresh2(v);
     const f32 tx = v->tan_x, n0 = v->near_plane;
@@ -274,20 +257,16 @@ engine::Vec4* view_screen_point2(f32 depth, engine::Vec4* out, View* v, engine::
     out->w = std::fmaf(nd, f32(d.w), f32(c.w));
     return out;
 }
-}  // namespace gowc::render
+}
 
 namespace gowc::engine {
 struct C13Part;
-bool part_update_world2(C13Part* p, u64 stamp);   // 0x28d048 (c13_frame2.cpp)
-u64 c13_space_stamp2();                           // 0x28bf70 (c13_frame2.cpp)
-}  // namespace gowc::engine
+bool part_update_world2(C13Part* p, u64 stamp);
+u64 c13_space_stamp2();
+}
 
 namespace gowc::render {
-// @gow2 002de97c @gow2 002de2e8  GOW1 view_object_packet 0x1e56ac: a draw's object matrix plus the view's left / right planes and
-// near / far. GOW2 differences: the camera's inverse comes from a copy of its matrix, shifted first under the
-// 0x7f0790 switch (as view_update), and its flags word gets bit 0; flag bit 62 clears the translation *before* the
-// object's world is applied, and the world is applied also while the C13 space stamp (0x28bf70) is non-zero. The
-// camera is not tested for null (taken as none here)
+// @gow2 002de97c @gow2 002de2e8
 void view_object_packet2(DrawXformPacket* out, View* view, engine::WorldNode* node) {
     u8* nb = reinterpret_cast<u8*>(node);
     const u64 flags = u64(*reinterpret_cast<be<u64>*>(nb + 0xc0));
@@ -333,4 +312,4 @@ void view_object_packet2(DrawXformPacket* out, View* view, engine::WorldNode* no
     out->near_plane = view->near_plane;
     out->far_plane = view->far_plane;
 }
-}  // namespace gowc::render
+}

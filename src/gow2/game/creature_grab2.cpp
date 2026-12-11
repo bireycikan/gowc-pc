@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a creature grabbing what is in front of it (GOW1
-// src/gow1/rope/creature_grab.cpp: creature_grab_search, its report, creature_try_grab). GOW2's search keeps the grab
-// point before the normal and leaves the fitting of the object's grab joints / sides to 0xe2ae0.
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -11,35 +8,34 @@
 #include "gow2/engine/coll2.h"
 
 namespace gowc::game {
-// the grab search's state (0x577b10; GOW1 g_grab_search 0x53aecc without the timer)
 struct GrabSearch2 {
-    be<u32> hit;              // 0x00 the shape's owner the grab was found on
-    be<u32> found;            // 0x04 the object to grab (0: none)
-    engine::Vec4 center;      // 0x08 the sphere's centre
-    engine::Vec4 facing;      // 0x18 the creature's forward (-row 2)
-    engine::Vec4 point;       // 0x28 the grab point
-    engine::Vec4 normal;      // 0x38 the grab's normal
+    be<u32> hit;              // 0x00
+    be<u32> found;            // 0x04
+    engine::Vec4 center;      // 0x08
+    engine::Vec4 facing;      // 0x18
+    engine::Vec4 point;       // 0x28
+    engine::Vec4 normal;      // 0x38
     engine::Vec4 _48;         // 0x48
-    be<s32> joint;            // 0x58 the grab joint (-1: a side of the object's box)
-    be<s32> index;            // 0x5c the joint's index in the object's list (-1: nothing fits)
+    be<s32> joint;            // 0x58
+    be<s32> index;            // 0x5c
 };
 GOWC_SIZE(GrabSearch2, 0x60);
-}  // namespace gowc::game
+}
 
 extern "C" {
 extern gowc::game::GrabSearch2 g_00577b10;
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries: +8 the handle, +0x10 the object)
-extern gowc::u8 g_0056bc90[0x30];          // a constants block (+0x28 the far distance)
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
-extern gowc::be<gowc::f32> g_00577b70;   // the lift input (0x577b10 + 0x60; io_tandf2.cpp)
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::u8 g_005775b8[];            // the hero state (+0xa0 flags)
-extern gowc::be<gowc::f32> g_00577b74[4];   // the point the held creature is tied to (GOW1 g_tied_point)
-extern gowc::be<gowc::f32> g_005434a4;      // the gravity (GOW1 0x539bf8)
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_00577b70;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_005775b8[];
+extern gowc::be<gowc::f32> g_00577b74[4];
+extern gowc::be<gowc::f32> g_005434a4;
 }
 
 namespace gowc::game {
-void fates_mode_set2(s32 on, s32 drain, s32 follow, s32 restart);   // 0x112968 (fates_bar2.cpp)
+void fates_mode_set2(s32 on, s32 drain, s32 follow, s32 restart);
 
 namespace {
 be<u32>& w(const void* base, u32 off) {
@@ -47,34 +43,28 @@ be<u32>& w(const void* base, u32 off) {
 }
 f32 f(const void* base, u32 off) { return *reinterpret_cast<const be<f32>*>(static_cast<const u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
-}  // namespace
+}
 
-void actor_tie2(u8* a, u8* o, s32 joint, u32 kind);   // 0x63124 (creature2.cpp)
-}  // namespace gowc::game
+void actor_tie2(u8* a, u8* o, s32 joint, u32 kind);
+}
 namespace gowc::engine { extern s32 g_listen_dbg; }   // PC: test aid
 namespace gowc::game {
 s32 g_b193_watch = 0;   // PC: test aid
 
-// @gow2 0008cbc0  the player starts a lift: its +0x24 cleared, hero state +0xa0 bits 18 / 19 set
+// @gow2 0008cbc0
 void player_lift_begin2(u8* p) {
     w(p, 0x24) = 0u;
     w(g_005775b8, 0xa0) = u32(w(g_005775b8, 0xa0)) | 0xc0000u;
 }
 
 namespace {
-// a template's self-relative pointer at +off (0: none)
 u32 rel_at(u8* t, u32 off) {
     const u32 v = w(t, off);
     return v ? v + addr_of(t + off) : 0u;
 }
-}  // namespace
+}
 
-// @gow2 000a9f94  (GOW1 creature_grab_take 0x9048c) takes hold of `obj` (+0x364 bit 10 off): by its instance's +0xec
-// kind 0x800 (1), 0x1000 (2, or 0x80000002 with `alt`), 0x200000 (0x10, a TandF: the hold's +0x24/+0x28/+0x2c from
-// its template's +0x18/+0x1c/+0x20, the player's lift begun, the lift input cleared), 0x400000 (0x20, or 0x40 in
-// the air +0x168 bit 9; the hold's +0x30/+0x34 from the template's +4/+8), 0x10000 (4), 0x20000 (8, +0x348
-// cleared); then the hold (+0x3b8) gets the normal (`n` flattened onto x / z, unit, w kept) at +4 and the point `p`
-// at +0x14
+// @gow2 000a9f94
 void creature_grab_take2(u8* c, u8* obj, engine::Vec4 n, engine::Vec4 p, s32 joint, s32 alt) {
     w(c, 0x364) = u32(w(c, 0x364)) & ~0x400u;
     const u32 kind = w(p8(w(obj, 4)), 0xec);
@@ -117,18 +107,7 @@ void creature_grab_take2(u8* c, u8* obj, engine::Vec4 n, engine::Vec4 p, s32 joi
     hv[4] = p.x; hv[5] = p.y; hv[6] = p.z; hv[7] = p.w;
 }
 
-// @gow2 000e2ae0  (GOW1 inline in creature_grab_report 0x91e64) fits a grab on `obj` for a creature at `center`
-// facing `facing`. The object's grab list (vtable slot 15; GOW2 layout: +4 a flags byte pointer, +8 up to 8 joints,
-// +0x28 the count, +0x2c height, +0x30 radius, +0x34 facing, +0x38 depth, all but the facing * 16):
-//  - flags bit 0 (a hold point above the object): the point is the object's position raised by height * 16; the
-//    centre must be within radius * 16 of it; then the visible joint nearest that point gives the normal (its row 2)
-//    and the joint; with none the normal is the object's row 2, `local` the point and the joint -1. Returns 0 or the
-//    joint's index;
-//  - else with joints: GOW1's test (each visible joint within the height, the centre in front of the joint moved
-//    `depth` back, within the radius across, facing the creature); `point` its position, `normal` its row 2;
-//  - else (no list, no flags or no joints) the four sides of the object's box as GOW1, `local` the side's point and
-//    the joint -1.
-// Returns the index fitted (-1: none).
+// @gow2 000e2ae0
 s32 grab_fit2(u8* obj, engine::Vec4 center, engine::Vec4 facing, engine::Vec4* point, engine::Vec4* normal,
               engine::Vec4* local, be<s32>* joint) {
     using engine::Vec4;
@@ -201,7 +180,6 @@ s32 grab_fit2(u8* obj, engine::Vec4 center, engine::Vec4 facing, engine::Vec4* p
         }
         return -1;
     }
-    // the box's four sides: their points (local) and outward normals (rows at +0x50 .. +0x80)
     const f32 sx = f(obj, 0x120), sz = f(obj, 0x128);
     auto row = [&](u32 r) { return Vec4{f(obj, 0x50 + r), f(obj, 0x54 + r), f(obj, 0x58 + r), f(obj, 0x5c + r)}; };
     auto neg = [](const Vec4& v) { return Vec4{-f32(v.x), -f32(v.y), -f32(v.z), -f32(v.w)}; };
@@ -233,9 +211,7 @@ s32 grab_fit2(u8* obj, engine::Vec4 center, engine::Vec4 facing, engine::Vec4* p
     return -1;
 }
 
-// @gow2 000a9b8c  (GOW1 creature_grab_report 0x91e64) the grab search's report: the touched shape's owner holds the
-// object through its first listed object handle (+0xf4); a live object standing or landed (+0x168 bit 0 / 1) whose
-// grab joints or sides fit the search (0xe2ae0, giving the point, normal, +0x48 and joint) is found (stop)
+// @gow2 000a9b8c
 s32 grab_report2() {
     CollHit2& h = coll_hit2();
     if (!u32(h.shape)) return engine::kCollContinue;
@@ -265,9 +241,7 @@ s32 grab_report2() {
     return engine::kCollStop;
 }
 
-// @gow2 000a97d4  (GOW1 creature_grab_search 0x90314) the grab in front of the creature: a sphere of 32 at the
-// transform's position raised half the height (+0x124 along row 1) and moved half the depth (+0x128) forward, the
-// report keeping the grab. Returns the object found (0: none)
+// @gow2 000a97d4
 u8* creature_grab_search2(u8* c) {
     GrabSearch2& g = g_00577b10;
     g.hit = 0;
@@ -281,7 +255,7 @@ u8* creature_grab_search2(u8* c) {
     CollQuery2& q = coll_query2();
     q._00 = 0x00631800u;
     q.mask = 0;
-    q.report = grab_report2;   // (OPD 0x51d460 = 0xa9b8c)
+    q.report = grab_report2;
     q._20 = 0;
     q._10[1] = w(c, 4);
     q.flags = 0;
@@ -292,12 +266,8 @@ u8* creature_grab_search2(u8* c) {
     return p8(g.found);
 }
 
-// @gow2 000aa2c0  (GOW1 creature_try_grab 0x90bc0) with the grab command (+0x3a8 bit 7), standing or in the air
-// (+0x168 bit 0 / 9), not already holding (+0x16c bits 2 / 7) and every animation layer (+0x1c0 +0xa8 list) allowing it
-// (its +0x6c byte 4 bit 3): the grab searched; with the way from the creature's middle to 3.2 out from the grab point
-// clear, and in the air only onto objects of kind 0x420000, it takes hold (0xa9f94, the normal turned back), the time
-// bar fades back, +0x148 / +0x150 = 0.1 and +0x14c / +0x154 = 1/0.9, +0x16c bits 19 / 20, +0x158 and +0x33c cleared
-void creature_try_grab2(u8* c, engine::Vec4 /*d*/) {
+// @gow2 000aa2c0
+void creature_try_grab2(u8* c, engine::Vec4) {
     if (u32(w(c, 0x16c)) & 4) return;
     if (!(u32(w(c, 0x3a8)) & 0x80)) return;
     if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)))   // PC: test aid
@@ -358,16 +328,13 @@ void creature_try_grab2(u8* c, engine::Vec4 /*d*/) {
 }
 
 
-s32 stick_direction2(f32 thr, u8* player, s32 stick, u8* pad);   // 0x8a31c (hit_volume2.cpp)
-void actor_untie2(u8* a);                                         // 0x6226c (creature2.cpp)
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
-engine::Vec4* creature_jump_ground_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p);   // 0xb192c (creature_jump2.cpp)
-engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p);   // 0xa0dec (creature_step2.cpp)
+s32 stick_direction2(f32 thr, u8* player, s32 stick, u8* pad);
+void actor_untie2(u8* a);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
+engine::Vec4* creature_jump_ground_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p);
+engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p);
 
-// @gow2 0008cf8c  the player's button smash of kind `kind` this frame (1: one more press): 0..3 the pad's button
-// 0x10 << kind pressed; 4 the left stick turned on to the next quarter either way (the last direction kept at +0x24;
-// the first one only taken); 5 the two shoulder presses in turn (hero state +0xa0 bit 18: press 4 wanted, bit 19:
-// press 8); else 0
+// @gow2 0008cf8c
 s32 player_smash2(u8* p, s32 kind) {
     u8* pad = p8(w(p8(w(p, 8)), 4));
     const u32 pressed = u32(w(pad, 0x28)) & ~u32(w(pad, 0x2c));
@@ -403,44 +370,19 @@ s32 player_smash2(u8* p, s32 kind) {
 
 namespace {
 be<f32>& fr(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
-// how far an animation player (move +0xac) has played: time +0xc over its clip's (+0x3c) length +0x14 (0 without one)
 f32 anim_progress(u8* a) {
     f32 len = 0.0f;
     if (u32 clip = w(a, 0x3c)) len = f(p8(clip), 0x14);
     return f(a, 0xc) / len;
 }
-// the current move's (+0x3b0) code
 u16 move_code(u8* c) { return *reinterpret_cast<be<u16>*>(p8(w(c, 0x3b0)) + 0xd0); }
-// the move's animation has played to its end (false without one)
 bool move_done(u8* c) {
     u8* a = p8(w(p8(w(c, 0x3b0)), 0xac));
     return a && !(anim_progress(a) < 1.0f);
 }
-}  // namespace
+}
 
-// @gow2 000aa614  (GOW1 creature_hold_move 0x90ec0, with its hold_ends inline) the move of a creature holding on to
-// another actor (+0x16c bit 2; `d` the wanted direction scaled by .w, `push` an extra offset): it faces the hold (row
-// 2 the other's joint +0x18c flattened, or with -1 the hold's (+0x3b8) normal +4 and point +0x14 through the other's
-// transform), row 1 up, and is put at the hold point down half its height and back half its depth (with the tie not
-// 0x48 at its own height: a ledge tie (1) more than 32 off unties), point.y (+0x134) up (the tied point 0x577b74).
-// Ties 1 / 2 (not +0x364 bit 10): +0x2d0 x / z = `d` across / along it times the template's (+0x3ac) +0x134 (by the
-// other's slot 31) * 16, kept between +0x128 * 16 and that. The velocity from +0x2d0 through the rows (* +0x234 when
-// +0x254 is set; y keeps the old one and falls); with no tie bit 1..6 the point moves by it and `push`.
-// The hold ends (untie) when the other stops standing / landing, the creature neither stands nor hangs (+0x168 1 /
-// 0x200), an animation layer forbids it, +0x16c bit 7, or the tie's own test says so:
-// - 2 on an object with +0xec 0x1000 (a push block): with the command 0x100 held the speed pushed along -row 2 from
-//   the step taken (1.6 .. 160 a second, capped by slot 36's +4 * 16; 0 with 0x80) into +0x2d8, nothing else;
-//   while +0x364 bit 10 (pulling) only once the move is 0x54 (bit 10 cleared, the other's +0x2c1 bit 1 set);
-// - 1 (a ledge pull-up): 0x100 + 0x400 held counts +0x33c up (bit 10); let go, the pull (+0x33c / template +0x158,
-//   0..1) throws the other along -row 2 (template +0x140..+0x14c by slot 31, * 16), event 0x41d (its +0x2b8, the
-//   percent), command bit 0 and bit 10 cleared;
-// - 0x10 (a TandF lift): the lift input 0x577b70 counts up, cleared by each button smash of the template's kind
-//   (+0x70) during move 0x60; move 0x61 played out clears the object's +0xec 0x200000 (lifted); else it holds while
-//   0x100 is not held and `d` is at most 0.5 along the joint's row 2 with the object resting (0x200000);
-// - 0x20 / 0x40: move 0x62 holds while the template's +0x46 bit 0 and 0x100 is not held; else the move played out
-//   clears the object's 0x400000;
-// - 4 / 8: holds until moves 0x5d / 0x5e have played out.
-// Then the point goes through 0xb192c (+0x36c bit 3) and the step (0xa0dec).
+// @gow2 000aa614
 engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 d, engine::Vec4 push) {
     w(c, 0x270) = 0xffffffffu;
     w(c, 0x26c) = 0u;
@@ -490,7 +432,6 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
     m[5] = 1.0f;
     m[6] = 0.0f;
     {
-        // row 0 = row 1 x row 2, unit
         const f32 cy = std::fmaf(m[8], m[6], -(f32(m[10]) * f32(m[4])));
         const f32 cx = std::fmaf(m[10], m[5], -(f32(m[9]) * f32(m[6])));
         const f32 cz = std::fmaf(m[9], m[4], -(f32(m[8]) * f32(m[5])));
@@ -507,7 +448,7 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
         m[2] = z;
         m[3] = 0.0f;
     }
-    auto* v = reinterpret_cast<be<f32>*>(c + 0x2d0);   // the hold's wanted velocity
+    auto* v = reinterpret_cast<be<f32>*>(c + 0x2d0);
     v[0] = 0.0f; v[1] = 0.0f; v[2] = 0.0f; v[3] = 0.0f;
     u32 tie = w(c, 0x190);
     if (((tie & 1) || (tie & 2)) && !(u32(w(c, 0x364)) & 0x400)) {
@@ -546,7 +487,6 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
         v[2] = az;
         tie = w(c, 0x190);
     }
-    // the hold point down half the height (row 1) and back half the depth (row 2); row 1 read again after an untie
     const f32 sy = f(c, 0x124), sz = f(c, 0x128);
     const f32 r2x = m[8], r2y = m[9], r2z = m[10], r2w = m[11];
     const f32 s1x = m[4], s1z = m[6], s1w = m[7];
@@ -573,7 +513,6 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
     g_00577b74[0] = ox;
     g_00577b74[2] = oz;
     *out = engine::Vec4{ox, oy, oz, ow};
-    // the velocity: +0x2d0 through the rows (x along row 0, y row 1, z against row 2)
     {
         f32 k = 1.0f;
         const f32 vy0 = f(c, 0xe4);
@@ -784,4 +723,4 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
     return out;
 }
 
-}  // namespace gowc::game
+}

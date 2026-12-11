@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: BalanceGeom, the HFSM behaviour of
-// totter beams. Its one state keeps a class 26 sound body on the owner (SND_BEAM_TOTTER_LP, looping while the
-// beam tilts) and tilts the owner about its x axis: on message 0x64 by its own data[1] times the local
-// matrix's m[9] (settling back), on message 0x408 by where the object of the message's instance stands along
-// the beam (the beam's x row; its weight, virtual slot 0x58, over data[0]).
 #include <cmath>
 
 #include "gow1/core/behavior_types.h"
@@ -12,18 +7,17 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"
 
-extern "C" gowc::bep<void> g_0053a6b4;   // the object handle table (level_loader.cpp)
+extern "C" gowc::bep<void> g_0053a6b4;
 
 namespace gowc::engine {
 
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);   // 0x1af2f0 level_sets.cpp
-void c26_obj_stop(C26Obj* o);              // 0x1b04a0 level_sets.cpp
-HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);   // hero_break.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
+void c26_obj_stop(C26Obj* o);
+HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);
 void hfsm_state_exit_none(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*);
 
-// @gow1 001b0444  whether a sound of the body's ring (+0x74, links at the sounds' +0x10) already plays the
-// sound `sound` names (its +4)
+// @gow1 001b0444
 u8 c26_obj_playing(C26Obj* o, u32 sound) {
     u8* head = reinterpret_cast<u8*>(o) + 0x74;
     const u32 id = *ptr<be<u32>>(sound + 4);
@@ -36,18 +30,17 @@ u8 c26_obj_playing(C26Obj* o, u32 sound) {
 
 namespace {
 
-// the state (its parent at +0xc, after its own two words)
 struct BalanceState : HfsmState {
-    bep<Node> body;           // 0x04 the sound body (0: no sound found)
-    be<u32> sound;            // 0x08 SND_BEAM_TOTTER_LP
+    bep<Node> body;           // 0x04
+    be<u32> sound;            // 0x08
     bep<HfsmState> parent;    // 0x0c
 };
 GOWC_SIZE(BalanceState, 0x10);
 
 struct BalanceGeom : Behaviour {
-    be<u32> _04;              // 0x04 (not set)
+    be<u32> _04;              // 0x04
     HfsmState root;           // 0x08
-    BalanceState tilt;        // 0x0c the only state
+    BalanceState tilt;        // 0x0c
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -56,7 +49,6 @@ GOWC_OFFSET(BalanceGeom, tilt, 0x0c);
 #pragma clang diagnostic pop
 GOWC_SIZE(BalanceGeom, 0x1c);
 
-// the def's data: [0] the weight scale, [1] the settling rate
 const be<f32>* balance_data(Hfsm* h) {
     auto* def = reinterpret_cast<const HfsmDef*>(h->obj.def.get());
     return reinterpret_cast<const be<f32>*>(def->data.get());
@@ -64,7 +56,6 @@ const be<f32>* balance_data(Hfsm* h) {
 
 ObjClass* mgr(u32 i) { return g_006cffd0[i].get(); }
 
-// the loop sound on while the tilt is over 0.01, off below it
 void balance_sound(BalanceState* st, f32 angle) {
     if (Node* b = st->body.get()) {
         auto* o = reinterpret_cast<C26Obj*>(b);
@@ -79,7 +70,6 @@ void balance_sound(BalanceState* st, f32 angle) {
     }
 }
 
-// the owner's local matrix turned by `angle` about x (applied first)
 void balance_tilt(Instance* owner, const Mat4& local, f32 angle) {
     Mat4 r, t;
     mat_from_angles(angle, 0.0f, 0.0f, &r);
@@ -88,7 +78,6 @@ void balance_tilt(Instance* owner, const Mat4& local, f32 angle) {
     node_touch(owner);
 }
 
-// a node's current matrix: its world one (rebuilt when stale) when it follows a joint, else its local one
 const Mat4& cur_matrix(Node* n) {
     if (s16(n->joint) == -1) return n->local;
     auto* w = static_cast<WorldNode*>(n);
@@ -96,8 +85,7 @@ const Mat4& cur_matrix(Node* n) {
     return w->world;
 }
 
-// @gow1 00361df8  the state's handle: 0x64 settles, 0x408 tilts under the message's instance; the rest goes
-// to the root
+// @gow1 00361df8
 HfsmState* balance_tilt_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* st = static_cast<BalanceState*>(self);
     const u16 type = msg->type;
@@ -109,7 +97,6 @@ HfsmState* balance_tilt_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         const f32 px = p.m[12], py = p.m[13], pz = p.m[14];
         auto* in = reinterpret_cast<Instance*>(ptr<u8>(u32(msg->d)));
         const Mat4 local = owner->local;
-        // the first handle of kind 0 on the instance's list (+0xf4; the handle at a link's +8)
         u32 handle = 0;
         if (u8* list = ptr<u8>(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0xf4))) {
             for (u8* n = ptr<u8>(*reinterpret_cast<be<u32>*>(list)); n != list; n = ptr<u8>(*reinterpret_cast<be<u32>*>(n))) {
@@ -152,8 +139,7 @@ HfsmState* balance_tilt_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return parent->vt->handle(parent, h, msg);
 }
 
-// @gow1 00361c10  the state's exit: the sound body taken off the owner and destroyed (deactivated first);
-// unless re-entered, the root exits too
+// @gow1 00361c10
 void balance_tilt_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     auto* st = static_cast<BalanceState*>(self);
     if (Node* b = st->body.get()) {
@@ -172,14 +158,13 @@ void balance_tilt_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow1 00361b54 @gow2-twin 003af81c  the root's exit: nothing
+// @gow1 00361b54 @gow2-twin 003af81c
 void balance_root_exit(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*) {}
 
 const HfsmStateVt k_balance_root_vt = {hfsm_state_handle_none, balance_root_exit};   // @gow1 004d2e58
 const HfsmStateVt k_balance_tilt_vt = {balance_tilt_handle, balance_tilt_exit};     // @gow1 004d2e68
 
-// @gow1 000def70  the first state: the sound found in the owner's level; with one, a sound body (8, 30,
-// kind 1) made on the owner
+// @gow1 000def70
 HfsmState* balance_geom_enter(Behaviour* b, Hfsm* h, HfsmMsg*) {
     BalanceState* st = &static_cast<BalanceGeom*>(b)->tilt;
     Instance* owner = h->obj.owner.get();
@@ -198,9 +183,9 @@ HfsmState* balance_geom_enter(Behaviour* b, Hfsm* h, HfsmMsg*) {
 const BehaviourVt k_balance_geom_behaviour_vt = {behaviour_destruct, behaviour_destroy,
                                                  balance_geom_enter};   // @gow1 004d2e08
 
-}  // namespace
+}
 
-// @gow1 000df130  BalanceGeom's behaviour-type create slot
+// @gow1 000df130
 void* balance_geom_create(behavior::BehaviorType*) {
     auto* o = static_cast<BalanceGeom*>(mem::heap_alloc(mem::heap_current(), sizeof(BalanceGeom), 0x10));
     o->vt = &k_balance_geom_behaviour_vt;
@@ -210,4 +195,4 @@ void* balance_geom_create(behavior::BehaviorType*) {
     return o;
 }
 
-}  // namespace gowc::engine
+}

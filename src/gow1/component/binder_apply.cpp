@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Binder::apply (0x2e197c) inserts a timed
-// event into timed_a or timed_b, or dispatches immediately when the prop id is the special 999 hook.
-// Also: timed-prop bundle copy ctors, tag-message apply, flush of due timed events, and dtor.
 #include "gow1/component/binder.h"
 #include "gow1/assets/component_server.h"
 
@@ -23,16 +20,13 @@ namespace gowc::component {
 using render::SharedCount;
 using render::shared_release;
 
-// the timed maps' key: due time, then the property's flag word (0x10 bytes)
 struct TimedKey {
     be<f64> time;       // 0x00
-    be<s32> id;         // 0x08 (PropEntry::flag)
+    be<s32> id;         // 0x08
     u8 _0c[4];
 };
 GOWC_SIZE(TimedKey, 0x10);
 
-// map<TimedKey, TimedPropBundle>::value_type, stored in BinderTimedNode at +0x10 (0xc8 bytes). Its
-// destructor (the bundle: pred, then prop) is what the node erasers run.
 struct TimedEvent {
     TimedKey key;           // 0x00
     TimedPropBundle b;      // 0x10
@@ -58,7 +52,6 @@ struct TimedLess {
     }
 };
 
-// the binder's TreeHead seen as the library tree it is (same layout: pad, head, size; node values at +0x10)
 using TimedMap = ps3std::Tree<TimedEvent, TimedKeyOf, TimedLess>;
 static_assert(sizeof(TimedMap) == sizeof(TreeHead));
 static_assert(offsetof(TimedMap::Node, value) == offsetof(BinderTimedNode, value));
@@ -72,11 +65,10 @@ static TimedEvent* node_value(BinderTimedNode* n) {
     return reinterpret_cast<TimedEvent*>(n->value);
 }
 
-// @gow1 00436b50 @gow2 0047f780  the timed map's _Erase(subtree): right subtrees recursively, left ones in the loop; each
-// node's bundle destroyed (pred string, then the property) and the node freed
+// @gow1 00436b50 @gow2 0047f780
 void timed_map_erase_subtree(TreeHead* tree, BinderTimedNode* n) { timed_map(tree)->erase_subtree(tnode(n)); }
 
-// @gow1 004371b0 @gow2 0047fde0  the timed map's erase(first, last); returns the iterator after the range
+// @gow1 004371b0 @gow2 0047fde0
 BinderTimedNode* timed_map_erase_range(TreeHead* tree, BinderTimedNode* first, BinderTimedNode* last) {
     return braw(render::dinkum::tree_erase_range(timed_map(tree), tnode(first), tnode(last),
                                                  [](TimedMap* t, TimedMap::Node* root) {
@@ -103,7 +95,7 @@ static void timed_event_fill(TimedEvent* ev, f64 time, u32 id, PropEntry* prop,
 
 static void timed_rebalance(TreeHead* tree, BinderTimedNode* n) {
     auto* head = static_cast<BinderTimedNode*>(tree->head.get());
-    while (n->parent->color == 0) {   // red parent
+    while (n->parent->color == 0) {
         BinderTimedNode* pp = n->parent->parent.get();
         if (n->parent.get() == pp->left.get()) {
             BinderTimedNode* w = pp->right.get();
@@ -178,7 +170,7 @@ static void timed_rebalance(TreeHead* tree, BinderTimedNode* n) {
 
 static void timed_tree_insert(TreeHead* tree, f64 time, u32 id, PropEntry* prop,
                               const u64* ctx_a, const u64* ctx_b, void* pred_ctx) {
-    constexpr u32 kMax = 0xffffffffu / 0xc8u;   // max_size<TimedEvent>
+    constexpr u32 kMax = 0xffffffffu / 0xc8u;
     if (kMax - 1 <= u32(tree->size)) ps3std::throw_length_error("map/set<T> too long");
 
     auto* head = static_cast<BinderTimedNode*>(tree->head.get());
@@ -197,7 +189,7 @@ static void timed_tree_insert(TreeHead* tree, f64 time, u32 id, PropEntry* prop,
     node->parent = where;
     node->right = head;
     timed_event_fill(node_value(node), time, id, prop, ctx_a, ctx_b, pred_ctx);
-    node->color = 0;   // red
+    node->color = 0;
     node->isnil = 0;
     tree->size = u32(tree->size) + 1;
 
@@ -246,7 +238,6 @@ static void fire_timed_node(Binder* self, BinderTimedNode* n) {
     BinderTag* tag = prop->tag.px.get();
     u32 tag_id = tag && tag->vt ? tag->vt->_10(tag) : 0;
     if (tag_id == 0xdeaddead) {
-        // a dead tag: the server drops the type record of the property's id
         assets::ComponentId id = *reinterpret_cast<const assets::ComponentId*>(&prop->key0);
         assets::server_unregister_type(static_cast<assets::ComponentServer*>(self->server.get()), &id);
     } else {
@@ -256,15 +247,12 @@ static void fire_timed_node(Binder* self, BinderTimedNode* n) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------- apply
-
-// @gow1 002e197c @gow2 0033ef5c @gow2 00340418  (GOW2: the survey split the cold tail off as 0x340418)
+// @gow1 002e197c @gow2 0033ef5c @gow2 00340418
 void binder_apply(Binder* self, PropEntry* prop, void* ctx_a, void* ctx_b, void* pred_ctx) {
     u32 id = prop_event_id(prop);
     if (id == 0x3e7) {
         BinderTag* tag = prop->tag.px.get();
         u32 tag_id = tag && tag->vt ? tag->vt->_10(tag) : 0;
-        // PS3: xoris 0x2152 / cmpwi -0x2153 → reject the empty-tag sentinel 0xdeaddead
         if (tag_id != 0xdeaddead) {
             binder_dispatch_key(self, reinterpret_cast<u64*>(&prop->key0), prop, ctx_a, ctx_b, pred_ctx);
             return;
@@ -295,7 +283,6 @@ void timed_prop_bundle_construct(TimedPropBundle* dst, PropEntry* src, f64 time,
     new (&dst->pred) ps3std::string(*static_cast<const ps3std::string*>(pred));
 }
 
-// the timed map's destructor (inlined): erase(begin(), end()), the head freed
 static void timed_map_destruct(TreeHead* t) {
     auto* h = static_cast<BinderTimedNode*>(t->head.get());
     timed_map_erase_range(t, h->left.get(), h);
@@ -304,7 +291,7 @@ static void timed_map_destruct(TreeHead* t) {
     t->size = 0;
 }
 
-// @gow1 002e5028 @gow2 00342608 @gow1 002e5178 @gow2 00342758  (the tag is released but its fields are left as they are)
+// @gow1 002e5028 @gow2 00342608 @gow1 002e5178 @gow2 00342758
 void binder_destruct(Binder* self) {
     if (SharedCount* pn = self->tag.pn.get()) shared_release(pn);
     timed_map_destruct(&self->timed_b);
@@ -318,7 +305,6 @@ void binder_apply_tag_message(Binder* self, void* key_src) {
     ps3std::string str_a;
     ps3std::string str_b;
 
-    // PropEntry(-1, key, tag, 0.0, 0, "", ""), applied with the empty context ids and an empty condition
     alignas(8) u8 prop_buf[sizeof(PropEntry)];
     auto* prop = reinterpret_cast<PropEntry*>(prop_buf);
     prop_entry_construct(prop, u32(-1), key16, &self->tag, 0.0, 0, &str_a, &str_b);
@@ -341,7 +327,6 @@ void binder_flush_timed(Binder* self, f64 t_lo, f64 t_hi) {
         return;
     }
 
-    // lower_bound: first node with time >= t_lo (PS3 walks left while time >= key)
     BinderTimedNode* first = head_a;
     for (BinderTimedNode* n = head_a->parent.get(); !n->isnil;) {
         if (t_lo <= f64(node_value(n)->key.time)) {
@@ -352,7 +337,6 @@ void binder_flush_timed(Binder* self, f64 t_lo, f64 t_hi) {
         }
     }
 
-    // upper bound: first node with time > t_hi+eps (special id 0x7fffffff breaks ties)
     f64 hi = t_hi + kEps;
     BinderTimedNode* last = head_a;
     for (BinderTimedNode* n = head_a->parent.get(); !n->isnil;) {
@@ -378,7 +362,6 @@ void binder_flush_timed(Binder* self, f64 t_lo, f64 t_hi) {
         return;
     }
 
-    // move every timed_b node into timed_a (PS3 re-inserts copies then clears b)
     auto* head_b = static_cast<BinderTimedNode*>(self->timed_b.head.get());
     for (BinderTimedNode* n = head_b->left.get(); !n->isnil;) {
         BinderTimedNode* next = timed_tree_next(n);
@@ -393,4 +376,4 @@ void binder_flush_timed(Binder* self, f64 t_lo, f64 t_hi) {
     self->flag_10 = 0;
 }
 
-}  // namespace gowc::component
+}

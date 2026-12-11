@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a creature's moves (GOW2 only; GOW1's combat controller
-// plays one move at a time, GOW2's "hit volume set" keeps a list of them). The set (the creature's +0x1c0, built in
-// creature2.cpp): +0x30 the creature, +0x40 its template, +0x44 its volume data, +0xa8 the list of active moves
-// (nodes {next, prev, move} from the node pool 0x7efb84), +0xb0 the move that owns the creature's animation, +0xb4
-// a 4-entry stack. A move (from the pool 0x58bad0 of the creature's level heap, 0x2c0+ bytes): +0 its set, +4 the
-// animation eval it plays, +0x18 0x20 bytes of 0xff, +0x38..+0x47 sixteen flags, +0x48 an empty ring, +0x50 the frame
-// it last ran its events, +0x54.. (0xe3404), +0x64, +0x68 its move set entry, +0x6c the entry's data, +0x2b0 /
-// +0x2b4 flags (8: it owns the animation), +0x2b8 an 8-entry stack (+0x2c0).
-// A move set entry ("set"): +0 the move data (self-relative; +0 the speed and +2 the blend as half floats, +4 flags,
-// +8 the animation's name hash, +0xc the event id), +8 flags (0x8000 none, 0x10000 nothing, 0x20000 a choice: 0xe3c00
-// picks the entry, 0x40000 keeps the other moves), +0x14 the start point (half float), +0x1f the event's argument.
 #include <bit>
 #include <cstdio>
 #include <cstdlib>
@@ -30,32 +19,30 @@
 
 extern "C" {
 extern gowc::be<gowc::f32> g_0056baec;   // PC: test aid
-extern gowc::u8 g_005775b8[0x3b4];       // the hero state (+0x95: kind 9 move entries allowed)
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_00577658;   // the hero state flags (0x200 god blades, 0x7c00 an item in hand)
-extern gowc::u8 g_0058bad0[];            // the moves' dyna descriptor ("tMove..." pool)
-extern gowc::u8 g_0057796c[];            // the move sound player
+extern gowc::u8 g_005775b8[0x3b4];
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577658;
+extern gowc::u8 g_0058bad0[];
+extern gowc::u8 g_0057796c[];
 
-// not decompiled yet (GOW2)
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table
-extern gowc::be<gowc::u32> g_00576758;   // (nonzero: no move choice by the animation)
-extern gowc::be<gowc::s32> g_00577de8;   // the game flow's state (GOW1 0x53b080)
-extern gowc::be<gowc::u32> g_007eec74[];   // the instances' child-list slots by class
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_007eec74[];
 }
 
 extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 
 namespace gowc::engine {
-void anim_player_seek_clip2(u8* player, u32 idx, f32 t);     // 0x20f140 (anim_clip_evals2.cpp)
-f32 class3_eval_dt2(u8* e);                                                          // 0x2267d0
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-s32 anim_player_clip_evals2(Obj* anim, u32 idx, u32 layer, bep<u8>* out, s32 max);   // 0x20f01c
-void anim_player_clip_rate2(f32 rate, Obj* anim, u32 idx);                           // 0x20e3ec
-void anim_player_clip_start_at2(f32 t, Obj* anim, u32 idx);                          // 0x20f0b0
+void anim_player_seek_clip2(u8* player, u32 idx, f32 t);
+f32 class3_eval_dt2(u8* e);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+s32 anim_player_clip_evals2(Obj* anim, u32 idx, u32 layer, bep<u8>* out, s32 max);
+void anim_player_clip_rate2(f32 rate, Obj* anim, u32 idx);
+void anim_player_clip_start_at2(f32 t, Obj* anim, u32 idx);
 
-// @gow2 00224bb0  (GOW1 anim_record_find_group 0x13247c; GOW2's group hash is at +0x2c) the record's group named
-// `hash`, null if none
+// @gow2 00224bb0
 u8* anim_record_find_group2(u8* record, u32 hash) {
     const u32 groups = *reinterpret_cast<be<u16>*>(record + 0x12);
     for (u32 g = 0; g < groups; ++g) {
@@ -65,9 +52,7 @@ u8* anim_record_find_group2(u8* record, u32 hash) {
     return nullptr;
 }
 
-// @gow2 00224c10  (GOW1 anim_record_find_anim 0x1324dc; GOW2's clips at +0x34, their hash at +0x20) the index,
-// counted over all groups, of the animation named `hash`; only groups with flag 0x40 (any_kind 0) or 0x20
-// (otherwise) are searched. -1 if none.
+// @gow2 00224c10
 s32 anim_record_find_anim2(u8* record, u32 hash, s32 any_kind) {
     const u32 groups = *reinterpret_cast<be<u16>*>(record + 0x12);
     if (groups == 0) return -1;
@@ -87,31 +72,31 @@ s32 anim_record_find_anim2(u8* record, u32 hash, s32 any_kind) {
         base += s32(count);
     }
 }
-}  // namespace gowc::engine
+}
 
-namespace gowc::mem { Heap* heap_of(u32 addr); void free_checked(void* p); }   // 0x2624fc, 0x262bf0
-
-namespace gowc::game {
-u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);   // 0xe6a78 (hit_volume2.cpp)
-void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);  // 0xec504 (hit_volume2.cpp)
-}  // namespace gowc::game
+namespace gowc::mem { Heap* heap_of(u32 addr); void free_checked(void* p); }
 
 namespace gowc::game {
-void stats_move_note2(u8* st, const u8* data);   // 0x89fb0 (game_flow2.cpp)
+u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
+void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
+}
 
-void hit_volumes_off2(u8* hv, u32 m);   // 0xe555c
-u8* hv_choice_pick2(u8* hv, u8* set);   // 0xe3c00 (below)
-s32 ai_test2(u8* t, u8* c, u8* obj);    // 0x12774 (ai_decide2.cpp)
-void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);   // 0xec2e0 (reactive2.cpp)
-void hv_follow_set2(u8* hv, u8* set);   // 0xec424
-void move_events2(u8* m);               // 0xea0ec (move_events2.cpp)
-u8* hit_volumes_tied2(u8* hv);          // 0xe4f54 (move_events2.cpp)
-u8* screen_obj2();   // 0x11f528 (camera_object2.cpp)
-s32 magic_ready2(u8* p, be<u32>* ready);   // 0x904ec (player_hud2.cpp)
-u8 hero_item_byte2(u32 item);              // 0x89a50 (hero_stats2.cpp)
+namespace gowc::game {
+void stats_move_note2(u8* st, const u8* data);
+
+void hit_volumes_off2(u8* hv, u32 m);
+u8* hv_choice_pick2(u8* hv, u8* set);
+s32 ai_test2(u8* t, u8* c, u8* obj);
+void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);
+void hv_follow_set2(u8* hv, u8* set);
+void move_events2(u8* m);
+u8* hit_volumes_tied2(u8* hv);
+u8* screen_obj2();
+s32 magic_ready2(u8* p, be<u32>* ready);
+u8 hero_item_byte2(u32 item);
 s32 move_entry_test2(u8* hv, u32 cur, u8* e, be<s32>* rank, s32 kind, u32 bits, u32 tgt, s32 tmove, s32 tcls, s32 thp,
-                     u32 want);   // 0xe63c8
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
+                     u32 want);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
 
 namespace {
 using VFn = void (*)();
@@ -122,20 +107,17 @@ be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 u8* rel(u8* at_) {
     const u32 o = *reinterpret_cast<be<u32>*>(at_);
-    return o ? ptr<u8>(addr_of(at_) + o) : nullptr;   // (32-bit wrap: offsets may be negative)
+    return o ? ptr<u8>(addr_of(at_) + o) : nullptr;
 }
 template <class R = void, class... A>
 R vcall(void* o, u32 slot, A... a) {
     auto* vt = ptr<const VFn>(u32(w(o, 0)));
     return reinterpret_cast<R (*)(void*, A...)>(vt[slot])(o, a...);
 }
-// a half float (sign bit 15, the rest the exponent and mantissa's top) as the PS3 widens it: the bits moved up and
-// divided by 2^-112
 f32 half2(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
-// the clip with the index `idx` counted over the record's groups (null past the end or in a group with flag 0x20000)
 u8* record_clip2(u8* rec, u32 idx) {
     const u32 groups = at<be<u16>>(rec, 0x12);
     for (u32 g = 0; g < groups; ++g) {
@@ -149,12 +131,9 @@ u8* record_clip2(u8* rec, u32 idx) {
     }
     return nullptr;
 }
-}  // namespace
+}
 
-// @gow2 000ec328  the set `hv` takes its own entry with id `id` (one of its table's (+0x40) entries, +0x14: low 12
-// bits the count, the rest the list's offset; each list word a self-relative pointer to an entry, +0xc its id): `set`
-// copied to +0x78 (0x25 bytes) with its first word pointing at that entry, then made current (0xec2e0, now, t -1).
-// Nothing when it has no such entry
+// @gow2 000ec328
 void hv_take_set2(u8* hv, const u8* set, u32 id) {
     u8* tab = p8(w(hv, 0x40)) + 0x14;
     const u32 word = w(tab, 0);
@@ -166,7 +145,7 @@ void hv_take_set2(u8* hv, const u8* set, u32 id) {
         if (i >= n) return;
         u8* slot = list + 4 * i;
         const u32 v = w(slot, 0);
-        e = v ? p8(addr_of(slot) + v) : nullptr;   // (self-relative, 32-bit)
+        e = v ? p8(addr_of(slot) + v) : nullptr;
         if (u32(w(e, 0xc)) == id) break;
     }
     u8* d = hv + 0x78;
@@ -176,32 +155,28 @@ void hv_take_set2(u8* hv, const u8* set, u32 id) {
     hit_volumes_set2(-1.0f, hv, d, 1);
 }
 
-// @gow2 000ec424  the set `hv` follows `set`: it takes its own entry with the id of the entry `set` points at
-// (its first word, self-relative; +0xc)
+// @gow2 000ec424
 void hv_follow_set2(u8* hv, u8* set) {
     const u32 v = w(set, 0);
     u8* e = v ? p8(addr_of(set) + v) : nullptr;
     hv_take_set2(hv, set, w(e, 0xc));
 }
 
-// @gow2 000ce3f0  the index of the animation named `hash` on the player's record (+0x1c): a group's first index
-// (+4), else a single animation's (-1: none)
+// @gow2 000ce3f0
 s32 anim_index_of2(u8* player, u32 hash) {
     u8* rec = p8(w(player, 0x1c));
     if (u8* g = engine::anim_record_find_group2(rec, hash)) return s32(u32(w(g, 4)));
     return engine::anim_record_find_anim2(rec, hash, 0);
 }
 
-// @gow2 000ce45c  the controller's main player (+0x90) plays the animation named `hash` at once (blend -1), when it
-// has one. Checked against the asm.
+// @gow2 000ce45c
 void anim_ctl_play_now2(u8* ctl, u32 hash) {
     u8* pl = p8(w(ctl, 0x90));
     const s32 idx = anim_index_of2(pl, hash);
     if (idx != -1) engine::anim_play_clip2(-1.0f, reinterpret_cast<engine::Obj*>(pl), u32(idx), nullptr, 0, 1, 0);
 }
 
-// @gow2 000cebe0  the controller's players (the main one +0x90, then the ring +0x94) seeked to time `t` in their
-// animation named `hash` (those without it left). Checked against the asm.
+// @gow2 000cebe0
 void anim_ctl_seek_all2(u8* ctl, u32 hash, f32 t) {
     u8* main = p8(w(ctl, 0x90));
     if (const s32 idx = anim_index_of2(main, hash); idx != -1) engine::anim_player_seek_clip2(p8(w(ctl, 0x90)), u32(idx), t);
@@ -212,9 +187,7 @@ void anim_ctl_seek_all2(u8* ctl, u32 hash, f32 t) {
     }
 }
 
-// @gow2 000ce4bc  every other animation player of the controller (the ring +0x94, nodes {next, prev, player}) plays
-// the animation named `hash` too (blended by `blend`, from `start` of its length at `speed`; +0x38 its index); a
-// player without it is reset and restarted unless the controller's +0x100 has bit 0
+// @gow2 000ce4bc
 void anim_ctl_play_others2(f32 speed, f32 blend, f32 start, u8* ctl, u32 hash) {
     u8* head = ctl + 0x94;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
@@ -240,12 +213,7 @@ void anim_ctl_play_others2(f32 speed, f32 blend, f32 start, u8* ctl, u32 hash) {
     }
 }
 
-// @gow2 000ce678  (GOW1 stance_play_clip 0xbbae8, with the controller's other players) the controller's clip `clip`
-// played on its animation player (+0x90; blended by `blend`) and on its other players (by the clip's name hash: a
-// blend group's +0x2c, else the clip's +0x20), from `start` of its length at the rate `speed`: the layer-0 channel's
-// first live eval (null when there is none, or for clip -1, which empties the held evals). Unless that eval is a
-// blend (+0x30 0x108) the controller takes it: its clip (+0xa0), the held evals (+0xac.., +0xcc their count; the
-// first one's +0x44 cleared before; the speed into the first one's +0x50 -> +0x54 when +0x9c's flag 8 is set), +0xa8 0
+// @gow2 000ce678
 u8* anim_ctl_play_clip2(f32 speed, f32 blend, f32 start, u8* ctl, u32 clip) {
     auto* anim = reinterpret_cast<engine::Obj*>(p8(w(ctl, 0x90)));
     if (s32(clip) == -1) {
@@ -253,8 +221,6 @@ u8* anim_ctl_play_clip2(f32 speed, f32 blend, f32 start, u8* ctl, u32 clip) {
         return nullptr;
     }
     engine::anim_play_clip2(blend, anim, clip, nullptr, 0, 1, 1);
-    // the clip's name hash: a blend group's own (+0x2c), else the clip's (+0x20); the PS3 reads address 0x20 for a
-    // clip past the record's end
     u8* rec = p8(w(reinterpret_cast<u8*>(anim), 0x1c));
     u32 hash = 0;
     {
@@ -293,7 +259,7 @@ u8* anim_ctl_play_clip2(f32 speed, f32 blend, f32 start, u8* ctl, u32 clip) {
     return e;
 }
 
-// @gow2 000e3404  the move's event state cleared (+0x54..+0x57 0, +0x58 / +0x5c / +0x60 -1)
+// @gow2 000e3404
 void move_events_clear2(u8* m) {
     m[0x54] = 0;
     w(m, 0x58) = 0xffffffffu;
@@ -304,13 +270,13 @@ void move_events_clear2(u8* m) {
     m[0x55] = 0;
 }
 
-// @gow2 000e4218  a move from the pool 0x58bad0 of the level's heap (+0x9c; null: none)
+// @gow2 000e4218
 void* move_alloc2(u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_0058bad0, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? mem::pool_alloc(pool) : nullptr;
 }
 
-// @gow2 000e46b0  the active move (list +0xa8) playing `set` (its +0x6c -> +0xc); 0: none
+// @gow2 000e46b0
 u32 hit_volumes_find2(u8* hv, u32 set) {
     for (u32 n = w(hv, 0xa8); n != addr_of(hv + 0xa8); n = w(p8(n), 0)) {
         const u32 m = w(p8(n), 8);
@@ -319,7 +285,7 @@ u32 hit_volumes_find2(u8* hv, u32 set) {
     return 0;
 }
 
-// @gow2 000e55ec  the move `m` taken off the set (none: the one owning the animation, +0xb0, if any)
+// @gow2 000e55ec
 void hit_volumes_drop2(u8* hv, u32 m) {
     if (m) {
         hit_volumes_off2(hv, m);
@@ -328,7 +294,7 @@ void hit_volumes_drop2(u8* hv, u32 m) {
     if (const u32 own = w(hv, 0xb0)) hit_volumes_off2(hv, own);
 }
 
-// @gow2 000e5618  every active move that does not own the animation (+0x2b4 bit 8 clear) taken off the set
+// @gow2 000e5618
 void hit_volumes_drop_others2(u8* hv) {
     for (u32 n = w(hv, 0xa8); n != addr_of(hv + 0xa8);) {
         const u32 m = w(p8(n), 8);
@@ -337,7 +303,7 @@ void hit_volumes_drop_others2(u8* hv) {
     }
 }
 
-// @gow2 000e55ac  the first active move playing the animation named `hash` (its data +0x6c -> +8) taken off
+// @gow2 000e55ac
 void hit_volumes_drop_named2(u8* hv, u32 hash) {
     for (u32 n = w(hv, 0xa8); n != addr_of(hv + 0xa8);) {
         const u32 m = w(p8(n), 8);
@@ -349,17 +315,8 @@ void hit_volumes_drop_named2(u8* hv, u32 hash) {
     }
 }
 
-// @gow2 000ebafc @gow2 000ed854  the move `m` started from the entry `set` with the animation `clip`: linked onto the set's list,
-// its fields reset, event 0x40b posted for the creature's instance (the data's id, the entry's argument), the clip
-// played on the creature's animation controller (slot 13) at the data's speed and blend (scaled by the template's
-// first block +4 / +8) from `t` (-1: the entry's start point); a move whose eval is not a blend owns the animation
-// (+0xb0, flag 8). Its events (and, unless the creature's +0x168 has 0x2000, every active move's) run once this
-// frame. A creature with +0x16c bit 0x200000 plays the move's sound (unless data flag 8 or move flags 0xe600000) and
-// clears the player's +0x18. When any move (or the volume data's +0x5c) has flag 0x200000, the tied creature's set
-// follows the entry, and with +0x168 bit 0x4000 the screen object's creature's set too (its +0x4c the creature's
-// first actor handle, +0x70 0.1).
+// @gow2 000ebafc @gow2 000ed854
 void move_start2(f32 t, u8* m, u8* hv, u8* set, u32 clip) {
-    // the ring +0x48 empty; the 8-entry stack at +0x2c0
     w(m, 0x4c) = addr_of(m + 0x48);
     w(m, 0x48) = addr_of(m + 0x48);
     m[0x2be] = 0;
@@ -367,7 +324,6 @@ void move_start2(f32 t, u8* m, u8* hv, u8* set, u32 clip) {
     m[0x2bc] = 8;
     m[0x2bd] = 0xff;
     m[0x2bf] = 0;
-    // onto the end of the set's list
     u8* node = static_cast<u8*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
     u8* head = hv + 0xa8;
     w(node, 4) = 0u;
@@ -391,7 +347,7 @@ void move_start2(f32 t, u8* m, u8* hv, u8* set, u32 clip) {
     move_events_clear2(m);
     u8* creature = p8(w(hv, 0x30));
     script_event_post2(0x40b, w(data, 0xc), u32(s32(s8(set[0x1f]))), 0, w(creature, 4));
-    if (std::getenv("GOWC_MOVENAMES")) {   // (n1 test aid: the move data's first bytes and "MOV_" strings near it)
+    if (std::getenv("GOWC_MOVENAMES")) {
         std::fprintf(stderr, "[movedata] %08x at %08x:", u32(w(data, 0xc)), addr_of(data));
         for (u32 i = 0; i < 0x20; ++i) std::fprintf(stderr, " %02x", data[i]);
         for (s32 d = -0x400; d < 0x400; ++d) {
@@ -411,7 +367,7 @@ void move_start2(f32 t, u8* m, u8* hv, u8* set, u32 clip) {
         w(hv, 0xb0) = addr_of(m);
         w(m, 0x2b4) = u32(w(m, 0x2b4)) | 8u;
     }
-    const u32 frame = u32(render::g_video.frame);   // (0x822664)
+    const u32 frame = u32(render::g_video.frame);
     if (u32(w(m, 0x50)) != frame) {
         w(m, 0x50) = frame;
         move_events2(m);
@@ -451,12 +407,7 @@ void move_start2(f32 t, u8* m, u8* hv, u8* set, u32 clip) {
     hv_follow_set2(other, set);
 }
 
-// @gow2 000ebfe8  the set's move entry `set` started at once (at `t`; -1: its own start point): a choice entry
-// (flag 0x20000) picks its entry first; flag 0x10000: nothing; 0x8000: only `drop` (if any) taken off. Otherwise
-// the animation its data names (+8) on the creature's controller (none: nothing); unless the entry keeps the other
-// moves (0x40000) or the data has flag 8, `drop` (or every move not owning the animation) is taken off; the move
-// playing the same animation (a blend clip, flags 0x108) or the one owning the animation is taken off; a new move
-// from the creature's level pool started with it
+// @gow2 000ebfe8
 void hit_volumes_start_now2(f32 t, u8* hv, u32 drop, u8* set) {
     u32 flags = w(set, 8);
     if (flags & 0x20000) {
@@ -479,7 +430,6 @@ void hit_volumes_start_now2(f32 t, u8* hv, u32 drop, u8* set) {
         else hit_volumes_drop_others2(hv);
     }
     u8* c = record_clip2(p8(w(p8(w(ctl, 0x90)), 0x1c)), u32(clip));
-    // (the PS3 reads address 0 for a clip past the record's end)
     if (c && (u32(w(c, 0)) & 0x108)) hit_volumes_drop_named2(hv, w(data, 8));
     else hit_volumes_drop2(hv, 0);
     engine::ObjClass* c1 = engine::obj_class_by_index(engine::kClassInstance);
@@ -489,7 +439,7 @@ void hit_volumes_start_now2(f32 t, u8* hv, u32 drop, u8* set) {
 }
 
 
-// @gow2 000e4b18  (GOW1 0xcb048) every object the move holds (the ring +0x48) let go (its +4 |= 3) and its node freed
+// @gow2 000e4b18
 void move_let_go2(u8* m) {
     u8* head = m + 0x48;
     for (u32 n = w(head, 0); n != addr_of(head);) {
@@ -507,15 +457,12 @@ void move_let_go2(u8* m) {
     }
 }
 
-// @gow2 000ce994  the controller plays the animation named `hash` (anim_ctl_play_clip2 by its index)
+// @gow2 000ce994
 u8* anim_ctl_play_named2(f32 speed, f32 blend, f32 start, u8* ctl, u32 hash) {
     return anim_ctl_play_clip2(speed, blend, start, ctl, u32(anim_index_of2(p8(w(ctl, 0x90)), hash)));
 }
 
-// @gow2 000e5244 @gow2 000e5cf4  the move ended: unless the creature's level owner has flag 2, event 0x417 (the data's id) when its
-// eval has reached its clip's end (time + a frame over the length >= 1); the objects it holds let go; the set's
-// animation owner cleared when it owned it, else (owner without flag 2) the move's animation played again from its
-// start; off the set's list; its heap stack (+0x2b8, when +0x2bf) freed and its ring (+0x48) emptied
+// @gow2 000e5244 @gow2 000e5cf4
 void move_end2(u8* m) {
     u8* hv = p8(w(m, 0));
     u8* creature = p8(w(hv, 0x30));
@@ -530,10 +477,10 @@ void move_end2(u8* m) {
         f32 len = 0.0f;
         if (const u32 c = w(e, 0x3c)) len = f(p8(c), 0x14);
         const f32 at_ = (time + dt) / len;
-        if (static const char* me = std::getenv("GOWC_MOVEEND"); me && std::strtoul(me, nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc)))   // (n1 test aid: that move's end, how far its clip got)
+        if (static const char* me = std::getenv("GOWC_MOVEEND"); me && std::strtoul(me, nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc)))
             std::fprintf(stderr, "[moveend] %08x inst %08x at %.3f (time %.3f len %.3f)\n", u32(w(p8(w(m, 0x6c)), 0xc)),
                          u32(w(creature, 4)), at_, time, len);
-        if (std::getenv("GOWC_MOVEEND_BT") && std::getenv("GOWC_MOVEEND") && std::strtoul(std::getenv("GOWC_MOVEEND"), nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc))) {   // (n1 test aid: who ended it; map with llvm-symbolizer --obj=gow2.exe)
+        if (std::getenv("GOWC_MOVEEND_BT") && std::getenv("GOWC_MOVEEND") && std::strtoul(std::getenv("GOWC_MOVEEND"), nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc))) {
             void* bt[10];
             const unsigned short n = RtlCaptureStackBackTrace(0, 10, bt, nullptr);
             std::fprintf(stderr, "[moveend] bt");
@@ -554,7 +501,6 @@ void move_end2(u8* m) {
         const f32 blend = half2(at<be<u16>>(data, 2)) * f32(f(tb, 8));
         w(m, 4) = addr_of(anim_ctl_play_named2(speed, blend, 0.0f, ctl, w(data, 8)));
     }
-    // off the set's list (the PS3 assumes it is there)
     u8* head = p8(w(m, 0)) + 0xa8;
     u8* nd = nullptr;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
@@ -583,12 +529,12 @@ void move_end2(u8* m) {
     w(ring, 0) = addr_of(ring);
 }
 
-// @gow2 000e432c  a move back to the move pool (0x58bad0) of the heap holding it
+// @gow2 000e432c
 void move_free2(u8* m) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_0058bad0, mem::heap_of(addr_of(m)))) mem::pool_free(pool, m);
 }
 
-// @gow2 000e555c  the move `m` (none: nothing) taken off the set: ended and freed
+// @gow2 000e555c
 void hit_volumes_off2(u8*, u32 m) {
     if (!m) return;
     move_end2(p8(m));
@@ -596,8 +542,7 @@ void hit_volumes_off2(u8*, u32 m) {
 }
 
 
-// @gow2 000e3afc  the move entry `set` queued (at `t`) on the set's ring (+0xb4 its 8-byte entries {set, t}, +0xb8
-// the size, +0xb9 the first one (0xff: empty), +0xba the next free one); an entry with flag 0x10000 is not
+// @gow2 000e3afc
 void hit_volumes_queue2(f32 t, u8* hv, u8* set) {
     if (u32(w(set, 8)) & 0x10000) return;
     u8* e = p8(w(hv, 0xb4) + u32(hv[0xba]) * 8);
@@ -607,41 +552,36 @@ void hit_volumes_queue2(f32 t, u8* hv, u8* set) {
     hv[0xba] = u8((hv[0xba] + 1) & (hv[0xb8] - 1));
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::engine {
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
 }
 
 namespace gowc::game {
 namespace {
-// the moves' events once this frame (the frame stamp at +0x50)
 void hv_moves_events(u8* hv) {
     u8* head = hv + 0xa8;
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) {
         u8* m = p8(w(n, 8));
-        const u32 frame = u32(render::g_video.frame);   // (0x822664)
+        const u32 frame = u32(render::g_video.frame);
         if (u32(w(m, 0x50)) != frame) {
             w(m, 0x50) = frame;
             move_events2(m);
         }
     }
 }
-// fctiwz: toward zero, saturating (NaN the most negative)
 s32 to_int(f32 v) {
     if (!(v == v) || v <= -2147483648.0f) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
     return s32(v);
 }
-// the moves' +0x2b0 flags ored onto `base`, masked
 u32 hv_moves_flags(u8* hv, u32 base, u32 mask) {
     u32 v = base & mask;
     u8* head = hv + 0xa8;
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) v |= u32(w(p8(w(n, 8)), 0x2b0)) & mask;
     return v;
 }
-// an 8-byte entry ring {set, t} (+0 the entries, +4 the size, +5 the first (0xff: empty), +6 the next free): the first
-// entry's set taken off
 u32 ring_pop(u8* r) {
     const u32 set = w(p8(u32(w(r, 0)) + u32(r[5]) * 8), 0);
     r[5] = u8((r[5] + 1) & (r[4] - 1));
@@ -651,10 +591,9 @@ u32 ring_pop(u8* r) {
     }
     return set;
 }
-}  // namespace
+}
 
-// @gow2 000e35a0  the set's target: +0x4c while the volume data or a move has flags 0x600000 (and it is set), else
-// +0x48; a handle (none with its top 3 bits set) looked up in the handle table (gone: none)
+// @gow2 000e35a0
 u8* hv_target2(u8* hv) {
     u32 h = w(hv, 0x48);
     if (hv_moves_flags(hv, w(p8(w(hv, 0x44)), 0x5c), 0x600000u) && u32(w(hv, 0x4c))) h = w(hv, 0x4c);
@@ -663,9 +602,7 @@ u8* hv_target2(u8* hv) {
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
 
-// @gow2 000e3c00  a choice entry (flag 0x20000) resolved: its condition (+0x28, none: passes) tested by the set's
-// creature (+0x30) against the set's target picks +0x2c, else +0x30 (self-relative), until an entry that is no choice;
-// a missing link gives none (the PS3 then reads address 8)
+// @gow2 000e3c00
 u8* hv_choice_pick2(u8* hv, u8* set) {
     u8* e = set;
     while (u32(w(e, 8)) & 0x20000u) {
@@ -678,8 +615,7 @@ u8* hv_choice_pick2(u8* hv, u8* set) {
     return e;
 }
 
-// @gow2 000e3650  the target's move number: the first of its set's moves with one (+0xc), else its volume data's +0xd;
-// no target or no set: -2
+// @gow2 000e3650
 s32 hv_target_move2(u8* hv) {
     u8* t = hv_target2(hv);
     if (!t) return -2;
@@ -691,29 +627,27 @@ s32 hv_target_move2(u8* hv) {
     return s8(p8(w(thv, 0x44))[0xd]);
 }
 
-// @gow2 00063e08  an object's class byte: its definition's (+8) self-relative block (+8), +0xc
+// @gow2 00063e08
 s32 obj_def_class2(u8* o) {
     const u32 f8 = u32(w(o, 8)) + 8;
     const u32 r = w(p8(f8), 0);
     return s8(p8(r ? r + f8 : 0u)[0xc]);
 }
 
-// @gow2 000e3f00  the target's class byte (0x63e08); no target or no set: -2
+// @gow2 000e3f00
 s32 hv_target_class2(u8* hv) {
     u8* t = hv_target2(hv);
     if (!t || !u32(w(t, 0x1c0))) return -2;
     return obj_def_class2(t);
 }
 
-// @gow2 000e36ec  the target's health (+0x170) as a whole number; no target: -1
+// @gow2 000e36ec
 s32 hv_target_health2(u8* hv) {
     u8* t = hv_target2(hv);
     return t ? to_int(f(t, 0x170)) : -1;
 }
 
-// @gow2 000e3730  the creature's state bits for the move choice (+0x168 / +0x16c): 1 its flags 3; 2 / 0x20 (0x1000)
-// while flags 0x104c are up without +0x16c bit 0, else 0x20 for 0x1000 alone; 0x40 for 0x4000, 0x80 for 0x800, 0x10
-// for 0x380; 8 for 0x20 when +0x16c has neither 0x400 nor 0x300; 4 for 0x400 with +0x16c 0x20; 0x100 for 0x8000
+// @gow2 000e3730
 u32 hv_state_bits2(u8* hv) {
     u8* c = p8(w(hv, 0x30));
     const u32 fl = w(c, 0x168);
@@ -732,10 +666,7 @@ u32 hv_state_bits2(u8* hv) {
     return r;
 }
 
-// @gow2 000e3cfc  the hero has what the move entry `e` needs (+0x23): 0 nothing; 5 / 10 its item bit (hero state +0x54,
-// bit k-1); 11 the same, not while the player's instance has +0x16c 0x400000; 7 bit 0x40; 14 / 15 / 17 the item bit and
-// it is the item in hand (+0x94); 18 the screen object's +0x68c 0x400 with the hero's +0x60 at least GBL +0x228; any
-// other the selected magic (+0x93) and it can be cast (0x904ec). No player: never
+// @gow2 000e3cfc
 s32 move_entry_has_item2(const u8* e) {
     const u32 pa = g_00577968;
     if (!pa) return 0;
@@ -765,9 +696,7 @@ s32 move_entry_has_item2(const u8* e) {
     }
 }
 
-// @gow2 000e3910  the move entry's item-in-hand rules (+0xc) against the held item `item` (`armed`: hero flags 0x7c00):
-// unless 0x200, item 0xe must be held (0x100) or not; unless 0x800, item 0xf (0x400) or not; unless 0x2000, item 0x11
-// (0x1000) or not
+// @gow2 000e3910
 s32 move_entry_item_rules2(const u8* e, u32 item, s32 armed) {
     const u32 fl = at<be<u32>>(const_cast<u8*>(e), 0xc);
     auto rule = [&](u32 skip, u32 want, u32 which) {
@@ -781,8 +710,7 @@ s32 move_entry_item_rules2(const u8* e, u32 item, s32 armed) {
     return 1;
 }
 
-// @gow2 000e48e0  the move's queued set (+0x2b8: +0 the entries, 8 bytes each; +5 the queued one, 0xff none) dropped
-// (+6 cleared, +5 0xff) when, with a player, its entry's item-in-hand rules no longer hold
+// @gow2 000e48e0
 void move_queue_check_item2(u8* m) {
     u8* q = m + 0x2b8;
     const u8 idx = q[5];
@@ -793,17 +721,7 @@ void move_queue_check_item2(u8* m) {
     q[5] = 0xff;
 }
 
-// @gow2 000e63c8  may the move entry `e` be chosen (after the current move `cur`, 0 for none): `kind` (-1: any) its
-// kind +0x20 must equal (14 / 15: the move's hit / block frame +0x5c / +0x60 is this frame, entry flag 0x400, and 14
-// not with +0x21 4); its +8 flags against the creature's state bits; the hero's item (0xe3cfc, flag 0x2000 inverts);
-// 0x4000 the set's +0x48 handle alive; 0x200 the current move's +0x2b4 bit 2; with a player: the hero level (+0x89, or
-// the held item's 0x89a50 while armed) at least +0x24, the item rules (0xe3910), and +0xc flags: 0x10/0x20 god blades,
-// 0x40/0x80 the player's +0x16c 0x400000; then 1/2 the creature's (its target's with +0x16c 0x200000) +0x1d8, 0x10000 /
-// 0x20000 and 0x4000 / 0x8000 the screen object's +0x68c bits 4 / 8, 4/8 the creature's (or target's) +0x1b8 owner's
-// +0x168 0x2000; the current move's time inside +0x10..+0x12 (half floats); the target's health inside +0x16..+0x18
-// (thp -1: any), the creature's inside +0x1a..+0x1c; the self-relative +4 equal to `want`. `rank` (when given) gets
-// how loosely it matched: 2 no item (+0x23 0), 4 the target's move (+0x1f) unknown, 8 its class (+0x1e) unknown, 1 for
-// a null +4 against a nonzero `want`. Different known move numbers need flag 0x1000, equal ones must not have it
+// @gow2 000e63c8
 s32 move_entry_test2(u8* hv, u32 cur, u8* e, be<s32>* rank, s32 kind, u32 bits, u32 tgt, s32 tmove, s32 tcls, s32 thp,
                      u32 want) {
     u8* m = p8(cur);
@@ -811,7 +729,7 @@ s32 move_entry_test2(u8* hv, u32 cur, u8* e, be<s32>* rank, s32 kind, u32 bits, 
         const s32 k = e[0x20];
         if (k != kind) return 0;
         if (k == 0xe || k == 0xf) {
-            const u32 frame = u32(render::g_video.frame);   // (0x822664)
+            const u32 frame = u32(render::g_video.frame);
             if (k == 0xe && e[0x21] == 4) return 0;
             if (u32(w(m, k == 0xe ? 0x5c : 0x60)) != frame) return 0;
             if (!(u32(w(e, 8)) & 0x400)) return 0;
@@ -921,27 +839,25 @@ s32 move_entry_test2(u8* hv, u32 cur, u8* e, be<s32>* rank, s32 kind, u32 bits, 
     return 1;
 }
 
-// @gow2 000e3828  the creature's guard is up: its slot-12 object has flag 1 at +0x38 and the creature's +0x16c byte
-// has bit 0 clear
+// @gow2 000e3828
 s32 hv_guard_up2(u8* c) {
     u8* o = vcall<u8*>(c, 12);
     if (!(u32(w(o, 0x38)) & 1)) return 0;
     return (c[0x16c] & 1) ? 0 : 1;
 }
 
-// @gow2 000e3898  either stick pushed past 0.8 (the left's length at +0xe4, the right's at +0xf4)
+// @gow2 000e3898
 s32 sticks_pushed2(u8* s) { return (f32(f(s, 0xe4)) >= 0.8f || f32(f(s, 0xf4)) >= 0.8f) ? 1 : 0; }
 
-// @gow2 000e38d4  an attack button down: 1 or 4 held, else one of 0xba just pressed
+// @gow2 000e38d4
 s32 attack_button2(u8* pad) {
     const u32 held = w(pad, 0x28), prev = w(pad, 0x2c);
     if (held & 5) return 1;
     return ((held ^ prev) & (held & 0xba)) ? 1 : 0;
 }
 
-// @gow2 0008a31c  the pad's stick `stick` (0 left, 1 right: x / y at +0x38 / +0x3c, then 0x20 on) as a direction by
-// its larger axis: 1 up, 3 down, 2 right, 4 left; 0 while both axes stay under `thr`
-s32 stick_direction2(f32 thr, u8* /*player*/, s32 stick, u8* pad) {
+// @gow2 0008a31c
+s32 stick_direction2(f32 thr, u8*, s32 stick, u8* pad) {
     u8* a = pad + 0x30 + u32(stick) * 0x20;
     const f32 x = f(a, 8), y = f(a, 0xc);
     s32 r;
@@ -951,7 +867,6 @@ s32 stick_direction2(f32 thr, u8* /*player*/, s32 stick, u8* pad) {
     return r;
 }
 
-// the creature instance's matrix (local when it follows no joint, else its world one brought up to date)
 const be<f32>* hv_matrix2(u8* hv) {
     auto* n = reinterpret_cast<engine::Instance*>(p8(w(p8(w(hv, 0x30)), 4)));
     if (s16(n->joint) == -1) return n->local.m;
@@ -959,12 +874,7 @@ const be<f32>* hv_matrix2(u8* hv) {
     return n->world.m;
 }
 
-// @gow2 000e6d60  may the move entry `e` follow the move `m` now (`pad_a` the controls, 0 without the player's input).
-// Its kind (+0x20): 0 never; 1..10 a button (its bit from 0x4b9ae8; kind 9 only with hero byte +0x95) tested by +0x21:
-// 1 pressed, 2 released, 3/4 held, 5 not held; 14 / 15 the move landed a hit (+0x21 4: any, +0x55) / was blocked the
-// frame before; 23..27 attack button, guard or sticks; 11, 12 and 17 nothing more. Then the stick test +0x22 (0: none;
-// 0xb..0x14 the right stick, only with 0x576c6c +2 == 1): 1/2 under/over 0.8, 3..6 a direction, 7/8 toward/away from
-// the creature's facing (cos 0.707), 9/10 to its sides, 21..23 the player's +0x18 over GBL +0x24 / +0x28 / +0x2c
+// @gow2 000e6d60
 s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
     const u32 pa = g_00577968;
     if (!pa) return 0;
@@ -975,7 +885,7 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
     bool to_kind = kind > 0xa && kind <= 0x20;
     if (kind <= 0xa) {
         if (kind == 9 && g_005775b8[0x95] == 0) return 0;
-        static const s8 bits[10] = {6, 7, 4, 5, 2, 0, 9, 3, 1, 10};   // (0x4b9ae8)
+        static const s8 bits[10] = {6, 7, 4, 5, 2, 0, 9, 3, 1, 10};
         const s32 b = bits[kind - 1];
         if (b == -1) to_kind = true;
         else {
@@ -993,7 +903,7 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
         }
     }
     if (to_kind) {
-        const u32 frame = u32(render::g_video.frame);   // (0x822664)
+        const u32 frame = u32(render::g_video.frame);
         u8* mm = p8(m);
         u8* c = p8(w(hv, 0x30));
         switch (kind) {
@@ -1032,7 +942,6 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
             return 0;
         }
     }
-    // the stick test
     u32 b = e[0x22];
     if (b == 0) return 1;
     u8* s = p8(w(p, 8));
@@ -1042,7 +951,7 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
         stick = 1;
         b -= 0xa;
         sx = f(s, 0xe8), sy = f(s, 0xec), sz = f(s, 0xf0), len = f(s, 0xf4);
-        const u32 cs = g_follow_vols2.state;   // (the follow camera state +2 must be 1)
+        const u32 cs = g_follow_vols2.state;
         if (!cs || u16(*reinterpret_cast<be<u16>*>(p8(cs) + 2)) != 1) return 0;
     } else {
         stick = 0;
@@ -1051,7 +960,7 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
     f32 p18 = f(p, 0x18);
     if (!pad) p18 = len = 0.0f;
     if (b > 0x17) return 0;
-    const f32 k = 0.8f, cos45 = 0.707f;   // (0x53b6b0, 0x53b73c; 0x53b740 is -0.707)
+    const f32 k = 0.8f, cos45 = 0.707f;
     u8* gbl = p8(u32(g_00576790));
     switch (b) {
     case 1: return len < k;
@@ -1083,7 +992,6 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
     }
 }
 
-// (n1 test aid GOWC_CHOICELOG=<move hashes, any separator>: the move choices that name one of them, below)
 static bool choice_watch2(u32 h) {
     static const char* cl = std::getenv("GOWC_CHOICELOG");
     if (!cl || !h) return false;
@@ -1092,11 +1000,7 @@ static bool choice_watch2(u32 h) {
     return std::strstr(cl, b) != nullptr;
 }
 
-// @gow2 000ec850  the set's next move chosen (while the creature's slot 20 says it may and every move allows it: data +4
-// flag 8): with the animation `anim` (only in play, state 0xb, without 0x576758) each of the template's move entries
-// (+0x40 +0x18: a self-relative list << 12, the count in the low 12 bits) that may follow it (0xe6d60) is ranked
-// (0xe63c8); one of the lowest rank, picked at random, is queued at 1; then, standing (+0x170 <= 0) with nothing
-// queued, an idle (kind 0xd, 0xec504)
+// @gow2 000ec850
 void hit_volumes_choose2(u8* hv, u32 anim) {
     if (u32(g_00576758) != 0 || s32(g_00577de8) != 0xb) anim = 0;
     if (!engine::vcall<u32>(p8(w(hv, 0x30)), 20)) return;
@@ -1122,7 +1026,7 @@ void hit_volumes_choose2(u8* hv, u32 anim) {
             const u32 at_ = list + u32(i) * 4;
             const u32 r = w(p8(at_), 0);
             u8* entry = p8(r ? r + at_ : 0u);
-            if (u8* dd = rel(entry); dd && choice_watch2(u32(w(dd, 0xc)))) {   // (test aid, above)
+            if (u8* dd = rel(entry); dd && choice_watch2(u32(w(dd, 0xc)))) {
                 static char last[256];
                 char buf[256];
                 const u32 cm = w(hv, 0xb0);
@@ -1154,30 +1058,23 @@ void hit_volumes_choose2(u8* hv, u32 anim) {
     if (f32(f(p8(w(hv, 0x30)), 0x170)) <= 0.0f && hv[0xb9] == 0xff) hv_move_event2(hv, 0xd, e, -1, -1, -1, 0);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::math {
-void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);   // 0x2b77e0 (core/quat.cpp)
+void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);
 }
 
 namespace gowc::game {
 namespace {
-// a hidden-return virtual call: (out, object, args...)
 template <class... A>
 void vcall_out2(void* o, u32 slot, be<f32>* out, A... a) {
     using VFn = void (*)();
     auto* vt = ptr<const VFn>(u32(w(o, 0)));
     reinterpret_cast<void (*)(be<f32>*, void*, A...)>(vt[slot])(out, o, a...);
 }
-}  // namespace
+}
 
-// @gow2 000e8c2c  the way the creature should face, flat (y 0, x / z normalized; w kept). The target (+0x48, a handle
-// looked up in the handle table): a live object: with +0x58 0 its aim point (slot 32) goes to +0x20 and the way is
-// from the creature's position (+0x80) to it; with +0x58 set the remembered point +0x20 chases the aim point: once the
-// aim point's distance from it changes by more than 0.001 from the last one (+0x5c) the time left (+0x60) restarts at
-// +0x58, else it runs down by the frame time; the point moves the frame time's share of the rest of the way (all of it
-// with no time left), and the way is from the creature to the point as it was. Only an instance: to its model root
-// matrix's position. Neither: the creature's backward row 2 negated (its forward), or its slot-12 object's vector
+// @gow2 000e8c2c
 void hv_face_way2(be<f32>* out, u8* hv) {
     const u32 h = w(hv, 0x48);
     u8* c = p8(w(hv, 0x30));
@@ -1246,14 +1143,7 @@ void hv_face_way2(be<f32>* out, u8* hv) {
     out[3] = vw;
 }
 
-// @gow2 000ed06c  the creature turned toward where it should face. Unless the volume data or a move has flag 0x200, or a
-// move's data has flag 8 (+4) or there is no move: the turn: only while the creature's slot 21 says so; the moves'
-// events first; not while the moves hold (0x600000) with the target its own (+0x4c == +0x48). The way to face
-// (0xe8c2c) against the creature's forward (-row 2 of +0x50): +0x64 the turn left (the cross product's length, negative
-// while it points up); none: nothing; with a move flagged 8 and the creature's +0x364 bit 0 the way goes to the slot-12
-// object's +0x20 instead; otherwise the creature's matrix slerps (by its +0x68 rate, 60 a second, at most all of it)
-// from its own rotation to the one looking down the way, upright, its position kept. Otherwise: no turn (+0x5c -1,
-// +0x60 / +0x64 0) and +0x20 the target's (+0x48) aim point (slot 32)
+// @gow2 000ed06c
 void hit_volumes_face2(u8* hv) {
     u8* head = hv + 0xa8;
     const u32 own = w(p8(w(hv, 0x44)), 0x5c);
@@ -1309,7 +1199,6 @@ void hit_volumes_face2(u8* hv) {
         f(o, 0x28) = vz;
         return;
     }
-    // the side: up x (-way), normalized
     const f32 nx = -vx, ny = -vy, nz = -vz;
     f32 sx = nz - ny * 0.0f, sy = std::fmaf(nx, 0.0f, -(nz * 0.0f)), sz = ny * 0.0f - nx;
     const f32 sl = std::sqrt(std::fmaf(sz, sz, std::fmaf(sx, sx, sy * sy)));
@@ -1350,15 +1239,13 @@ void hit_volumes_face2(u8* hv) {
     for (int i = 12; i < 16; ++i) f(c, 0x50 + 4 * i) = M[i];
 }
 
-void hand_trail_on2(u8* h, s32 which);    // 0xd12a4 (blades2.cpp)
-void hand_trail_off2(u8* h, s32 which);   // 0xd14c4 (blades2.cpp)
-void chained_chain_on2(u8* e);            // 0xd4ff4 (blades2.cpp)
-void chained_chain_off2(u8* e);           // 0xd5f10 (blades2.cpp)
-void trail_obj_set_on2(u8* o, u32 on);    // 0x23be40 (blades2.cpp)
+void hand_trail_on2(u8* h, s32 which);
+void hand_trail_off2(u8* h, s32 which);
+void chained_chain_on2(u8* e);
+void chained_chain_off2(u8* e);
+void trail_obj_set_on2(u8* o, u32 on);
 
-// @gow2 000e4010  hand `side` of the creature's aura (slot 14; +4 / +8 its hands) by the moves' flags: shown (slot 6)
-// or hidden (slot 7) by `shown`; its rings 0, 3 and 4 on or off by `on`; a chained hand (record +0x20 kind 1) draws
-// its chain by `chain`
+// @gow2 000e4010
 void hv_hand_state2(u8* hv, s32 side, u32 on, u32 shown, u32 chain) {
     u8* aura = engine::vcall<u8*>(p8(w(hv, 0x30)), 14);
     if (!aura) return;
@@ -1374,7 +1261,7 @@ void hv_hand_state2(u8* hv, s32 side, u32 on, u32 shown, u32 chain) {
     else chained_chain_off2(h);
 }
 
-// @gow2 000e3f64  the creature's own trails (its instance's class 25 children of type 11) drawn by `on`
+// @gow2 000e3f64
 void hv_trails_on2(u8* hv, u32 on) {
     u8* in = p8(w(p8(w(hv, 0x30)), 4));
     for (u8* link = p8(w(in, 0xb0 + u32(g_007eec74[25]) * 4 + 8)); link; link = p8(w(link, 0))) {
@@ -1383,9 +1270,8 @@ void hv_trails_on2(u8* hv, u32 on) {
     }
 }
 
-// @gow2 000e3a40  a follow-up entry's rank for the move's choice: 5 with entry flag 0x800, 4 with 0x400; otherwise 1 for
-// kind 0xb (+0x20), 2 for a +0x21 kind 3 entry whose bit is set (-1 when it is not), else 3
-s32 move_entry_rank2(u8* /*m*/, const u8* e, u32 bit) {
+// @gow2 000e3a40
+s32 move_entry_rank2(u8*, const u8* e, u32 bit) {
     s32 r;
     if (e[0x20] == 0xb) r = 1;
     else if (e[0x21] != 3) r = 3;
@@ -1397,8 +1283,7 @@ s32 move_entry_rank2(u8* /*m*/, const u8* e, u32 bit) {
     return r;
 }
 
-// @gow2 000e3aa8  the entry `e` queued (at `t`) on the move's ring (+0x2b8: its 8-byte entries {entry, t}, +0x2bc the
-// size, +0x2bd the first (0xff: empty), +0x2be the next free)
+// @gow2 000e3aa8
 void move_queue2(f32 t, u8* m, u8* e) {
     u8* r = m + 0x2b8;
     u8* slot = p8(u32(w(r, 0)) + u32(r[6]) * 8);
@@ -1408,13 +1293,7 @@ void move_queue2(f32 t, u8* m, u8* e) {
     r[6] = u8((r[6] + 1) & (r[4] - 1));
 }
 
-// @gow2 000e75cc  the move's next move chosen at its time `t` (with the animation `anim` only in play, state 0xb, and
-// without 0x576758), while the creature's slot 20 allows it: each follow-up entry of its data (+0x10, a self-relative
-// list << 12, the count in the low 12 bits) whose window (+0x10 / +0x12, half floats) holds the move's time and that
-// may follow (0xe6d60, else its bit at +0x18 is cleared) is ranked (0xe63c8, then 0xe3a40 with its bit); one of the
-// best, picked at random, is queued (the ring emptied first) at its window's end, unless that end is still ahead and
-// it is a kind 0xb / +0x21 kind 3 entry (entry flag 0x400: at once, at 0). Nothing when what is queued already ranks
-// higher
+// @gow2 000e75cc
 void move_choose_next2(f32 t, u8* m, u32 anim) {
     if (u32(g_00576758) != 0 || s32(g_00577de8) != 0xb) anim = 0;
     u8* hv = p8(w(m, 0));
@@ -1467,8 +1346,6 @@ void move_choose_next2(f32 t, u8* m, u32 anim) {
             picks[n++] = e;
         }
     }
-    // (n1 test aid GOWC_CHOICELOG=<move hash>: each follow-up entry of that move, printed when the outcome changes:
-    // the entry's move, window, kind / cond / stick test, allowed (0xe6d60) and test (0xe63c8))
     bool watch = choice_watch2(u32(w(data, 0xc)));
     for (s32 i = 0; i < cnt && !watch && std::getenv("GOWC_CHOICELOG"); ++i) {
         const u32 lw = addr_of(data) + 0x10;
@@ -1483,7 +1360,7 @@ void move_choose_next2(f32 t, u8* m, u32 anim) {
         s32 o = std::snprintf(buf, sizeof buf, "[choice] %08x t %.2f anim %d:", u32(w(data, 0xc)), t, anim ? 1 : 0);
         o += std::snprintf(buf + o, sizeof buf - o, " inst %08x bits %x tmove %d tcls %d thp %d hp %.0f",
                            u32(w(p8(w(hv, 0x30)), 4)), bits, tmove, tcls, thp, f32(f(p8(w(hv, 0x30)), 0x170)));
-        if (const u32 pa = g_00577968) {   // the stick-shake meter (player +0x18) against GBL +0x24, the left stick's length
+        if (const u32 pa = g_00577968) {
             u8* gb = p8(u32(g_00576790));
             std::fprintf(stderr, "[shake] %.3f need %.3f len %.2f\n", f32(f(p8(pa), 0x18)), f32(f(gb, 0x24)),
                          f32(f(p8(w(p8(pa), 8)), 0xe4)));
@@ -1525,10 +1402,7 @@ void move_choose_next2(f32 t, u8* m, u32 anim) {
     move_queue2(end, m, pick);
 }
 
-// @gow2 000e7b00  a move's frame before the set's queues: its animation's time after this frame (+0xc plus the eval's
-// step, over the clip's length, 0..1) against the queued entry's time (or 1 with none; the next move is chosen first,
-// 0xe75cc, while short of it); once there it is chosen again if nothing is queued, and the move ends (+0x2b4 flag 4)
-// unless it holds (data +4 bit 1, +0x2b0 0x400000 or a looping animation) with nothing queued
+// @gow2 000e7b00
 void move_frame2(u8* m) {
     u32 anim = 0;
     if (const u32 cur = w(p8(w(p8(w(p8(w(m, 0)), 0x30)), 0x1b0)), 8)) anim = w(p8(cur), 4);
@@ -1553,14 +1427,7 @@ void move_frame2(u8* m) {
     w(m, 0x2b4) = u32(w(m, 0x2b4)) | 4u;
 }
 
-// @gow2 000e802c  (GOW2 only) the paired animation's alignment, run while a move of the set has flag 0x200000: the
-// creature tied to the set (0xe4f54; none: the tie handle +0x4c dropped) is turned and pulled toward where its own
-// paired joint should be. Once a frame (+0x74 against the frame counter). Each side's paired joint (its slot-13
-// controller's +0xec) comes from its model's joints with the translation scaled by the creature's scale (+0x160) and
-// the controller's (+0xf0). The target = (inverse(theirs) x ours) x our placement (its world matrix when attached,
-// else its local one; orthonormalized). The tied creature's rotation is slerped from its own placement toward the
-// target by its set's blend (+0x70) and written into its transform (+0x50 .. +0x8c, its own position kept); its
-// set's +0x00 vector gets the blend x the move to the target's position, and its blend becomes min(blend x 1.1, 1).
+// @gow2 000e802c
 void hv_pair_align2(u8* hv) {
     u8* tied = hit_volumes_tied2(hv);
     if (!tied) {
@@ -1574,7 +1441,6 @@ void hv_pair_align2(u8* hv) {
     u8* cin = p8(w(c, 4));
     u8* cctl = p8(vcall<u32>(c, 13));
     u8* tctl = p8(vcall<u32>(tied, 13));
-    // a side's paired joint, its translation scaled
     auto joint = [](u8* in, u8* ctl, u8* cr) {
         const s32 j = s16(at<be<s16>>(ctl, 0xec));
         engine::Mat4 m = ptr<engine::Mat4>(u32(w(p8(w(in, 0xfc)), 0x50)))[j];
@@ -1587,7 +1453,6 @@ void hv_pair_align2(u8* hv) {
     };
     const engine::Mat4 ours = joint(cin, cctl, c);
     const engine::Mat4 theirs = joint(tin, tctl, tied);
-    // an instance's placement: its world matrix when it hangs from something (brought up to date), else its local one
     auto placement = [](u8* in) {
         auto* n = reinterpret_cast<engine::WorldNode*>(in);
         if (s16(at<be<s16>>(in, 0x60)) == -1) return *ptr<engine::Mat4>(addr_of(in) + 0x20);
@@ -1671,16 +1536,7 @@ void hv_pair_align2(u8* hv) {
     f(tset, 0x70) = nb;
 }
 
-// @gow2 000ef69c  the set's frame (the creature's frame done, creature_move2.cpp): unless the creature is dying (+0x168
-// 0x2000) its moves run their events and their frames; each move whose flag 4 (+0x2b4) is up turns it down and starts
-// its own queue's next entry (+0x2b8; empty: the move taken off), and an entry of kind 0x17 / 0x1a (+0x20) counts a
-// combo step on the creature's slot-12 object (+0x30, while its +0x38 flag 1 and the creature's +0x16c 0x1000000 are
-// clear) or of kind 0x17 / 0x19 / 0x1b a step of +0x34 (its flag 0x4000, the creature's +0x3bc +4 set). With none of
-// that, nothing held (+0x16c 0x800000) and no +0x168 flag 2: the next move chosen (0xec850) and the set's own queue
-// (+0xb4) started while every move allows it (data +4 flag 8). Then the blends (+0x34 toward +0x38, +0x68 toward
-// +0x6c by 0.1; +0x3c a countdown that puts +0x38 back to 1), the volumes (0xed06c), +0x54 the time any move has
-// flag 1, the events again, the 0x200000 frame (0xe802c, unless 0x800000) and the hands' states by the flags
-// (volume data +0x5c and the moves' +0x2b0: 1 / 4 a hand on, 8 / 0x10 and 0x20 / 0x40 off-switches)
+// @gow2 000ef69c
 void hit_volumes_frame2(u8* hv) {
     u8* c = p8(w(hv, 0x30));
     u32 anim = 0;
@@ -1697,7 +1553,7 @@ void hit_volumes_frame2(u8* hv) {
         u8* next = p8(w(n, 0));
         const u32 fl = w(m, 0x2b4);
         if (fl & 4) {
-            w(m, 0x2b4) = std::rotl(fl >> 3, 3);   // flag 4 down
+            w(m, 0x2b4) = std::rotl(fl >> 3, 3);
             u8* q = m + 0x2b8;
             if (q[5] == 0xff) {
                 hit_volumes_drop2(hv, addr_of(m));
@@ -1759,10 +1615,7 @@ void hit_volumes_frame2(u8* hv) {
     hv_trails_on2(hv, all & 5);
 }
 
-// @gow2 000e6a78  the move `m`'s own entry for an event (its data +0x6c, list +0x10): among the entries whose time
-// window (+0x10 .. +0x12, half floats) holds the move's time (its animation's +0xc over the clip's length, 0..1) and
-// that pass the test (0xe63c8, against `m` as the current move) for `kind` and the target, the loosest-ranked ones
-// (smallest rank) and of those one at random; null: none
+// @gow2 000e6a78
 u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want) {
     u8* hv = p8(w(m, 0));
     const u32 bits = hv_state_bits2(hv);
@@ -1805,13 +1658,8 @@ u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
     return picks[to_int(r * f32(count))];
 }
 
-// @gow2 000ec504  (GOW1 combat_ctl_event) an event `kind` on the set (from `tgt`, with its move, class and health;
-// `want` the entries' +4): the moves it plays (the current one +0xb0 first, then those on its ring without +0x2b4
-// flag 8) are asked in turn for their own entry (0xe6a78), the first found started at once taking that move's place;
-// with none, the set's default entries (+0x40, list +0x18) that pass the test against the current move, the
-// loosest-ranked, one at random, started at once
+// @gow2 000ec504
 void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want) {
-    // (n1 test aid, with GOWC_CHOICELOG set: each event on the hero's set, and the move it starts)
     bool hero_log = false;
     if (std::getenv("GOWC_CHOICELOG") && u32(g_00577968)) {
         u8* hc = p8(w(p8(u32(g_00577968)), 4));
@@ -1848,7 +1696,6 @@ void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
         u8* list = lv ? ptr<u8>(addr_of(lst) + u32(lv >> 12)) : nullptr;
         u8* e = rel(list + u32(i) * 4);
         be<s32> rank = 0;
-        // (b196: any set's watched entry, not only the hero's: the event kind, target and the entry's test)
         if (rel(e) && choice_watch2(u32(w(rel(e), 0xc))))
             std::fprintf(stderr, "[hevent] set entry %08x k%d c%d s%d fl %08x %08x cls %d move %d: test %d (event %x tgt %08x move %d cls %d hp %d want %08x cur %08x) bits %x thp %d..%d own %d..%d t %.2f-%.2f lvl %d it %d hpnow %.0f\n",
                          u32(w(rel(e), 0xc)), e[0x20], e[0x21], e[0x22], u32(w(e, 8)), u32(w(e, 0xc)), s8(e[0x1e]), s8(e[0x1f]),
@@ -1873,10 +1720,7 @@ void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
     hit_volumes_start_now2(-1.0f, hv, 0, pick);
 }
 
-// @gow2 000e7cdc  the hit volumes' (hv) moves played on again on their owner's (+0x30) animation controller (its slot
-// 13): for each entry of the +0xa8 list, its move (+8): the data's (+0x6c) clip hash (+8) at the speed (+0 half) and
-// blend (+2 half), from where its animation (+4) is now (+0xc over its clip's +0x3c length +0x14; no clip: / 0),
-// clamped to 0..1. Checked against the asm.
+// @gow2 000e7cdc
 void hv_anims_follow2(u32 hv_addr) {
     u8* hv = p8(hv_addr);
     u8* ctl = p8(vcall<u32>(p8(w(hv, 0x30)), 13));
@@ -1894,4 +1738,4 @@ void hv_anims_follow2(u32 hv_addr) {
     }
 }
 
-}  // namespace gowc::game
+}

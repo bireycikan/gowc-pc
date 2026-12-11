@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: compiled shaders (see compiled_shader.h).
 #include "gow1/render/compiled_shader.h"
 
 #include <algorithm>
@@ -19,8 +18,7 @@ namespace gowc::render {
 
 namespace {
 
-// @gow1 0010b720 @gow2 001f2908  two strings equal ignoring case (stricmp == 0). In core's address range; only the effect
-// compiler calls it.
+// @gow1 0010b720 @gow2 001f2908
 bool string_ieq(const game::StdString* a, const game::StdString* b) {
     return sdk::stricmp(a->myptr(), b->myptr()) == 0;
 }
@@ -34,7 +32,7 @@ const CompiledPassVt g_compiled_pass_base_vt = {compiled_pass_base_destruct,
                                                 compiled_pass_base_destroy};   // @gow1 004d7f20 @gow2 00512f30
 const CompiledPassVt g_compiled_pass_vt = {compiled_pass_destruct, compiled_pass_destroy};   // @gow1 004d82e0 @gow2 00513108
 
-// @gow1 00202998 @gow2 0015a9a8  @gow1 00202a1c @gow2 0015aa2c  the base class: the name
+// @gow1 00202998 @gow2 0015a9a8 @gow1 00202a1c @gow2 0015aa2c
 void compiled_pass_base_destruct(CompiledPass* p) {
     p->vt = &g_compiled_pass_base_vt;
     game::destruct(&p->name);
@@ -46,10 +44,10 @@ void compiled_pass_base_destroy(CompiledPass* p) {
     mem::free_checked(p);
 }
 
-// @gow1 00226414 @gow2 001782ec  @gow1 0022645c @gow2 00178334  the data block (C heap), then the base
+// @gow1 00226414 @gow2 001782ec @gow1 0022645c @gow2 00178334
 void compiled_pass_destruct(CompiledPass* p) {
     p->vt = &g_compiled_pass_vt;
-    sdk::free(p->data.get());   // PS3: 0x32ced8
+    sdk::free(p->data.get());
     compiled_pass_base_destruct(p);
 }
 
@@ -61,7 +59,7 @@ void compiled_pass_destroy(CompiledPass* p) {
 
 using ps3::CellGcmContextData;
 
-// @gow1 00234bc0 @gow2 002ef590  a context over a local buffer
+// @gow1 00234bc0 @gow2 002ef590
 void context_init(CellGcmContextData* c, be<u32>* buffer, u32 size) {
     size &= ~3u;
     c->callback = nullptr;
@@ -74,12 +72,11 @@ u32 bytes_used(const CellGcmContextData* c) {
     return u32(reinterpret_cast<const u8*>(c->current.get()) - reinterpret_cast<const u8*>(c->begin.get()));
 }
 
-bool str_equals(const game::StdString& s, const char* lit) {   // basic_string::compare(lit) == 0
+bool str_equals(const game::StdString& s, const char* lit) {
     const u32 n = u32(std::strlen(lit));
     return u32(s.size) == n && std::memcmp(s.myptr(), lit, n) == 0;
 }
 
-// std::sort(begin, end) by the name hash: the type's _Sort with ideal = the count (shader_vectors.cpp)
 template <class T>
 void sort_by_hash(ps3std::vector<T>* v, void (*sort)(T*, T*, s32)) {
     sort(v->first.get(), v->last.get(), s32(v->last.get() - v->first.get()));
@@ -93,7 +90,7 @@ const EffectNumber* number(const EffectState& s) { return static_cast<const Effe
 u32 word(const EffectNumber* n, u32 i) { return *reinterpret_cast<const be<u32>*>(&n->value[i]); }
 u16 half(const EffectNumber* n, u32 i) { return u16(word(n, i)); }
 
-// @gow1 00226908 @gow2 001787e0  a shader's named default constants (the members of its VertexShader/PixelShader value)
+// @gow1 00226908 @gow2 001787e0
 void struct_constants(const EffectStruct* s, ConstWriter* w) {
     const u32 count = s->members.size();
     for (u32 i = 0; i < count; ++i) {
@@ -102,32 +99,32 @@ void struct_constants(const EffectStruct* s, ConstWriter* w) {
         const u32 hash = param_hash(m.name.myptr());
         f32 d[4];
         switch (u32(v->type)) {
-        case 8:   // float
+        case 8:
             d[0] = v->value[0]; d[1] = 0; d[2] = 0; d[3] = 0;
-            {   // (the game zeroes the words, then stores the float)
+            {
                 be<f32> b[4] = {d[0], 0, 0, 0};
                 const_writer_put16(w, hash, b);
             }
             break;
-        case 9: {   // float2
+        case 9: {
             be<f32> b[4] = {v->value[0], v->value[1], 0, 0};
             const_writer_put16(w, hash, b);
             break;
         }
-        case 10: {   // float3
-            be<f32> b[4] = {v->value[0], v->value[1], v->value[2], 1.0f};   // w from 0x501910
+        case 10: {
+            be<f32> b[4] = {v->value[0], v->value[1], v->value[2], 1.0f};
             const_writer_put16(w, hash, b);
             break;
         }
-        case 11: const_writer_put16(w, hash, v->value); break;   // float4
-        case 13: const_writer_put48(w, hash, v->value); break;   // float3x4
-        case 14: const_writer_put64(w, hash, v->value); break;   // float4x4
+        case 11: const_writer_put16(w, hash, v->value); break;
+        case 13: const_writer_put48(w, hash, v->value); break;
+        case 14: const_writer_put64(w, hash, v->value); break;
         default: break;
         }
     }
 }
 
-// @gow1 00226524 @gow2 001783fc  a sampler's states from its state block
+// @gow1 00226524 @gow2 001783fc
 void sampler_states(const EffectStateBlock* b, SamplerParam* out) {
     out->wrap_w = 1;
     out->mag_filter = 2;
@@ -135,41 +132,41 @@ void sampler_states(const EffectStateBlock* b, SamplerParam* out) {
     out->convolution = 1;
     out->wrap_u = 1;
     out->wrap_v = 1;
-    auto filter = [](u32 v) -> u8 { return v == 0x2600 ? 1 : v == 0x2601 ? 2 : u8(v); };   // GL_NEAREST / GL_LINEAR
+    auto filter = [](u32 v) -> u8 { return v == 0x2600 ? 1 : v == 0x2601 ? 2 : u8(v); };
     auto wrap = [](u32 v) -> u8 {
-        if (v == 0x812d) return 4;      // GL_CLAMP_TO_BORDER
+        if (v == 0x812d) return 4;
         if (v > 0x812d) {
-            if (v == 0x812f) return 3;  // GL_CLAMP_TO_EDGE
-            if (v == 0x8370) return 2;  // GL_MIRRORED_REPEAT
+            if (v == 0x812f) return 3;
+            if (v == 0x8370) return 2;
             return 1;
         }
-        if (v == 0x2900) return 5;      // GL_CLAMP
-        return 1;                       // GL_REPEAT
+        if (v == 0x2900) return 5;
+        return 1;
     };
     for (const EffectState* s = b->states.begin_ptr(); s != b->states.end_ptr(); ++s) {
         const s32 state = s32(u32(s->state));
         const EffectNumber* n = number(*s);
         switch (state) {
         case -1: core::game_log("Invalid Sampler State: %s\n", s->names.name.myptr()); break;
-        case 14: out->min_filter = filter(word(n, 0)); break;   // MinFilter
-        case 15: out->mag_filter = filter(word(n, 0)); break;   // MagFilter
-        case 17: out->wrap_u = wrap(word(n, 0)); break;         // AddressU
-        case 18: out->wrap_v = wrap(word(n, 0)); break;         // AddressV
-        case 19: out->wrap_w = wrap(word(n, 0)); break;         // AddressW
-        case 20: out->convolution = u8(word(n, 0)); break;      // Convolution
+        case 14: out->min_filter = filter(word(n, 0)); break;
+        case 15: out->mag_filter = filter(word(n, 0)); break;
+        case 17: out->wrap_u = wrap(word(n, 0)); break;
+        case 18: out->wrap_v = wrap(word(n, 0)); break;
+        case 19: out->wrap_w = wrap(word(n, 0)); break;
+        case 20: out->convolution = u8(word(n, 0)); break;
         default: break;
         }
     }
 }
 
-// @gow1 00234510 @gow2 002eeee0  where a fragment parameter's constant sits in the microcode (u16 offsets)
+// @gow1 00234510 @gow2 002eeee0
 void fragment_offsets(const Program* p, u32 i, be<u16>* out, be<u32>* count) {
     if (p->binary->kind != 1) {
         *count = 0;
         return;
     }
     const u16 r = *reinterpret_cast<const be<u16>*>(p->params.get() + i * 8 + 6);
-    if (u16(r - 0x400) > 0xfbfe) {   // no constant (below 0x400, or 0xffff)
+    if (u16(r - 0x400) > 0xfbfe) {
         *count = 0;
         return;
     }
@@ -191,7 +188,7 @@ void fragment_offsets(const Program* p, u32 i, be<u16>* out, be<u32>* count) {
     *count = n;
 }
 
-// @gow1 00229204 @gow2 0017b0e8  a fragment program's uniform parameter
+// @gow1 00229204 @gow2 0017b0e8
 void fragment_param(const Program* p, u32 i, ps3std::vector<FragmentParam>* out) {
     char name[0x100];
     be<u32> size = 0x100;
@@ -206,7 +203,6 @@ void fragment_param(const Program* p, u32 i, ps3std::vector<FragmentParam>* out)
     f.offsets.construct();
     f.hash = param_hash(name);
     f.index = 0;
-    // an array element ("name[3]"): the array's hash, the element's offset in 'index'
     const std::string s(name);
     const size_t open = s.rfind('[');
     if (open != std::string::npos) {
@@ -223,10 +219,6 @@ void fragment_param(const Program* p, u32 i, ps3std::vector<FragmentParam>* out)
     dinkum::push_back(out, f, fragment_param_vec_insert_n);
 }
 
-// A sampler on a texture whose semantic is RenderColorTarget: for each "ViewportRatio" annotation of the
-// texture's parameter block, the render target of that name from the state cache (created at the bound
-// surface's size times the ratio on first use and kept there), a sampler entry hashed by the texture's name
-// and a texture record for the target. (Part of 0x227c44.)
 void fragment_target_sampler(EffectTechnique* t, const Program* p, u32 i, const EffectStateBlock* states,
                              const EffectParamBlock* texture, const char* param_name,
                              ps3std::vector<SamplerParam>* out, ConstWriter* w) {
@@ -244,7 +236,6 @@ void fragment_target_sampler(EffectTechnique* t, const Program* p, u32 i, const 
             const auto* ratio = static_cast<const EffectNumber*>(a->value.px.get());
             const s32 width = s32(f32(s32(g->surface_width)) * f32(ratio->value[0]));
             const s32 height = s32(f32(s32(g->surface_height)) * f32(ratio->value[1]));
-            // the PS3 prints the address of its local shared_ptr
             core::game_log("Creating new render target for texture '%s' (w:%d h:%d, addr:0x%8.8x)\n", param_name,
                            width, height, u32(reinterpret_cast<uintptr_t>(&target)));
             Texture* tex = gfx_render_target(g_gfx.get(), width, height, 0, 0, 0);
@@ -261,7 +252,7 @@ void fragment_target_sampler(EffectTechnique* t, const Program* p, u32 i, const 
     }
 }
 
-// @gow1 00227c44 @gow2 00179b1c  a fragment program's sampler
+// @gow1 00227c44 @gow2 00179b1c
 void fragment_sampler(EffectTechnique* t, const Program* p, u32 i, ps3std::vector<SamplerParam>* out, ConstWriter* w) {
     char name[0x100];
     be<u32> size = 0x100;
@@ -287,7 +278,7 @@ void fragment_sampler(EffectTechnique* t, const Program* p, u32 i, ps3std::vecto
     out->push_back(s);
 }
 
-// @gow1 00229cb0 @gow2 0017bb90  a fragment program's uniform parameters and samplers
+// @gow1 00229cb0 @gow2 0017bb90
 void fragment_params(EffectTechnique* t, const Program* p, ps3std::vector<FragmentParam>* params,
                      ps3std::vector<SamplerParam>* samplers, ConstWriter* w) {
     const s32 count = s32(program_param_count(p));
@@ -295,19 +286,18 @@ void fragment_params(EffectTechnique* t, const Program* p, ps3std::vector<Fragme
         if (program_param_direction(p, i) != kCgIn) continue;
         if (program_param_variability(p, i) != kCgUniform) continue;
         const u16 type = program_param_type(p, i);
-        if (u16(type - 0x429) <= 4) fragment_sampler(t, p, i, samplers, w);   // sampler1D .. samplerCUBE
+        if (u16(type - 0x429) <= 4) fragment_sampler(t, p, i, samplers, w);
         else fragment_param(p, i, params);
     }
 }
 
-}  // namespace
+}
 
-// @gow1 003cd238 @gow2 003d6bb8  (the hash and index; the two pad bytes are not copied)
+// @gow1 003cd238 @gow2 003d6bb8
 FragmentParam::FragmentParam(const FragmentParam& o) : hash(o.hash), index(o.index) {
     if (u16_vec_buy(&offsets, o.offsets.size()))
         offsets.last = u16_ucopy(o.offsets.begin_ptr(), o.offsets.end_ptr(), offsets.first.get());
 }
-// the implicit assignment (inlined in the sort): hash, index, then vector<u16>::operator=
 FragmentParam& FragmentParam::operator=(const FragmentParam& o) {
     hash = o.hash;
     index = o.index;
@@ -319,7 +309,6 @@ FragmentParam::~FragmentParam() {
     offsets.construct();
 }
 
-// ---- the constant writer
 // @gow1 0020e240 @gow2 0017e528 @gow1 0020e234 @gow2 0017e51c
 void const_writer_init(ConstWriter* w, u8* buffer) {
     w->cur = buffer;
@@ -338,7 +327,7 @@ void const_writer_put16(ConstWriter* w, u32 hash, const void* data) { const_put(
 void const_writer_put48(ConstWriter* w, u32 hash, const void* data) { const_put(w, hash, data, 0x30); }
 // @gow1 0020e4ec @gow2 0017e7d4
 void const_writer_put64(ConstWriter* w, u32 hash, const void* data) { const_put(w, hash, data, 0x40); }
-// @gow1 0020e28c @gow2 0017e574  a sampler's texture: {gamma, clamp s, clamp t, CellGcmTexture} (Renderer_SPU's put_samplers)
+// @gow1 0020e28c @gow2 0017e574
 void const_writer_put_texture(ConstWriter* w, u32 hash, const Texture* t, u32 clamp_s, u32 clamp_t, u32 gamma) {
     struct Record {
         be<u32> gamma, clamp_s, clamp_t;
@@ -353,8 +342,7 @@ void const_writer_put_texture(ConstWriter* w, u32 hash, const Texture* t, u32 cl
     const_put(w, hash, &r, sizeof(r));
 }
 
-// ---- effect lookups
-// @gow1 00206fec @gow2 0015ce64  @gow1 00205f58 @gow2 0015bdd0
+// @gow1 00206fec @gow2 0015ce64 @gow1 00205f58 @gow2 0015bdd0
 EffectTechnique* effect_find_technique(EffectFile* f, u32 id) {
     for (EffectTechnique* t = f->techniques.begin_ptr(); t != f->techniques.end_ptr(); ++t)
         if (u32(t->id) == id) return t;
@@ -375,7 +363,7 @@ EffectParamBlock* technique_find_param_block(EffectTechnique* t, const char* nam
     return nullptr;
 }
 
-// @gow1 00227320 @gow2 001791f8  the texture a sampler reads: its state block's "Texture" state names a parameter block
+// @gow1 00227320 @gow2 001791f8
 EffectParamBlock* technique_find_texture(EffectTechnique* t, const char* sampler) {
     EffectStateBlock* b = technique_find_state_block(t, sampler);
     if (!b) return nullptr;
@@ -392,9 +380,8 @@ EffectParamBlock* technique_find_texture(EffectTechnique* t, const char* sampler
     return nullptr;
 }
 
-// ---- compiled passes
-// @gow1 00202884 @gow2 0015a894  @gow1 002028b8 @gow2 0015a8c8 (the base class) and the derived class's constructor
-// @gow1 002264a4 @gow2 0017837c  @gow1 002264e4 @gow2 001783bc (out-of-line derived constructors: the base, then vt and data again)
+// @gow1 00202884 @gow2 0015a894 @gow1 002028b8 @gow2 0015a8c8
+// @gow1 002264a4 @gow2 0017837c @gow1 002264e4 @gow2 001783bc
 void compiled_pass_construct(CompiledPass* p) {
     p->target_kind = -1;
     p->_04 = 0;
@@ -416,19 +403,16 @@ bool script_ieq(const game::StdString* a, const char* lit) {
     return eq;
 }
 
-// @gow1 0010dd44 @gow2 001f4f2c  split `src` at any of the characters of `delim` into `out` (runs of delimiters are skipped;
-// empty pieces are never added). In core's address range, but only the pass-script parser calls it.
+// @gow1 0010dd44 @gow2 001f4f2c
 void string_split(const game::StdString* src, ps3std::vector<game::StdString>* out, const char* delim) {
-    const u32 size = src->size;   // read once
+    const u32 size = src->size;
     if (size == 0) return;
     u32 pos = 0;
     for (;;) {
-        // a NUL character counts as a delimiter too (strchr finds the terminator)
         while (std::strchr(delim, src->myptr()[pos]) && ++pos < size) {}
         if (pos == size) return;
         u32 end = pos + 1;
         while (end < size && !std::strchr(delim, src->myptr()[end])) ++end;
-        // string(src, pos, end - pos)
         game::StdString piece;
         game::tidy(&piece, false);
         const u32 count = std::min(end - pos, u32(src->size) - pos);
@@ -436,8 +420,6 @@ void string_split(const game::StdString* src, ps3std::vector<game::StdString>* o
             std::memcpy(piece.myptr(), src->myptr() + pos, count);
             game::eos(&piece, count);
         }
-        // push_back: an empty string in the new slot, then assigned (when the vector grows, the PS3 copies
-        // every element to the new buffer; ps3std moves them, which leaves the same strings)
         game::StdString empty;
         game::tidy(&empty, false);
         out->push_back(empty);
@@ -456,9 +438,9 @@ void script_strings_destroy(ps3std::vector<game::StdString>* v) {
     v->construct();
 }
 
-}  // namespace
+}
 
-// @gow1 00202aa0 @gow2 0015aab0  "RenderColorTarget=...;RenderTargetMask=r,g,b,a;Draw=FullScreenQuad"
+// @gow1 00202aa0 @gow2 0015aab0
 void parse_pass_script(CompiledPass* p, game::StdString* script) {
     ps3std::vector<game::StdString> cmds;
     cmds.construct();
@@ -498,19 +480,18 @@ void parse_pass_script(CompiledPass* p, game::StdString* script) {
     script_strings_destroy(&cmds);
 }
 
-// @gow1 00226b40 @gow2 00178a18 @gow1-inline 003c99f0 @gow2-inline 003d3380  the RSX command bytes applying a pass takes (a measuring context: the setters only
-// advance 'current'), rounded up to 16
+// @gow1 00226b40 @gow2 00178a18 @gow1-inline 003c99f0 @gow2-inline 003d3380
 s32 pass_command_size(const u8* data, u32) {
     auto* h = reinterpret_cast<const PassHeader*>(data);
     u32 cur = 0;
-    cur += 4;   // 0x236efc
-    {   // cellGcmSetVertexProgram (0x236fa0)
+    cur += 4;
+    {
         auto* cfg = reinterpret_cast<const VertexConfig*>(data + u32(h->vertex_config));
         const u16 n = cfg->instructions;
         const u32 rest = (n << 2) & 0x1c;
         cur += ((rest ? rest + 1 : 0) + (n >> 3) * 33) * 4 + 0x1c;
     }
-    {   // cellGcmSetVertexProgramParameter per parameter (0x236fe0)
+    {
         const u8* p = data + u32(h->vertex_params);
         const u8* end = p + (u32(h->vertex_params_size) & ~3u);
         for (; p < end; p += 0x10) {
@@ -519,7 +500,7 @@ s32 pass_command_size(const u8* data, u32) {
             cur += ((rest ? rest + 2 : 0) + (n >> 5) * 34) * 4;
         }
     }
-    {   // the fragment program (0x236f0c, 0x236f5c)
+    {
         FragmentConfig cfg;
         std::memcpy(&cfg, data + u32(h->fragment_config), sizeof(cfg));
         cfg._00 = 0;
@@ -529,7 +510,7 @@ s32 pass_command_size(const u8* data, u32) {
             if (mask & 1) cur += 8;
         cur += 8;
     }
-    {   // the samplers (0x3c99f0): a texture (0x23746c) and four sampler registers each
+    {
         const u8* p = data + u32(h->sampler_params);
         const u8* end = p + u32(h->sampler_params_size);
         for (; p < end; p += 0xc) cur += 0x24 + 4 * 8;
@@ -537,9 +518,8 @@ s32 pass_command_size(const u8* data, u32) {
     return s32((cur + 0xf) & ~0xfu);
 }
 
-// @gow1 00229de8 @gow2 0017bcc8  CCompiledShader::ConvertPass
+// @gow1 00229de8 @gow2 0017bcc8
 void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
-    // the two command buffers (render states / their reset), the constants and the parameter tables
     static thread_local struct Buffers {
         be<u32> set[0x800 / 4];
         be<u32> reset[0x800 / 4];
@@ -564,7 +544,7 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
     u32 fragment_ucode_size = 0;
     PassFlags flags{1, 1, 1, 1, 1, 0, 0, 0};
     bool alpha_func_set = false;
-    u32 alpha_func = 0x204;   // CELL_GCM_GREATER
+    u32 alpha_func = 0x204;
     u32 alpha_ref = 0;
     Program program;
 
@@ -574,48 +554,48 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
         case -1:
             core::game_log("CCompiledShader::ConvertPass: Unsupported state %s\n", s->names.name.myptr());
             break;
-        case 0:   // AlphaBlendEnable
+        case 0:
             if (n->flags[0]) {
                 ::cellGcmSetBlendEnableUnsafe(&set_ctx, 1);
                 ::cellGcmSetBlendEnableUnsafe(&reset_ctx, 0);
             }
             break;
-        case 1:   // AlphaTestEnable
+        case 1:
             if (n->flags[0]) {
                 ::cellGcmSetAlphaTestEnableUnsafe(&set_ctx, 1);
                 ::cellGcmSetAlphaTestEnableUnsafe(&reset_ctx, 0);
             }
             break;
-        case 2:   // AlphaRef
+        case 2:
             alpha_func_set = true;
             alpha_ref = u32(s64(f32(n->value[0]) * 255.0f));
             break;
-        case 3:   // AlphaFunc
+        case 3:
             alpha_func_set = true;
             alpha_func = u32(s64(f32(n->value[0])));
             break;
-        case 4:   // BlendFunc
+        case 4:
             ::cellGcmSetBlendFuncUnsafe(&set_ctx, half(n, 0), half(n, 1), half(n, 0), half(n, 1));
             break;
-        case 5:   // BlendFuncSeparate
+        case 5:
             ::cellGcmSetBlendFuncUnsafe(&set_ctx, half(n, 0), half(n, 1), half(n, 2), half(n, 3));
             break;
-        case 6:   // ZEnable
+        case 6:
             flags.depth_test = n->flags[0];
             break;
-        case 7:   // ZWriteEnable
+        case 7:
             if (!n->flags[0]) {
                 ::cellGcmSetDepthMaskUnsafe(&set_ctx, 0);
                 ::cellGcmSetDepthMaskUnsafe(&reset_ctx, 1);
             }
             break;
-        case 8:   // ColorMask
+        case 8:
             flags.alpha = n->flags[3];
             flags.red = n->flags[0];
             flags.green = n->flags[1];
             flags.blue = n->flags[2];
             break;
-        case 9: {   // VertexShader
+        case 9: {
             auto* v = reinterpret_cast<const EffectStruct*>(s->value.px.get());
             program_parse(v->data.get(), v->size, &program);
             program_vertex_config(&program, &vertex_config);
@@ -640,7 +620,7 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
             program_vertex_params(&program, &vertex_params_v);
             break;
         }
-        case 10: {   // PixelShader
+        case 10: {
             auto* v = reinterpret_cast<const EffectStruct*>(s->value.px.get());
             program_parse(v->data.get(), v->size, &program);
             program_fragment_config(&program, &fragment_config);
@@ -660,15 +640,15 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
             fragment_params(t, &program, &fragment_params_v, &sampler_params_v, &constants);
             break;
         }
-        case 11:   // CullFaceEnable
+        case 11:
             ::cellGcmSetCullFaceEnableUnsafe(&set_ctx, n->flags[0]);
             ::cellGcmSetCullFaceEnableUnsafe(&reset_ctx, 1);
             break;
-        case 12:   // CullFace
+        case 12:
             ::cellGcmSetCullFaceUnsafe(&set_ctx, word(n, 0));
-            ::cellGcmSetCullFaceUnsafe(&reset_ctx, 0x405);   // CELL_GCM_BACK
+            ::cellGcmSetCullFaceUnsafe(&reset_ctx, 0x405);
             break;
-        default: break;   // sampler states (Texture, filters, addressing) are read per sampler
+        default: break;
         }
     }
     if (alpha_func_set) {
@@ -687,7 +667,6 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
         else if (str_equals(p->name, "ForceDisableAA")) flags.force_disable_aa = 1;
     }
 
-    // the parameter tables
     const u32 set_size = bytes_used(&set_ctx);
     const u32 reset_size = bytes_used(&reset_ctx);
     core::ByteStream vparams, fparams, sparams;
@@ -720,7 +699,6 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
         core::stream_put(&sparams, s->wrap_w);
     }
 
-    // the block: the header of offsets (fixups against "Start") and sizes, then each part 16-aligned
     core::RelocStream block;
     core::reloc_stream_construct(&block, 0x1000);
     auto str = [](game::StdString* s, const char* text) { game::construct(s, text); };
@@ -805,7 +783,7 @@ void convert_pass(EffectTechnique* t, EffectPassBody* body, CompiledPass* out) {
     free_vector(vertex_params_v.first.get());
 }
 
-// @gow1 0022bfdc @gow2 0017debc  @gow1 0022c304 @gow2 0017e1e4  (the C1/C2 pair) one compiled pass per body of the technique's first pass
+// @gow1 0022bfdc @gow2 0017debc @gow1 0022c304 @gow2 0017e1e4
 void compiled_technique_construct(CompiledTechnique* c, EffectTechnique* t) {
     c->current = -1;
     c->passes.construct();
@@ -822,4 +800,4 @@ void compiled_technique_construct(CompiledTechnique* c, EffectTechnique* t) {
     }
 }
 
-}  // namespace gowc::render
+}

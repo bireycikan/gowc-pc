@@ -1,58 +1,47 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the move-held script commands of tmove_scripts_register2
-// (0xefcf0; GOW1 src/gow1/foe/combat_scripts.cpp): SCR_NoShadow, SCR_Sound, SCR_NoPlayerBars, SCR_NoPlayerJumping and
-// SCR_DelayTargeting (0xf05f0-0xf1398).
-//
-// Like PlayFX (play_fx2.cpp) a move event makes the class-4 object: +0x64 the creature's handle, +0x6c the event (its
-// +0x08 a hash, +0x10 a float). The held ones put themselves in the creature's hit volume set's command ring
-// (move_cmd_add2) for as long as the move holds them; only the first of its type (move_cmd_find_like2 flags 2) starts
-// the effect and only the last one's release (+0x48) undoes it.
-//
-// NB as in GOW1, with a stale creature handle the PS3 run goes on through a null creature (it reads the hit volume
-// set from address 0x1c0); here such a command just ends (delay -1) without starting anything.
 #include "gow1/engine/c4_object.h"
 
 extern "C" {
-extern gowc::bep<void> g_00577518;          // the object handle table
-extern gowc::be<gowc::u32> g_00577968;      // the player
-extern gowc::be<gowc::u32> g_00577658;      // the hero state flags (0x40: the player's bars shown)
-extern gowc::be<gowc::u32> g_005761f4;      // the game object (game_init.cpp)
-extern gowc::u8 g_0056bc90[0x30];           // the player vars (+0x28 a float)
-extern gowc::u8 g_0058da88[0x50];           // the Icarus wings' state (hero_stats2.cpp)
+extern gowc::bep<void> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577658;
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::u8 g_0058da88[0x50];
 }
 
 namespace gowc::engine {
-void c26_obj_play2(void* emitter, u32 sound);         // 0x2a3f68 (c26_server2.cpp)
-void c26_obj_stop_sound2(void* emitter, u32 sound);   // 0x2a35b0 (c26_server2.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-void enemy_ai_set_target2(u8* a, u32 h);              // 0x48b3c (enemy1_2.cpp)
+void c26_obj_play2(void* emitter, u32 sound);
+void c26_obj_stop_sound2(void* emitter, u32 sound);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+void enemy_ai_set_target2(u8* a, u32 h);
 }
 
 namespace gowc::game {
-void game_pickup_line_show2(f32 t, u8* g, s32 id);   // 0x31d20 (game_object2.cpp)
+void game_pickup_line_show2(f32 t, u8* g, s32 id);
 }
 
 namespace gowc::game {
 
-void weapon_drop2(u8* wp, engine::Instance* piece);   // 0xd2358 (blades2.cpp)
-void move_cmd_add2(u8* hv, u8* o);                    // 0xe4bc8 (play_fx2.cpp)
-void move_cmd_remove2(u8* hv, u8* o);                 // 0xe4aa4 (play_fx2.cpp)
-u8* move_cmd_find_like2(u8* hv, u8* o, u32 flags);    // 0xe4800 (play_fx2.cpp)
-void creature_play_hashed2(u8* c, u32 hash);          // 0x624c0 (rage_titans2.cpp)
-void actor_tree_activate_20_2(u8* a);                 // 0x666a8 (creature2.cpp)
-void actor_tree_deactivate_20_2(u8* a);               // 0x66310 (creature2.cpp)
-void hit_volumes_clear2(u8* hv);                      // 0xe56a0 (creature2.cpp)
-void hud_slot_set2(u32 slot, s32 v);                  // 0xb3e38 (player_hud2.cpp)
-void player_hint2(void* p, u32 n);                    // 0x8a91c (player_steps2.cpp)
-void actor_template_list2(u8* a);                     // 0x620a0 (creature2.cpp)
-s32 magic_affordable2(u8* p, f32 cost);               // 0x8a270 (player_hud2.cpp)
-void hero_item_give2(u8* p, u32 item, u32 count, u32 note);   // 0x8e0a0 (hero_stats2.cpp)
-void player_lock_marker2(u8* p);                      // 0x9575c (player_steps2.cpp)
-void creature_set_aura2(u8* c, u32 on);               // 0x9c0d8 (creature2.cpp)
-u8* hv_target2(u8* hv);                               // 0xe35a0 (hit_volume2.cpp)
-void bound_object_bring_out2(u8* s, u32 follow);      // 0x11473c (hero_stats2.cpp): the Icarus wings brought out
-void bound_object_stop2(u8* s);                       // 0x114530 (hero_stats2.cpp): put away
+void weapon_drop2(u8* wp, engine::Instance* piece);
+void move_cmd_add2(u8* hv, u8* o);
+void move_cmd_remove2(u8* hv, u8* o);
+u8* move_cmd_find_like2(u8* hv, u8* o, u32 flags);
+void creature_play_hashed2(u8* c, u32 hash);
+void actor_tree_activate_20_2(u8* a);
+void actor_tree_deactivate_20_2(u8* a);
+void hit_volumes_clear2(u8* hv);
+void hud_slot_set2(u32 slot, s32 v);
+void player_hint2(void* p, u32 n);
+void actor_template_list2(u8* a);
+s32 magic_affordable2(u8* p, f32 cost);
+void hero_item_give2(u8* p, u32 item, u32 count, u32 note);
+void player_lock_marker2(u8* p);
+void creature_set_aura2(u8* c, u32 on);
+u8* hv_target2(u8* hv);
+void bound_object_bring_out2(u8* s, u32 follow);
+void bound_object_stop2(u8* s);
 
-void script_entities_in_sphere2(engine::Vec4 sphere, void (*fn)(u8* instance, void* arg), void* arg);   // 0x1bba8
+void script_entities_in_sphere2(engine::Vec4 sphere, void (*fn)(u8* instance, void* arg), void* arg);
 
 namespace {
 
@@ -61,7 +50,6 @@ be<u16>& h16(void* base, u32 off) { return *reinterpret_cast<be<u16>*>(static_ca
 be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// the object of handle h (null: a special or stale handle)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* ent = p8(addr_of(g_00577518.get()) + 8 + (h & 0x1ff) * 12);
@@ -71,7 +59,6 @@ u8* handle_obj(u32 h) {
 u8* creature_of(engine::C4Obj* co) { return handle_obj(w(co, 0x64)); }
 u8* hv_of(u8* cr) { return p8(w(cr, 0x1c0)); }
 
-// held until the move lets go: delay -1, the release set, into the ring
 void hold(engine::C4Obj* co, u8* hv, void (*release)(engine::C4Obj*)) {
     u8* o = reinterpret_cast<u8*>(co);
     h16(o, 0x2a) = 0xffffu;
@@ -79,7 +66,6 @@ void hold(engine::C4Obj* co, u8* hv, void (*release)(engine::C4Obj*)) {
     move_cmd_add2(hv, o);
 }
 
-// message 0x401 (the AI's site seek) of `kind` with the event to the instance; 0x14 bytes
 void post_seek(void* instance, u32 kind, u32 event) {
     be<u32> m[5] = {};
     *reinterpret_cast<be<u16>*>(m) = 0x401u;
@@ -88,10 +74,9 @@ void post_seek(void* instance, u32 kind, u32 event) {
     engine::message_post2(engine::obj_class_by_index(19), instance, m);
 }
 
-}  // namespace
+}
 
-// @gow2 000f0b84  (C4Obj +0x48) SCR_NoShadow's release: out of the ring; the last one turns the class 0x20 objects of
-// the creature's instance tree back on
+// @gow2 000f0b84
 void scr_no_shadow_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -101,8 +86,7 @@ void scr_no_shadow_release2(engine::C4Obj* co) {
     if (!move_cmd_find_like2(hv, o, 2)) actor_tree_activate_20_2(cr);
 }
 
-// @gow2 000f0d40  SCR_NoShadow (GOW1 scr_no_shadow 0xd400c, there class 0x27 of the instance only): the class 0x20
-// objects of the creature's whole instance tree off while its move lasts
+// @gow2 000f0d40
 void scr_no_shadow2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -115,8 +99,7 @@ void scr_no_shadow2(engine::C4Obj* co) {
     hold(co, hv, scr_no_shadow_release2);
 }
 
-// @gow2 000f05f0  (C4Obj +0x48) SCR_Sound's release: out of the ring; the last one stops the event's sound (+0x08)
-// (the creature's slot 37 names it; 0x62828 inline)
+// @gow2 000f05f0
 void scr_sound_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -128,7 +111,7 @@ void scr_sound_release2(engine::C4Obj* co) {
     if (const u32 s = engine::vcall<u32>(cr, 37, u32(w(ev, 8)))) engine::c26_obj_stop_sound2(p8(w(cr, 0x1a0)), s);
 }
 
-// @gow2 000f1088  SCR_Sound (GOW1 scr_sound 0xd4160): the event's sound played on the creature while its move lasts
+// @gow2 000f1088
 void scr_sound2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -141,8 +124,7 @@ void scr_sound2(engine::C4Obj* co) {
     hold(co, hv, scr_sound_release2);
 }
 
-// @gow2 000f0c6c  (C4Obj +0x48) SCR_NoPlayerBars' release: out of the ring; with a player, the last one shows the
-// bars again (hero state 0x40)
+// @gow2 000f0c6c
 void scr_no_player_bars_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -153,8 +135,7 @@ void scr_no_player_bars_release2(engine::C4Obj* co) {
     if (!move_cmd_find_like2(hv, o, 2)) g_00577658 = u32(g_00577658) | 0x40u;
 }
 
-// @gow2 000f1260  SCR_NoPlayerBars (GOW1 scr_no_player_bars 0xd4294): the player's bars hidden while the creature's
-// move lasts (with no player only held)
+// @gow2 000f1260
 void scr_no_player_bars2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -167,15 +148,14 @@ void scr_no_player_bars2(engine::C4Obj* co) {
     hold(co, hv, scr_no_player_bars_release2);
 }
 
-// @gow2 000f0c4c  SCR_NoPlayerJumping: the player's +0x10 set to the event's +0x10; ends at once
+// @gow2 000f0c4c
 void scr_no_player_jumping2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     f(p8(u32(g_00577968)), 0x10) = f32(f(p8(w(o, 0x6c)), 0x10));
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 000f0fec  SCR_DelayTargeting: the creature's hit volume set's targeting delay (+0x58 and +0x60) set to the
-// event's +0x10, +0x5c to -1; ends at once
+// @gow2 000f0fec
 void scr_delay_targeting2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -191,10 +171,7 @@ void scr_delay_targeting2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 0012e2a4  (GOW1 scr_send_break_event 0xf26cc) SCR_SendBreakEvent: every instance in the creature's scene
-// list (instance +0xb4; the PS3's scene-tree iterator, which never goes below the first level here) gets its +0xec
-// bits 8 and 9 cleared, is taken off the creature's weapons (its slot 14 object, when there is one) and is sent
-// event 0x3f1; then the aura goes off. Ends at once (also with a stale creature handle)
+// @gow2 0012e2a4
 void scr_send_break_event2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -218,8 +195,7 @@ void scr_send_break_event2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 001348a4  SCR_SeekSite: the creature's AI (+0x1b0) owner's instance gets message 0x401 kind 7 with the
-// event; unless the event's +0x14 bit 0, the owner's hit volumes are taken off; ends at once
+// @gow2 001348a4
 void scr_seek_site2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -232,10 +208,7 @@ void scr_seek_site2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 00114dfc  SCR_IcarusWingsVisual's release: unless another such command still holds the creature (the ring's
-// like one, flags 2), the wings' "shown by script" flag (0x58da88 +0x4e) is cleared and they are put away
-// (bound_object_stop2). (A stale creature handle: the PS3 reads the ring through a null creature; here the wings are
-// put away.)
+// @gow2 00114dfc
 void scr_icarus_wings_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co))
@@ -244,9 +217,7 @@ void scr_icarus_wings_release2(engine::C4Obj* co) {
     bound_object_stop2(g_0058da88);
 }
 
-// @gow2 00114fe4  SCR_IcarusWingsVisual: the release set; the first such command (no like one in the ring, flags 2)
-// brings the wings out (bound_object_bring_out2, the hit volumes following) and sets their +0x4e flag; ends at once
-// (it is not put in the ring)
+// @gow2 00114fe4
 void scr_icarus_wings_visual2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
@@ -260,7 +231,6 @@ void scr_icarus_wings_visual2(engine::C4Obj* co) {
 }
 
 namespace {
-// message 0x401 (the AI's seek) of `kind` with the event and a handle to the instance; 0x14 bytes
 void post_seek_h(void* instance, u32 kind, u32 event, u32 h) {
     be<u32> m[5] = {};
     *reinterpret_cast<be<u16>*>(m) = 0x401u;
@@ -269,7 +239,6 @@ void post_seek_h(void* instance, u32 kind, u32 event, u32 h) {
     m[3] = h;
     engine::message_post2(engine::obj_class_by_index(19), instance, m);
 }
-// the first handle in an instance's +0xf4 list that is not a special one (top 3 bits clear); 0: none
 u32 first_plain_handle(u8* in) {
     const u32 head = w(in, 0xf4);
     if (!head) return 0;
@@ -277,20 +246,16 @@ u32 first_plain_handle(u8* in) {
         if (!(u32(w(p8(n), 8)) & 0xe0000000u)) return w(p8(n), 8);
     return 0;
 }
-// the search of SCR_SeekAI / SCR_RetargetAI (0x134ac4's context)
 struct SeekAiQuery {
-    engine::Vec4 pos;   // 0x00 the creature's position
-    be<u32> best;       // 0x10 the nearest one found (0: none)
-    be<s32> kind;       // 0x14 the template kind wanted (the event's +0x24, signed)
-    be<f32> best_d;     // 0x18 its squared distance (the player vars' +0x28 at first)
+    engine::Vec4 pos;   // 0x00
+    be<u32> best;       // 0x10
+    be<s32> kind;       // 0x14
+    be<f32> best_d;     // 0x18
 };
 static_assert(sizeof(SeekAiQuery) == 0x1c);
-}  // namespace
+}
 
-// @gow2 00134ac4  the SCR_SeekAI / SCR_RetargetAI search's callback: the object of the instance's first plain handle,
-// with hit volumes (+0x1c0) and a template (self-relative at its +8 +8) of the wanted kind (+0xc, signed), nearest
-// (squared, to +0x80) wins. As on the PS3 the distance is only noted with the first find: a later nearer one
-// replaces the object but keeps that first distance
+// @gow2 00134ac4
 void seek_ai_found2(u8* in, void* arg) {
     auto* q = static_cast<SeekAiQuery*>(arg);
     u8* o = handle_obj(first_plain_handle(in));
@@ -314,22 +279,19 @@ void seek_ai_found2(u8* in, void* arg) {
 }
 
 namespace {
-// the nearest creature of the event's kind (+0x24) within the event's radius (+0x28, x16) of the creature
 u32 seek_ai_nearest(u8* cr, u8* ev) {
     SeekAiQuery q;
     q.pos = engine::Vec4{f(cr, 0x80), f(cr, 0x84), f(cr, 0x88), f(cr, 0x8c)};
     q.best_d = f(g_0056bc90, 0x28);
     q.best = 0u;
     q.kind = s32(s8(ev[0x24]));
-    const engine::Vec4 sphere{f(cr, 0x80), f(cr, 0x84), f(cr, 0x88), f32(f(ev, 0x28)) * 16.0f};   // TOC 0x53ccc0
+    const engine::Vec4 sphere{f(cr, 0x80), f(cr, 0x84), f(cr, 0x88), f32(f(ev, 0x28)) * 16.0f};
     script_entities_in_sphere2(sphere, seek_ai_found2, &q);
     return q.best;
 }
-}  // namespace
+}
 
-// @gow2 001349a0  SCR_SeekTarget: when the creature's hit volumes have a target, its AI's (+0x1b0) owner gets message
-// 0x401 kind 9 with the event and the volumes' handle (+0x48); unless the event's +0x14 bit 0, the owner's hit
-// volumes are taken off; ends at once
+// @gow2 001349a0
 void scr_seek_target2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -341,9 +303,7 @@ void scr_seek_target2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 00134fec  SCR_SeekAI: the nearest creature of the event's kind (+0x24) within its radius (+0x28, x16): the
-// AI (+0x1b0) targets its instance's first plain handle and its owner gets message 0x401 kind 9 with the event and
-// that handle; unless the event's +0x14 bit 0, the owner's hit volumes are taken off; ends at once
+// @gow2 00134fec
 void scr_seek_ai2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -358,8 +318,7 @@ void scr_seek_ai2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 00134e68  SCR_RetargetAI: the AI (+0x1b0) targets the first plain handle of the nearest creature of the
-// event's kind within its radius (none: no target); ends at once
+// @gow2 00134e68
 void scr_retarget_ai2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -371,8 +330,7 @@ void scr_retarget_ai2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 00134d5c  SCR_CancelSeekAI: the AI's (+0x1b0) seek bit (+0x64 bit 0) cleared; the creature's instance gets
-// message 0x3f4 with the AI's target (+0x54), then 0x401 kind 0; ends at once
+// @gow2 00134d5c
 void scr_cancel_seek_ai2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -387,7 +345,7 @@ void scr_cancel_seek_ai2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 0013473c  SCR_IgnoreHitResponse's release: the AI's +0x64 bit 7 cleared, out of the hit volumes' ring
+// @gow2 0013473c
 void scr_ignore_hit_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -397,8 +355,7 @@ void scr_ignore_hit_release2(engine::C4Obj* co) {
     }
 }
 
-// @gow2 00134c20  SCR_IgnoreHitResponse: a held command (the ring's earlier one of its type, flags 2, is let go
-// without its release); the AI's +0x64 bit 7 set while it holds
+// @gow2 00134c20
 void scr_ignore_hit_response2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -415,8 +372,7 @@ void scr_ignore_hit_response2(engine::C4Obj* co) {
     reinterpret_cast<bep<void>*>(o + 0x48)->operator=(reinterpret_cast<void*>(scr_ignore_hit_release2));
 }
 
-// @gow2 001347e0  SCR_CancelSeekSite: the creature's AI (+0x1b0) seek bit (+0x64 bit 0) cleared, its instance gets
-// message 0x401 kind 0; ends at once
+// @gow2 001347e0
 void scr_cancel_seek_site2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -427,18 +383,15 @@ void scr_cancel_seek_site2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// ---- the hud script commands of scripts_register_12f980 (tmove2.cpp): +0x6c the event (+0x10 a float, +0x14 a word)
-
-// @gow2 0012faf4  SCR_FirstTimeMsg: with a player, the tutorial hint the event's +0x10 names (rounded: + 0.5 and
-// truncated); ends at once
+// @gow2 0012faf4
 void scr_first_time_msg2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* ev = p8(w(o, 0x6c));
-    if (const u32 pl = g_00577968) player_hint2(p8(pl), u32(s32(f32(f(ev, 0x10)) + 0.5f)));   // TOC 0x53cb90
+    if (const u32 pl = g_00577968) player_hint2(p8(pl), u32(s32(f32(f(ev, 0x10)) + 0.5f)));
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 0012fb64  SCR_AddPickup: with a player, one of the item the event's byte +0x14 names; ends at once
+// @gow2 0012fb64
 void scr_add_pickup2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* ev = p8(w(o, 0x6c));
@@ -446,7 +399,7 @@ void scr_add_pickup2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 0012fbc4  SCR_Commend: with the game object, prompt +0x74 shown for the event's +0x10 seconds; ends at once
+// @gow2 0012fbc4
 void scr_commend2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* ev = p8(w(o, 0x6c));
@@ -454,14 +407,13 @@ void scr_commend2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-// @gow2 0012fabc  SCR_UpdateReticle: with a player, its lock-on marker brought up to date (every run)
+// @gow2 0012fabc
 void scr_update_reticle2(engine::C4Obj* co) {
     (void)co;
     if (const u32 pl = g_00577968) player_lock_marker2(p8(pl));
 }
 
-// @gow2 0012f9ec  (C4Obj +0x48) SCR_FlashSprite's release: out of the creature's ring; when no other flash sprite
-// is left in it (or without the creature or its hit volume set) the hud slot 4 sprite goes off
+// @gow2 0012f9ec
 void scr_flash_sprite_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = creature_of(co)) {
@@ -473,12 +425,11 @@ void scr_flash_sprite_release2(engine::C4Obj* co) {
     hud_slot_set2(4, 0);
 }
 
-// @gow2 0012fc24  SCR_FlashSprite: the hud slot 4 sprite (the event's +0x14) on while the creature's move holds the
-// command (into its ring, the release above at +0x48)
+// @gow2 0012fc24
 void scr_flash_sprite2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = creature_of(co);
-    if (!cr) {   // (the PS3 goes on with the hit volume set read from address 0x1c0; see the NB at the top)
+    if (!cr) {
         h16(o, 0x2a) = 0xffffu;
         return;
     }
@@ -488,13 +439,11 @@ void scr_flash_sprite2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffffu;
 }
 
-}  // namespace gowc::game
-namespace gowc::orb { void actor_orbs_trickle2(u8* c, u32 target); }   // 0x62d3c (orb2.cpp)
+}
+namespace gowc::orb { void actor_orbs_trickle2(u8* c, u32 target); }
 namespace gowc::game {
 
-// @gow2 000f0e7c  SCR_SuckPlayerOrbs: once (+0x2c 0x4000) the hero's templates listed (0x620a0); then, while the
-// player can afford 0.01 magic, the hero gives its orbs out over time (0x62d3c) into the first plain handle on the
-// creature's instance list (+0xf4; none: 0)
+// @gow2 000f0e7c
 void scr_suck_player_orbs2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* player = p8(u32(g_00577968));
@@ -505,7 +454,7 @@ void scr_suck_player_orbs2(engine::C4Obj* co) {
     }
     u8* cr = creature_of(co);
     if (!cr) return;
-    if (!magic_affordable2(player, 0.01f)) return;   // (0x53b85c)
+    if (!magic_affordable2(player, 0.01f)) return;
     u32 target = 0;
     const u32 head = w(p8(w(cr, 4)), 0xf4);
     if (head) {
@@ -518,27 +467,24 @@ void scr_suck_player_orbs2(engine::C4Obj* co) {
     }
     orb::actor_orbs_trickle2(p8(w(player, 4)), target);
 }
-}  // namespace gowc::game
+}
 
-// ---- SCR_AimLeftRight / SCR_AimDownUp (0xf05b8 / 0xf06cc): the creature's aim blend (stance +0xf4 / +0xf8) ------
 #include "gow1/core/trig.h"
 #include "gow1/engine/model.h"
 #include "gow1/render/view.h"
 namespace gowc::game {
-s32 model_find_joint2(engine::Model* m, u32 hash);    // 0x256c6c (creature2.cpp)
-void stance_pending_blend2(u8* s);                    // 0xce9fc (stance2.cpp)
+s32 model_find_joint2(engine::Model* m, u32 hash);
+void stance_pending_blend2(u8* s);
 namespace {
-// an object's aim point (its slot 32, asked with 1; the result first)
 engine::Vec4 aim_point1(u8* o) {
     engine::Vec4 v;
     void* const* vt = reinterpret_cast<bep<void* const>*>(o)->get();
     reinterpret_cast<void (*)(engine::Vec4*, u8*, u32)>(vt[32])(&v, o, 1);
     return v;
 }
-}  // namespace
+}
 
-// @gow2 000efefc  where the target lies from the creature's frame (its world matrix, moved to the joint `hash` names
-// or to its aim point): sideways (lr) or up (else) as an angle clamped to lo..hi, mapped to -1..1; no target: straight
+// @gow2 000efefc
 f32 aim_amount2(f32 lo, f32 hi, u8* a, u8* target, u32 lr, u32 hash) {
     engine::Instance* in = ptr<engine::Instance>(u32(w(a, 4)));
     u8* n = reinterpret_cast<u8*>(in);
@@ -585,10 +531,7 @@ f32 aim_amount2(f32 lo, f32 hi, u8* a, u8* target, u32 lr, u32 hash) {
     return (ang - lo) / (hi - lo) * 2.0f - 1.0f;
 }
 
-// @gow2 000f031c  the aim each frame: the creature's stance (slot 13) gets +0xf4 the move's place in its clip (-1..1;
-// the player +0x68 → +4) and +0xf8 eased a tenth of the way to aim_amount2 toward the object of the hit volume
-// set's +0x48 handle, +0xfc 0x40000, then its pending blend runs; the first frame (+0x2c 0x4000 not yet set) starts
-// the aim (+0xf4 -1).
+// @gow2 000f031c
 void scr_aim2(engine::C4Obj* co, u8* play, u32 lr, f32 lo, f32 hi, u32 hash) {
     u8* a = creature_of(co);
     if (!a) return;
@@ -620,10 +563,10 @@ void scr_aim_from(engine::C4Obj* co, u32 lr) {
     u8* ev = p8(w(co, 0x6c));
     scr_aim2(co, p8(w(co, 0x68)), lr, f(ev, 0x18) / 180.0f * 3.14159274f, f(ev, 0x1c) / 180.0f * 3.14159274f, w(ev, 0x14));
 }
-}  // namespace
+}
 
-// @gow2 000f05b8  SCR_AimLeftRight: the event's +0x18 / +0x1c degrees the range, +0x14 the joint
+// @gow2 000f05b8
 void scr_aim_left_right2(engine::C4Obj* co) { scr_aim_from(co, 1); }
-// @gow2 000f06cc  SCR_AimDownUp
+// @gow2 000f06cc
 void scr_aim_down_up2(engine::C4Obj* co) { scr_aim_from(co, 0); }
-}  // namespace gowc::game
+}

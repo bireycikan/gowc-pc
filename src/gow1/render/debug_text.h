@@ -1,16 +1,13 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the renderer's debug text queue (in the renderer
-// state at R+0x30d04): strings and boxes queued during a frame in the debug coordinate space (its size at
-// 0x6d09b8), drawn over the frame and cleared by debug_text_flush.
 #pragma once
 #include "gowc/types.h"
 
 namespace gowc::render {
 
 struct DebugTextEntry {
-    be<s32> text;     // 0x00 offset into strings; negative: a filled box
+    be<s32> text;     // 0x00
     be<s32> x, y;     // 0x04
-    be<s32> w, h;     // 0x0c (boxes)
-    be<u32> color;    // 0x14 (0xff000000 at first)
+    be<s32> w, h;     // 0x0c
+    be<u32> color;    // 0x14
 };
 GOWC_SIZE(DebugTextEntry, 0x18);
 
@@ -23,9 +20,9 @@ struct DebugTextQueue {
 GOWC_OFFSET(DebugTextQueue, strings, 0x1804);
 GOWC_SIZE(DebugTextQueue, 0x3808);
 
-DebugTextQueue& debug_text_queue();   // R+0x30d04
+DebugTextQueue& debug_text_queue();
 
-void debug_text_flush();   // 0x14eeac
-void debug_lines_flush();  // 0x14f158 (src/engine/render/debug_lines.cpp)
+void debug_text_flush();
+void debug_lines_flush();
 
-}  // namespace gowc::render
+}

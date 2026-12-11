@@ -1,16 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_Weather (code unit 0x9db08..0xa224c, the script
-// type's entry points at 0x35a458 / 0x35a4a0 / 0x35a4ac) and the particle walk it uses (0x195810 /
-// 0x1958ec / 0x195bcc, see particle_iter.h).
-//
-// The script's words (swapped by weather_setup 0x35a334, effects_misc.cpp):
-//   +0x00 the kind (index into g_weather_kinds: 0 rain, 1 snow, 2 plankton, 3 dust, 4 embers, 5 ground fog)
-//   +0x04 / +0x08 / +0x0c the wind (units per second / 16; the particles drift against it)
-//   +0x10 / +0x14 / +0x18 the area's size around the object (/16)
-// The kind names a particle-system instance ("gorain", ...); its class 19 system gets a frame callback that
-// moves the particles itself (C13Part::frame_fn). The particles live in a box (the kind's size) centred on
-// the weather's position: a fixed box sits on the object and fades out with the camera distance; a box
-// that follows the camera sits in front of it and is switched off while the camera is outside the area.
-// Particles wrap around inside the box as it moves; a particle outside the area gets alpha -1 (hidden).
 #include "gow1/fx/weather.h"
 
 #include <cmath>
@@ -25,13 +12,12 @@
 #include "gow1/particle/particle_writer.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_hero_cam;   // the hero camera (hero_camera.cpp): +8 its node, +0xc its state
-extern gowc::be<gowc::u32> g_player_obj;   // the player object (player.cpp): +4 the hero creature
-extern gowc::be<gowc::u32> g_006d0a24;   // which stream-1 copy this frame writes
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_006d0a24;
 }
 
 namespace gowc::media {
-// platform/random_vec.cpp 0x1cbcc0: four rand() values stirred once (0x1cbb58 is a byte-identical copy)
 void random_vec4(be<f32>* out);
 }
 
@@ -44,26 +30,15 @@ using engine::ObjClass;
 using engine::ObjHdr;
 using engine::Vec4;
 
-// ---------------------------------------------------------------------------------------------------------
-// the particle walk (A's address range 0x195810-0x195c14; only the frame callbacks call it)
-
-// block_iter_setup / block_iter_begin (0x195810, 0x1958ec / 0x195bcc) moved to src/engine/fx/particle_iter.cpp
-// (GOW2 has the same code, 0x28bde0 / 0x28c0b0 / 0x28c178).
-
-// ---------------------------------------------------------------------------------------------------------
-// the weather state
-
 namespace {
 
-// a random point generator: the point the seed picks in the box, then the seed steps (0x30 bytes)
 struct RandBox {
-    be<f32> seed[4];   // 0x00 in (0, 1]
+    be<f32> seed[4];   // 0x00
     be<f32> lo[4];     // 0x10
     be<f32> size[4];   // 0x20
 };
 GOWC_SIZE(RandBox, 0x30);
 
-// a function-local static generator of a frame callback: guard byte, then the generator
 struct RandBoxStatic {
     u8 made;           // 0x00
     u8 _pad[7];
@@ -71,9 +46,8 @@ struct RandBoxStatic {
 };
 GOWC_SIZE(RandBoxStatic, 0x38);
 
-}  // namespace
+}
 
-// the jitter added to the particles' velocities by the embers / plankton / snow frames
 struct WeatherJitter {
     RandBoxStatic embers;     // 0x00
     RandBoxStatic plankton;   // 0x38
@@ -82,23 +56,21 @@ struct WeatherJitter {
 GOWC_SIZE(WeatherJitter, 0xa8);
 WeatherJitter g_weather_jitter;   // @gow1 0053afa8
 
-// the script type's state (0x98 bytes)
 struct Weather {
-    Vec4 pos;                  // 0x00 the box centre (world)
-    Vec4 moved;                // 0x10 how far the particles move this frame: minus the box's own motion
-                               //      and minus the wind
-    Vec4 _20;                  // 0x20 a fixed box: its position (x, y, z); ground fog: w = the diagonal
-    Vec4 box_lo;               // 0x30 the box around pos (ground fog: its own)
+    Vec4 pos;                  // 0x00
+    Vec4 moved;                // 0x10
+    Vec4 _20;                  // 0x20
+    Vec4 box_lo;               // 0x30
     Vec4 box_hi;               // 0x40
-    Vec4 origin;               // 0x50 the owner's position when made
-    Vec4 area_lo;              // 0x60 origin -/+ half the script's area
+    Vec4 origin;               // 0x50
+    Vec4 area_lo;              // 0x60
     Vec4 area_hi;              // 0x70
-    bep<const u8> def;         // 0x80 the script's words
-    bep<Instance> system;      // 0x84 the particle-system instance
-    bep<C13Part> part;         // 0x88 its class 19 system
+    bep<const u8> def;         // 0x80
+    bep<Instance> system;      // 0x84
+    bep<C13Part> part;         // 0x88
     bep<C4Obj> obj;            // 0x8c
-    be<f32> fade;              // 0x90 a fixed box: 0 near .. 1 far from the camera
-    be<f32> size;              // 0x94 the box edge (the kind's size * 16)
+    be<f32> fade;              // 0x90
+    be<f32> size;              // 0x94
 };
 GOWC_SIZE(Weather, 0x98);
 
@@ -106,13 +78,11 @@ namespace {
 
 const be<f32>& def_f(const Weather* s, u32 off) { return *reinterpret_cast<const be<f32>*>(s->def.get() + off); }
 
-// a < b ? a : b (the compare-and-select the code uses everywhere; b wins when either is NaN)
 f32 lt_pick(f32 a, f32 b) { return a < b ? a : b; }
 f32 gt_pick(f32 a, f32 b) { return a > b ? a : b; }
 
-// one step of the particle random generator (rand_stir 0x1963f8's step, inlined at every use)
 f32 stir(f32 x) {
-    const s32 n = s32(std::fmaf(x, 65536.0f, 0.5f));   // fctiwz
+    const s32 n = s32(std::fmaf(x, 65536.0f, 0.5f));
     const s32 m = s32(u32(n) * 75u);
     return f32(m % 65537) * (1.0f / 65536.0f);
 }
@@ -136,9 +106,9 @@ bool active(ObjHdr* o) { return u16(o->state) & engine::kObjStateActive; }
 void activate(ObjHdr* o) { class_of(o)->vt->activate(class_of(o), o); }
 void deactivate(ObjHdr* o) { class_of(o)->vt->deactivate(class_of(o), o); }
 
-}  // namespace
+}
 
-// @gow1 0009e528  the fall the rain and its frame add to the wind
+// @gow1 0009e528
 Vec4* weather_gravity(Vec4* out, const Weather*) {
     out->w = 0.0f;
     out->y = -10.0f;
@@ -146,9 +116,6 @@ Vec4* weather_gravity(Vec4* out, const Weather*) {
     out->z = 0.0f;
     return out;
 }
-
-// ---------------------------------------------------------------------------------------------------------
-// the kinds' particle set-ups (the first fill of the whole system) and frame callbacks
 
 namespace {
 
@@ -176,7 +143,6 @@ void writer_fill(particle::ParticleWriter& w, Weather* s, RandBox& box, bool rai
     }
 }
 
-// the generator over the whole box (lo .. hi, all four components)
 void box_generator(RandBox& b, const Weather* s) {
     const f32 lo[4] = {s->box_lo.x, s->box_lo.y, s->box_lo.z, s->box_lo.w};
     const f32 size[4] = {f32(s->box_hi.x) - lo[0], f32(s->box_hi.y) - lo[1], f32(s->box_hi.z) - lo[2],
@@ -185,10 +151,9 @@ void box_generator(RandBox& b, const Weather* s) {
     rand_box_set(b, lo, size);
 }
 
-}  // namespace
+}
 
-// @gow1 0009ebd8  rain: every particle at a random place in the box, its streak along the fall (gravity
-// minus the wind)
+// @gow1 0009ebd8
 void weather_rain_init(Weather* s) {
     RandBox box;
     box_generator(box, s);
@@ -210,7 +175,7 @@ void weather_rain_init(Weather* s) {
     writer_fill(w, s, box, true, dir);
 }
 
-// @gow1 000a1f08 @gow2-twin 001411d4 @gow1 000a1bc4  snow / plankton: every particle at a random place in the box, at rest
+// @gow1 000a1f08 @gow2-twin 001411d4 @gow1 000a1bc4
 void weather_snow_init(Weather* s) {
     RandBox box;
     box_generator(box, s);
@@ -218,7 +183,7 @@ void weather_snow_init(Weather* s) {
     writer_fill(w, s, box, false, nullptr);
 }
 
-// @gow1 000a186c  dust: as snow, then the system's definition gets flag 0x2000
+// @gow1 000a186c
 void weather_dust_init(Weather* s) {
     RandBox box;
     box_generator(box, s);
@@ -228,7 +193,7 @@ void weather_dust_init(Weather* s) {
     def->flags = u32(def->flags) | 0x2000;
 }
 
-// @gow1 000a153c  embers: as snow, with the fourth component drawn in 0..1
+// @gow1 000a153c
 void weather_embers_init(Weather* s) {
     RandBox box;
     const f32 lo[4] = {s->box_lo.x, s->box_lo.y, s->box_lo.z, 0.0f};
@@ -239,9 +204,7 @@ void weather_embers_init(Weather* s) {
     writer_fill(w, s, box, false, nullptr);
 }
 
-// @gow1 000a0e5c  ground fog: a flat box of its own (the area's x / z, 6.4..9.6 high); each particle takes
-// a random walk of steps in (-8..8, -1.6..1.6, -8..8) from one random start, a new start whenever a step
-// would leave the box; positions and rest positions are the same
+// @gow1 000a0e5c
 void weather_groundfog_init(Weather* s) {
     const u8* def = s->def.get();
     const f32 ax = *reinterpret_cast<const be<f32>*>(def + 0x10);
@@ -312,13 +275,12 @@ void weather_groundfog_init(Weather* s) {
 
 namespace {
 
-// the particles' step for this frame, kept within one box edge either way: -min(size, -min(size, m))
 f32 limit_step(f32 size, f32 m) { return -lt_pick(size, -lt_pick(size, m)); }
 
 struct BoxFrame {
-    f32 lo[3], hi[3], size[3];   // the box
-    f32 step[4];                 // the limited step
-    f32 alo[3], ahi[3];          // the area around pos
+    f32 lo[3], hi[3], size[3];
+    f32 step[4];
+    f32 alo[3], ahi[3];
 };
 
 BoxFrame box_frame(const Weather* s, const f32 m[4]) {
@@ -341,7 +303,6 @@ BoxFrame box_frame(const Weather* s, const f32 m[4]) {
     return f;
 }
 
-// a position wrapped back into the box, then whether it is inside the area (w in -100..100)
 void wrap(const BoxFrame& f, const f32 in[3], f32 out[3]) {
     for (int k = 0; k < 3; ++k) {
         out[k] = in[k];
@@ -360,7 +321,6 @@ bool in_area(const BoxFrame& f, const f32 p[3], f32 w) {
     return c[0] == p[0] && c[1] == p[1] && c[2] == p[2] && cw == w;
 }
 
-// rain / dust: the particles move by the step and wrap in the box; alpha 0.5 inside the area, else -1
 void drift(Weather* s, f32 step, C13Part* part, const f32 m[4]) {
     const BoxFrame f = box_frame(s, m);
     BlockIter it;
@@ -380,8 +340,6 @@ void drift(Weather* s, f32 step, C13Part* part, const f32 m[4]) {
     }
 }
 
-// embers / plankton / snow: each particle's velocity gets a random jitter, is clamped to vlo..vhi and moves
-// it with the step; alpha `alpha` inside the area (embers: the clamped fourth velocity component)
 void drift_jittered(Weather* s, f32 step, C13Part* part, const f32 m[4], RandBoxStatic& jitter,
                     const f32 jitter_lo[4], const f32 jitter_size[4], const f32 vlo[4], const f32 vhi[4],
                     bool alpha_from_w, f32 alpha) {
@@ -420,9 +378,9 @@ void drift_jittered(Weather* s, f32 step, C13Part* part, const f32 m[4], RandBox
     }
 }
 
-}  // namespace
+}
 
-// @gow1 0009efcc  rain's frame: the wind step plus the fall (gravity * 16 per second)
+// @gow1 0009efcc
 void weather_rain_frame(f32 step, u32 arg, C13Part* part) {
     Weather* s = ptr<Weather>(arg);
     Vec4 g;
@@ -433,15 +391,14 @@ void weather_rain_frame(f32 step, u32 arg, C13Part* part) {
     drift(s, step, part, m);
 }
 
-// @gow1 0009fbc4  dust's frame: the wind step only
+// @gow1 0009fbc4
 void weather_dust_frame(f32 step, u32 arg, C13Part* part) {
     Weather* s = ptr<Weather>(arg);
     const f32 m[4] = {s->moved.x, s->moved.y, s->moved.z, s->moved.w};
     drift(s, step, part, m);
 }
 
-// @gow1 0009f474  embers' frame: they rise (4 units per second), jitter +-0.015, alpha from the fourth
-// velocity component (0..1, jitter -0.15..0.15)
+// @gow1 0009f474
 void weather_embers_frame(f32 step, u32 arg, C13Part* part) {
     Weather* s = ptr<Weather>(arg);
     const f32 dt = g_0052b750;
@@ -455,7 +412,7 @@ void weather_embers_frame(f32 step, u32 arg, C13Part* part) {
     drift_jittered(s, step, part, m, g_weather_jitter.embers, jlo, jsize, vlo, vhi, true, 0.0f);
 }
 
-// @gow1 0009fff4  plankton's frame: the wind step, jitter +-0.005, speed at most 0.05, alpha 0.5
+// @gow1 0009fff4
 void weather_plankton_frame(f32 step, u32 arg, C13Part* part) {
     Weather* s = ptr<Weather>(arg);
     const f32 m[4] = {s->moved.x, s->moved.y, s->moved.z, s->moved.w};
@@ -466,8 +423,7 @@ void weather_plankton_frame(f32 step, u32 arg, C13Part* part) {
     drift_jittered(s, step, part, m, g_weather_jitter.plankton, jlo, jsize, vlo, vhi, false, 0.5f);
 }
 
-// @gow1 000a070c  snow's frame: it falls (24 units per second), drifts sideways (jitter +-0.05, at most
-// 0.15), alpha 0
+// @gow1 000a070c
 void weather_snow_frame(f32 step, u32 arg, C13Part* part) {
     Weather* s = ptr<Weather>(arg);
     const f32 dt = g_0052b750;
@@ -481,8 +437,7 @@ void weather_snow_frame(f32 step, u32 arg, C13Part* part) {
     drift_jittered(s, step, part, m, g_weather_jitter.snow, jlo, jsize, vlo, vhi, false, 0.0f);
 }
 
-// @gow1 0009e924  ground fog's frame: every particle is pushed away from the hero (harder the slower he
-// moves, by the inverse square distance) and pulled 2% back to its rest position; alpha 1 - fade
+// @gow1 0009e924
 void weather_groundfog_frame(f32 step, u32 arg, C13Part* part) {
     Weather* s = ptr<Weather>(arg);
     const u32 player = u32(g_player_obj);
@@ -490,7 +445,7 @@ void weather_groundfog_frame(f32 step, u32 arg, C13Part* part) {
     const u32 hero = u32(*ptr<be<u32>>(player + 4));
     if (!hero) return;
     const be<f32>* vel = ptr<be<f32>>(hero + 0xd8);
-    const be<f32>* at = ptr<be<f32>>(u32(*ptr<be<u32>>(hero + 4)) + 0x50);   // its instance's position
+    const be<f32>* at = ptr<be<f32>>(u32(*ptr<be<u32>>(hero + 4)) + 0x50);
     const f32 px = s->pos.x, py = s->pos.y, pz = s->pos.z;
     const f32 rz = f32(at[2]) - pz;
     const f32 rx = f32(at[0]) - px;
@@ -516,7 +471,7 @@ void weather_groundfog_frame(f32 step, u32 arg, C13Part* part) {
         *a = alpha;
         be<f32>* out = block_iter_write(it, it.format[1], 0xf0);
         const f32 d = push * std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
-        const f32 oy = 0.0f / d + y;   // the push is horizontal: 0 / d (NaN at the hero's own position)
+        const f32 oy = 0.0f / d + y;
         const f32 oz = dz / d + z;
         const f32 ox = dx / d + x;
         out[1] = std::fmaf(rest_y - oy, 0.02f, oy);
@@ -535,17 +490,15 @@ const engine::C13PartFrameFn g_dust_frame = {weather_dust_frame};
 const engine::C13PartFrameFn g_embers_frame = {weather_embers_frame};
 const engine::C13PartFrameFn g_groundfog_frame = {weather_groundfog_frame};
 
-// one kind (0x18 bytes on the PS3: a pointer to member {function, this adjustment 0}, the frame descriptor,
-// the instance name, the box size, the follow flag)
 struct WeatherKind {
-    void (*init)(Weather* s);                  // 0x00 / 0x04 (no kind uses a virtual member)
+    void (*init)(Weather* s);                  // 0x00 / 0x04
     const engine::C13PartFrameFn* frame;       // 0x08
     const char* system;                        // 0x0c
-    f32 size;                                  // 0x10 the box edge / 16
+    f32 size;                                  // 0x10
     u32 follows_camera;                        // 0x14
 };
 
-}  // namespace
+}
 
 const WeatherKind g_weather_kinds[6] = {   // @gow1 0052cdb8
     {weather_rain_init, &g_rain_frame, "gorain", 20.0f, 1},
@@ -556,11 +509,7 @@ const WeatherKind g_weather_kinds[6] = {   // @gow1 0052cdb8
     {weather_groundfog_init, &g_groundfog_frame, "gogroundfog", 10.0f, 0},
 };
 
-// ---------------------------------------------------------------------------------------------------------
-// the weather object
-
-// @gow1 0009db70  the frame: place the box (on the object or in front of the camera), switch the system on
-// or off, move the system's instance there and take the wind off this frame's step
+// @gow1 0009db70
 void weather_frame(Weather* s, C4Obj*) {
     const u32 cam = u32(g_hero_cam);
     if (!cam) return;
@@ -596,7 +545,7 @@ void weather_frame(Weather* s, C4Obj*) {
         const f32 cz = f32(s->pos.z) - f32(m[14]);
         const f32 diag = std::sqrt(std::fmaf(bz, bz, std::fmaf(bx, bx, by * by)));
         const f32 dist = std::sqrt(std::fmaf(cz, cz, std::fmaf(cx, cx, cy * cy)));
-        const f32 f = std::fmaf(diag, -2.0f, dist) * 0.015625f;   // past twice the diagonal, over 64 units
+        const f32 f = std::fmaf(diag, -2.0f, dist) * 0.015625f;
         bool on;
         if (!(f > 0.0f)) {
             s->fade = 0.0f;
@@ -611,7 +560,6 @@ void weather_frame(Weather* s, C4Obj*) {
         if (on && !active(part)) activate(part);
         if (!on && active(part)) deactivate(part);
     } else {
-        // in front of the camera: half a box ahead of its near distance (+0x388 of its state)
         const f32 ahead = std::fmaf(f32(s->size), 0.5f, -f32(*ptr<be<f32>>(cam_state + 0x388)));
         const f32 nx = f32(m[12]) - f32(m[8]) * ahead;
         const f32 ny = f32(m[13]) - f32(m[9]) * ahead;
@@ -625,7 +573,6 @@ void weather_frame(Weather* s, C4Obj*) {
         s->pos.y = ny;
         s->pos.z = nz;
         s->pos.w = nw;
-        // on while the box centre is within half (box + area) of the object, on every axis
         const bool out =
             ((f32(s->box_hi.x) - f32(s->box_lo.x)) + (f32(s->area_hi.x) - f32(s->area_lo.x))) * 0.5f <
                 std::fabs(f32(s->origin.x) - f32(s->pos.x)) ||
@@ -654,19 +601,17 @@ void weather_frame(Weather* s, C4Obj*) {
     s->moved.z = f32(s->moved.z) - (f32(*reinterpret_cast<const be<f32>*>(def + 0xc)) * 16.0f) * dt;
 }
 
-// @gow1 0009e0ac  the object's leave callback: the system goes off (unless the object is being torn down)
+// @gow1 0009e0ac
 void weather_obj_leave(C4Obj* o) {
     if (u16(*reinterpret_cast<be<u16>*>(reinterpret_cast<gowc::u8*>(gowc::engine::c4_obj_parent_level(reinterpret_cast<gowc::engine::ObjHdr*>(o))) + 8)) & 2) return;
     ObjHdr* part = static_cast<Weather*>(o->type_state.get())->part.get();
     if (active(part)) deactivate(part);
 }
 
-// @gow1 0009db08 @gow2-twin 0014116c  the object's enter callback (nothing)
+// @gow1 0009db08 @gow2-twin 0014116c
 void weather_obj_enter(C4Obj*) {}
 
-// @gow1 0009e150 @gow1 0009e54c  the owner's marker model goes off; the kind's particle-system instance is
-// made, activated and hung under the owner (its node at the owner itself); the box and the area; then the
-// kind's particle set-up
+// @gow1 0009e150 @gow1 0009e54c
 void weather_construct(Weather* s, C4Obj* o, const u8* def) {
     s->def = def;
     s->moved.x = 0.0f;
@@ -749,9 +694,9 @@ bool c4_runs(C4Obj* o) {
     return !owner || !(u16(owner->state) & 1);
 }
 
-}  // namespace
+}
 
-// @gow1 0035a458 @gow1 00353f10  (the state is freed without its destructor: the instance stays)
+// @gow1 0035a458 @gow1 00353f10
 void scr_weather_release(C4Obj* o) {
     if (void* s = o->type_state.get()) mem::free_checked(s);
     o->type_state = nullptr;
@@ -760,8 +705,7 @@ void scr_weather_release(C4Obj* o) {
 // @gow1 0035a4a0
 void scr_weather_run(C4Obj* o) { weather_frame(static_cast<Weather*>(o->type_state.get()), o); }
 
-// @gow1 0035a4ac  the state made on the first run; the run installed while the object runs (and called now
-// unless its delay is negative)
+// @gow1 0035a4ac
 void scr_weather_first_run(C4Obj* o) {
     if (!o->type_state) {
         const u8* def = o->data.get() + u32(o->data_offset);
@@ -776,5 +720,5 @@ void scr_weather_first_run(C4Obj* o) {
     weather_frame(static_cast<Weather*>(o->type_state.get()), o);
 }
 
-}  // namespace gowc::fx
+}
 

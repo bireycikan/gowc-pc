@@ -1,12 +1,3 @@
-"""SuperMedo GoW Collection decomp: post-process Ghidra pseudo-C.
-
-Ghidra keeps the TOC register in a variable across calls (ppuVar3 = &PTR_PTR_fn_00502968) and then prints
-ppuVar3[-0xb9f] or *(float *)((int)uVar1 + -0x30ac). This resolves those to the global / constant they
-mean, and applies our names (work/<game>/names.tsv: "addr name" lines for functions and globals).
-
-usage: ghidra_fix.py gow1|gow2           (rewrites work/<game>/ghidra_c/*.c into work/<game>/c/*.c)
-       ghidra_fix.py gow1 0016670c ...    (print fixed functions)
-"""
 import os
 import re
 import struct
@@ -14,7 +5,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf', 'gamesel': 'GAMESEL.elf', 'eboot': 'EBOOT.elf'}
 NUM = r'(-?(?:0x[0-9a-fA-F]+|\d+))'
@@ -41,7 +32,6 @@ class Fixer:
         self.mem_end = self.e.segs[-1][0] + len(self.e.segs[-1][1])
 
     def gname(self, v):
-        """C expression for the address v"""
         if v in self.names:
             return '&' + self.names[v]
         if v in self.opd:
@@ -58,7 +48,6 @@ class Fixer:
         return '&DAT_%08x' % v
 
     def value(self, v):
-        """a 32-bit TOC slot value: an address (global/function/string) or a plain constant"""
         if 0x10000 <= v < self.mem_end:
             return self.gname(v)
         f = struct.unpack('>f', struct.pack('>I', v))[0]
@@ -72,7 +61,6 @@ class Fixer:
         ints = set(re.findall(r'(\w+) = (?:ZEXT48\()?&' + self.tocsym + r'\)?;', text)) - arr
         if arr or ints:
             alias = '|'.join(sorted(arr | ints))
-            # drop declarations and the assignments of the aliases
             text = re.sub(r'\n[ \t]*[\w ]+?[ \t*]+(?:' + alias + r');(?=\n)', '', text)
             text = re.sub(r'\n[ \t]*(?:' + alias + r') = (?:ZEXT48\()?&' + self.tocsym + r'\)?;', '', text)
         for a in arr:
@@ -88,7 +76,7 @@ class Fixer:
                     return repr(struct.unpack('>f', self.e.read(ea, 4))[0]) + 'f'
                 if t == 'double':
                     return repr(struct.unpack('>d', self.e.read(ea, 8))[0])
-                if t.endswith('*'):   # pointer slot -> the global it points at
+                if t.endswith('*'):
                     return '((%s)%s)' % (t, self.value(self.e.u32(ea)))
                 return '0x%x' % self.e.u32(ea)
             text = re.sub(r'\*\(([\w ]+?\**) ?\*\)\(\(int\)' + a + r' \+ ' + NUM + r'\)', rep_f, text)

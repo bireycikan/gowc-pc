@@ -1,11 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the pad rumble player (see rumble.h).
 #include "gow1/engine/rumble.h"
 
 #include <cmath>
 
 #include "gow1/core/trig.h"
 
-extern "C" gowc::be<gowc::f32> g_0052b74c;   // the frame time (seconds)
+extern "C" gowc::be<gowc::f32> g_0052b74c;
 
 namespace gowc::engine {
 
@@ -40,7 +39,7 @@ void rumble_player_start(RumblePlayer* p, const RumbleEffect* e) {
 // @gow1 001c00b0
 void rumble_player_set_param(RumblePlayer* p, f32 value, s32 index) { p->params[index] = value; }
 
-// @gow1 001c00c8  the sustain ends (release follows)
+// @gow1 001c00c8
 void rumble_player_release(RumblePlayer* p) { p->held = 0; }
 
 // @gow1 001c00d4
@@ -66,7 +65,6 @@ f32 rumble_wave(u32 shape, f32 phase) {
 }
 
 namespace {
-// the phase moves on by rate * dt and wraps into [0, 1)
 f32 advance_phase(be<f32>& phase, f32 rate) {
     f32 v = std::fmaf(rate, f32(g_0052b74c), f32(phase));
     phase = v;
@@ -82,9 +80,9 @@ f32 advance_phase(be<f32>& phase, f32 rate) {
     }
     return v;
 }
-}  // namespace
+}
 
-// @gow1 001c01a8  the envelope moves on; both motors get this frame's request
+// @gow1 001c01a8
 void rumble_player_update(RumblePlayer* p) {
     if (s32(p->state) == kRumbleOff) return;
     const RumbleEffect* e = p->effect.get();
@@ -159,13 +157,11 @@ void rumble_player_update(RumblePlayer* p) {
 
     const f32 ph1 = advance_phase(p->phase1, rate1);
     const f32 small = std::fmaf(amp1, rumble_wave(wave1, ph1), off1);
-    pad_set_actuator(p->pad.get(), 0x14, u32(u64(s64(small)) & 0xff));   // (fctidz: 64-bit truncation)
+    pad_set_actuator(p->pad.get(), 0x14, u32(u64(s64(small)) & 0xff));
     const f32 ph2 = advance_phase(p->phase2, rate2);
     u8* pad = p->pad.get();
     const f32 large = std::fmaf(rumble_wave(wave2, ph2), level2, off2);
     pad_set_actuator(pad, 0x15, u32(s32(large)) & 0xff);
 }
 
-// pad_set_actuator 0x1c05c8 (GOW2 0x2b503c) moved to src/engine/engine/pad_actuator.cpp
-
-}  // namespace gowc::engine
+}

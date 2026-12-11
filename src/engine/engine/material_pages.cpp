@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2 (moved from src/gow1/engine/material_pages.cpp,
-// ): the materials' layer pages (class 8). GOW2 keeps the GS copies block in front of the table
-// (MaterialPages, material_pages.h); its code is GOW1's over that layout and GOW2's material layout. Every
-// material takes layer_count consecutive slots of a 0x400-slot page table (its first slot is the low 15
-// bits of Material::flags). When a material is made or cloned (0x18b494, 0x18cea8: not decompiled yet)
-// the layout is marked dirty, and the next class-8 update lays every page out again: five bands by the
-// first layer's flag bits 32-36, packed from the top and the bottom, then each band split into kinds
-// (Material::_3e) and the materials that share textures moved next to each other.
 #include "gow1/engine/material_pages.h"
 
 #include "gow1/engine/level_set.h"
@@ -15,10 +7,10 @@
 #include "gow1/render/material.h"
 #include "gow1/render/view.h"
 
-extern "C" gowc::u8 g_006a0fe4[8];   // the viewport list head {next, prev} (game_init.cpp)
+extern "C" gowc::u8 g_006a0fe4[8];
 
 namespace gowc::ps3std {
-void qsort_wrap(void* base, u32 n, u32 width, int (*cmp)(const void*, const void*));   // 0x31e874
+void qsort_wrap(void* base, u32 n, u32 width, int (*cmp)(const void*, const void*));
 }
 
 namespace gowc::engine {
@@ -29,8 +21,7 @@ namespace {
 
 using render::Material;
 
-// first-layer flag bits
-constexpr u64 kPagesFixed = 0x1400000000000000ull;   // keeps its page (bit 60 alone: the band's first slot)
+constexpr u64 kPagesFixed = 0x1400000000000000ull;
 constexpr u64 kPagesFixedFirst = 0x1000000000000000ull;
 
 u64 first_layer_flags(const Material* m) { return u64(m->layers[0]->flags); }
@@ -40,7 +31,7 @@ void set_page(Material* m, u32 page) { m->flags = u16((u16(m->flags) & 0x8000) |
 
 Material* material_of(ObjLink* l) { return reinterpret_cast<Material*>(obj_from_active_link(l)); }
 
-// @gow1 0018aef4 @gow2 002803c4  the pages of a sub-level's movable materials
+// @gow1 0018aef4 @gow2 002803c4
 u32 sub_pages(ObjClass* sub) {
     u32 n = 0;
     for (ObjLink* l = sub->active.get(); l; l = l->next.get()) {
@@ -65,7 +56,7 @@ u32 set_pages(ObjClass* set) {
     return base ? level_pages(base) : 0;
 }
 
-// @gow1 0018b014 @gow2 002804ec  each movable material into the table at its page
+// @gow1 0018b014 @gow2 002804ec
 void sub_map_pages(ObjClass* sub) {
     for (ObjLink* l = sub->active.get(); l; l = l->next.get()) {
         Material* m = material_of(l);
@@ -78,26 +69,26 @@ void level_map_pages(ObjClass* level) {
     for (ObjLink* l = level->active.get(); l; l = l->next.get()) sub_map_pages(sub_of_hdr(obj_from_active_link(l)));
 }
 
-// @gow1 0018b0c0 @gow2 0028059c  the table emptied and filled again by page (the base level is not checked for null)
+// @gow1 0018b0c0 @gow2 0028059c
 void set_map_pages(ObjClass* set) {
     for (auto& s : g_material_pages.slots) s = nullptr;
     level_map_pages(pages_base_level(set));
 }
 
-// @gow1 0018b130 @gow2 00280610  each material into the table in list order from idx (the next free index back)
+// @gow1 0018b130 @gow2 00280610
 s32 sub_list(ObjClass* sub, s32 idx) {
     for (ObjLink* l = sub->active.get(); l; l = l->next.get()) g_material_pages.slots[idx++ & 0x7fff] = material_of(l);
     return idx;
 }
 
-// @gow1 0018b168 @gow2 0028064c  every material of the level into the table, in order (their count back)
+// @gow1 0018b168 @gow2 0028064c
 s32 level_list(ObjClass* level) {
     s32 n = 0;
     for (ObjLink* l = level->active.get(); l; l = l->next.get()) n = sub_list(sub_of_hdr(obj_from_active_link(l)), n);
     return n;
 }
 
-// @gow1 0018b1e8 @gow2 002806c4  a fixed material inside a band goes to the band's first slot (bit 60) or the one after
+// @gow1 0018b1e8 @gow2 002806c4
 void pin_fixed(ObjClass*, s32 n) {
     for (s32 i = 0; i < n; ++i) {
         Material* m = g_material_pages.slots[i].get();
@@ -115,8 +106,7 @@ void pin_fixed(ObjClass*, s32 n) {
     }
 }
 
-// @gow1 0018b2ac @gow2 00280788  the first n listed materials: those with a hi bit go down from *hi (and get kind), those
-// with a lo bit up from *lo; a fixed one takes the place without moving it
+// @gow1 0018b2ac @gow2 00280788
 void place_band(ObjClass*, u16* lo, u16* hi, u64 hi_bits, u64 lo_bits, u16 kind, s32 n) {
     for (s32 i = 0; i < n; ++i) {
         Material* m = g_material_pages.slots[i].get();
@@ -132,8 +122,7 @@ void place_band(ObjClass*, u16* lo, u16* hi, u64 hi_bits, u64 lo_bits, u16 kind,
     }
 }
 
-// @gow1 0018b38c @gow2 0028087c  the same over the table's scan range by page, for the materials inside [*lo, *hi) as
-// they were on entry
+// @gow1 0018b38c @gow2 0028087c
 void place_range(ObjClass*, u16* lo, u16* hi, u64 hi_bits, u64 lo_bits, u16 kind) {
     const s32 lo0 = *lo, hi0 = *hi;
     for (s32 i = s32(u32(g_material_pages.scan_begin)); i < s32(u32(g_material_pages.scan_end));) {
@@ -155,7 +144,6 @@ void place_range(ObjClass*, u16* lo, u16* hi, u64 hi_bits, u64 lo_bits, u16 kind
     }
 }
 
-// a material and the texture groups (texture +0x10) of its first two layers
 struct PackEntry {
     bep<Material> m;
     be<u32> group[2];
@@ -167,11 +155,10 @@ int pack_entry_compare(const void* a, const void* b) {
     return s32(addr_of(static_cast<const PackEntry*>(a)->m.get()) - addr_of(static_cast<const PackEntry*>(b)->m.get()));
 }
 
-// @gow1 0018b674 @gow2 00280b6c  the materials in pages [from, to): taken out of the table, sorted by address, each one
-// followed by the next that shares a texture group with it, and put back one after another from `from`
+// @gow1 0018b674 @gow2 00280b6c
 void pack_range(ObjClass*, u32 from, u32 to) {
     if (from >= to) return;
-    PackEntry buf[0x400];   // (PS3: 0x3000 bytes of stack, unchecked)
+    PackEntry buf[0x400];
     PackEntry* e = buf;
     for (u32 i = from; i != to; ++i) {
         const u32 idx = i & 0x7fff;
@@ -224,10 +211,9 @@ void pack_range(ObjClass*, u32 from, u32 to) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 0018a670 @gow2 0027f8e4  the first view of the viewport list (12-byte links {next, prev, view}) that is on
-// (+0x3a8; null when none is)
+// @gow1 0018a670 @gow2 0027f8e4
 render::View* first_live_view() {
     const u32 head = addr_of(g_006a0fe4);
     for (u32 l = u32(*ptr<be<u32>>(head)); l != head; l = u32(*ptr<be<u32>>(l))) {
@@ -237,7 +223,7 @@ render::View* first_live_view() {
     return nullptr;
 }
 
-// @gow1 0038c0cc @gow2 00424420  class 8's update_all: the page layout when dirty, then the default level's
+// @gow1 0038c0cc @gow2 00424420
 void c8_set_update_all(ObjClass* set) {
     if (u32(g_material_pages.dirty) != 0) {
         material_pages_layout(set);
@@ -255,7 +241,6 @@ void material_pages_layout(ObjClass* set) {
     MaterialPages& p = g_material_pages;
     PageBand* b = p.bands;
     const u32 total = set_pages(set);
-    // the bands from the top: 4 (bit 36 down, bit 32-35 up), 3 (bit 35 / 32-34), 2, 1; band 0 below them
     u16 lo = 2, hi = u16(total + 10);
     b[4].w[7] = hi;
     b[0].w[0] = 0;
@@ -272,7 +257,6 @@ void material_pages_layout(ObjClass* set) {
     }
     pin_fixed(set, n);
     set_map_pages(set);
-    // each band split by kind: w1..w6 its sub-boundaries
     for (PageBand* r = b; r != b + 5; ++r) {
         lo = u16(u32(r->w[0]) + 2);
         p.scan_end = u16(u32(r->w[7]));
@@ -313,4 +297,4 @@ void material_pages_layout(ObjClass* set) {
     }
 }
 
-}  // namespace gowc::engine
+}

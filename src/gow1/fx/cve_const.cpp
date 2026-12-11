@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVEConst_vector (vt 0x4d8ec8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -14,7 +13,7 @@ struct CveConst {
     bep<const void> vt;   // +0x00
     be<f32> x;            // +0x04
     be<f32> y;            // +0x08
-    be<f32> z;            // +0x0c  property 0x1cc24d6d = vec3
+    be<f32> z;            // +0x0c
 };
 GOWC_OFFSET(CveConst, x, 0x04);
 GOWC_SIZE(CveConst, 0x10);
@@ -87,4 +86,4 @@ u32 cve_const_serialize(CveConst* self, EvalBinWriter* w, void* helper) {
     u32 start = eval_serialize_header(self, 0x10, w, helper);
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

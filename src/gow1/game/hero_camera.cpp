@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the hero camera (the unit 0x51088-0x5d2ac, its state
-// 0x8e4 bytes made by the hero handle's first run, 0x352454): the game camera ("The_Viewport"'s camera at +8),
-// a template mode (+0x10) and a ring of 4 camera modes (+0x178, 0x164 bytes each; head +0x708, tail +0x70c)
-// blended from one "RCM_<name>" camera definition to the next.
 #include "gow1/engine/pc_frames.h"
 #include "gow1/game/hero_camera.h"
 #include "gow1/core/quat.h"
@@ -33,39 +29,36 @@
 #include <cstring>
 
 extern "C" {
-gowc::be<gowc::u32> g_hero_cam;      // @gow1 0053a1ac the hero camera (its +0x8b0: the flashing light level)
-gowc::bep<gowc::u8> g_cam_mode_objs[3];   // @gow1 0053a1d8 the "Follow", "Swimming" and "Flying" class 9 objects
-gowc::be<gowc::u32> g_cam_volumes_on;      // @gow1 00505058 the camera definition's +0xb0 (1 for the default)
-// 0x6cfdfc (the object told the camera, +0xc = the camera) is the class 26 state's +0xb0 = its default
-// listener node (level_sets.cpp g_006cfd4c): the camera becomes the node's owner, so the listener follows it
+gowc::be<gowc::u32> g_hero_cam;      // @gow1 0053a1ac
+gowc::bep<gowc::u8> g_cam_mode_objs[3];   // @gow1 0053a1d8
+gowc::be<gowc::u32> g_cam_volumes_on;      // @gow1 00505058
 extern gowc::u8 g_006cfd4c[0xc0];
-extern gowc::be<gowc::u32> g_player_obj;   // the player controller (player.cpp)
-extern gowc::be<gowc::f32> g_0052b750;   // the frame step (60ths)
-extern gowc::u8 g_006d0754[];            // the pad: +0x70 / +0x74 the right stick
-gowc::be<gowc::u32> g_cam_follow_flags;          // @gow1 0053a1b0 the followed definition's flags this frame
-gowc::be<gowc::u32> g_cam_follow_flags_last;          // @gow1 0053a1e8 ... and the frame before
-gowc::be<gowc::s32> g_cam_controls_hold;          // @gow1 0053a1e4 frames the controls are not turned with the camera
-gowc::be<gowc::s32> g_cam_water_level = 0x200;  // @gow1 0052b5cc under water: the muffled level of pairs 0, 3..5
-gowc::be<gowc::s32> g_cam_water_level2 = -1524;  // @gow1 0052b5d0 ... their second value
-gowc::be<gowc::s32> g_cam_water_level1 = 0x300;  // @gow1 0052b5d4 ... pair 1's level
-gowc::be<gowc::f32> g_cam_water_time = 0.2f;   // @gow1 0052b5d8 ... the time it takes
-// not decompiled yet
-extern gowc::bep<void> g_00563984;   // the collision world
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a690;   // the CameraFilter template
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::u8 g_006d0754[];
+gowc::be<gowc::u32> g_cam_follow_flags;          // @gow1 0053a1b0
+gowc::be<gowc::u32> g_cam_follow_flags_last;          // @gow1 0053a1e8
+gowc::be<gowc::s32> g_cam_controls_hold;          // @gow1 0053a1e4
+gowc::be<gowc::s32> g_cam_water_level = 0x200;  // @gow1 0052b5cc
+gowc::be<gowc::s32> g_cam_water_level2 = -1524;  // @gow1 0052b5d0
+gowc::be<gowc::s32> g_cam_water_level1 = 0x300;  // @gow1 0052b5d4
+gowc::be<gowc::f32> g_cam_water_time = 0.2f;   // @gow1 0052b5d8
+extern gowc::bep<void> g_00563984;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a690;
 }
 
 namespace gowc::render {
 struct View;
-void view_add_camera(View* v, engine::Camera* cam, u32 priority);   // 0x1a200c game_view.cpp
-void view_remove_camera(View* v, engine::Camera* cam);               // 0x1a2390 game_view.cpp
-void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);   // 0x1cbe10 view.cpp
+void view_add_camera(View* v, engine::Camera* cam, u32 priority);
+void view_remove_camera(View* v, engine::Camera* cam);
+void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);
 }
 
 namespace gowc::game {
-void cam_mode_from_def(CamMode* m, const u8* def);                     // 0x5cf2c camera_mode_b.cpp
-void cam_focus_turn(f32 fade, u8* cam, engine::Mat4* m, be<f32>* fov);  // 0x53010 hero_camera_b.cpp
-void cam_viewer_frame(u8* cam);   // 0x5595c hero_camera_b.cpp (B): state 2's frame
-void cam_free_frame(u8* cam);     // 0x550d4 hero_camera_b.cpp (B): state 3's frame
+void cam_mode_from_def(CamMode* m, const u8* def);
+void cam_focus_turn(f32 fade, u8* cam, engine::Mat4* m, be<f32>* fov);
+void cam_viewer_frame(u8* cam);
+void cam_free_frame(u8* cam);
 
 namespace {
 
@@ -73,18 +66,17 @@ template <class T>
 T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
 constexpr u32 kModeSize = 0x164;
-constexpr u32 kModes = 0x178;   // the ring of 4
+constexpr u32 kModes = 0x178;
 constexpr u32 kHead = 0x708, kTail = 0x70c;
 
-const char* const kModeNames[3] = {"Follow", "Swimming", "Flying"};   // 0x4d03ac
+const char* const kModeNames[3] = {"Follow", "Swimming", "Flying"};
 
 u8* mode_at(u8* cam, s32 i) { return cam + kModes + u32(i) * kModeSize; }
 s32 ring_next(s32 i) { return (i + 1) % 4; }
 
-}  // namespace
+}
 
-// @gow1 0005aab8 @gow1 0005b480 @gow1 0005b47c (0x5b480 / 0x5b47c: tail-call thunks)  a camera mode back to its start (identity matrix, no definition); its first 0x80 bytes are
-// kept at +0xe4 before the last fields are set
+// @gow1 0005aab8 @gow1 0005b480 @gow1 0005b47c
 void cam_mode_reset(u8* m) {
     auto f = [&](u32 off) -> be<f32>& { return at<be<f32>>(m, off); };
     for (u32 i = 0; i < 16; ++i) f(4 * i) = (i % 5 == 0) ? 1.0f : 0.0f;
@@ -112,14 +104,14 @@ void cam_mode_reset(u8* m) {
     f(0x5c) = 0.0f;
 }
 
-// @gow1 0005b484  a mode let go: its definition's instance (when it played one) stops its animations
+// @gow1 0005b484
 void cam_mode_release(u8* m) {
     if (m[0x54] && at<be<u32>>(m, 0x40))
         engine::instance_deactivate_anims(ptr<engine::Instance>(u32(at<be<u32>>(ptr<u8>(u32(at<be<u32>>(m, 0x40))), 0x18))));
     cam_mode_reset(m);
 }
 
-// @gow1 00051088 @gow1 00051998  the shake state (+0x8b4): all 0, its +0x1c 1
+// @gow1 00051088 @gow1 00051998
 void cam_shake_init(u8* s) {
     for (u32 o = 0; o <= 0x14; o += 4) at<be<f32>>(s, o) = 0.0f;
     at<be<u32>>(s, 0x18) = 0u;
@@ -127,10 +119,9 @@ void cam_shake_init(u8* s) {
     at<be<f32>>(s, 0x1c) = 1.0f;
 }
 
-// @gow1 000518c4  the "Follow", "Swimming" and "Flying" instances' class 9 objects
+// @gow1 000518c4
 void cam_modes_find() {
     for (int i = 0; i < 3; ++i) {
-        // 0x15d63c: the named definition made an instance (class 1 create + activate)
         engine::ObjClass* c1 = g_006cffd0[1].get();
         auto* def = static_cast<const engine::ObjDef*>(engine::find_named(kModeNames[i]));
         engine::ObjHdr* in = c1->vt->create(c1, def);
@@ -140,15 +131,14 @@ void cam_modes_find() {
     }
 }
 
-// @gow1 00051594  the hero's camera point: the world position of the joint the hero instance's
-// class 15 part names (its +0xe8 -> +0 -> +0x34)
+// @gow1 00051594
 void cam_hero_point(be<f32>* out) {
     u8* p = ptr<u8>(u32(g_player_obj));
     u8* creature = ptr<u8>(u32(at<be<u32>>(p, 4)));
     u8* in = ptr<u8>(u32(at<be<u32>>(creature, 4)));
     auto* m = ptr<engine::Model>(u32(at<be<u32>>(in, 0xfc)));
     const u32 link = at<be<u32>>(in, 0xb8 + 4 * u32(g_00698648[15]));
-    u8* part = link ? ptr<u8>(link - 0x14) : nullptr;   // the instance's class 15 part
+    u8* part = link ? ptr<u8>(link - 0x14) : nullptr;
     u8* look = ptr<u8>(u32(at<be<u32>>(ptr<u8>(u32(at<be<u32>>(part, 0xe8))), 0)));
     const u32 joint = at<be<u32>>(look, 0x34);
     if (u64(m->stamp) != u64(engine::g_xform_stamp)) engine::model_update(m, engine::g_xform_stamp);
@@ -156,16 +146,15 @@ void cam_hero_point(be<f32>* out) {
     for (int i = 0; i < 4; ++i) out[i] = f32(row[i]);
 }
 
-// the camera volumes the hero's point is in this frame (0x53a0a8; filled by the hit callbacks)
 struct CamVolumes {
     be<s32> count;      // 0x00
-    be<u32> ids[32];    // 0x04 the volume objects (their +0x1c: the definition)
-    be<u32> names[32];  // 0x84 their names
+    be<u32> ids[32];    // 0x04
+    be<u32> names[32];  // 0x84
 };
 GOWC_SIZE(CamVolumes, 0x104);
 CamVolumes g_cam_volumes;   // @gow1 0053a0a8 @gow2-twin 00576b68
 
-// @gow1 00050f8c  a volume added to this frame's list (once)
+// @gow1 00050f8c
 void cam_volume_add(const char* name, u32 id) {
     CamVolumes& v = g_cam_volumes;
     for (s32 i = 0; i < s32(v.count); ++i)
@@ -176,10 +165,9 @@ void cam_volume_add(const char* name, u32 id) {
     v.count = n + 1;
 }
 
-char g_cam_volume_name[0x20];   // @gow1 0053a1b8 (g_cam_volumes + 0x110) "RCM_<name>"
+char g_cam_volume_name[0x20];   // @gow1 0053a1b8
 
-// @gow1 000517b0  a camera volume named by a script ("RCM_" added when missing) added; with `cut` the
-// camera cuts to it (its +0x75d)
+// @gow1 000517b0
 void cam_volume_select(const char* name, u32 cut) {
     char* full = g_cam_volume_name;
     if (sdk::strnicmp(name, "RCM_", 4) == 0) {
@@ -195,7 +183,7 @@ void cam_volume_select(const char* name, u32 cut) {
     if (cut == 1) at<u8>(ptr<u8>(u32(g_hero_cam)), 0x75d) = 1;
 }
 
-// @gow1 00050ff0 @gow2-twin 00056604  the hero camera's viewport told whether something covers it (its +0x3a8: 0 or 1)
+// @gow1 00050ff0 @gow2-twin 00056604
 void hero_cam_viewport_flag(u32 on) {
     u8* cam = ptr<u8>(u32(g_hero_cam));
     if (!cam || !u32(at<be<u32>>(cam, 8))) return;
@@ -204,23 +192,23 @@ void hero_cam_viewport_flag(u32 on) {
     at<be<u32>>(vp, 0x3a8) = on ? 1u : 0u;
 }
 
-// @gow1 00051970  the camera's last volume name
+// @gow1 00051970
 const char* hero_cam_last_volume_name() { return ptr<const char>(u32(g_hero_cam) + 0x7c0); }
-// @gow1 00051984  the camera's volume name
+// @gow1 00051984
 const char* hero_cam_volume_name() { return ptr<const char>(u32(g_hero_cam) + 0x7a8); }
 
-// @gow1 0005103c @gow2-twin 00017760  the camera volumes looked up (or not) at the hero's point
+// @gow1 0005103c @gow2-twin 00017760
 void hero_cam_set_volumes(u32 on) { g_cam_volumes_on = on; }
 
-// @gow1 00051048 @gow2-twin 0005afac @gow2-twin 000722c0 @gow2-twin 000722c4  (empty)
+// @gow1 00051048 @gow2-twin 0005afac @gow2-twin 000722c0 @gow2-twin 000722c4
 void hero_cam_nop() {}
 
-// @gow1 0005104c  the hero camera's fade target (+0x754)
+// @gow1 0005104c
 void hero_cam_set_fade(f32 v) {
     if (u8* cam = ptr<u8>(u32(g_hero_cam))) at<be<f32>>(cam, 0x754) = v;
 }
 
-// @gow1 00051068  the hero camera's fade set at once (+0x754 and +0x750)
+// @gow1 00051068
 void hero_cam_set_fade_now(f32 v) {
     if (u8* cam = ptr<u8>(u32(g_hero_cam))) {
         at<be<f32>>(cam, 0x754) = v;
@@ -228,8 +216,7 @@ void hero_cam_set_fade_now(f32 v) {
     }
 }
 
-// @gow1 00050e84  the hero's state as camera-definition bits: 1 in a group whose +0x1a0 is set; the
-// creature's +0x160 flags 3: 2, 0x400: 4, 0x30: 8, 0x40: 0x10, 0x380: 0x20, 4: 0x40, 8: 0x80
+// @gow1 00050e84
 u32 cam_hero_state() {
     u8* creature = ptr<u8>(u32(at<be<u32>>(ptr<u8>(u32(g_player_obj)), 4)));
     u8* link = static_cast<u8*>(engine::vcall<void*>(creature, 15));
@@ -246,7 +233,6 @@ u32 cam_hero_state() {
     return r;
 }
 
-// the level object a hit shape belongs to (+0x28; its header at +4) made the current level of its class
 void shape_level_enter(u32 level) {
     auto* h = ptr<engine::ObjHdr>(level + 4);
     engine::ObjClass* c = engine::obj_class_of(h);
@@ -257,8 +243,7 @@ void world_level_leave() {
     world->vt->slot_44(world);
 }
 
-// @gow1 000526d0  the point query's report: a hit volume (the hit's material names it) found in the hit
-// shape's level and added (past its 4-character prefix); keeps looking
+// @gow1 000526d0
 s32 cam_volume_hit_report() {
     engine::CollHit& hit = engine::g_coll_hit;
     if (const u32 level = hit.group) {
@@ -271,9 +256,7 @@ s32 cam_volume_hit_report() {
     return engine::kCollContinue;
 }
 
-// @gow1 0005207c  the segment query's filter: a type-6 zone of a level shape names a volume "RCM_<name>"
-// (the name 24 bytes; tried again with each 16-bit pair of it byte-swapped when not found); one found is
-// added. Always 0 (the zone is not tested further).
+// @gow1 0005207c
 u32 cam_volume_zone_filter(u32 shape, u32 type, u32, be<u32>* cursor) {
     if (type != 6 || u32(at<be<u32>>(ptr<u8>(shape), 0x28)) == 0) return 0;
     char name[0x18] = {};
@@ -299,12 +282,7 @@ u32 cam_volume_zone_filter(u32 shape, u32 type, u32, be<u32>* cursor) {
     return 0;
 }
 
-// @gow1 000527ac  the camera volume for the point p: (while g_cam_volumes_on is set) the volumes at p, and those
-// crossed since the last point, collected; the active list (+0x7d8 count, +0x7dc) keeps the ones still hit
-// and adds the new ones; of those whose definition (+0x1c) allows the hero's state (+0x14), the highest
-// priority (+0x5c, a later one wins a tie) is picked, unless one names the current definition as sticky.
-// A new pick sets *blend (the definition's +0x58, or the +0x18 of its entry naming the current one) and the
-// names (+0x7c0 the last, +0x7a8 the new). Returns the picked volume (else the current one, +0x85c).
+// @gow1 000527ac
 u8* cam_volume_at(u8* cam, const engine::Vec4& p, be<u32>* blend) {
     CamVolumes& v = g_cam_volumes;
     auto* last = reinterpret_cast<be<f32>*>(cam + 0x730);
@@ -337,7 +315,7 @@ u8* cam_volume_at(u8* cam, const engine::Vec4& p, be<u32>* blend) {
                 dx *= k;
                 dy *= k;
             }
-            constexpr f32 e = 0.01f;   // 0x4fb854
+            constexpr f32 e = 0.01f;
             const f32 dw = (w - f32(last[3])) * e;
             engine::Vec4 a, b;
             a.x = f32(last[0]) - dx * e;
@@ -363,7 +341,6 @@ u8* cam_volume_at(u8* cam, const engine::Vec4& p, be<u32>* blend) {
     }
     auto& n = at<be<s32>>(cam, 0x7d8);
     auto* active = reinterpret_cast<be<u32>*>(cam + 0x7dc);
-    // the active volumes no longer hit dropped (a negative count keeps them all)
     for (s32 j = 0; j < s32(n); ++j) {
         const s32 c = v.count;
         if (c < 0) continue;
@@ -374,7 +351,6 @@ u8* cam_volume_at(u8* cam, const engine::Vec4& p, be<u32>* blend) {
         for (s32 k = j; k < s32(n); ++k) active[k] = u32(active[k + 1]);
         --j;
     }
-    // the new ones added
     for (s32 i = 0; i < s32(v.count); ++i) {
         bool known = false;
         for (s32 j = 0; j < s32(n) && !known; ++j) known = u32(active[j]) == u32(v.ids[i]);
@@ -439,9 +415,7 @@ u8* cam_volume_at(u8* cam, const engine::Vec4& p, be<u32>* blend) {
     return ptr<u8>(cur);
 }
 
-// @gow1 0005d2ac  a mode started for the volume def (its definition +0x1c), from the previous mode (copied
-// when given) over `blend`: the definition's filter (+0x50 in the CameraFilter template) taken, the live
-// half (+0x64..0xe3) kept at +0xe4; a definition with flag 0x1000 restarts the volume's animation
+// @gow1 0005d2ac
 void cam_mode_start(u8* m, u8* def, u8* prev, f32 blend) {
     if (prev) std::memcpy(m, prev, kModeSize);
     u8* d = ptr<u8>(u32(at<be<u32>>(def, 0x1c)));
@@ -474,8 +448,7 @@ void cam_mode_start(u8* m, u8* def, u8* prev, f32 blend) {
     cam_mode_frame(reinterpret_cast<CamMode*>(m), 0);
 }
 
-// @gow1 00051670  a new mode at the ring's head for the definition (the oldest dropped when all 4 are used),
-// blended in from the current one over `blend`; the instance's script told (0x40d)
+// @gow1 00051670
 void cam_mode_push(u8* cam, u8* def, f32 blend) {
     const s32 head = at<be<s32>>(cam, kHead);
     const s32 next = ring_next(head);
@@ -493,9 +466,7 @@ void cam_mode_push(u8* cam, u8* def, f32 blend) {
     script_event_post(0x40d, addr_of(d + 0x7c), 0, 0, nullptr);
 }
 
-// @gow1 00053470  the camera reset to a camera record (its name at +0, its level's name at +0x18, a word at
-// +0xb0; the definition is "RCM_<name>", found with its level entered; null: the definition at the hero's
-// point): "Follow" when not found. The modes dropped, the template reset and copied to every slot.
+// @gow1 00053470
 void hero_cam_reset(u8* cam, const char* name) {
     at<be<f32>>(cam, 0x750) = 0.0f;
     at<be<u32>>(cam, 0x174) = 0u;
@@ -540,7 +511,6 @@ void hero_cam_reset(u8* cam, const char* name) {
         std::strncpy(rcm + 4, name, 0x1b);
         rcm[0x1f] = 0;
         std::strcpy(reinterpret_cast<char*>(cam + 0x7a8), name);
-        // the current world level's class: its definition's level entered while the definition is found
         engine::ObjClass* c27 = g_006cffd0[27].get();
         u8* cls = reinterpret_cast<u8*>(c27);
         const u32 idx = at<be<u32>>(cls, 0x44);
@@ -549,7 +519,7 @@ void hero_cam_reset(u8* cam, const char* name) {
         auto* lc = lw ? ptr<engine::LevelClass>(lw - 4) : nullptr;
         u8* level = reinterpret_cast<u8*>(engine::level_class_find(lc, name + 0x18));
         engine::ObjHdr* lh = reinterpret_cast<engine::ObjHdr*>(level + 4);
-        engine::ObjClass* lcls = g_006cffd0[engine::obj_class(u32(lh->id))].get();   // the id's low half (level +6)
+        engine::ObjClass* lcls = g_006cffd0[engine::obj_class(u32(lh->id))].get();
         lcls->vt->slot_40(lcls, lh);
         void* def = engine::find_named(rcm);
         cam_mode_push(cam, def ? static_cast<u8*>(def) : g_cam_mode_objs[0].get(), 0.0f);
@@ -561,8 +531,7 @@ void hero_cam_reset(u8* cam, const char* name) {
     at<be<u32>>(cam, 0x7a4) = 0u;
 }
 
-// @gow1 00053f5c @gow1 000541e0  the hero camera for the hero handle o: the modes reset, the game camera made under the
-// handle's instance and put on "The_Viewport" (priority 0x200); then reset to the default definition
+// @gow1 00053f5c @gow1 000541e0
 void hero_cam_construct(u8* c, engine::C4Obj* o) {
     at<be<u32>>(c, 0xc) = 0u;
     at<be<u32>>(c, 8) = 0u;
@@ -607,14 +576,13 @@ void hero_cam_construct(u8* c, engine::C4Obj* o) {
     render::view_add_camera(reinterpret_cast<render::View*>(vp), cam, 0x200);
     u8* told = reinterpret_cast<bep<u8>*>(g_006cfd4c + 0xb0)->get();   // @gow1 006cfdfc
     at<bep<u8>>(c, 0x868) = told;
-    if (told) at<bep<engine::Camera>>(told, 0xc) = cam;   // NB the PS3 code writes it unchecked
+    if (told) at<bep<engine::Camera>>(told, 0xc) = cam;
     std::memcpy(c + 0x7a8, "None", 5);
     hero_cam_reset(c, nullptr);
 }
 
 namespace {
 
-// the game camera's local matrix changed: a new stamp, its projection redone (+0x100), +0xf0 cleared
 void cam_local_set(engine::Camera* c, const engine::Mat4& m) {
     c->local = m;
     engine::node_touch(c);
@@ -625,12 +593,9 @@ void cam_local_set(engine::Camera* c, const engine::Mat4& m) {
 engine::Camera* game_cam(u8* cam) { return at<bep<engine::Camera>>(cam, 8).get(); }
 CamMode* cur_mode(u8* cam) { return ptr<CamMode>(u32(at<be<u32>>(cam, 0x174))); }
 
-}  // namespace
+}
 
-// @gow1 00051158  under water (the followed definition's flag 0x8000) the sound is muffled over 0.2 s
-// (0x52b5d8, +0x7a0 the time in), and back out of it: the 16 sound pairs' levels lerp from 0x400 to
-// 0x200 (pairs 0, 3..5, 0x52b5cc) / 0x300 (pair 1, 0x52b5d4), pairs 0, 3..5 and 10 their second value
-// to -1524 (0x52b5d0)
+// @gow1 00051158
 void cam_water_sound(u8* cam) {
     const f32 dur = g_cam_water_time;
     f32 t = at<be<f32>>(cam, 0x7a0);
@@ -646,10 +611,7 @@ void cam_water_sound(u8* cam) {
     engine::sound_pairs_set(0x400, 0x400, u32(low));
 }
 
-// @gow1 00051300  the ring's frame: each mode's blend clock runs on (to its blend time; the template's
-// last +0x78 -2); the modes before the newest fully blended one are let go; then each mode's frame, each
-// blended over the one before into the template (+0x10), and +0x174 the result (the template's look made
-// its matrix when more than one mode is live)
+// @gow1 00051300
 void cam_modes_frame(u8* cam) {
     f32 frac[4] = {};
     auto* tmpl = reinterpret_cast<CamMode*>(cam + 0x10);
@@ -702,8 +664,7 @@ void cam_modes_frame(u8* cam) {
     if (s32(at<be<s32>>(cam, kHead)) != s32(at<be<s32>>(cam, kTail))) cam_look_to_mat(&tmpl->xform, &tmpl->look);
 }
 
-// @gow1 00052e74  the volume the hero's point is in (+0x720, +0x85c; state 0: "Follow" at once): a new one
-// is pushed, the controls turned with the change unless held (0x53a1e4 frames) or the game var says not
+// @gow1 00052e74
 void cam_volume_update(u8* cam) {
     be<f32> p[4];
     cam_hero_point(p);
@@ -730,25 +691,20 @@ void cam_volume_update(u8* cam) {
     if (s32(g_cam_controls_hold)) g_cam_controls_hold = s32(g_cam_controls_hold) - 1;
 }
 
-// @gow1 000533c8  the game camera's local matrix kept (+0x870) for the next frame's start (+0x86c set)
+// @gow1 000533c8
 void cam_keep_local(u8* cam) {
     at<be<u32>>(cam, 0x86c) = 1u;
     std::memcpy(cam + 0x870, &game_cam(cam)->local, sizeof(engine::Mat4));
 }
 
-// @gow1 00054fc8  the game camera's local matrix put back (when one was kept: the shake undone)
+// @gow1 00054fc8
 void cam_restore_local(u8* cam) {
     if (!u32(at<be<u32>>(cam, 0x86c))) return;
     at<be<u32>>(cam, 0x86c) = 0u;
     cam_local_set(game_cam(cam), *reinterpret_cast<const engine::Mat4*>(cam + 0x870));
 }
 
-// @gow1 00054464 @gow1-inline 000549a0  the follow camera's frame: the targets and focus, the volume (first when +0x75d asks),
-// the ring; the right stick turns a free look (the definition's pitch / yaw modes other than 0 and 4,
-// not in state 1 or input mode 3) kept as a quaternion (+0x710) eased 0.1 a frame; the game camera is
-// that turn on the modes' matrix and their fov; the focus's fade (+0x750 eased to +0x754, which is reset)
-// points it at the focus (flag 0x2000); the listener (+0x868) sits reach * 16 towards the camera from the
-// point looked at
+// @gow1 00054464 @gow1-inline 000549a0
 void cam_follow_frame(u8* cam) {
     cam_targets_frame();
     if (cam[0x75d]) cam_volume_update(cam);
@@ -760,7 +716,7 @@ void cam_follow_frame(u8* cam) {
     engine::Mat4 rot;
     for (int i = 0; i < 16; ++i) rot.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
     if (u16(at<be<u16>>(cam, 2)) != 1 && u16(at<be<u16>>(cam, 4)) != 3) {
-        constexpr f32 kTurn = -0.523598671f;   // 0x4fb880 (-30 degrees)
+        constexpr f32 kTurn = -0.523598671f;
         const s16 pm = s16(prm.pitch_mode), ym = s16(prm.yaw_mode);
         if (pm != 0 && pm != 4) engine::mat_rotate_x(&rot, at<be<f32>>(g_006d0754, 0x74) * kTurn);
         if (ym != 0 && ym != 4) engine::mat_rotate_y(&rot, at<be<f32>>(g_006d0754, 0x70) * kTurn);
@@ -809,8 +765,6 @@ void cam_follow_frame(u8* cam) {
     cam_local_set(gc, out);
     gc->fov = f32(fov);
     gc->dirty = 1u;
-    // the flashing light level's CameraFilter instance (else the followed definition's own, +0x50); the
-    // PS3 then hands its fields to 0x19ae9c, which is empty
     if (s32(at<be<s32>>(cam, 0x8b0)) < 0) {
         const u8* d = reinterpret_cast<const u8*>(cur->volume->def.get());
         vfs::template_instance(g_0053a690.get(), u16(u32(at<be<u32>>(const_cast<u8*>(d), 0x50))), true);
@@ -832,7 +786,7 @@ void cam_follow_frame(u8* cam) {
     out.m[13] = std::fmaf(reach, dy, py);
     out.m[14] = std::fmaf(reach, dz, pz);
     out.m[15] = 1.0f;
-    if (u8* told = at<bep<u8>>(cam, 0x868).get()) {   // NB the PS3 code writes it unchecked
+    if (u8* told = at<bep<u8>>(cam, 0x868).get()) {
         std::memcpy(told + 0x10, &out, sizeof out);
         at<be<u32>>(told, 0xc) = 0u;
     }
@@ -842,9 +796,7 @@ void cam_follow_frame(u8* cam) {
     cam[0x75d] = 0;
 }
 
-// @gow1 00054d74  the shake (+0x8dc its definition, +0x8d8 the time in, +0x8e0 a scale): while it lasts
-// (+0x14) the game camera rolls (+0x18 degrees) and bobs (+0x1c, times 16) on a cosine of +0x20 Hz, dying
-// out linearly
+// @gow1 00054d74
 void cam_shake_frame(u8* cam) {
     u8* s = ptr<u8>(u32(at<be<u32>>(cam, 0x8dc)));
     if (!s) return;
@@ -871,14 +823,10 @@ void cam_shake_frame(u8* cam) {
     cam_local_set(gc, r);
 }
 
-// the pads' channel descriptions (control_descs.cpp)
 extern engine::ChannelDesc g_pad_desc_free, g_pad_desc_viewer, g_pad_desc_play, g_pad_desc_play_free;
 
-// @gow1 00055db0  the hero camera's frame (by state +2): the matrix the shake moved put back first; 0 and 1
-// follow (the controls' description 0x52bf4c), 2 and 3 their own frames (0x52bf2c / 0x52bf0c), 4 and 5
-// only the controls' description (0x52bf4c / 0x52bf6c)
+// @gow1 00055db0
 void hero_cam_frame(u8* cam) {
-    // TEMP (GOWC_CAMLOG): every 60 frames the state, volume names, head mode and camera place
     if (static const bool log = std::getenv("GOWC_CAMLOG") != nullptr; log) {
         static u32 n = 0;
         if (n++ % 60 == 0) {
@@ -931,9 +879,7 @@ void hero_cam_frame(u8* cam) {
     }
 }
 
-// @gow1 000523a8 @gow1 0005253c  the hero camera taken down: its engine camera off the viewport, out of the hero
-// instance's children, deactivated and destructed; the three mode objects deactivated (when active) and
-// destroyed; no hero camera
+// @gow1 000523a8 @gow1 0005253c
 void hero_cam_destruct(u8* c) {
     auto* cam = at<bep<engine::Camera>>(c, 8).get();
     render::view_remove_camera(at<bep<render::View>>(c, 0xc).get(), cam);
@@ -945,7 +891,7 @@ void hero_cam_destruct(u8* c) {
     cc->vt->deactivate(cc, ch);
     if (engine::Camera* k = at<bep<engine::Camera>>(c, 8).get()) engine::camera_destruct(k);
     u32 last = 0;
-    for (u32 i = 0; i < 3; ++i) {   // (the PS3 walks the names list to its terminator)
+    for (u32 i = 0; i < 3; ++i) {
         auto* h = ptr<engine::ObjHdr>(u32(at<be<u32>>(g_cam_mode_objs[i].get(), 0x18)));
         engine::ObjClass* mc = engine::obj_class_of(h);
         if (u16(h->state) & engine::kObjStateActive) mc->vt->deactivate(mc, h);
@@ -958,10 +904,10 @@ void hero_cam_destruct(u8* c) {
 
 namespace {
 
-// @gow1 00352448  the hero handle's run after its first: the camera's frame
+// @gow1 00352448
 void hero_handle_tick(engine::C4Obj* o) { hero_cam_frame(static_cast<u8*>(o->type_state.get())); }
 
-// @gow1 003517dc  the hero handle let go: the camera destroyed and freed
+// @gow1 003517dc
 void hero_handle_release(engine::C4Obj* o) {
     if (void* cam = o->type_state.get()) {
         hero_cam_destruct(static_cast<u8*>(cam));
@@ -970,10 +916,9 @@ void hero_handle_release(engine::C4Obj* o) {
     o->type_state = nullptr;
 }
 
-}  // namespace
+}
 
-// @gow1 00352454  the hero handle's first run: the camera made (0x8e4 bytes); once the handle's instance
-// is awake and not asleep (+4 bit 0), the run becomes 0x352448 and the camera's first frame runs
+// @gow1 00352454
 void hero_handle_run(engine::C4Obj* o) {
     if (!o->type_state) {
         void* cam = mem::heap_alloc(mem::heap_current(), 0x8e4, 0x10);
@@ -989,8 +934,7 @@ void hero_handle_run(engine::C4Obj* o) {
     hero_cam_frame(static_cast<u8*>(o->type_state.get()));
 }
 
-// @gow1 000519d0  the controls stay unturned with the camera for `frames` frames; the player's control
-// hold (its joint set's +0x100) ends
+// @gow1 000519d0
 void cam_controls_hold(s32 frames) {
     u8* js = static_cast<u8*>(ptr<PlayerCtl>(u32(g_player_obj))->joints.get());
     *reinterpret_cast<be<s32>*>(js + 0x100) = 0;
@@ -999,23 +943,21 @@ void cam_controls_hold(s32 frames) {
 
 
 namespace {
-// the level (class 1's slot 0x50) an object's instance lives in: its world level (+0x88)
 engine::ObjClass* obj_world_level(u32 obj) {
     engine::ObjClass* c1 = g_006cffd0[1];
     auto* in = ptr<engine::ObjHdr>(u32(*reinterpret_cast<const be<u32>*>(ptr<u8>(obj) + 0x18)));
     auto* lvl = static_cast<u8*>(c1->vt->slot_50(c1, in));
     return ptr<engine::ObjClass>(u32(*reinterpret_cast<const be<u32>*>(lvl + 0x88)));
 }
-}  // namespace
+}
 
-// @gow1 0005d188  a camera mode's settings for the save (+0x64..+0xe4 to +0x30, +0x48 to +0xb4)
+// @gow1 0005d188
 void hero_cam_mode_snapshot(const u8* mode, u8* dst) {
     std::memcpy(dst + 0x30, mode + 0x64, 0x80);
     std::memcpy(dst + 0xb4, mode + 0x48, 4);
 }
 
-// @gow1 00051f94  the camera for the save: its volume name (+0x7a8), its definition's level's name (+0x18),
-// the volumes switch (+0xb0) and the head mode's settings
+// @gow1 00051f94
 void hero_cam_snapshot(u8* dst) {
     u8* cam = ptr<u8>(u32(g_hero_cam));
     std::strcpy(reinterpret_cast<char*>(dst), reinterpret_cast<const char*>(cam + 0x7a8));
@@ -1026,8 +968,7 @@ void hero_cam_snapshot(u8* dst) {
     hero_cam_mode_snapshot(cam + kModes + kModeSize * u32(at<be<s32>>(cam, kHead)), dst);
 }
 
-// @gow1 00053d28  a level goes: the camera forgets what it had from it (+8, its volume +0x85c: reset; the
-// modes of its ring from the tail: their definitions dropped, a reset when it was the head's)
+// @gow1 00053d28
 void hero_cam_level_gone(u8* cam, engine::ObjClass* level) {
     if (u32 o = at<be<u32>>(cam, 8); o != 0 && obj_world_level(o) == level) at<be<u32>>(cam, 8) = 0u;
     if (u32 v = at<be<u32>>(cam, 0x85c); v != 0 && obj_world_level(v) == level) {
@@ -1056,13 +997,12 @@ void hero_cam_level_gone(u8* cam, engine::ObjClass* level) {
     } while (n != 0);
 }
 
-// @gow1 00053f40  (the hero camera, if any)
+// @gow1 00053f40
 void hero_camera_level_gone(engine::ObjClass* level) {
     if (u32 cam = g_hero_cam) hero_cam_level_gone(ptr<u8>(cam), level);
 }
 
-// @gow1 00053bc8  the player put somewhere else: the camera reset (cutting) and moved by the same change
-// (+0x760: `to` times the inverse of `from`), then its volumes looked up again
+// @gow1 00053bc8
 void hero_cam_follow_place(const engine::Mat4* from, const engine::Mat4* to) {
     cam_targets_frame();
     u8* cam = ptr<u8>(u32(g_hero_cam));
@@ -1074,4 +1014,4 @@ void hero_cam_follow_place(const engine::Mat4* from, const engine::Mat4* to) {
     cam_volume_update(cam);
 }
 
-}  // namespace gowc::game
+}

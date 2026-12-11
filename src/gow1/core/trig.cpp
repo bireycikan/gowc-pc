@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the libm single-precision sine/cosine core. The PS3
-// routine reduces the angle to a quadrant (q + which) and evaluates a minimax polynomial in float; the
-// host's float sin/cos give the same values to the last bit or two.
 #include "gow1/core/trig.h"
 
 #include <bit>
@@ -24,12 +21,11 @@ f32 sign_unit(f32 x) {
 }
 
 namespace {
-// the arctangent polynomial's coefficients (TOC 0x500b3c..0x500b4c), evaluated with fused multiply-adds
 constexpr f32 kAtan0 = 0.02083509974181652f, kAtan1 = 0.08513300120830536f, kAtan2 = 0.18014100193977356f,
               kAtan3 = 0.3302994966506958f, kAtan4 = 0.9998660087585449f;
-constexpr f32 kHalfPi = 1.57079637f;   // 0x3fc90fdb
-constexpr f32 kPi = 3.14159274f;       // 0x40490fdb
-}  // namespace
+constexpr f32 kHalfPi = 1.57079637f;
+constexpr f32 kPi = 3.14159274f;
+}
 
 // @gow1 001cb344 @gow2 002b71e4
 f32 atan_poly(f32 x) {
@@ -65,14 +61,14 @@ f32 atan2_xy(f32 x, f32 y) {
     return base + atan_poly(x / y);
 }
 
-// @gow1 001cb56c @gow2 002b740c  the game's float arcsine: pi/2 - sqrt(1 - |x|) * a cubic (0 outside [-1, 1])
+// @gow1 001cb56c @gow2 002b740c
 f32 asin_poly(f32 x) {
     const f32 a = std::fabs(x);
     if (a > 1.0f) return 0.0f;
     const f32 root = std::sqrt(1.0f - a);
-    f32 p = std::fmaf(a, std::bit_cast<f32>(0xbc996e30u), std::bit_cast<f32>(0x3d981627u));   // TOC 0x500b5c, 0x500b60
-    p = std::fmaf(a, p, -std::bit_cast<f32>(0x3e593484u));   // 0x500b64 (fmsubs)
-    p = std::fmaf(a, p, std::bit_cast<f32>(0x3fc90da4u));    // 0x500b68
+    f32 p = std::fmaf(a, std::bit_cast<f32>(0xbc996e30u), std::bit_cast<f32>(0x3d981627u));
+    p = std::fmaf(a, p, -std::bit_cast<f32>(0x3e593484u));
+    p = std::fmaf(a, p, std::bit_cast<f32>(0x3fc90da4u));
     const f32 r = kHalfPi - root * p;
     return x < 0.0f ? -r : r;
 }
@@ -81,11 +77,11 @@ f32 asin_poly(f32 x) {
 f32 acos_poly(f32 x) {
     const f32 a = std::fabs(x);
     if (a > 1.0f) return 0.0f;
-    f32 p = std::fmaf(a, std::bit_cast<f32>(0xbc996e30u), std::bit_cast<f32>(0x3d981627u));   // TOC 0x500b5c, 0x500b60
-    p = std::fmaf(a, p, -std::bit_cast<f32>(0x3e593484u));   // 0x500b64 (fmsubs)
-    p = std::fmaf(a, p, std::bit_cast<f32>(0x3fc90da4u));    // 0x500b68
+    f32 p = std::fmaf(a, std::bit_cast<f32>(0xbc996e30u), std::bit_cast<f32>(0x3d981627u));
+    p = std::fmaf(a, p, -std::bit_cast<f32>(0x3e593484u));
+    p = std::fmaf(a, p, std::bit_cast<f32>(0x3fc90da4u));
     const f32 r = std::sqrt(1.0f - a) * p;
-    return x >= 0.0f ? r : std::bit_cast<f32>(0x40490fdbu) - r;   // 0x500b58 pi
+    return x >= 0.0f ? r : std::bit_cast<f32>(0x40490fdbu) - r;
 }
 
-}  // namespace gowc::math
+}

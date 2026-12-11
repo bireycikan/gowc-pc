@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: static initializers of package P00 (AI templates,
-// decision trees, animation navigation banks, script entities: 0x10000-0x1b574).
 #include <cstring>
 
 #include "sdk/cxxrt.h"
@@ -16,28 +14,23 @@
 #include "gow1/vfs/vfs.h"
 #include "gow1/vfs/tweak_template.h"
 
-// not decompiled yet
-namespace gowc::render { struct TextureSet; void texture_set_visit(TextureSet*, void*); }   // 0x187c4 (empty) default_shader.cpp
-namespace gowc::game { const char* global_data_name(); }   // 0x34d8a0 (B)
-namespace gowc::game { const char* level_data_name(); }   // 0x34d8a8 (B)
-namespace gowc::game { const char* entity_vars_name(); }   // 0x34d8b0 (B)
-namespace gowc::game { const char* internal3_vars_name(); }   // 0x34d8b8 (B)
-namespace gowc::game { void entity_anim_done(void* o, gowc::u8* p); }   // 0x34dfb0 (B)
+namespace gowc::render { struct TextureSet; void texture_set_visit(TextureSet*, void*); }
+namespace gowc::game { const char* global_data_name(); }
+namespace gowc::game { const char* level_data_name(); }
+namespace gowc::game { const char* entity_vars_name(); }
+namespace gowc::game { const char* internal3_vars_name(); }
+namespace gowc::game { void entity_anim_done(void* o, gowc::u8* p); }
 extern "C" {
-extern gowc::u8 g_0052bbc0[0x2c];        // +0x28: the Internal3 table's default (f32, negated)
-// script entity classes (engine): registered by name, the factory is called when a level names the class
+extern gowc::u8 g_0052bbc0[0x2c];
 
 
 }
 
 namespace gowc::game {
-void script_level_changed(s32 slot, s32 arg);   // script_requests.cpp 0x2971c
-void hero_vars_read(engine::ScriptVarTable*, u16 index, be<u32>* out);   // script_vars_b.cpp 0x1bd38
-void hero_vars_write(engine::ScriptVarTable*, u16 index, u32 value);     // script_vars_b.cpp 0x1b958
-void entity_vars_read(engine::ScriptVarTable*, u16 index, be<u32>* out); // script_misc_b.cpp 0x187b8
-
-// =========================================================================================================
-// soldier templates (0x10200-0x106ac)
+void script_level_changed(s32 slot, s32 arg);
+void hero_vars_read(engine::ScriptVarTable*, u16 index, be<u32>* out);
+void hero_vars_write(engine::ScriptVarTable*, u16 index, u32 value);
+void entity_vars_read(engine::ScriptVarTable*, u16 index, be<u32>* out);
 
 mem::Pool* g_soldier_template_pool;   // @gow1 00535130
 
@@ -46,9 +39,6 @@ static mem::Pool* soldier_template_no_pool() { return nullptr; }
 
 // @gow1 0001064c @gow1 0001069c
 void soldier_template_static_init() { g_soldier_template_pool = soldier_template_no_pool(); }
-
-// =========================================================================================================
-// decision tree templates (0x106ac-0x11d00): one list object with a vtable
 
 struct TemplateList;
 struct TemplateListVt {
@@ -67,32 +57,32 @@ extern const TemplateListVt g_template_list_vt;
 extern const TemplateListVt g_template_list_base_vt;
 
 namespace {
-// @gow1 0034d018 @gow1 00361464  (destructor) the base table put back
+// @gow1 0034d018 @gow1 00361464
 void template_list_destruct(TemplateList* t) { t->vt = &g_template_list_base_vt; }
 
-// @gow1 0034cfcc @gow1 00361418  destructed, its 12 bytes back to the vfs pool of that size
+// @gow1 0034cfcc @gow1 00361418
 void template_list_destroy(TemplateList* t) {
     t->vt = &g_template_list_base_vt;
     mem::pool_free(vfs::pool_for(0xc), t);
 }
 
-// @gow1 0034cf48  slot 0x08: an instance's value let go (nothing here)
+// @gow1 0034cf48
 void template_list_release(TemplateList*, u32) {}
 
-// @gow1 0034cf4c  slot 0x0c: an instance directory going away: its value (+0x28) let go through slot 0x08
+// @gow1 0034cf4c
 void template_list_dir_gone(TemplateList* t, vfs::InstanceDir* d) {
     using Release = void (*)(TemplateList*, u32);
     reinterpret_cast<Release>(t->vt->slot_08)(t, u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(d) + 0x28)));
 }
 
 using TVFn = void (*)();
-}  // namespace
+}
 
 const TemplateListVt g_template_list_vt = {   // @gow1 004d0e40
     reinterpret_cast<TVFn>(template_list_destruct), reinterpret_cast<TVFn>(template_list_destroy),
     reinterpret_cast<TVFn>(template_list_release), reinterpret_cast<TVFn>(template_list_dir_gone),
 };
-const TemplateListVt g_template_list_base_vt = {   // (the vfs base template table 0x4d0e58, as this list sees it)
+const TemplateListVt g_template_list_base_vt = {
     reinterpret_cast<TVFn>(vfs::template_base_destruct), reinterpret_cast<TVFn>(vfs::template_base_destroy),
     gowc::sdk::pure_virtual_called, gowc::vfs::template_slot_nothing,
 };
@@ -105,16 +95,10 @@ void decision_tree_static_init() {
     init(&g_decision_tree_templates.templates);
 }
 
-// destroy path of 0x11c80: the derived destructor is empty, the base one only resets the vtable
 // @gow1 00011ce0
 void decision_tree_static_term() { g_decision_tree_templates.vt = &g_template_list_base_vt; }
 
-// =========================================================================================================
-// animation navigation banks (0x11d00-0x11ebc)
-
-// 0x535148 is the creature AI table pool, g_creature_ai_pool (creature_ai.cpp); s53: this file had a second
-// port variable for the same PS3 word, so the tables were freed into a null pool
-extern bep<mem::Pool> g_creature_ai_pool;   // 0x535148 creature_ai.cpp
+extern bep<mem::Pool> g_creature_ai_pool;
 
 // @gow1 00011d00
 static mem::Pool* anim_navigation_no_pool() { return nullptr; }
@@ -122,22 +106,17 @@ static mem::Pool* anim_navigation_no_pool() { return nullptr; }
 // @gow1 00011e5c @gow1 00011eac
 void anim_navigation_static_init() { g_creature_ai_pool = anim_navigation_no_pool(); }
 
-// =========================================================================================================
-// the AI function table (0x11ebc-0x14430)
-// 28 functions the AI scripts can call, each with a name (empty in this build), the function, an optional
-// table of named values for its argument and a kind (0..3). The named-value table has four entries.
-
 using AiFunction = void();
 struct AiNamedValue {
     bep<const char> name;   // +0x00
-    be<u16> value;          // +0x04 a halfword (0x14134 stores it with sth)
+    be<u16> value;          // +0x04
     u8 _06[2];
 };
 struct AiFunctionEntry {
     bep<const char> name;               // +0x00
     bfn<AiFunction> function;           // +0x04
-    bep<AiNamedValue> values;           // +0x08 argument names, or null
-    be<u16> kind;                       // +0x0c 0..3, a halfword (0x13850 reads it with lhz)
+    bep<AiNamedValue> values;           // +0x08
+    be<u16> kind;                       // +0x0c
     u8 _0e[2];
 };
 GOWC_SIZE(AiFunctionEntry, 0x10);
@@ -152,7 +131,6 @@ GOWC_OFFSET(AiFunctionTable, values, 0x1cc);
 GOWC_SIZE(AiFunctionTable, 0x1ec);
 AiFunctionTable g_ai_functions;   // @gow1 00535150 @gow2-twin 00570330
 
-// the empty name every entry starts with (a string literal at 0x47bb60)
 static const char kNoName[] = "";
 
 // @gow1 00013820 @gow2-twin 00012450 @gow2-twin 000124d8
@@ -169,7 +147,6 @@ void ai_functions_static_init() {
         bool with_values;
         u32 kind;
     };
-    // the functions are (foe/decision_tree.cpp); stored as AiFunction, the walk casts back
     auto f = [](foe::AiCondition* c) { return reinterpret_cast<AiFunction*>(c); };
     const Init kInit[28] = {
         {f(foe::ai_foe_azimuth), false, 0}, {f(foe::ai_foe_bearing), false, 0},
@@ -203,17 +180,13 @@ void ai_functions_static_init() {
     t.pools[0] = ai_functions_no_pool_0();
 }
 
-// =========================================================================================================
-// script entities (0x14430-0x1b574): the script variable tables and entity lists
-
-// script_vars.cpp
-void global_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out);   // 0x185dc
-void global_data_write(engine::ScriptVarTable*, u16 index, u32 value);     // 0x1af10
-void level_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out);    // 0x186b4
-void level_data_write(engine::ScriptVarTable*, u16 index, u32 value);      // 0x1bd04
-void var_table_no_call(engine::ScriptVarTable*, u16, be<u32>*, be<u32>*);  // 0x34d880
+void global_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out);
+void global_data_write(engine::ScriptVarTable*, u16 index, u32 value);
+void level_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out);
+void level_data_write(engine::ScriptVarTable*, u16 index, u32 value);
+void var_table_no_call(engine::ScriptVarTable*, u16, be<u32>*, be<u32>*);
 void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* stack);
-void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* stack);   // script_start.cpp 0x1efb8   // script_internal3.cpp 0x29974
+void entity_vars_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* stack);
 
 const ScriptVarTableVt g_global_data_vt = {   // @gow1 004d0ff8
     reinterpret_cast<void (*)()>(gowc::game::global_data_name), reinterpret_cast<void (*)()>(global_data_read), reinterpret_cast<void (*)()>(global_data_write),
@@ -238,7 +211,7 @@ ScriptVariables g_script_variables;   // @gow1 00535340 @gow2-twin 00570588
 
 namespace {
 
-// @gow1 001acde0 @gow2-twin 002a198c  a variable table into the first free of the 16 slots at 0x6cf90c, once
+// @gow1 001acde0 @gow2-twin 002a198c
 void table_register(void* table) {
     for (auto& slot : engine::g_script_tables.tables)
         if (slot.get() == table) return;
@@ -253,15 +226,15 @@ u8* script_vars() { return reinterpret_cast<u8*>(&g_script_variables); }
 be<u32>& u32_at(u32 off) { return *reinterpret_cast<be<u32>*>(script_vars() + off); }
 be<u16>& u16_at(u32 off) { return *reinterpret_cast<be<u16>*>(script_vars() + off); }
 
-}  // namespace
+}
 
-// @gow1 0001899c  the AI function count (+0x38) and its 100 slots (+0x3c)
+// @gow1 0001899c
 void script_ai_functions_reset() {
     for (u32 i = 0; i < 100; ++i) u32_at(0x3c + 4 * i) = 0;
     u16_at(0x38) = 0;
 }
 
-// @gow1 0001934c  the Internal3 variables
+// @gow1 0001934c
 void script_internal3_reset() {
     table_register(&g_script_variables.internal3_vt);
     u32_at(0x4150) = 0;
@@ -269,13 +242,13 @@ void script_internal3_reset() {
     *reinterpret_cast<be<f32>*>(script_vars() + 0x4154) = -d;
 }
 
-// @gow1 00019398  the Entity variables
+// @gow1 00019398
 void script_entity_vars_reset() {
     table_register(&g_script_variables.entity_vt);
     for (u32 off = 0x4134; off <= 0x4148; off += 4) u32_at(off) = 0;
 }
 
-// @gow1 000193ec  the LevelData variables: 0x500 pairs of words
+// @gow1 000193ec
 void script_level_data_reset() {
     table_register(&g_script_variables.level_data_vt);
     u32_at(0x412c) = 0;
@@ -285,7 +258,7 @@ void script_level_data_reset() {
     }
 }
 
-// @gow1 00019464  the GlobalData variables: 0x400 ids (-1), 0x80 entries of 0x1c, a 0x100-byte block
+// @gow1 00019464
 void script_global_data_reset() {
     table_register(&g_script_variables.global_data_vt);
     for (u32 i = 0; i < 0x400; ++i) u16_at(0x218 + 2 * i) = 0xffff;
@@ -316,14 +289,12 @@ namespace {
 mem::Pool* make_pool(u32 size, u32 count, u32 grow) {
     return mem::pool_create(mem::heap_current(), size, count, grow, 8);
 }
-}  // namespace
+}
 
-// @gow1 0002ac04  the script entity system: its class-4 handle (0x2645c each frame), the entity pools and
-// the SCR_Entities script type
+// @gow1 0002ac04
 void script_entities_init() {
     c4_handle_spawn(0x1000, reinterpret_cast<void*>(script_entities_frame));
     ScriptEntityLists& l = g_script_entity_lists;
-    // in the order the PS3 code makes them
     l.pools[2] = mem::pool_create(mem::heap_current(), 0xa8, 0x20, 0x20, 0x10);
     l.pools[1] = make_pool(0x1c, 0x10, 0x10);
     l.pool_c4 = make_pool(0x0c, 0x10, 0x10);
@@ -353,7 +324,6 @@ void script_entities_init() {
     script_counters_reset();
 }
 
-// script_entities_setup (0x34d8c4): moved to src/engine/game/script_entity_shared.cpp (GOW2 uses it)
 void script_entities_setup();
 
 // @gow1 0001b41c @gow1 0001b564 @gow2-open 0001ae58
@@ -378,7 +348,6 @@ void script_entities_static_init() {
 }
 
 
-// ---- the decision trees (the AI pools 0..2 made on first use)
 namespace {
 void* ai_pool_alloc(u32 i, u32 size) {
     bep<mem::Pool>& pool = g_ai_functions.pools[i];
@@ -390,7 +359,7 @@ DtNode* dt_node_alloc() { return static_cast<DtNode*>(ai_pool_alloc(0, sizeof(Dt
 // @gow1 00013bb0
 void dt_node_free(DtNode* n) { mem::pool_free(g_ai_functions.pools[0].get(), n); }
 
-// @gow1 00013be0  every node freed, last first (a script node's object destroyed), the ring emptied
+// @gow1 00013be0
 void decision_tree_clear(DecisionTree* t) {
     auto* head = reinterpret_cast<DtNode*>(&t->next);
     s32 n = 0;
@@ -399,9 +368,6 @@ void decision_tree_clear(DecisionTree* t) {
         DtNode* node = t->next.get();
         for (s32 k = 0; k < i && node != head; ++k) node = node->next.get();
         if (node->kind == 1 && u32(node->a)) {
-            // the node's DtScript (made in decision_tree_load) destroyed through its vtable slot 1. s54: the
-            // port's DtScriptVt holds native pointers; reading it as 4-byte PS3 words took the high half of
-            // the dtor's pointer (0) and the level unload called null.
             auto* sc = ptr<DtScript>(u32(node->a));
             sc->vt->destroy(sc);
         }
@@ -420,17 +386,12 @@ void decision_tree_destroy(DecisionTree* t) {
     mem::free_checked(t);
 }
 
-// (as vfs 0x34d7d8)
 s32 dt_var_get_int(vfs::Var*) { return 0; }
-// (as vfs 0x34d7e0)
 void dt_var_set_number(vfs::Var*, double) {}
-// (as vfs 0x34d7e4)
 void dt_var_set_int(vfs::Var*, s32) {}
 // @gow1 0034d7e8
 void dt_var_set_value(vfs::Var* v, void* value) { v->value = value; }
-// (as vfs 0x34d7d0)
 double dt_var_number(vfs::Var*) { return 0; }
-// (as vfs 0x1c258c / 0x34d04c)
 void dt_var_nothing() {}
 s32 dt_var_zero(vfs::Var*) { return 0; }
 // @gow1 00013d8c
@@ -445,7 +406,6 @@ void dt_var_destroy(vfs::Object* o) {
 template <class F>
 void (*vslot(F* f))() { return reinterpret_cast<void (*)()>(f); }
 
-// the stream's little-endian halves / words (a written stream gets them the same way round)
 void io16(vfs::Stream* st, u16& v) {
     u8 b[2] = {u8(v), u8(v >> 8)};
     st->vt->read(st, b, 2);
@@ -456,7 +416,6 @@ void io32(vfs::Stream* st, u32& v) {
     st->vt->read(st, b, 4);
     v = u32(b[0]) | (u32(b[1]) << 8) | (u32(b[2]) << 16) | (u32(b[3]) << 24);
 }
-// a number node's values: b as two halves, c, then a as two halves
 void io_number_node(vfs::Stream* st, u32& a, u32& b, u32& c) {
     u16 bh = u16(b >> 16), bl = u16(b);
     io16(st, bh);
@@ -469,8 +428,7 @@ void io_number_node(vfs::Stream* st, u32& a, u32& b, u32& c) {
     a = (u32(ah) << 16) | al;
 }
 
-// @gow1 00014bb0  slot 0x34: the tree from (or to) the stream: an optional '#' (the newer format), the
-// node count (u32), then per node its kind byte and a number node's three values or a script object
+// @gow1 00014bb0
 void dt_var_load(vfs::Var* v, vfs::Stream* st, u32) {
     auto* t = static_cast<DecisionTree*>(v->value.get());
     auto* head = reinterpret_cast<DtNode*>(&t->next);
@@ -521,7 +479,7 @@ void dt_var_load(vfs::Var* v, vfs::Stream* st, u32) {
         }
     }
 }
-}  // namespace
+}
 
 // @gow1 00013838 @gow1 000147e4
 void decision_tree_construct(DecisionTree* t) {
@@ -549,4 +507,4 @@ const vfs::VarVt g_decision_tree_var_vt = {vslot(dt_var_dtor), vslot(dt_var_dest
     vslot(dt_var_set_number), vslot(dt_var_set_int), dt_var_nothing, dt_var_nothing, vslot(dt_var_set_value),
     vslot(dt_var_load)};   // @gow1 004d0f60
 
-}  // namespace gowc::game
+}

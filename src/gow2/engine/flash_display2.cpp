@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the flash player's update (class 33's server update, once a
-// frame per instance; GOW1 src/gow1/engine/flash_display.cpp). GOW2 keeps GOW1's order: the pools and the root
-// sprite made the first time, the movie's frame from the video frame counter (the rate in 8.8 over a fixed 60 Hz),
-// the variable sources told a frame begins, the pads read, the root and the extra sprites updated, the input edges
-// cleared and the queued actions run. GOW2's player has one stage matrix (m0), made again every frame from the drawn
-// view (*0x7f2e4c), and no view of its own: it takes the drawn view's packet word (+0x3b8).
 #include <cmath>
 #include <cstring>
 
@@ -15,18 +9,18 @@
 #include "gow2/engine/flash_player2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f2e4c;   // the view the frame is drawn in (render_view2.cpp)
-extern gowc::be<gowc::u32> g_007f437c;   // the slot lists (draw_system.cpp slot_lists2)
-extern gowc::be<gowc::u32> g_007f2e50;   // which pair of slot lists this frame fills (0 / 1)
-extern gowc::be<gowc::u32> g_007f2e60;   // the render server's frame scratch ...
-extern gowc::be<gowc::u32> g_007f2e64;   // ... and the bytes of it used this frame
-extern gowc::u8 g_00822544[];   // (no size: at 0x82253c + 8, not 16-byte aligned) the two pads (0x7c each from +0x20: +0xa buttons, +0x50.. the sticks)
+extern gowc::be<gowc::u32> g_007f2e4c;
+extern gowc::be<gowc::u32> g_007f437c;
+extern gowc::be<gowc::u32> g_007f2e50;
+extern gowc::be<gowc::u32> g_007f2e60;
+extern gowc::be<gowc::u32> g_007f2e64;
+extern gowc::u8 g_00822544[];
 
 }
 
 namespace gowc::engine {
 
-void pc_flash_start(const void* player);         // src/engine/engine/pc_options.cpp (PC: unlocked frame rate)
+void pc_flash_start(const void* player);
 s32 pc_flash_ticks(const void* player, s32 ticks);
 
 namespace {
@@ -36,8 +30,7 @@ be<u32>& wr(u32 a) { return *ptr<be<u32>>(a); }
 be<f32>& fr(u32 a) { return *ptr<be<f32>>(a); }
 be<u16>& hr(u32 a) { return *ptr<be<u16>>(a); }
 
-// @gow2 0026c55c  (GOW1 pad_bits 0x1774ec) a pad's buttons with its two sticks past half way as bits 16.. (up,
-// right, down, left)
+// @gow2 0026c55c
 u32 engine_pad_bits2(u32 pad) {
     const u32 base = pad * 0x7c;
     u32 bits = *reinterpret_cast<const be<u16>*>(g_00822544 + base + 0x2a);
@@ -53,10 +46,10 @@ u32 engine_pad_bits2(u32 pad) {
     return bits;
 }
 
-// @gow2 00421740  (the sprite vtable's slot 2) a sprite
+// @gow2 00421740
 u32 flash_obj_yes2(void*) { return 1; }
 
-// @gow2 00421738  (the other objects' slot 2) not a sprite
+// @gow2 00421738
 u32 flash_obj_no2(void*) { return 0; }
 
 using Fn = void (*)();
@@ -69,8 +62,6 @@ extern const Fn k_edit_vt2[];
 
 void set_vt(u32 o, const Fn* vt) { wr(o) = addr_of(vt); }
 
-// a timeline's depth slots (8 bytes, the object at +0) released: each object's destructor (vtable slot 0) and its
-// memory back to the pools, then the slots (inlined in each destructor)
 void slots_free2(u32 slots, u32 def) {
     for (s32 i = 0; i < s32(u32(hr(def + 0xa))); ++i) {
         const u32 o = w32(slots + u32(i) * 8);
@@ -81,7 +72,7 @@ void slots_free2(u32 slots, u32 def) {
     flash_free2(ptr<void>(slots));
 }
 
-// @gow2 0026c0f4 @gow2 002694cc  (GOW1 vars_free 0x176fe0, a list here) a sprite's variables freed: each entry (name, value, next)
+// @gow2 0026c0f4 @gow2 002694cc
 void vars_free2(u32 vars) {
     for (u32 e = w32(vars); e != 0;) {
         const u32 next = w32(e + 8);
@@ -92,10 +83,9 @@ void vars_free2(u32 vars) {
     }
 }
 
-}  // namespace
+}
 
-// @gow2 0026c83c  (GOW1 flash_edit_release) an edit text's glyph objects (+0xc, from +0x16, +0x18 of them) released,
-// the list freed and emptied
+// @gow2 0026c83c
 void edit_release2(u32 o) {
     for (s32 i = 0; i < s32(u32(hr(o + 0x18))); ++i) {
         const u32 g = w32(w32(o + 0xc) + (u32(hr(o + 0x16)) + u32(i)) * 8);
@@ -112,16 +102,15 @@ void edit_release2(u32 o) {
 
 namespace {
 
-// @gow2 00421778 @gow2 0026d3c4  (GOW1 flash_obj_dtor; 0x26d3c4: the text object's, the same code) the base display object's destructor
+// @gow2 00421778 @gow2 0026d3c4
 void flash_obj_dtor2(void* o) { set_vt(addr_of(o), k_obj_vt2); }
-// @gow2 00421748  (GOW1 flash_obj_destroy)
+// @gow2 00421748
 void flash_obj_destroy2(void* o) {
     set_vt(addr_of(o), k_obj_vt2);
     mem::free_checked(o);
 }
 
-// @gow2 004219d8  (GOW1 sprite_dtor 0x389054) a sprite: its matrix hook told it goes (2), its depths' objects
-// released, its variables freed
+// @gow2 004219d8
 void sprite_dtor2(void* p) {
     const u32 s = addr_of(p);
     set_vt(s, k_sprite_vt2);
@@ -130,35 +119,34 @@ void sprite_dtor2(void* p) {
     vars_free2(s + 0x24);
     set_vt(s, k_obj_vt2);
 }
-// @gow2 00421890  (GOW1 sprite_destroy 0x389358)
+// @gow2 00421890
 void sprite_destroy2(void* p) {
     sprite_dtor2(p);
     mem::free_checked(p);
 }
 
-// @gow2 00421784  (GOW1 button_dtor 0x38924c) a button (+8 its definition, +0xc its slots)
+// @gow2 00421784
 void button_dtor2(void* p) {
     const u32 b = addr_of(p);
     set_vt(b, k_button_vt2);
     slots_free2(w32(b + 0xc), w32(b + 8));
     set_vt(b, k_obj_vt2);
 }
-// @gow2 00421b08  (GOW1 button_destroy 0x389150)
+// @gow2 00421b08
 void button_destroy2(void* p) {
     button_dtor2(p);
     mem::free_checked(p);
 }
 
-// @gow2 0026d3b8  (GOW1 text_dtor)
+// @gow2 0026d3b8
 void text_dtor2(void* o) { set_vt(addr_of(o), k_obj_vt2); }
-// @gow2 0026d388  (GOW1 text_destroy)
+// @gow2 0026d388
 void text_destroy2(void* o) {
     set_vt(addr_of(o), k_obj_vt2);
     mem::free_checked(o);
 }
 
-// @gow2 0026d2a0 @gow2 0026d314  (GOW1 edit_dtor) an edit text: its own text copy (+0x10, when flag 0x4000 of +0x18's word says it
-// owns one) freed, then its glyph objects
+// @gow2 0026d2a0 @gow2 0026d314
 void edit_dtor2(void* p) {
     const u32 o = addr_of(p);
     set_vt(o, k_edit_vt2);
@@ -166,7 +154,7 @@ void edit_dtor2(void* p) {
     edit_release2(o);
     set_vt(o, k_obj_vt2);
 }
-// @gow2 0026d220  (GOW1 edit_destroy 0x177878)
+// @gow2 0026d220
 void edit_destroy2(void* p) {
     edit_dtor2(p);
     mem::free_checked(p);
@@ -179,16 +167,14 @@ const Fn k_button_vt2[] = {GOWC_FN(button_dtor2), GOWC_FN(button_destroy2), GOWC
 const Fn k_edit_vt2[] = {GOWC_FN(edit_dtor2), GOWC_FN(edit_destroy2), GOWC_FN(flash_obj_no2)};           // @gow2 00516018
 #undef GOWC_FN
 
-}  // namespace
+}
 
-// the player's small-object pools (0x56b948; GOW1 0x52b498 had five): the first one with elements >= the size and a
-// free element
 FlashPoolSlot g_flash_pools2[8] = {   // @gow2 0056b948
     {8, 0x1e0, nullptr},   {0x10, 0x190, nullptr}, {0x20, 0xc8, nullptr}, {0x40, 0x50, nullptr},
     {0x64, 0x12c, nullptr}, {0xa0, 0x18, nullptr},  {0x100, 0x18, nullptr}, {0x200, 8, nullptr},
 };
 
-// @gow2 00270f3c  (GOW1 flash_alloc 0x17b9d8)
+// @gow2 00270f3c
 void* flash_alloc2(u32 size) {
     for (FlashPoolSlot& s : g_flash_pools2) {
         if (u32(s.elem_size) >= size && s.pool->free.get()) return mem::pool_alloc(s.pool.get());
@@ -196,7 +182,7 @@ void* flash_alloc2(u32 size) {
     return nullptr;
 }
 
-// @gow2 00270ce8  (GOW1 flash_free 0x17b878; a pointer outside every pool is left alone)
+// @gow2 00270ce8
 void flash_free2(void* p) {
     const u32 a = addr_of(p);
     for (FlashPoolSlot& s : g_flash_pools2) {
@@ -208,10 +194,10 @@ void flash_free2(void* p) {
     }
 }
 
-// @gow2 00269064  a sprite's variables: none
+// @gow2 00269064
 void flash_vars_clear2(u32 vars) { wr(vars) = 0; }
 
-// @gow2 0026c4cc  (GOW1 sprite_of 0x17745c) the nearest sprite from an object up its parents (vtable slot 2)
+// @gow2 0026c4cc
 u32 sprite_of2(u32 o) {
     for (; o; o = w32(o + 4)) {
         if (vcall<u32>(ptr<void>(o), 2)) return o;
@@ -219,7 +205,6 @@ u32 sprite_of2(u32 o) {
     return 0;
 }
 
-// a slot list entry from the render server's frame scratch, appended to slot list (set * 2 + list) (links at +0)
 u32 slot_entry2(u32 list, u32 size) {
     const u32 lists = g_007f437c;
     const u32 t = u32(g_007f2e50) * 2 + list;
@@ -238,14 +223,10 @@ void slot_append2(u32 list, u32 e) {
 
 // PC: a face-button symbol and its disc taken off, the icon on the overlay
 void pc_button_shape2(u32 p, u32 shape, u32 parts, const Mat4* mm, const be<u16>* cx, u32 e);
-// a level movie's button sprite ("PB_<name>") drawn: its shapes go through pc_button_shape2 inside it
 void pc_button_sprite2(u32 def, u32 p, const Mat4* world, const be<u16>* cx);
 void pc_button_sprite2_done(u32 def);
 
-// @gow2 0026cb8c  (GOW1 flash_shape_draw 0x1781a4) a shape (+0 its parts, 8 bytes: +4 the shader; +4 its model shape)
-// queued for drawing on slot list `list` (0 / 1) under the matrix (its first two rows scaled by 16): a colour entry
-// first when the colour transform differs from the last one queued on that list (the player's +0xca4 / +0xcac); the
-// shape's part count added to the lists' +0x30
+// @gow2 0026cb8c
 void flash_shape_draw2(u32 shape, u32 parent, u32 depth, const Mat4* m, const be<u16>* cx, s32 list, u32 extra) {
     (void)depth;
     if (u16(hr(shape + 4)) == 0xffff || u16(cx[3]) == 0) return;
@@ -271,17 +252,14 @@ void flash_shape_draw2(u32 shape, u32 parent, u32 depth, const Mat4* m, const be
     wr(e + 8) = p;
     wr(e + 0x10) = shape;
     slot_append2(u32(list), e);
-    // the model's shape record: its part count added to the frame's total
     const u32 base = w32(w32(w32(p + 0xc64) + 0xe8));
     const u32 rec = base + w32(base + 0x18 + u32(hr(shape + 4)) * 4);
     const u32 n = hr(rec + w32(rec + 4) + 4);
     wr(g_007f437c + 0x30) = w32(g_007f437c + 0x30) + n;
-    // each part's shader goes to an empty function (0x2973e8; GOW1 part_shader_hook)
     pc_button_shape2(p, shape, n, mm, cx, e);   // PC: PS button icons shown as the PC's
 }
 
-// @gow2 00269538  (GOW1 action_queue 0x1740b4) an action queued on the object's sprite's player: at the end (the
-// sprite's first frame) or in front. GOW2's action: +0 the code, +4 the object, +8 the next.
+// @gow2 00269538
 void action_queue2(u32 code, u32 obj, u32 at_end) {
     const u32 p = w32(sprite_of2(obj) + 0x20);
     const u32 a = addr_of(flash_alloc2(0xc));
@@ -301,8 +279,7 @@ void action_queue2(u32 code, u32 obj, u32 at_end) {
 
 void flash_sprite_update2(u32 def, u32 s, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag);
 
-// @gow2 0026c160  (GOW1 place_matrix 0x17709c) a placement's matrix (2x2 in 16.16, translation in twips as halfwords)
-// times the parent's
+// @gow2 0026c160
 void place_matrix2(Mat4* out, u32 rec, const Mat4* m) {
     auto W = [&](u32 off) { return f32(s32(w32(rec + off))) * 1.52587890625e-05f; };
     auto H = [&](u32 off) { return f32(s32(s16(u16(hr(rec + off))))); };
@@ -318,7 +295,6 @@ void place_matrix2(Mat4* out, u32 rec, const Mat4* m) {
 
 namespace {
 
-// a depth's object released: its destructor (vtable slot 0) and the memory back to the pools
 void slot_release2(u32 slot) {
     const u32 o = w32(slot);
     if (!o) return;
@@ -327,7 +303,6 @@ void slot_release2(u32 slot) {
     wr(slot) = 0;
 }
 
-// zeroed depth slots for a timeline (8 bytes: +0 the object, +4 the placement shown)
 u32 slots_new2(u32 def) {
     const u32 slots = addr_of(flash_alloc2((u32(hr(def + 0xa)) << 3) & 0x7fff8));
     for (s32 i = 0; i < s32(u32(hr(def + 0xa))); ++i) {
@@ -337,37 +312,36 @@ u32 slots_new2(u32 def) {
     return slots;
 }
 
-}  // namespace
+}
 
-// a sprite instance as the timelines make it (0x64 bytes; inlined at 0x276898, 0x26f640 and 0x26d3d0)
 u32 sprite_new2(u32 parent, u32 name, u32 def, u32 p) {
     const u32 o = addr_of(flash_alloc2(0x64));
     wr(o) = addr_of(k_sprite_vt2);
     wr(o + 4) = parent;
     flash_vars_clear2(o + 0x24);
-    wr(o + 0x10) = u32(-1);   // frame
+    wr(o + 0x10) = u32(-1);
     wr(o + 8) = name;
-    wr(o + 0xc) = 1;          // playing
+    wr(o + 0xc) = 1;
     hr(o + 0x1a) = 0;
-    wr(o + 0x14) = 0;         // next frame
-    hr(o + 0x18) = 0;         // command
+    wr(o + 0x14) = 0;
+    hr(o + 0x18) = 0;
     wr(o + 0x1c) = def;
     wr(o + 0x20) = p;
     wr(o + 0x28) = slots_new2(def);
     wr(o + 0x2c) = 0xff0f0f0fu;
     fr(o + 0x30) = 0.1f;
-    fr(o + 0x54) = 100.0f;    // alpha
-    fr(o + 0x48) = 100.0f;    // y scale
-    wr(o + 0x58) = 0;         // rotation
-    wr(o + 0x38) = 1;         // visible
+    fr(o + 0x54) = 100.0f;
+    fr(o + 0x48) = 100.0f;
+    wr(o + 0x58) = 0;
+    wr(o + 0x38) = 1;
     wr(o + 0x60) = 0;
     wr(o + 0x34) = 0;
-    wr(o + 0x40) = 0;         // y
-    wr(o + 0x3c) = 0;         // x
-    fr(o + 0x44) = 100.0f;    // x scale
+    wr(o + 0x40) = 0;
+    wr(o + 0x3c) = 0;
+    fr(o + 0x44) = 100.0f;
     wr(o + 0x50) = 0;
     wr(o + 0x4c) = 0;
-    wr(o + 0x5c) = 0;         // matrix hook
+    wr(o + 0x5c) = 0;
     return o;
 }
 
@@ -375,14 +349,7 @@ namespace {
 
 void button_update2(u32 def, u32 b, u32 p, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag);
 
-// @gow2 0026f640  (GOW1 timeline_update 0x17a5a8) a timeline at a frame: per depth (the def's tracks at +0, 8 bytes:
-// +0 the placements, +4 the depth, +6 their count; a placement is 10 bytes: +0 frame, +2 character, +4 matrix, +6
-// colour transform, +8 name) the placement shown (stepping forward from the one shown, or back when the frame went
-// back; a change of character on the way remakes the object), then the character updated with the placement's
-// matrix and colour transform under the parent's: shapes (1), texts (4), edit texts (5), buttons (6) and sprites
-// (7); hidden (alpha 0) shapes and texts are skipped. The movie's tables: +4 the characters (kind, index), +8 the
-// shapes, +0x10 the texts (0x1c), +0x14 the edit texts (0x20), +0x18 the buttons (0xc), +0x1c the sprites (0x18),
-// +0x24 the matrices (0x14), +0x28 the colour transforms (8), +0x2c the strings.
+// @gow2 0026f640
 void timeline_update2(u32 def, u32 parent, u32 slots, u32 p, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag,
                       u32 frame) {
     const u32 mv = w32(p + 0xc50);
@@ -502,10 +469,7 @@ void timeline_update2(u32 def, u32 parent, u32 slots, u32 p, u32 depth, const Ma
 }
 
 
-// @gow2 0026fff8  (GOW1 button_update 0x17af5c) a button's frame (its def: +0 the states' timeline, +4 the conditions
-// (0x10 bytes: +0 the action, +8 the pad bits, +0xc flags: 1 / 2 pad 0 / 1, 4 on press, 8 on release, 0x10 on a
-// redraw), +8 their count): down while a watched pad bit is held; (when a frame went by) the actions of the conditions
-// met queued; then its states' timeline at frame 2 (down) or 0
+// @gow2 0026fff8
 void button_update2(u32 def, u32 b, u32 p, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag) {
     u32 held = 0;
     for (u32 i = 0; i < u32(hr(def + 8)); ++i) {
@@ -529,14 +493,9 @@ void button_update2(u32 def, u32 b, u32 p, u32 depth, const Mat4* m, const be<u1
     timeline_update2(w32(def), b, w32(b + 0xc), p, u16(depth), m, cx, flag, held ? 2 : 0);
 }
 
-}  // namespace
+}
 
-// @gow2 0027024c  (GOW1 flash_sprite_update 0x179130) a sprite's frame (0x64 bytes: +0xc playing, +0x10 frame, +0x14
-// next, +0x18 command, +0x1a a forced timeline flag (2), +0x1c def, +0x20 player, +0x28 depth slots, +0x38 visible,
-// +0x3c x, +0x40 y, +0x44 / +0x48 x / y scale, +0x54 alpha, +0x58 rotation, +0x5c a matrix hook): (when a movie frame
-// went by) its command or play head picks the frame (wrapping at the end, or the root holding its last one unless
-// the player's +0xc74 loops it), a new frame queues its actions; then its matrix (scale, rotation, position) under
-// `m`, its alpha into the colour transform, and its timeline. `flag` is passed on to the timeline (or +0x1a == 2).
+// @gow2 0027024c
 void flash_sprite_update2(u32 def, u32 s, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag) {
     if (!w32(s + 0x38)) return;
     if (hr(s + 0x1a)) flag = u16(hr(s + 0x1a)) == 2;
@@ -629,13 +588,12 @@ void flash_sprite_update2(u32 def, u32 s, u32 depth, const Mat4* m, const be<u16
 
 namespace {
 
-// @gow2 00269324  (GOW1 sources_frame 0x174018) each variable source told a frame begins (its vtable slot 4)
+// @gow2 00269324
 void sources_frame2(FlashPlayer2* p) {
     for (u32 s = addr_of(p->sources.get()); s; s = w32(s + 0x10)) vcall<void>(ptr<void>(s), 4);
 }
 
-// @gow2 0026cfd8  (GOW1 player_frame_input 0x1785dc) both pads' bits (what came on / went off), then the stage
-// matrix from the drawn view: the movie's stage (in twips: 0.1) to the view, at a fixed 4:3; then the view's packet
+// @gow2 0026cfd8
 void player_frame_input2(FlashPlayer2* p) {
     u32 b = engine_pad_bits2(0);
     p->pressed0 = u32(p->pressed0) | (b & ~u32(p->pad[0]));
@@ -669,7 +627,7 @@ void player_frame_input2(FlashPlayer2* p) {
     std::memset(p->_ca4, 0, sizeof(p->_ca4));
 }
 
-// @gow2 0026c618  (GOW1 player_clear_edges 0x1775a8) once a frame went by the edges are taken
+// @gow2 0026c618
 void player_clear_edges2(FlashPlayer2* p) {
     if (u32(p->same_frame)) return;
     p->released1 = 0;
@@ -678,7 +636,7 @@ void player_clear_edges2(FlashPlayer2* p) {
     p->pressed1 = 0;
 }
 
-// @gow2 0026c064  (GOW1 player_run_actions 0x176f50) the queued actions run (when a frame went by) and freed
+// @gow2 0026c064
 void player_run_actions2(FlashPlayer2* p) {
     if (!u32(p->same_frame)) {
         const u32 st = addr_of(p) + 0x48;
@@ -695,11 +653,9 @@ void player_run_actions2(FlashPlayer2* p) {
     p->actions = nullptr;
 }
 
-}  // namespace
+}
 
-// @gow2 00276898  (GOW1 flash_inst_advance 0x182188) the instance's frame: the pools made (the first time), the
-// root sprite (first time; GOW1 flash_sprite_new inlined, 0x64 bytes), the movie's frame from the clock; then the
-// sources and input, the root and the extra sprites, the input edges and the queued actions
+// @gow2 00276898
 void flash_inst_advance2(FlashInst* f) {
     if (!g_flash_pools2[0].pool) {
         mem::heap_push(mem::g_root_heap.get());
@@ -744,8 +700,7 @@ void flash_inst_advance2(FlashInst* f) {
     player_run_actions2(player2(f));
 }
 
-// @gow2 00276c20  (class 33's server: update; GOW1 flash_inst_update 0x182518) skipped while the server is paused (its
-// state bit 0x10); the instance being updated is kept at the server's +0x50 meanwhile
+// @gow2 00276c20
 void flash_inst_update2(ObjClass* c, ObjHdr* o) {
     if (u16(c->hdr.state) & 0x10) return;
     auto& cur = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x50);
@@ -754,8 +709,7 @@ void flash_inst_update2(ObjClass* c, ObjHdr* o) {
     cur = 0;
 }
 
-// @gow2 00270e70  (GOW1 flash::inst_remove_sprite 0x17b90c) one of the instance's extra sprites (+0xe0, 4 slots)
-// removed: its destructor (slot 0) and its memory back to the pools (1: it was one)
+// @gow2 00270e70
 s32 flash_inst_remove_sprite2(u32 inst, u32 s) {
     for (u32 i = 0; i < 4; ++i) {
         if (w32(inst + 0xe0 + 4 * i) != s) continue;
@@ -767,9 +721,7 @@ s32 flash_inst_remove_sprite2(u32 inst, u32 s) {
     return 0;
 }
 
-// @gow2 002776a4  (GOW1 flash::inst_add_sprite 0x18116c, which finds the def by name) a sprite of the movie's
-// sprite def `def` (one of the player's (+0xdc) movie's +0xc50 sprite defs: +0x1c the first, +0x50 the count, 0x18
-// each) in the instance's first free extra slot (+0xe0, 4 slots): 0 when `def` is not one of them or no slot is free
+// @gow2 002776a4
 u32 flash_inst_add_sprite2(u32 inst, u32 def) {
     const u32 p = w32(inst + 0xdc);
     const u32 defs = w32(p + 0xc50);
@@ -785,4 +737,4 @@ u32 flash_inst_add_sprite2(u32 inst, u32 def) {
     return 0;
 }
 
-}  // namespace gowc::engine
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the controls screen (see pc_menu.h).
 #include "platform/pc_menu.h"
 
 #include <windows.h>
@@ -18,14 +17,10 @@ namespace bd = gowc::platform::bindings;
 namespace st = gowc::platform::settings;
 namespace ups = gowc::rsx::ups;
 
-// the list: 0 the icon set, 1..3 the upscaler (PC: DLSS / FSR), the PS3 inputs, then the controls key,
-// reset, close
 constexpr int kIconRow = 0, kUpsRow = 1, kUpsModeRow = 2, kSharpRow = 3, kFirstAction = 4, kKeyRow = kFirstAction + bd::kActionCount,
               kResetRow = kKeyRow + 1, kCloseRow = kResetRow + 1, kRows = kCloseRow + 1;
-constexpr int kVisible = 11;   // list lines shown at once
+constexpr int kVisible = 11;
 
-// (PC) the upscaler rows offer only what this PC can use; they apply at once (settings.ini Upscaler,
-// UpscaleMode, Sharpness)
 int ups_shown() { const int u = st::get(st::kUpscaler); return ups::available(u) ? u : 0; }
 void ups_step(int row, int dir) {
     if (row == kUpsRow) {
@@ -42,11 +37,11 @@ void ups_step(int row, int dir) {
 struct State {
     bool open = false;
     int sel = kFirstAction, col = 0, top = 0;
-    int capture = 0;          // 0 none, 1 a key for (sel, col), 2 a controller input for sel, 3 the controls key
-    bool armed = false;       // capture: everything was let go since it started
+    int capture = 0;
+    bool armed = false;
     int capture_frames = 0;
     bool reset_ask = false;
-    int guard = 0;            // after closing: frames the game still sees an idle pad (until all is let go)
+    int guard = 0;
 };
 std::mutex g_lock;
 State g;
@@ -90,7 +85,6 @@ Nav read_nav(const bd::RawPad* p, bool focused) {
     return n;
 }
 
-// edges, with repeat for up / down / left / right while held
 struct Edges {
     Nav was{};
     int held[4] = {};
@@ -127,7 +121,6 @@ void close_menu() {
     g.guard = 1;
 }
 
-// a key bound by the capture: the generic Shift / Ctrl / Alt codes are left for their left / right ones
 int captured_key() {
     for (int vk = 8; vk < 0xff; ++vk) {
         if (vk == VK_ESCAPE || vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_LWIN || vk == VK_RWIN) continue;
@@ -146,7 +139,7 @@ void run(const bd::RawPad* p, bool focused) {
             g_edges.step(raw);
             return;
         }
-        if (focused && (GetAsyncKeyState(VK_ESCAPE) & 0x8000)) {   // cancel
+        if (focused && (GetAsyncKeyState(VK_ESCAPE) & 0x8000)) {
             g.capture = 0;
             g_edges.step(raw);
             return;
@@ -176,8 +169,8 @@ void run(const bd::RawPad* p, bool focused) {
                     break;
                 }
         }
-        if (g.capture_frames > 60 * 8) g.capture = 0;   // nothing pressed for 8 s: given up
-        g_edges.was = raw;                              // the press that bound is not also a menu press
+        if (g.capture_frames > 60 * 8) g.capture = 0;
+        g_edges.was = raw;
         return;
     }
     const Nav e = g_edges.step(raw);
@@ -233,7 +226,7 @@ void run(const bd::RawPad* p, bool focused) {
     keep_visible();
 }
 
-}  // namespace
+}
 
 void open() {
     std::lock_guard lk(g_lock);
@@ -242,7 +235,7 @@ void open() {
     g.capture = 0;
     g.reset_ask = false;
     g_edges = Edges{};
-    g_edges.was.ok = g_edges.was.back = g_edges.was.menu = true;   // the press that opened it is not a menu press
+    g_edges.was.ok = g_edges.was.back = g_edges.was.menu = true;
     keep_visible();
 }
 
@@ -258,7 +251,7 @@ bool poll(const bd::RawPad* pad, bool focused) {
     menu_was = menu_now;
     std::unique_lock lk(g_lock);
     if (!g.open) {
-        if (g.guard) {   // just closed: idle until everything is let go
+        if (g.guard) {
             if ((focused && any_key_down()) || any_pad_down(pad)) return true;
             g.guard = 0;
         }
@@ -281,7 +274,6 @@ void draw(ui::Canvas& c) {
     using namespace ui;
     const float k = float(c.h) / 720.0f;
     const float cx = float(c.w) * 0.5f;
-    // the game behind is darkened
     fill(c, 0, 0, float(c.w), float(c.h), Rgba{0, 0, 0, 0.55f});
     const float x0 = cx - 470 * k, x1 = cx + 470 * k, y0 = 34 * k, y1 = 690 * k;
     panel(c, x0, y0, x1, y1);
@@ -302,7 +294,6 @@ void draw(ui::Canvas& c) {
         const float y = list_y + line * row_h;
         const bool selr = row == s.sel;
         if (selr) {
-            // the selected row: a faint gold band
             fill(c, x0 + 30 * k, y - row_h * 0.46f, x1 - 30 * k, y + row_h * 0.46f, Rgba{0.86f, 0.68f, 0.34f, 0.10f});
         }
         const TextStyle ts = selr ? kSelected : kItem;
@@ -311,7 +302,7 @@ void draw(ui::Canvas& c) {
             char v[48];
             std::snprintf(v, sizeof v, "<  %s  >", kIconModes[bd::icon_mode()]);
             text(c, c_k2, y, v, 22 * k, selr ? kSelected : kGold, 1);
-        } else if (row >= kUpsRow && row <= kSharpRow) {   // (PC) DLSS / FSR
+        } else if (row >= kUpsRow && row <= kSharpRow) {
             static const char* const kUps[3] = {"Off", "NVIDIA DLSS", "AMD FSR"};
             static const char* const kModes[5] = {"", "Quality", "Balanced", "Performance", "Ultra Performance"};
             const int u = ups_shown(), m = st::get(st::kUpscaleMode);
@@ -325,7 +316,6 @@ void draw(ui::Canvas& c) {
             else if (row == kUpsModeRow) std::snprintf(v, sizeof v, "<  %s  >", m ? kModes[m] : u == ups::kDLSS ? "DLAA" : "Native AA");
             else std::snprintf(v, sizeof v, "<  %d  >", st::get(st::kSharpness));
             text(c, c_k2, y, v, 22 * k, (!u && row != kUpsRow) || none ? kDim : selr ? kSelected : kGold, 1);
-            // (the note after the row's name: under Controller it ran into "<  NVIDIA DLSS  >")
             if (row == kUpsRow && !none) text(c, c_name + wn + 14 * k, y, "applies at once", 14 * k, kDim, 0);
         } else if (row < kKeyRow) {
             const bd::Action a = bd::Action(row - kFirstAction);
@@ -343,14 +333,12 @@ void draw(ui::Canvas& c) {
                     if (b.key[col]) key_icon(c, x, y, ih, bd::key_name(b.key[col]));
                     else text(c, x, y, "-", 20 * k, kDim, 1);
                 } else {
-                    // (a stick button bound to L3 / R3 shows as the pressed-in stick: pc_icons.cpp 0xfe / 0xff)
                     const uint8_t pin = (a == bd::kL3 && b.pad == bd::kPadLS) ? 0xfe
                                       : (a == bd::kR3 && b.pad == bd::kPadRS) ? 0xff : b.pad;
                     if (b.pad) pad_icon(c, x, y, ih, pin);
                     else text(c, x, y, "-", 20 * k, kDim, 1);
                 }
                 if (cell) {
-                    // the selected cell: a gold frame
                     const float hw = 62 * k, hh = row_h * 0.47f;
                     fill(c, x - hw, y - hh, x + hw, y - hh + 2 * k, Rgba{0.95f, 0.78f, 0.38f, 1});
                     fill(c, x - hw, y + hh - 2 * k, x + hw, y + hh, Rgba{0.95f, 0.78f, 0.38f, 1});
@@ -368,7 +356,6 @@ void draw(ui::Canvas& c) {
             text(c, c_name, y, "Close", 22 * k, ts, 0);
         }
     }
-    // the scroll position
     if (kRows > kVisible) {
         const float sx = x1 - 34 * k, sy0 = list_y - row_h * 0.5f, sy1 = list_y + (kVisible - 0.5f) * row_h;
         fill(c, sx - 1 * k, sy0, sx + 1 * k, sy1, Rgba{0.55f, 0.42f, 0.2f, 0.6f});
@@ -376,7 +363,6 @@ void draw(ui::Canvas& c) {
         fill(c, sx - 3 * k, a, sx + 3 * k, b, Rgba{0.95f, 0.78f, 0.38f, 0.9f});
     }
     rule(c, x0 + 60 * k, x1 - 60 * k, 640 * k);
-    // the hints, with the icons of the set in use
     const float hy = 664 * k, ih = 26 * k;
     float x = x0 + 70 * k;
     auto hint = [&](uint8_t padin, const char* key, const char* what) {
@@ -396,4 +382,4 @@ void draw(ui::Canvas& c) {
     text(c, x1 - 70 * k, hy, "Saved in settings.ini", 14 * k, kDim, 2);
 }
 
-}  // namespace gowc::platform::pc_menu
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: the GS/VU packet's scratch command buffer (moved from
-// src/gow1/render/gs_packet.cpp: GOW2's gs_packet_build2 uses it; the same code in both games).
 #include <cstring>
 
 #include "gow1/render/gfx.h"
@@ -10,7 +8,7 @@
 namespace gowc::render {
 
 namespace {
-// @gow1 00234bc0 @gow2 002ef590  a context over a local buffer (compiled_shader.cpp has the shared copy file-local)
+// @gow1 00234bc0 @gow2 002ef590
 void scratch_context_init(ps3::CellGcmContextData* c, be<u32>* buffer, u32 size) {
     size &= ~3u;
     c->callback = nullptr;
@@ -18,9 +16,9 @@ void scratch_context_init(ps3::CellGcmContextData* c, be<u32>* buffer, u32 size)
     c->current = buffer;
     c->end = reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(buffer) + size - 4);
 }
-}  // namespace
+}
 
-// @gow1 00237044  VU scratch words (GOW2 0x2f1a14 is tagged @lib cellGcmSetDrawArraysMeasureSize in gcm_inline.h) for (count-1)>>8 packets in groups of 2047
+// @gow1 00237044
 void vu_scratch_words(be<u32>* rec, u32, u32, s32 count) {
     const u32 n = u32(count - 1) >> 8;
     const u32 t = u32((u64(n) * 0x200401ull) >> 32);
@@ -32,7 +30,7 @@ void vu_scratch_words(be<u32>* rec, u32, u32, s32 count) {
     rec[2] = u32(rec[2]) + ((extra + groups) << 2) + 0x28;
 }
 
-// @gow1 001f6d34 @gow2 0015036c  a main-memory command buffer of JUMP-to-self holes (0x80 apart) ending in RETURN
+// @gow1 001f6d34 @gow2 0015036c
 GcmHeapBlock* gs_packet_scratch(Gfx* g, s32 count, be<u32>* size) {
     be<u32> rec[3];
     rec[0] = 0;
@@ -57,4 +55,4 @@ GcmHeapBlock* gs_packet_scratch(Gfx* g, s32 count, be<u32>* size) {
     return block;
 }
 
-}  // namespace gowc::render
+}

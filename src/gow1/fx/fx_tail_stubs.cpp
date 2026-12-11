@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: small helpers at the end of 0x286a70–0x2c0ee8
-// (the asset log flag / level accessors). 0x2c0d94 / 0x2c0da4 are render/model_file.cpp's
-// asset_result_init / asset_result_destruct.
 #include "gow1/fx/fx_tail.h"
 
 namespace gowc::fx {
@@ -13,7 +10,6 @@ void zero_word(be<u32>* p) { *p = 0; }
 // @gow1 002c0da0 @gow2 001e3f78
 void fx_tail_nop() {}
 
-// {a, b} then a copy of the shared_ptr `src` at +8 (use count + 1).
 // @gow1 002c0da8 @gow2 001e3f80
 void pair_with_shared(void* out, void* a, void* b, const render::SharedPtr<void>* src) {
     struct Out {
@@ -38,4 +34,4 @@ void asset_log_set_level(s32 v) { g_asset_log.level = v; }
 // @gow1 002c0e0c @gow2 001e3fe4
 s32 asset_log_level() { return g_asset_log.level; }
 
-}  // namespace gowc::fx
+}

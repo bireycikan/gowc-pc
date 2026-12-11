@@ -1,32 +1,24 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the choice menu opened (GOW1
-// game_choice_open 0x33cfc in src/gow1/game/game_object_b.cpp, GOW2's game object fields and message style).
-// Checked against the asm.
 #include <cstdio>
 
 #include "gowc/types.h"
 
 extern "C" {
-extern char g_005761d0[0x24];   // the "Menu %d" name of a choice without text
+extern char g_005761d0[0x24];
 }
 
 namespace gowc::game {
-s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind);   // 0x30274 (game_object2.cpp)
-void game_prompts_redraw2(u32 g);                             // 0x31bc0 (game_object2.cpp)
-void game_hud_off2(u8* g, u32 all);                           // 0x3c3b8 (player_hud2.cpp)
-void game_prompt_controls2(u8* g, s32 on);                    // 0x3013c (game_object2.cpp)
-void game_flash_stop2(u8*);                                   // 0x301c0 (twins_b173.cpp)
+s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind);
+void game_prompts_redraw2(u32 g);
+void game_hud_off2(u8* g, u32 all);
+void game_prompt_controls2(u8* g, s32 on);
+void game_flash_stop2(u8*);
 
 namespace {
 be<u32>& gw(u8* g, u32 off) { return *reinterpret_cast<be<u32>*>(g + off); }
 u32 msg(u32 first, u32 i) { return *ptr<be<u32>>(first + i * 4); }
-}  // namespace
+}
 
-// @gow2 0003c5ec  the choice menu `choice` opened with message style `kind` (0x19..0x64: +0xc8, +0x1fc4 0; any
-// other: +0x1fc4 = kind, style 0x4b). A prompt (+0x1f9c, with its pick-up info +0x1ff8 / +0x1ff0), a choice
-// (+0x1fa0) or a held prompt (+0x1fa4) still up is taken down first. The heading lines (up to 3, before the "--"
-// line) go to +0xcc..+0xd4, the options (up to 5) to +0xd8..+0xe8; +0x300 is the option count plus ten per heading
-// line, +0x390 the '*' option (its '*' skipped) or the last one. A choice with no text is a "Menu <id>" Yes / No
-// menu. Then +0x1fb0 -1, +0x1fa0 the choice, +0x394 0 and the controls taken.
+// @gow2 0003c5ec
 void game_choice_open2(u8* g, s32 choice, s32 kind) {
     if (u32(gw(g, 0x1f9c)) != 0) {
         gw(g, 0x2fc) = 0u;
@@ -84,8 +76,8 @@ void game_choice_open2(u8* g, s32 choice, s32 kind) {
         gw(g, 0x21c) = 1u;
     } else {
         const u32 first = first_be;
-        s32 heading = 0;   // the "--" line (the heading lines before it)
-        s32 star = 0;      // the '*' option (1-based), 0: none
+        s32 heading = 0;
+        s32 star = 0;
         for (s32 i = 0; i < n; ++i) {
             const char* line = ptr<const char>(msg(first, u32(i)));
             if (line[0] == '-' && line[1] == '-') {
@@ -105,7 +97,7 @@ void game_choice_open2(u8* g, s32 choice, s32 kind) {
             chosen = star;
             if (star >= 1 && star <= 5) {
                 be<u32>& option = gw(g, 0xd8 + 4 * u32(star - 1));
-                option = u32(option) + 1;   // past the '*'
+                option = u32(option) + 1;
             }
         }
         gw(g, 0x300) = u32(options + heading * 10);
@@ -121,4 +113,4 @@ void game_choice_open2(u8* g, s32 choice, s32 kind) {
     game_prompt_controls2(g, 1);
 }
 
-}  // namespace gowc::game
+}

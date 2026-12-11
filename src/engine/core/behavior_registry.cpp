@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - the registry of behaviour types: the parts GOW1 and GOW2 share (split
-// from src/gow1/core/behavior_types.cpp, which keeps the GOW1-only rest; see its header).
 #include "gow1/core/behavior_types.h"
 
 namespace gowc::behavior {
@@ -21,4 +19,4 @@ void* create(int index) {
     return t->vt->create(t);
 }
 
-}  // namespace gowc::behavior
+}

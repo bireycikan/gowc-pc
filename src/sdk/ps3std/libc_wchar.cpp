@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - mbs/wcs helpers used by snprintf / locale paths.
 #include <cstring>
 #include <cwchar>
 
@@ -7,13 +6,11 @@
 
 namespace gowc::ps3std {
 
-// _Getpwcstate(): this thread's wctomb state (TLS +0x154)
 // @gow1 00323510 @gow2 003722c8
 void* wctomb_tls() { return tls_block() + kTlsWcstate; }
 
-// Locale-aware byte copy used by snprintf (0x31f050). Host: copy up to `n` chars, advance *src.
 // @lib gow1 00322884 @lib gow2 0037163c
-u32 mbs_copy_n(u8* dst, u32 n, u8** src, void* /*locale*/) {
+u32 mbs_copy_n(u8* dst, u32 n, u8** src, void*) {
     if (!src || !*src) return 0;
     u8* p = *src;
     u32 i = 0;
@@ -26,10 +23,9 @@ u32 mbs_copy_n(u8* dst, u32 n, u8** src, void* /*locale*/) {
         ++i;
     }
     *src = p + i;
-    return i == 0 ? 0 : i;   // binary returns count of stored units
+    return i == 0 ? 0 : i;
 }
 
-// wctomb into `dst` (1 byte for C locale).
 // @lib gow1 00323520 wctomb @lib gow2 003722d8 wctomb
 s32 wctomb_f(u32 wc) {
     if (wc == 0xffffffffu) return -1;
@@ -37,11 +33,9 @@ s32 wctomb_f(u32 wc) {
     return s32(u8(wc));
 }
 
-// wcrtomb-style store.
 // @lib gow1 00323584 wcrtomb @lib gow2 0037233c wcrtomb
-u32 wcrtomb_f(u8* dst, u64 wc, void* /*ps*/, void* /*locale*/, void* /*state*/) {
+u32 wcrtomb_f(u8* dst, u64 wc, void*, void*, void*) {
     if (!dst) {
-        // length query
         return 0;
     }
     if (wc > 0xff) return u32(-1);
@@ -54,7 +48,7 @@ s32 wctomb_buf(u8* dst, u16 wc, void* ps) {
     return s32(wcrtomb_f(dst, wc, ps, nullptr, wctomb_tls()));
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 void* fn_00323510() { return gowc::ps3std::wctomb_tls(); }

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - FIOS replacement: the scheduler, its ops and filehandles (see fios.h
-// for the design). One worker thread per scheduler executes the queued ops on the scheduler's media.
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -19,36 +17,33 @@ namespace gowc::fios {
 namespace {
 
 constexpr u32 kValidOpflags = 0x38ff;
-constexpr u32 kOpflagInline = 0x80;            // execute in the calling thread
+constexpr u32 kOpflagInline = 0x80;
 constexpr u32 kStateDelete = 0x100, kStateCancel = 0x200;
 enum : u32 { kOpStat = 8, kOpOpen = 9, kOpRead = 10, kOpClose = 13 };
 enum : u32 { kActPlain = 1, kActOpen = 7, kActClose = 8 };
-// op::pc_flags
 enum : u32 { kPcQueued = 1, kPcRunning = 2, kPcInCallback = 4, kPcBusy = 8 };
-constexpr s64 kReadStep = 1 << 20;             // a read gives way to other ops every 1 MB
+constexpr s64 kReadStep = 1 << 20;
 
-// PS3 allocation flags (bits 16-27 say what the block is for, bits 0-4 its alignment)
 constexpr u32 kAllocScheduler = 0x10100103, kAllocFilehandle = 0x10300003, kAllocOp = 0x10400303;
 constexpr u32 kSchedulerSize = 0x248, kOpSize = 0xe0, kFilehandleSize = 0x58;
 
-}  // namespace
+}
 
 struct SchedImpl {
-    std::mutex lock;                 // queue, free lists, op state
-    std::condition_variable wake;    // worker: new op queued, op cancelled, stop
-    std::mutex exec;                 // one media request at a time (worker and inline ops)
+    std::mutex lock;
+    std::condition_variable wake;
+    std::mutex exec;
     std::vector<op*> queue;
     op* free_ops = nullptr;
     filehandle* free_fhs = nullptr;
-    std::vector<std::pair<void*, u32>> blocks;   // every op/filehandle allocated (with its allocation
-                                                 // flags), given back on destroy
+    std::vector<std::pair<void*, u32>> blocks;
     std::thread worker;
     bool stop = false;
 };
 
-struct scheduler {                   // 0x248 bytes on the PS3; FIOS-private, the game only passes it around
-    be<u32> _00;                     // 0x00 PS3 vtable
-    be<u32> magic;                   // 0x04 'FIOS' (what isValidScheduler 0x3fa99c checks)
+struct scheduler {                   // 0x248
+    be<u32> _00;                     // 0x00
+    be<u32> magic;                   // 0x04
     bep<allocator> alloc;            // 0x08
     bep<media> m;                    // 0x0c
     SchedImpl* impl;                 // 0x10
@@ -57,10 +52,10 @@ static_assert(sizeof(scheduler) <= kSchedulerSize);
 
 namespace {
 
-std::mutex g_wait_lock;              // op::done transitions; op_wait_multiple sleeps on g_wait_cv
+std::mutex g_wait_lock;
 std::condition_variable g_wait_cv;
 std::atomic<u32> g_serial;
-scheduler* g_default;                // 0x7fda44
+scheduler* g_default;
 
 bool sched_valid(const scheduler* s) { return s && u32(s->magic) == kMagicFios && s->impl; }
 bool op_valid(const op* o) {
@@ -77,7 +72,6 @@ bool is_done(const op* o) {
 }
 s32 reported_err(const op* o) { return s32(o->err_override) ? s32(o->err_override) : s32(o->err); }
 
-// Canonical path into a buffer of path_buffer_size() bytes.
 bool store_path(char* dst, const char* src) {
     char tmp[0x100];
     if (!canonical_path(src, tmp)) return false;
@@ -86,8 +80,6 @@ bool store_path(char* dst, const char* src) {
     std::memcpy(dst, tmp, n);
     return true;
 }
-
-// ---- ops (the PS3 op constructor/allocator 0x24cbf4, free 0x24ec30)
 
 op* op_alloc(scheduler* s, const opattr_t* attr) {
     if (!sched_valid(s) || s->impl->stop) return nullptr;
@@ -118,14 +110,11 @@ op* op_alloc(scheduler* s, const opattr_t* attr) {
     return o;
 }
 
-// lock held
 void free_op(SchedImpl& im, op* o) {
     o->magic[1] = 0;
     o->next = im.free_ops;
     im.free_ops = o;
 }
-
-// ---- filehandles (allocate 0x252204, release 0x2515b8)
 
 filehandle* fh_alloc(scheduler* s, const char* path, u32 flags) {
     SchedImpl& im = *s->impl;
@@ -154,7 +143,6 @@ filehandle* fh_alloc(scheduler* s, const char* path, u32 flags) {
     return fh;
 }
 
-// lock held
 void release_fh(SchedImpl& im, filehandle* fh) {
     fh->magic[1] = 0;
     fh->opened = 0;
@@ -162,9 +150,6 @@ void release_fh(SchedImpl& im, filehandle* fh) {
     im.free_fhs = fh;
 }
 
-// ---- completion
-
-// What an op does to its filehandle / result once it is finished (the PS3's 0x251760). Lock held.
 void finish_actions(SchedImpl& im, op* o) {
     s32 err = o->err;
     filehandle* fh = o->fh;
@@ -193,14 +178,11 @@ void finish_actions(SchedImpl& im, op* o) {
     case kActPlain:
         if (err == kErrOk) o->fulfilled = s64(o->requested);
         break;
-    default:   // stat kinds: their results were written when the op ran
+    default:
         break;
     }
 }
 
-// Marks the op complete, wakes waiters and calls its callback (the PS3's 0x24b3b4). Called with the
-// scheduler lock held through lk; the callback runs with it released. The op may be deleted by the
-// callback, or by a waiter as soon as done is set when it has no callback.
 void complete(SchedImpl& im, op* o, std::unique_lock<std::mutex>& lk) {
     finish_actions(im, o);
     o->pc_flags &= ~(kPcQueued | kPcRunning);
@@ -224,9 +206,6 @@ void complete(SchedImpl& im, op* o, std::unique_lock<std::mutex>& lk) {
     if (u32(o->state) & kStateDelete) free_op(im, o);
 }
 
-// ---- execution
-
-// Runs one step of an op on the scheduler's media. Returns true once the op is finished (err set).
 bool run_step(scheduler* s, op* o) {
     SchedImpl& im = *s->impl;
     if (u32(o->state) & kStateCancel) {
@@ -259,7 +238,7 @@ bool run_step(scheduler* s, op* o) {
             o->err = r.err;
             return true;
         }
-        if (r.transferred < step) {   // past the end of the file
+        if (r.transferred < step) {
             o->err = kErrEof;
             return true;
         }
@@ -315,14 +294,14 @@ bool run_step(scheduler* s, op* o) {
             if (kind == kStatFileExists) exists = exists && !r.is_dir;
             if (kind == kStatDirExists) exists = exists && r.is_dir;
             *static_cast<u8*>(o->result) = exists ? 1 : 0;
-            if (err == kErrNotFound) err = kErrOk;   // "does not exist" is an answer, not an error
+            if (err == kErrNotFound) err = kErrOk;
             o->fulfilled = 1;
             break;
         }
         case 2:
-            err = kErrEof;   // the PS3 reports this kind as end-of-file
+            err = kErrEof;
             break;
-        default:             // kStatFull: only the size (+0) of the PS3's 0x58-byte stat_t is known
+        default:
             if (err == kErrOk) *static_cast<be<s64>*>(o->result) = r.file_size;
             break;
         }
@@ -335,7 +314,6 @@ bool run_step(scheduler* s, op* o) {
     }
 }
 
-// a before b in the queue order: earliest deadline (0 = as soon as possible), higher priority, older
 bool runs_before(const op* a, const op* b) {
     s64 da = a->attr.deadline, db = b->attr.deadline;
     if ((da == 0) != (db == 0)) return da == 0;
@@ -344,7 +322,6 @@ bool runs_before(const op* a, const op* b) {
     return s32(u32(a->serial) - u32(b->serial)) < 0;
 }
 
-// The next op to run (lock held): cancelled ops first; ops on one filehandle in submission order.
 op* pick(SchedImpl& im) {
     op* best = nullptr;
     for (op* o : im.queue) {
@@ -385,8 +362,6 @@ void worker_main(scheduler* s) {
     }
 }
 
-// Hands a prepared op to the scheduler (the PS3's 0x24ffc0). An op that already failed, or with `now`,
-// completes at once in the calling thread (0x24ff38: without its completion action).
 op* submit(scheduler* s, op* o, const char* path, bool now = false) {
     SchedImpl& im = *s->impl;
     if (u32(o->attr.opflags) & ~kValidOpflags) {
@@ -417,11 +392,9 @@ op* submit(scheduler* s, op* o, const char* path, bool now = false) {
     return o;
 }
 
-}  // namespace
+}
 
-// ---- scheduler
-
-// @lib gow1 0024d7d0 fios @lib gow2 003081a0 fios::scheduler::createSchedulerForMedia
+// @lib gow1 0024d7d0 fios @lib gow2 003081a0 fios
 scheduler* scheduler_create_for_media(media* m, const scheduler_attr_t* attr) {
     if (!initialized()) {
         debug_print("Must call FIOSInit before fios::scheduler::createSchedulerForMedia!\n");
@@ -441,9 +414,7 @@ scheduler* scheduler_create_for_media(media* m, const scheduler_attr_t* attr) {
     return s;
 }
 
-// Stops the worker (queued ops complete as cancelled), detaches the media and frees everything the
-// scheduler allocated, ops the game never deleted included.
-// @lib gow1 002537e0 fios @lib gow2 0030e1b0 fios::scheduler::destroySchedulerForMedia
+// @lib gow1 002537e0 fios @lib gow2 0030e1b0 fios
 void scheduler_destroy(scheduler* s) {
     if (!sched_valid(s)) return;
     if (g_default == s) g_default = nullptr;
@@ -464,12 +435,12 @@ void scheduler_destroy(scheduler* s) {
     free_with(a, s, kAllocScheduler);
 }
 
-// @lib gow1 0024caf0 fios @lib gow2 003074c0 fios::scheduler::setDefaultScheduler
+// @lib gow1 0024caf0 fios @lib gow2 003074c0 fios
 void scheduler_set_default(scheduler* s) {
     if (sched_valid(s)) g_default = s;
 }
 
-// @lib gow1 002524e0 fios @lib gow2 0030ceb0 fios::scheduler::openFile
+// @lib gow1 002524e0 fios @lib gow2 0030ceb0 fios
 op* scheduler_open_file(scheduler* s, const opattr_t* attr, const char* path, u32 flags, bep<filehandle>* pfh) {
     if (pfh) *pfh = nullptr;
     op* o = op_alloc(s, attr);
@@ -498,14 +469,14 @@ op* scheduler_open_file(scheduler* s, const opattr_t* attr, const char* path, u3
     return submit(s, o, path);
 }
 
-// @lib gow1 00252014 fios @lib gow2 0030c9e4 fios::scheduler::closeFile
+// @lib gow1 00252014 fios @lib gow2 0030c9e4 fios
 op* scheduler_close_file(scheduler* s, const opattr_t* attr, filehandle* fh) {
     op* o = op_alloc(s, attr);
     if (!o) return nullptr;
     o->type = kOpClose;
     if (!fh_valid(fh) || fh->sched.get() != s) {
         o->err = kErrBadHandle;
-    } else if (!u32(fh->opened)) {   // never opened: nothing to tell the media
+    } else if (!u32(fh->opened)) {
         {
             std::lock_guard lk(s->impl->lock);
             release_fh(*s->impl, fh);
@@ -518,8 +489,7 @@ op* scheduler_close_file(scheduler* s, const opattr_t* attr, filehandle* fh) {
     return submit(s, o, nullptr);
 }
 
-// offset -1 reads at the filehandle's position and advances it (up to the file size) right away.
-// @lib gow1 00254b68 fios @lib gow2 0030f538 fios::scheduler::readFile
+// @lib gow1 00254b68 fios @lib gow2 0030f538 fios
 op* scheduler_read_file(scheduler* s, const opattr_t* attr, filehandle* fh, void* buf, s64 size, s64 offset) {
     op* o = op_alloc(s, attr);
     if (!o) return nullptr;
@@ -554,9 +524,7 @@ op* scheduler_read_file(scheduler* s, const opattr_t* attr, filehandle* fh, void
     return submit(s, o, nullptr);
 }
 
-// kind: kStatFull (result: stat_t, 0x58 bytes), kStatFileSize (be<s64>), kStatFileExists /
-// kStatDirExists / kStatItemExists (u8 0/1; a missing item is not an error).
-// @lib gow1 002513ac fios @lib gow2 0030bd7c fios::scheduler::statOp
+// @lib gow1 002513ac fios @lib gow2 0030bd7c fios
 op* scheduler_stat_op(scheduler* s, const opattr_t* attr, const char* path, void* result, u32 kind) {
     op* o = op_alloc(s, attr);
     if (!o) return nullptr;
@@ -572,11 +540,10 @@ op* scheduler_stat_op(scheduler* s, const opattr_t* attr, const char* path, void
     return submit(s, o, path);
 }
 
-// Synchronous: no op. The position may be set anywhere in [0, size].
-// @lib gow1 0024cb44 fios @lib gow2 00307514 fios::scheduler::seekFileSync
+// @lib gow1 0024cb44 fios @lib gow2 00307514 fios
 s32 scheduler_seek_file_sync(scheduler* s, const opattr_t*, filehandle* fh, s64 offset, u8 whence,
                              be<s64>* result) {
-    if (!fh_valid(fh) || fh->sched.get() != s) return kErrBadHandle;   // (filehandle::seek 0x264360)
+    if (!fh_valid(fh) || fh->sched.get() != s) return kErrBadHandle;
     std::lock_guard lk(s->impl->lock);
     s32 err = whence <= kSEEK_END ? kErrOk : kErrBadParam;
     s64 pos = offset;
@@ -588,9 +555,7 @@ s32 scheduler_seek_file_sync(scheduler* s, const opattr_t*, filehandle* fh, s64 
     return err;
 }
 
-// Frees a finished op. One still queued or running is cancelled (kErrCancelled) and freed when it
-// completes; one whose callback is running is freed when the callback returns.
-// @lib gow1 0024fdc0 fios @lib gow2 0030a790 fios::scheduler::deleteOp
+// @lib gow1 0024fdc0 fios @lib gow2 0030a790 fios
 void scheduler_delete_op(scheduler* s, op* o) {
     if (!sched_valid(s) || !op_valid(o)) return;
     SchedImpl& im = *s->impl;
@@ -600,9 +565,7 @@ void scheduler_delete_op(scheduler* s, op* o) {
     else im.wake.notify_one();
 }
 
-// Waits until every op is done. deadline: absolute timebase ticks, 0 = no limit. Returns the last error
-// among the ops (0 if none). PS3 quirk kept: a null entry among several never completes.
-// @lib gow1 0024b578 fios @lib gow2 00305f48 fios::op::waitMultiple
+// @lib gow1 0024b578 fios @lib gow2 00305f48 fios
 s32 op_wait_multiple(u32 count, bep<op>* ops, s64 deadline) {
     if (!ops) return kErrNoMem;
     if (count == 1) {
@@ -638,8 +601,7 @@ s32 op_wait_multiple(u32 count, bep<op>* ops, s64 deadline) {
     return err;
 }
 
-// Waits for the op, reports the bytes transferred, deletes the op and returns its error.
-// @lib gow1 0024b744 fios @lib gow2 00306114 fios::op::syncWait
+// @lib gow1 0024b744 fios @lib gow2 00306114 fios
 s32 op_sync_wait(op* o, be<s64>* bytes) {
     if (!o) return kErrNoMem;
     bep<op> one = o;
@@ -650,4 +612,4 @@ s32 op_sync_wait(op* o, be<s64>* bytes) {
     return err;
 }
 
-}  // namespace gowc::fios
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: an instance of a definition
-// placed at a matrix for the scripts (no caller left in GOW1; script_spawn 0x21920 is the one in use).
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/instance.h"
 #include "gow1/engine/world_level.h"
@@ -14,14 +12,8 @@ using engine::ObjHdr;
 namespace {
 ObjClass* obj_class_at(u32 i) { return g_006cffd0[i].get(); }
 ObjClass* class_of(ObjHdr* o) { return engine::obj_class_of(o); }
-}  // namespace
+}
 
-// The instance of the definition `hash` names (from the level caches), deactivated if it was active, placed
-// at xform (a new transform stamp; the stamp kept only when it hangs on no joint), given the script
-// instance callback and activated. Without no_level the instance level `near` lives in (and its world
-// level) are entered around it, the instance is activated through that level, and the world class (27)
-// left again; with no_level it is activated through its own class. g_script_entity_lists._f8 is set while
-// it is made (objects made then are always on).
 // @gow1 0002735c
 Instance* script_spawn_placed(Instance* near, const engine::Mat4* xform, u32 hash, s32 no_level) {
     ScriptEntityLists& l = g_script_entity_lists;
@@ -80,4 +72,4 @@ Instance* script_spawn_placed(Instance* near, const engine::Mat4* xform, u32 has
     return in;
 }
 
-}  // namespace gowc::game
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a Hammer soul's flight. Checked against the
-// asm. The soul slot layout is in hammer_c9.cpp; its release point record (+0x20): +8 the soul's scale, +0x10 the
-// damage it may deal in all, +0x14 a hit's damage, +0x18 its speed, +0x1c its turn rate, +0x20 the move the block
-// test uses, +0x24 the block / resist mask.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -13,31 +9,31 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;      // the player
-extern gowc::be<gowc::u32> g_00577518;      // the object handle table (12-byte entries: +8 the handle)
-extern gowc::be<gowc::u32> g_00576758;      // (nonzero: every creature counts as having flag 0x1000000)
-extern gowc::be<gowc::u32> g_006b9ce8;      // the default collision level
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[3];   // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_007eec74[];    // the instances' child-list slots by class
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[3];
+extern gowc::be<gowc::u32> g_007eec74[];
 }
 
 namespace gowc::orb {
 void fx_handle_construct_named_up2(FxHandle2* h, const char* name, u32 flags, engine::Vec4 pos, engine::Vec4 up,
-                                   engine::Instance* parent, s32 joint);   // 0xc806c (effect_handle2.cpp)
+                                   engine::Instance* parent, s32 joint);
 void fx_handle_construct_named_at2(FxHandle2* h, const char* name, u32 flags, engine::Mat4 m, engine::Instance* parent,
-                                   s32 joint);                             // 0xc7ad4 (effect_handle2.cpp)
-}  // namespace gowc::orb
+                                   s32 joint);
+}
 
 namespace gowc::game {
 using engine::Vec4;
 struct GhostTrail;
-void ghost_trail_frame2(GhostTrail* g);                           // 0x10dc1c (ghost_trail2.cpp)
-void move_events2(u8* m);                                         // 0xea0ec (move_events2.cpp)
-s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);   // 0xe34dc (combat_contact2.cpp)
+void ghost_trail_frame2(GhostTrail* g);
+void move_events2(u8* m);
+s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, Vec4 push, u32 team,
-                 u32 flags);                                      // 0xeeeac (combat_contact2.cpp)
-void player_hits_add2(f32 n, u32 player, u8* victim);             // 0x8a4d4 (rage_titans2.cpp)
+                 u32 flags);
+void player_hits_add2(f32 n, u32 player, u8* victim);
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -75,18 +71,9 @@ orb::FxHandle2* fx_new() {
     engine::ObjClass* c22 = engine::class_by_type(22);
     return orb::fx_handle_alloc2(p8(c22->vt->slot_48(c22)));
 }
-}  // namespace
+}
 
-// @gow2 001114a0  a live soul's flight. It steers toward its target (+0x28, a live object with +0x170 nonzero: its
-// place, half its height x 16 up), else toward its place on the circle (+0; the target forgotten). Older than half a
-// second and within 32 of the target, it hits it unless the target is untouchable, blocks the point's move / mask or
-// resists the mask: a "goHammerSoulHit" effect at the soul, one hit for the player's count, the point's damage
-// (+0x14, team 1); its age back to 0 and its dealt damage (+0x2c) up, the soul ending (+0x44 bit 0 off) once that
-// reaches the point's +0x10. Otherwise the velocity (+0x10) turns by speed x turn rate x 60 x the time step toward
-// the goal, is renormalised to the speed and moves the soul 16 x that x the step; a wall in the way (category
-// 0x80000000, mask 0x4d330042) plays "goHammerSoulDeath" there. The soul's matrix faces along the velocity (up x v,
-// v x that; a near-still soul keeps its rows orthonormalised), scaled by the point's +8, at the new place. Then its
-// ghost trail (class 4 child) runs.
+// @gow2 001114a0
 void hammer_soul_flight_c11(u8* s) {
     u8* in = p8(w(s, 0x24));
     u8* rp = p8(w(s, 0x20));
@@ -125,7 +112,6 @@ void hammer_soul_flight_c11(u8* s) {
                 orb::FxHandle2* fx = fx_new();
                 orb::fx_handle_construct_named_at2(fx, "goHammerSoulHit", 0, m, nullptr, -1);
                 player_hits_add2(1.0f, addr_of(pl), nullptr);
-                // (r4: whatever player_hits_add2 left there on the PS3; 0 here)
                 hv_take_hit2(f(rp, 0x14), hv, 0, 0, s16(u16(*reinterpret_cast<be<u16>*>(rp + 0x20))), -1, 0,
                              Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 1, 0);
                 f(s, 0x30) = 0.0f;
@@ -252,4 +238,4 @@ void hammer_soul_flight_c11(u8* s) {
         ghost_trail_frame2(ptr<GhostTrail>(u32(w(p8(link - 0x14), 0x50))));
 }
 
-}  // namespace gowc::game
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: render nodes of a mesh and the draw calls they make
-// (see mesh.h).
 #include <cstdio>
 #include <cstring>
 
@@ -13,13 +11,13 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_006d3158[];    // the renderer's "none" handle
-extern gowc::u8 g_00562688[];    // the 3x4 identity
+extern gowc::u8 g_006d3158[];
+extern gowc::u8 g_00562688[];
 }
 
 namespace gowc::render {
 
-// @gow1 00225fb8 @gow2 00175cf8  (slot 0x14) the node stamped with the frame number; returns 1
+// @gow1 00225fb8 @gow2 00175cf8
 u32 node_stamp_frame(RenderNode* self) {
     reinterpret_cast<MeshNode*>(self)->_14 = s32(u32(g_gfx->frame));
     return 1;
@@ -27,7 +25,6 @@ u32 node_stamp_frame(RenderNode* self) {
 
 namespace {
 
-// mesh.h types slot 0x14 as void(RenderNode*); the PS3 slot returns 1 in r3
 auto* const kStampFrame = reinterpret_cast<void (*)(RenderNode*)>(node_stamp_frame);
 
 // @gow1 003c995c @gow2 003d2ec4
@@ -42,7 +39,7 @@ void node_base_destroy(RenderNode* self) {
     mem::free_checked(self);
 }
 
-}  // namespace
+}
 
 const RenderNodeVt g_node_base_vt = {   // @gow1 004d82c0 @gow2 005130e8
     node_base_destruct, node_base_destroy, reinterpret_cast<void (*)(RenderNode*, const u8*)>(gowc::sdk::pure_virtual_called),
@@ -54,12 +51,11 @@ namespace {
 
 u32 none_handle() { return *reinterpret_cast<be<u32>*>(g_006d3158); }
 
-// @gow1 00201da8 @gow2 00159dbc  a mesh node draws through its stream nodes
+// @gow1 00201da8 @gow2 00159dbc
 void mesh_node_draw(RenderNode*, const u8*) {}
 
-}  // namespace
+}
 
-// (these two are outside the anonymous namespace, GOW2's GS packet table names them)
 // @gow1 003b5480 @gow2 003da468 @gow2 003bf9a0
 be<f32>* mesh_node_transform(RenderNode* self) {
     return static_cast<MeshNode*>(self)->transform;
@@ -72,7 +68,7 @@ void mesh_node_set_transform(RenderNode* self, const be<f32>* m) {
 
 namespace {
 
-// @gow1 003b5408 @gow2 003bf928  a stream node's transform is its mesh node's
+// @gow1 003b5408 @gow2 003bf928
 be<f32>* stream_node_transform(RenderNode* self) {
     return reinterpret_cast<MeshNode*>(ptr<u8>(u32(self->_10)))->transform;
 }
@@ -97,7 +93,7 @@ const RenderNodeVt g_stream_node_vt = {   // @gow1 004d7eb0 @gow2 00512ec0
     nullptr,
 };
 
-// @gow1 002022ec @gow2 0015a300  @gow1 00202114 @gow2 0015a128  (0x202114 inlines the handle destructor) the mesh's handle released, the skinning buffer freed, then the node base
+// @gow1 002022ec @gow2 0015a300 @gow1 00202114 @gow2 0015a128
 void mesh_node_destruct(RenderNode* self) {
     auto* n = static_cast<MeshNode*>(self);
     n->vt = &g_mesh_node_vt;
@@ -113,7 +109,7 @@ void mesh_node_destroy(RenderNode* self) {
     mem::free_checked(self);
 }
 
-// @gow1 00201ac0 @gow2 00159ad4  @gow1 00201af0 @gow2 00159b04
+// @gow1 00201ac0 @gow2 00159ad4 @gow1 00201af0 @gow2 00159b04
 void stream_node_destruct(RenderNode* self) {
     self->vt = &g_stream_node_vt;
     transform_mid_destruct(reinterpret_cast<GfxTransform*>(self));
@@ -125,7 +121,7 @@ void stream_node_destroy(RenderNode* self) {
     mem::free_checked(self);
 }
 
-// @gow1 00226014  @gow1 00225fd0 @gow2 00175d10 @gow2 00175d54
+// @gow1 00226014 @gow1 00225fd0 @gow2 00175d10 @gow2 00175d54
 void node_base_construct(RenderNode* n) {
     transform_mid_construct(reinterpret_cast<GfxTransform*>(n), 2);
     n->vt = &g_node_base_vt;
@@ -133,21 +129,21 @@ void node_base_construct(RenderNode* n) {
     n->_10 = addr_of(n);
 }
 
-}  // namespace
+}
 
-// @gow1 00216900 @gow2 001685fc  @gow1 00216954 @gow2 00168650
+// @gow1 00216900 @gow2 001685fc @gow1 00216954 @gow2 00168650
 void skin_init(bep<GcmHeapBlock>* skin) {
     *skin = nullptr;
 }
 
-// @gow1 0021690c @gow2 00168608  a skin buffer of 'size' bytes from VRAM (4-byte aligned; no caller in this build)
+// @gow1 0021690c @gow2 00168608
 void skin_alloc(bep<GcmHeapBlock>* skin, u32 size) {
     *skin = gfx_vram_alloc(g_gfx.get(), size, 4, 1, 0);
 }
 
 namespace {
 
-// @gow1 00201f60 @gow2 00159f74  @gow1 00201dac @gow2 00159dc0
+// @gow1 00201f60 @gow2 00159f74 @gow1 00201dac @gow2 00159dc0
 void mesh_node_construct(MeshNode* n, const assets::AssetHandle* handle, Mesh* mesh) {
     node_base_construct(n);
     n->vt = &g_mesh_node_vt;
@@ -158,7 +154,6 @@ void mesh_node_construct(MeshNode* n, const assets::AssetHandle* handle, Mesh* m
     n->_d4 = 1.0f;
     n->_d8 = 0;
     n->mesh = mesh;
-    // a copy of the mesh's handle (as the base handle class)
     n->handle.vt = &assets::g_handle_base_vt;
     n->handle.locked = 0;
     assets::AssetEntry* e = handle->entry.get();
@@ -170,7 +165,7 @@ void mesh_node_construct(MeshNode* n, const assets::AssetHandle* handle, Mesh* m
     }
 }
 
-// @gow1 00201cf4 @gow2 00159d08  @gow1 00201c40 @gow2 00159c54
+// @gow1 00201cf4 @gow2 00159d08 @gow1 00201c40 @gow2 00159c54
 void stream_node_construct(StreamNode* n, MeshNode* owner, const MeshStream* s) {
     transform_mid_construct(reinterpret_cast<GfxTransform*>(n), 2);
     n->vt = &g_stream_node_vt;
@@ -187,9 +182,9 @@ void stream_node_construct(StreamNode* n, MeshNode* owner, const MeshStream* s) 
     n->_20 = -1;
 }
 
-}  // namespace
+}
 
-// @gow1 001fd2b8 @gow2 001568f0  the object kept under 'id' (draw_context_keep), or nullptr
+// @gow1 001fd2b8 @gow2 001568f0
 void* draw_context_find_ref(DrawContext* c, u32 id) {
     for (DrawContextRef* r = c->_30.begin_ptr(); r != c->_30.end_ptr(); ++r) {
         if (u32(r->id) == id) return r->obj.px.get();
@@ -197,14 +192,14 @@ void* draw_context_find_ref(DrawContext* c, u32 id) {
     return nullptr;
 }
 
-// @gow1 001fd27c @gow2 001568b4  @gow1 001fca50 @gow2 00156088
+// @gow1 001fd27c @gow2 001568b4 @gow1 001fca50 @gow2 00156088
 RenderNode* draw_context_node(DrawContext* c, u32 handle) {
     if (handle == none_handle()) return nullptr;
     HandleSlot* slot = c->slots.begin_ptr() + (handle & 0xffff);
     return ptr<RenderNode>(u32(slot->_04));
 }
 
-// @gow1 001fce18 @gow2 00156450  a block of 'bytes' with 'count' pointer slots after it, under a free handle
+// @gow1 001fce18 @gow2 00156450
 u32 handles_alloc(DrawContext* c, u32 count, u32 bytes, NodeBlock* block) {
     u8* mem = static_cast<u8*>(sdk::memalign(0x80, count * 4 + bytes));
     HandleNode* head = c->free.list.get();
@@ -214,7 +209,6 @@ u32 handles_alloc(DrawContext* c, u32 count, u32 bytes, NodeBlock* block) {
         const u32 index = slot->index;
         slot->_08 = bytes;
         slot->_04 = addr_of(mem);
-        // unlink the slot's node from the free list
         HandleNode* n = c->nodes.begin_ptr()[index].get();
         HandleNode* prev = n->prev.get();
         n->list = n;
@@ -240,7 +234,7 @@ u32 handles_alloc(DrawContext* c, u32 count, u32 bytes, NodeBlock* block) {
     return none_handle();
 }
 
-// @gow1 001fcce4 @gow2 0015631c  the handle's nodes destroyed, the slot back on the free list, the block freed
+// @gow1 001fcce4 @gow2 0015631c
 void handles_free(DrawContext* c, u32 handle) {
     if (handle == none_handle()) return;
     const u32 index = handle & 0xffff;
@@ -269,12 +263,11 @@ void handles_free(DrawContext* c, u32 handle) {
         auto* node = ptr<RenderNode>(u32(table[i]));
         node->vt->dtor(node);
     }
-    sdk::free(ptr<void>(mem_addr));   // PS3: 0x32ced8
+    sdk::free(ptr<void>(mem_addr));
 }
 
 namespace {
 
-// the next node of the block
 u8* block_take(NodeBlock* b, u32 size) {
     u8* p = b->next;
     *b->table = addr_of(p);
@@ -285,12 +278,12 @@ u8* block_take(NodeBlock* b, u32 size) {
     return p;
 }
 
-}  // namespace
+}
 
-// @gow1 0021fb74 @gow2 0018156c  a render handle freed (its nodes destroyed) in the draw context
+// @gow1 0021fb74 @gow2 0018156c
 void render_handle_free(u32 handle) { handles_free(g_draw_context.get(), handle); }
 
-// @gow1 0021fba4 @gow2 0018159c  a 0x130-byte GS/VU packet node under one handle
+// @gow1 0021fba4 @gow2 0018159c
 u32 gs_packet_handle_create() {
     NodeBlock block{};
     const u32 h = handles_alloc(g_draw_context.get(), 1, 0x130, &block);
@@ -298,14 +291,14 @@ u32 gs_packet_handle_create() {
     return h;
 }
 
-// @gow1 001fdcc8 @gow2 001573fc  mesh_node_create's handle (returned in a struct on the PS3) written to *out
+// @gow1 001fdcc8 @gow2 001573fc
 u32* draw_context_create_mesh_node(u32* out, DrawContext* c, assets::AssetHandle* lock, Mesh* mesh) {
     *out = mesh_node_create(c, lock, mesh);
     return out;
 }
 
-// @gow1 003b0d28 @gow2 003bbed8  a mesh node and one stream node per draw range, under one handle
-// @gow1 003af034 @gow2 003ba1e4 (vector<u32>::push_back, ps3std::vector)
+// @gow1 003b0d28 @gow2 003bbed8
+// @gow1 003af034 @gow2 003ba1e4
 u32 mesh_node_create(DrawContext* c, assets::AssetHandle* handle, Mesh* mesh) {
     u32 streams = 0, count = 1, bytes = sizeof(MeshNode);
     if (mesh->streams.first) {
@@ -338,9 +331,7 @@ u32 mesh_node_create(DrawContext* c, assets::AssetHandle* handle, Mesh* mesh) {
     return h;
 }
 
-// ---------------------------------------------------------------- the device's draw calls
-
-// @gow1 0020c580 @gow2 001623f8  the colour masks of the bound targets and the antialiasing control
+// @gow1 0020c580 @gow2 001623f8
 void output_state_apply(OutputState* s) {
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     cellGcmReserveMethodSize(ctx, 6);
@@ -365,7 +356,6 @@ void output_state_apply(OutputState* s) {
                (s->write_a ? 0x1000u : 0);
     ctx = gCellGcmCurrentContext.get();
     gcm::method1_unsafe(ctx, CELL_GCM_NV4097_SET_COLOR_MASK_MRT, mrt);
-    // {sample mask 0xffff, alpha to coverage, enable}
     u32 aa = 0xffff0000;
     if (u32(g->surface_aa) != 0 && !s->no_antialiasing) aa = s->alpha_to_coverage ? 0xffff0011 : 0xffff0001;
     ctx = gCellGcmCurrentContext.get();
@@ -373,11 +363,10 @@ void output_state_apply(OutputState* s) {
     if (CellCgbFragmentProgramConfiguration* f = s->fragment.get()) cellGcmSetFragmentProgramLoad(ctx, f);
 }
 
-// @gow1 001f4d70 @gow2 0014e3a8  the vertex arrays the bound shader reads: vertex_map holds one stream index per
-// attribute (a nibble each, attribute 0 lowest) and, at +8, the attributes the program reads (a bit each)
+// @gow1 001f4d70 @gow2 0014e3a8
 void gfx_bind_vertex_streams(Gfx* g, const u8* vertex_map, VertexFormat* f, u64 key_a, u64 key_b) {
     if (u64(g->_160) == key_a && u64(g->_168) == key_b) return;
-    const u32 used = ~u32(*reinterpret_cast<const be<u16>*>(vertex_map + 8));   // 0 bits: read
+    const u32 used = ~u32(*reinterpret_cast<const be<u16>*>(vertex_map + 8));
     g->_160 = key_a;
     g->_168 = key_b;
     u64 map = *reinterpret_cast<const be<u64>*>(vertex_map);
@@ -387,7 +376,7 @@ void gfx_bind_vertex_streams(Gfx* g, const u8* vertex_map, VertexFormat* f, u64 
         const VertexStream& s = f->streams[map & 0xf];
         const u16 stride = s.stride;
         if (stride == 0) {
-            cellGcmSetVertexDataArray(gCellGcmCurrentContext.get(), u8(i), 0, 0, 0, 2 /* CELL_GCM_VERTEX_F */, 0, 0);
+            cellGcmSetVertexDataArray(gCellGcmCurrentContext.get(), u8(i), 0, 0, 0, 2, 0, 0);
         } else {
             const VertexTypeGcm& t = g_vertex_type_gcm[u16(s.type)];
             cellGcmSetVertexDataArray(gCellGcmCurrentContext.get(), u8(i), 0, u8(stride), u8(u32(t.size)),
@@ -395,11 +384,10 @@ void gfx_bind_vertex_streams(Gfx* g, const u8* vertex_map, VertexFormat* f, u64 
                                       stride * u32(f->base_vertex) + u32(s.offset) + u32(s.attr_offset));
         }
     }
-    // the arrays the previous shader read and this one does not
     bits = used & ~u32(g->_170);
     for (u32 i = 0; bits && i < 16; ++i, bits >>= 1)
         if (bits & 1)
-            cellGcmSetVertexDataArray(gCellGcmCurrentContext.get(), u8(i), 0, 0, 0, 2 /* CELL_GCM_VERTEX_F */, 0, 0);
+            cellGcmSetVertexDataArray(gCellGcmCurrentContext.get(), u8(i), 0, 0, 0, 2, 0, 0);
     g->_170 = used;
     cellGcmSetInvalidateVertexCache(gCellGcmCurrentContext.get());
 }
@@ -435,9 +423,6 @@ void stream_node_draw(RenderNode* self, const u8* vertex_map) {
     auto* n = static_cast<StreamNode*>(self);
     auto* owner = reinterpret_cast<MeshNode*>(ptr<u8>(u32(n->_10)));
     VertexFormat* f = owner->mesh->format.get();
-    // the cache key is the shader's stream map (the vertex map's first 8 bytes, `ld r6, 0(r28)` at GOW1
-    // 0x201b94 / GOW2 0x159ba8) with the format: two shaders that read different streams of one mesh rebind it
-    // (b130: a constant key here left the final pass without its texcoord array after a movie)
     const u64 key = u64(*reinterpret_cast<const be<u64>*>(vertex_map));
     if (owner->skin) {
         auto* skin = reinterpret_cast<VertexBuffer*>(&owner->skin);
@@ -451,10 +436,8 @@ void stream_node_draw(RenderNode* self, const u8* vertex_map) {
                      s->index_count);
 }
 
-}  // namespace
+}
 
-// ---- transform nodes: the GfxTransform base part (vt, kind, sibling link at +8) plus a payload.
-// Each vtable is just {dtor, destroy}; the destructors reset to the base and run its destructor.
 namespace {
 struct TransformNode;
 struct TransformNodeVt {
@@ -464,20 +447,18 @@ struct TransformNodeVt {
 struct TransformNode {
     bep<const TransformNodeVt> vt;   // 0x00
     be<u32> kind;                    // 0x04
-    bep<TransformNode> next;         // 0x08 the next sibling
+    bep<TransformNode> next;         // 0x08
 };
 
-// kind 0: a 0x68-byte state block (defaults from 0x267ef4)
 struct StateNode : TransformNode {
     u8 state[0x68];   // 0x0c
 };
 static_assert(sizeof(StateNode) == 0x74);
 
-// kind 1: bounds and a list of children (built by 0x3ae2c8)
 struct BoundsNode : TransformNode {
     be<u32> _0c;                    // 0x0c
     be<f32> bounds[6];              // 0x10
-    bep<TransformNode> children;    // 0x28 linked through 'next'
+    bep<TransformNode> children;    // 0x28
 };
 static_assert(sizeof(BoundsNode) == 0x2c);
 
@@ -490,7 +471,7 @@ void bounds_node_destroy(TransformNode* n);
 const TransformNodeVt g_state_node_vt = {state_node_destruct, state_node_destroy};     // @gow1 004d7ea0
 const TransformNodeVt g_bounds_node_vt = {bounds_node_destruct, bounds_node_destroy};  // @gow1 004d7ef0 @gow2 00512f00
 
-// @gow1 002018b4 @gow2 0015979c @gow2 001597cc @gow2 001598c8  @gow1 002018e4 @gow2 001598f8
+// @gow1 002018b4 @gow2 0015979c @gow2 001597cc @gow2 001598c8 @gow1 002018e4 @gow2 001598f8
 void state_node_destruct(TransformNode* n) {
     n->vt = &g_state_node_vt;
     transform_base_destruct(as_transform(n));
@@ -501,7 +482,7 @@ void state_node_destroy(TransformNode* n) {
     transform_base_destruct(as_transform(n));
     mem::free_checked(n);
 }
-// @gow1 00202414 @gow2 0015a424  @gow1 00202444 @gow2 0015a454
+// @gow1 00202414 @gow2 0015a424 @gow1 00202444 @gow2 0015a454
 void bounds_node_destruct(TransformNode* n) {
     n->vt = &g_bounds_node_vt;
     transform_base_destruct(as_transform(n));
@@ -512,17 +493,16 @@ void bounds_node_destroy(TransformNode* n) {
     transform_base_destruct(as_transform(n));
     mem::free_checked(n);
 }
-}  // namespace
+}
 
-// @gow1 00201914 @gow2 00159928  @gow1 00201970 @gow2 00159984  the state block copied from 'state'
+// @gow1 00201914 @gow2 00159928 @gow1 00201970 @gow2 00159984
 void state_node_construct_copy(void* node, const void* state) {
     auto* n = static_cast<StateNode*>(node);
     transform_base_construct(as_transform(n), 0);
     n->vt = &g_state_node_vt;
     std::memcpy(n->state, state, sizeof(n->state));
 }
-// @gow1 00267ef4 @gow2 00188f0c @gow1 00267fa0 @gow2 00188fb8  a 0x68-byte state block at its defaults: the 3x4 identity (+0x00), -1 at +0x30 and +0x60,
-// 1.0 at +0x40 and +0x44, the flag byte +0x48 set, the rest of +0x4c..+0x67 cleared (+0x34..+0x3f untouched)
+// @gow1 00267ef4 @gow2 00188f0c @gow1 00267fa0 @gow2 00188fb8
 void render_state_defaults(void* state) {
     u8* b = static_cast<u8*>(state);
     auto w = [b](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(b + off); };
@@ -540,14 +520,14 @@ void render_state_defaults(void* state) {
     w(0x60) = 0xffffffffu;
 }
 
-// @gow1 002019cc @gow2 001599e0  @gow1 00201a24 @gow2 00159a38  the state block at its defaults
+// @gow1 002019cc @gow2 001599e0 @gow1 00201a24 @gow2 00159a38
 void state_node_construct(void* node) {
     auto* n = static_cast<StateNode*>(node);
     transform_base_construct(as_transform(n), 0);
     n->vt = &g_state_node_vt;
     render_state_defaults(n->state);
 }
-// @gow1 00202474 @gow2 0015a484  'child' appended to the end of the node's child list
+// @gow1 00202474 @gow2 0015a484
 void bounds_node_add_child(void* node, void* child) {
     auto* n = static_cast<BoundsNode*>(node);
     auto* c = static_cast<TransformNode*>(child);
@@ -560,8 +540,7 @@ void bounds_node_add_child(void* node, void* child) {
     last->next = c;
 }
 
-// @gow1 001fcf94 @gow2 001565cc  a default state node under one handle (the handle is not checked: a failed
-// allocation stores through the empty block like the PS3 code)
+// @gow1 001fcf94 @gow2 001565cc
 u32* draw_context_create_state_node(u32* out, DrawContext* c) {
     NodeBlock block{};
     *out = handles_alloc(c, 1, sizeof(StateNode), &block);
@@ -570,7 +549,6 @@ u32* draw_context_create_state_node(u32* out, DrawContext* c) {
 }
 namespace {
 
-// a kind-1 node under the mesh node with the given bounds and no children yet
 BoundsNode* bounds_node_init(u8* p, MeshNode* mesh_node, const be<f32>* bounds) {
     auto* n = reinterpret_cast<BoundsNode*>(p);
     transform_base_construct(as_transform(n), 1);
@@ -582,11 +560,9 @@ BoundsNode* bounds_node_init(u8* p, MeshNode* mesh_node, const be<f32>* bounds) 
     return n;
 }
 
-}  // namespace
+}
 
-// @gow1 003ae2c8 @gow2 003b9090  a mesh node under a bounds node with the mesh's bounds, its stream nodes the children;
-// unless flat, with more than one stream each stream node sits in a bounds node of its own (the stream's
-// bounds). All under one handle (in the order root, mesh node, then per stream [bounds node,] stream node).
+// @gow1 003ae2c8 @gow2 003b9090
 u32* bounds_tree_create(u32* out, DrawContext* c, assets::AssetHandle* lock, Mesh* mesh, u32 flat) {
     s32 streams = 0;
     u32 count = 2, bytes = 0;
@@ -596,7 +572,7 @@ u32* bounds_tree_create(u32* out, DrawContext* c, assets::AssetHandle* lock, Mes
         bytes = u32(streams) * sizeof(StreamNode);
     }
     bool grouped = false;
-    u32 fixed = sizeof(BoundsNode) + sizeof(MeshNode);   // 0x118
+    u32 fixed = sizeof(BoundsNode) + sizeof(MeshNode);
     if (flat == 0 && streams > 1) {
         grouped = true;
         count += u32(streams);
@@ -606,7 +582,6 @@ u32* bounds_tree_create(u32* out, DrawContext* c, assets::AssetHandle* lock, Mes
     *out = handles_alloc(c, count, (bytes + fixed) & ~3u, &block);
     if (*out == none_handle()) return out;
 
-    // the root: the mesh's bounds; its _0c is the mesh node once that is built
     auto* root = reinterpret_cast<BoundsNode*>(block_take(&block, sizeof(BoundsNode)));
     transform_base_construct(as_transform(root), 1);
     root->_0c = 0u;
@@ -636,7 +611,7 @@ u32* bounds_tree_create(u32* out, DrawContext* c, assets::AssetHandle* lock, Mes
     return out;
 }
 
-// @gow1 001fd034 @gow2 0015666c  0x3ae2c8's handle (returned in a struct) written to *out
+// @gow1 001fd034 @gow2 0015666c
 u32* draw_context_create_bounds_tree(u32* out, DrawContext* c, void* lock, void* mesh, u32 flat) {
     u32 h;
     bounds_tree_create(&h, c, static_cast<assets::AssetHandle*>(lock), static_cast<Mesh*>(mesh), flat);
@@ -644,4 +619,4 @@ u32* draw_context_create_bounds_tree(u32* out, DrawContext* c, void* lock, void*
     return out;
 }
 
-}  // namespace gowc::render
+}

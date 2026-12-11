@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCESpline_color (vt 0x4d8bf8).
-// Registry factory (map 4, hash 0xb44a1b7c): allocate, clear four input slots, run the property loader.
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -14,8 +12,8 @@ void eval_input_slot_read_reuse(gowc::fx::EvalInputSlot* slot, gowc::core::Reade
 }
 
 namespace gowc::component {
-void eval_input_slot_clear(fx::EvalInputSlot* slot);   // 0x2eb064 / 0x2eb5ec
-void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);   // 0x2ed3fc / 0x2ed428
+void eval_input_slot_clear(fx::EvalInputSlot* slot);
+void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);
 }
 
 namespace gowc::fx {
@@ -23,8 +21,8 @@ namespace gowc::fx {
 
 struct CceSplineColor {
     bep<const void> vt;            // +0x00
-    EvalInputSlot slots[4];        // +0x04, +0x24, +0x44, +0x64
-    SharedPtr<EvalBase> extra;     // +0x84  0x19e91dd3 float
+    EvalInputSlot slots[4];
+    SharedPtr<EvalBase> extra;     // +0x84
 };
 GOWC_OFFSET(CceSplineColor, extra, 0x84);
 GOWC_SIZE(CceSplineColor, 0x8c);
@@ -139,4 +137,4 @@ u32 cce_spline_color_serialize(CceSplineColor* self, EvalBinWriter* w, void* hel
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

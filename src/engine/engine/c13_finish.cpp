@@ -1,12 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a particle system definition's end of
-// level (moved from src/gow1/engine/c13_record.cpp). GOW2's object (0x78 bytes,
-// src/gow2/engine/c13_record2.cpp) has the fields this reads at GOW1's places.
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/heap_array.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 
-extern "C" gowc::u8 g_006d0a2c[];   // the particle systems' random seed (GOW2 0x8226dc; platform/random_vec.cpp)
+extern "C" gowc::u8 g_006d0a2c[];
 
 namespace gowc::engine {
 
@@ -15,7 +12,7 @@ struct LinkRing {
     bep<LinkRing> next, prev;
     bep<void> item;
 };
-}  // namespace
+}
 
 // @gow1 00195a4c @gow2 0028c1c0
 void c13_obj_finish(C13Obj* o) {
@@ -68,10 +65,6 @@ void c13_part_base(C13Part* o, const ObjDef* def, void* class8) {
     c13_part_mask(o, 1);
 }
 
-// The seed a new particle system takes: out gets the current seed, then each component x
-// becomes ((int)(x * 65536 + 0.5) * 75 % 65537) / 65536. Inlined in both constructors (GOW1 0x1960a0, where
-// src/gow1/engine/c13_record.cpp keeps it as stir_vec4; GOW2 0x28da64); here for GOW2's, which names the seed
-// through the shared code.
 void c13_seed_take(be<f32>* out) {
     auto* g = reinterpret_cast<be<f32>*>(g_006d0a2c);
     const f32 v[4] = {f32(g[0]), f32(g[1]), f32(g[2]), f32(g[3])};
@@ -91,4 +84,4 @@ void c13_seed_take(be<f32>* out) {
     out[2] = v[2];
 }
 
-}  // namespace gowc::engine
+}

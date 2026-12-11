@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: two move events of the combat controller that make
-// objects: event 8 runs a script (a class-4 handle) held by the controller while its window lasts (0xcdb2c),
-// event 23 puts the level's "goCamera" on the creature's tie joint, playing the camera clip that looks at the
-// creature most from the player's side (0xcf578). Both work with the creature's level set pushed.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +15,7 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_hero_cam;   // the hero camera (hero_camera.cpp): +8 its node
+extern gowc::be<gowc::u32> g_hero_cam;
 }
 
 namespace gowc::foe {
@@ -35,14 +31,12 @@ namespace {
 template <typename T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the level set the creature's instance lives in (class 1's slot 20, its +0x88)
 ObjClass* creature_set(Actor* cr) {
     ObjClass* c1 = g_006cffd0[1];
     u8* lvl = static_cast<u8*>(c1->vt->slot_50(c1, cr->instance.get()));
     return ptr<ObjClass>(u32(fld<be<u32>>(lvl, 0x88)));
 }
 
-// push the set when it is not the world's current one; returns whether it was pushed
 bool push_set(ObjClass* set) {
     ObjClass* world = engine::world_class();
     if (world->vt->slot_48(world) == addr_of(set)) return false;
@@ -56,21 +50,18 @@ void pop_set() {
     world->vt->slot_44(world);
 }
 
-// a node's world matrix (its local one when it follows no joint)
 const be<f32>* node_matrix(engine::WorldNode* n) {
     if (s16(n->joint) == -1) return n->local.m;
     if (u64(n->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(n, engine::g_xform_stamp);
     return n->world.m;
 }
 
-}  // namespace
+}
 
-// @gow1 000cdb2c  event 8: the script `hash` (looked up with the creature's set pushed) run by a class-4 handle
-// that is given the creature's first live handle (+0x60), the event (+0x64) and its parameter (+0x68),
-// activated and held by the controller until the event's window passes
+// @gow1 000cdb2c
 void combat_event_script(CombatCtl* c, u32 hash, const CombatEvent* e, s32 param) {
     void* script = engine::find_hashed(hash);
-    {   // TEMP s70: which script a move's event 8 runs (GOWC_HITLOG)
+    {
         static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
         if (lg) {
             static const char* const names[] = {"SCR_TimedPress", "SCR_RepeatPress", "SCR_PlayEffect", "SCR_Sound",
@@ -111,7 +102,6 @@ void combat_event_script(CombatCtl* c, u32 hash, const CombatEvent* e, s32 param
     ObjClass* hc = engine::obj_class_of(h);
     hc->vt->activate(hc, h);
     if (pushed) pop_set();
-    // held: a 12-byte node (next, prev, object) at the ring's tail
     auto* n = static_cast<engine::ObjLink*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
     engine::ObjLink* ring = &c->held;
     fld<be<u32>>(n, 8) = addr_of(h);
@@ -123,10 +113,7 @@ void combat_event_script(CombatCtl* c, u32 hash, const CombatEvent* e, s32 param
     tail->next = n;
 }
 
-// @gow1 000cf578  event 23: the level's "goCamera" (kept in held_def) attached to the creature's tie joint
-// (its stance +0xe2), playing the camera clip "<n>" (hashed with the event's hash) whose camera position, seen
-// from the creature, points most along the player-camera-to-creature direction. Without the camera, its
-// animation or any clip the camera is let go again
+// @gow1 000cf578
 void combat_event_camera(CombatCtl* c, const CombatEvent* e) {
     if (c->held_def) return;
     Actor* cr = c->creature;
@@ -213,4 +200,4 @@ void combat_event_camera(CombatCtl* c, const CombatEvent* e) {
     if (pushed) pop_set();
 }
 
-}  // namespace gowc::foe
+}

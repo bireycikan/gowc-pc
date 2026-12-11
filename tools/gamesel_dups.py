@@ -1,21 +1,3 @@
-"""SuperMedo GoW Collection decomp: GAMESEL functions whose code is the same as a GOW1 / GOW2 function.
-
-usage: gamesel_dups.py [--list]   -> work/gamesel/dups.tsv, summary on stdout
-
-GAMESEL.self (the PS3 game-select menu, work/bin/GAMESEL.elf) links the same SDK libraries as the games (the C
-library, SCREAM, the stream player...). A GAMESEL function pairs with a GOW1 (else GOW2) function when:
-  - their words are equal with every address field masked (tools/match.py norm: branch displacements, TOC
-    offsets, lis/addi address halves; also r13 thread-local offsets), and
-  - every TOC load reads the same kind of thing in both: a string with the same text, a float/double
-    constant with the same value, a function descriptor (calls are compared through the pair map), or a
-    data address (any; data addresses differ per executable), and
-  - every bl callee is itself a pair (or both are the same PS3 import), checked to a fixpoint.
-dups.tsv columns: gamesel size game addr status file
-  status: done (tagged in src/ as decompiled), lib (an SDK function replaced by a PC version), todo
-  file: the src/ file that holds the tagged function (when done/lib)
-The GOW1/GOW2 C++ is reused for GAMESEL only once the gamesel target compiles that file; until then a pair
-says "this code is already written", not "GAMESEL has it". Tag @gamesel only where the gamesel build has it.
-"""
 import collections
 import os
 import re
@@ -24,13 +6,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
-from match import norm  # noqa: E402
-import progress  # noqa: E402
+from ps3elf import Elf
+from match import norm
+import progress
 
 
 def norm2(w):
-    """match.norm, and r13 (thread-local storage) offsets masked too: TLS layouts differ per executable"""
     op = w >> 26
     if ((w >> 16) & 31) == 13 and op in (14, 15, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 50, 52, 54, 58, 62):
         return w & 0xffff0000
@@ -67,7 +48,7 @@ class Bin:
             raw = self.e.read(self.e.toc + d, size)
         except KeyError:
             return ('?',)
-        if op in (48, 49, 50, 51):                      # lfs / lfd straight from the TOC
+        if op in (48, 49, 50, 51):
             return ('const', raw)
         v = struct.unpack('>I', raw[:4])[0]
         if v in self.opd:
@@ -80,13 +61,12 @@ class Bin:
             z = b.find(b'\0')
             if z >= 2 and all(32 <= c < 127 or c in (9, 10) for c in b[:z]):
                 return ('str', b[:z])
-            return ('ro',)   # other read-only data (tables, anchors): not compared
+            return ('ro',)
         if self.e.seg_of(v):
             return ('data',)
         return ('val', v)
 
     def sig(self, s):
-        """(normalized words, TOC facts, callees)"""
         ws = self.words(s)
         facts, calls = [], []
         for i, w in enumerate(ws):
@@ -103,7 +83,7 @@ class Bin:
                     f = ('fn',)
                 facts.append(f)
         nw = [norm2(w) for w in ws]
-        tls = set()   # addis rX, r13, hi ... addi rD, rX, lo: a thread-local address
+        tls = set()
         for i, w in enumerate(ws):
             if w >> 26 == 15 and ((w >> 16) & 31) == 13:
                 tls.add((w >> 21) & 31)
@@ -142,8 +122,6 @@ def main():
             l = by.get(sg[:2])
             if l:
                 cand[a] = (o, {b: osig[b][2] for b in l})
-    # fixpoint: a GOW function stays a partner while every callee pairs too (one of the callee's partners, or
-    # the same PS3 import)
     changed = True
     while changed:
         changed = False
@@ -166,7 +144,6 @@ def main():
                     changed = True
             if not partners:
                 del cand[a]
-    # one partner each: a decompiled one first
     for a in list(cand):
         o, partners = cand[a]
         best = sorted(partners, key=lambda b: (b not in done[o.g] and b not in lib[o.g], b))[0]

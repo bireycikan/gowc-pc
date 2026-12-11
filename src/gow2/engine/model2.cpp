@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a model's construction (GOW1 src/gow1/engine/model.cpp
-// model_construct 0x1622bc). The fields are GOW2's (model.h: world_joints right after local_joints), the joint
-// counts are taken as 16-bit and the per-joint flags are sized from the model's own count.
 #include <cstring>
 
 #include "gow1/engine/model.h"
@@ -9,7 +6,7 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::u8 g_006b9acc[];   // the default key header (anim_swap2.cpp)
+extern gowc::u8 g_006b9acc[];
 }
 
 namespace gowc::engine {
@@ -47,8 +44,7 @@ void model_construct2(Model* m, Instance* owner, const ModelDef* def) {
     m->world_joints = nullptr;
 }
 
-// @gow2 00257b0c  (GOW1 model_alloc_joint_flags 0x1621dc; GOW2's level heap is at +0x9c of the level's +0x88)
-// per-joint flags (all 1) from the heap of the owner's level
+// @gow2 00257b0c
 void model_alloc_joint_flags2(Model* m) {
     ObjClass* c = obj_class_by_index(kClassInstance);
     u8* level = static_cast<u8*>(c->vt->slot_50(c, reinterpret_cast<ObjHdr*>(m->owner.get())));
@@ -59,8 +55,6 @@ void model_alloc_joint_flags2(Model* m) {
     for (u32 i = 0; i < u16(m->num_joints); i++) m->joint_flags.get()[i] = 1;
 }
 
-// GOW1 anim_first_frame (model.cpp): the data of frame 0 of an animation resource; GOW2's segments keep their
-// per-frame offsets one word later (+0x34). (inlined in its callers; c4_level2.cpp uses it too)
 u8* anim_first_frame2(u8* res) {
     const u32 n = *reinterpret_cast<be<u16>*>(res + 0x12);
     const be<u32>* offsets = reinterpret_cast<be<u32>*>(res + 0x18);
@@ -77,10 +71,9 @@ u8* anim_first_frame2(u8* res) {
     return nullptr;
 }
 
-void class3_channel_free_track2(u8* ch, u8* track);   // 0x210798 (class3_track2.cpp)
+void class3_channel_free_track2(u8* ch, u8* track);
 
-// @gow2 0040f0c0  GOW1 class3_pose_channel_hold 0x37da44 (model.cpp), pose channel slot 12: on (1) opens the
-// channel's own track (slot 4) at frame 0 of its animation (GOW2's segments); off (0) destroys it
+// @gow2 0040f0c0
 void class3_pose_channel_hold2(u8* ch, u32 on) {
     auto& own_eval = *reinterpret_cast<be<u32>*>(ch + 0x78);
     if (!on) {
@@ -98,8 +91,6 @@ void class3_pose_channel_hold2(u8* ch, u32 on) {
     own_eval = addr_of(class3_track_bind_frame(track, data, 0));
 }
 
-// GOW1 model_bind_anim 0x161ac8: the animation player's channels bound to this model. GOW2 binds pose channels
-// (kinds 0 and 0x10) through their slot 13; kind 6 channels (joint flags) get the flag array and start at frame 0.
 // @gow2 00257504
 void model_bind_anim2(Model* m, Obj* anim) {
     m->anim = anim;
@@ -137,8 +128,6 @@ void model_bind_anim2(Model* m, Obj* anim) {
     if (drives_pose) m->flags = u16(f | 3);
 }
 
-// GOW2 clip sets: like GOW1's (object.cpp anim_find_clip_set), but the set offsets start at +0x18 directly
-// and a set's clip offsets are at +0x34.
 namespace {
 u8* anim_find_clip_set2(u8* def, u32& clip) {
     const u32 n = *reinterpret_cast<be<u16>*>(def + 0x12);
@@ -153,10 +142,8 @@ u8* anim_find_clip_set2(u8* def, u32& clip) {
 u8* anim_set_clip2(u8* set, u32 clip) {
     return ptr<u8>(addr_of(set) + u32(*reinterpret_cast<be<u32>*>(set + 0x34 + clip * 4)));
 }
-}  // namespace
+}
 
-// GOW1 anim_play_clip (object.cpp 0x117e28) with a blend time: every channel's slot 11 gets (set, data, a,
-// b, 0, blend); the follow-up clip is an s16 at +0x1c (GOW1: s32 at +0x20), queued with out = 0, a = 1.
 // @gow2 0020f384
 u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b) {
     u8* def = *reinterpret_cast<bep<u8>*>(reinterpret_cast<u8*>(anim) + 0x1c);
@@ -182,7 +169,7 @@ u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s3
         n = (*reinterpret_cast<bep<u8>*>(n)).get();
     }
 
-    if (!data) return count;   // (the game reads address 0x1c)
+    if (!data) return count;
     const s32 next = s16(*reinterpret_cast<be<u16>*>(data + 0x1c));
     if (next < 0) return count;
     u8* next_data = nullptr;
@@ -215,8 +202,8 @@ u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s3
     return count;
 }
 
-u32* class3_sized_info2(void* obj);                       // 0x20e258 (class3_player2.cpp)
-void model_obj_own_data(u8* o, u32 k);                    // 0x283604 (src/engine/engine/heap_arrays.cpp)
+u32* class3_sized_info2(void* obj);
+void model_obj_own_data(u8* o, u32 k);
 void* class3_channel_open_track(u8* ch, u8* data, u32 mode);
 
 namespace {
@@ -228,12 +215,8 @@ mem::Pool* msized_pool(const u32* info, u32 bytes) {
     return ptr<mem::Pool>(u32(ptr<be<u32>>(u32(w[5]))[bytes / u32(w[0])]));
 }
 u16 mh(const u8* p, u32 off) { return *reinterpret_cast<const be<u16>*>(p + off); }
-}  // namespace
+}
 
-// GOW1 class3_mesh_channel_bind 0x13735c (model_record.cpp) for GOW2's clips: the clip offsets at +0x34, the
-// slot entries 0x10 bytes from clip+0x60 (keys u16 +2, data offset +8), the channel's +0x120 from clip+0x6c, a key
-// block's 18-bit offset (u16 +8 & 0xc000 above u16 +0xa), the model data's frame blocks at +0x18 and a frame's
-// streams from +8 (GOW1: +0x30, 0x14 bytes, +6 / +0xc, +0x70, 16 bits, +0x50, +0xc).
 // @gow2 00229ae8
 // @lib gow2 0036ade0 memcpy
 void class3_mesh_channel_bind2(u8* ch, u8* mo) {
@@ -275,7 +258,6 @@ void class3_mesh_channel_bind2(u8* ch, u8* mo) {
                 const auto* keys = reinterpret_cast<const be<s16>*>(body + mh(hdr, 2));
                 const s32 k0 = s16(keys[0]), k1 = s16(keys[b]), k2 = s16(keys[b * 2]), k3 = s16(keys[b * 3]);
                 *reinterpret_cast<be<s32>*>(ch + 0x12c + i * 4) = s16(keys[b * 4]);
-                // the model data's frame block k0, its stream k1
                 u8* blk = ptr<u8>(u32(ptr<be<u32>>(u32(mw(mo, 0xe8)))[k]));
                 u8* sub = blk + u32(mw(blk, 0x18 + u32(k0) * 4));
                 u8* pf = sub + u32(mw(sub, 4 + u32(k1) * 4));
@@ -285,15 +267,13 @@ void class3_mesh_channel_bind2(u8* ch, u8* mo) {
                 u8* q = pf + u32(mw(pf, 8 + u32(k2) * 4));
                 u8* ent = q + 0x20 + u32(k3) * 16;
                 marr(ch, 0x6c, i) = u32(mw(ent, 4));
-                const u32 count = u32(mw(ent, 0)) & 0x0fffffff;   // in 16-byte units
+                const u32 count = u32(mw(ent, 0)) & 0x0fffffff;
                 marr(ch, 0x64, i) = count * 8;
                 const u32 bytes = count * 16;
                 marr(ch, 0x70, i) = addr_of(mem::pool_alloc(msized_pool(info, count * 32)));
                 marr(ch, 0x74, i) = u32(marr(ch, 0x70, i)) + bytes;
                 std::memcpy(ptr<u8>(u32(marr(ch, 0x70, i))), ptr<u8>(u32(marr(ch, 0x6c, i))), bytes);
                 std::memcpy(ptr<u8>(u32(marr(ch, 0x74, i))), ptr<u8>(u32(marr(ch, 0x6c, i))), bytes);
-                // the stream's per-frame entries point at the working copies: the first half of the frames
-                // at +0x70[i], the second half at +0x74[i]
                 const u32 half = u32(mw(q, 0xc)) >> 1;
                 const u32 a = marr(ch, 0x70, i), a2 = marr(ch, 0x74, i);
                 for (u32 j = 0; j < half; ++j) {
@@ -314,8 +294,6 @@ void class3_mesh_channel_bind2(u8* ch, u8* mo) {
     }
 }
 
-// GOW1 class3_mesh_follow_channel 0x136200: a kind-13 channel follows a kind-12 one (its value that channel's +0x80,
-// type 1) and opens a track at frame 0 of its animation (GOW2's clip sets), which it applies (slot 3)
 // @gow2 00228968
 void class3_mesh_follow_channel2(u8* ch, u8* mesh_ch) {
     mw(ch, 0x6c) = addr_of(mesh_ch);
@@ -326,8 +304,6 @@ void class3_mesh_follow_channel2(u8* ch, u8* mesh_ch) {
     vcall<void>(t, 3);
 }
 
-// GOW1 model_obj_reset 0x18e0bc (instance_reset of a class 15 object): the model's player is at +0x8c (GOW1 +0x88);
-// kind-12 channels bind to the object, each followed by the last kind-13 channel before it
 // @gow2 002836bc
 void model_obj_reset2(Obj* obj) {
     auto* o = reinterpret_cast<u8*>(obj);
@@ -346,8 +322,7 @@ void model_obj_reset2(Obj* obj) {
     }
 }
 
-// @gow2 00257a44  (new in GOW2, GOW1 does this inside model_update 0x163d48) the world joint
-// matrices made before the joints are first read: on the heap of the model's level's world (+0x88, its +0x9c)
+// @gow2 00257a44
 void model_alloc_world_joints2(Model* m) {
     if (m->world_joints) return;
     ObjClass* c = obj_class_by_index(kClassInstance);
@@ -358,4 +333,4 @@ void model_alloc_world_joints2(Model* m) {
     mem::heap_pop();
 }
 
-}  // namespace gowc::engine
+}

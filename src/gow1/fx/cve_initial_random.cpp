@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVEInitialRandom_vector (vt 0x4d8e38).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,8 +11,8 @@ namespace gowc::fx {
 
 struct CveInitialRandom {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> child;       // +0x04  0xb776ffa2 float
-    u8 _0c[4];                       // serialized as 0x10-byte image
+    SharedPtr<EvalBase> child;       // +0x04
+    u8 _0c[4];
 };
 GOWC_OFFSET(CveInitialRandom, child, 0x04);
 GOWC_SIZE(CveInitialRandom, 0x10);
@@ -98,4 +97,4 @@ u32 cve_initial_random_serialize(CveInitialRandom* self, EvalBinWriter* w, void*
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

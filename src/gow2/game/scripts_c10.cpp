@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: small script pieces: SCR_AresSky's state
-// and frame (GOW1 rope anim_random_clip_reset / anim_random_clip with GOW2's child slots), SCR_MedusaHeadBomb's and
-// SCR_MedusaHeadFlash's runs, SCR_HermesBeam's state. Each checked against the asm.
 #include "gowc/types.h"
 #include <cstdint>
 #include "gow1/engine/c4_object.h"
@@ -13,60 +10,58 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;    // the player
-extern gowc::be<gowc::u32> g_00577518;    // the object handle table
-extern gowc::be<gowc::u32> g_00576790;    // the "GBL_Global" block
-extern gowc::be<gowc::u32> g_007eec74[];  // the instances' child-list slots by class
-extern gowc::be<gowc::u32> g_007efb84;    // the pool of the Hermes beam holders' list nodes
-extern gowc::be<gowc::u32> g_006b9ce8;    // the default collision level
-extern gowc::u8 g_005775b8[0x3b4];        // the hero state (+0x54 flags)
-extern gowc::u8 g_0058da44[0x3c];         // the time bar's state (fates_bar2.cpp): +8 the beam holders' list
-extern gowc::u8 g_0058db78[0x28];         // the Medusa magic's state (+0x24 the scripts holding it)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::u32> g_007efb84;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::u8 g_005775b8[0x3b4];
+extern gowc::u8 g_0058da44[0x3c];
+extern gowc::u8 g_0058db78[0x28];
 }
-namespace gowc::game { void arrow_event_fire2(gowc::u8* p, gowc::u8* level, gowc::u8* c, gowc::u32 handle); }   // 0xc0148 (arrow_fire_b179.cpp: event 4)
+namespace gowc::game { void arrow_event_fire2(gowc::u8* p, gowc::u8* level, gowc::u8* c, gowc::u32 handle); }
 
 namespace gowc::engine {
-f32 anim_player_time2(void* anim);                                                           // 0x20f250 (class3_track2.cpp)
-f32 anim_player_length2(void* anim);                                                         // 0x20ea10 (class3_track2.cpp)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);    // 0x20f384 (model2.cpp)
-Instance* instance_from_name2(const char* name);                                             // 0x24ee58 (instance2.cpp)
-void model_alloc_world_joints2(Model* m);                                                    // 0x257a44 (model2.cpp)
-}  // namespace gowc::engine
+f32 anim_player_time2(void* anim);
+f32 anim_player_length2(void* anim);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+Instance* instance_from_name2(const char* name);
+void model_alloc_world_joints2(Model* m);
+}
 
 namespace gowc::assets {
-u8 report_ignored();   // 0x118534 (gow1/assets/debug_report.cpp: always 1)
-}  // namespace gowc::assets
+u8 report_ignored();
+}
 
 namespace gowc::game {
-void medusa_head_flash_c11();                     // 0x11b714 (medusa_c11.cpp)
-void medusa_head_beam_c11();                      // 0x11be54 (medusa_c11.cpp)
-void parts_reset_pose2(u8* o);                    // 0x13ec74 (script_objects2.cpp)
-u8 hero_item_byte2(u32 item);                     // 0x89a50 (hero_stats2.cpp)
-void magic_spend2(u8* p, f32 v);                  // 0x8cc6c (hero_stats2.cpp)
-engine::WorldLevel* level_medusa2();              // 0x1186a4 (hero_stats2.cpp)
-void medusa_beam_cones2(u8* c);                   // 0x11906c (earth_scripts2.cpp)
-void hermes_holder_hang_b2(u8* h);                // 0x112748 (hermes2.cpp)
-void hermes_holder_hang_a2(u8* h);                // 0x11323c (hermes2.cpp)
-void hermes_holder_drop_a2(u8* h);                // 0x113184 (hermes2.cpp)
-engine::Mat4* hermes_holder_joint2(u8* h);        // 0x1132f4 (hermes2.cpp)
-void attachment_drop_c9(u8* a);                   // 0x112680 (name_finds_c9.cpp)
-void stamp_value_b173(u8* o, u32 v);              // 0x89e50 (vslots_b173.cpp)
-void medusa_hold_release_c9(u8* o);               // 0x118b9c (medusa_c9.cpp)
-engine::WorldLevel* level_sub_weapon_olympus2();  // 0x11e61c (hero_stats2.cpp)
+void medusa_head_flash_c11();
+void medusa_head_beam_c11();
+void parts_reset_pose2(u8* o);
+u8 hero_item_byte2(u32 item);
+void magic_spend2(u8* p, f32 v);
+engine::WorldLevel* level_medusa2();
+void medusa_beam_cones2(u8* c);
+void hermes_holder_hang_b2(u8* h);
+void hermes_holder_hang_a2(u8* h);
+void hermes_holder_drop_a2(u8* h);
+engine::Mat4* hermes_holder_joint2(u8* h);
+void attachment_drop_c9(u8* a);
+void stamp_value_b173(u8* o, u32 v);
+void medusa_hold_release_c9(u8* o);
+engine::WorldLevel* level_sub_weapon_olympus2();
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
 be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// the object of the command's handle (+0x64; null: a flagged or stale handle)
 u8* command_obj(u8* o) {
     const u32 h = w(o, 0x64);
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-// the Medusa magic's GBL row (+0xe8, 0x4c bytes by hero item 0x10); a zero table word gives the row's offset alone
 u8* medusa_row() {
     const u32 lv = hero_item_byte2(0x10);
     u8* t = p8(u32(g_00576790)) + 0xe8;
@@ -74,16 +69,14 @@ u8* medusa_row() {
     const u32 base = v ? addr_of(t) + u32(s32(v) >> 12) : 0u;
     return p8(base + lv * 0x4c);
 }
-// fctiwz: toward zero, saturating (NaN gives the most negative)
 s32 fctiwz(f32 v) {
     if (!(v > -2147483648.0f)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
     return s32(v);
 }
-}  // namespace
+}
 
-// @gow2 0013ed9c @gow2 0013eddc  (identical; GOW1 rope::anim_random_clip_reset 0x809c0) SCR_AresSky's state: the
-// object's parts at rest, the time -1 and no clip
+// @gow2 0013ed9c @gow2 0013eddc
 void anim_random_clip_reset_c10(u32 state, engine::C4Obj* o) {
     u8* st = p8(state);
     parts_reset_pose2(reinterpret_cast<u8*>(o));
@@ -91,9 +84,7 @@ void anim_random_clip_reset_c10(u32 state, engine::C4Obj* o) {
     w(st, 4) = 0xffffffffu;
 }
 
-// @gow2 0013ea74  (GOW1 rope::anim_random_clip 0x8065c) SCR_AresSky's frame: the instance's (+0x18) animation player
-// (class 3); when it played to its end or went back in time, another clip than the last (at random among the def's
-// +0x14 clips, when there are more than one) is played; the time kept
+// @gow2 0013ea74
 void anim_random_clip_c10(u32 state, engine::C4Obj* co) {
     u8* st = p8(state);
     u8* o = reinterpret_cast<u8*>(co);
@@ -134,8 +125,7 @@ void scr_medusa_head_bomb_c10(engine::C4Obj* co) {
     *reinterpret_cast<be<s16>*>(o + 0x2a) = s16(-1);
 }
 
-// @gow2 0011bd48  SCR_MedusaHeadFlash's run (one shot: +0x2a -1): the Medusa level's object told (slot 0x40), the
-// beam's cones set (0x11906c), the flash (0x11b714), class 22's slot 0x44
+// @gow2 0011bd48
 void scr_medusa_head_flash_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = command_obj(o);
@@ -151,11 +141,7 @@ void scr_medusa_head_flash_c10(engine::C4Obj* co) {
     *reinterpret_cast<be<s16>*>(o + 0x2a) = s16(-1);
 }
 
-// @gow2 00112800 @gow2 001135b0  (identical) SCR_HermesBeam's state (0x18 bytes) for record `rec`: +0 the object's instance (+0x18), +4 / +8 the
-// instances named at the record's +0x18 / +0x30, +0xc the record, +0x10 the object's joint (+0x2e), +0x14 bits (1:
-// the record's +0x48 is set); the second instance hung (0x112748); the state is put at the tail of the beam holders'
-// list (the time bar's +8, a node from pool 0x7efb84), the instance's model gets its world joints, and a kind-4
-// handle for the state is made
+// @gow2 00112800 @gow2 001135b0
 void hermes_beam_state_c10(u32 state, engine::C4Obj* co, u32 rec) {
     u8* st = p8(state);
     u8* o = reinterpret_cast<u8*>(co);
@@ -183,11 +169,7 @@ void hermes_beam_state_c10(u32 state, engine::C4Obj* co, u32 rec) {
 }
 
 
-// @gow2 00113360  SCR_HermesBeam's frame: with the record's beam (+0x14 bit 0) the first instance hangs (0x11323c),
-// else it is taken off (0x113184). While the hero state has flag 0x400, a clear line (category 0xfe14e008, mask
-// 0x4d330040, flags 2) from the holder's joint to the player's aim point (slot 32, 1) hangs the second instance
-// (0x112748) and gives the player (0x89e50) the instance's first 0x80000000-tagged handle (0: none); otherwise the
-// attachment's child is dropped (0x112680)
+// @gow2 00113360
 void hermes_beam_frame_c10(u32 state, engine::C4Obj*) {
     u8* st = p8(state);
     if (!(u32(w(st, 0x14)) & 1)) {
@@ -235,9 +217,7 @@ void hermes_beam_frame_c10(u32 state, engine::C4Obj*) {
 }
 
 
-// @gow2 0011c8c0  SCR_MedusaHeadBeam's run: the Medusa level's object told (slot 0x40); the first frame (+0x2c
-// 0x4000 set) its release is medusa_hold_release_c9 and it holds the magic (+0x24), the first holder setting the
-// beam's cones on the command's creature; then the beam (0x11be54) and class 22's slot 0x44
+// @gow2 0011c8c0
 void scr_medusa_head_beam_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (!assets::report_ignored()) return;
@@ -280,4 +260,4 @@ void scr_olympus_bolt_c10(engine::C4Obj* co) {
     *reinterpret_cast<be<s16>*>(o + 0x2a) = s16(-1);
 }
 
-}  // namespace gowc::game
+}

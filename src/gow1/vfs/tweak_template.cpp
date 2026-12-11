@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: tweak templates. A template describes the tweakable
-// fields of a game structure (a member list of {variable, offset}); it shows in the VFS as
-// "/TweakTemplates/<name>" with its "InstanceRefNum" and a "Create Instance" action. Instances made from it
-// get the same variables over their own copy of the structure.
 #include <cstring>
 
 #include "sdk/cxxrt.h"
@@ -13,24 +9,23 @@
 #include "gow1/engine/rb_tree.h"
 #include <cstdio>
 
-namespace gowc::vfs { void tweak_template_destruct(TweakTemplate* t); }   // tweak_template_b.cpp
-namespace gowc::vfs { void template_make_instance(TweakTemplate* t); }   // 0x1ca2c8 vfs_b.cpp: makes the instance InstanceRefNum names
+namespace gowc::vfs { void tweak_template_destruct(TweakTemplate* t); }
+namespace gowc::vfs { void template_make_instance(TweakTemplate* t); }
 extern "C" {
-// not decompiled yet
-extern gowc::bep<gowc::mem::Pool> g_006d086c;    // u16 variables
-extern gowc::bep<gowc::mem::Pool> g_006d0890;    // f32 members
-extern gowc::bep<gowc::mem::Pool> g_006d0870;    // u8 members
-extern gowc::bep<gowc::mem::Pool> g_006d0884;    // s16 members
-extern gowc::bep<gowc::mem::Pool> g_006d087c;    // string members
-extern gowc::bep<gowc::mem::Pool> g_006d09a4;    // member links
-extern gowc::bep<gowc::mem::Pool> g_006d0888;    // s32 members
-extern gowc::bep<gowc::mem::Pool> g_006d0880;    // s8 members
-extern gowc::bep<gowc::mem::Pool> g_006d0898;    // bits members
-extern gowc::bep<gowc::mem::Pool> g_006d089c;    // u16 bits members
-extern gowc::bep<gowc::mem::Pool> g_006d0920;    // u8 choice members
-extern gowc::bep<gowc::mem::Pool> g_006d0894;    // flag members
-extern gowc::bep<gowc::mem::Pool> g_006d088c;    // u32 members
-extern gowc::bep<gowc::mem::Pool> g_006d0878;    // choice members
+extern gowc::bep<gowc::mem::Pool> g_006d086c;
+extern gowc::bep<gowc::mem::Pool> g_006d0890;
+extern gowc::bep<gowc::mem::Pool> g_006d0870;
+extern gowc::bep<gowc::mem::Pool> g_006d0884;
+extern gowc::bep<gowc::mem::Pool> g_006d087c;
+extern gowc::bep<gowc::mem::Pool> g_006d09a4;
+extern gowc::bep<gowc::mem::Pool> g_006d0888;
+extern gowc::bep<gowc::mem::Pool> g_006d0880;
+extern gowc::bep<gowc::mem::Pool> g_006d0898;
+extern gowc::bep<gowc::mem::Pool> g_006d089c;
+extern gowc::bep<gowc::mem::Pool> g_006d0920;
+extern gowc::bep<gowc::mem::Pool> g_006d0894;
+extern gowc::bep<gowc::mem::Pool> g_006d088c;
+extern gowc::bep<gowc::mem::Pool> g_006d0878;
 }
 
 namespace gowc::vfs {
@@ -40,14 +35,14 @@ namespace {
 void slot_empty(TweakTemplate*) { gowc::sdk::pure_virtual_called(); }
 void slot_0c(TweakTemplate*) { template_slot_nothing(); }
 
-}  // namespace
+}
 
 extern const TweakTemplateVt k_template_base_vt;
 
-// @gow1 0034cfc0  the base template's destructor
+// @gow1 0034cfc0
 void template_base_destruct(TweakTemplate* t) { t->vt = &k_template_base_vt; }
 
-// @gow1 0034cf90  the base template's deleting destructor (from the heap)
+// @gow1 0034cf90
 void template_base_destroy(TweakTemplate* t) {
     t->vt = &k_template_base_vt;
     mem::free_checked(t);
@@ -62,7 +57,7 @@ const TweakTemplateVt k_template_vt = {reinterpret_cast<void (*)(gowc::vfs::Twea
 
 extern const ObjectVt k_template_dir_vt;
 
-// @gow1 0034d670  (the template directory's own destructor only resets its table)
+// @gow1 0034d670
 void template_dir_destruct(Object* o) {
     o->vt = &k_template_dir_vt;
     dir_destruct(o);
@@ -70,10 +65,9 @@ void template_dir_destruct(Object* o) {
 // @gow1 0034d5d4
 void template_dir_destroy(Object* o) {
     template_dir_destruct(o);
-    mem::pool_free(pool_for(sizeof(TemplateDir)), o);   // (0x1c4408)
+    mem::pool_free(pool_for(sizeof(TemplateDir)), o);
 }
 
-// the template's directory: a Dir that knows its template
 const ObjectVt k_template_dir_vt = {template_dir_destruct, template_dir_destroy, object_set_name, object_set_hash, dir_remove_at,
                                     dir_remove, dir_open, dir_child, dir_count, dir_erase_at, dir_erase_quiet};   // @gow1 004d0eb8
 
@@ -83,14 +77,13 @@ void link_pool_init() {
     if (!g_006d09a4) g_006d09a4 = pool_for(0x10);
 }
 
-// a member's link on the template's list (at the tail)
 void member_link(TweakTemplate* t, Var* v, u32 offset) {
     if (!g_006d09a4) link_pool_init();
     auto* l = static_cast<TemplateMember*>(mem::pool_alloc(g_006d09a4.get()));
     l->var = v;
     l->offset = offset;
     l->prev = nullptr;
-    auto* head = reinterpret_cast<TemplateMember*>(&t->members);   // the head is a member's first two words
+    auto* head = reinterpret_cast<TemplateMember*>(&t->members);
     TemplateMember* tail = t->members.prev.get();
     l->next = head;
     t->members.prev = l;
@@ -98,9 +91,8 @@ void member_link(TweakTemplate* t, Var* v, u32 offset) {
     tail->next = l;
 }
 
-}  // namespace
+}
 
-// an action (type 1): calls its function on its target
 namespace {
 // @gow1 0034d568
 void action_base_destruct(Object* o) {
@@ -110,9 +102,9 @@ void action_base_destruct(Object* o) {
 // @gow1 0034d518
 void action_base_destroy(Object* o) {
     action_base_destruct(o);
-    mem::pool_free(pool_for(sizeof(Action)), o);   // (0x1c4400)
+    mem::pool_free(pool_for(sizeof(Action)), o);
 }
-// @gow1 0034d598  (the action's own destructor resets the table, then the base's)
+// @gow1 0034d598
 void action_destruct(Object* o) {
     o->vt = &k_action_vt;
     action_base_destruct(o);
@@ -122,11 +114,10 @@ void action_destroy(Object* o) {
     action_destruct(o);
     mem::pool_free(pool_for(sizeof(Action)), o);
 }
-}  // namespace
+}
 const ObjectVt k_action_base_vt = {action_base_destruct, action_base_destroy, object_set_name, object_set_hash};   // @gow1 004d0f48
 const ObjectVt k_action_vt = {action_destruct, action_destroy, object_set_name, object_set_hash};                  // @gow1 004d0f30
 
-// inlined: a template directory (type 5) under 'parent', not added to it yet
 TemplateDir* template_dir_new(Dir* parent, const char* name) {
     auto* d = static_cast<TemplateDir*>(mem::pool_alloc(pool_for(sizeof(TemplateDir))));
     object_construct(d, name, kTypeDir5);
@@ -172,7 +163,7 @@ void tweak_template_construct(TweakTemplate* t, const char* name) {
     v->vt = reinterpret_cast<const ObjectVt*>(&g_u16_vt);
     v->kind = 0;
     v->_10 = 0;
-    v->kind = (u32(v->kind) & 0x0fffffff) | 0x40000000;   // u16
+    v->kind = (u32(v->kind) & 0x0fffffff) | 0x40000000;
     v->value = &t->ref_num;
     t->dir->tmpl = t;
     dir_add(t->dir.get(), v);
@@ -191,7 +182,6 @@ void tweak_template_construct(TweakTemplate* t, const char* name) {
 }
 
 namespace {
-// the numeric members: one pool per kind, the variable points into the template's sample instance
 Var* template_add_number(TweakTemplate* t, u32 hash, const void* base, const void* field, bep<mem::Pool>& pool,
                          const VarVt* vt, u32 kind) {
     if (!pool) pool = pool_for(sizeof(Var));
@@ -205,39 +195,39 @@ Var* template_add_number(TweakTemplate* t, u32 hash, const void* base, const voi
     member_link(t, v, u32(static_cast<const u8*>(field) - static_cast<const u8*>(base)));
     return v;
 }
-}  // namespace
+}
 
-// @gow1 001c960c  an f32 field at (field - base) of the structure
+// @gow1 001c960c
 Var* template_add_f32(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d0890, &g_f32_vt, 0);
 }
-// @gow1 001c9870  a u16 field
+// @gow1 001c9870
 Var* template_add_u16(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d086c, &g_u16_vt, 4);
 }
-// @gow1 001c9ca4  a u8 field
+// @gow1 001c9ca4
 Var* template_add_u8(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d0870, &g_u8_vt, 6);
 }
-// @gow1 001c9e14  an s16 field
+// @gow1 001c9e14
 Var* template_add_s16(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d0884, &g_s16_vt, 3);
 }
-// @gow1 001c9f84  an s32 field
+// @gow1 001c9f84
 Var* template_add_s32(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d0888, &g_s32_vt, 1);
 }
-// @gow1 001c9b34  an s8 field
+// @gow1 001c9b34
 Var* template_add_s8(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d0880, &g_s8_vt, 5);
 }
-// @gow1 001c8c14  a half-float field (kind 0, from the u16 pool)
+// @gow1 001c8c14
 Var* template_add_f16(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d086c, &g_f16_vt, 0);
 }
 
-// @gow1 001c2aa0 @gow1 001c2b2c  a variable over the bits 'mask' of the u32 at 'value', named by a hash
-// @gow1 001c2cd0 @gow1 001c2d5c  (the same over a u16, vt = &g_bits16_vt)
+// @gow1 001c2aa0 @gow1 001c2b2c
+// @gow1 001c2cd0 @gow1 001c2d5c
 void bits_var_construct_hashed(BitsVar* v, u32 hash, void* value, u32 mask, const VarVt* vt = &g_bits_vt) {
     object_construct_hashed(v, hash, 4);
     v->vt = reinterpret_cast<const ObjectVt*>(vt);
@@ -248,7 +238,7 @@ void bits_var_construct_hashed(BitsVar* v, u32 hash, void* value, u32 mask, cons
     v->kind = (u32(v->kind) & 0x0fffffff) | 0x10000000;
 }
 
-// @gow1 001c8d68  some bits of a u32 field
+// @gow1 001c8d68
 Var* template_add_bits(TweakTemplate* t, u32 hash, const void* base, const void* field, u32 mask) {
     if (!g_006d0898) g_006d0898 = pool_for(sizeof(BitsVar));
     auto* v = static_cast<BitsVar*>(mem::pool_alloc(g_006d0898.get()));
@@ -257,7 +247,7 @@ Var* template_add_bits(TweakTemplate* t, u32 hash, const void* base, const void*
     return v;
 }
 
-// @gow1 001c8e8c  some bits of a u16 field
+// @gow1 001c8e8c
 Var* template_add_bits16(TweakTemplate* t, u32 hash, const void* base, const void* field, u32 mask) {
     if (!g_006d089c) g_006d089c = pool_for(sizeof(BitsVar));
     auto* v = static_cast<BitsVar*>(mem::pool_alloc(g_006d089c.get()));
@@ -266,16 +256,16 @@ Var* template_add_bits16(TweakTemplate* t, u32 hash, const void* base, const voi
     return v;
 }
 
-// @gow1 001c99e0  a u16 fraction field (kind 0, from the u16 pool)
+// @gow1 001c99e0
 Var* template_add_unorm16(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d086c, &g_unorm16_vt, 0);
 }
 
-// @gow1 001c90d4  a u8 choice field; its two value lists are not kept (0x39708c drops them)
+// @gow1 001c90d4
 Var* template_add_choice8(TweakTemplate* t, u32 hash, const void* base, const void* field, const void*, const void*) {
     if (!g_006d0920) g_006d0920 = pool_for(sizeof(Var));
     auto* v = static_cast<Var*>(mem::pool_alloc(g_006d0920.get()));
-    object_construct_hashed(v, hash, 4);   // 0x39708c
+    object_construct_hashed(v, hash, 4);
     v->vt = reinterpret_cast<const ObjectVt*>(&g_choice8_vt);
     v->kind = 0;
     v->_10 = 0;
@@ -285,11 +275,11 @@ Var* template_add_choice8(TweakTemplate* t, u32 hash, const void* base, const vo
     return v;
 }
 
-// @gow1 001c9208  a choice field; its two value lists are not kept in this build (0x397108 drops them)
+// @gow1 001c9208
 Var* template_add_choice(TweakTemplate* t, u32 hash, const void* base, const void* field, const void*, const void*) {
     if (!g_006d0878) g_006d0878 = pool_for(sizeof(Var));
     auto* v = static_cast<Var*>(mem::pool_alloc(g_006d0878.get()));
-    object_construct_hashed(v, hash, 4);   // 0x397108
+    object_construct_hashed(v, hash, 4);
     v->vt = reinterpret_cast<const ObjectVt*>(&g_choice_vt);
     v->kind = 0;
     v->_10 = 0;
@@ -299,16 +289,15 @@ Var* template_add_choice(TweakTemplate* t, u32 hash, const void* base, const voi
     return v;
 }
 
-// @gow1 001c933c  a flag field
+// @gow1 001c933c
 Var* template_add_flag(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d0894, &g_flag_vt, 7);
 }
-// @gow1 001c949c  a u32 field
+// @gow1 001c949c
 Var* template_add_u32(TweakTemplate* t, u32 hash, const void* base, const void* field) {
     return template_add_number(t, hash, base, field, g_006d088c, &g_u32_vt, 2);
 }
-// @gow1 001c9778  up to four f32 fields in a row, one per bit of 'mask', named "<name>:<letter>" with the
-// letters of 'letters' ("RGBA"); the PS3 also passes a range in f1..f3 that it does not use
+// @gow1 001c9778
 Var* template_add_f32_vec(TweakTemplate* t, u32 hash, const void* base, const void* field, u32 mask,
                           const char* letters) {
     const u8* f = static_cast<const u8*>(field);
@@ -320,10 +309,10 @@ Var* template_add_f32_vec(TweakTemplate* t, u32 hash, const void* base, const vo
     return nullptr;
 }
 
-// @gow1 001c84e8  (nothing)
+// @gow1 001c84e8
 void template_end_group(TweakTemplate*) {}
 
-// @gow1 001c84ec  drop every member (destroy the variable, free the 0x10 link)
+// @gow1 001c84ec
 void template_members_clear(TweakTemplate* t) {
     auto* head = reinterpret_cast<TemplateMember*>(&t->members);
     TemplateMember* n = t->members.next.get();
@@ -337,7 +326,7 @@ void template_members_clear(TweakTemplate* t) {
     t->members.next = head;
 }
 
-// @gow1 001c2ed0 @gow1 001c2970  a text variable named by a hash
+// @gow1 001c2ed0 @gow1 001c2970
 void string_var_construct_hashed(StringVar* v, u32 hash, char* buf, u32 size, u32 flag) {
     object_construct_hashed(v, hash, 4);
     v->vt = reinterpret_cast<const ObjectVt*>(&g_string_vt);
@@ -348,7 +337,7 @@ void string_var_construct_hashed(StringVar* v, u32 hash, char* buf, u32 size, u3
     v->kind = (u32(v->kind) & 0x0fffffff) | 0xa0000000;
 }
 
-// @gow1 001c89c4  a text field of 'size' chars
+// @gow1 001c89c4
 Var* template_add_string(TweakTemplate* t, u32 hash, const void* base, const void* field, u32 size) {
     if (!g_006d087c) g_006d087c = pool_for(sizeof(StringVar));
     auto* v = static_cast<StringVar*>(mem::pool_alloc(g_006d087c.get()));
@@ -357,7 +346,7 @@ Var* template_add_string(TweakTemplate* t, u32 hash, const void* base, const voi
     return v;
 }
 
-// @gow1 001c8aec  a text field of 'size' chars, its variable made with flag 0
+// @gow1 001c8aec
 Var* template_add_string_nf(TweakTemplate* t, u32 hash, const void* base, const void* field, u32 size) {
     if (!g_006d087c) g_006d087c = pool_for(sizeof(StringVar));
     auto* v = static_cast<StringVar*>(mem::pool_alloc(g_006d087c.get()));
@@ -366,14 +355,13 @@ Var* template_add_string_nf(TweakTemplate* t, u32 hash, const void* base, const 
     return v;
 }
 
-// @gow1 001caf30  every template's first member: "Instance Name", 16 chars at +4 of the instance
+// @gow1 001caf30
 void template_add_instance_name(TweakTemplate* t) {
-    // the PS3 builds a scratch instance on the stack to take the field's offset
     alignas(16) static u8 scratch[0x20];
     template_add_string(t, engine::name_hash_cased("Instance Name", 0), scratch, scratch + 4, 0x10);
 }
 
-// @gow1 001ca8ac  inorder of t->_34: the instance whose hashed Instance Name at +4 is name
+// @gow1 001ca8ac
 static TemplateInstance* template_find_named_walk(engine::RbNode* n, u32 h) {
     engine::RbNode* nil = engine::rb_nil();
     const u32 base = u32(engine::rb_nodes().base);
@@ -391,7 +379,7 @@ static TemplateInstance* template_find_named_walk(engine::RbNode* n, u32 h) {
     return nullptr;
 }
 
-// @gow1 001cab80  the instance of t whose Instance Name hashes to name
+// @gow1 001cab80
 TemplateInstance* template_find_named(TweakTemplate* t, const char* name) {
     if (!u32(t->_34)) return nullptr;
     return template_find_named_walk(ptr<engine::RbNode>(u32(t->_34)), engine::name_hash(name, 0));
@@ -436,15 +424,12 @@ TemplateInstance* template_create_instance(TweakTemplate* t) {
     return inst;
 }
 
-// ---- instance directories
-
 // @gow1 0034c7e4
 void instance_nothing(TemplateInstance*, Dir*) {}
 // @gow1 0034c7e8
 void instance_apply_none(TemplateInstance*, void*, s32) { fatal("template instance apply (trap 0x34c7e8)"); }
 
-// @gow1 0034c840 @gow1 0034c97c  the base instance's destructor (both of its first two slots): its
-// directory block (if any) given back to its pool
+// @gow1 0034c840 @gow1 0034c97c
 void instance_destruct(TemplateInstance* inst) {
     inst->vt = &g_template_instance_vt;
     if (inst->dir_block) mem::pool_free(inst->dir_pool.get(), inst->dir_block.get());
@@ -464,13 +449,13 @@ s32 member_count(const TweakTemplate* t) {
 
 TweakTemplate* dir_template(Dir* d) { return static_cast<InstanceDir*>(d)->tmpl; }
 
-// @gow1 00396b70  a bound member changed
+// @gow1 00396b70
 void instance_var_changed(Var* v) {
     auto* d = static_cast<InstanceDir*>(v->parent.get());
     static_cast<const InstanceDirVt*>(d->vt.get())->changed(d);
 }
 
-}  // namespace
+}
 
 // @gow1 001c8364
 void template_bind(TweakTemplate* t, InstanceDir* d, TemplateInstance* inst) {
@@ -486,7 +471,7 @@ void template_bind(TweakTemplate* t, InstanceDir* d, TemplateInstance* inst) {
     }
 }
 
-// @gow1 001c87e4  only its own children
+// @gow1 001c87e4
 void instance_dir_remove_at(Dir* d, s32 i) {
     if (member_count(dir_template(d)) > s16(i)) return;
     dir_remove(d, d->vt->child(d, i));
@@ -527,10 +512,10 @@ void instance_dir_erase_at(Dir* d, s32 i) {
     if (members <= i) dir_erase_at(d, i - members);
 }
 
-// @gow1 0034c798  (a template slot that does nothing)
+// @gow1 0034c798
 void template_slot_nothing() {}
 
-// @gow1 00396bbc  the template hears first (its slot 0x0c)
+// @gow1 00396bbc
 void instance_dir_destruct(Object* o) {
     auto* d = static_cast<InstanceDir*>(o);
     d->vt = &k_instance_dir_vt;
@@ -539,7 +524,7 @@ void instance_dir_destruct(Object* o) {
     dir_destruct(d);
 }
 
-// @gow1 00396fb8  the block (with its size word) back to its pool
+// @gow1 00396fb8
 void instance_dir_destroy(Object* o) {
     instance_dir_destruct(o);
     auto* block = reinterpret_cast<u8*>(o) - 4;
@@ -552,7 +537,6 @@ const InstanceDirVt k_instance_dir_vt = {
      dir_erase_quiet},
     instance_dir_pure};   // @gow1 004d6dd8
 
-// inlined in each template's slot 0x10
 InstanceDir* instance_dir_create(Dir* parent, const char* name, TweakTemplate* t, TemplateInstance* inst,
                                  const InstanceDirVt* vt) {
     auto* block = static_cast<u8*>(mem::pool_alloc(pool_for(0x30)));
@@ -583,4 +567,4 @@ InstanceDir* instance_dir_create(const char* path, const char* name, TweakTempla
     return instance_dir_create(static_cast<Dir*>(find(path)), name, t, inst, vt);
 }
 
-}  // namespace gowc::vfs
+}

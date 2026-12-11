@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Bone sub-weapon's scripts (registered by
-// scripts_register_0fbeb4 in tmove2.cpp).
-//
-// The Bone keeps its state at 0x58cd20: +0 kept away (bone_keep2, hero_stats2.cpp), +4 its class-4 handle (made on
-// the first use, running 0xfc884 every frame), +8 eight poisoned targets (8 bytes each: +0 the target node's first
-// plain handle, +4 the poison time left). The Bone's GBL row (GBL +0xe0, 0x38 bytes per item level, hero item 0xe):
-// +0x28 the poison time, +0x30 the move the block test uses, +0x34 the block / resist mask.
-
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -21,40 +13,40 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_00576758;   // (nonzero: every creature counts as having flag 0x1000000)
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries: +8 the handle, +0x10 the object)
-extern gowc::be<gowc::f32> g_0056bafc[3];   // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::u8 g_0058cd20[0x5c];        // the Bone's state (above; +0x48 the shotgun's hit count, +0x4c four hit)
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level
-extern gowc::be<gowc::u32> g_0057683c;   // offset of the flag word in a collision material record
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::f32> g_0056bafc[3];
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::u8 g_0058cd20[0x5c];
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_0057683c;
 }
 
 namespace gowc::orb {
 void fx_handle_construct_named_up2(FxHandle2* h, const char* name, u32 flags, engine::Vec4 pos, engine::Vec4 up,
-                                   engine::Instance* parent, s32 joint);   // 0xc806c (effect_handle2.cpp)
-}  // namespace gowc::orb
+                                   engine::Instance* parent, s32 joint);
+}
 
 namespace gowc::engine {
-void instance_set_time_group2(Instance* in, s16 group);   // 0x24c484
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-}  // namespace gowc::engine
+void instance_set_time_group2(Instance* in, s16 group);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+}
 
 namespace gowc::game {
-engine::WorldLevel* level_sub_weapon_bone2();   // 0xfc000 (hero_stats2.cpp)
-u8 hero_item_byte2(u32 item);                   // 0x89a50 (hero_stats2.cpp)
-u8* hv_target2(u8* hv);                          // 0xe35a0 (hit_volume2.cpp)
-void move_events2(u8* m);                        // 0xea0ec (move_events2.cpp)
-s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);   // 0xe34dc (combat_contact2.cpp)
-void actor_tint_tree2(u8* a, engine::Vec4 tint);                         // 0x64340 (creature2.cpp)
-u32 cone_test2(f32 cos, f32 len, engine::Vec4 origin, engine::Vec4 dir, engine::Vec4 p);   // 0x118310 (sonic_scream2.cpp)
+engine::WorldLevel* level_sub_weapon_bone2();
+u8 hero_item_byte2(u32 item);
+u8* hv_target2(u8* hv);
+void move_events2(u8* m);
+s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);
+void actor_tint_tree2(u8* a, engine::Vec4 tint);
+u32 cone_test2(f32 cos, f32 len, engine::Vec4 origin, engine::Vec4 dir, engine::Vec4 p);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);   // 0xeeeac (combat_contact2.cpp)
-void combat_push_apply2(u8* hv, engine::Vec4 line, const be<u16>* push);   // 0xe8b14 (combat_contact2.cpp)
+                 u32 flags);
+void combat_push_apply2(u8* hv, engine::Vec4 line, const be<u16>* push);
 engine::Instance* concussion_burst2(f32 damage, u32 owner_h, u8* inner, u8* level, const u8* t,
-                                    const engine::Mat4* m);   // 0x104af8 (concussion2.cpp)
+                                    const engine::Mat4* m);
 
 namespace {
 using engine::Vec4;
@@ -64,7 +56,6 @@ be<u32>& wr(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cas
 be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// a packed table link: the top 20 bits (signed) an offset from the word itself
 u8* rel12(u8* at_) {
     const u32 v = w(at_, 0);
     return v ? at_ + (s32(v) >> 12) : nullptr;
@@ -73,46 +64,39 @@ void level_enter(u8* lvl) {
     engine::ObjClass* c = engine::obj_class_by_index(u16(*reinterpret_cast<be<u16>*>(lvl + 6)));
     c->vt->slot_40(c, reinterpret_cast<engine::ObjHdr*>(lvl + 4));
 }
-// the Bone's GBL row for the hero's Bone level
 u8* bone_row() {
     const u32 lv = hero_item_byte2(0xe);
     return rel12(p8(u32(g_00576790)) + 0xe0) + lv * 0x38;
 }
 u8* slot(u32 i) { return g_0058cd20 + 8 + i * 8; }
 
-// the first plain handle (top 3 bits clear) in a node's handle ring (+0xf4), 0 without one
 u32 node_handle(u8* node) {
-    u8* ring = node ? p8(w(node, 0xf4)) : nullptr;   // (no node: the PS3 reads address 0xf4)
+    u8* ring = node ? p8(w(node, 0xf4)) : nullptr;
     if (!ring) return 0;
     for (u8* l = p8(w(ring, 0)); l != ring; l = p8(w(l, 0)))
         if (!(w(l, 8) & 0xe0000000u)) return w(l, 8);
     return 0;
 }
 
-// the live object of a plain handle (null: a special or stale one)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + (h & 0x1ff) * 12 + 8);
     return w(e, 0) == h ? p8(w(e, 8)) : nullptr;
 }
-// a self-relative link (the word plus its own address; 0: none)
 u8* rel(u8* at_) {
     const u32 v = w(at_, 0);
     return v ? at_ + v : nullptr;
 }
-// a half float as the PS3 widens it
 f32 half(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
-// an instance's world matrix (+0x20 without a parent, else +0x70 brought up to date)
 u8* world_matrix(u8* in) {
     if (s16(u16(*reinterpret_cast<be<u16>*>(in + 0x60))) == -1) return in + 0x20;
     if (u64(*reinterpret_cast<be<u64>*>(in + 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(in), engine::g_xform_stamp);
     return in + 0x70;
 }
-// slot 32 of an object: its aim point (the vector's address goes first)
 Vec4 aim_point(u8* o, u32 which) {
     alignas(16) Vec4 v;
     void* const* vt = reinterpret_cast<bep<void* const>*>(o)->get();
@@ -120,9 +104,7 @@ Vec4 aim_point(u8* o, u32 which) {
     return v;
 }
 
-// @gow2 000fbd84  the poison tint at t (0..1) from the row's colour keys (row +0x24: low 12 bits the count, the top
-// 20 an offset to keys of 0x20 bytes: a colour, then its time at +0x10): white before any key; the last key at or
-// before t, blended towards the next one past it
+// @gow2 000fbd84
 Vec4 bone_tint_at(u8* row, f32 t) {
     Vec4 c{1.0f, 1.0f, 1.0f, 1.0f};
     const s32 n = s32(w(row, 0x24) & 0xfff);
@@ -142,8 +124,7 @@ Vec4 bone_tint_at(u8* row, f32 t) {
     return c;
 }
 
-// @gow2 000fc13c  the Bone handle's release: no handle; every poisoned target that still lives back to white, the
-// eight slots cleared
+// @gow2 000fc13c
 void bone_handle_release2(engine::C4Obj*) {
     wr(g_0058cd20, 4) = 0u;
     for (u32 i = 0; i < 8; ++i) {
@@ -152,12 +133,7 @@ void bone_handle_release2(engine::C4Obj*) {
     }
 }
 
-// @gow2 000fc884  the Bone handle's frame (its release set first): kept away, it ends (+4 |= 3). The first run marks
-// it (+0x2c = 0x4000). Each poisoned target that still lives loses this frame's time (group 2's rate); while time is
-// left it is tinted by the row's keys (by the share gone); when it runs out the slot is freed, the target back to
-// white, and (with a player) a concussion burst from the row's +0x2c template goes off at the target's aim point
-// with its node's rotation, owned by the hero node's first plain handle, its damage the template's sub-block (+0xc)
-// half float +0x16. With no target left poisoned, the handle ends.
+// @gow2 000fc884
 void bone_handle_frame2(engine::C4Obj* s) {
     u8* o = reinterpret_cast<u8*>(s);
     reinterpret_cast<bep<void>*>(o + 0x48)->operator=(reinterpret_cast<void*>(bone_handle_release2));
@@ -199,15 +175,13 @@ void bone_handle_frame2(engine::C4Obj* s) {
     *reinterpret_cast<be<u16>*>(o + 4) = u16(u16(*reinterpret_cast<be<u16>*>(o + 4)) | 3);
 }
 
-// the Bone's handle: made (and its eight targets cleared) on the first use
 void bone_handle_make() {
     for (u32 i = 0; i < 8; ++i) wr(slot(i), 0) = 0u;
     engine::ObjHdr* h = c4_handle_create2(0x1000, reinterpret_cast<void*>(bone_handle_frame2));
-    wr(g_0058cd20, 4) = addr_of(h);   // (kept before the activation, as the PS3)
+    wr(g_0058cd20, 4) = addr_of(h);
     engine::ObjClass* m = engine::obj_class_of(h);
     m->vt->activate(m, h);
 }
-// SCR_BoneShotgun's cone (the touch query's data): the apex, the axis, the half angle's cosine, the GBL row
 struct ShotgunCone2 {
     Vec4 apex;      // 0x00
     Vec4 dir;       // 0x10
@@ -215,8 +189,6 @@ struct ShotgunCone2 {
     be<u32> row;    // 0x24
 };
 
-// a hit volume set's moves brought up to this frame (unless its body is on +0x168 0x2000); then true when the
-// set's owner or one of its moves carries flag 0x1000000 (or 0x576758 says all do)
 bool hv_untouchable(u8* hv) {
     u8* head = hv + 0xa8;
     if (!(w(p8(w(hv, 0x30)), 0x168) & 0x2000)) {
@@ -233,7 +205,6 @@ bool hv_untouchable(u8* hv) {
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) bits |= w(p8(w(n, 8)), 0x2b0) & 0x1000000u;
     return bits || u32(g_00576758) != 0;
 }
-// the set's owner's and moves' +0x10 bits
 u32 hv_resist_bits(u8* hv) {
     u8* head = hv + 0xa8;
     u32 have = w(p8(w(hv, 0x44)), 0x10);
@@ -241,13 +212,7 @@ u32 hv_resist_bits(u8* hv) {
     return have;
 }
 
-// @gow2 000fc240  SCR_BoneShotgun's touch report: the touched shape's instance's first live object, unless four
-// were hit already or it is one of them, and only on materials whose flag word has bit 0. Without an object (or
-// hit volumes): when the instance's model point (16 tall) is in the cone, it gets message 0x40f with the row's
-// damage (+0x10, as a whole number). With them: when the touched joint's point (the hit's t tall) is in the cone,
-// the object is noted, and unless untouchable, it blocks the row's move (+0x14, mask +0x18) or its bits meet the
-// mask, it takes the row's damage (team 1) and the row's push (+0x1c) along the line from the apex to the joint.
-// Goes on (0xb). Checked against the asm.
+// @gow2 000fc240
 s32 bone_shotgun_report2() {
     const CollHit2& hit = coll_hit2();
     const u32 shape = hit.shape;
@@ -290,7 +255,6 @@ s32 bone_shotgun_report2() {
     const s32 move = s8(row[0x14]);
     if (hv_try_block2(hv, p8(w(hero, 4)), 0, move, w(row, 0x18))) return 0xb;
     if (hv_resist_bits(hv) & w(row, 0x18)) return 0xb;
-    // (r4: whatever hv_try_block2 left there on the PS3; 0 here)
     hv_take_hit2(f(row, 0x10), hv, 0, 0, move, -1, 0, Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 1, 0);
     combat_push_apply2(hv,
                        Vec4{f32(p.x) - f32(apex.x), f32(p.y) - f32(apex.y), f32(p.z) - f32(apex.z),
@@ -298,14 +262,9 @@ s32 bone_shotgun_report2() {
                        reinterpret_cast<const be<u16>*>(row + 0x1c));
     return 0xb;
 }
-}  // namespace
+}
 
-// @gow2 000fcd40  SCR_BoneShotgun run: the sub-weapon level entered, the object marked (+0x2c 0x4000). The blast
-// starts 24 up and 24 ahead of the hero (1.5 x 16 along his node's y row and against its z row) and points at the
-// hero's locked target's aim point (its hit volume set's +0x48 handle; the w part not normalised), else straight
-// ahead. The "goBoneShotgun" effect plays there on the hero's node; then a touch query (radius 8 x the row's range
-// +0xc) about that point runs bone_shotgun_report2 on a cone whose slope is (+8 - +4) / +0xc and whose apex is
-// +4 / slope x 16 behind the start. Then class 22's slot 0x44, the object's delay -1. Checked against the asm.
+// @gow2 000fcd40
 void scr_bone_shotgun2(engine::C4Obj* s) {
     u8* o = reinterpret_cast<u8*>(s);
     level_enter(reinterpret_cast<u8*>(level_sub_weapon_bone2()));
@@ -321,7 +280,7 @@ void scr_bone_shotgun2(engine::C4Obj* s) {
     const Vec4 start{ox, oy, oz, ow};
     Vec4 dir;
     u8* hv = p8(w(hero, 0x1c0));
-    u8* tgt = hv ? handle_obj(w(hv, 0x48)) : nullptr;   // (no set: the PS3 reads address 0x48)
+    u8* tgt = hv ? handle_obj(w(hv, 0x48)) : nullptr;
     if (tgt) {
         const Vec4 aim = aim_point(tgt, 1);
         f32 dx = f32(aim.x) - ox, dy = f32(aim.y) - oy, dz = f32(aim.z) - oz;
@@ -340,7 +299,7 @@ void scr_bone_shotgun2(engine::C4Obj* s) {
     engine::ObjClass* c22 = engine::class_by_type(22);
     orb::FxHandle2* fx = orb::fx_handle_alloc2(p8(c22->vt->slot_48(c22)));
     orb::fx_handle_construct_named_up2(fx, "goBoneShotgun", 0, start, dir, reinterpret_cast<engine::Instance*>(node),
-                                       -1);   // (not checked first, as the PS3)
+                                       -1);
     u8* row = bone_row();
     const f32 r4 = f(row, 4);
     const f32 slope = (f32(f(row, 8)) - r4) / f32(f(row, 0xc));
@@ -367,14 +326,7 @@ void scr_bone_shotgun2(engine::C4Obj* s) {
     s->delay = -1;
 }
 
-// @gow2 000fd2c4  SCR_BonePoisonInject run: the sub-weapon level entered, the Bone's handle made when there is none.
-// The hero's hit target (its hit volume set +0x1c0), when its instance is flagged 2 (+0xec) and has a hit volume set
-// of its own, is poisoned unless: that set's moves (each once this frame, unless its body is on +0x168 0x2000) or
-// its owner carry flag 0x1000000 (or 0x576758 says all do), it blocks the row's move (+0x30, mask +0x34), its
-// moves' or owner's +0x10 bits meet the mask, it is one of the eight targets already, or all eight are taken. A
-// free target slot takes the target node's first plain handle and the row's poison time (+0x28), and the effect
-// "goBonePoisonInject" plays at the target's aim point (slot 32, 1), facing back along its node's z row, in time
-// group 2. Always: the object's delay -1, then class 22's slot 0x44.
+// @gow2 000fd2c4
 void scr_bone_poison_inject2(engine::C4Obj* s) {
     level_enter(reinterpret_cast<u8*>(level_sub_weapon_bone2()));
     if (!w(g_0058cd20, 4)) bone_handle_make();
@@ -410,7 +362,7 @@ void scr_bone_poison_inject2(engine::C4Obj* s) {
         u8* node = p8(w(tgt, 4));
         const u32 handle = node_handle(node);
         for (u32 i = 0; i < 8; ++i)
-            if (w(slot(i), 0) == handle) return;   // (no handle: 0 matches any free slot)
+            if (w(slot(i), 0) == handle) return;
         u8* free_slot = nullptr;
         for (u32 i = 0; i < 8 && !free_slot; ++i)
             if (!w(slot(i), 0)) free_slot = slot(i);
@@ -422,7 +374,7 @@ void scr_bone_poison_inject2(engine::C4Obj* s) {
         const Vec4 up{-f32(f(mtx, 0x20)), -f32(f(mtx, 0x24)), -f32(f(mtx, 0x28)), -f32(f(mtx, 0x2c))};
         engine::ObjClass* c22 = engine::class_by_type(22);
         orb::FxHandle2* fx = orb::fx_handle_alloc2(p8(c22->vt->slot_48(c22)));
-        orb::fx_handle_construct_named_up2(fx, "goBonePoisonInject", 0, pos, up, nullptr, -1);   // (not checked first)
+        orb::fx_handle_construct_named_up2(fx, "goBonePoisonInject", 0, pos, up, nullptr, -1);
         if (fx && s32(u32(fx->flags)) >= 0) engine::instance_set_time_group2(fx->instance.get(), 2);
     }();
     s->delay = -1;
@@ -430,4 +382,4 @@ void scr_bone_poison_inject2(engine::C4Obj* s) {
     c22->vt->slot_44(c22);
 }
 
-}  // namespace gowc::game
+}

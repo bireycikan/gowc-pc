@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Internal3 variable table's functions (its vtable
-// 0x4d0fb0 slot 0x0c, 0x29974): the level scripts' calls into the game. A 59-way switch over the function's
-// index; the arguments are popped from the script value stack (the last argument on top), the result goes to
-// `out` (0 unless the function gives one). Level changes, checkpoints, camera volumes, the countdown timers,
-// the music and the SMPD sound plugin are reached from here.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -18,59 +13,57 @@
 #include "gow1/scream/plugin.h"
 #include "sdk/libc.h"
 
-// not decompiled yet
-namespace gowc::game { void prompt_queue_choice(gowc::s32 n); }   // 0xa2820 (B)
+namespace gowc::game { void prompt_queue_choice(gowc::s32 n); }
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;    // the player object (+4 its actor; player.cpp)
-extern gowc::u8 g_0053aaa4[0x294];          // the player's state (+0x4c the play time, +0x64)
-extern gowc::u8 g_00505050[0x10];           // the difficulty (globgame_vars.cpp; s16 at +0)
-extern gowc::be<gowc::u32> g_0053b1bc;      // the master's options word (0xa8590)
-extern gowc::bep<void> g_0053a6b4;          // the object handle table (level_loader.cpp)
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::u8 g_0053aaa4[0x294];
+extern gowc::u8 g_00505050[0x10];
+extern gowc::be<gowc::u32> g_0053b1bc;
+extern gowc::bep<void> g_0053a6b4;
 }
 
 namespace gowc::game {
-void game_zone_name_show(Game* g, s32 zone);   // game_object_b.cpp 0x2dc54
-s32 player_health_level_up(PlayerCtl* p);      // player_stats_b.cpp 0x74b64
-void prompt_queue_show(s32 id, f32 time, u32 flag, u32 arg);   // 0xa286c game_start.cpp
+void game_zone_name_show(Game* g, s32 zone);
+s32 player_health_level_up(PlayerCtl* p);
+void prompt_queue_show(s32 id, f32 time, u32 flag, u32 arg);
 
 struct MusicPlayer;
-void level_wait_for(const char* level);   // 0x36f30 level_queue.cpp
+void level_wait_for(const char* level);
 MusicPlayer* music_player();
-void music_play_playlist(f32 fade, MusicPlayer* mp, s32 n);                                    // 0xba024 behaviours_b2.cpp
-void music_play_track(f32 fade_in, f32 fade_out, MusicPlayer* mp, const char* track, s32 mode);   // 0xba338
-void music_switch(f32 fade, f32 wait, f32 switch_fade, MusicPlayer* mp, const char* track, s32 n); // 0xba4ec
-void music_mode_set(MusicPlayer* p, u32 mode);                     // 0xb8404 behaviours.cpp
-void music_fades_set(MusicPlayer* p, s32 mask, s32 level, f32 time);   // 0xb88f4 behaviours.cpp                                       // behaviours.cpp (0x56085c)
-void music_play(f32 fade, MusicPlayer* p, const char* track, u32 cross);   // 0xba1dc
-void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);     // 0xb86b4
-void music_player_stop(MusicPlayer* p, f32 fade);                 // 0xb9464
-void script_movie_cancel();                                       // script_requests.cpp 0x18c0c
-void script_call_request();                                       // script_requests.cpp 0x1895c
-const char* handler_level_name(LevelScriptObj* o);                // script_start.cpp 0x1f7ec
-LevelScriptObj* handler_find(const char* name, const char* level);   // script_start.cpp 0x1f984
-void handler_camera_select(LevelScriptObj* o, const char* volume);   // script_start.cpp 0x2163c
-void player_place_at(LevelScriptObj* o, const char* volume);      // script_start.cpp 0x282a8
-void save_apply_options(u32 options);                             // effects_misc.cpp 0xa8590
-const char* hero_cam_volume_name();                               // hero_camera.cpp 0x51984
-const char* hero_cam_last_volume_name();                          // hero_camera.cpp 0x51970
-void trophy_checkpoint(const char* handler, const char* level);   // trophy_watch.cpp 0xfe830
-void trophy_camera(const char* volume);                           // trophy_watch.cpp 0xfe52c
-void trophy_game_end(s32 how, s32 difficulty, s32 play_time);     // trophy_watch.cpp 0xfe430
-void trophy_hook_place(void* player, const char* name);           // trophy_watch.cpp 0xfe350
-void trophy_hook_flash(s32 mat, f32 v);                           // trophy_watch.cpp 0xfe358
-void trophy_hook_a2820(s32 n);                                    // trophy_watch.cpp 0xfe35c
-void trophy_hook_flash3(s32 mat, f32 v, s32 mode);                // trophy_watch.cpp 0xfe360
-void music_hook_b8294(MusicPlayer* p, u32 a);                     // behaviours.cpp 0xb8294
-extern be<s32> g_pandora_00505028;                                // behaviours.cpp
+void music_play_playlist(f32 fade, MusicPlayer* mp, s32 n);
+void music_play_track(f32 fade_in, f32 fade_out, MusicPlayer* mp, const char* track, s32 mode);
+void music_switch(f32 fade, f32 wait, f32 switch_fade, MusicPlayer* mp, const char* track, s32 n);
+void music_mode_set(MusicPlayer* p, u32 mode);
+void music_fades_set(MusicPlayer* p, s32 mask, s32 level, f32 time);
+void music_play(f32 fade, MusicPlayer* p, const char* track, u32 cross);
+void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);
+void music_player_stop(MusicPlayer* p, f32 fade);
+void script_movie_cancel();
+void script_call_request();
+const char* handler_level_name(LevelScriptObj* o);
+LevelScriptObj* handler_find(const char* name, const char* level);
+void handler_camera_select(LevelScriptObj* o, const char* volume);
+void player_place_at(LevelScriptObj* o, const char* volume);
+void save_apply_options(u32 options);
+const char* hero_cam_volume_name();
+const char* hero_cam_last_volume_name();
+void trophy_checkpoint(const char* handler, const char* level);
+void trophy_camera(const char* volume);
+void trophy_game_end(s32 how, s32 difficulty, s32 play_time);
+void trophy_hook_place(void* player, const char* name);
+void trophy_hook_flash(s32 mat, f32 v);
+void trophy_hook_a2820(s32 n);
+void trophy_hook_flash3(s32 mat, f32 v, s32 mode);
+void music_hook_b8294(MusicPlayer* p, u32 a);
+extern be<s32> g_pandora_00505028;
 
-char g_cam_volume_now[0x18];    // @gow1 00539610 a copy of the hero camera's volume name (function 13)
-char g_cam_volume_last[0x20];   // @gow1 00539628 ... of its last volume name (function 14)
+char g_cam_volume_now[0x18];    // @gow1 00539610
+char g_cam_volume_last[0x20];   // @gow1 00539628
 
 namespace {
 
-constexpr u32 kSmpd = 0x534d5044;   // 'SMPD', the sound plugin
+constexpr u32 kSmpd = 0x534d5044;
 
-// the arguments on the value stack, popped from the top
 struct Args {
     engine::ScriptStack* s;
     u32 pop() { return u32(s->v[--s->n]); }
@@ -86,7 +79,6 @@ struct Args {
 
 u8* player_actor() { return ptr<u8>(u32(*ptr<be<u32>>(u32(g_player_obj) + 4))); }
 
-// the player is there and alive (its actor's +0x164 at least 1)
 bool player_alive() {
     if (u32(g_player_obj) == 0) return false;
     u8* a = player_actor();
@@ -99,7 +91,6 @@ Game* game() { return g_game_statics.game.get(); }
 be<u32>& player_word(u32 off) { return *reinterpret_cast<be<u32>*>(g_0053aaa4 + off); }
 s16 difficulty() { return s16(u16(*reinterpret_cast<be<u16>*>(g_00505050))); }
 
-// what a level change leaves behind
 void level_change_done() {
     ScriptEntityLists& l = g_script_entity_lists;
     l._dc = 0;
@@ -107,21 +98,17 @@ void level_change_done() {
     g_pandora_00505028 = -1;
 }
 
-// the countdown flags are 1-based by timer (the byte before countdown_flags[0] is countdown_total[3]'s last)
 u8& countdown_flag(s32 timer) { return reinterpret_cast<u8*>(&g_script_variables)[0x27 + timer]; }
 
-}  // namespace
+}
 
-// @gow1 0002174c  a flash prompt (Internal3 calls 10 / 31): prompt n is queued with the material
-// "MAT_FLASHMAT<n>" (looked up while the running object's level is entered; 0 when not found) and a kind:
-// 2 a magic level up and 1 a health level up (each given to the hero first; a level already at the top
-// queues kind 0), 3 as is, anything else 0
+// @gow1 0002174c
 void flash_prompt_show(s32 n, f32 time, s32 kind) {
     char name[32];
     std::sprintf(name, "MAT_FLASHMAT%d", n);
     engine::ObjClass* level = g_visited_records[s16(running()->record)].level.get();
     engine::ObjHdr* lh = reinterpret_cast<engine::ObjHdr*>(reinterpret_cast<u8*>(level) + 4);
-    engine::ObjClass* lcls = g_006cffd0[engine::obj_class(u32(lh->id))].get();   // the id's low half (level +6)
+    engine::ObjClass* lcls = g_006cffd0[engine::obj_class(u32(lh->id))].get();
     lcls->vt->slot_40(lcls, lh);
     u32 mat = 0;
     if (u8* d = static_cast<u8*>(engine::find_named(name)))
@@ -142,7 +129,7 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
     ScriptVariables& v = g_script_variables;
     ScriptEntityLists& l = g_script_entity_lists;
     *out = 0;
-    {   // port debug aid (GOWC_LVLLOG=1): the level functions 2..7 a script calls
+    {
         static const bool lvllog = std::getenv("GOWC_LVLLOG") != nullptr;
         if (lvllog && ((index >= 2 && index <= 7) || (index >= 20 && index <= 25))) {
             LevelScriptObj* o = running();
@@ -150,7 +137,7 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         }
     }
     switch (index) {
-    case 0: {   // a checkpoint here (once per object every 5 s of script time)
+    case 0: {
         if (!player_alive()) return;
         const f32 now = f32(l.time);
         LevelScriptObj* o = running();
@@ -162,38 +149,38 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         l.req_checkpoint = 1;
         return;
     }
-    case 1:   // the play time (0 without a player)
+    case 1:
         *out = u32(g_player_obj) != 0 ? u32(player_word(0x4c)) : 0u;
         return;
-    case 2: {   // go to whichever of two levels is not this one
+    case 2: {
         const char* lv_a = a.popstr();
         const char* lv_b = a.popstr();
         if (!player_alive()) return;
         const char* here = handler_level_name(running());
         const bool a_here = sdk::stricmp(lv_a, here) == 0;
         const bool b_here = sdk::stricmp(lv_b, here) == 0;
-        if (a_here == b_here) return;   // both or neither
+        if (a_here == b_here) return;
         script_movie_cancel();
         level_load_pair(a_here ? lv_b : lv_a, here, 0);
         level_change_done();
         return;
     }
-    case 3: {   // go to a level
+    case 3: {
         const char* lv = a.popstr();
         if (!player_alive()) return;
         const char* here = handler_level_name(running());
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn %u level %s here %s%c", u32(index), lv, here, 10);   // port debug aid
+        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn %u level %s here %s%c", u32(index), lv, here, 10);
         if (sdk::stricmp(lv, here) == 0) return;
         script_movie_cancel();
         level_load_pair(lv, here, 0);
         level_change_done();
         return;
     }
-    case 4: {   // load a level next to this one (kept until function 5 says go)
+    case 4: {
         const char* lv = a.popstr();
         if (!player_alive()) return;
         const char* here = handler_level_name(running());
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn %u level %s here %s%c", u32(index), lv, here, 10);   // port debug aid
+        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn %u level %s here %s%c", u32(index), lv, here, 10);
         if (sdk::stricmp(lv, here) == 0) return;
         script_movie_cancel();
         const s32 slot = level_slot_find(here);
@@ -205,19 +192,19 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         if (u32(g_level_system.levels[s2]->flags) & kSlotActive) l._d8 = 1;
         return;
     }
-    case 5:   // the level loaded by function 4 may be entered
+    case 5:
         if (!player_alive()) return;
         l._dc = 1;
         if (u32(l._d8) != 0) script_call_request();
         return;
     case 6: {
         const char* lv = a.popstr();
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn 6 level %s%c", lv, 10);   // port debug aid
+        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn 6 level %s%c", lv, 10);
         if (!player_alive()) return;
         level_wait_for(lv);
         return;
     }
-    case 7: {   // the player put at a named handler (a start point) of a visited level
+    case 7: {
         const char* name = a.popstr();
         if (!player_alive()) return;
         void* player = ptr<void>(u32(g_player_obj));
@@ -226,7 +213,7 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         VisitedRecord& r = g_visited_records[s16(o->record)];
         if ((u16(*reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(r.level.get()) + 8)) & 4) == 0) return;
         trophy_hook_place(player, name);
-        ScriptParam& p = reinterpret_cast<ScriptParam*>(o + 1)[1];   // 0xb0 its camera volume (a string)
+        ScriptParam& p = reinterpret_cast<ScriptParam*>(o + 1)[1];
         if (s32(p.code) != -1) {
             v.eval_obj = reinterpret_cast<ScriptObj*>(o);
             p.value = engine::script_eval(&o->code, u32(o->code) + u32(s32(p.code)), engine::kScriptString);
@@ -234,13 +221,13 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         player_place_at(o, ptr<const char>(u32(p.value)));
         return;
     }
-    case 8: {   // a camera volume
+    case 8: {
         const char* vol = a.popstr();
         trophy_camera(vol);
         handler_camera_select(running(), vol);
         return;
     }
-    case 9:   // the camera volumes looked up at the hero (1) or not
+    case 9:
         hero_cam_set_volumes(a.pop() == 1 ? 1u : 0u);
         return;
     case 10: {
@@ -256,35 +243,35 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         gowc::game::prompt_queue_choice(n);
         return;
     }
-    case 12:   // control lock 0
+    case 12:
         controls_lock_set(0, a.pops());
         return;
-    case 13: {   // the hero camera's volume name (a copy)
+    case 13: {
         const char* s = hero_cam_volume_name();
         if (s) std::strcpy(g_cam_volume_now, s);
         else g_cam_volume_now[0] = 0;
         *out = addr_of(g_cam_volume_now);
         return;
     }
-    case 14: {   // its last volume name (a copy)
+    case 14: {
         const char* s = hero_cam_last_volume_name();
         if (s) std::strcpy(g_cam_volume_last, s);
         else g_cam_volume_last[0] = 0;
         *out = addr_of(g_cam_volume_last);
         return;
     }
-    case 15:   // the checkpoint id to save with
+    case 15:
         l.req_checkpoint_at = a.pops();
         return;
-    case 16: {   // the zone name shown
+    case 16: {
         const s32 zone = a.pops();
         game_zone_name_show(game(), zone);
         Game* g = game();
-        g->vars[148] = 1;   // 0x264
+        g->vars[148] = 1;
         game_prompts_redraw(g);
         return;
     }
-    case 17: {   // a float (+0x170) of the current entity's first kind-0 linked object, else of the player
+    case 17: {
         const f32 f = a.popf();
         u8* target = nullptr;
         bool to_player = true;
@@ -315,46 +302,43 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
     case 18:
         *reinterpret_cast<be<f32>*>(g_0053aaa4 + 0x64) = a.popf();
         return;
-    case 19:   // game flow state 0xe
+    case 19:
         l.req_flow_e = 1;
         return;
-    case 20: {   // a countdown started (the first free of four); its number (1..4)
+    case 20: {
         const f32 secs = a.popf();
         u32 i = 0;
         for (; i < 4; ++i)
             if (v.countdown_flags[i] == 0) break;
-        // (all four running: the PS3 writes past them, i == 4)
         reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(&v) + 8)[i] = secs;
         reinterpret_cast<u8*>(&v)[0x28 + i] = 1;
         reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(&v) + 0x18)[i] = secs;
         *out = i + 1;
         return;
     }
-    case 21: {   // a countdown paused
+    case 21: {
         u8& fl = countdown_flag(a.pops());
         if (fl) fl = u8(fl | 2);
         return;
     }
-    case 22: {   // a countdown stopped
+    case 22: {
         u8& fl = countdown_flag(a.pops());
         if (fl) fl = u8(fl & ~3);
         return;
     }
-    case 23: {   // a countdown dropped
+    case 23: {
         u8& fl = countdown_flag(a.pops());
         if (fl) fl = 0;
         return;
     }
-    case 24: {   // the seconds left of a countdown
+    case 24: {
         const s32 t = a.pops();
         *out = u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(&v) + 8 + u32(4 * t - 4)));
         return;
     }
-    case 25: {   // the countdown shown on the HUD: bit 2 (PS3: cleared on the bytes 0x27..0x2a, off by one)
+    case 25: {
         const s32 t = a.pops();
         u8* b = reinterpret_cast<u8*>(&v);
-        // s77: only the shown bit 4 is cleared (0x2a3b4: rlwinm 29,1,31 + rotlwi 3); ~7 also dropped the on bit,
-        // so a countdown shown on the HUD (God Challenges, timed doors) stopped at once
         for (u32 off = 0x27; off <= 0x2a; ++off) b[off] = u8(b[off] & ~4u);
         if (t == 0) return;
         u8& fl = countdown_flag(t);
@@ -364,19 +348,19 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
     case 26:
         music_hook_b8294(music_player(), a.pop());
         return;
-    case 27: {   // a music track, crossfaded
+    case 27: {
         const f32 fade = a.popf();
         const char* track = a.popstr();
         music_play(fade, music_player(), track, 1);
         return;
     }
-    case 56: {   // a music track, not crossfaded
+    case 56: {
         const f32 fade = a.popf();
         const char* track = a.popstr();
         music_play(fade, music_player(), track, 0);
         return;
     }
-    case 28:   // the music off
+    case 28:
         music_player_stop(music_player(), a.popf());
         return;
     case 29: {
@@ -397,7 +381,7 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         flash_prompt_show(mat, f, mode);
         return;
     }
-    case 32: {   // the other level slot unloaded (the one this object's level is not in)
+    case 32: {
         if (!player_alive()) return;
         engine::ObjClass* c1 = g_006cffd0[1].get();
         auto* lvl = static_cast<u8*>(c1->vt->slot_50(c1, running()->instance.get()));
@@ -410,10 +394,10 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         level_change_done();
         return;
     }
-    case 46:   // an argument dropped
+    case 46:
         a.pop();
         return;
-    case 47: {   // the game's end: trophies, the bonus options by how it ended and the difficulty
+    case 47: {
         const s32 how = a.pops();
         if (u32(g_player_obj) != 0) {
             const f32 t = f32(*reinterpret_cast<be<f32>*>(g_0053aaa4 + 0x4c));
@@ -451,7 +435,7 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         l.req_flow_f = s32(flow);
         return;
     }
-    case 49: {   // a music mix
+    case 49: {
         const f32 fade = a.popf();
         const s32 mix = a.pops();
         music_player_set_mix(fade, music_player(), u32(mix));
@@ -479,7 +463,7 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         music_play_track(f1, f2, music_player(), ptr<const char>(u32(x)), b);
         return;
     }
-    case 54: {   // the SMPD plugin's function 0x1b: a name (0x18) and a value
+    case 54: {
         const u32 value = a.pop();
         const char* name = a.popstr();
         struct {
@@ -506,11 +490,11 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         return;
     }
     case 58:
-        game()->vars[105] = a.pop();   // 0x1b8
+        game()->vars[105] = a.pop();
         return;
-    default:   // 33..45, 48, 50, 57 and above 58: nothing
+    default:
         return;
     }
 }
 
-}  // namespace gowc::game
+}

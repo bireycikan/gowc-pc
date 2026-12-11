@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVESampleAndHold_vector (vt 0x4d8d78).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,10 +11,10 @@ namespace gowc::fx {
 
 struct CveSampleAndHold {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xf6a773f5 vector
-    SharedPtr<EvalBase> b;           // +0x0c  0xbff8a239 float
-    SharedPtr<EvalBase> c;           // +0x14  0x19e91dd3 float
-    u8 _1c[8];                       // serialized as 0x24-byte image
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    u8 _1c[8];
 };
 GOWC_OFFSET(CveSampleAndHold, a, 0x04);
 GOWC_OFFSET(CveSampleAndHold, c, 0x14);
@@ -124,4 +123,4 @@ u32 cve_sample_and_hold_serialize(CveSampleAndHold* self, EvalBinWriter* w, void
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

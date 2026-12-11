@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CMPVEAttractor_modifierPV (vt 0x4d8a48).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,10 +11,10 @@ namespace gowc::fx {
 
 struct CmpveAttractor {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x2fcf838e float
-    SharedPtr<EvalBase> b;           // +0x0c  0x73523e97 vector
-    be<u32> mode;                    // +0x14  0x2b8063ce enum
-    SharedPtr<EvalBase> c;           // +0x18  0xc0d49ccb float
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    be<u32> mode;                    // +0x14
+    SharedPtr<EvalBase> c;           // +0x18
 };
 GOWC_OFFSET(CmpveAttractor, a, 0x04);
 GOWC_OFFSET(CmpveAttractor, c, 0x18);
@@ -139,4 +138,4 @@ u32 cmpve_attractor_serialize(CmpveAttractor* self, EvalBinWriter* w, void* help
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

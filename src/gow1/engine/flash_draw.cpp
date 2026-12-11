@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Flash shapes queued on the render server's slot
-// list 4 (flash_text.cpp) drawn when the draw system builds the list. A colour entry sets the colour the
-// following shapes are tinted with; a shape entry gets a fresh copy of the model's mesh node for the shape
-// (its handle kept in the frame's packet handles), the shape's matrix and the packet's projection, then each
-// of its stream nodes a one-layer draw slot (the part's texture or flat colour, tinted) and an opaque sort
-// item.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -24,8 +18,8 @@
 
 namespace gowc::render {
 extern u8 g_renderer_state[0x134980];
-extern ps3std::vector<be<u32>>& g_gs_packet_handles;   // 0x6983c8
-extern DrawList& g_gs_draw_list;                       // 0x6583c0 the opaque sort list (gs_packet.cpp)
+extern ps3std::vector<be<u32>>& g_gs_packet_handles;
+extern DrawList& g_gs_draw_list;
 }
 
 namespace gowc::engine {
@@ -34,25 +28,21 @@ namespace {
 
 be<u32>& word(void* p, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(p) + off); }
 
-// in the renderer state block (R = 0x563a78): the colour the shapes are tinted with (8.8) at R+0x134960
-// (0x6983d8) and whether it is white at R+0x134968 (0x6983e0)
 be<s16>* tint() { return reinterpret_cast<be<s16>*>(render::g_renderer_state + 0x134960); }
 u8& tint_white() { return render::g_renderer_state[0x134968]; }
 
-// a slot list 4 entry (flash_text.cpp's SlotColor / SlotShape)
 struct FlashSlotEntry {
     be<u32> next;                  // 0x00
-    be<u32> type;                  // 0x04 1: a colour; 0: a shape
-    be<u32> player_or_cx01;        // 0x08 the player / colour 0, 1
-    be<u32> matrix_or_cx23;        // 0x0c the matrix / colour 2, 3
+    be<u32> type;                  // 0x04
+    be<u32> player_or_cx01;        // 0x08
+    be<u32> matrix_or_cx23;        // 0x0c
     bep<const u8> shape;           // 0x10
     be<u32> flag;                  // 0x14
 };
 
-// the BasicShaders of the renderer state (R+0x30868, 0x80 each): their state word (+0x78)
 u32 basic_shader_state(u32 i) { return word(render::g_renderer_state, 0x30868 + i * 0x80 + 0x78); }
 
-// @gow1 0014d210  shapes 2 and 3 of a model whose +0x14c is 2: moved by a quarter of their x scale
+// @gow1 0014d210
 void shape_fix_matrix(FlashSlotEntry* e, s32) {
     const u16 idx = *reinterpret_cast<const be<u16>*>(e->shape.get());
     auto* m = ptr<be<f32>>(u32(e->matrix_or_cx23));
@@ -66,8 +56,7 @@ void shape_fix_matrix(FlashSlotEntry* e, s32) {
     m[12] = std::fmaf(f32(m[0]), 0.25f, f32(m[12]));
 }
 
-// @gow1 0014d290  1: part i of the shape is drawn with the second shader set (a few shapes of particular
-// models)
+// @gow1 0014d290
 u32 shape_part_alt(FlashSlotEntry* e, s32 model, s32 i) {
     const u16 idx = *reinterpret_cast<const be<u16>*>(e->shape.get());
     switch (idx) {
@@ -85,9 +74,9 @@ u32 shape_part_alt(FlashSlotEntry* e, s32 model, s32 i) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 0015575c  one entry of slot list 4 (render::slot_list_each)
+// @gow1 0015575c
 void flash_slot_draw(void* entry, s32 slot) {
     auto* e = static_cast<FlashSlotEntry*>(entry);
     if (u32(e->type) != 0) {
@@ -130,7 +119,7 @@ void flash_slot_draw(void* entry, s32 slot) {
 
     const u8* parts = ptr<u8>(u32(*reinterpret_cast<const be<u32>*>(shape + 4)));
     render::ModelDrawLayer layer;
-    std::memset(&layer, 0, sizeof(layer));   // the PS3 leaves _00 of an untextured part from the stack
+    std::memset(&layer, 0, sizeof(layer));
     render::DrawList& list = render::g_gs_draw_list;
     for (s32 i = 0;; ++i) {
         const u32 tex = word(const_cast<u8*>(parts), u32(i) * 8 + 4);
@@ -201,4 +190,4 @@ void flash_slot_draw(void* entry, s32 slot) {
     }
 }
 
-}  // namespace gowc::engine
+}

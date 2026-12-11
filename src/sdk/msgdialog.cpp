@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - cellMsgDialog and cellGame's error dialog on the PC.
-//
-// The PS3 draws these over the game and calls the dialog's callback from cellSysutilCheckCallback when the
-// player pressed a button. The PC shows a Windows message box instead (OK, or Yes / No) and calls the callback
-// as soon as it closed; with GOWC_HEADLESS set no box is shown and the answer is "yes" / "ok". The content
-// error dialog's "no space, exit" type quits the program after the box, as the system does.
 #include <windows.h>
 
 #include <cstdio>
@@ -16,9 +10,9 @@ using namespace gowc;
 
 namespace {
 
-constexpr u32 kMsgDialogButtonYesNo = 0x10;   // CELL_MSGDIALOG_TYPE_BUTTON_TYPE_YESNO
+constexpr u32 kMsgDialogButtonYesNo = 0x10;
 constexpr u32 kMsgDialogButtonMask = 0x70;
-constexpr s32 kMsgDialogButtonYes = 1;        // CELL_MSGDIALOG_BUTTON_YES / _OK
+constexpr s32 kMsgDialogButtonYes = 1;
 constexpr s32 kMsgDialogButtonNo = 2;
 constexpr s32 kGameErrDialogNoSpaceExit = 0x66;
 
@@ -34,7 +28,6 @@ std::wstring widen(const char* utf8) {
     return w;
 }
 
-// a box with the message; true: yes / ok
 bool ask(const char* msg, bool yes_no) {
     if (headless()) return true;
     const std::wstring text = widen(msg);
@@ -42,7 +35,7 @@ bool ask(const char* msg, bool yes_no) {
     return MessageBoxW(nullptr, text.c_str(), L"God of War Collection", kind | MB_SETFOREGROUND) != IDNO;
 }
 
-}  // namespace
+}
 
 extern "C" {
 
@@ -55,7 +48,6 @@ s32 cellMsgDialogOpen2(u32 type, const char* msg, CellMsgDialogCallback cb, void
     return 0;
 }
 
-// cellGameContentErrorDialog(type, errNeedSizeKB, dirName)
 // @sdk cellGame_B0A1F8C6
 s32 cellGame_B0A1F8C6(s32 type, s32 err_need_size_kb, const char* dir_name) {
     char msg[256];
@@ -63,19 +55,17 @@ s32 cellGame_B0A1F8C6(s32 type, s32 err_need_size_kb, const char* dir_name) {
                   err_need_size_kb, dir_name ? " " : "", dir_name ? dir_name : "");
     std::fprintf(stderr, "[gamedialog] type 0x%x: %s\n", type, msg);
     ask(msg, false);
-    if (type == kGameErrDialogNoSpaceExit) std::exit(1);   // the system closes the game
+    if (type == kGameErrDialogNoSpaceExit) std::exit(1);
     return 0;
 }
 
-}  // extern "C"
+}
 
 // @sdk cellSysutilGetSystemParamInt
-// The PC's system settings: language English (US) (CELL_SYSUTIL_LANG_ENGLISH_US 1), enter button cross (1).
-// Other ids: CELL_SYSUTIL_ERROR_VALUE.
 extern "C" s32 cellSysutilGetSystemParamInt(s32 id, be<s32>* value) {
     switch (id) {
-    case 0x111: *value = 1; return 0;   // CELL_SYSUTIL_SYSTEMPARAM_ID_LANG
-    case 0x112: *value = 1; return 0;   // CELL_SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN
-    default: return s32(0x80010003);   // CELL_SYSUTIL_ERROR_VALUE
+    case 0x111: *value = 1; return 0;
+    case 0x112: *value = 1; return 0;
+    default: return s32(0x80010003);
     }
 }

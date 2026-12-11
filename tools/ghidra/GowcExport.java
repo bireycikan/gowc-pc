@@ -1,5 +1,3 @@
-// SuperMedo GoW Collection decomp: export Ghidra pseudo-C for every function (reading aid only).
-// args: <out dir>   -> <out dir>/<addr>.c per function, plus index.tsv (addr, name, size, callees)
 //@category SuperMedo
 import java.io.*;
 import java.util.*;

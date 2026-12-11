@@ -1,29 +1,21 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the screen object's hold point for a held target and the
-// "may the held target be thrown" test. Checked against the asm.
 #include "gowc/types.h"
 #include <cmath>
 #include "gow1/engine/object.h"
 
 namespace gowc::game {
-u8* screen_obj2();                                   // 0x11f528 (camera_object2.cpp)
-s32 screen_gate_near_c9(engine::Vec4 p);             // 0x1209c8 (pegasus_c9.cpp)
-u8* record_24_point2(u8* out, const u8* o);          // 0x8855c (vslots_b173.cpp)
-u32 flags24_bit1_b173(const u8* o);                  // 0x8858c
-s32 flags24_bit2_b173(const u8* o);                  // 0x88844
-s32 flags24_bit4_b173(const u8* o);                  // 0x88858
+u8* screen_obj2();
+s32 screen_gate_near_c9(engine::Vec4 p);
+u8* record_24_point2(u8* out, const u8* o);
+u32 flags24_bit1_b173(const u8* o);
+s32 flags24_bit2_b173(const u8* o);
+s32 flags24_bit4_b173(const u8* o);
 
 namespace {
 f32 fl(const void* p, u32 off) { return *reinterpret_cast<const be<f32>*>(static_cast<const u8*>(p) + off); }
 u32 word(const void* p, u32 off) { return *reinterpret_cast<const be<u32>*>(static_cast<const u8*>(p) + off); }
-}  // namespace
+}
 
-// @gow2 00084be0  the point the screen object holds target `o` at: the screen node's world row 3 (its local row 3
-// when it follows no joint) plus three axes, each scaled by a component of o's +0x568 record point (+0x24 -> +4..)
-// times 16. Axis 1 = the screen's +0x478 (negated) crossed with +0x468, axis 2 = +0x468, axis 3 = -+0x478 (each
-// xyzw). An axis whose record flag (bits 0 / 2 / 1) is clear: axis 1 its plain cross (w 0), axes 2 and 3 as they
-// are. Set: the axis is flipped (by the point's sign: > 0 keeps +1, else -1) to point from o toward the screen,
-// i.e. negated when it already faces away (dot with screen - o >= 0). Axis 1 then also tries the result through
-// the screen gate (0x1209c8): the first sign whose point lies within the gate wins, else the +1-way one.
+// @gow2 00084be0
 engine::Vec4* screen_hold_point_b177(engine::Vec4* out, u8* o) {
     const f32 ox = fl(o, 0xb8), oz = fl(o, 0xc0), oy = fl(o, 0xbc);
     auto* n = ptr<engine::WorldNode>(word(ptr<u8>(word(screen_obj2(), 4)), 4));
@@ -81,8 +73,7 @@ engine::Vec4* screen_hold_point_b177(engine::Vec4* out, u8* o) {
     return out;
 }
 
-// @gow2 00085308  1 while target `o` (its +0xb8 place) is within reach of its hold point (0x84be0): the reach is
-// (+0x5e0 +0x10's relative record +0x18)^2 x 256 (no record: 0, never)
+// @gow2 00085308
 u32 held_target_in_reach_b177(u32 o) {
     u8* t = ptr<u8>(o);
     const f32 z = fl(t, 0xc0), y = fl(t, 0xbc), x = fl(t, 0xb8);
@@ -100,10 +91,9 @@ u32 held_target_in_reach_b177(u32 o) {
     return reach > std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)) ? 1u : 0u;
 }
 
-f32 float_28_14_b173(const u8* p);                   // 0x88540 (vslots_b173.cpp)
+f32 float_28_14_b173(const u8* p);
 
-// @gow2 0008886c  the hold record o (+0x20 the target) set to rec, or with rec 0 to the target's +0x5e0 +0xc
-// relative record (none: 0); +0x2c its +0x14 (0x88540), +0x40 = +0x44 its word 0 x 16, +0x3c its word 1 x 16
+// @gow2 0008886c
 void hold_record_set_b177(u8* o, u32 rec) {
     if (rec == 0) {
         const u32 at = word(ptr<u8>(word(o, 0x20)), 0x5e0) + 0xc;
@@ -119,4 +109,4 @@ void hold_record_set_b177(u8* o, u32 rec) {
     *reinterpret_cast<be<f32>*>(o + 0x3c) = fl(r, 4) * 16.0f;
 }
 
-}  // namespace gowc::game
+}

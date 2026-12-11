@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the save stream's byte moves (GOW1 game_start.cpp, not built
-// for gow2) and the saved objects' save / load slots (GOW1 behaviours.cpp saved_obj_save / saved_obj_load).
-// GOW2's stream (0x578810, 0x9100 bytes) keeps GOW1's first 0x828 bytes (pointers, error, the 0x800 byte buffer,
-// the byte total +0x820 and the store's use +0x824); its current slot (+0x828) points at the slot itself
-// ({start, cursor, size}) where GOW1 kept a slot index.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -13,40 +8,39 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_00578810[];   // the save stream
-extern gowc::u8 g_00581920[];   // the save data buffer (0xa000 bytes, right after the stream)
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::s32> g_0054ed04;   // the checkpoint read's step (-1: none; GOW1 0x50e814)
-extern gowc::be<gowc::s32> g_0058b920;   // the last checkpoint reached (right after the save data buffer)
+extern gowc::u8 g_00578810[];
+extern gowc::u8 g_00581920[];
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::s32> g_0054ed04;
+extern gowc::be<gowc::s32> g_0058b920;
 }
-namespace gowc::game { void game_flow_save_ask2(gowc::s32 kind); }   // 0xb6fd4 (game_flow2.cpp)
-namespace gowc::game { void records_save2(); }   // 0xf6314 (records_save2.cpp)
-namespace gowc::game { void save_snapshot_write2(); }   // 0xcab5c (save_snapshot2.cpp)
-namespace gowc::game { void level_slots_snapshot2(char* names, gowc::u8* flags); }   // 0x3fa40 (level_queue2.cpp)
-namespace gowc::game { gowc::s32 level_zone_snapshot2(char* name); }   // 0x3ed00 (level_queue2.cpp)
-namespace gowc::game { void records_load2(); }   // 0xf6b84 (records_save2.cpp)
-namespace gowc::game { void level_pair_restore2(const char* names, const gowc::u8* on); }   // 0xf42d4 (script_entities2.cpp)
-namespace gowc::game { void hero_stats_reset2(gowc::u8* p); }   // 0x8c630 (hero_stats2.cpp)
-namespace gowc::game { void level_slot_post_activate2(gowc::s32 slot, gowc::s32 arg); }   // 0x403d8 (script_entity_call2.cpp)
+namespace gowc::game { void game_flow_save_ask2(gowc::s32 kind); }
+namespace gowc::game { void records_save2(); }
+namespace gowc::game { void save_snapshot_write2(); }
+namespace gowc::game { void level_slots_snapshot2(char* names, gowc::u8* flags); }
+namespace gowc::game { gowc::s32 level_zone_snapshot2(char* name); }
+namespace gowc::game { void records_load2(); }
+namespace gowc::game { void level_pair_restore2(const char* names, const gowc::u8* on); }
+namespace gowc::game { void hero_stats_reset2(gowc::u8* p); }
+namespace gowc::game { void level_slot_post_activate2(gowc::s32 slot, gowc::s32 arg); }
 
 namespace gowc::game {
 
 namespace {
 template <class T> T& at(u32 off) { return *reinterpret_cast<T*>(g_00578810 + off); }
-be<u32>& end_() { return at<be<u32>>(0x000); }        // writing: the buffer's end; reading: the bytes in it
-be<u32>& cursor_() { return at<be<u32>>(0x004); }     // in the buffer
-be<u32>& image_() { return at<be<u32>>(0x008); }      // the save image's next byte
+be<u32>& end_() { return at<be<u32>>(0x000); }
+be<u32>& cursor_() { return at<be<u32>>(0x004); }
+be<u32>& image_() { return at<be<u32>>(0x008); }
 be<u32>& image_end_() { return at<be<u32>>(0x00c); }
-be<u32>& image_on_() { return at<be<u32>>(0x010); }   // nonzero: a save image is attached
-be<u32>& error_() { return at<be<u32>>(0x018); }      // 1: the image was too small (write), 2: it ended early (read)
+be<u32>& image_on_() { return at<be<u32>>(0x010); }
+be<u32>& error_() { return at<be<u32>>(0x018); }
 u32 buffer_() { return addr_of(g_00578810 + 0x20); }
-be<u32>& total_() { return at<be<u32>>(0x820); }      // bytes through the buffer since the start
+be<u32>& total_() { return at<be<u32>>(0x820); }
 be<u32>& store_used_() { return at<be<u32>>(0x824); }
-be<u32>& current_() { return at<be<u32>>(0x828); }    // the slot being written / read (0: the buffer)
-}  // namespace
+be<u32>& current_() { return at<be<u32>>(0x828); }
+}
 
-// @gow2 000ca5c4  (GOW1 stream_flush 0xb62e0) the buffer's bytes to the save image (as many as fit; error 1 when
-// some did not); the buffer emptied. The bytes copied (0 with no image or an empty buffer).
+// @gow2 000ca5c4
 s32 stream_flush2() {
     const u32 buf = buffer_();
     s32 done = 0;
@@ -64,7 +58,7 @@ s32 stream_flush2() {
     return done;
 }
 
-// @gow2 000ca680  (GOW1 stream_refill 0xb639c) the buffer refilled from the save image (up to 0x800 bytes); the count
+// @gow2 000ca680
 s32 stream_refill2() {
     const u32 buf = buffer_();
     s32 n = 0;
@@ -79,8 +73,7 @@ s32 stream_refill2() {
     return n;
 }
 
-// @gow2 000ca72c  (GOW1 stream_read 0xb6448) bytes read: from the current slot, else through the buffer (refilled
-// as needed; error 2 and a short read when the image ends)
+// @gow2 000ca72c
 void stream_read2(void* dst, u32 n) {
     auto* d = static_cast<u8*>(dst);
     if (const u32 slot = current_()) {
@@ -110,8 +103,7 @@ void stream_read2(void* dst, u32 n) {
     cursor_() = u32(cursor_()) + u32(left);
 }
 
-// @gow2 000ca964  (GOW1 stream_write 0xb669c) bytes written: into the current slot (it grows, the store too), else
-// through the buffer (flushed to the save image when full)
+// @gow2 000ca964
 void stream_write2(const void* src, u32 n) {
     auto* p = static_cast<const u8*>(src);
     if (const u32 slot = current_()) {
@@ -123,7 +115,7 @@ void stream_write2(const void* src, u32 n) {
         store_used_() = n + u32(store_used_());
         return;
     }
-    end_() = addr_of(&total_());   // the buffer's end
+    end_() = addr_of(&total_());
     total_() = u32(total_()) + n;
     if (n == 0) return;
     s32 left = s32(n);
@@ -141,37 +133,33 @@ void stream_write2(const void* src, u32 n) {
     cursor_() = u32(cursor_()) + u32(left);
 }
 
-// @gow2 0039bb30  (GOW1 saved_obj_save) a saved object's data (data_offset, data_size) into the save stream
+// @gow2 0039bb30
 void saved_obj_save2(SavedObj* o) {
     const u32 off = o->vt->data_offset(o);
     const u32 n = o->vt->data_size(o);
     stream_write2(reinterpret_cast<u8*>(o) + off, n);
 }
 
-// @gow2 0039ba8c  (GOW1 saved_obj_load) ... read back from it
+// @gow2 0039ba8c
 void saved_obj_load2(SavedObj* o) {
     const u32 off = o->vt->data_offset(o);
     const u32 n = o->vt->data_size(o);
     stream_read2(reinterpret_cast<u8*>(o) + off, n);
 }
 
-// 0x543490, saved after the game's magic word (GOW1 the game's +0x1c4): the hero number asked for last, +0x48 of the
-// level queue's block 0x543448 (hero_load2, level_queue2.cpp). (It was a copy of its own here, always -1,
-// so a checkpoint loaded R_Hero-1.)
-}  // namespace gowc::game
+}
 extern "C" gowc::u8 g_00543448[0x58];
 namespace gowc::game {
 static be<u32>& save_word2() { return *reinterpret_cast<be<u32>*>(g_00543448 + 0x48); }
 
-// @gow2 000ca470  (GOW1 stream_write_begin 0xb6088) writing starts: an empty buffer
+// @gow2 000ca470
 void stream_write_begin2() {
     total_() = 0u;
     cursor_() = buffer_();
     end_() = buffer_();
 }
 
-// @gow2 000cb168  (GOW1 game_save_write 0xb6b14) the game into the stream: 0xcafebad4, the word 0x543490, each level
-// slot's name (0x14 bytes) and flag, a level name, the snapshot, the records
+// @gow2 000cb168
 void game_save_write2() {
     be<u32> v = 0xcafebad4u;
     stream_write2(&v, 4);
@@ -192,8 +180,7 @@ void game_save_write2() {
     records_save2();
 }
 
-// @gow2 000cb260  (GOW1 game_save_to 0xb6bf8) the game saved into a save image of `size` bytes: the bytes written, or
-// -1 when it did not fit
+// @gow2 000cb260
 s32 game_save_to2(u8* image, u32 size) {
     image_end_() = addr_of(image) + size;
     image_() = addr_of(image);
@@ -208,8 +195,7 @@ s32 game_save_to2(u8* image, u32 size) {
     return s32(u32(total_()));
 }
 
-// @gow2 000cb2f4  (GOW1 checkpoint_save 0xb6c64) the checkpoint: the player's creature keeps its instance's current
-// matrix (+0x10..+0x4f; the world matrix when it follows a joint), then the game is saved into the save data buffer
+// @gow2 000cb2f4
 bool g_gowc_start_save2 = false;   // PC: test aid
 s32 checkpoint_save2() {
     g_gowc_start_save2 = false;
@@ -245,17 +231,14 @@ s32 checkpoint_save2() {
     return n;
 }
 
-// @gow2 000cb508  (GOW1 checkpoint_reach's place) checkpoint `id` reached: noted (0x58b920), the checkpoint saved, then
-// the save prompt asked: kind 8 for checkpoints 1, 2 and 0x22, else kind 1
+// @gow2 000cb508
 void checkpoint_reach2(s32 id) {
     g_0058b920 = id;
     checkpoint_save2();
     game_flow_save_ask2((u32(id - 1) <= 1 || id == 0x22) ? 8 : 1);
 }
 
-// ---- the game read back
-
-// @gow2 000ca89c  (GOW1 save_snapshot_read 0xb65d0) the snapshot read back (its owners apply it when the level comes in)
+// @gow2 000ca89c
 void save_snapshot_read2() {
     stream_read2(g_00578810 + 0x8830, 0xa0);
     stream_read2(g_00578810 + 0x88d0, 0x410);
@@ -267,13 +250,7 @@ void save_snapshot_read2() {
     stream_read2(g_00578810 + 0x9080, 0x80);
 }
 
-// @gow2 000cacdc  (GOW1 game_load_read 0xb6e0c) the game read back from the stream, in two steps (level commands 19
-// and 20). Each checks the magic word, then reads the hero number, the two level slots' names (0x14 bytes) and flags
-// and the zone level's name. Step 0 makes room: each level slot holding one of the saved levels is kept (none when
-// the saved zone is another than the one in), the others cleared; the zone let go when it is the saved one, else
-// unloaded; the kept slots activated again (their levels kept); the player's stats reset and another hero loaded.
-// Step 1 loads: the snapshot, the visited levels, another zone level, the saved pair of levels, the zone entered
-// again when it stayed; the step ends (-1).
+// @gow2 000cacdc
 void game_load_read2(s32 step) {
     g_0054ed04 = step;
     be<u32> magic = 0u;
@@ -305,8 +282,8 @@ void game_load_read2(s32 step) {
         if (step == 1) g_0054ed04 = -1;
         return;
     }
-    s32 kept[2] = {0, 0};        // level slot s holds a saved level
-    s32 slot_of[2] = {-1, -1};   // the level slot holding saved level j
+    s32 kept[2] = {0, 0};
+    s32 slot_of[2] = {-1, -1};
     for (s32 s = 0; s < 2; ++s) {
         const LevelSlot2* l = ls.levels[s].get();
         if (!(u32(l->flags) & kSlot2Loading)) continue;
@@ -333,8 +310,7 @@ void game_load_read2(s32 step) {
     if (cur_hero != s32(hero)) hero_load2(hero);
 }
 
-// @gow2 000cb0d4  (GOW1 game_load_from 0xb70d0) the game read back from a save image of `size` bytes (step as
-// above): the bytes read, or -1 when the image ended early
+// @gow2 000cb0d4
 s32 game_load_from2(u8* image, u32 size, s32 step) {
     image_end_() = addr_of(image) + size;
     image_() = addr_of(image);
@@ -349,8 +325,7 @@ s32 game_load_from2(u8* image, u32 size, s32 step) {
     return s32(u32(total_()));
 }
 
-// @gow2 000cb14c  (GOW1 checkpoint_load 0xb7148) the checkpoint read back from the save data buffer (`name`, the
-// level command's, is not used)
+// @gow2 000cb14c
 s32 checkpoint_load2(const char*, s32 step) {
     // PC: test aid, GOWC_CP_LOAD
     static bool cp_file_used = false;
@@ -369,7 +344,7 @@ s32 checkpoint_load2(const char*, s32 step) {
     return n;
 }
 
-// @gow2 000cb2cc  (GOW1 checkpoint_restart 0xb6aec) the game restarted from the checkpoint
+// @gow2 000cb2cc
 void checkpoint_restart2() { level_checkpoint_restart2(nullptr); }
 
-}  // namespace gowc::game
+}

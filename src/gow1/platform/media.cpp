@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P23): the media layer's path functions. The media
-// type picks how game paths are named (see media.h); media_init chooses it from argv at boot.
 #include <cstdio>
 #include <cstring>
 
@@ -10,11 +8,10 @@
 namespace gowc::media {
 
 be<s32> g_media_type{-1};                      // @gow1 0052b62c @gow2 0056ba5c
-static char g_path_buffer[0x200];              // @gow1 006d04b0 media_build_path's default output
-static char g_root[0x80];                      // @gow1 006d06b0 path mode root (from the boot arguments)
+static char g_path_buffer[0x200];              // @gow1 006d04b0
+static char g_root[0x80];                      // @gow1 006d06b0
 static const char* g_fios_root = GOWC_PICK("/dev_bdvd/PS3_GAME/USRDIR/GOW1/exec/", "/dev_bdvd/PS3_GAME/USRDIR/GOW2/exec/");   // @gow1 004d08d8
 
-// the boot arguments main hands over (never set in this build): +4 the path-mode root, "root,..."
 struct BootArgs {
     be<u32> _00;
     bep<const char> root;
@@ -29,7 +26,7 @@ const char* media_build_path(const char* name, char* out, s32 type) {
     if (!out) out = g_path_buffer;
     if (sdk::strnicmp(name, "host0:", 6) == 0) {
         std::strcpy(out, name);
-    } else if (type == 0) {   // cdrom: ISO 9660 style, upper case with backslashes
+    } else if (type == 0) {
         char tmp[0x200];
         std::strcpy(tmp, name);
         for (char* p = tmp; *p; ++p) {
@@ -39,7 +36,7 @@ const char* media_build_path(const char* name, char* out, s32 type) {
         std::sprintf(out, "cdrom0:\\%s;1", tmp);
     } else if (type == 1) {
         std::sprintf(out, "host0:%s", name);
-#if GOWC_GAME == 1   // GOW2 (0x2b31f8) has no path mode: types 2 and -2 leave out as it is
+#if GOWC_GAME == 1
     } else if (type == 2) {
         std::sprintf(out, "%s%s", g_root, name);
     } else if (type == -2) {
@@ -75,11 +72,10 @@ void path_to_lower(char* s) {
         if (*s >= 'A' && *s <= 'Z') *s = char(*s + 0x20);
 }
 
-// a word kept next to the path buffer (0x6d04a8): its getter and setter (unused in this build)
 static be<s32> g_media_word;   // @gow1 006d04a8 @gow2 008224a0
 // @gow1 001be788 @gow2 002b31dc
 s32 media_word() { return g_media_word; }
 // @gow1 001be798 @gow2 002b31ec
 void media_set_word(s32 v) { g_media_word = v; }
 
-}  // namespace gowc::media
+}

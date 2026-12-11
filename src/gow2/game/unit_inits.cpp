@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the static initializers of the game-side units (code below
-// 0x150000) that are not GOW1 code: their __static_initialization_and_destruction_0(initialize, priority) and the
-// .ctors / .dtors wrappers. Most units only register things at start-up: a "dyna" data descriptor for their
-// per-instance data (src/gow2/engine/dyna_desc.h), a behaviour setup (HFSM types), or a script type; the rest give
-// a few globals their first values. The globals get proper types when their units are decompiled; function
-// pointers the units register stay fn_ placeholders until then.
-//
-// The second half of this file is written from the code by work/b67_gen.py (the regular units: descriptors,
-// behaviour setups and script types, checked against the disassembly); the first half by hand.
 #include "engine/game/watched_xform.h"
 #include "gowc/types.h"
 #include "engine/mem/heap.h"
@@ -20,70 +11,66 @@
 #include "gow2/engine/dyna_desc.h"
 
 extern "C" {
-// hand-written units
-extern gowc::u8 g_0058de30[0x380];   // P? two record arrays (+0x30: 6 x 0x84, +0x328: 6 x 0x2c)
+extern gowc::u8 g_0058de30[0x380];
 extern gowc::u8 g_0058dde0[4];
-extern gowc::u8 g_0058dd34[0xa4];    // SC_Shield: a list (+0), its "SC_Shield" descriptor (+8), the search (+0x1c..)
+extern gowc::u8 g_0058dd34[0xa4];
 extern gowc::u8 g_0058dd20[0x14];
-extern gowc::u8 g_0058dc30[0xec];    // a table of floats (spline matrices) and tan(pi/8)
-extern gowc::u8 g_0058dbb8[0x1e];    // a table of bytes
-extern gowc::u8 g_0058dad8[0x54];    // 5 records of 0x10 at +4
+extern gowc::u8 g_0058dc30[0xec];
+extern gowc::u8 g_0058dbb8[0x1e];
+extern gowc::u8 g_0058dad8[0x54];
 extern gowc::u8 g_0058da88[0x50];
 extern gowc::u8 g_00512b10[4];
 extern gowc::u8 g_0058da4c[8];
-extern gowc::u8 g_0058d7f4[0x244];   // 8 records of 0x48 at +0x24; a float at +0x240
-extern gowc::u8 g_0056bc90[0x30];    // a constants block (+0x28 the float copied above)
-extern gowc::u8 g_0058d7e0[0x14];    // two lists (+0, +0xc)
-extern gowc::u8 g_0058d5e8[0x180];   // 4 records of 0x60
-extern gowc::u8 g_0058cfc8[0x5f0];   // 20 records of 0x4c at +0x38
-extern gowc::u8 g_0058c6d0[0x4e4];   // 2 records of 0x7c at +0x3ec, ten lists each
-// (g_0058bb3c is game::g_combat_files, src/engine/game/watched_xform.cpp)
-//    // tValidityDisk: descriptor (+0x14), an array of 0x79 pairs (+0x28)
-extern gowc::u8 g_005786c4[0x144];   // 5 objects of 0x34 (+0x20), then pairs of words (+0x124 ..)
-extern gowc::u8 g_00578808[4];       // the end of those pairs
-extern gowc::u8 g_00577ea8[0x2c];    // the save manager
-extern gowc::u8 g_0056c390[0x120];   // the save files (0x18 each)
-extern gowc::u8 g_00543718[0x18];    // the save status (+0x14 the icon's size)
-extern gowc::u8 g_00581920[4];       // the save data buffer
-extern gowc::u8 g_00577c34[0x78];    // a buffer of 0x70, then its descriptor (+0x70)
-extern gowc::u8 g_00577bb8[0x34];    // four asset handles (+4, 12 bytes each)
-extern gowc::u8 g_006b8a08[0x20];    // the empty asset entry (the pointer at 0x56c650 holds it from the start)
+extern gowc::u8 g_0058d7f4[0x244];
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::u8 g_0058d7e0[0x14];
+extern gowc::u8 g_0058d5e8[0x180];
+extern gowc::u8 g_0058cfc8[0x5f0];
+extern gowc::u8 g_0058c6d0[0x4e4];
+extern gowc::u8 g_005786c4[0x144];
+extern gowc::u8 g_00578808[4];
+extern gowc::u8 g_00577ea8[0x2c];
+extern gowc::u8 g_0056c390[0x120];
+extern gowc::u8 g_00543718[0x18];
+extern gowc::u8 g_00581920[4];
+extern gowc::u8 g_00577c34[0x78];
+extern gowc::u8 g_00577bb8[0x34];
+extern gowc::u8 g_006b8a08[0x20];
 extern gowc::u8 g_00577abc[8];
 extern gowc::u8 g_0057796c[0x90];
 extern gowc::u8 g_005774f0[0xc];
-extern gowc::u8 g_cam_curve2[0x148];   // the follow mode's curve search state (follow_cam2.cpp)
-extern gowc::u8 g_00576b08[0x160];   // three buffers (+0x10c, +0x130, +0x148) and a block (+0x124)
-extern gowc::u8 g_00511420[8], g_00511438[8], g_00511448[8];   // the buffers' vtables: class, its base, the root
+extern gowc::u8 g_cam_curve2[0x148];
+extern gowc::u8 g_00576b08[0x160];
+extern gowc::u8 g_00511420[8], g_00511438[8], g_00511448[8];
 extern gowc::u8 g_005113e8[8], g_00511400[8], g_00511410[8];
-extern gowc::u8 g_00576868[0x28c];   // the hero statics (32 slots of 0x14, a list at +0x280, the count +0x288)
-extern gowc::u8 g_0057524c[0x5c];    // SCR_Entities: list heads and two vtable words
+extern gowc::u8 g_00576868[0x28c];
+extern gowc::u8 g_0057524c[0x5c];
 extern gowc::u8 g_005706cc[];
 extern gowc::u8 g_005708f0[4], g_0057217c[4], g_005751c0[4], g_00575184[4];
 extern gowc::u8 g_00511020[4], g_00511008[4], g_00510ff0[4], g_00510fd8[4], g_005112d0[4];
-extern gowc::u8 g_00570330[0x250];   // the AI function table (35 x 0x10) and its four named values (+0x230)
+extern gowc::u8 g_00570330[0x250];
 }
 
 namespace gowc::behavior {
-// the behaviour types' tables (src/gow2/game/hfsm_types2.cpp)
 struct BehaviorTypeVt2;
-extern const BehaviorTypeVt2 g_save_point_type_vt2;   // 0x00512a00
-extern const BehaviorTypeVt2 g_reactive_type_vt2;   // 0x00512968
-extern const BehaviorTypeVt2 g_io_misc_type_vt2;   // 0x005128e0
-extern const BehaviorTypeVt2 g_player_type_vt2;   // 0x00512858
-extern const BehaviorTypeVt2 g_pegasus_enemy_type_vt2;   // 0x00512780
-extern const BehaviorTypeVt2 g_pegasus_type_vt2;   // 0x00512718
-extern const BehaviorTypeVt2 g_io_tand_f_type_vt2;   // 0x00512690
-extern const BehaviorTypeVt2 g_io_csm_type_vt2;   // 0x00512608
-extern const BehaviorTypeVt2 g_hero_break_type_vt2;   // 0x005125a0
-extern const BehaviorTypeVt2 g_enemy1_type_vt2;   // 0x00512428
-extern const BehaviorTypeVt2 g_breakable_type_vt2;   // 0x00512390
-extern const BehaviorTypeVt2 g_balance_geom_type_vt2;   // 0x00512338
-extern const BehaviorTypeVt2 g_arrow_emitter_type_vt2;   // 0x005122a8
-}  // namespace gowc::behavior
+extern const BehaviorTypeVt2 g_save_point_type_vt2;
+extern const BehaviorTypeVt2 g_reactive_type_vt2;
+extern const BehaviorTypeVt2 g_io_misc_type_vt2;
+extern const BehaviorTypeVt2 g_player_type_vt2;
+extern const BehaviorTypeVt2 g_pegasus_enemy_type_vt2;
+extern const BehaviorTypeVt2 g_pegasus_type_vt2;
+extern const BehaviorTypeVt2 g_io_tand_f_type_vt2;
+extern const BehaviorTypeVt2 g_io_csm_type_vt2;
+extern const BehaviorTypeVt2 g_hero_break_type_vt2;
+extern const BehaviorTypeVt2 g_enemy1_type_vt2;
+extern const BehaviorTypeVt2 g_breakable_type_vt2;
+extern const BehaviorTypeVt2 g_balance_geom_type_vt2;
+extern const BehaviorTypeVt2 g_arrow_emitter_type_vt2;
+}
 
 namespace gowc::game {
 
-void script_entities_setup();   // 0x39b59c (src/engine/game/script_entity_shared.cpp)
+void script_entities_setup();
 
 using gow2::addr;
 using gow2::empty_list;
@@ -95,35 +82,34 @@ u8& byte(u8* base, u32 off) { return base[off]; }
 be<u16>& half(u8* base, u32 off) { return *reinterpret_cast<be<u16>*>(base + off); }
 BehaviourSetupFn* setup_fn(void (*f)()) { return reinterpret_cast<BehaviourSetupFn*>(f); }
 void (*script_factory(void (*f)()))() { return f; }
-}  // namespace
+}
 
-// @gow2 003b5a40  SCR_GrapplePoint's factory: with flag 0x10, its words 0x00..0x2c and 0x48..0x4c byte-swapped.
-// Checked against the asm.
+// @gow2 003b5a40
 void scr_grapple_point_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0, 12);
     engine::script_data_swap(data, 0x48, 2);
 }
 
-// @gow2 003b6458  SCR_RopeSkinned's factory: with flag 0x10, its words 0x18..0x34 byte-swapped. Checked against the asm.
+// @gow2 003b6458
 void scr_rope_skinned_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0x18, 8);
 }
 
-// @gow2 003b61f0  SCR_Pendulum's factory: with flag 0x10, its words 0x00..0x18 byte-swapped. Checked against the asm.
+// @gow2 003b61f0
 void scr_pendulum_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0, 7);
 }
 
-// @gow2 003b4200  SCR_AirCurrent's factory: with flag 0x10, its words 0x00..0x14 byte-swapped. Checked against the asm.
+// @gow2 003b4200
 void scr_air_current_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0, 6);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::gow2 {
 void pool12_list_free(u8* head) {
@@ -134,17 +120,13 @@ void pool12_list_free(u8* head) {
         n = next;
     }
 }
-}  // namespace gowc::gow2
+}
 
 namespace gowc::game {
 
 using engine::dyna_desc_free;
 using engine::dyna_desc_init;
 
-// ---------------------------------------------------------------------------------------------------------
-// by hand
-
-// two record arrays: the first word of each cleared
 // @gow2 00142b38
 static void records_00142b38(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -161,7 +143,6 @@ static void word_0013fdfc(int initialize, int priority) {
 // @gow2 0013fe24
 void word_static_init_0013fe24() { word_0013fdfc(1, 0xffff); }
 
-// SC_Shield: an empty list and the "SC_Shield" descriptor
 // @gow2 00136bc4
 static void shield_init_and_destruction(int initialize, int priority) {
     u8* o = g_0058dd34;
@@ -188,7 +169,6 @@ static void words_0012fe34(int initialize, int priority) {
 // @gow2 0012fe6c
 void words_static_init_0012fe6c() { words_0012fe34(1, 0xffff); }
 
-// a table of floats (cubic spline basis matrices, it seems) and tan(pi/8)
 // @gow2 00121f28
 static void spline_table_00121f28(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -201,15 +181,14 @@ static void spline_table_00121f28(int initialize, int priority) {
         {0xb8, -6}, {0xbc, 6}, {0xc0, -4}, {0xc4, -2}, {0xc8, 0}, {0xcc, 0}, {0xd0, 0}, {0xd4, 0}, {0xd8, 0},
         {0xdc, 1}, {0xe0, 0}, {0xe4, 0},
     };
-    for (const auto& e : k) real(g_0058dc30, e.off) = e.v;   // (the zeros are word stores of 0)
-    const f32 a = 0.392699093f;   // pi/8, TOC 0x53c9b0
+    for (const auto& e : k) real(g_0058dc30, e.off) = e.v;
+    const f32 a = 0.392699093f;
     const f32 c = math::sin_cos(a, 1);
     real(g_0058dc30, 0xe8) = math::sin_cos(a, 0) / c;
 }
 // @gow2 001220d8
 void spline_table_static_init() { spline_table_00121f28(1, 0xffff); }
 
-// a table of 30 bytes (indices, 0xff = none)
 // @gow2 0011cd50
 static void byte_table_0011cd50(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -220,7 +199,6 @@ static void byte_table_0011cd50(int initialize, int priority) {
 // @gow2 0011cdf8
 void byte_table_static_init() { byte_table_0011cd50(1, 0xffff); }
 
-// five records of 0x10: words 0, 1 and 3 cleared
 // @gow2 00115ec0
 static void records_00115ec0(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -234,30 +212,24 @@ static void records_00115ec0(int initialize, int priority) {
 // @gow2 00115f08
 void records_static_init_00115f08() { records_00115ec0(1, 0xffff); }
 
-void link_drop_c7(u8* a, u8* b);                       // 0x114394 (vslots_c7.cpp)
-u32 script_obj_remove_instance_c6(void*, const u8* o);  // 0x39bc64 (vslots_c6.cpp)
+void link_drop_c7(u8* a, u8* b);
+u32 script_obj_remove_instance_c6(void*, const u8* o);
 namespace {
 using ListenerFn = void (*)();
-// Native copies of two PS3 vtables that clip evaluators call (class3_eval_update2 tells its listener, +0x44, through
-// slot 0 when the clip ends). The stubs g_00512b10 / g_005112d0 hold PS3 addresses and cannot be called (b183).
-// the bound object's (0x58da88; GOW2 0x512b10): slot 0 0x114394
 const ListenerFn k_bound_object_vt2[] = {reinterpret_cast<ListenerFn>(link_drop_c7)};
-// the scripts' anim starter's (SCR_Entities +0x58, 0x5752a4; GOW2 0x5112d0): slot 0 0x39bc64
 const ListenerFn k_entity_list_owner_vt2[] = {reinterpret_cast<ListenerFn>(script_obj_remove_instance_c6)};
-}  // namespace
+}
 
-// an object at 0x58da88: its vtable, a flag byte (+0x4d) and a word (+0x14) cleared
 // @gow2 001144c0
 static void object_001144c0(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
     byte(g_0058da88, 0x4d) = 0;
-    word(g_0058da88, 0) = addr_of(k_bound_object_vt2);   // (the PS3 table 0x512b10, native: b183)
+    word(g_0058da88, 0) = addr_of(k_bound_object_vt2);
     word(g_0058da88, 0x14) = 0;
 }
 // @gow2 001144f4
 void object_static_init_001144f4() { object_001144c0(1, 0xffff); }
 
-// a list of 12-byte pool nodes
 // @gow2 001124e8
 static void list_001124e8(int initialize, int priority) {
     if (initialize == 1) {
@@ -272,7 +244,6 @@ void list_static_init_001125d8() { list_001124e8(1, 0xffff); }
 // @gow2 001125c8
 void list_static_term_001125c8() { list_001124e8(0, 0xffff); }
 
-// eight records of 0x48 (first word cleared); +0x240 a float from the constants block (+0x28)
 // @gow2 00110754
 static void records_00110754(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -282,7 +253,6 @@ static void records_00110754(int initialize, int priority) {
 // @gow2 0011079c
 void records_static_init_0011079c() { records_00110754(1, 0xffff); }
 
-// SCR_GrapplePoint: two lists of pool nodes (+0xc, +0) and the script type
 // @gow2 0010f970
 static void grapple_point_init_and_destruction(int initialize, int priority) {
     u8* a = g_0058d7e0 + 0xc;
@@ -304,7 +274,6 @@ void grapple_point_static_init() { grapple_point_init_and_destruction(1, 0xffff)
 // @gow2 0010fa88
 void grapple_point_static_term() { grapple_point_init_and_destruction(0, 0xffff); }
 
-// four records of 0x60: five 0xc-byte entries (+0x14) get their first word cleared, and words +0 / +0x50
 // @gow2 0010a3ec
 static void records_0010a3ec(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -317,7 +286,6 @@ static void records_0010a3ec(int initialize, int priority) {
 // @gow2 0010a448
 void records_static_init_0010a448() { records_0010a3ec(1, 0xffff); }
 
-// twenty records of 0x4c: the first word cleared
 // @gow2 00108100
 static void records_00108100(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -326,7 +294,6 @@ static void records_00108100(int initialize, int priority) {
 // @gow2 0010813c
 void records_static_init_0010813c() { records_00108100(1, 0xffff); }
 
-// two records of 0x7c, each with ten empty lists (+0x20 .. +0x68)
 // @gow2 000f416c
 static void lists_000f416c(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -336,8 +303,6 @@ static void lists_000f416c(int initialize, int priority) {
 // @gow2 000f42c4
 void lists_static_init_000f42c4() { lists_000f416c(1, 0xffff); }
 
-// tValidityDisk: an array of 0x79 pairs on the heap (+0x28, count and capacity +0x2c / +0x30) and the
-// descriptor (+0x14)
 // @gow2 000f17b4
 static void validity_disk_init_and_destruction(int initialize, int priority) {
     u8* o = reinterpret_cast<u8*>(&game::g_combat_files);
@@ -357,7 +322,6 @@ void validity_disk_static_init() { validity_disk_init_and_destruction(1, 0xffff)
 // @gow2 000f1894
 void validity_disk_static_term() { validity_disk_init_and_destruction(0, 0xffff); }
 
-// an object of 0x34: no data, -1.0 at +0x24
 // @gow2 002b4a24 @gow2 002b49f0
 void object34_construct(u8* o) {
     word(o, 0x2c) = 0;
@@ -368,15 +332,13 @@ void object34_construct(u8* o) {
     word(o, 0x14) = 0;
     word(o, 0x18) = 0;
     word(o, 0x28) = 0;
-    real(o, 0x24) = -1.0f;   // TOC 0x53fcfc
+    real(o, 0x24) = -1.0f;
 }
-// a pair of words cleared
 // @gow2 00056770 @gow2 0005675c
 void word_pair_clear(u8* p) {
     word(p, 4) = 0;
     word(p, 0) = 0;
 }
-// five objects of 0x34 (+0x20), then pairs of words up to 0x578808
 // @gow2 000c9d38
 static void objects_000c9d38(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -386,8 +348,6 @@ static void objects_000c9d38(int initialize, int priority) {
 // @gow2 000c9dd0
 void objects_static_init_000c9dd0() { objects_000c9d38(1, 0xffff); }
 
-// the save manager and the save files' buffers (GOW1: game/effects_misc.cpp save_files_static_init; GOW2 has
-// twelve files of 0x18 bytes, ten of them on one buffer)
 // @gow2 000bb918
 static void save_files_init_and_destruction(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -395,7 +355,7 @@ static void save_files_init_and_destruction(int initialize, int priority) {
     u8* f = g_0056c390;
     const u32 buffer = addr(g_00581920);
     byte(m, 0x28) = 0;
-    word(f, 0x110) = u32(word(g_00543718, 0x14));   // the icon's size
+    word(f, 0x110) = u32(word(g_00543718, 0x14));
     word(f, 0xdc) = buffer;
     word(m, 8) = 0;
     word(m, 0) = addr(f);
@@ -419,7 +379,6 @@ static void save_files_init_and_destruction(int initialize, int priority) {
 // @gow2 000bb9b0
 void save_files_static_init() { save_files_init_and_destruction(1, 0xffff); }
 
-// a buffer object at 0x577c34 + 0x70: its data the 0x70 bytes before it, size 4, 0xff, not owned
 // @gow2 000b45c0
 static void buffer_000b45c0(int initialize, int priority) {
     u8* o = g_00577c34 + 0x70;
@@ -439,7 +398,6 @@ void buffer_static_init_000b4680() { buffer_000b45c0(1, 0xffff); }
 // @gow2 000b4670
 void buffer_static_term_000b4670() { buffer_000b45c0(0, 0xffff); }
 
-// four asset handles on the empty entry (each takes a reference)
 static assets::AssetHandle* handle(u32 i) { return reinterpret_cast<assets::AssetHandle*>(g_00577bb8 + 4 + i * 0xc); }
 // @gow2 000b3508
 static void handles_000b3508(int initialize, int priority) {
@@ -448,15 +406,14 @@ static void handles_000b3508(int initialize, int priority) {
         for (u32 i = 0; i < 4; ++i)
             assets::handle_init(handle(i), &assets::g_handle_base_vt, reinterpret_cast<assets::AssetEntry*>(g_006b8a08));
     } else if (initialize == 0 && priority == 0xffff) {
-        for (s32 i = 3; i >= 0; --i) assets::handle_destruct(handle(u32(i)));   // (slot 0 of the base vtable)
+        for (s32 i = 3; i >= 0; --i) assets::handle_destruct(handle(u32(i)));
     }
 }
 // @gow2 000b3690
 void handles_static_init_000b3690() { handles_000b3508(1, 0xffff); }
-// @gow2 000b3680  (the static term; GOW1's twin 0xd904c calls its own 0xd8fa4)
+// @gow2 000b3680
 void handles_static_term_000b3680() { handles_000b3508(0, 0xffff); }
 
-// a list of 12-byte pool nodes
 // @gow2 00098f18
 static void list_00098f18(int initialize, int priority) {
     if (initialize == 1) {
@@ -471,11 +428,9 @@ void list_static_init_00099008() { list_00098f18(1, 0xffff); }
 // @gow2 00098ff8
 void list_static_term_00098ff8() { list_00098f18(0, 0xffff); }
 
-// twelve (word, float) pairs: the word 0 (+0x88), the half +0x70 and the float +0x40 cleared; then eight more
-// floats (+0) and halves (+0x20, +0x30)
 // @gow2 00089f34 @gow2 00089eb8
 void block_0057796c_construct(u8* o) {
-    const f32 zero = 0.0f;   // TOC 0x53a758
+    const f32 zero = 0.0f;
     for (u32 i = 0; i < 0xc; ++i) {
         word(o, 0x88 + i * 4) = 0;
         half(o, 0x70 + i * 2) = 0;
@@ -494,7 +449,6 @@ static void block_0008cbdc(int initialize, int priority) {
 // @gow2 0008cc00
 void block_static_init_0008cc00() { block_0008cbdc(1, 0xffff); }
 
-// an empty vector (first, last, end)
 // @gow2 00060a3c @gow2 00060a28
 void vector3_clear(u8* v) {
     word(v, 4) = 0;
@@ -508,7 +462,6 @@ static void vector_00060a50(int initialize, int priority) {
 // @gow2 00060a70
 void vector_static_init_00060a70() { vector_00060a50(1, 0xffff); }
 
-// five words cleared
 // @gow2 0005af8c @gow2 0005afe0
 void words5_clear(u8* p) {
     word(p, 0) = 0;
@@ -524,8 +477,6 @@ static void words_0005afb0(int initialize, int priority) {
 // @gow2 0005afd0
 void words_static_init_0005afd0() { words_0005afb0(1, 0xffff); }
 
-// a heap buffer object: vtable, begin 0 (+4), data (+8, from the object's heap: the heap current at its
-// construction, or the root heap), heap (+0xc), capacity (+0x10), count 0 (+0x14)
 static void heap_buffer_construct(u8* o, const u8* vt, u32 capacity, u32 bytes) {
     word(o, 0xc) = addr(mem::heap_current());
     word(o, 0) = addr(vt);
@@ -546,8 +497,6 @@ static void heap_buffer_construct(u8* o, const u8* vt, u32 capacity, u32 bytes) 
     word(o, 8) = addr(data);
     word(o, 0x14) = 0;
 }
-// three heap buffers (+0x148: 0x100 of 2 bytes; +0x130, +0x10c: 0x100 of 4 bytes) and a block of 0x400 pairs
-// (+0x124)
 // @gow2 00053914
 static void buffers_00053914(int initialize, int priority) {
     u8* b = g_00576b08;
@@ -573,15 +522,12 @@ static void buffers_00053914(int initialize, int priority) {
         word(b, 0x148) = addr(g_00511410);
     }
 }
-// the path search's statics (0x576c10; src/engine/foe/enemy_path.cpp): the node pool word, then the buffers above
 u8* path_search_statics2() { return g_00576b08 + 0x108; }
 // @gow2 00053c58
 void buffers_static_init_00053c58() { buffers_00053914(1, 0xffff); }
 // @gow2 00053c48
 void buffers_static_term_00053c48() { buffers_00053914(0, 0xffff); }
 
-// the hero statics: every slot free (0x44ce4, the same code as GOW1's hero_reset_slots in game/hero_viewport.cpp;
-// GOW2 keeps the count at +0x288 and the list at +0x280), the list empty
 static u16 hero_reset_slots2() {
     for (u32 i = 0; i < 0x20; ++i) half(g_00576868, i * 0x14) = 0xffff;
     return 0;
@@ -603,35 +549,30 @@ void hero_static_init() { hero_init_and_destruction(1, 0xffff); }
 // @gow2 00046d34
 void hero_static_term() { hero_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::game
+}
 namespace gowc::engine { struct ScriptVarTableVt; }
 namespace gowc::game {
-extern const engine::ScriptVarTableVt g_global_data_vt2, g_level_data_vt2, g_entity_vars_vt2, g_internal3_vars_vt2;   // script_vars.cpp
+extern const engine::ScriptVarTableVt g_global_data_vt2, g_level_data_vt2, g_entity_vars_vt2, g_internal3_vars_vt2;
 
-// SCR_Entities: its lists, four objects' vtables, and the script type
 // @gow2 0001ad04
 static void entities_init_and_destruction(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
     u8* e = g_0057524c;
     for (u32 off : {0x14u, 0x38u, 0x40u, 0x0u, 0x48u, 0xcu, 0x50u}) empty_list(e + off);
     empty_list(g_005706cc);
-    // the tables' vtables (GOW2 0x511020 / 0x511008 / 0x510ff0 / 0x510fd8; native ones, script_vars.cpp)
     word(g_005708f0, 0) = addr_of(&g_global_data_vt2);
     word(g_0057217c, 0) = addr_of(&g_level_data_vt2);
     word(g_005751c0, 0) = addr_of(&g_entity_vars_vt2);
     word(g_00575184, 0) = addr_of(&g_internal3_vars_vt2);
     empty_list(e + 0x28);
     empty_list(e + 0x30);
-    word(e, 0x58) = addr_of(k_entity_list_owner_vt2);   // (the PS3 table 0x5112d0, native: b183)
+    word(e, 0x58) = addr_of(k_entity_list_owner_vt2);
     engine::register_script_type("SCR_Entities", script_factory(game::script_entities_setup));
 }
 // @gow2 0001ae58
 void entities_static_init() { entities_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::game
-
-// ---------------------------------------------------------------------------------------------------------
-// written by work/b67_gen.py
+}
 
 extern "C" {
 extern gowc::u8 g_005753e4[];
@@ -683,8 +624,7 @@ extern gowc::u8 g_006ba030[];
 
 namespace gowc::game {
 
-void behaviour_setup_register(const char* name, BehaviourSetupFn* setup);   // 0x22e23c (behaviour_setup.cpp)
-// the behaviour setups (src/gow2/game/hfsm_types2.cpp)
+void behaviour_setup_register(const char* name, BehaviourSetupFn* setup);
 void actor_setup2(u32 arg);
 void balance_geom_setup2(u32 arg);
 void breakable_setup2(u32 arg);
@@ -1307,35 +1247,28 @@ void fight_static_init() { fight_init_and_destruction(1, 0xffff); }
 // @gow2 0002f398
 void fight_static_term() { fight_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::game
-
-// ---------------------------------------------------------------------------------------------------------
-// GOW2 copies of three script-type units whose GOW1 code (game/effects_misc.cpp weather_static_init,
-// lens_flare_static_init, far_clip_static_init) is the same but lives in a file gow2 does not compile yet
-// (their setups below)
+}
 
 namespace gowc::game {
 
-// @gow2 003b6d34  SCR_Weather's setup: with flag 0x10, its words 0x00..0x18 byte-swapped. Checked against the asm.
+// @gow2 003b6d34
 void scr_weather_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0, 7);
 }
 
-// @gow2 003b6044  SCR_LensFlare's setup: with flag 0x10, its words 0x00..0x04 byte-swapped. Checked against the asm.
+// @gow2 003b6044
 void scr_lens_flare_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0, 2);
 }
 
-// @gow2 003b5098  SCR_FarClip's setup: with flag 0x10, its word 0x00 byte-swapped. Checked against the asm.
+// @gow2 003b5098
 void scr_far_clip_setup2(void* data, u16 flags) {
     if (!(flags & engine::kScriptDataLittleEndian)) return;
     engine::script_data_swap(data, 0, 1);
 }
 
-// the three units' bodies (GOW1 0x9db0c / 0x70a20 / 0x63708): only on the start call (1, 0xffff); the wrappers
-// (GOW1 0x9db60 / 0x70a74 / 0x6375c) are the .ctors entries (src/gow2/boot/static_init.cpp). Checked against the asm.
 // @gow2 00141170
 void weather_unit2(s32 initialize, s32 priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -1351,22 +1284,16 @@ void far_clip_unit2(s32 initialize, s32 priority) {
     if (initialize != 1 || priority != 0xffff) return;
     engine::register_script_type("SCR_FarClip", script_factory(reinterpret_cast<void (*)()>(scr_far_clip_setup2)));
 }
-void weather_static_init2() { weather_unit2(1, 0xffff); }         // 0x1411c4
-void lens_flare_static_init2() { lens_flare_unit2(1, 0xffff); }   // 0x115494
-void far_clip_static_init2() { far_clip_unit2(1, 0xffff); }       // 0x10bf6c
+void weather_static_init2() { weather_unit2(1, 0xffff); }
+void lens_flare_static_init2() { lens_flare_unit2(1, 0xffff); }
+void far_clip_static_init2() { far_clip_unit2(1, 0xffff); }
 
-}  // namespace gowc::game
-
-// ---------------------------------------------------------------------------------------------------------
-// the AI function table (GOW1: game/ai_scripts.cpp ai_functions_static_init, 28 entries and three pools at
-// 0x535150): GOW2 has 35 entries of {name, function, named values or null, kind} at 0x570330 and its four
-// named values right after (0x570560); no pools. The functions are in ai_decide2.cpp (asked by index).
-
+}
 
 namespace gowc::game {
 
-static const char kNoName[] = "";   // (0x4c00b8)
-const void* ai_condition2(u32 i);   // the condition at a table index (ai_decide2.cpp)
+static const char kNoName[] = "";
+const void* ai_condition2(u32 i);
 
 // @gow2 00013138
 static void ai_functions_init_and_destruction(int initialize, int priority) {
@@ -1376,41 +1303,41 @@ static void ai_functions_init_and_destruction(int initialize, int priority) {
         u16 kind;
     };
     static const Init kInit[35] = {
-        {false, 0},   // 0
-        {false, 0},   // 1
-        {false, 0},   // 2
-        {false, 1},   // 3
-        {true, 2},   // 4
-        {true, 2},   // 5
-        {false, 1},   // 6
-        {false, 1},   // 7
-        {false, 1},   // 8
-        {false, 0},   // 9
-        {false, 0},   // 10
-        {false, 1},   // 11
-        {false, 1},   // 12
-        {false, 0},   // 13
-        {false, 0},   // 14
-        {false, 0},   // 15
-        {false, 1},   // 16
-        {false, 1},   // 17
-        {false, 1},   // 18
-        {false, 0},   // 19
-        {false, 0},   // 20
-        {false, 1},   // 21
-        {false, 1},   // 22
-        {false, 1},   // 23
-        {false, 1},   // 24
-        {false, 1},   // 25
-        {false, 3},   // 26
-        {false, 3},   // 27
-        {false, 1},   // 28
-        {false, 1},   // 29
-        {false, 1},   // 30
-        {false, 1},   // 31
-        {false, 1},   // 32
-        {false, 1},   // 33
-        {false, 1},   // 34
+        {false, 0},
+        {false, 0},
+        {false, 0},
+        {false, 1},
+        {true, 2},
+        {true, 2},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 0},
+        {false, 0},
+        {false, 1},
+        {false, 1},
+        {false, 0},
+        {false, 0},
+        {false, 0},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 0},
+        {false, 0},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 3},
+        {false, 3},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 1},
+        {false, 1},
     };
     u8* t = g_00570330;
     u8* values = t + 0x230;
@@ -1429,11 +1356,9 @@ static void ai_functions_init_and_destruction(int initialize, int priority) {
 // @gow2 00013474
 void ai_functions_static_init2() { ai_functions_init_and_destruction(1, 0xffff); }
 
-// ---- game_init2: the hfsm behaviour types (their tables made by the static inits above) registered
-
 namespace {
 void hfsm_register(gowc::u8* t) { behavior::register_type(reinterpret_cast<behavior::BehaviorType*>(t)); }
-}  // namespace
+}
 
 // @gow2 000fa5b4
 void player_type_register() { hfsm_register(g_0058ccc0); }
@@ -1470,4 +1395,4 @@ void io_csm_type_register_b() { hfsm_register(g_0058cc60); }
 // @gow2 000f9300
 void io_csm_type_register() { io_csm_type_register_b(); }
 
-}  // namespace gowc::game
+}

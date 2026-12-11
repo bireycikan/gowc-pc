@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - SPURS re-implemented natively (see spurs.h).
-//
-// One mutex and one condition variable guard every SPURS object: the games create a handful of tasksets,
-// queues and flags, and every wait is a "wait until this state changes" loop.
-// Deviation from the PS3, on purpose: a blocking wait inside a taskset that is being shut down returns
-// CELL_SPURS_TASK_ERROR_SHUTDOWN instead of hanging, so cellSpursJoinTaskset can always finish.
 #include "sdk/spurs.h"
 #include "sdk/ps3_api.h"
 
@@ -26,10 +20,9 @@ struct SpuTask;
 namespace {
 
 constexpr s32 CELL_OK = 0;
-constexpr u32 kSpursAttrMagic = 0x53415454;    // 'SATT'
-constexpr u32 kTasksetAttrMagic = 0x54415454;  // 'TATT'
+constexpr u32 kSpursAttrMagic = 0x53415454;
+constexpr u32 kTasksetAttrMagic = 0x54415454;
 
-// what the attribute calls record (the port's own layout inside the opaque attribute structs)
 struct SpursAttr {
     u32 magic;
     u32 n_spus;
@@ -65,7 +58,7 @@ struct Taskset {
 };
 
 struct EventFlag {
-    Taskset* taskset = nullptr;   // null: PPU-only flag
+    Taskset* taskset = nullptr;
     u32 clear_mode = 0, direction = 0;
     u16 bits = 0;
 };
@@ -97,7 +90,7 @@ struct TaskExit {
     s32 code;
 };
 
-}  // namespace
+}
 
 struct SpuTask {
     Taskset* taskset = nullptr;
@@ -114,7 +107,6 @@ namespace {
 
 thread_local SpuTask* t_task = nullptr;
 
-// in a task whose taskset is shutting down (caller holds g_mx)
 bool task_shutting_down() { return t_task && t_task->taskset->shutdown; }
 
 void run_task(SpuTask* task) {
@@ -184,11 +176,9 @@ s32 queue_pop(CellSpursLFQueue* queue, void* entry, bool block) {
     return CELL_OK;
 }
 
-}  // namespace
+}
 
 extern "C" {
-
-// ---------------------------------------------------------------- SPURS instance
 
 // @sdk _cellSpursAttributeInitialize
 s32 _cellSpursAttributeInitialize(CellSpursAttribute* attr, u32 revision, u32 sdk_version, u32 n_spus,
@@ -258,12 +248,10 @@ s32 cellSpursFinalize(CellSpurs* spurs) {
     Spurs* s = find(g_instances, spurs);
     if (!s) return CELL_SPURS_CORE_ERROR_STAT;
     for (auto& [key, ts] : g_tasksets)
-        if (ts->spurs == s) return CELL_SPURS_CORE_ERROR_STAT;   // a taskset still uses it
+        if (ts->spurs == s) return CELL_SPURS_CORE_ERROR_STAT;
     g_instances.erase(spurs);
     return CELL_OK;
 }
-
-// ---------------------------------------------------------------- tasksets and tasks
 
 // @sdk _cellSpursTasksetAttributeInitialize
 s32 _cellSpursTasksetAttributeInitialize(CellSpursTasksetAttribute* attr, u32 revision, u32 sdk_version,
@@ -292,7 +280,7 @@ s32 cellSpursTasksetAttributeSetName(CellSpursTasksetAttribute* attr, const char
 // @sdk cellSpursTasksetAttributeSetTasksetSize
 s32 cellSpursTasksetAttributeSetTasksetSize(CellSpursTasksetAttribute* attr, u32 size) {
     if (!attr) return CELL_SPURS_TASK_ERROR_NULL_POINTER;
-    if (size != 6400 && size != 10496) return CELL_SPURS_TASK_ERROR_INVAL;   // CellSpursTaskset / Taskset2
+    if (size != 6400 && size != 10496) return CELL_SPURS_TASK_ERROR_INVAL;
     reinterpret_cast<TasksetAttr*>(attr->opaque)->size = size;
     return CELL_OK;
 }
@@ -324,14 +312,14 @@ s32 cellSpursCreateTask(CellSpursTaskset* taskset, be<u32>* id, const SpuProgram
                         const CellSpursTaskArgument* argument) {
     (void)context_save;
     (void)context_size;
-    (void)ls_pattern;   // natively a task keeps its state on its own thread; nothing is swapped out
+    (void)ls_pattern;
     if (!taskset || !id || !elf) return CELL_SPURS_TASK_ERROR_NULL_POINTER;
     if (!elf->task_main) fatal("SPU program '%s' (PS3 image %08x) is not decompiled yet", elf->name, elf->ps3_image);
     std::lock_guard lk(g_mx);
     Taskset* ts = find(g_tasksets, taskset);
     if (!ts) return CELL_SPURS_TASK_ERROR_SRCH;
     if (ts->shutdown) return CELL_SPURS_TASK_ERROR_STAT;
-    if (ts->next_id >= 128) return CELL_SPURS_TASK_ERROR_AGAIN;   // CELL_SPURS_MAX_TASK
+    if (ts->next_id >= 128) return CELL_SPURS_TASK_ERROR_AGAIN;
     auto task = std::make_unique<SpuTask>();
     task->taskset = ts;
     task->ps3_taskset = taskset;
@@ -381,8 +369,6 @@ s32 cellSpursJoinTaskset(CellSpursTaskset* taskset) {
     return CELL_OK;
 }
 
-// ---------------------------------------------------------------- event flags
-
 // @sdk _cellSpursEventFlagInitialize
 s32 _cellSpursEventFlagInitialize(CellSpurs* spurs, CellSpursTaskset* taskset, CellSpursEventFlag* flag,
                                   u32 clear_mode, u32 direction) {
@@ -401,7 +387,6 @@ s32 _cellSpursEventFlagInitialize(CellSpurs* spurs, CellSpursTaskset* taskset, C
     return CELL_OK;
 }
 
-// The PPU waits on SPU-set flags through an lv2 event queue on the PS3; natively it just waits.
 // @sdk cellSpursEventFlagAttachLv2EventQueue
 s32 cellSpursEventFlagAttachLv2EventQueue(CellSpursEventFlag* flag) {
     if (!flag) return CELL_SPURS_TASK_ERROR_NULL_POINTER;
@@ -446,8 +431,6 @@ s32 cellSpursEventFlagWait(CellSpursEventFlag* flag, be<u16>* mask, u32 mode) {
 s32 cellSpursEventFlagTryWait(CellSpursEventFlag* flag, be<u16>* mask, u32 mode) {
     return flag_wait(flag, mask, mode, false);
 }
-
-// ---------------------------------------------------------------- lock-free queues
 
 // @sdk _cellSpursLFQueueInitialize
 s32 _cellSpursLFQueueInitialize(CellSpursTaskset* taskset, CellSpursLFQueue* queue, void* buffer, u32 size,
@@ -503,8 +486,6 @@ s32 cellSyncLFQueueSize(CellSyncLFQueue* queue, be<u32>* size) {
     return CELL_OK;
 }
 
-// The custom "Wws_Job" workload: no SPU policy module runs in the port (its jobs are native code), so
-// the workload calls keep only their bookkeeping.
 namespace {
 struct WorkloadState {
     u8 priority[8];
@@ -512,7 +493,6 @@ struct WorkloadState {
 };
 std::map<std::pair<const CellSpurs*, u32>, WorkloadState> g_workloads;
 
-// what the port keeps of a workload attribute (inside the attribute's own 512 bytes)
 struct WorkloadAttr {
     u64 data;
     u8 priority[8];
@@ -522,7 +502,7 @@ struct WorkloadAttr {
 };
 static_assert(sizeof(WorkloadAttr) <= sizeof(CellSpursWorkloadAttribute));
 std::map<const CellSpurs*, u32> g_next_wid;
-}  // namespace
+}
 
 // @sdk cellSpursSetPriorities
 s32 cellSpursSetPriorities(CellSpurs* spurs, u32 wid, const u8* priorities) {
@@ -635,35 +615,27 @@ s32 cellSpursReadyCountStore(CellSpurs* spurs, u32 wid, u32 value) {
     return CELL_OK;
 }
 
-// sys_memory_get_page_attribute (syscall 0x15f): the WWS command-list checker asks it whether SPUs may read
-// an address. All game memory in the port is one read/write arena (or the exe image), reachable from every
-// thread, so every address below 4 GB reports read/write 64 KB pages with all access rights.
 // @sdk sys_memory_get_page_attribute
 s32 sys_memory_get_page_attribute(u32 addr, sys_page_attr_t* attr) {
     (void)addr;
-    if (!attr) return s32(0x8001000d);   // CELL_EFAULT
-    attr->attribute = 0x40000;           // SYS_MEMORY_PROT_READ_WRITE
-    attr->access_right = 0xf;            // PPU thread, handler, SPU thread, raw SPU
+    if (!attr) return s32(0x8001000d);
+    attr->attribute = 0x40000;
+    attr->access_right = 0xf;
     attr->page_size = 0x10000;
     attr->pad = 0;
     return CELL_OK;
 }
 
-// sys_spu_thread_read_ls (syscall 0xb6): reads 1/2/4/8 bytes of an SPU thread's local store. The port has
-// no SPU threads (SPU programs run as host threads without a local store), so every thread id is unknown.
-// Only the WWS exception handler calls it, and nothing raises SPU exceptions in the port.
 // @sdk sys_spu_thread_read_ls
 s32 sys_spu_thread_read_ls(u32 thread, u32 lsa, be<u64>* value, u32 type) {
     (void)thread;
-    if (!value) return s32(0x8001000d);   // CELL_EFAULT
+    if (!value) return s32(0x8001000d);
     if ((type != 1 && type != 2 && type != 4 && type != 8) || lsa >= 0x40000 || (lsa & (type - 1)) != 0)
-        return s32(0x80010002);           // CELL_EINVAL
-    return s32(0x80010005);               // CELL_ESRCH: no such SPU thread
+        return s32(0x80010002);
+    return s32(0x80010005);
 }
 
-}  // extern "C"
-
-// ---------------------------------------------------------------- SPU side
+}
 
 namespace spurs_task {
 
@@ -693,6 +665,6 @@ s32 lfqueue_push(CellSpursLFQueue* queue, const void* entry, bool blocking) {
     return queue_push(queue, entry, blocking);
 }
 
-}  // namespace spurs_task
+}
 
-}  // namespace gowc::ps3
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a level root's geometry blob to and
-// from the PS3's byte order (moved from src/gow1/engine/instance_record.cpp).
 #include <utility>
 
 #include "gow1/engine/object.h"
@@ -51,11 +49,9 @@ void swap_geom_arrays(u8* p) {
     if (s32(n) != 0) swap32s(p + word(p, 0x2c), n);
 }
 
-}  // namespace
+}
 
 // @gow1 00387aa0 @gow2 0041ff34
-// in-place endian swap of a geometry blob. param_2 != 0: header then arrays (file → native);
-// param_2 == 0: arrays then header (native → file). +0x14 and +0x18 always swap first.
 void geom_endian_swap(u8* p, s32 to_native) {
     swap32(p + 0x18);
     swap32(p + 0x14);
@@ -68,4 +64,4 @@ void geom_endian_swap(u8* p, s32 to_native) {
     }
 }
 
-}  // namespace gowc::engine
+}

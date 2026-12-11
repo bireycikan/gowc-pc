@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - the fight grid's placement, shared by GOW1 and GOW2 (moved from
-// src/gow1/foe/fight_grid.cpp). GOW2's 0xf1450 / 0xf1b6c / 0xf3478 are GOW1's 0xd8e8c / 0xd921c /
-// 0xdac14 instruction for instruction; what differs per game is the cell test (grid_cell_blocked: GOW1 0xda998 in
-// src/gow1/foe/fight_grid.cpp, GOW2 0xf30dc in src/gow2/game/fight_grid2.cpp) and where the patrol site cache keeps
-// its change frame (grid_sites_changed, defined next to each game's cell test).
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -16,7 +11,6 @@ namespace gowc::foe {
 
 
 namespace {
-// fctiwz: truncation toward 0, saturating (NaN gives the minimum)
 s32 trunc32(f32 v) {
     if (v != v) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
@@ -30,9 +24,9 @@ void bit_set(be<u32>* words, s32 i, bool on) {
     word = on ? (u32(word) | b) : (u32(word) & ~b);
 }
 bool bit_get(const be<u32>* words, s32 i) { return (u32(words[i / 32]) >> (i - (i / 32) * 32)) & 1; }
-}  // namespace
+}
 
-// @gow1 000d8e8c @gow2 000f1450  the cell (row * 11 + column) the point p lies in, -1 outside the grid
+// @gow1 000d8e8c @gow2 000f1450
 s32 grid_cell_of(const WatchedXform* w, engine::Vec4 p) {
     const f32 px = p.x, py = p.y, pz = p.z;
     const f32 oy = std::fmaf(row(w, 2, 1), -160.0f, std::fmaf(row(w, 0, 1), -160.0f, row(w, 3, 1))) -
@@ -50,9 +44,7 @@ s32 grid_cell_of(const WatchedXform* w, engine::Vec4 p) {
     return trunc32(v * 0.03125f) + trunc32(u * 0.03125f) * 11;
 }
 
-// @gow1 000d921c @gow2 000f1b6c  the hidden cells (+0x64): every blocked cell (+0x54) not already hidden hides the cells
-// behind it as seen from the centre (row 5, column 5): along its row or column outward, else the whole
-// corner block out to the grid's edge (its own row / column included)
+// @gow1 000d921c @gow2 000f1b6c
 void grid_shadow(WatchedXform* w) {
     be<u32>* cells = w->cells;
     be<u32>* hid = w->hidden;
@@ -84,23 +76,13 @@ namespace {
 void grid_mark_all(WatchedXform* w) {
     for (s32 i = 0; i <= 120; ++i) bit_set(w->cells, i, grid_cell_blocked(w, i) != 0);
 }
-}  // namespace
+}
 
-// @gow1 000dac14 @gow2 000f3478  the grid placed for a creature at frame `m` (rows 0 / 2 its plane, row 1 up, row 3 where
-// it stands), on the model joint `joint` it stands on (or none):
-//   - on a joint: the grid takes the joint's orthonormalised frame, its corner put on the 32-unit lattice
-//     of the joint nearest the creature (quadrant by quadrant), every cell marked again; stamp 0
-//   - else when the creature is within 32 up / down of the grid, its up within ~25 degrees of the grid's
-//     and the site cache not changed since (+0x74): kept while the creature stays in the centre cell
-//     (16 either way, not above it); else moved by whole cells (the creature's cell becomes the centre,
-//     cells still inside are copied, the new ones marked)
-//   - otherwise rebuilt on m with its corner on the lattice and every cell marked; stamped
-// Each time it moves the hidden cells are worked out again. Then the taken cells (+0x44) are only the centre.
+// @gow1 000dac14 @gow2 000f3478
 void grid_place(WatchedXform* w, const engine::Mat4* joint, engine::Mat4 m) {
     const f32 m1x = m.m[4], m1y = m.m[5], m1z = m.m[6];
     const f32 px = m.m[12], py = m.m[13], pz = m.m[14];
     be<f32>* W = w->m.m;
-    // the height off the grid along its up
     const f32 h = std::fabs(std::fmaf(f32(W[14]) - pz, W[6],
                                       std::fmaf(f32(W[12]) - px, W[4], (f32(W[13]) - py) * f32(W[5]))));
     bool redone = false;
@@ -197,7 +179,6 @@ void grid_place(WatchedXform* w, const engine::Mat4* joint, engine::Mat4 m) {
         for (auto& v : w->hidden) v = 0u;
         grid_shadow(w);
     }
-    // the taken cells: only the centre (cell 60, word 1 bit 28), where the creature stands
     w->_44 = 0u;
     w->_50 = 0u;
     w->_4c = 0u;
@@ -206,4 +187,4 @@ void grid_place(WatchedXform* w, const engine::Mat4* joint, engine::Mat4 m) {
 }
 
 
-}  // namespace gowc::foe
+}

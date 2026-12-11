@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - the player's own copy of the game (platform/game_copy.h).
 #include "platform/game_copy.h"
 
 #include <windows.h>
@@ -25,10 +24,8 @@ namespace gowc::game_copy {
 
 namespace {
 
-constexpr const char* kTitleId = "BCUS98229";   // the US disc the port was made from
+constexpr const char* kTitleId = "BCUS98229";
 constexpr const wchar_t* kAppTitle = L"God of War Collection";
-// a fixed copy for development builds (CMake: -DGOWC_DEV_COPY=<folder>), so test runs from any build folder need
-// no gowc.ini; release builds have none
 #ifdef GOWC_DEV_COPY
 constexpr const wchar_t* kDevCopy = L"" GOWC_DEV_COPY;
 #else
@@ -42,7 +39,7 @@ fs::path exe_dir() {
     return fs::path(buf).parent_path();
 }
 
-std::wstring widen(const std::string& s) {   // UTF-8 (or, when it isn't, the system code page)
+std::wstring widen(const std::string& s) {
     if (s.empty()) return {};
     UINT cp = CP_UTF8;
     DWORD fl = MB_ERR_INVALID_CHARS;
@@ -83,8 +80,6 @@ bool read_whole(const fs::path& p, std::string& out, size_t max = 1 << 20) {
     return ok;
 }
 
-// ---- looking into a copy: a folder or an image, by disc path ("PS3_GAME/USRDIR/data/x")
-
 struct Copy {
     Location loc;
     iso::Image img;
@@ -120,7 +115,6 @@ struct Copy {
         std::error_code ec;
         return fs::is_directory(host(rel), ec);
     }
-    // a file, or (in a folder dumped to a FAT32 drive) the first of its .66600, .66601, ... pieces
     bool has_file(const std::string& rel) const {
         if (loc.iso) {
             const iso::Entry* e = img.find(rel);
@@ -134,7 +128,6 @@ struct Copy {
     }
 };
 
-// PARAM.SFO: the TITLE_ID and TITLE strings
 void parse_sfo(const std::vector<uint8_t>& s, std::string& id, std::string& title) {
     if (s.size() < 20 || std::memcmp(s.data(), "\0PSF", 4) != 0) return;
     auto le16 = [&](size_t o) { return uint32_t(s[o] | s[o + 1] << 8); };
@@ -153,8 +146,6 @@ void parse_sfo(const std::vector<uint8_t>& s, std::string& id, std::string& titl
     }
 }
 
-// the launcher picture every copy has (data/gow_i1080.gtf): a 1280x720 A8R8G8B8 texture; anything else in its
-// header means the data is encrypted
 bool gtf_ok(const std::vector<uint8_t>& f) {
     if (f.size() < 0x2c) return false;
     auto u16be = [&](size_t o) { return uint32_t(f[o] << 8 | f[o + 1]); };
@@ -165,8 +156,8 @@ bool gtf_ok(const std::vector<uint8_t>& f) {
 struct Check {
     bool ok = false;
     Location loc;
-    std::wstring problem;          // why it can't be used (for the player)
-    std::string title_id, title;   // from PARAM.SFO, when it has one
+    std::wstring problem;
+    std::string title_id, title;
 };
 
 Check check(const Location& loc) {
@@ -205,7 +196,6 @@ Check check(const Location& loc) {
             return c;
         }
     }
-    // each game's data is one big archive (6 to 7 GB); a copy that lost it can't start that game
     for (const char* a : {"GOW1/exec/gow1.psarc", "GOW2/exec/gow2.psarc"}) {
         if (!cp.has_file(std::string("PS3_GAME/USRDIR/") + a)) {
             std::wstring w = widen(a);
@@ -219,12 +209,9 @@ Check check(const Location& loc) {
     return c;
 }
 
-// ---- from a picked path to the copy: an .iso; a file in the copy (PS3_DISC.SFB, PARAM.SFO, EBOOT.BIN...): its
-// folder; a folder in the copy (PS3_GAME, USRDIR, ...): up to the copy; a folder above copies: two levels down
-
 bool copy_root(const fs::path& d, Location& out) {
     std::error_code ec;
-    if (fs::is_directory(d / L"PS3_GAME", ec)) {   // (the usual: the folder holding PS3_GAME)
+    if (fs::is_directory(d / L"PS3_GAME", ec)) {
         out = {d, false, false};
         return true;
     }
@@ -262,7 +249,7 @@ std::vector<Location> candidates(fs::path pick) {
     std::vector<Location> out;
     std::error_code ec;
     pick = fs::absolute(pick, ec).lexically_normal();
-    if (!pick.has_filename() && pick.has_relative_path()) pick = pick.parent_path();   // (a trailing separator)
+    if (!pick.has_filename() && pick.has_relative_path()) pick = pick.parent_path();
     if (!fs::is_directory(pick, ec)) {
         if (is_iso(pick)) {
             out.push_back({pick, true, false});
@@ -281,7 +268,6 @@ std::vector<Location> candidates(fs::path pick) {
         p = p.parent_path();
     }
     find_below(pick, 2, out);
-    // the likely ones first (named like the game), folders before images (an image is read whole to be checked)
     auto rank = [](const Location& l) {
         std::wstring n = l.root.filename().wstring();
         for (wchar_t& c : n) c = wchar_t(std::towlower(c));
@@ -293,10 +279,9 @@ std::vector<Location> candidates(fs::path pick) {
     return out;
 }
 
-// the best copy at a picked path: the US one, else any usable one, else why none is
 Check check_pick(const fs::path& pick) {
     std::error_code ec;
-    if (!fs::exists(pick, ec)) {   // (gone, or a drive not connected: nothing near it is looked at)
+    if (!fs::exists(pick, ec)) {
         Check c;
         c.problem = L"It is not there. Is the drive connected?";
         return c;
@@ -327,8 +312,6 @@ Check check_pick(const fs::path& pick) {
     c.problem = L"None of the " + std::to_wstring(cands.size()) + L" game copies there is God of War Collection.";
     return c;
 }
-
-// ---- where it is set up
 
 std::optional<fs::path> env_disc() {
     std::wstring buf(32768, L'\0');
@@ -370,7 +353,6 @@ std::optional<fs::path> ini_disc() {
     return std::nullopt;
 }
 
-// GOWC_DISC, gowc.ini, the development copy (if built in), one next to the exe; *problem: why a set-up one can't be used
 std::optional<Location> resolve(std::wstring* problem) {
     if (auto e = env_disc()) {
         const Check c = check_pick(*e);
@@ -400,7 +382,6 @@ std::optional<Location> resolve(std::wstring* problem) {
     return found;
 }
 
-// the choice kept: GOWC_DISC for the processes this one starts; gowc.ini's disc= line (the other lines kept)
 void save(const Location& loc) {
     SetEnvironmentVariableW(L"GOWC_DISC", loc.root.c_str());
     const fs::path ini = exe_dir() / L"gowc.ini", tmp = exe_dir() / L"gowc.ini.new";
@@ -434,16 +415,13 @@ void save(const Location& loc) {
     std::fprintf(stderr, "[disc] %s gowc.ini: %s\n", ok ? "kept in" : "could not write", line.c_str());
 }
 
-// ---- the dialogs
-
-void dpi_aware() {   // as the game window does (platform/window.cpp), before the first window
+void dpi_aware() {
     using SetDpiCtx = BOOL(WINAPI*)(HANDLE);
     if (auto set_ctx = reinterpret_cast<SetDpiCtx>(reinterpret_cast<void*>(
             GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"))))
-        set_ctx(reinterpret_cast<HANDLE>(LONG_PTR(-4)));   // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+        set_ctx(reinterpret_cast<HANDLE>(LONG_PTR(-4)));
 }
 
-// comctl32 6 (the exes' manifest, res/gowc.manifest, asks for it): the task dialog and the large icon
 using TaskDialogIndirectFn = HRESULT(WINAPI*)(const TASKDIALOGCONFIG*, int*, int*, BOOL*);
 using LoadIconMetricFn = HRESULT(WINAPI*)(HINSTANCE, PCWSTR, int, HICON*);
 
@@ -458,16 +436,15 @@ TaskDialogIndirectFn task_dialog() {
                     : nullptr;
 }
 
-HICON game_icon() {   // the exe's icon (resource 1), at the size a task dialog shows
+HICON game_icon() {
     auto fn = comctl() ? reinterpret_cast<LoadIconMetricFn>(
                              reinterpret_cast<void*>(GetProcAddress(comctl(), "LoadIconMetric")))
                        : nullptr;
     HICON icon = nullptr;
-    if (fn) fn(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), 1 /* LIM_LARGE */, &icon);
+    if (fn) fn(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), 1, &icon);
     return icon;
 }
 
-// 1: choose a folder, 2: choose an .iso, 0: give up (quit, or keep the copy in use)
 int ask_kind(HWND owner, const std::wstring& problem, bool changing) {
     std::wstring content =
         L"This port plays the game from your own PS3 copy of God of War Collection (made from the US disc, "
@@ -509,7 +486,6 @@ int ask_kind(HWND owner, const std::wstring& problem, bool changing) {
     return r == IDYES ? 1 : r == IDNO ? 2 : 0;
 }
 
-// a copy that isn't the US disc: may work, may not
 bool ask_other_version(HWND owner, const Check& k) {
     const std::wstring text = L"This copy is \"" + widen(k.title) + L"\" (" + widen(k.title_id) +
                               L"). The port was made from the US disc (BCUS98229); other versions may not work right.";
@@ -569,21 +545,19 @@ std::optional<fs::path> pick_path(HWND owner, bool folder, const fs::path& start
     return r;
 }
 
-// the dialogs, on a thread of their own (a single-threaded COM apartment for the file dialog, whatever the
-// caller's thread has); the chosen copy, saved, or nullopt when the player gave up
 std::optional<Location> ask(HWND owner, std::wstring problem, bool changing) {
     dpi_aware();
     std::optional<Location> result;
     std::thread([&] {
         const HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-        fs::path start;   // (the file dialogs open where the copy in use is)
+        fs::path start;
         if (changing && !location().root.empty())
             start = location().iso ? location().root.parent_path() : location().root;
         for (;;) {
             const int kind = ask_kind(owner, problem, changing);
             if (kind == 0) break;
             const std::optional<fs::path> pick = pick_path(owner, kind == 1, start);
-            if (!pick) continue;   // (the file dialog cancelled: back to the first one)
+            if (!pick) continue;
             start = kind == 1 ? *pick : pick->parent_path();
             const Check k = check_pick(*pick);
             if (!k.ok) {
@@ -611,7 +585,7 @@ void log_location(const Location& l) {
     std::fprintf(stderr, "[disc] game copy: %s (%s)\n", p.c_str(), l.iso ? "disc image" : l.flat ? "folder, flat" : "folder");
 }
 
-}  // namespace
+}
 
 const Location& location() {
     std::call_once(g_once, [] {
@@ -646,4 +620,4 @@ bool choose(void* owner) {
     return l.has_value();
 }
 
-}  // namespace gowc::game_copy
+}

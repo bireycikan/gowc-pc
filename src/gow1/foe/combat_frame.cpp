@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a creature's combat controller, once a frame (// the "CombatFile" unit 0xca234-0xd906c, layout in foe/combat_ctl.h). The frame (0xd3700) runs the playing
-// move's events, turns the creature toward its target (0xd3140), lines up a tied pair of creatures by their
-// tie joints (0xce89c), switches the creature's weapon trails, and when the playing move gets to the point
-// the queued move waits for (or ends) asks for the next move (combat_choose.cpp) and plays it.
 #include <cmath>
 #include <unordered_map>
 #include <cstring>
@@ -20,16 +16,16 @@
 #include "gow1/rope/creature.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                 // the object handle table
-extern gowc::be<gowc::u32> g_player_obj;           // the player object (player.cpp): +8 its input, +4 the pad
-extern gowc::be<gowc::u32> g_hero_cam;             // the hero camera (hero_camera.cpp): +8 its node
-extern gowc::be<gowc::f32> g_0052b750;             // the frame's scaled step
-extern gowc::be<gowc::f32> g_0050e870;             // how fast a creature turns to its target (0.1)
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_0050e870;
 }
 
 namespace gowc::game {
 struct CombatCtl;
-void combat_ctl_stop(CombatCtl* c);                // 0xccc44 combat_ctl.cpp
+void combat_ctl_stop(CombatCtl* c);
 }
 
 namespace gowc::foe {
@@ -45,7 +41,6 @@ T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base
 
 s32 frame_now() { return s32(render::g_video.frame); }
 
-// the queue's entries: the link and the move point it waits for
 struct QueueEntry {
     bep<const CombatLink> link;
     be<f32> at;
@@ -53,7 +48,6 @@ struct QueueEntry {
 QueueEntry* queue_entry(CombatCtl* c, u32 i) { return ptr<QueueEntry>(addr_of(c->queue.get()) + i * 8); }
 f32 queue_next_at(CombatCtl* c) { return c->queue_head == 0xff ? 1.0f : f32(queue_entry(c, c->queue_head)->at); }
 
-// the oldest queued link taken off the ring
 const CombatLink* queue_pop(CombatCtl* c) {
     const CombatLink* l = queue_entry(c, c->queue_head)->link;
     const u8 next = u8((c->queue_head + 1) & (c->queue_size - 1));
@@ -65,7 +59,6 @@ const CombatLink* queue_pop(CombatCtl* c) {
     return l;
 }
 
-// the move's events, at most once a frame
 void events_once(CombatCtl* c) {
     if (s32(c->stamp) != frame_now()) {
         c->stamp = frame_now();
@@ -75,7 +68,6 @@ void events_once(CombatCtl* c) {
 
 void stop(CombatCtl* c) { game::combat_ctl_stop(reinterpret_cast<game::CombatCtl*>(c)); }
 
-// the rotation rows of a quaternion (normalized first unless it is 0) into m rows 0..2, w 0
 void quat_to_rows(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     const f32 len = std::sqrt(std::fmaf(w, w, std::fmaf(z, z, std::fmaf(x, x, y * y))));
     if (len != 0.0f) {
@@ -101,15 +93,12 @@ void quat_to_rows(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     m[11] = 0.0f;
 }
 
-}  // namespace
+}
 
-// @gow1 00149760  a type 11 object's +0x14c flag (its trail drawn)
+// @gow1 00149760
 void trail_obj_set_on(u8* o, u8 on) { o[0x14c] = on; }
 
-// @gow1 000bdfc8  a weapon trail's list `which` switched on (slot +0x10 + which * 4: a ring of 12-byte nodes,
-// +8 the object). List 4 holds faded objects (+0xe0 rises 4 a second to 1, activated first when they are
-// off); the others hold objects with their header at +8 (type 11: flagged on, else activated). Nothing when
-// the trail is disabled (+0xc bit 0)
+// @gow1 000bdfc8
 void trail_on(u8* trail, s32 which) {
     if (u32(fld<be<u32>>(trail, 0xc)) & 1) return;
     u8* head = fld<bep<u8>>(trail, 0x10 + which * 4).get();
@@ -140,8 +129,7 @@ void trail_on(u8* trail, s32 which) {
     }
 }
 
-// @gow1 000be19c  ... switched off: list 4 fades 2 a second and is deactivated once at 0; the others are
-// flagged off (type 11) or deactivated
+// @gow1 000be19c
 void trail_off(u8* trail, s32 which) {
     u8* head = fld<bep<u8>>(trail, 0x10 + which * 4).get();
     if (!head) return;
@@ -170,7 +158,7 @@ void trail_off(u8* trail, s32 which) {
     }
 }
 
-// @gow1 000ca53c  the creature's weapon trail `i` (the creature's slot 13: 0x34-byte trails from +4) on or off
+// @gow1 000ca53c
 void combat_trails(CombatCtl* c, s32 i, u32 on) {
     u8* trails = vcall<u8*>(c->creature.get(), 13);
     if (!trails) return;
@@ -187,9 +175,7 @@ void combat_trails(CombatCtl* c, s32 i, u32 on) {
     }
 }
 
-// @gow1 000cf040  the way the creature should face, flat and of length 1 (w kept): to its target's point (an
-// object's slot 29, else the instance's matrix), else its slot 10's direction when that is strong (w > 0.8),
-// else straight ahead (-row 2)
+// @gow1 000cf040
 engine::Vec4* combat_facing(engine::Vec4* out, CombatCtl* c) {
     const u32 h = c->target;
     const be<f32>* m = c->creature->xf.m;
@@ -240,10 +226,7 @@ engine::Vec4* combat_facing(engine::Vec4* out, CombatCtl* c) {
     return out;
 }
 
-// @gow1 000d3140  the creature turned toward combat_facing (slerped from its rows by the step, its slot 25's
-// speed scale and its +0x158; translation kept). +0x1b8 gets how far it is off (signed by the side). Not
-// while the controller is flagged 1 (then +0x1b8 = 0), the creature is down / busy (state 0x30, 0x400), or a
-// move flagged 0x20 is tied to its own target
+// @gow1 000d3140
 void combat_turn(CombatCtl* c) {
     if (u32(c->flags) & 1) {
         c->_1b8 = 0.0f;
@@ -269,7 +252,6 @@ void combat_turn(CombatCtl* c) {
     if (a > 0.0f) c->_1b8 = -off;
     if (vx == n8 && vy == n9 && vz == n10 && -m11 == vw) return;
 
-    // the target rows: right = up x (-v), up, back = -v
     const f32 bz = -vz, bx = -vx, by = -vy;
     const f32 rx0 = std::fmaf(bx, 0.0f, -(bz * 0.0f));
     const f32 ry0 = by * 0.0f;
@@ -287,7 +269,7 @@ void combat_turn(CombatCtl* c) {
     const f32 step = g_0052b750;
     f32 k = vcall<f32>(cr, 25);
     k = std::fmaf(k, 0.25f, 0.75f) * f32(cr->_158);
-    f32 t = (step * k) / 0x1.111112p-6f;   // 1/60
+    f32 t = (step * k) / 0x1.111112p-6f;
     if (!(t > 0.0f)) t = 0.0f;
     else if (!(t < 1.0f)) t = 1.0f;
 
@@ -304,9 +286,7 @@ void combat_turn(CombatCtl* c) {
     xf[15] = m.m[15];
 }
 
-// @gow1 000d2e2c  while an object is held (+0x40): the creature turned about y by the angle between the
-// camera and the camera focus as seen from it (times the focus blend), and the focus instance's animation
-// kept at the move's time
+// @gow1 000d2e2c
 void combat_face_focus(CombatCtl* c) {
     Actor* cr = c->creature;
     Mat4 m = cr->xf;
@@ -353,10 +333,7 @@ void combat_face_focus(CombatCtl* c) {
     }
 }
 
-// @gow1 000ce89c  a tied pair lined up: the tied creature (0xcaf1c) is put where its tie joint (its stance
-// +0xe2, scaled by +0x154 and the stance's +0xe4) meets this creature's, blended by the other controller's
-// +0x1bc (which grows 10% a frame up to 1); the rest of the offset goes to that controller's +0x00. Without a
-// tied creature the tie handle is cleared
+// @gow1 000ce89c
 void combat_tie_align(CombatCtl* c) {
     Actor* t = combat_tied_creature(c);
     if (!t) {
@@ -416,8 +393,7 @@ void combat_tie_align(CombatCtl* c) {
     tc->_1bc = next;
 }
 
-// @gow1 000cce44  the tie dropped when the playing move is not a tied one (move +0xe & 0x60): handle and flag
-// 0x4000 cleared. A tied move (flags 0x4004) whose partner is no longer playing anything is stopped
+// @gow1 000cce44
 void combat_tie_check(CombatCtl* c) {
     if (c->playing && (u16(fld<be<u16>>(c->move.get(), 0xe)) & 0x60)) {
         if (!(u32(c->flags) & 0x4004)) return;
@@ -432,7 +408,7 @@ void combat_tie_check(CombatCtl* c) {
     c->flags = u32(c->flags) & ~0x4000u;
 }
 
-// @gow1 000ca4a4  a blend asked for by event 14 (+0x28): the stance's animation (+0xa4) blended by +0x20 / +0x24
+// @gow1 000ca4a4
 void combat_apply_blend(CombatCtl* c) {
     if (!u32(c->_28)) return;
     u8* stance = vcall<u8*>(c->creature.get(), 11);
@@ -450,7 +426,6 @@ struct Forecast {
 };
 std::unordered_map<const CombatCtl*, Forecast> g_forecasts;
 
-// the forecast `c` made last frame (none when it was made in another frame), forgotten
 Forecast forecast_take(CombatCtl* c) {
     auto it = g_forecasts.find(c);
     if (it == g_forecasts.end()) return Forecast{};
@@ -463,9 +438,9 @@ Forecast forecast_take(CombatCtl* c) {
 void forecast_note(CombatCtl* c, f32 point) {
     g_forecasts[c] = Forecast{c, addr_of(c->move.get()), addr_of(c->eval.get()), frame_now(), point};
 }
-}  // namespace
+}
 
-// @gow1 000d3700  the controller's frame (the creature's finish frame)
+// @gow1 000d3700
 void combat_frame(CombatCtl* c) {
     Actor* cr = c->creature;
     u32 pad = 0;
@@ -493,7 +468,6 @@ void combat_frame(CombatCtl* c) {
     combat_trails(c, 0, (u32(c->flags) >> 3) & 1);
     combat_trails(c, 1, (u32(c->flags) >> 4) & 1);
 
-    // how far the playing move will be after this frame (1 without one)
     f32 point = 1.0f;
     if (c->playing) {
         u8* ev = c->eval;
@@ -530,7 +504,7 @@ void combat_frame(CombatCtl* c) {
                 if (c->queue_head != 0xff) take = true;
                 else stop(c);
             } else {
-                goto done;   // a move that must play out, nothing queued
+                goto done;
             }
         }
     }
@@ -547,4 +521,4 @@ done:
     combat_apply_blend(c);
 }
 
-}  // namespace gowc::foe
+}

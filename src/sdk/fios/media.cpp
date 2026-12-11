@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - FIOS replacement: ps3media, the bottom media layer. Requests are
-// executed with cellFs (src/sdk/cellfs.cpp), the path being the media's root followed by the op's path.
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -11,17 +9,15 @@ namespace gowc::fios {
 
 namespace {
 
-// cellFs open flags
 constexpr s32 kFsRdonly = 0, kFsWronly = 1, kFsRdwr = 2, kFsCreat = 0100, kFsTrunc = 01000, kFsAppend = 02000;
 constexpr s32 kFsModeTypeMask = 0170000, kFsModeDir = 0040000;
 
 struct Ps3MediaImpl {
-    std::mutex lock;   // a read is a seek and a read on the shared descriptor
+    std::mutex lock;
 };
 
 Ps3MediaImpl* impl_of(media* m) { return static_cast<Ps3MediaImpl*>(static_cast<ps3media*>(m)->impl); }
 
-// root + path without a doubled '/'
 std::string full_path(const ps3media* m, const char* path) {
     std::string p = m->root;
     if (!p.empty() && p.back() == '/' && path[0] == '/') p.pop_back();
@@ -95,7 +91,7 @@ void ps3media_execute(media* self, MediaRequest* r) {
     }
 }
 
-// @lib gow1 0025670c fios @lib gow2 003110dc fios::ps3media::~ps3media
+// @lib gow1 0025670c fios @lib gow2 003110dc fios
 void ps3media_destruct(media* self) {
     auto* m = static_cast<ps3media*>(self);
     delete static_cast<Ps3MediaImpl*>(m->impl);
@@ -103,21 +99,17 @@ void ps3media_destruct(media* self) {
     media_base_destruct(m);
 }
 
-// The game deletes its ps3media through this slot (shutdown, 0x1bf9bc).
-// @lib gow1 00256684 fios @lib gow2 00311054 fios::ps3media::~ps3media (deleting)
+// @lib gow1 00256684 fios @lib gow2 00311054 fios
 void ps3media_destroy(media* self) {
     ps3media_destruct(self);
     deallocate(self, 0x10000000, 3);
 }
 
-// PS3 vtable 0x4d8430
 const MediaVt g_ps3media_vt = {ps3media_destruct, ps3media_destroy, ps3media_execute};
 
-}  // namespace
+}
 
-// root: the directory the media serves ("/dev_bdvd/PS3_GAME/USRDIR/GOW1/exec/"); at most 255 bytes kept.
-// (The PS3 also noted whether it was a /dev_hdd0 or /dev_hdd1 path, for its cache policy.)
-// @lib gow1 00255bc0 fios @lib gow2 00310590 fios::ps3media::ps3media
+// @lib gow1 00255bc0 fios @lib gow2 00310590 fios
 void ps3media_construct(ps3media* m, const char* root) {
     media_base_construct(m, &g_ps3media_vt, kMagicMedia, nullptr);
     std::memset(m->root, 0, sizeof m->root);
@@ -125,4 +117,4 @@ void ps3media_construct(ps3media* m, const char* root) {
     m->impl = new Ps3MediaImpl;
 }
 
-}  // namespace gowc::fios
+}

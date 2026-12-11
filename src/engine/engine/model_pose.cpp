@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a model's pose reset (moved from
-// src/gow1/engine/model.cpp; GOW2 0x2570fc is the same code with Model's GOW2 layout).
 #include "gow1/engine/model.h"
 #include "gow1/engine/model_obj.h"
 #include "gow1/engine/instance.h"
@@ -9,7 +7,7 @@ namespace gowc::engine {
 
 namespace {
 inline Vec4& row(Mat4& m, int r) { return reinterpret_cast<Vec4*>(m.m)[r]; }
-}  // namespace
+}
 
 // @gow1 001616c0 @gow2 002570fc
 void model_reset_pose(Model* m) {
@@ -32,8 +30,7 @@ void model_reset_pose(Model* m) {
     m->stamp = 0;
 }
 
-// World matrix of a joint built from the local joint chain (joint 0 is not part of the chain).
-// @gow1 00161d3c @gow2 00258024  (GOW2: the same code with Model's GOW2 layout)
+// @gow1 00161d3c @gow2 00258024
 Mat4* model_joint_world(Mat4* out, Model* m, s32 joint) {
     Instance* owner = m->owner;
     Mat4* local = m->local_joints;
@@ -57,10 +54,10 @@ Mat4* model_joint_world(Mat4* out, Model* m, s32 joint) {
     return out;
 }
 
-// @gow1 0018d850 @gow2 00282d70  the class 15 object's level (its class's slot 0x50)
+// @gow1 0018d850 @gow2 00282d70
 u8* model_obj_level(ModelObj* o) {
     ObjClass* c = obj_class_by_index(15);
     return static_cast<u8*>(c->vt->slot_50(c, o));
 }
 
-}  // namespace gowc::engine
+}

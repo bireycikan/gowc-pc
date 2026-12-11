@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEKeepInitial_color (vt 0x4d8bc8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,8 +11,8 @@ namespace gowc::fx {
 
 struct CceKeepInitial {
     bep<const void> vt;           // +0x00
-    SharedPtr<ColorEval> child;   // +0x04  property 0xdcb67730
-    u8 _0c[4];                   // serialized as 0x10-byte image
+    SharedPtr<ColorEval> child;   // +0x04
+    u8 _0c[4];
 };
 GOWC_OFFSET(CceKeepInitial, child, 0x04);
 GOWC_SIZE(CceKeepInitial, 0x10);
@@ -97,4 +96,4 @@ u32 cce_keep_initial_serialize(CceKeepInitial* self, EvalBinWriter* w, void* hel
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

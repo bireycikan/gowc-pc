@@ -1,26 +1,20 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the class 33 render server's
-// destructors (table 0x4d56c0: only the pooled server's node ring to free) and a texture chain made PSMT8H
-// (the model texture walk 0x1874cc calls it for a material's chained layers).
 #include "gow1/engine/pooled_server.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/gs_texture.h"
 
-namespace gowc::render { void gs_texture_make_psmt8h(GsTexture* t); }   // 0x1df86c gs_texture.cpp
+namespace gowc::render { void gs_texture_make_psmt8h(GsTexture* t); }
 
 namespace gowc::engine {
 
-// @gow1 0038a398 @gow2 00422958  table 0x4d56c0 slot 0 (its own and the pooled table's vtable stores are overwritten at
-// once): the pooled server's node ring back to pool_12, the root table
+// @gow1 0038a398 @gow2 00422958
 void render_server_dtor(ObjClass* c) { pooled_server_release_nodes(static_cast<PooledServer*>(c)); }
 
-// @gow1 0038a438 @gow2 004229f8  slot 1
+// @gow1 0038a438 @gow2 004229f8
 void render_server_destroy_self(ObjClass* c) {
     pooled_server_release_nodes(static_cast<PooledServer*>(c));
     mem::free_checked(c);
 }
 
-// A chain of texture layers ({+0x10 texture, +0x14 a second one or 0, +0x18 next}; the first is never 0):
-// every texture made PSMT8H.
 // @gow1 0038a1a0
 void texture_chain_make_psmt8h(u8* layer) {
     do {
@@ -30,9 +24,6 @@ void texture_chain_make_psmt8h(u8* layer) {
     } while (layer);
 }
 
-// Every 8-bit texture an object's models use made PSMT8H: the object's +0xd0 holds {+4 count, +8 the
-// models}; each model's parts (s16 count +0x40, pointers from +0x64) have a material at +0x38 whose
-// textures (+0x10, +0x14) and chained layers (+0x18) are made PSMT8H. (No caller found.)
 // @gow1 001874cc
 void model_textures_make_psmt8h(u8* obj) {
     const s32 n = s32(u32(*reinterpret_cast<be<u32>*>(ptr<u8>(u32(*reinterpret_cast<be<u32>*>(obj + 0xd0))) + 4)));
@@ -51,4 +42,4 @@ void model_textures_make_psmt8h(u8* obj) {
     }
 }
 
-}  // namespace gowc::engine
+}

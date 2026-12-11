@@ -1,37 +1,23 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the pose (skeleton) and vertex morph evaluators' advance (slot 2)
-// and their key helpers (GOW1 src/gow1/engine/anim_pose.cpp: pose_eval_advance 0x12f420, morph_eval_advance 0x1379a0,
-// pose_rot_keys_apply 0x37e25c, pose_rot_delta_add 0x37dd94, pose_pos_delta_add 0x37e624, pose_scale_keys_apply
-// 0x37eb5c, pose_cubic_keys_apply 0x37eee4).
-//
-// GOW2's clip data differs from GOW1's in two places (see anim_flags2.cpp): a list entry is 0x10 bytes at clip
-// +0x60 (+2 item count, +8 item list offset, +0xc period; GOW1 0x14 bytes, +6 / +0xc / +0x10), and a frame range's
-// tail word keeps 14 bits of extra frames, its top two bits being bits 16-17 of the range's data offset. Items
-// are 12 bytes as in GOW1: +0 the first output word (its high 12 bits pick the mask word), +2 flags (1: delta
-// keys, 2: has keys, high nibble: the shift of a one-value delta set), +3 the key data's high byte, +4 the range.
-// An item whose length is 0 has a sub-list: +0 the number of delta ranges, +1 the number of ranges (delta ones
-// first), 8-byte ranges at +2, the key set after them. Keys: +0 groups, +1 values per frame, +2 data offset,
-// +4 one 16-bit mask per group of 16 words, then (delta keys) one signed shift byte per value.
 #include <bit>
 #include <cmath>
 
 #include "gowc/types.h"
 
-extern "C" gowc::u8 g_006b9acc[8];   // the empty key set (no groups; GOW1 0x563758)
+extern "C" gowc::u8 g_006b9acc[8];
 
 namespace gowc::engine {
 
 namespace {
 
-constexpr f32 kEps = 0.000244140625f;   // 1/4096
+constexpr f32 kEps = 0.000244140625f;
 
 struct KeyRange2 {
     be<u16> len;     // 0x00
     be<u16> start;   // 0x02
-    be<u16> tail;    // 0x04 bits 0-13 more frames; 14-15 the data offset's bits 16-17
+    be<u16> tail;    // 0x04
     be<u16> data;    // 0x06
 };
 
-// fctiwz / fctidz: truncation toward 0, saturating (NaN gives the minimum)
 s32 to_s32(f32 v) {
     if (std::isnan(v)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
@@ -45,7 +31,6 @@ s64 to_s64(f32 v) {
     return s64(v);
 }
 
-// slw / sraw: the shift count is the low 6 bits; 32..63 shift everything out
 u32 slw(u32 x, u32 n) { return (n & 0x20) ? 0 : x << (n & 0x1f); }
 s32 sraw(s32 x, u32 n) { return (n & 0x20) ? (x >> 31) : (x >> (n & 0x1f)); }
 
@@ -58,15 +43,12 @@ f32 frames(f32 period, s32 n) { return period * f32(n); }
 s32 range_end(const KeyRange2* r) { return s32(u32(r->start) + u32(r->len) + (u32(r->tail) & 0x3fff) - 1); }
 u32 range_data(const KeyRange2* r) { return ((u32(r->tail) & 0xc000) << 2) | u32(r->data); }
 
-// the first key value of `r` (the item's data plus the range's and the key set's offsets)
 u32 key_data(const u8* item, const KeyRange2* r, const u8* keys) {
     return addr_of(item) + (u32(item[3]) << 16) + range_data(r) + rd16(keys + 2);
 }
 const u8* key_shifts(const u8* keys) { return keys + 4 + ((u32(keys[0]) << 1) & 0x1fe); }
 u32 bit_index(u32 low) { return u32(std::countr_zero(low)); }
 
-// Where an absolute sample at t falls in `r` (as GOW1 key_pos): frame k clamped to the range, the frames left
-// from k (2 when k + 2 is inside), the fraction toward k + 1 and that plus 1/4096 (1/4096 when clamped at 0).
 struct KeyPos {
     u32 k;
     u32 left;
@@ -109,13 +91,10 @@ KeyPos key_pos(f32 t, f32 period, const KeyRange2* r) {
     return p;
 }
 
-// Every GOW2 copy tests "copy the key" as left <= 1 || frac - eps <= 0 || frac_e >= 1 (a NaN fraction blends).
 bool between_keys(const KeyPos& p) { return !(p.left <= 1 || p.frac - kEps <= 0.0f || p.frac_e >= 1.0f); }
 
-}  // namespace
+}
 
-// Rotation keys (signed 16-bit): writes the value at t as 18.14 fixed point; between two keys frame k and k + 1 are
-// blended with a 14-bit weight (GOW1 pose_rot_keys_apply over GOW2's ranges).
 // @gow2 0040f414
 void pose_rot_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
     const auto* r = reinterpret_cast<const KeyRange2*>(range);
@@ -153,10 +132,6 @@ void pose_rot_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, co
     }
 }
 
-// Signed byte delta keys: adds the change from t0 to t1 into the 18.14 words, weighted by w (GOW1
-// pose_rot_delta_add over GOW2's ranges). Inside one frame the step's share (w * frames * 16384) is added; across
-// a frame boundary frame k0's remaining share and frame k1's entered share (frames between are skipped). Each value
-// is scaled by 2^-shift; a one-value set takes its shift from the item's flag nibble (a stack byte on the PS3).
 // @gow2 00410514
 void pose_rot_delta_add2(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u32>* target, const u8* range,
                          const u8* keys) {
@@ -178,7 +153,7 @@ void pose_rot_delta_add2(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u
     if (k0 >= len) k0 = len - 1;
     if (k1 >= len) k1 = len - 1;
     const u32 stride = keys[1];
-    u8 own[256] = {};   // the PS3's stack byte (later values of a one-value set never exist)
+    u8 own[256] = {};
     own[0] = u8(s8(item[2]) >> 4);
     const u8* shifts = stride == 1 ? own : key_shifts(keys);
     be<u32>* out = target + rd16(item);
@@ -234,8 +209,6 @@ void pose_rot_delta_add2(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u
     }
 }
 
-// Position delta keys (signed 16-bit): adds the change from t0 to t1 into the float words, weighted by w (GOW1
-// pose_pos_delta_add over GOW2's ranges); each value is scaled by 2^-shift as a float.
 // @gow2 0040f7f8
 void pose_pos_delta_add2(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u32>* target, const u8* range,
                          const u8* keys) {
@@ -258,7 +231,6 @@ void pose_pos_delta_add2(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u
     if (k1 >= len) k1 = len - 1;
     const u32 stride = keys[1];
     auto* out = reinterpret_cast<be<f32>*>(target + rd16(item));
-    // per value scale (a 0x1000-byte stack table on the PS3; a one-value set fills only the first)
     f32 scale[1024] = {};
     auto shift_scale = [](s32 s) { return s >= 0 ? 1.0f / f32(s32(slw(1, u32(s)))) : f32(s32(slw(1, u32(-s)))); };
     if (stride == 1) {
@@ -312,11 +284,8 @@ void pose_pos_delta_add2(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u
     }
 }
 
-// the scale keys' unit (0x53e640: 2^-11 * (1 + 2^-16))
 constexpr f32 kScaleKeyUnit2 = std::bit_cast<f32>(0x3a000080u);
 
-// Scale keys (UNSIGNED 16-bit in GOW2; GOW1 signed, unit pi / 8192): writes the value at t times the unit as a float,
-// blending linearly between keys (GOW1 pose_scale_keys_apply).
 // @gow2 0040fd44
 void pose_scale_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
     const auto* r = reinterpret_cast<const KeyRange2*>(range);
@@ -352,9 +321,6 @@ void pose_scale_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, 
     }
 }
 
-// Cubic position keys (floats; GOW1 pose_cubic_keys_apply): between two keys a Bezier through frame k and k + 1 whose
-// inner control points come from frames k - 1 and k + 2 (clamped to the range) at a fifth of the difference; at a key
-// the key's values are copied.
 // @gow2 004100d0
 void pose_cubic_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
     const auto* r = reinterpret_cast<const KeyRange2*>(range);
@@ -367,7 +333,7 @@ void pose_cubic_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, 
     if (between_keys(p)) {
         if (!groups) return;
         const s32 k = s32(p.k);
-        const s32 km1 = (k - 1) & ~((k - 1) >> 31);   // max(k - 1, 0)
+        const s32 km1 = (k - 1) & ~((k - 1) >> 31);
         const s32 kp1 = (k + 1 < len - 1) ? k + 1 : len - 1;
         const s32 kp2 = (k + 2 < len - 1) ? k + 2 : len - 1;
         const u32 off0 = u32(km1 - k) * stride;
@@ -411,13 +377,13 @@ void pose_cubic_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, 
         while (mask) {
             const u32 low = mask & (0u - mask);
             mask ^= low;
-            out[bit_index(low)] = u32(*ptr<be<u32>>(src));   // a float copied as is
+            out[bit_index(low)] = u32(*ptr<be<u32>>(src));
             src += 4;
         }
     }
 }
 
-void float_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys);  // anim_flags2.cpp
+void float_keys_apply2(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys);
 
 namespace {
 
@@ -425,22 +391,20 @@ using KeysApply2 = void (*)(f32 t, f32 period, const u8* item, be<u32>* target, 
 using DeltaApply2 = void (*)(f32 t0, f32 t1, f32 period, f32 w, const u8* item, be<u32>* target, const u8* range,
                              const u8* keys);
 
-// one of a clip's key lists (GOW1 PoseList over GOW2's 16-byte entries)
 struct PoseList2 {
-    u32 entry;          // clip offset of the list entry (+2 item count, +8 item offset)
-    u32 target;         // evaluator field holding the output buffer
-    u32 mask;           // evaluator offset of the list's joint mask words
-    KeysApply2 apply;   // absolute keys
-    DeltaApply2 delta;  // delta keys (flag 1 / a sub-list's first ranges), or none
-    f32 weight;         // the delta weight
-    bool step_if_less;  // the step sign is tested as t0 < t1 (else as t1 <= t0; differs only for NaN)
+    u32 entry;
+    u32 target;
+    u32 mask;
+    KeysApply2 apply;
+    DeltaApply2 delta;
+    f32 weight;
+    bool step_if_less;
 };
 
 const u8* item_sub(const u8* item) {
     return item + (u32(item[3]) << 16) + range_data(reinterpret_cast<const KeyRange2*>(item + 4));
 }
 
-// Does a step prev -> cur enter range `r`? (the absolute test; the delta test differs going forward)
 bool step_hits(const KeyRange2* r, f32 prev, f32 cur, f32 period, bool forward, bool delta) {
     if (forward) {
         if (prev + kEps >= frames(period, range_end(r))) return false;
@@ -451,9 +415,6 @@ bool step_hits(const KeyRange2* r, f32 prev, f32 cur, f32 period, bool forward, 
     return cur - kEps <= frames(period, range_end(r));
 }
 
-// One step prev -> cur of an item; returns the key set used (the mask marking reads it). A plain item is applied at
-// cur (or as a delta over the step) unless its range is the -1/-1 empty one; a sub-list item applies each range the
-// step enters, its delta ranges first.
 const u8* item_step(const PoseList2& L, const u8* item, f32 prev, f32 cur, f32 period, be<u32>* target) {
     const auto* r = reinterpret_cast<const KeyRange2*>(item + 4);
     if (u16(r->len) != 0) {
@@ -485,8 +446,6 @@ const u8* item_step(const PoseList2& L, const u8* item, f32 prev, f32 cur, f32 p
     return keys;
 }
 
-// Walks items [first, count) of one list: each item whose frame range the step t0 -> t1 touches is stepped through in
-// whole frames, then to t1, and its words are marked in `masks`.
 void key_items_advance2(const u8* items, u32 first, u32 count, f32 t0, f32 t1, f32 period, be<u32>* target,
                         be<u16>* masks, const PoseList2& L) {
     for (u32 n = first; n < count; ++n) {
@@ -534,13 +493,8 @@ const PoseList2 k_pos2 = {0x70, 0x60, 0xf0, float_keys_apply2, pose_pos_delta_ad
 const PoseList2 k_cubic2 = {0x90, 0x60, 0xf0, pose_cubic_keys_apply2, nullptr, 0.0f, true};
 const PoseList2 k_morph2 = {0, 0, 0, pose_rot_keys_apply2, pose_rot_delta_add2, 1.0f, false};
 
-}  // namespace
+}
 
-// The pose evaluator's slot 2 (vtable 0x514ec8; GOW1 pose_eval_advance 0x12f420): advances from t0 to t1 (t0 is pulled
-// back to the clip's end, +0x14, when both lie past it). A fresh evaluator at full weight (+0x1c * +0x20 * +0x28 == 1)
-// first tells the channel (+0x218 = 1) and clears +0x1f4. Each of the clip's lists that has items is walked (GOW2
-// entries: rotations 0x60, positions 0x70, scales 0x80, cubic positions 0x90; the period at +0x6c) and sets the
-// channel's flags (+0x5c: the clip's format bits & 5 for rotations and scales, 2 for positions).
 // @gow2 002218e4
 void pose_eval_advance2(u8* e, f32 t0, f32 t1) {
     if (rd32(e + 0x1f4) != 0) {
@@ -575,11 +529,6 @@ void pose_eval_advance2(u8* e, f32 t0, f32 t1) {
     }
 }
 
-// The vertex morph evaluator's slot 2 (vtable 0x515198; GOW1 morph_eval_advance 0x1379a0): advances from t0 to t1
-// through the clip's morph lists. For each of the +0x68 lists from the clip's entry +0x64 on, the items from +0x6c
-// whose frame range the step touches are stepped in whole frames, then to t1, adding into the list's 18.14 words
-// (+0x5c[i]), and their words are marked in the list's 0x3e mask halfwords (+0x74 block). Every helper is inlined in
-// the PS3 code; the list count and first item are re-read for each list.
 // @gow2 0022a150
 void morph_eval_advance2(u8* e, f32 t0, f32 t1) {
     const u8* clip = *reinterpret_cast<bep<u8>*>(e + 0x3c);
@@ -593,4 +542,4 @@ void morph_eval_advance2(u8* e, f32 t0, f32 t1) {
     }
 }
 
-}  // namespace gowc::engine
+}

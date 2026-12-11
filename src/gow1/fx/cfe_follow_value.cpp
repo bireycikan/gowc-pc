@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFEFollowValue_float (vt 0x4d88f8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,9 +12,9 @@ namespace gowc::fx {
 
 struct CfeFollowValue {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  property 0x19e91dd3
-    SharedPtr<EvalBase> b;           // +0x0c  property 0xcee7d1f2
-    u8 _14[8];                       // serialized as 0x1c-byte image
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    u8 _14[8];
 };
 GOWC_OFFSET(CfeFollowValue, a, 0x04);
 GOWC_OFFSET(CfeFollowValue, b, 0x0c);
@@ -107,4 +106,4 @@ u32 cfe_follow_value_serialize(CfeFollowValue* self, EvalBinWriter* w, void* hel
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

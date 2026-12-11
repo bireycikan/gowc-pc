@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath equality helper (action '=' / '!=').
 #include <cstring>
 
 #include "gow1/xpath/xpath.h"
@@ -10,7 +9,6 @@ using gowc::xml::str_destruct;
 
 void processor_equal_nodeset(XPathProcessor* self, Expression* ns_expr, Expression* other);
 
-// Compare two values for XPath '=' and push a bool. `args` is {left, right}.
 // @gow1 0030a5f0 @gow2 0035b4a8
 void processor_op_equal(XPathProcessor* self, Expression** args) {
     Expression* a = args[0];
@@ -50,4 +48,4 @@ void processor_op_equal(XPathProcessor* self, Expression** args) {
     expression_stack_push_bool(&self->stack, eq);
 }
 
-}  // namespace gowc::xpath
+}

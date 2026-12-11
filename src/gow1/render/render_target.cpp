@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: render targets - binding colour/depth surfaces
-// with their viewport and scissor, and clearing them.
 #include "gow1/render/gfx.h"
 
 #include "sdk/gcm_inline.h"
@@ -10,7 +8,6 @@ namespace gowc::render {
 
 namespace {
 
-// CELL_GCM_SURFACE_* formats of each texture format index
 const u32 kSurfaceColorFormats[9] = {8, 0xb, 0xd, 2, 0, 0, 0, 0xc, 9};   // @gow1 00478fd0 @gow2 004b9c48
 const u32 kSurfaceDepthFormats[9] = {2, 0, 0, 2, 0, 0, 0, 0, 0};         // @gow1 00478ff4
 
@@ -23,7 +20,7 @@ bool same_targets(const RenderTargets& a, const RenderTargets& b) {
            u32(a.viewport_mode) == u32(b.viewport_mode) && u32(a.scissor_inset) == u32(b.scissor_inset);
 }
 
-}  // namespace
+}
 
 // @gow1 001fbe6c @gow2 001554a4
 u32 texture_aa(const Texture* t) { return (u32(t->target_flags) >> 29) & 3; }
@@ -55,12 +52,12 @@ void gfx_set_targets(Gfx* g, const RenderTargets* t) {
     g->targets = *t;
 
     ps3::CellGcmSurface s;
-    s.type = 1;           // CELL_GCM_SURFACE_PITCH
-    s.colorFormat = 8;    // A8R8G8B8
-    u32 mask = 0;         // the colour surfaces bound
+    s.type = 1;
+    s.colorFormat = 8;
+    u32 mask = 0;
     u32 aa = 0;
 
-    Texture* first = nullptr;   // the first colour target; it fills the unused slots
+    Texture* first = nullptr;
     for (auto& c : g->targets.color) {
         if (c) {
             first = c.get();
@@ -99,13 +96,12 @@ void gfx_set_targets(Gfx* g, const RenderTargets* t) {
         s.depthPitch = u32(d->tex.pitch);
         if (!first) aa = texture_aa(d);
     } else {
-        s.depthFormat = 2;   // Z24S8
+        s.depthFormat = 2;
         s.depthLocation = 0;
         s.depthOffset = 0;
         s.depthPitch = 0x40;
     }
 
-    // depth only with a screen viewport: draw into the display buffer when the depth buffer matches it
     Texture* display = g->display[u32(g->display_index)].get();
     const s32 dw = texture_width(display);
     const s32 dh = texture_height(display);
@@ -123,7 +119,7 @@ void gfx_set_targets(Gfx* g, const RenderTargets* t) {
             s.colorPitch[0] = u32(display->tex.pitch);
             s.colorTarget = 1;
         } else {
-            s.colorTarget = 0;   // CELL_GCM_SURFACE_TARGET_NONE
+            s.colorTarget = 0;
         }
     } else {
         switch (mask) {
@@ -133,14 +129,14 @@ void gfx_set_targets(Gfx* g, const RenderTargets* t) {
         case 3: s.colorTarget = 0x13; break;
         case 7: s.colorTarget = 0x17; break;
         case 15: s.colorTarget = 0x1f; break;
-        default: target_set = false; break;   // left as it was on the stack
+        default: target_set = false; break;
         }
     }
     (void)target_set;
 
     g->surface_aa = aa;
-    if (aa == 1) s.antialias = 3;        // CENTERED_1 -> DIAGONAL_CENTERED_2
-    else if (aa == 2) s.antialias = 5;   // SQUARE_CENTERED_4
+    if (aa == 1) s.antialias = 3;
+    else if (aa == 2) s.antialias = 5;
     else if (aa == 0) s.antialias = 0;
 
     s.width = u16(s32(g->surface_width));
@@ -204,12 +200,9 @@ void gfx_clear(Gfx* g, u32 flags, u32 color, f32 depth, u32, u8 stencil) {
     if (mask) ::cellGcmSetClearSurface(ctx(), mask);
 }
 
-// ---- unreferenced code (no callers; the descriptors are in no table)
-
-// a colour + texture parameter (0x24): RGBA, a mode (2 when reset), two words, the texture's shared_ptr
 struct TintedTexture {
-    be<f32> color[4];          // 0x00 1, 1, 1, 1 when reset
-    be<u32> mode;              // 0x10 2
+    be<f32> color[4];          // 0x00
+    be<u32> mode;              // 0x10
     be<u32> _14, _18;          // 0x14
     SharedPtr<void> texture;   // 0x1c
 };
@@ -229,9 +222,9 @@ void tinted_texture_clear(TintedTexture* t) {
     t->color[2] = 1.0f;
     t->color[1] = 1.0f;
 }
-}  // namespace
+}
 
-// @gow1 001f05f4 @gow2 00149c34  @gow1 001f13bc @gow2 0014a9fc  the constructor: members zeroed (alpha 1), then reset
+// @gow1 001f05f4 @gow2 00149c34 @gow1 001f13bc @gow2 0014a9fc
 void tinted_texture_construct(TintedTexture* t) {
     t->texture.pn = nullptr;
     t->texture.px = nullptr;
@@ -248,7 +241,7 @@ void tinted_texture_reset(TintedTexture* t) { tinted_texture_clear(t); }
 // @gow1 001f0000 @gow2 00149640
 SharedPtr<void>* tinted_texture_texture(TintedTexture* t) { return &t->texture; }
 
-// @gow1 001f02a8 @gow2 001498e8  the texture assigned (the pointer first, then the count swap)
+// @gow1 001f02a8 @gow2 001498e8
 void tinted_texture_set_texture(TintedTexture* t, const SharedPtr<void>* src) {
     SharedCount* n = src->pn.get();
     SharedCount* old = t->texture.pn.get();
@@ -259,7 +252,7 @@ void tinted_texture_set_texture(TintedTexture* t, const SharedPtr<void>* src) {
     t->texture.pn = n;
 }
 
-// @gow1 001f013c @gow2 0014977c  @gow1 001f0168 @gow2 001497a8  the destructor body of an object whose std::string sits at +8
+// @gow1 001f013c @gow2 0014977c @gow1 001f0168 @gow2 001497a8
 void object_destruct_string_8(u8* o) { game::destruct(reinterpret_cast<game::StdString*>(o + 8)); }
 
-}  // namespace gowc::render
+}

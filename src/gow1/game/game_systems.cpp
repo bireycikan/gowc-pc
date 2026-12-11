@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: small start-up steps of the game's systems that only
-// chain their units' set-up: animation, the camera handler list (0x535510), and a few pairs.
 #include "gow1/mem/heap.h"
 #include "gow1/game/script_handlers.h"
 #include "gow1/game/script_entities.h"
@@ -14,39 +12,32 @@
 #include <cmath>
 #include <cstring>
 #include <initializer_list>
-// B's functions (relinked from their fn_ bridges)
 namespace gowc::game {
-void group_merge_into(void* to, void* from);   // 0x2b1cc creature_groups_b.cpp
-void game_template_destroy(gowc::vfs::TweakTemplate* t);   // game_templates_b.cpp
-void game_template_dtor(gowc::vfs::TweakTemplate* t);   // game_templates_b.cpp
-void game_template_free_instance(gowc::vfs::TweakTemplate* t, gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
+void group_merge_into(void* to, void* from);
+void game_template_destroy(gowc::vfs::TweakTemplate* t);
+void game_template_dtor(gowc::vfs::TweakTemplate* t);
+void game_template_free_instance(gowc::vfs::TweakTemplate* t, gowc::vfs::TemplateInstance* i);
 }
 
 extern "C" {
-// not decompiled yet
-// the Push template's table (0x4d1ea0), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a70c;   // the Push template (+4 of 0x53a708)
-// the TAndF template's table (0x4d1e28), not decompiled yet
-// the CSM template's table (0x4d1d28), not decompiled yet
-// the Brkb template's table (0x4d1538), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a09c;   // the Brkb template (+8 of 0x53a094)
-extern gowc::be<gowc::s32> g_00504fe0;          // the default's index
-extern gowc::bep<void> g_00539640;           // the group list; +4 the groups' pool (0x539644)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a70c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a09c;
+extern gowc::be<gowc::s32> g_00504fe0;
+extern gowc::bep<void> g_00539640;
 }
 namespace gowc::game {
 
-void group_list_root_dtor(engine::HeapArray* a);   // 34e990 below
-void group_list_root_delete(engine::HeapArray* a);   // 34e960 below
-void group_list_dtor(engine::HeapArray* a);   // 34e99c below
-void group_list_delete(engine::HeapArray* a);   // 34eaac below
-// game_templates.cpp: every template's slot 0x08 (the same code in each)
+void group_list_root_dtor(engine::HeapArray* a);
+void group_list_root_delete(engine::HeapArray* a);
+void group_list_dtor(engine::HeapArray* a);
+void group_list_delete(engine::HeapArray* a);
 void template_instance_drop(vfs::TweakTemplate* t, vfs::TemplateInstance* inst);
 }
 
 
 namespace gowc::game {
 
-void push_pull_type_init();   // game_behaviour_types.cpp
+void push_pull_type_init();
 void io_tandf_type_init();
 void io_csm_type_init();
 void breakable_type_init();
@@ -58,26 +49,26 @@ vfs::TemplateInstance* push_make(vfs::TweakTemplate*, const char*, const char*, 
 void push_add_dir(vfs::TweakTemplate*, const char*, const char*, vfs::TemplateInstance*);
 vfs::TemplateInstance* brkb_make(vfs::TweakTemplate*, const char*, const char*, u32);
 void brkb_add_dir(vfs::TweakTemplate*, const char*, const char*, vfs::TemplateInstance*);
-void script_ai_functions_reset();   // ai_scripts.cpp
+void script_ai_functions_reset();
 void script_internal3_reset();
 void script_entity_vars_reset();
 void script_level_data_reset();
 void script_global_data_reset();
-void tu_000d906c_reset();           // behaviours.cpp
+void tu_000d906c_reset();
 struct TemplateList;
-extern TemplateList g_decision_tree_templates;   // ai_scripts.cpp (0x535138): a template's vt + member list
+extern TemplateList g_decision_tree_templates;
 
 namespace {
 
 // @gow1 00015aa0
 void handler_add(LevelScriptObj* (*h)()) {
     ScriptVariables& v = g_script_variables;
-    if (h == level_script_make_d1060) g_00504fe0 = s32(v.handler_count);   // the default: its index is kept
+    if (h == level_script_make_d1060) g_00504fe0 = s32(v.handler_count);
     v.handlers[s32(v.handler_count)] = h;
     v.handler_count = s32(v.handler_count) + 1;
 }
 
-}  // namespace
+}
 
 // @gow1 0001ac04
 void handler_list_reset() {
@@ -92,8 +83,7 @@ void handler_list_reset() {
     script_level_data_reset();
 }
 
-// @gow1 00011ab8  the animation members of the decision tree template (0x535138): field offsets of a sample
-// event; the choices' value lists (0x52be94, 0x52bec4) are not kept
+// @gow1 00011ab8
 void animation_template_members() {
     auto* t = reinterpret_cast<vfs::TweakTemplate*>(&g_decision_tree_templates);
     static u8 sample[0x20];
@@ -109,11 +99,11 @@ void animation_template_members() {
     vfs::template_add_f16(t, h("Amount"), b, b + 0x12);
 }
 
-static void template_slot_0c(vfs::TweakTemplate*) {}   // (0x34c798: nothing)
+static void template_slot_0c(vfs::TweakTemplate*) {}
 static const vfs::TweakTemplateVt k_push_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(push_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(push_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1ea0
 
-// @gow1 00070310  the "Push" tweak template (pushable blocks and cranks), made on the heap at 0x6d0954
+// @gow1 00070310
 void push_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
@@ -171,7 +161,7 @@ void push_template_init() {
 static const vfs::TweakTemplateVt k_tandf_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(tandf_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(tandf_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1e28
 
-// @gow1 0006e400  the "TAndF" tweak template (turn-and-flourish handles), made on the heap at 0x6d0954
+// @gow1 0006e400
 void tandf_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
@@ -224,7 +214,7 @@ void tandf_template_init() {
 static const vfs::TweakTemplateVt k_csm_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(csm_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(csm_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1d28
 
-// @gow1 0006c7d8  the "CSM" tweak template (chests and their orbs), made on the heap at 0x6d0954
+// @gow1 0006c7d8
 void csm_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
@@ -265,7 +255,7 @@ void csm_template_init() {
 static const vfs::TweakTemplateVt k_brkb_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(brkb_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(brkb_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1538
 
-// @gow1 00050268  the "Brkb" tweak template (breakables), made on the heap at 0x6d0954
+// @gow1 00050268
 void brkb_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
@@ -338,8 +328,7 @@ const engine::HeapArrayVt g_group_list_base_vt = {reinterpret_cast<void (*)()>(g
 const engine::HeapArrayVt g_group_list_vt = {reinterpret_cast<void (*)()>(group_list_dtor), reinterpret_cast<void (*)()>(group_list_delete),
                                              engine::heap_array_grow_words};   // @gow1 004d1320
 
-// @gow1 0002bae4 @gow1 0002c510  the object at 0x539640: a vector of 4-byte entries at +4 (vt, +8 count, +0xc data,
-// +0x10 home heap, +0x14 grow step 16, +0x18 capacity) with room for 16 made on its home heap
+// @gow1 0002bae4 @gow1 0002c510
 static void systems_list_construct(void* self) {
     u8* o = static_cast<u8*>(self) + 4;
     auto w = [&](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(o + off); };
@@ -373,18 +362,16 @@ void systems_2bbcc() {
 }
 
 
-// the group list (0x539640): a frame counter, then a vector of group pointers (count +8, data +0xc)
 struct GroupList {
     be<u32> frame;          // 0x00
     bep<const void> vt;     // 0x04
     be<u32> count;          // 0x08
-    bep<bep<be<f32>>> data; // 0x0c each group starts with its centre
+    bep<bep<be<f32>>> data; // 0x0c
 };
 
-void group_frame(void* group);   // 0x2bdec below
+void group_frame(void* group);
 
-// @gow1 0002c2ac  every group's frame; every 15th frame the first pair of groups closer than 160 (in
-// order) is linked, and the frame ends there
+// @gow1 0002c2ac
 void groups_frame() {
     auto* l = static_cast<GroupList*>(g_00539640.get());
     if (!l) return;
@@ -416,38 +403,33 @@ void groups_frame() {
 }
 
 
-// ---- the creature groups (the list at 0x539640: +4 a HeapArray of group pointers; a group starts with its
-// centre)
-
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+u8* level_perm_or_innermost();
 
 namespace {
-// the groups' pool (0x539644, the word after the list pointer)
 bep<mem::Pool>& group_pool() { return reinterpret_cast<bep<mem::Pool>*>(&g_00539640)[1]; }
 engine::HeapArray* group_array() { return reinterpret_cast<engine::HeapArray*>(static_cast<u8*>(g_00539640.get()) + 4); }
-}  // namespace
+}
 
-// @gow1 0002b310  the groups' pool destroyed and forgotten (no caller in GOW1)
+// @gow1 0002b310
 void group_pool_destroy() {
     mem::pool_destroy(group_pool().get());
     group_pool() = nullptr;
 }
 
-// @gow1 0002b34c  the groups' pool made once on the level's heap (+0x74): 0x1b0-byte groups, 3 at a time
+// @gow1 0002b34c
 void group_pool_make() {
     if (group_pool()) return;
     u8* l = level_perm_or_innermost();
     group_pool() = mem::pool_create(reinterpret_cast<bep<mem::Heap>*>(l + 0x74)->get(), 0x1b0, 1, 3, 0x10);
 }
 
-// @gow1 0002b3ec  a group from the pool (made first if need be; the size argument is not used)
+// @gow1 0002b3ec
 void* group_alloc(u32) {
     if (!group_pool()) group_pool_make();
     return mem::pool_alloc(group_pool().get());
 }
 
-// @gow1 0002bc10 @gow1 0002afec  a new group put at the end of the list (the array grown first when full and it may
-// grow): its centre 0 (w 1), its two flags at +0x1a0 clear
+// @gow1 0002bc10 @gow1 0002afec
 void group_register(void* group) {
     engine::HeapArray* a = group_array();
     if (u32(a->count) >= u32(a->capacity) && u32(a->grow_by) != 0) a->vt->grow(a, a->grow_by);
@@ -463,8 +445,7 @@ void group_register(void* group) {
     static_cast<u8*>(group)[0x1a1] = 0;
 }
 
-// @gow1 0002bce8  the group whose centre is nearest to `p` within 320 (the first of equals), else a new
-// group
+// @gow1 0002bce8
 u8* group_near(engine::Vec4 p) {
     auto* l = static_cast<GroupList*>(g_00539640.get());
     const s32 n = s32(u32(l->count));
@@ -486,7 +467,7 @@ u8* group_near(engine::Vec4 p) {
     return static_cast<u8*>(ng);
 }
 
-// @gow1 0002b630 @gow1 0002b0c4  the group taken out of the list (the later ones moved down); nothing when absent
+// @gow1 0002b630 @gow1 0002b0c4
 void group_unregister(void* group) {
     engine::HeapArray* a = group_array();
     const s32 n = s32(u32(a->count));
@@ -499,27 +480,23 @@ void group_unregister(void* group) {
     }
 }
 
-// @gow1 0002b3bc  the group back to the pool
+// @gow1 0002b3bc
 void group_free(void* group) { mem::pool_free(group_pool().get(), group); }
 
 namespace {
-// a group member: +4 its instance; slot 10 its facing (a vec4 it fills), slot 15 an update
 struct GroupMember {
     bep<const void> vt;
     bep<engine::Instance> instance;
 };
-// the instance's place: its world matrix when it follows a joint (brought up to date), else its local one
 const engine::Mat4& member_place(GroupMember* m) {
     engine::Instance* in = m->instance.get();
     if (s32(s16(in->joint)) == -1) return in->local;
     if (u64(in->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(in, engine::g_xform_stamp);
     return in->world;
 }
-}  // namespace
+}
 
-// @gow1 0002bdec  a group's frame: its centre (+0) the mean of its members' positions (the +0xd8 list,
-// +0x1a0 of them, then the +0x10 list, +0x1a1, which are updated first), each member's facing (slot 10)
-// set to its matrix's -z axis (w 0). A group with no members leaves the list and goes back to the pool.
+// @gow1 0002bdec
 void group_frame(void* group) {
     auto* g = static_cast<u8*>(group);
     auto* c = reinterpret_cast<be<f32>*>(g);
@@ -580,13 +557,7 @@ void group_frame(void* group) {
     group_free(group);
 }
 
-}  // namespace gowc::game
-
-// =========================================================================================================
-// the group list's destructor family (0x34e960-0x34eaac). Down the chain each class
-// writes its own vtable: the list's (0x4d1320), the base's (0x4d1338, which frees the storage), the root's
-// (0x4d1348). The deleting ones free the object last. reinterpret_cast<void (*)()>(group_list_root_delete)/990/99c/aaac are bridged in
-// libm/lib_bridges.cpp until the vtables above use these names.
+}
 
 namespace gowc::game {
 
@@ -608,7 +579,7 @@ void group_list_chain(engine::HeapArray* a) {
     if (a->data) mem::free_checked(a->data.get());
     a->vt = &g_group_list_base_vt;
 }
-}  // namespace
+}
 
 // @gow1 0034e990
 void group_list_root_dtor(engine::HeapArray* a) { a->vt = &g_group_list_base_vt; }
@@ -636,4 +607,4 @@ void group_list_delete(engine::HeapArray* a) {
     mem::free_checked(a);
 }
 
-}  // namespace gowc::game
+}

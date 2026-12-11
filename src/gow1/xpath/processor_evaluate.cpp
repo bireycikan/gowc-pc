@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath xpath_processor evaluate core
-// (0x30e3a0). Lexico-decode the xpath byte stream into the token list, syntax-decode, execute Expr,
-// then copy the stack top into the caller's result and tear down the <root> wrapper.
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -13,7 +10,6 @@ using gowc::xml::str_construct;
 using gowc::xml::str_destruct;
 using gowc::xml::TiXmlNode;
 
-// TinyXPath lexico single-char classes (must match lex_class_from_byte table).
 enum : s32 {
     kClsNull = 0,
     kClsNone = 1,
@@ -54,7 +50,6 @@ static void add_raw_token(TokenListHead* list, s32 lex, const char* bytes, u32 l
         buf[len] = 0;
         tok->text = buf;
     }
-    // circular-ish insert before sentinel / at end - binary keeps first as head and links next/prev
     LexToken* head = list->first.get();
     if (!head) {
         list->first = tok;
@@ -62,15 +57,12 @@ static void add_raw_token(TokenListHead* list, s32 lex, const char* bytes, u32 l
         tok->prev = nullptr;
         return;
     }
-    // find tail
     LexToken* tail = head;
     while (tail->next.get()) tail = tail->next.get();
     tail->next = tok;
     tok->prev = tail;
 }
 
-// Minimal lexico pass (TinyXPath xpath_stream::v_lexico_decode). Keyword classification is
-// delegated to 0x314db4 when an NCName is closed.
 static void lexico_decode(XPathProcessor* self) {
     auto* list = static_cast<TokenListHead*>(self->stream.token_tree.get());
     if (!list) return;
@@ -117,7 +109,7 @@ static void lexico_decode(XPathProcessor* self) {
                     ++p;
                 }
                 break;
-            case 0x0c:  // 1-quote path - table may map ' / "
+            case 0x0c:
             case 0x0d:
                 size = 0;
                 ++p;
@@ -139,7 +131,6 @@ static void lexico_decode(XPathProcessor* self) {
                 ++p;
             } else {
                 s32 next_lex = (cls == kClsNull) ? 0 : cls;
-                // peek: open-paren class is 0x10 in the keyword test; map '(' via byte class table
                 if (ch == '(') next_lex = 0x10;
                 s32 lex = lex_test_id(start, size, next_lex);
                 add_raw_token(list, lex, start, size);
@@ -155,13 +146,13 @@ static void lexico_decode(XPathProcessor* self) {
                 ++size;
                 ++p;
             } else {
-                add_raw_token(list, 0x1d /*lex_number*/, start, size);
+                add_raw_token(list, 0x1d, start, size);
                 state = s_init;
             }
             break;
         case s_lit1:
             if (ch == '\'' || cls == kClsNull) {
-                add_raw_token(list, 0x1e /*lex_literal*/, start, size);
+                add_raw_token(list, 0x1e, start, size);
                 if (ch == '\'') ++p;
                 state = (cls == kClsNull) ? s_end : s_init;
             } else {
@@ -189,15 +180,12 @@ static void lexico_decode(XPathProcessor* self) {
     }
 }
 
-// the PS3 inlines processor_tree_restore (0x3073e8) here: the real root goes back and the wrapper is deleted
 static void teardown_root_wrapper(XPathProcessor* self) { processor_tree_restore(self); }
 
-// Evaluate the processor's xpath string into `out` (copied expression result).
 // @gow1 0030e3a0 @gow2 0035f258
 Expression* processor_evaluate(Expression* out, XPathProcessor* self) {
     processor_tree_prepare(self);
 
-    // Lexico + syntax + execute
     lexico_decode(self);
     if (self->stream.token_tree) stream_syntax_decode(self->stream.token_tree.get());
 
@@ -210,7 +198,6 @@ Expression* processor_evaluate(Expression* out, XPathProcessor* self) {
     if (top) {
         self->result.content_type = top->content_type;
         if (s32(top->content_type) == kContentNodeSet) {
-            // keep on stack briefly then assign into embedded result / out
             ps3std::expression_copy(&self->result, top);
             expression_stack_pop_n(&self->stack, 1);
         } else {
@@ -226,4 +213,4 @@ Expression* processor_evaluate(Expression* out, XPathProcessor* self) {
     return out;
 }
 
-}  // namespace gowc::xpath
+}

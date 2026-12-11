@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_cloth's GOW2-only code, 0x2e23cc-0x2e7888.
-// GOW2 takes the cloth's parameters from a named block of the level (ClothParams, gow1/game/cloth.h) instead of
-// GOW1's "Cloth" tweak instance, grows the collision spheres by the block's per-sphere values, reads the strand
-// motion per point of the data's grid, and blows the free points with the wind (src/gow2/engine/wind2.cpp),
-// limited per axis. The code both games share is in src/engine/game/cloth.cpp.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -16,11 +11,11 @@
 #include "gow2/engine/wind2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_008223e4;   // set: the cloths do not run (GOW1 g_006d03ec)
+extern gowc::be<gowc::u32> g_008223e4;
 }
 
 namespace gowc::engine {
-void* find_named_hash2(u32 hash, u8* level);   // 0x232f44 (src/gow2/engine/named_find.cpp)
+void* find_named_hash2(u32 hash, u8* level);
 }
 
 namespace gowc::game {
@@ -37,25 +32,22 @@ f32 len3(f32 dx, f32 dy, f32 dz) { return std::sqrt(std::fmaf(dz, dz, std::fmaf(
 be<f32>* pts(Cloth* c) { return reinterpret_cast<be<f32>*>(c->points.get()); }
 f32 F(const be<f32>& v) { return v; }
 
-// a self-relative word of the parameter block: (word >> 12) bytes from the word (0: none, address 0)
 u32 rel(const be<s32>& w) {
     const s32 v = w;
     return v != 0 ? addr_of(&w) + u32(v >> 12) : 0u;
 }
 
-// v * m as a row vector, summed the way the PS3 code does: y first, then x, z and w
 void xform_yxzw(f32 out[4], const Mat4& m, f32 x, f32 y, f32 z, f32 w) {
     for (s32 j = 0; j < 4; ++j)
         out[j] = std::fmaf(w, F(m.m[12 + j]), std::fmaf(z, F(m.m[8 + j]), std::fmaf(x, F(m.m[j]), y * F(m.m[4 + j]))));
 }
 
-const f32 kHalfGravity = -78.4f;                         // 0xc29ccccd (GOW1: -156.8 * 0.5)
-const f32 kDt2 = std::bit_cast<f32>(0x3991a2b5u);       // 1 / 3600
+const f32 kHalfGravity = -78.4f;
+const f32 kDt2 = std::bit_cast<f32>(0x3991a2b5u);
 
-}  // namespace
+}
 
-// @gow2 002e3048  GOW1 cloth_spheres_build 0x11b5b8: the spheres from the level data (sphere_count of them, set by
-// the caller), each radius the data's + the parameter block's grow for it; then the chains as GOW1
+// @gow2 002e3048
 void cloth_spheres_build2(Cloth* c, const ClothParams* prm) {
     const ClothData* d = c->data.get();
     Model* model = c->model.get();
@@ -128,8 +120,7 @@ void cloth_spheres_build2(Cloth* c, const ClothParams* prm) {
     c->chain_count = chains;
 }
 
-// @gow2 002e35f4  GOW1 cloth_tweaks_changed 0x11bb34: the parameters copied in, the strand motions (one per placed
-// point), the spheres rebuilt, and the wind limits (the block's, * 16)
+// @gow2 002e35f4
 void cloth_params_apply2(Cloth* c, const ClothParams* p) {
     c->mass_min = f32(p->mass_min);
     c->mass_max = f32(p->mass_max);
@@ -157,8 +148,7 @@ void cloth_params_apply2(Cloth* c, const ClothParams* p) {
     }
 }
 
-// @gow2 002e376c  GOW1 cloth_construct 0x11d350: the same set-up with the parameter block (found by the data's
-// +0x10 hash) in place of the tweak instance; the rest lengths last
+// @gow2 002e376c
 void cloth_construct2(Cloth* c) {
     const ClothData* d = c->data.get();
     Model* model = c->model.get();
@@ -223,8 +213,7 @@ void cloth_construct2(Cloth* c) {
     cloth_rest_lengths(c);
 }
 
-// @gow2 002e3cf0  GOW1 cloth_follow_motion 0x11bc44: the owner's flag word is a halfword in GOW2, and the strand
-// motion is read per point of the data's grid (row * bind_cols + col / 2: the columns were doubled)
+// @gow2 002e3cf0
 void cloth_follow_motion2(Cloth* c) {
     Model* model = c->model.get();
     const s32 pins = c->pin_count;
@@ -289,8 +278,7 @@ void cloth_follow_motion2(Cloth* c) {
     }
 }
 
-// @gow2 002e710c  GOW1 cloth_step 0x11ef94: the free points also take the wind (its x, z and w over 1 / 3600, its y
-// with the gravity), and the mass falls by (mass_max - mass_min) / (cols - 1) per column, summed as it goes
+// @gow2 002e710c
 void cloth_step2(Cloth* c, Vec4 wind) {
     const f32 wx = wind.x, wy = wind.y, wz = wind.z, ww = wind.w;
     ClothPoint* points = c->points.get();
@@ -347,8 +335,7 @@ void cloth_step2(Cloth* c, Vec4 wind) {
     else cloth_collide_spheres(c, points);
 }
 
-// @gow2 002e7450  GOW1 cloth_frame 0x11f2d4: also the wind at the parent joint (sources of type 1), limited per
-// axis, for the step
+// @gow2 002e7450
 void cloth_frame2(Cloth* c) {
     Model* model = c->model.get();
     const Mat4 w = cloth_joint_world(model, c->parent_joint);
@@ -372,25 +359,22 @@ void cloth_frame2(Cloth* c) {
     cloth_write_joints(c, &c->model.get()->local_joints.get()[s32(c->base_joint)]);
 }
 
-// ---- the class-4 object (GOW2's: type state +0x50, run +0x3c, reset +0x40, release +0x48, data +0x54 / +0x5c)
-
-// @gow2 002e23cc @gow2 003b45f8  GOW1 scr_cloth_release 0x119918 (also SCR_CameraSway's release, same code)
+// @gow2 002e23cc @gow2 003b45f8
 void scr_cloth_release2(u8* o) {
     mem::free(ptr<void>(u32(fld<be<u32>>(o, 0x50))));
     fld<be<u32>>(o, 0x50) = 0u;
 }
 namespace {
-// @gow2 002e3c18  GOW1 scr_cloth_reset 0x11d884
+// @gow2 002e3c18
 void scr_cloth_reset2(u8* o) { cloth_construct2(ptr<Cloth>(u32(fld<be<u32>>(o, 0x50)))); }
-// @gow2 002e7870  GOW1 scr_cloth_run 0x11f588
+// @gow2 002e7870
 void scr_cloth_run2(u8* o) {
     if (u32(g_008223e4) != 0) return;
     cloth_frame2(ptr<Cloth>(u32(fld<be<u32>>(o, 0x50))));
 }
-}  // namespace
+}
 
-// @gow2 002e3c20  GOW1 scr_cloth_first_run 0x11d88c (SCR_cloth): the cloth made for twice the data's rows and
-// columns (0xf34 + 0x34 bytes per point), on the owner's model
+// @gow2 002e3c20
 void scr_cloth_first_run2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     const u32 data = u32(fld<be<u32>>(o, 0x54)) + u32(fld<be<u32>>(o, 0x5c));
@@ -409,4 +393,4 @@ void scr_cloth_first_run2(engine::C4Obj* obj) {
     fld<bfn<void(u8*)>>(o, 0x48) = scr_cloth_release2;
 }
 
-}  // namespace gowc::game
+}

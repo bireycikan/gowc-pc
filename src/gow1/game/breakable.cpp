@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "Breakable" behaviour (create 0xdf290, enter
-// 0xdf1a8; states 0x36250c..0x362f90).
-// A Breakable keeps a small break-state record (+0x04, init 0x4f4f0), a root state and five child states;
-// it starts in the first one.
 #include "gow1/core/behavior_types.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/collision.h"
@@ -20,67 +16,65 @@
 #include <cmath>
 
 extern "C" {
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c;   // the OrbEmitter template (game_templates.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ad48;   // the Bonus template (game_templates.cpp)
-extern gowc::be<gowc::f32> g_0052b750;                   // the frame step (60ths)
-extern gowc::be<gowc::u32> g_player_obj;                 // 0x53ad38 the player (player.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a09c;   // the Brkb template (+8 of 0x53a094)
-extern gowc::bep<void> g_00563984;                       // the collision world
-extern gowc::bep<void> g_0053a6b4;                       // the object handle table (level_loader.cpp)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ad48;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a09c;
+extern gowc::bep<void> g_00563984;
+extern gowc::bep<void> g_0053a6b4;
 }
 
 namespace gowc::game {
-void instance_children_switch(engine::Instance* in, u32 mode, u32 cls, u32 kind);   // 0x1d21c script_handlers.cpp
-void player_combo_reward(vfs::TemplateInstance* t);                                  // 0x72898 player_frame.cpp
+void instance_children_switch(engine::Instance* in, u32 mode, u32 cls, u32 kind);
+void player_combo_reward(vfs::TemplateInstance* t);
 struct PlayerCtl;
-void player_stat_give(PlayerCtl* p, s32 stat, u32 arg);                              // 0x74994 player_frame.cpp
-u8* level_perm_or_innermost();                                                       // 0x36de8 level_loader.cpp
-void rumble_start(s32 ref, u32 keep);                                                // 0xb57f8 force_feedback.cpp
+void player_stat_give(PlayerCtl* p, s32 stat, u32 arg);
+u8* level_perm_or_innermost();
+void rumble_start(s32 ref, u32 keep);
 }
 
 namespace gowc::foe {
-// the shared child-state exit (foe/enemy1.cpp; 0x362518 and its copies)
 void enemy1_child_exit(engine::HfsmState* self, engine::HfsmState* next, engine::Hfsm* h, engine::HfsmMsg* msg);
 }
 
 namespace gowc::engine {
 struct HandleTable;
-be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);   // 0x66600 actor.cpp
-struct HandleNode {   // the ring of an instance's handles (Instance::_f4)
+be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);
+struct HandleNode {
     bep<HandleNode> next;   // 0x00
     bep<HandleNode> prev;   // 0x04
     be<u32> handle;         // 0x08
 };
-}  // namespace gowc::engine
+}
 namespace gowc::foe {
-void handle_release(engine::HandleTable* t, u32 handle);   // 0x664b4 actor_util.cpp
+void handle_release(engine::HandleTable* t, u32 handle);
 }
 namespace gowc::engine {
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);   // 0xe052c push_pull.cpp (0xdf194 the same code)
+PushPullData* push_pull_data(Hfsm* h);
 
-// the break-state record at Breakable +0x04
 struct BreakRecord {
-    be<f32> centre[4];            // 0x00 the model's first bounding sphere: x, y, z, radius (break_record_start)
-    be<f32> radius;               // 0x10 the largest bounding sphere radius
-    be<u32> _14;                  // 0x14 the falling pieces (BreakPieces, from g_break_piece_pool; 0: none)
-    bep<vfs::TemplateInstance> tmpl;   // 0x18 the Brkb template entry
-    bep<Instance> owner;          // 0x1c the instance
-    bep<Obj> piece;               // 0x20 its first class 17 child whose +0x48 object's slot 2 says 0
-    be<f32> time;                 // 0x24 seconds since it broke (0 at the start)
-    be<f32> _28;                  // 0x28 the entry's +0x18
-    u8 broken;                    // 0x2c 1: it came back already broken (its level's record had it)
-    u8 _2d;                       // 0x2d 1 once the template's stat (+0x16) was given
-    u8 always_on;                 // 0x2e low byte of g_script_entity_lists._f8 (0x539594) at creation
+    be<f32> centre[4];            // 0x00
+    be<f32> radius;               // 0x10
+    be<u32> _14;                  // 0x14
+    bep<vfs::TemplateInstance> tmpl;   // 0x18
+    bep<Instance> owner;          // 0x1c
+    bep<Obj> piece;               // 0x20
+    be<f32> time;                 // 0x24
+    be<f32> _28;                  // 0x28
+    u8 broken;                    // 0x2c
+    u8 _2d;                       // 0x2d
+    u8 always_on;                 // 0x2e
     u8 _2f;
-    be<u32> _30;                  // 0x30 0; set by message 0x415 (its word)
+    be<u32> _30;                  // 0x30
 };
 GOWC_SIZE(BreakRecord, 0x34);
 
 struct Breakable : Behaviour {
     BreakRecord rec;              // 0x04
     HfsmState root;               // 0x38
-    HfsmChildState states[5];     // 0x3c the first one is entered
+    HfsmChildState states[5];     // 0x3c
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -89,7 +83,6 @@ GOWC_OFFSET(Breakable, states, 0x3c);
 #pragma clang diagnostic pop
 GOWC_SIZE(Breakable, 0x64);
 
-// Clears bit 0 of the flags (+0xf0) of class 1's current object (manager +0xd8) and resets the record.
 // @gow1 0004f4f0 @gow1 0004f2b0
 void break_record_init(BreakRecord* r) {
     auto* mgr = reinterpret_cast<u8*>(g_006cffd0[1].get());
@@ -106,17 +99,15 @@ void break_record_init(BreakRecord* r) {
 }
 
 namespace {
-// the instance's class 15 child (its model part), or null
 u8* model_part_of(Instance* in) {
     void* link = in->children[child_slot(15)].get();
     return link ? reinterpret_cast<u8*>(obj_from_link(link)) : nullptr;
 }
 f32 rdf(const u8* p, u32 off) { return f32(*reinterpret_cast<const be<f32>*>(p + off)); }
 u32 rdw(const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*>(p + off)); }
-}  // namespace
+}
 
-// The model part keeps `count` (+0xe4) bounding spheres of 0x14 bytes from +0x124 (+4 radius, +8 x y z).
-// @gow1 0004e650  the largest sphere radius (0 without a model part)
+// @gow1 0004e650
 f32 instance_bound_radius(Instance* in) {
     f32 r = 0.0f;
     u8* m = model_part_of(in);
@@ -130,7 +121,7 @@ f32 instance_bound_radius(Instance* in) {
     return r;
 }
 
-// @gow1 0004e6c8  the first sphere (x, y, z, radius); the model data's own when its flags (+0x20) have bit 4
+// @gow1 0004e6c8
 void instance_bound_sphere(Vec4* out, Instance* in) {
     u8* m = model_part_of(in);
     if (!m) {
@@ -149,10 +140,7 @@ void instance_bound_sphere(Vec4* out, Instance* in) {
     out->z = rdf(s, 0x10);
 }
 
-// @gow1 0004ef38  the record set up for the instance: its kind flags, its bounding sphere, a handle, the Brkb
-// entry `entry`; one its level's record kept as broken stays broken (1 in +0x2c, the entry added back);
-// otherwise its animation back at 0 (and stopped), the first intact piece (class 17) active, the actor
-// collision handler on it, its particle part's colours and alpha reset
+// @gow1 0004ef38
 void break_record_start(BreakRecord* r, Hfsm* h, s32 entry) {
     r->owner = h->obj.owner.get();
     auto& kind = *reinterpret_cast<be<u32>*>(&r->owner->children[13]);
@@ -198,7 +186,7 @@ void break_record_start(BreakRecord* r, Hfsm* h, s32 entry) {
         r->piece = nullptr;
         link = static_cast<bep<void>*>(link)->get();
     }
-    Obj* piece = r->piece.get();   // (the PS3 code assumes one was found)
+    Obj* piece = r->piece.get();
     if (!(u16(piece->state) & kObjStateActive)) {
         ObjClass* cls = obj_class_of(piece);
         cls->vt->activate(cls, piece);
@@ -218,7 +206,7 @@ void break_record_start(BreakRecord* r, Hfsm* h, s32 entry) {
     r->owner->_f8 = -1;
 }
 
-// @gow1 00362758  the root: message 0x415 sets the record's +0x30 from its word; nothing else is taken
+// @gow1 00362758
 HfsmState* breakable_root_handle(HfsmState*, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<Breakable*>(h->behaviour.get());
     if (u16(*reinterpret_cast<const be<u16>*>(msg)) != 0x415) return nullptr;
@@ -226,11 +214,10 @@ HfsmState* breakable_root_handle(HfsmState*, Hfsm* h, HfsmMsg* msg) {
     return nullptr;
 }
 
-// @gow1 00362514  the root's exit (nothing)
+// @gow1 00362514
 void breakable_root_exit(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*) {}
 
-// @gow1 00362e2c  the first state: on 0x7c, or on a frame (0x64) once the instance is active, the record is
-// started from the behaviour's data and the second state follows; the rest goes to the root
+// @gow1 00362e2c
 HfsmState* breakable_wait_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<Breakable*>(h->behaviour.get());
     const u16 what = u16(*reinterpret_cast<const be<u16>*>(msg));
@@ -245,13 +232,12 @@ HfsmState* breakable_wait_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return parent->vt->handle(parent, h, msg);
 }
 
-mem::Pool* g_break_piece_pool;   // @gow1 0053a098 the records' +0x14 objects
+mem::Pool* g_break_piece_pool;   // @gow1 0053a098
 
 // @gow1 0004ed70
 void break_piece_free(void* p) { mem::pool_free(g_break_piece_pool, p); }
 
-// @gow1 0004f53c @gow1 0004f5fc  the record let go: its +0x14 object freed, the instance's first kind 2 handle (the one
-// break_record_start made) released
+// @gow1 0004f53c @gow1 0004f5fc
 void break_record_release(BreakRecord* r) {
     if (void* p = ptr<void>(u32(r->_14))) {
         break_piece_free(p);
@@ -269,14 +255,11 @@ void break_record_release(BreakRecord* r) {
     }
 }
 
-// ---- breaking (0x4e774-0x50d68)
-
 namespace {
 const u8* tmpl_of(const BreakRecord* r) { return reinterpret_cast<const u8*>(r->tmpl.get()); }
 s16 tmpl_s16(const BreakRecord* r, u32 off) { return s16(*reinterpret_cast<const be<s16>*>(tmpl_of(r) + off)); }
 f32 tmpl_f32(const BreakRecord* r, u32 off) { return f32(*reinterpret_cast<const be<f32>*>(tmpl_of(r) + off)); }
 
-// a 0x14-byte instance message with only its id (and word +4) set
 struct BreakMsg {
     be<u16> id;
     u8 _02[2];
@@ -291,19 +274,17 @@ void post(Instance* to, u16 id, u32 word = 0) {
     message_post(g_006cffd0[0x15].get(), to, &m);
 }
 
-// the object handle table's entry for `h` ({handle, instance, object}, 12 bytes from +8)
 u8* handle_entry(u32 h) { return static_cast<u8*>(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12; }
-}  // namespace
+}
 
-// @gow1 0004e774  every bounding sphere of the model part given radius `r`
+// @gow1 0004e774
 void instance_bound_radius_set(Instance* in, f32 r) {
     u8* m = model_part_of(in);
     if (!m) return;
     for (s32 i = 0; i < s32(rdw(m, 0xe4)); ++i) *reinterpret_cast<be<f32>*>(m + 0x128 + i * 0x14) = r;
 }
 
-// @gow1 0004e7dc  the first bounding sphere set (x, y, z, radius in w): the model data's own when its flags
-// (+0x20) have bit 4 (instance_bound_sphere's mirror)
+// @gow1 0004e7dc
 void instance_bound_sphere_set(Instance* in, Vec4 c) {
     u8* m = model_part_of(in);
     if (!m) return;
@@ -316,13 +297,10 @@ void instance_bound_sphere_set(Instance* in, Vec4 c) {
     *reinterpret_cast<be<f32>*>(s + 0x10) = f32(c.z);
 }
 
-// @gow1 0004eaa4  the instance told it can be hit (0x3f9)
+// @gow1 0004eaa4
 void break_record_hit_notify(BreakRecord* r) { post(r->owner.get(), 0x3f9); }
 
-// @gow1 0004eafc  a hit of `damage` (heavy: the second set of entries): the health (+0x28) goes down; at 0 the
-// instance hears 0x3f1 (word 1), its OrbEmitter entry (+0x24 / +0x26, -1: none) gives orbs at its place
-// unless the handler that spawned it (a kind 0 handle at +0x30) already has its count, and its Bonus entry
-// (+0x28 / +0x2a) gives the player its combo reward
+// @gow1 0004eafc
 void break_record_hit(BreakRecord* r, f32 damage, s32 heavy) {
     r->_28 = f32(r->_28) - damage;
     if (f32(r->_28) > 0.0f) return;
@@ -354,13 +332,7 @@ void break_record_hit(BreakRecord* r, f32 damage, s32 heavy) {
     game::player_combo_reward(vfs::template_instance(g_0053ad48.get(), u16(reward), true));
 }
 
-// @gow1 0004f6bc  the breakable hit by an attacker (combat contact on a kind-2 handle owner; `attacker` the
-// actor of the attacker's first handle): unless the attacker has no combat control or is the breakable's own
-// instance owner (+0xb0), the attacker's playing move is looked up against the breakable's first 0x40000000
-// handle (0 when none): a hit takes its damage (+0x19) and is noted (counted when the Brkb entry's +0x2c
-// has bit 2); without one, an attacker whose instance and creature both have flag 0x80000 breaks it at once
-// (damage 1000) when faster than its soldier template's +0x214 (x16), with the template's rumble (+0x210)
-// when the entry has bit 2. Always 0xb.
+// @gow1 0004f6bc
 u32 breakable_attacked(BreakRecord* r, u8* attacker, s32 kind) {
     auto* ctl = vcall<foe::CombatCtl*>(attacker, 12);
     const u32 att_inst = u32(*reinterpret_cast<be<u32>*>(attacker + 4));
@@ -398,9 +370,7 @@ u32 breakable_attacked(BreakRecord* r, u8* attacker, s32 kind) {
     return 0xb;
 }
 
-// @gow1 0004f8f4  done with: the pieces freed; unless the instance was a script one (removed at once), by the
-// template's kind (+0x14): 1 and 2 put the bounding spheres back and let the instance's definition go, 3 also
-// first deactivates and destroys its class 4 objects, any other marks the instance kill | destroy
+// @gow1 0004f8f4
 void break_record_finish(BreakRecord* r) {
     if (void* p = ptr<void>(u32(r->_14))) {
         break_piece_free(p);
@@ -428,28 +398,26 @@ void break_record_finish(BreakRecord* r) {
     instance_def_release(r->owner.get());
 }
 
-// @gow1 0004ee58  the piece pool (0xc10-byte blocks, 4 to a chunk) made in the permanent / innermost level's
-// heap when there is none
+// @gow1 0004ee58
 void break_piece_pool_make() {
     if (g_break_piece_pool) return;
     u8* lvl = game::level_perm_or_innermost();
     g_break_piece_pool = mem::pool_create(ptr<mem::Heap>(rdw(lvl, 0x74)), 0xc10, 4, 0, 0x10);
 }
 
-// @gow1 0004eec8  a block from the piece pool (made first when needed); the size is not used
+// @gow1 0004eec8
 void* break_piece_alloc(u32) {
     if (!g_break_piece_pool) break_piece_pool_make();
     return mem::pool_alloc(g_break_piece_pool);
 }
 
-// a falling piece: one leaf joint of the broken model
 struct BreakPiece {
-    be<f32> pos[4];               // 0x00 its place in the world (w 1)
-    be<f32> vel[4];               // 0x10 per second (w 1 at the start)
-    bep<Mat4> local;              // 0x20 its joint's local matrix (written while it falls)
+    be<f32> pos[4];               // 0x00
+    be<f32> vel[4];               // 0x10
+    bep<Mat4> local;              // 0x20
     be<s32> joint;                // 0x24
-    be<f32> _28;                  // 0x28 9.82 (not read here)
-    be<u32> flags;                // 0x2c bit 0: still on its animation (else it falls)
+    be<f32> _28;                  // 0x28
+    be<u32> flags;                // 0x2c
 };
 static_assert(sizeof(BreakPiece) == 0x30);
 struct BreakPieces {
@@ -457,8 +425,7 @@ struct BreakPieces {
     be<s32> count;                // 0xc00
 };
 
-// @gow1 0004fb20 @gow1 0004f2fc  one piece for each leaf joint (no child) from the root joint's first child on, at its
-// joint's world place, still, on its animation
+// @gow1 0004fb20 @gow1 0004f2fc
 void break_pieces_init(BreakPieces* ps, Instance* in) {
     Model* m = in->model.get();
     ps->count = 0;
@@ -483,15 +450,8 @@ void break_pieces_init(BreakPieces* ps, Instance* in) {
     }
 }
 
-// @gow1-inline 00050698 @gow1-inline 0005071c @gow1-inline 0005076c @gow1-inline 00050a94  (blocks of
-// 0x50598 the function table splits off; they are its loop and its tail)
-// @gow1 00050598  the pieces' frame. One on its animation follows its joint (its speed from the move) until a
-// segment from 1.6 above it down to 16 below the joint finds ground more than 1.6 off the root's height (or
-// none where the root is that far above): then it falls. A falling one gets gravity (-640), moves, and
-// bounces off what the segment from 1.6 above to 1.6 below its new place hits (a quarter of its speed,
-// reflected about the hit normal); its joint's local matrix is its new world place under its parent's
-// world matrix (the inverse kept while the parent repeats). The bounding spheres then reach the farthest
-// piece from the root (+32), and the model's world joints are made again.
+// @gow1-inline 00050698 @gow1-inline 0005071c @gow1-inline 0005076c @gow1-inline 00050a94
+// @gow1 00050598
 void break_pieces_update(BreakPieces* ps, Instance* in) {
     Model* m = in->model.get();
     if (u64(m->stamp) != u64(g_xform_stamp)) model_update(m, g_xform_stamp);
@@ -506,7 +466,7 @@ void break_pieces_update(BreakPieces* ps, Instance* in) {
     const f32 rx = f32(root.m[12]), ry = f32(root.m[13]), rz = f32(root.m[14]);
     f32 reach = 0.0f;
     s32 inv_of = -1;
-    Mat4 inv{};   // (the PS3 leaves it uninitialised until the first falling piece fills it)
+    Mat4 inv{};
     auto* level = reinterpret_cast<ObjClass*>(g_00563984.get());
     const s32 n = ps->count;
     for (s32 i = 0; i < n; ++i) {
@@ -595,8 +555,7 @@ void break_pieces_update(BreakPieces* ps, Instance* in) {
     m->stamp = 0;
 }
 
-// @gow1 0004e8f4  the broken instance's fade: under 0.01 its effects (classes 0xf, 0x1e, 0x27, 0x1c, 0x1a) are
-// switched off; otherwise its model part takes the alpha and, when the part is inactive, they are switched on
+// @gow1 0004e8f4
 void break_fade(Instance* in, f32 alpha) {
     static const u32 kClasses[] = {0xf, 0x1e, 0x27, 0x1c, 0x1a};
     if (alpha < 0.01f) {
@@ -610,8 +569,7 @@ void break_fade(Instance* in, f32 alpha) {
     for (u32 c : kClasses) game::instance_children_switch(in, 1, c, 0);
 }
 
-// @gow1 00050d68  the broken instance's frame: its time on, its pieces moved, its fade over the template's
-// window (+0x1c start, +0x20 length), its stat (+0x16) given once past the start. 1: the window is over
+// @gow1 00050d68
 u32 break_record_frame(BreakRecord* r) {
     f32 t = f32(r->time) + f32(g_0052b750);
     r->time = t;
@@ -632,11 +590,7 @@ u32 break_record_frame(BreakRecord* r) {
     return t > tmpl_f32(r, 0x1c) + tmpl_f32(r, 0x20) ? 1 : 0;
 }
 
-// @gow1 0004fd14  it breaks: the handle break_record_start made let go, broken; one of a level kept (kind 0)
-// that is not always on goes on the level's record of broken ones. No more hits reach it; its intact piece
-// goes; a kind 3 one attached under a parent comes off it where it is; it stops being a script instance; its
-// animation starts from 0 at full speed; it hears 0x3fa; with the template's flag 1 and an animation, its
-// leaf joints fall as pieces (while the pool has room)
+// @gow1 0004fd14
 void break_record_shatter(BreakRecord* r) {
     Instance* in = r->owner.get();
     u32 handle = 0;
@@ -694,8 +648,6 @@ void break_record_shatter(BreakRecord* r) {
     r->_14 = addr_of(ps);
 }
 
-// ---- the states (0x36277c-0x362f90); each child returns its parent + 0xc / 0x14 / 0x1c / 0x24 for states 1..4
-
 namespace {
 HfsmState* sibling(HfsmState* self, u32 off) {
     return reinterpret_cast<HfsmState*>(reinterpret_cast<u8*>(static_cast<HfsmChildState*>(self)->parent.get()) + off);
@@ -709,10 +661,9 @@ void leave(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     cur->vt->exit(cur, self, h, msg);
 }
 u16 msg_id(const HfsmMsg* msg) { return u16(*reinterpret_cast<const be<u16>*>(msg)); }
-}  // namespace
+}
 
-// @gow1 00362904  the second state (intact, started): on a frame one that came back broken finishes (fifth
-// state); else told it can be hit (0x3f9) and on to the third. 0x3f7 finishes it
+// @gow1 00362904
 HfsmState* breakable_ready_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<Breakable*>(h->behaviour.get());
     const u16 what = msg_id(msg);
@@ -733,8 +684,7 @@ HfsmState* breakable_ready_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, h, msg);
 }
 
-// @gow1 00362ad8  the third state (intact): 0x3f1 (its health gone; whoever its +0x30 handle names hears
-// 0x405) and 0x40c break it (fourth state); hits (0x3fc, 0x40f: damage, heavy) take health; 0x3f7 finishes
+// @gow1 00362ad8
 HfsmState* breakable_intact_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<Breakable*>(h->behaviour.get());
     BreakRecord* r = &b->rec;
@@ -769,8 +719,7 @@ HfsmState* breakable_intact_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     }
 }
 
-// @gow1 0036277c  the fourth state (broken): each frame the record's frame; when its window is over, or on
-// 0x3f7, it finishes (fifth state)
+// @gow1 0036277c
 HfsmState* breakable_broken_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<Breakable*>(h->behaviour.get());
     const u16 what = msg_id(msg);
@@ -782,7 +731,7 @@ HfsmState* breakable_broken_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, h, msg);
 }
 
-// @gow1 00362f90  the fifth state (done): 0x7c or 0x3f7 start it again from the behaviour's data (second state)
+// @gow1 00362f90
 HfsmState* breakable_done_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<Breakable*>(h->behaviour.get());
     const u16 what = msg_id(msg);
@@ -802,14 +751,14 @@ void breakable_destruct(Behaviour* b);
 void breakable_destroy(Behaviour* b);
 static const BehaviourVt k_breakable_behaviour_vt = {breakable_destruct, breakable_destroy, breakable_enter};   // @gow1 004d2e78
 
-// @gow1 00362d54 @gow2-open 003a905c @gow2-open 003aed6c @gow2-open 003af9ec @gow2-open 003b1ff4 @gow2-open 003a8420  the Breakable's destructor: its record let go, then the base's vtable
+// @gow1 00362d54 @gow2-open 003a905c @gow2-open 003aed6c @gow2-open 003af9ec @gow2-open 003b1ff4 @gow2-open 003a8420
 void breakable_destruct(Behaviour* b) {
     b->vt = &k_breakable_behaviour_vt;
     break_record_release(&static_cast<Breakable*>(b)->rec);
     b->vt = &g_behaviour_base_vt;
 }
 
-// @gow1 00362dcc  ... and freed
+// @gow1 00362dcc
 void breakable_destroy(Behaviour* b) {
     b->vt = &k_breakable_behaviour_vt;
     break_record_release(&static_cast<Breakable*>(b)->rec);
@@ -825,7 +774,7 @@ static const HfsmStateVt k_breakable_state_vt[5] = {
     {breakable_done_handle, foe::enemy1_child_exit},   // @gow1 004d2f00
 };
 
-// @gow1 000df290  Breakable's behaviour-type create slot
+// @gow1 000df290
 void* breakable_create(behavior::BehaviorType*) {
     auto* o = static_cast<Breakable*>(mem::heap_alloc(mem::heap_current(), sizeof(Breakable), 0x10));
     o->vt = &k_breakable_behaviour_vt;
@@ -838,4 +787,4 @@ void* breakable_create(behavior::BehaviorType*) {
     return o;
 }
 
-}  // namespace gowc::engine
+}

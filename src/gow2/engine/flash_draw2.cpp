@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Flash shapes queued on the slot lists (flash_display2.cpp
-// flash_shape_draw2) drawn when the draw system builds kind 4 (GOW1 src/gow1/engine/flash_draw.cpp flash_slot_draw).
-// GOW2 does what GOW1 does with its own layouts: the tint and its "white" flag at R+0x134968 / R+0x134970 of the
-// renderer state (GOW1 +0x134960 / +0x134968), the packet handles at R+0x134958, the basic shaders 8 bytes later, a
-// 0xd0-byte draw slot (two layers), the shape's mesh index at +4 and its parts at +0; the second slot list's sort keys
-// get bits 0x0280000000000000; the key takes only the slot's kind (GOW1 also its +4 and +0x12c).
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -21,12 +15,12 @@
 #include "sdk/ps3std/vector.h"
 
 namespace gowc::render {
-extern u8 g_renderer_state[];   // renderer_state.cpp (GOW2 0x6ba098)
+extern u8 g_renderer_state[];
 }
 
 namespace gowc::engine {
 
-u32 mesh_handle2(ModelObj* o, s32 part, s32 group, s32 level, s32 entry);   // 0x283124 (model_draw2.cpp)
+u32 mesh_handle2(ModelObj* o, s32 part, s32 group, s32 level, s32 entry);
 
 namespace {
 
@@ -39,16 +33,12 @@ ps3std::vector<be<u32>>& packet_handles2() {
     return *reinterpret_cast<ps3std::vector<be<u32>>*>(render::g_renderer_state + 0x134958);
 }
 render::DrawList& opaque_list2() { return *reinterpret_cast<render::DrawList*>(render::g_renderer_state + 0xf4950); }
-// the BasicShaders (R+0x30870, 0x80 each): their state word (+0x78)
 u32 basic_shader_state2(u32 i) { return word(render::g_renderer_state, 0x30870 + i * 0x80 + 0x78); }
 
-// a slot list entry (flash_display2.cpp): +4 type (1 a colour: +8 four 8.8 halfwords; 0 a shape: +8 the player, +0xc
-// the matrix, +0x10 the shape, +0x14 the flag)
 u32 entry_shape(u32 e) { return w32(e + 0x10); }
 u32 shape_index(u32 e) { return *ptr<be<u16>>(entry_shape(e) + 4); }
 
-// @gow2 0023fa08  (GOW1 shape_fix_matrix 0x14d210) shape 0xa9 of a model whose +0x150 is 1, drawn with mesh value
-// 4: moved by a quarter of its x scale
+// @gow2 0023fa08
 void shape_fix_matrix2(u32 e, s32 mval) {
     const u32 model = w32(w32(e + 8) + 0xc64);
     auto* m = ptr<be<f32>>(w32(e + 0xc));
@@ -61,8 +51,7 @@ void shape_fix_matrix2(u32 e, s32 mval) {
     m[12] = std::fmaf(f32(m[0]), 0.25f, f32(m[12]));
 }
 
-// @gow2 0023fa88  (GOW1 shape_part_alt 0x14d290) 1: an untextured part i of the shape is drawn with the second shader
-// set (a few shapes of particular models)
+// @gow2 0023fa88
 u32 shape_part_alt2(u32 e, s32 model, s32 i) {
     switch (s16(u16(shape_index(e)))) {
     case 0xf8:
@@ -77,10 +66,9 @@ u32 shape_part_alt2(u32 e, s32 model, s32 i) {
     }
 }
 
-}  // namespace
+}
 
-// @gow2 001810fc  (GOW1 model_draw_slot_set_one 0x21f704) a GOW2 draw slot (0xd0 bytes) from one layer: kind = its
-// _54, +4 = w04, one layer, +0xcc = 1
+// @gow2 001810fc
 void model_draw_slot_set_one2(u8* s, const render::ModelDrawLayer* layer, u32 w04) {
     word(s, 8) = 1;
     std::memcpy(s + 0xc, layer, 0x5e);
@@ -89,10 +77,10 @@ void model_draw_slot_set_one2(u8* s, const render::ModelDrawLayer* layer, u32 w0
     word(s, 4) = w04;
 }
 
-// @gow2 002496b4  (GOW1 flash_slot_draw 0x15575c) one entry of a flash slot list (render::slot_list_each2, list 0 / 1)
+// @gow2 002496b4
 void flash_slot_draw2(u8* entry, s32 list) {
     const u32 e = addr_of(entry);
-    if (w32(e + 4) != 0) {   // a colour
+    if (w32(e + 4) != 0) {
         const auto* c = ptr<be<u16>>(e + 8);
         tint2()[0] = s16(u16(c[0]));
         tint2()[3] = s16(u16(c[3]));
@@ -129,7 +117,7 @@ void flash_slot_draw2(u8* entry, s32 list) {
 
     const u32 parts = w32(shape);
     render::ModelDrawLayer layer;
-    std::memset(&layer, 0, sizeof(layer));   // the PS3 leaves _00 of an untextured part from the stack
+    std::memset(&layer, 0, sizeof(layer));
     render::DrawList& dl = opaque_list2();
     const f32 k = 0.00390625f;
     for (s32 i = 0;; ++i) {
@@ -198,4 +186,4 @@ void flash_slot_draw2(u8* entry, s32 list) {
     }
 }
 
-}  // namespace gowc::engine
+}

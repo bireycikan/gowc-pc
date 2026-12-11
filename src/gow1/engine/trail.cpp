@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 30's trail object (see trail.h): construction,
-// reset, activation and destruction.
 #include <cmath>
 #include <cstring>
 
@@ -12,9 +10,8 @@
 #include "gow1/render/vu_batch.h"
 
 extern "C" {
-// the motion configuration every trail shares (zero weights in the image)
 extern gowc::particle::MotionConfig g_00563a6c;
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::engine {
@@ -23,7 +20,6 @@ extern const C30ObjVt g_trail_vt;
 
 namespace {
 
-// an empty vertex: zero position, the w word holding the bit pattern 0x8000 (a tiny denormal: "unused")
 void clear_qwords(be<u32>* q, s32 n) {
     for (s32 i = 0; i < n; ++i, q += 4) {
         q[3] = 0x8000u;
@@ -41,10 +37,8 @@ bool batch_active(render::VuBatch* b) {
     return (u16(reinterpret_cast<ObjHdr*>(b)->state) & kObjStateActive) != 0;
 }
 
-// the chain the next commit measures: 1 when the batch keeps one chain per slot
 s32 batch_current_slot(render::VuBatch* b) { return b->single == 0 ? 1 : 0; }
 
-// fctiwz: truncation toward zero, saturating (NaN gives the most negative value)
 s32 to_int(f32 v) {
     if (!(v == v)) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
@@ -54,7 +48,6 @@ s32 to_int(f32 v) {
 
 u32 bits(s32 v) { return u32(v); }
 
-// a row's qwords in one block kind of one batch slot
 be<u32>* row_data(Trail* t, s32 kind, s32 row, s32 slot) {
     const s32 per = t->per_record;
     return render::vu_batch_data(t->batch.get(), kind, (row % per) * s32(t->row_qwords), row / per, slot);
@@ -62,13 +55,9 @@ be<u32>* row_data(Trail* t, s32 kind, s32 row, s32 slot) {
 
 s32 next_row(const Trail* t, s32 row) { return (row + 1) % s32(t->rows); }
 
-}  // namespace
+}
 
-// moved to src/engine/engine/trail_ring.cpp (shared with GOW2): trail_ring_clear 0x14ba44,
-// trail_ring_free 0x14bab0, trail_ring_init 0x14bbe8, trail_ring_latest 0x14bd40, trail_ring_push 0x14bd98,
-// trail_ring_eval 0x14be8c, trail_ring_fit 0x14cd38
-
-// @gow1 00149768  the ribbon's colour: its batch's node colour (+0xb0)
+// @gow1 00149768
 void trail_set_color(Trail* t, f32 r, f32 g, f32 b, f32 a) {
     auto* c = reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(t->batch.get()) + 0xb0);
     c[0] = r;
@@ -78,8 +67,7 @@ void trail_set_color(Trail* t, f32 r, f32 g, f32 b, f32 a) {
     reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(t->batch.get()) + 0xb0)[3] = a;
 }
 
-// @gow1 00149808  points, motion and every vertex record emptied: with the batch active only the slot the
-// next commit builds (and that slot remembered), otherwise both slots
+// @gow1 00149808
 void trail_reset(Trail* t) {
     t->joined = 0;
     const s32 qwords = s32(t->per_record) * s32(t->row_qwords);
@@ -100,17 +88,11 @@ void trail_reset(Trail* t) {
     }
 }
 
-// moved to src/engine/engine/trail_slots.cpp (shared with GOW2): trail_on_activate 0x149d44,
-// trail_on_deactivate 0x14a0e8, trail_dtor 0x14af78 / 0x14a700, trail_destroy 0x14a860
-
 const C30ObjVt g_trail_vt = {   // @gow1 004d49e0 @gow2-twin 005156d8
     trail_dtor, trail_destroy, trail_on_activate, trail_on_deactivate, c30_obj_nop,
 };
 
-// @gow1 0014a160 @gow1 0014a9d8  (identical copies)
-// The node, the motion, the point ring, then the class-28 batch: one material (MAT_swordtrail when the level
-// has it, else MAT_trail1; a textured layer sets flag 2), two vertices a point, as many point rows a record as
-// fit the VU buffer (0xf5 qwords less one per block), and records for life * 60 frames * 10 rows.
+// @gow1 0014a160 @gow1 0014a9d8
 void trail_construct(Trail* t, const TrailDef* def) {
     node_init(&t->node, &def->def);
     t->list = 0;
@@ -136,7 +118,6 @@ void trail_construct(Trail* t, const TrailDef* def) {
         }
     }
 
-    // the batch's blocks: kind 0 (positions), kind 1 with flag 1 (a second colour), kind 3 with flag 2 (uvs)
     u32 info_flags = 3, head_code2 = 0x51, head_field = 0x4c;
     s32 blocks = 2;
     if (!(u32(t->flags) & 1)) {
@@ -178,7 +159,6 @@ void trail_construct(Trail* t, const TrailDef* def) {
     auto* b = reinterpret_cast<render::VuBatch*>(c->vt->create(c, &d->def));
     t->batch = b;
 
-    // drawn in the blended pass: bits 0x804 of both masks cleared, 0x20000 and 0x1000 moved to the first
     auto* bits = reinterpret_cast<be<u64>*>(reinterpret_cast<u8*>(b) + 0xc0);
     bits[0] = u64(bits[0]) & ~0x804ull;
     bits[1] = u64(bits[1]) & ~0x804ull;
@@ -198,10 +178,6 @@ void trail_construct(Trail* t, const TrailDef* def) {
     t->head[0] = 0;
     t->tail[1] = 0;
 }
-
-// trail_clear_row (0x14b350), trail_sync_slot (0x14b0d8) and trail_emit (0x14b408) moved to
-// src/engine/engine/trail_rows.cpp (GOW2 0x23bf18 / 0x23df78 / 0x23d94c are the same code with
-// the GOW2 Trail layout, plus GOW2's two changes there)
 
 // @gow1 00381f5c
 void trail_frame(Trail* t) {
@@ -270,7 +246,6 @@ void trail_frame(Trail* t) {
         }
         trail_emit(t, &m, t->clock);
         if (!t->joined) {
-            // a new strip: the first row's leading vertices sit on its trailing ones
             be<u32>* d = row_data(t, 0, first, cur & 1);
             for (s32 i = 0; i < s32(t->row_qwords) / 2; ++i, d += 8) {
                 const u32 a = d[7], b = d[6], c = d[5], e = d[4];
@@ -284,7 +259,6 @@ void trail_frame(Trail* t) {
     }
     t->joined = emitting;
 
-    // rows older than the life expire
     const f32 oldest = f32(t->clock) - f32(def->life);
     s32 head = t->head[cur];
     if (f32(t->ages.get()[head]) < oldest) {
@@ -296,7 +270,6 @@ void trail_frame(Trail* t) {
     }
     t->head[cur] = head;
 
-    // flag 1: the colour block's alpha words by age from the oldest row (0..128)
     if (u32(t->flags) & 1) {
         const s32 pairs = s32(t->row_qwords) / 2;
         const s32 end = t->tail[cur];
@@ -317,7 +290,6 @@ void trail_frame(Trail* t) {
             }
         }
     }
-    // flag 2: the uv block's v words: 4096 for a new row down to 0 at the end of its life
     if (u32(t->flags) & 2) {
         const s32 pairs = s32(t->row_qwords) / 2;
         s32 row = t->head[cur];
@@ -346,4 +318,4 @@ void* trail_alloc(void*, const ObjDef* def) {
     return t;
 }
 
-}  // namespace gowc::engine
+}

@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the level records 0xb .. 0x10, named data modules (new in
-// GOW2; GOW1 has no such records). Record 0xb declares a module by the record's name in the world level's module
-// set (level +0x48: a list of {name hash, data}), 0xc gives it its data, 0xd exports places in the data under
-// "<name>_DC" in the current frame, 0xe links places in the data to named objects (self-relative words); 0xf and
-// 0x10 only keep their buffers. Each table record's payload: s32 count, then count x {u32 data offset, u32 name
-// offset from the payload}.
 #include <cstdio>
 #include <cstring>
 
@@ -16,11 +10,10 @@
 
 namespace gowc::engine {
 
-void* find_named2(const char* name, u8* level);   // 0x23301c (named_find.cpp)
+void* find_named2(const char* name, u8* level);
 
 namespace {
 
-// a module: its name's hash and its data
 struct Module2 {
     be<u32> hash;    // 0x00
     bep<u8> data;    // 0x04
@@ -28,11 +21,10 @@ struct Module2 {
 GOWC_SIZE(Module2, 8);
 
 struct ModuleTableEntry {
-    be<u32> offset;  // 0x00 into the module's data
-    be<u32> name;    // 0x04 from the payload's start
+    be<u32> offset;  // 0x00
+    be<u32> name;    // 0x04
 };
 
-// the module set: the world level's +0x48 (its first word is the list's head node)
 bep<DList>* module_set() {
     ObjClass* w = world_class();
     const u32 level = w->vt->slot_48(w);
@@ -43,7 +35,7 @@ void keep_buffer(RecordHeader* rec) {
     if (u16(rec->flags) & kRecordOwnBuffer) rec->flags = u16(u16(rec->flags) | kRecordHeld);
 }
 
-}  // namespace
+}
 
 // @gow2 00232c80 @gow2 00232cc4
 void module_init2(Module2* m, const char* name) {
@@ -51,7 +43,7 @@ void module_init2(Module2* m, const char* name) {
     m->data = nullptr;
 }
 
-// @gow2 00232d08  the module with the name's hash, else null
+// @gow2 00232d08
 Module2* module_find2(bep<DList>* set, const char* name) {
     const u32 hash = name_hash(name, 0);
     DList* head = set->get();
@@ -62,7 +54,7 @@ Module2* module_find2(bep<DList>* set, const char* name) {
     return nullptr;
 }
 
-// @gow2 00232e68  the named module, made and put at the set's end if new
+// @gow2 00232e68
 Module2* module_add2(bep<DList>* set, const char* name) {
     if (Module2* m = module_find2(set, name)) return m;
     auto* m = static_cast<Module2*>(mem::alloc(8));
@@ -79,13 +71,13 @@ Module2* module_add2(bep<DList>* set, const char* name) {
     return m;
 }
 
-// @gow2 00233050  record 0xb: a module declared
+// @gow2 00233050
 void module_declare_record2(RecordHeader* rec, void*) {
     module_add2(module_set(), rec->name);
     keep_buffer(rec);
 }
 
-// @gow2 00233614  record 0xc: the module's data (the record's own buffer, else a copy on the current heap)
+// @gow2 00233614
 void module_data_record2(RecordHeader* rec, u8* payload) {
     Module2* m = module_find2(module_set(), rec->name);
     if (u16(rec->flags) & kRecordOwnBuffer) {
@@ -97,7 +89,7 @@ void module_data_record2(RecordHeader* rec, u8* payload) {
     std::memcpy(m->data.get(), payload, rec->size);   // @lib gow2 0036ade0 memcpy
 }
 
-// @gow2 0023347c  record 0xd: places in the module's data registered as "<name>_DC" in the current frame
+// @gow2 0023347c
 void module_export_record2(RecordHeader* rec, u8* payload) {
     keep_buffer(rec);
     Module2* m = module_find2(module_set(), rec->name);
@@ -113,8 +105,7 @@ void module_export_record2(RecordHeader* rec, u8* payload) {
     }
 }
 
-// @gow2 00233364  record 0xe: places in the module's data set to the named objects (self-relative; unknown names
-// leave them as they are)
+// @gow2 00233364
 void module_link_record2(RecordHeader* rec, u8* payload) {
     keep_buffer(rec);
     Module2* m = module_find2(module_set(), rec->name);
@@ -128,10 +119,10 @@ void module_link_record2(RecordHeader* rec, u8* payload) {
     }
 }
 
-// @gow2 002330f4 @gow2 002330d8  records 0xf and 0x10: their buffers kept
+// @gow2 002330f4 @gow2 002330d8
 void module_keep_record2(RecordHeader* rec, void*) { keep_buffer(rec); }
 
-// @gow2 00232c30 @gow2 00232c78 @gow2 00232c7c  a module's destructor: its data freed
+// @gow2 00232c30 @gow2 00232c78 @gow2 00232c7c
 void module_dtor2(Module2* m) {
     if (m->data) {
         mem::free(m->data.get());
@@ -139,10 +130,10 @@ void module_dtor2(Module2* m) {
     }
 }
 
-// @gow2 00232d94  the named module's data freed (the module must be in the set: the PS3 code does not test it)
+// @gow2 00232d94
 void module_free_named2(bep<DList>* set, const char* name) { module_dtor2(module_find2(set, name)); }
 
-// @gow2 00233154  every module of the set taken out, destroyed and freed (the list nodes back to pool_12)
+// @gow2 00233154
 void module_set_clear2(bep<DList>* set) {
     for (;;) {
         DList* head = set->get();
@@ -160,7 +151,7 @@ void module_set_clear2(bep<DList>* set) {
     }
 }
 
-// @gow2 0023322c @gow2 002332c8  a world level's module set taken down: its modules, then its list head freed
+// @gow2 0023322c @gow2 002332c8
 void module_set_free2(bep<DList>* set) {
     module_set_clear2(set);
     DList* head = set->get();
@@ -175,4 +166,4 @@ void module_set_free2(bep<DList>* set) {
     mem::free_checked(head);
 }
 
-}  // namespace gowc::engine
+}

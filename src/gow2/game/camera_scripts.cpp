@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the camera and pendulum script types game_init2 registers
-// (new in GOW2): SCR_Pendulum / SCR_PendulumImpulse (run only), SCR_CameraShake, and SCR_CameraSway with its
-// screen effect (a 0x88-byte render effect, effect kind 4, kept at 0x58cd98).
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -18,46 +15,44 @@
 
 namespace gowc::engine { struct C4Obj; }
 namespace gowc::game {
-void scr_pendulum_first_run2(engine::C4Obj* o);   // 0x3b6358 (scr_first_runs2.cpp)
-void scr_camera_shake_first_run2(engine::C4Obj* o);   // 0x3b4794 (scr_first_runs2.cpp)
-void scr_camera_sway_first_run2(engine::C4Obj* o);   // 0x3b46dc (scr_first_runs2.cpp)
-void scr_pendulum_run2(engine::C4Obj* o);   // 0x3b6450 (scr_first_runs2.cpp)
+void scr_pendulum_first_run2(engine::C4Obj* o);
+void scr_camera_shake_first_run2(engine::C4Obj* o);
+void scr_camera_sway_first_run2(engine::C4Obj* o);
+void scr_pendulum_run2(engine::C4Obj* o);
 }
 
 extern "C" {
 using gowc::engine::C4Obj;
-// not decompiled yet (GOW2): the script types' callbacks
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table
-extern gowc::be<gowc::u32> g_007eec74[];  // the child-list slot of each class
-void scr_camera_shake_run2(C4Obj*);   // SCR_CameraShake run (vslots_hi2.cpp)
-void scr_camera_sway_run2(C4Obj*);   // SCR_CameraSway run (vslots_hi2.cpp)
-extern gowc::be<gowc::u32> g_0058cd98;   // the CameraSway effect
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_007eec74[];
+void scr_camera_shake_run2(C4Obj*);
+void scr_camera_sway_run2(C4Obj*);
+extern gowc::be<gowc::u32> g_0058cd98;
 }
 namespace gowc::engine {
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
 }
 namespace gowc::game {
-s32 cam_sway_mix_c13(u8* out, u32 keys);   // 0x3b4948 (cam_sway_mix_c13.cpp) the keys' sways mixed into out
+s32 cam_sway_mix_c13(u8* out, u32 keys);
 
-void creature_play_hashed2(u8* c, u32 hash);   // 0x624c0 (rage_titans2.cpp)
-}
-
-namespace gowc::game {
-void scr_state_free2(u8* o);      // 0x3a6b60 = 0x3b45b0 (script_objects2.cpp)
-void scr_cloth_release2(u8* o);   // 0x2e23cc = 0x3b45f8 (cloth2.cpp)
-}  // namespace gowc::game
-
-namespace gowc::render {
-void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);   // 0x2b7cc0
+void creature_play_hashed2(u8* c, u32 hash);
 }
 
 namespace gowc::game {
-void frame_register_current(const char* name, void* value);   // 0x2500cc
+void scr_state_free2(u8* o);
+void scr_cloth_release2(u8* o);
 }
 
 namespace gowc::render {
+void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);
+}
 
-// the camera sway's screen effect (0x88 bytes; its fields past the base are set by the script)
+namespace gowc::game {
+void frame_register_current(const char* name, void* value);
+}
+
+namespace gowc::render {
+
 struct CameraSwayFx : RenderEffect {
     u8 _34[0x54];
 };
@@ -68,7 +63,7 @@ void sway_base_dtor(RenderCmd* c);
 void sway_base_destroy(RenderCmd* c);
 void sway_dtor(RenderCmd* c);
 void sway_destroy(RenderCmd* c);
-}  // namespace
+}
 
 const RenderCmdVt g_camera_sway_base_vt = {sway_base_dtor, sway_base_destroy, render_cmd_apply_nop,
                                            render_cmd_pending};   // @gow2 00512a58
@@ -96,9 +91,9 @@ void sway_destroy(RenderCmd* c) {
     sway_dtor(c);
     mem::free(c);
 }
-}  // namespace
+}
 
-}  // namespace gowc::render
+}
 
 namespace gowc::game {
 
@@ -116,24 +111,20 @@ ScriptTypeDesc* desc3(engine::C4Fn* first, engine::C4Fn* run, engine::C4Fn* rele
     d->release = release;
     return d;
 }
-}  // namespace
+}
 
 namespace {
 f32 pf(u32 base, u32 off) { return *ptr<be<f32>>(base + off); }
 be<f32>& pfr(u32 base, u32 off) { return *ptr<be<f32>>(base + off); }
-// an instance's world matrix (brought up to date when it hangs from a parent)
 u32 pend_world(u32 in) {
     if (s16(u16(*ptr<be<u16>>(in + 0x60))) == -1) return in + 0x20;
     if (u64(*ptr<be<u64>>(in + 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(ptr<engine::WorldNode>(in), engine::g_xform_stamp);
     return in + 0x70;
 }
-}  // namespace
+}
 
-// @gow2 0012ca78  a pendulum (p: its state; +0x40 its data, +0x44 its instance) given an impulse v: the swing axis
-// is the instance's x row (data kind 1 or 2) or z row (kind 0); the swing speed +0x48 = 9.81 x sin(2 pi x data
-// +0xc / 360 - |the angle +0x4c|) / (data +8 squared / 4), turned round when v points against the axis; +0x50 the
-// angle now, +0x54 0. (Another kind: the PS3 uses whatever axis its registers held; 0 here.) Checked against the asm.
+// @gow2 0012ca78
 void pendulum_impulse2(u32 p, engine::Vec4 v) {
     const u32 d = *ptr<be<u32>>(p + 0x40);
     const u32 kind = *ptr<be<u32>>(d);
@@ -156,11 +147,7 @@ void pendulum_impulse2(u32 p, engine::Vec4 v) {
     *ptr<be<u32>>(p + 0x54) = 0u;
 }
 
-// @gow2 0012cdc0 @gow2 0012cfac  SCR_Pendulum's state (p) made from the object o and its data d: +0x40 d, +0x44 the owner instance;
-// the start angle +0x4c = 2 pi / 360 x (d +0x10 if it is larger than d +0xc, else d +0xc with d +0x10's sign);
-// past 0.001 the swing speed +0x48 = 9.81 x sin(2 pi x d +0xc / 360 - |angle|) / (d +8 squared / 4), turned
-// round when d +0x10 > 0 (else 0); +0x50 the angle now, +0x54 0, +0..+0x3c the instance's local matrix. Checked
-// against the asm.
+// @gow2 0012cdc0 @gow2 0012cfac
 void pendulum_state_init2(u32 p, engine::C4Obj* o, u32 d) {
     *ptr<be<u32>>(p + 0x40) = d;
     *ptr<be<u32>>(p + 0x44) = u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x18));
@@ -170,7 +157,7 @@ void pendulum_state_init2(u32 p, engine::C4Obj* o, u32 d) {
         f32 sign;
         if (amp < 0.0f) sign = -1.0f;
         else if (amp <= 0.0f) sign = 0.0f;
-        else sign = 1.0f;   // (also a NaN)
+        else sign = 1.0f;
         amp = top * sign;
     }
     const f32 two_pi = std::bit_cast<f32>(0x40c90fdbu);
@@ -190,10 +177,7 @@ void pendulum_state_init2(u32 p, engine::C4Obj* o, u32 d) {
     for (u32 i = 0; i < 0x40; i += 4) *ptr<be<u32>>(p + i) = u32(*ptr<be<u32>>(in + 0x20 + i));
 }
 
-// @gow2 0012cc38  SCR_PendulumImpulse: the handle's (+0x64) object's SCR_Pendulum child (its class-4 children whose
-// frame is 0x3b6450) gets the impulse of the object's +0xf0 vector (pendulum_impulse2 on its +0x50 state), then the
-// object is pushed by nothing (slot 11, mode 1); the object ends (+0x2a = -1) either way. (The PS3 reads +4 of
-// address 0 when the handle is gone; nothing here.) Checked against the asm.
+// @gow2 0012cc38
 void scr_pendulum_impulse2(C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     const u32 hd = *reinterpret_cast<be<u32>*>(o + 0x64);
@@ -222,7 +206,7 @@ void pendulum_scripts_register() {
     engine::script_type_register_run("SCR_PendulumImpulse", scr_pendulum_impulse2);
 }
 
-// @gow2 00100bd8  the sway's effect is made first (heap, 16-aligned) and claimed as kind 4
+// @gow2 00100bd8
 void camera_sway_register() {
     auto* fx = static_cast<render::CameraSwayFx*>(mem::heap_alloc(mem::heap_current(), 0x88, 0x10));
     render::render_effect_construct(fx, 0);
@@ -233,18 +217,16 @@ void camera_sway_register() {
     frame_register_current("SCR_CameraSway", desc3(game::scr_camera_sway_first_run2, scr_camera_sway_run2, reinterpret_cast<engine::C4Fn*>(game::scr_cloth_release2)));
 }
 
-bool cam_shake_frame2(u8* slot, engine::Mat4* out, f32 k);   // 0x57f44 (follow_cam2.cpp)
-void cam_shake_add2(const engine::Mat4* m);                  // 0x58c60 (follow_cam2.cpp)
+bool cam_shake_frame2(u8* slot, engine::Mat4* out, f32 k);
+void cam_shake_add2(const engine::Mat4* m);
 
-// @gow2 00100b24  SCR_CameraShake's frame (the run passes the object's +0x50, the shake slot): the slot runs on
-// (k 1); while it lasts its matrix goes on the follow camera's shakes. Checked against the asm.
+// @gow2 00100b24
 void camera_shake_frame2(u32 state, engine::C4Obj*) {
     alignas(16) engine::Mat4 m;
     if (cam_shake_frame2(ptr<u8>(state), &m, 1.0f)) cam_shake_add2(&m);
 }
 
-// @gow2 00100cb4  a sway owner's matrix: the world matrix of joint +0x2e of the instance (+0x18) of its script
-// object (+0x50), the model brought up to date first
+// @gow2 00100cb4
 const u8* camera_sway_owner_matrix2(u32 owner) {
     const u32 o = *ptr<be<u32>>(owner + 0x50);
     const u16 joint = *ptr<be<u16>>(o + 0x2e);
@@ -254,9 +236,7 @@ const u8* camera_sway_owner_matrix2(u32 owner) {
     return reinterpret_cast<const u8*>(m->world_joints.get() + joint);
 }
 
-// @gow2 0010121c  the sway's frame: with keys set, each key's owner gets its matrix (+0x10), the owners' sways are
-// mixed into the effect's matrix (+0x44, identity first), and the game camera's local matrix is turned by it (its
-// own offset +0x74 added to the place); the keys are cleared after
+// @gow2 0010121c
 void camera_sway_frame2(render::CameraSwayFx* e) {
     if (!e->keys.get()) return;
     for (render::EffectKey* k = e->keys.get(); k; k = k->next.get()) {
@@ -294,16 +274,10 @@ void camera_shake_register() {
 }
 
 namespace {
-s32 sign_of(f32 v) { return v < 0.0f ? -1 : (v <= 0.0f ? 0 : 1); }   // (a NaN: 1)
-}  // namespace
+s32 sign_of(f32 v) { return v < 0.0f ? -1 : (v <= 0.0f ? 0 : 1); }
+}
 
-// @gow2 0012d198  SCR_Pendulum's swing step (p: its state, d = +0x40 its data) at the time rate `rate`: the speed
-// (+0x48) gains 9.81 / (length (d +8) squared x -1/4) x the angle (+0x4c) x rate, the angle moves by speed x rate;
-// when the swing turns round (the new step's sign differs from the last one's) the count +0x54 goes up and the
-// sound / move d +0x18 (nonzero) plays on the first object owner of the instance (+0x44); past d +4 (>= 0) turns the
-// speed is damped by d +0x14; the last angle goes to +0x50. The instance's rotation rows become the turn about the
-// axis d +0 (0 x, 1 y, 2 z; else none) times the kept matrix (+0..+0x2c, no move), its place kept; matrix and model
-// stamps renewed. Checked against the asm.
+// @gow2 0012d198
 void pendulum_swing2(u32 p, f32 rate) {
     const u32 d = *ptr<be<u32>>(p + 0x40);
     const f32 a = pf(p, 0x4c);
@@ -362,9 +336,7 @@ void pendulum_swing2(u32 p, f32 rate) {
     if (const u32 model = *ptr<be<u32>>(in + 0xfc)) *ptr<be<u64>>(model + 0x40) = 0u;   // PC: only when there is a model
 }
 
-// @gow2 0012d670  SCR_Pendulum's frame (by the object; its state +0x50, none: nothing): the swing step (0x12d198)
-// at the time rate (group 0) of the first object handle in its instance's (+0x44) owner ring (+0xf4). Checked
-// against the asm.
+// @gow2 0012d670
 void pendulum_frame2(engine::C4Obj* co) {
     const u32 p = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(co) + 0x50);
     if (!p) return;
@@ -388,4 +360,4 @@ void pendulum_frame2(engine::C4Obj* co) {
     pendulum_swing2(p, rate);
 }
 
-}  // namespace gowc::game
+}

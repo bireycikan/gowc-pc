@@ -1,14 +1,6 @@
-"""SuperMedo GoW Collection decomp: Cell SPU disassembler for the embedded SPU ELFs (work/gow1/spu/*.elf).
-
-usage: spudis.py <spu.elf> [addr|func|all] [count]
-       spudis.py <spu.elf> funcs        list functions (brsl/brasl targets + entry)
-Annotates: branch targets, il/ilhu/iohl/ila constants (tracked per register inside a straight run),
-lqd/stqd/lqa/lqr addresses into .rodata/.data, and channel names on rdch/wrch.
-"""
 import struct
 import sys
 
-# ---- opcode tables (opcode value at its format's width, as in the SPU ISA)
 RRR = {0x8: 'selb', 0xb: 'shufb', 0xc: 'mpya', 0xd: 'fnms', 0xe: 'fma', 0xf: 'fms'}
 RI18 = {0x21: 'ila', 0x08: 'hbra', 0x09: 'hbrr'}
 RI16 = {0x040: 'brz', 0x041: 'stqa', 0x042: 'brnz', 0x044: 'brhz', 0x046: 'brhnz', 0x047: 'stqr',
@@ -65,7 +57,6 @@ def r(n):
 
 
 def decode(w, pc):
-    """-> (mnemonic, operand string, info dict)"""
     rt, ra, rb = w & 0x7f, (w >> 7) & 0x7f, (w >> 14) & 0x7f
     op4, op7, op8, op9, op10, op11 = w >> 28, w >> 25, w >> 24, w >> 23, w >> 22, w >> 21
     info = {}
@@ -80,7 +71,6 @@ def decode(w, pc):
             v = (w >> 7) & 0x3ffff
             info.update(rt=rt, imm=v)
             return m, '%s, 0x%x' % (r(rt), v), info
-        # hbra/hbrr: ROH(2) I16 ROL(7)
         roh, i16, rol = (w >> 23) & 3, (w >> 7) & 0xffff, w & 0x7f
         brinst = pc + (sx((roh << 7) | rol, 9) << 2)
         tgt = (sx(i16, 16) << 2) + (pc if m == 'hbrr' else 0)

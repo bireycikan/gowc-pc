@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level records' loader table (see record_types.h).
 #include "gow1/engine/flash_player.h"
 #include <cstring>
 
@@ -12,29 +11,28 @@
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006d03e4;          // the level stack's top index (counts down from 16)
-extern gowc::be<gowc::u32> g_006d03e8;          // set: the next object made starts a level
-extern gowc::bep<void> g_006d03f0[16];   // the level stack
+extern gowc::be<gowc::u32> g_006d03e4;
+extern gowc::be<gowc::u32> g_006d03e8;
+extern gowc::bep<void> g_006d03f0[16];
 }
-namespace gowc::flash {   // flash/flash_inst_ops.cpp
-u32 inst_remove_sprite(engine::FlashInst* f, engine::FlashSprite* s);   // 0x17b90c
-engine::FlashSprite* inst_add_sprite(engine::FlashInst* f, const char* name);   // 0x18116c
-engine::FlashInst* record_start(u8* rec);   // 0x181e44
+namespace gowc::flash {
+u32 inst_remove_sprite(engine::FlashInst* f, engine::FlashSprite* s);
+engine::FlashSprite* inst_add_sprite(engine::FlashInst* f, const char* name);
+engine::FlashInst* record_start(u8* rec);
 }
 
 
 namespace gowc::engine {
 
-void class_record_load(void* record, void* payload);   // class_loader.cpp
-void level_start_record(void* record, void* payload);  // level_file.cpp
-void level_done_record(void* record, void* payload);   // level_file.cpp
-void level_value_record(void* record, void* payload);  // level_file.cpp
-void level_vfs_record(void* record, void* payload);    // level_file.cpp
+void class_record_load(void* record, void* payload);
+void level_start_record(void* record, void* payload);
+void level_done_record(void* record, void* payload);
+void level_value_record(void* record, void* payload);
+void level_vfs_record(void* record, void* payload);
 
-// the loaders both games share (0x28 .. 0x70): src/engine/engine/record_loaders.cpp
 namespace {
 
-// @gow1 001c48b8  0x72: a VFS path at payload+4 and a blob after its NUL, applied to that instance
+// @gow1 001c48b8
 void instance_blob_record(void* record, void* payload) {
     auto* r = static_cast<RecordHeader*>(record);
     if (u16(r->flags) & kRecordOwnBuffer) r->flags = u16(u16(r->flags) | kRecordHeld);
@@ -44,14 +42,13 @@ void instance_blob_record(void* record, void* payload) {
     vfs::template_path_apply(path, p + 5 + n, s32(u32(r->size) - (n + 5)));
 }
 
-}  // namespace
+}
 
 RecordTypes g_types;   // @gow1 006d0a40 @gow2-twin 008227f4
 
-// (port) the stop count by name for the shared sound bank helpers (GOW2: src/gow2/engine/level_file.cpp)
 be<u32>& record_loader_stop() { return g_types.stop; }
 
-// @gow1 001cd578  inserted in id order; the last entry falls off
+// @gow1 001cd578
 void record_type_add(u32 type, RecordLoader* loader) {
     g_types.count = s32(g_types.count) + 1;
     int i = 0;
@@ -61,11 +58,11 @@ void record_type_add(u32 type, RecordLoader* loader) {
             break;
         }
     }
-    g_types.types[i].loader = loader;   // i == 20 writes past the table, as on the PS3 (never happens)
+    g_types.types[i].loader = loader;
     g_types.types[i].type = type;
 }
 
-// @gow1 001cd61c  binary search
+// @gow1 001cd61c
 RecordLoader* record_type_find(u32 type) {
     u32 lo = 0, hi = 19;
     for (;;) {
@@ -111,4 +108,4 @@ void record_types_init() {
     g_types.ready = 1;
 }
 
-}  // namespace gowc::engine
+}

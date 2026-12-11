@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - TinyXML vt methods + istream::get/sentry at 0x443188+.
-// Declared as extern "C" fn_* from xml/; implemented here (ps3std owns this address range).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -17,8 +15,8 @@ using xml::TiXmlNode;
 using xml::str_destruct;
 
 struct IstreamSentry {
-    be<u32> stream;  // +0
-    u8 ok;           // +4
+    be<u32> stream;
+    u8 ok;
     u8 _pad[3];
 };
 
@@ -100,7 +98,7 @@ void attribute_destruct_vt(TiXmlBase* self) {
     a->vt = &xml::g_base_vt;
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 
@@ -139,11 +137,11 @@ void fn_004431f8(void* sentry_raw, void* stream, int noskip) {
     s->ok = 1;
 }
 
-}  // extern "C"
+}
 
 namespace gowc::ps3std {
 
-// @gow1 00443850 @gow2 00488be8  istream::get()
+// @gow1 00443850 @gow2 00488be8
 int istream_get(gowc::xml::StdIStream* in) {
     using gowc::u32;
     using gowc::u8;
@@ -171,4 +169,4 @@ int istream_get(gowc::xml::StdIStream* in) {
     return ch;
 }
 
-}  // namespace gowc::ps3std
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFETimeProviderEx_float (vt 0x4d9048).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,10 +11,10 @@ namespace gowc::fx {
 
 struct CfeTimeProviderEx {
     bep<const void> vt;   // +0x00
-    be<u32> _04;          // +0x04 unused by this loader
-    be<f32> a;            // +0x08  property 0x2d870a80
-    be<f32> b;            // +0x0c  property 0x0c087fe3
-    be<f32> c;            // +0x10  property 0x5ea6cfe6
+    be<u32> _04;          // +0x04
+    be<f32> a;            // +0x08
+    be<f32> b;            // +0x0c
+    be<f32> c;            // +0x10
 };
 GOWC_OFFSET(CfeTimeProviderEx, a, 0x08);
 GOWC_OFFSET(CfeTimeProviderEx, b, 0x0c);
@@ -72,7 +71,6 @@ void cfe_time_provider_ex_load(CfeTimeProviderEx* self, EvalLoadCtx* ctx, u32) {
         core::reader_read(r, &key, 4);
         core::reader_read(r, &size, 2);
         if (u32(key) == 0x2cecf817) {
-            // mode payload is read and discarded (same shape as CFETimeProvider, no store here)
             be<u32> discard;
             core::reader_read(r, &discard, 4);
         } else if (u32(key) == 0x0c087fe3) {
@@ -100,4 +98,4 @@ u32 cfe_time_provider_ex_serialize(CfeTimeProviderEx* self, EvalBinWriter* w, vo
     return eval_serialize_header(self, 0x14, w, helper) + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

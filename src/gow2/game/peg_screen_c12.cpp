@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Pegasus screen object's frame step.
 #include <cmath>
 #include <cstring>
 
@@ -11,38 +10,38 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::s32> g_00577de8;      // the game flow's state (11: playing)
-extern gowc::be<gowc::u32> g_00577968;      // the player
-extern gowc::be<gowc::u32> g_00576790;      // the "GBL_Global" block (+0x1ec the climb scale, +0x320 the space scale)
-extern gowc::u8 g_00822544[];               // (no size: at 0x82253c + 8, not 16-byte aligned) the two pads
-extern gowc::u8 g_0058b9e4[0x40];           // the chain's start matrix (blades2.cpp)
-extern gowc::u8 g_0058ba24[0x40];           // the chain's second matrix
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::u8 g_00822544[];
+extern gowc::u8 g_0058b9e4[0x40];
+extern gowc::u8 g_0058ba24[0x40];
 }
 
 namespace gowc::engine {
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
-void c13_space_set2(const Mat4* m);         // 0x28bec4 (c13_frame2.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void c13_space_set2(const Mat4* m);
 }
 
 namespace gowc::game {
-void move_events2(u8* m);                                                                  // 0xea0ec (move_events2.cpp)
-f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);   // 0xcedd0
-void hit_volumes_frame2(u8* hv);                                                           // 0xef69c (hit_volume2.cpp)
-void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);     // 0xec504
-void lock_on_clear2(u8* s, f32 v);                                                         // 0x11fc64 (camera_object2.cpp)
-void instance_wake_parts2(engine::Instance* in, u32 all);                                  // 0x626c4 (creature2.cpp)
-void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 p, const engine::Mat4* X);   // 0x64b94
-void wind_source_set2(s32 id, engine::Vec4 at, engine::Vec4 force);                        // 0x233cfc (wind2.cpp)
-void screen_timer_step_c9(u8* o);         // 0x121250 (pegasus_c9.cpp)
-f32 screen_speed_scale_c9();              // 0x11f5c4 (pegasus_c9.cpp)
-void screen_follow_aim_c9(u8* o);         // 0x121088 (pegasus_c9.cpp)
-void peg_boost_frame_c12(u8* so);                                                   // 0x121698 (peg_flight_c12.cpp)
+void move_events2(u8* m);
+f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);
+void hit_volumes_frame2(u8* hv);
+void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
+void lock_on_clear2(u8* s, f32 v);
+void instance_wake_parts2(engine::Instance* in, u32 all);
+void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 p, const engine::Mat4* X);
+void wind_source_set2(s32 id, engine::Vec4 at, engine::Vec4 force);
+void screen_timer_step_c9(u8* o);
+f32 screen_speed_scale_c9();
+void screen_follow_aim_c9(u8* o);
+void peg_boost_frame_c12(u8* so);
 void peg_flight_keep_off_c12(engine::Mat4* out, u8* flyer, const engine::Mat4* a, const engine::Mat4* b,
-                             const engine::Mat4* c);                                // 0x123410
-void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v);      // 0x128204
-void peg_flight_frame_c12(engine::Mat4* out, u8* so, u8* ctl);                      // 0x128b58
-s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg);                            // 0x1296b4
-void peg_aim_step_c12(u8* so, u8* ctl);                                             // 0x127e98 (peg_lock_c12.cpp)
+                             const engine::Mat4* c);
+void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v);
+void peg_flight_frame_c12(engine::Mat4* out, u8* so, u8* ctl);
+s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg);
+void peg_aim_step_c12(u8* so, u8* ctl);
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -51,7 +50,6 @@ u8* p8(u32 a) { return ptr<u8>(a); }
 engine::Vec4 v4(u8* at) { return engine::Vec4{f(at, 0), f(at, 4), f(at, 8), f(at, 0xc)}; }
 f32 rate_of(u32 hdr) { return engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(p8(hdr)), 0); }
 
-// the hit volume set's moves run their events once a frame (not while its creature is dying, +0x168 0x2000)
 void moves_events(u8* hv) {
     if (u32(w(p8(u32(w(hv, 0x30))), 0x168)) & 0x2000) return;
     u8* head = hv + 0xa8;
@@ -63,7 +61,6 @@ void moves_events(u8* hv) {
         }
     }
 }
-// the set's flags (its def +0x44's +0x5c and every move's +0x2b0) within `mask`
 u32 moves_flags(u8* hv, u32 mask) {
     u8* head = hv + 0xa8;
     u32 r = u32(w(p8(u32(w(hv, 0x44))), 0x5c)) & mask;
@@ -80,7 +77,6 @@ void wake(u8* so, u32 in) {
     if (!(u32(w(p8(in), 0xf8)) & 1) && !u32(w(so, 0x6c8)))
         instance_wake_parts2(reinterpret_cast<engine::Instance*>(p8(in)), 1);
 }
-// the screen's flight frame (row 0 = row 1 x row 2; row 1 +0x468, row 2 +0x478 negated, row 3 +0x488)
 void flight_frame(engine::Mat4* m, u8* so) {
     const f32 ax = f(so, 0x468), ay = f(so, 0x46c), az = f(so, 0x470), aw = f(so, 0x474);
     const f32 bx = -f32(f(so, 0x478)), by = -f32(f(so, 0x47c)), bz = -f32(f(so, 0x480)), bw = -f32(f(so, 0x484));
@@ -89,22 +85,9 @@ void flight_frame(engine::Mat4* m, u8* so) {
                        f(so, 0x488), f(so, 0x48c), f(so, 0x490), f(so, 0x494)};
     for (u32 i = 0; i < 16; ++i) m->m[i] = v[i];
 }
-}  // namespace
+}
 
-// @gow2 0012a39c  the Pegasus screen object's frame step (once a frame: +0x688 the frame it last ran). Only while
-// playing (state 11): the flyer's (+4) moves run their events, and moves flagged 0x600000 let go of the lock-on.
-// Flying (no +0x68c 0x200 and the player's creature with +0x168 0x4000): the flyer's +0x1a0 state 0x40, the wave
-// phase +0x6a0 and the timers stepped, the boost, the turbulence speeds (0x800: +0x6a8.. +0x10), the flight frame
-// kept (+0x600) and the path stepped (0x1296b4; none: done). The flyer's frame is the lock / home frame (0x80,
-// 0x128b58) or the steering frame (0x128204) with the drift where the old frame's z axis meets the new frame's
-// plane; kept off the level (0x123410, its place to +0x640), the climb scaled by the GBL's +0x1ec and z dropped,
-// and taken into the flight frame: the flyer's velocity (+0xe0) from it, the flyer placed (0x64b94), its moves'
-// frames, the aim (moves without 0x200: 0x127e98), the light (+0x5f4) at the flyer, a health change passed on to
-// the player (and its death event 0xd at 0), the wind source (+0x690) at the flyer blowing along its velocity, and
-// the chain matrices and the C13 space following the flight frame. Standing: the path state cleared, the stance
-// stepped by the turn speeds, the moves' frames, then with moves flagged 0x600000 the flyer's matrix follows the
-// rider's matrix (+0x5d8 +0x48) through its own (+0x88, place eased by +0x198 with the offset +0x1f8 when 0x400000),
-// else its +0x1a0 state 1; placed from +0x148. Either way (not on the early frame check) +0x6c0 cleared.
+// @gow2 0012a39c
 void peg_screen_frame_c12(u8* so) {
     if (u32(w(so, 0x688)) == u32(::gowc::render::g_video.frame)) return;
     w(so, 0x688) = u32(::gowc::render::g_video.frame);
@@ -116,7 +99,6 @@ void peg_screen_frame_c12(u8* so) {
             if (moves_flags(hv, 0x600000)) lock_on_clear2(so, 0.125f);
         }
         if (!(u32(w(so, 0x68c)) & 0x200) && (u32(w(p8(u32(w(p8(u32(g_00577968)), 4))), 0x168)) & 0x4000)) {
-            // flying
             w(so, 0x1a0) = (u32(w(so, 0x1a0)) & 0xffff0000u) | 0x40;
             {
                 const f32 v = f32(f(so, 0x6a0)) + rate_of(u32(w(p8(u32(w(so, 4))), 4)));
@@ -153,8 +135,6 @@ void peg_screen_frame_c12(u8* so) {
             if (u32(w(so, 0x68c)) & 0x80) {
                 peg_flight_frame_c12(&M, so, ctl);
             } else {
-                // the drift: where the old frame's z axis (from its place) meets the new frame's xy plane, in the
-                // new frame's axes
                 const auto F = [](const engine::Mat4& m, u32 i) { return f32(m.m[i]); };
                 const f32 dy0 = F(A, 13) - F(B, 13), dx0 = F(A, 12) - F(B, 12), dz0 = F(A, 14) - F(B, 14);
                 const f32 dy1 = (F(A, 13) + F(A, 9)) - F(B, 13);
@@ -239,8 +219,6 @@ void peg_screen_frame_c12(u8* so) {
                                  engine::Vec4{vx * -800.0f, vy * -800.0f, vz * -800.0f, vw * -800.0f});
             }
             {
-                // the chain matrices: the second = the flight place's translation times the inverse of the first,
-                // the first = that translation; then the C13 space at the place scaled by the GBL's +0x320
                 const f32 pw = f(so, 0x494), px = f(so, 0x488), pz = f(so, 0x490), py = f(so, 0x48c);
                 engine::Mat4 T, inv, out;
                 for (u32 i = 0; i < 16; ++i) T.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
@@ -260,7 +238,6 @@ void peg_screen_frame_c12(u8* so) {
                 engine::c13_space_set2(&T);
             }
         } else {
-            // standing
             wake(so, w(so, 0x3c));
             u8* ps = so + 0x30c;
             w(ps, 0x1fc) = 1u;
@@ -317,45 +294,37 @@ void peg_screen_frame_c12(u8* so) {
     so[0x6c0] = 0;
 }
 
-}  // namespace gowc::game
+}
 
 extern "C" {
-extern gowc::u8 g_0058dc30[0xec];   // the Pegasus table (unit_inits.cpp): +4 the screen object
+extern gowc::u8 g_0058dc30[0xec];
 }
-namespace gowc::game { void ai_actor_init2(gowc::u8* o, gowc::u8* src, gowc::s32 site, gowc::u32 hash, gowc::u8 tag); }   // 0x82dd8 (ai_actor_init_b179.cpp)
+namespace gowc::game { void ai_actor_init2(gowc::u8* o, gowc::u8* src, gowc::s32 site, gowc::u32 hash, gowc::u8 tag); }
 
 namespace gowc::engine {
-void* find_named2(const char* name, u8* level);   // 0x23301c (named_find.cpp)
-void* find_named(const char* name);               // 0x2b27b4 (class_loader.cpp)
-u32 name_hash(const char* s, u32 seed);           // 0x2aa6b4
+void* find_named2(const char* name, u8* level);
+void* find_named(const char* name);
+u32 name_hash(const char* s, u32 seed);
 }
 
 namespace gowc::game {
-void anim_ctl_reset2(u8* ac);                     // 0xcf5a4 (creature2.cpp)
-void actor_tree_deactivate_10_2(u8* a);           // 0x66144 (creature2.cpp)
-void instance_sleep_parts2(engine::Instance* in); // 0x62588 (creature2.cpp)
-void set_1f4_c7(u8* o, u32 v);                    // 0x11f428 (vslots_c7.cpp)
-void camera_shake_reset2();                       // 0x28da0c (hero_stats2.cpp)
-void screen_turbulence_toggle2(u8* s);            // 0x11fa40 (pegasus_force2.cpp)
-u32 body_find_named2(u8* body, u32 hash);         // 0xe3bcc (enemy1_2.cpp)
-void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);   // 0xec2e0 (creature2.cpp)
-void hv_take_set2(u8* hv, const u8* set, u32 id);           // 0xec328 (hit_volume2.cpp)
+void anim_ctl_reset2(u8* ac);
+void actor_tree_deactivate_10_2(u8* a);
+void instance_sleep_parts2(engine::Instance* in);
+void set_1f4_c7(u8* o, u32 v);
+void camera_shake_reset2();
+void screen_turbulence_toggle2(u8* s);
+u32 body_find_named2(u8* body, u32 hash);
+void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);
+void hv_take_set2(u8* hv, const u8* set, u32 id);
 
 namespace {
 void identity_at(u8* m) {
     for (u32 i = 0; i < 16; ++i) f(m, i * 4) = (i % 5 == 0) ? 1.0f : 0.0f;
 }
-}  // namespace
+}
 
-// @gow2 0012bcd0  the screen object `so` mounted on the Pegasus ("CRT_Pegasus"; 0x82dd8 with `arg`): its instance's
-// +0xec bit 0, the turbulence slots +0x6a8.. cleared, its anim control reset, +0x68c 0x800 off; its health top (+0x1ac,
-// the larger of the def's first two table values) and its +0x164 value. Mode 1: no rider (+8 0), placed at its
-// instance; else the turbulence toggled while off, the player as rider (+8 the player's +8, the creature's +0x168 low
-// half 0x4000, its class 0x10 tree off). Then: its parts asleep, the Pegasus table's +4 = so, the light / projection
-// camera / target icon (made and activated; shown, bit 0 of +4) found; the turn speeds, timers, place and drift
-// reset, the path state cleared (its +0x1f4 = `v`), no lock, the camera shakes, the chain matrices and the flight
-// frame identity. With `hash`: the flyer's hit volumes take that named set at once (t -1), else their own entry
-// with that id (a set 0x5ff, half 1.0 at +0x12).
+// @gow2 0012bcd0
 void peg_mount_c12(u8* so, u32 arg, s16 mode, s16 v, u32 hash) {
     static const char kName[] = "CRT_Pegasus";
     ai_actor_init2(so, p8(arg), -1, engine::name_hash(kName, 0), 0);
@@ -428,4 +397,4 @@ void peg_mount_c12(u8* so, u32 arg, s16 mode, s16 v, u32 hash) {
     hv_take_set2(hv, blk, hash);
 }
 
-}  // namespace gowc::game
+}

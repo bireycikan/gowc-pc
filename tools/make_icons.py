@@ -1,12 +1,3 @@
-"""SuperMedo God of War Collection PC: the exe icons (res/gow1.ico, res/gow2.ico, res/gamesel.ico).
-
-usage: make_icons.py <GOW1 title logo png> <GOW2 title logo png> [preview.png]
-The emblems come from the games' own title-screen logos: the 1024x256 (GOW1) and 512x256 (GOW2) A8R8G8B8 textures
-of the main menu, dumped with GOWC_DRAWLOG=<a main-menu frame> GOWC_TEXDUMP=1 (build dir texdump/, swizzled: the
-x / y bits interleaved, x first). The Omega of each logo is cut out (the bright parts whose centre is in its box,
-grown a little to take their outline) and set on a dark plate with a glow and a rim in the game's colour. gamesel's
-emblem is GOW1's Omega in gold (the collection's logo colour). Each icon size is drawn on its own.
-"""
 import os
 import sys
 from collections import deque
@@ -17,8 +8,6 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
 
-# src: which logo; box: where the emblem's parts have their centres (x0, y0, x1, y1 in the texture); grow: the
-# outline taken around the bright parts (px); rim / glow colours; gold: recoloured gold
 GAMES = {
     'gamesel': dict(src=0, box=(370, 0, 590, 256), grow=6, rim=((120, 84, 24), (240, 200, 100)), glow=(255, 180, 50),
                     gold=True),
@@ -28,7 +17,6 @@ GAMES = {
 
 
 def emblem(path, box, grow):
-    """The logo's bright parts whose centre is inside box (with grow px of what is around them), cropped."""
     im = Image.open(path).convert('RGBA')
     arr = np.array(im)
     lum = arr[:, :, 0] * 0.3 + arr[:, :, 1] * 0.59 + arr[:, :, 2] * 0.11
@@ -64,7 +52,6 @@ def emblem(path, box, grow):
 
 
 def gold(im):
-    """The picture's brightness through a dark bronze - gold - pale gold ramp (alpha kept)."""
     arr = np.array(im).astype(np.float32)
     lum = (arr[:, :, 0] * 0.3 + arr[:, :, 1] * 0.59 + arr[:, :, 2] * 0.11) / 255.0
     lum = np.clip(lum * 1.35, 0, 1)
@@ -80,8 +67,7 @@ def lerp(c0, c1, t):
 
 
 def plate(s, rim):
-    """The dark rounded plate of size s with a vertical rim gradient."""
-    ss = s * 4   # (drawn 4x and scaled down: smooth edges)
+    ss = s * 4
     r = ss * 0.2
     inset = 0 if s <= 24 else ss * 0.02
     rim_w = max(4, int(ss * (0.035 if s >= 48 else 0.05)))
@@ -115,7 +101,7 @@ def icon(s, em, cfg):
     if s <= 48:
         e = e.filter(ImageFilter.UnsharpMask(radius=0.6, percent=70, threshold=0))
     x, y = (s - ew) // 2, (s - eh) // 2
-    if s >= 32:   # a glow behind it: its alpha blurred, in the game's colour
+    if s >= 32:
         ga = Image.new('L', (s, s), 0)
         ga.paste(e.getchannel('A'), (x, y))
         ga = ga.filter(ImageFilter.GaussianBlur(s * 0.045)).point(lambda v: int(v * 0.75))

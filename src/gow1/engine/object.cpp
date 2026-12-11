@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: object headers, transform nodes, child lists and the
-// instance reset (see object.h).
 #include "gow1/render/view.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/camera.h"
@@ -8,29 +6,16 @@
 #include "gow1/engine/model.h"
 #include "gow1/mem/heap.h"
 #include <cmath>
-namespace gowc::foe { void anim_player_seek(void* player, f32 t); }   // 0x117c0c stance_speed.cpp
+namespace gowc::foe { void anim_player_seek(void* player, f32 t); }
 
-// not decompiled yet
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;   // 1 once an animation player ran (world_class.cpp sets it too)
+extern gowc::be<gowc::u32> g_006a2508;
 }
 
 namespace gowc::engine {
 
 
-// Visibility bit of the node's joint in the owner's model (1 when the node follows no joint).
-// node_joint_visible (0x1571b4) moved to src/engine/engine/object.cpp (GOW2 0x24b10c is the same code
-// with Model's GOW2 layout)
-
-// The channel of the owner's animation player whose id is the node's attach id. The player keeps its
-// channels in a circular list (sentinel at player+0x20, link at channel+4, id at channel+0x20).
-// node_find_channel (0x157268) moved to src/engine/engine/object.cpp (GOW2 0x24b16c is the same code with Model's GOW2 layout)
 u8* node_find_channel(Node* n);
-
-// node_update_world 0x1572f4: moved to src/engine/engine/object.cpp (GOW2 0x24b408 is the
-// same code once Model has its per-game layout)
-
-// node_get_world 0x157770 and instance_model_matrix 0x1589a4: moved to src/engine/engine/object.cpp (// GOW2 0x24b24c / 0x24ce80 are the same code with Model's GOW2 layout)
 
 // @gow1 001580cc
 void instance_set_flags(Instance* in, u32 bits) {
@@ -59,11 +44,6 @@ void instance_destroy_all_children(Instance* owner) {
     for (u32 slot = 0; slot < 13; slot++) instance_destroy_children(owner, slot);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// instance reset
-
-// Local matrix of a type-2 instance from its definition: rotation by three angles, uniform scale,
-// translation.
 // @gow1 001581cc
 void instance_local_from_def(Instance* in) {
     auto* def = reinterpret_cast<const InstanceDef*>(in->def.get());
@@ -81,8 +61,7 @@ void instance_local_from_def(Instance* in) {
     node_touch(in);
 }
 
-// @gow1 00117178  a frame of an animation player: every channel evaluates (slot 5), then the player's
-// listener (+0x38, slot 0) hears of it
+// @gow1 00117178
 void anim_player_update(Obj* anim) {
     if (u32(g_006a2508) != 1) g_006a2508 = 1;
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
@@ -100,9 +79,8 @@ void anim_for_each_channel(Obj* anim, F f) {
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get())
         f(n ? n - 4 : nullptr);
 }
-}  // namespace
+}
 
-// The longest clip any channel plays.
 // @gow1 00117504 @gow2-open 0020ea10
 f32 anim_player_length(Obj* anim) {
     f32 longest = 0.0f;
@@ -113,8 +91,7 @@ f32 anim_player_length(Obj* anim) {
     return longest;
 }
 
-// The latest time any channel is at.
-// @gow1 00117d9c (GOW2 0x20f250: anim_player_time2, src/gow2/engine/class3_track2.cpp)
+// @gow1 00117d9c
 f32 anim_player_time(Obj* anim) {
     f32 latest = 0.0f;
     anim_for_each_channel(anim, [&](u8* ch) {
@@ -131,9 +108,6 @@ void anim_player_seek(Obj* anim, f32 time) {
     anim_for_each_channel(anim, [&](u8* ch) { class3_channel_seek(ch, time); });
 }
 
-// A player's definition (+0x1c) keeps its clips in sets: u16 set count at +0x12, set offsets (from the
-// definition) at +0x18.. Each set: flags +8 (0x20000 = disabled, 0x20 = channels get the set too), clip
-// count +0xc, clip offsets (from the set) at +0x30... A clip number runs through the sets in order.
 namespace {
 u8* anim_find_clip_set(u8* def, u32& clip) {
     const u32 n = *reinterpret_cast<be<u16>*>(def + 0x12);
@@ -148,11 +122,8 @@ u8* anim_find_clip_set(u8* def, u32& clip) {
 u8* anim_set_clip(u8* set, u32 clip) {
     return ptr<u8>(addr_of(set) + u32(*reinterpret_cast<be<u32>*>(set + 0x30 + clip * 4)));
 }
-}  // namespace
+}
 
-// Starts clip `clip` on every channel (channel slot 11); the channels' returned tracks go to `out` when
-// given (`max` is not checked). If the clip names a follow-up (+0x20 >= 0) that no busy track (flag 8)
-// of any channel is already evaluating (eval +0x3c), the follow-up is queued the same way (a = 1).
 // @gow1 00117e28
 u32 anim_play_clip(Obj* anim, u32 clip, bep<Obj>* out, u32, s32 a, s32 b) {
     u8* def = *reinterpret_cast<bep<u8>*>(reinterpret_cast<u8*>(anim) + 0x1c);
@@ -210,8 +181,6 @@ u32 anim_play_clip(Obj* anim, u32 clip, bep<Obj>* out, u32, s32 a, s32 b) {
     return count;
 }
 
-// Puts an instance back into its initial state: matrices, model, children, start animation. quiet = 0
-// also tells class 21's manager (message 0x7c).
 // @gow1 00158534
 void instance_reset(Instance* in, u32 quiet) {
     auto* def = reinterpret_cast<const InstanceDef*>(in->def.get());
@@ -241,7 +210,7 @@ void instance_reset(Instance* in, u32 quiet) {
                 case 0x0f: model_obj_reset(o); break;
                 case 0x09: camera_attach(reinterpret_cast<Camera*>(o)); break;
                 case 0x1a: c26_obj_bind_channel(o); break;
-                case 0x1e:   // a C++ object whose ObjHdr sits at +8: its virtual reset (slot 4)
+                case 0x1e:
                     vcall<void>(reinterpret_cast<u8*>(o) - 8, 4);
                     break;
                 default: break;
@@ -274,7 +243,7 @@ void instance_reset(Instance* in, u32 quiet) {
 
     for (void* link = in->children[child_slot(kClassScript)]; link; link = *static_cast<bep<void>*>(link)) {
         Obj* o = obj_from_link(link);
-        auto& reset = reinterpret_cast<bfn<void(Obj*)>*>(o)[0x3c / 4];   // set by the object's class
+        auto& reset = reinterpret_cast<bfn<void(Obj*)>*>(o)[0x3c / 4];
         if (reset) reset(o);
     }
 
@@ -293,4 +262,4 @@ void instance_reset(Instance* in, u32 quiet) {
     }
 }
 
-}  // namespace gowc::engine
+}

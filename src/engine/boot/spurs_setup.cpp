@@ -1,14 +1,11 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (same code): the SPURS manager made at boot.
-// Moved verbatim from src/gow1/boot/main.cpp so gow2 builds it too.
 #include "gow1/mem/heap.h"
 
-// not decompiled yet
 extern "C" {
-extern gowc::bep<void> g_00810340;       // the SPURS manager
+extern gowc::bep<void> g_00810340;
 }
 
 namespace gowc::engine {
-void spurs_manager_construct(void* self);   // spurs_manager.cpp
+void spurs_manager_construct(void* self);
 }
 
 namespace gowc::boot {
@@ -22,4 +19,4 @@ void spurs_setup() {
     mem::heap_pop();
 }
 
-}  // namespace gowc::boot
+}

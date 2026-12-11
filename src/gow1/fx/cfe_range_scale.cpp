@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFERangeScale_float (vt 0x4d8928).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,12 +12,12 @@ namespace gowc::fx {
 
 struct CfeRangeScale {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x19e91dd3
-    SharedPtr<EvalBase> b;           // +0x0c  0x3043e680
-    SharedPtr<EvalBase> c;           // +0x14  0xc4ed9d9
-    SharedPtr<EvalBase> d;           // +0x1c  0xa38f6423
-    SharedPtr<EvalBase> e;           // +0x24  0x9f825b7a
-    u8 flag;                         // +0x2c  0x7ec92266
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
+    SharedPtr<EvalBase> e;           // +0x24
+    u8 flag;                         // +0x2c
     u8 _2d[3];
 };
 GOWC_OFFSET(CfeRangeScale, a, 0x04);
@@ -125,4 +124,4 @@ u32 cfe_range_scale_serialize(CfeRangeScale* self, EvalBinWriter* w, void* helpe
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 19's level records (slot 28 of 0x4d5da8).
-// The payload is a PS2-endian shape: ObjDefSrc header, a name, counts, eight 4x2 halfword blocks, then
-// a variable tail. The loader byte-swaps it, transposes those blocks, and builds a 0x7c-byte object.
 #include <cstring>
 #include <utility>
 
@@ -31,7 +28,6 @@ void swap32s(u8* p, u32 n) {
     for (u32 i = 0; i < n; ++i) swap32(p + i * 4);
 }
 
-// 8 halfwords [0,1,2,3,4,5,6,7] -> [0,2,4,6,1,3,5,7] (4x2 transpose)
 void shuffle8(u8* p) {
     u16 t[8];
     std::memcpy(t, p, 16);
@@ -44,7 +40,7 @@ struct LinkRing {
     bep<void> item;
 };
 
-}  // namespace
+}
 
 
 // @gow1 00195c4c @gow1 00196d74
@@ -149,8 +145,6 @@ ObjHdr* c13_record_load(ObjClass*, void*, void* payload) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// c13_obj_finish (0x195a4c) and c13_level_end (0x197744) moved to src/engine/engine/c13_finish.cpp
-
 struct C13Handle {
     ObjHdr hdr;                    // 0x00
     be<u32> _14;                   // 0x14
@@ -160,11 +154,8 @@ struct C13Handle {
 };
 GOWC_SIZE(C13Handle, 0x24);
 
-// c13_part_mask (0x186f4c) moved to src/engine/engine/c13_finish.cpp (GOW2's model objects use them)
 void c13_part_mask(C13Part* o, u32 bits);
 
-// Sets the part's alpha (colour w). Opaque (>= 1) clears the blend bits 0x20004 of the first word and sets
-// them in the second; otherwise the first word gets 0x21000 (4 cleared) and the second loses 0x11004.
 // @gow1 00186ed8
 void c13_part_set_alpha(C13Part* o, f32 alpha) {
     if (alpha >= 1.0f) {
@@ -179,9 +170,6 @@ void c13_part_set_alpha(C13Part* o, f32 alpha) {
     o->color[3] = alpha;
 }
 
-// Unless the part is flagged 0x1800: per class 8 object of the definition, a "global" one (+0x5c) sets
-// bit 0x1000 (and clears it in the second word); the others get their colour (+0x10) and each of their
-// layers' two colours (layer +0x14 and *(layer +0x10)) set to 1.
 // @gow1 001871e0
 void c13_part_init_class8(C13Part* o) {
     if (u32(u64(o->bits_c0)) & 0x1800) return;
@@ -214,9 +202,7 @@ void c13_part_init_class8(C13Part* o) {
     } while (n != i);
 }
 
-// @gow1 00186fb0  every layer of every class 8 object of the part gets a draw mode in its two state words:
-// 0, 1, 2 put 1, 2 or 8 into bits 32..36 of the first word (both words' bits 32..36 cleared first); 3 sets
-// bit 40 of the first and clears it in the second; others store the words unchanged
+// @gow1 00186fb0
 void c13_part_set_layer_mode(C13Part* o, s32 mode) {
     auto* arr = static_cast<HeapArray*>(o->class8.get());
     for (u32 i = 0; i < u32(arr->count); ++i) {
@@ -247,11 +233,10 @@ void c13_part_set_layer_mode(C13Part* o, s32 mode) {
             arr = static_cast<HeapArray*>(o->class8.get());
         }
     }
-    g_material_pages.dirty = 1;   // 0x6a20ac (s74: was an unwritten stub, the layout never redone)
+    g_material_pages.dirty = 1;
 }
 
-// @gow1 00187100  unless the part is flagged 0x1800: every class 8 object of the definition gets its colour
-// (+0x10) and its layers' two colours set to 1 (c13_part_init_class8 without its "global" check)
+// @gow1 00187100
 void c13_part_reset_colours(C13Part* o) {
     if (u32(u64(o->bits_c0)) & 0x1800) return;
     const s32 n = s32(u32(static_cast<HeapArray*>(o->class8.get())->count));
@@ -275,7 +260,6 @@ void c13_part_reset_colours(C13Part* o) {
     }
 }
 
-// c13_part_base (0x1872fc) moved to src/engine/engine/c13_finish.cpp (GOW2's model objects use them)
 void c13_part_base(C13Part* o, const ObjDef* def, void* class8);
 
 static void stir_vec4(be<f32>* v) {
@@ -340,14 +324,14 @@ void c13_part_construct(C13Part* o, const C13Obj* def, ObjClass* mgr) {
     if (flags & 0x80000) o->sounds = 3;
 }
 
-// @gow1 00199200  slot 0x4c: 0x188 particle, or a 0x24 wrapper when flags & 0x8000
+// @gow1 00199200
 ObjHdr* c13_obj_alloc(ObjClass* c, const ObjDef* def) {
     auto* d = reinterpret_cast<C13Obj*>(const_cast<ObjDef*>(def));
     if (u32(d->flags) & 0x8000) {
         if (u32(d->_74) == 0) {
             auto* level = static_cast<ObjClass*>(d->level.get());
             ObjHdr* lh = hdr_of_sub(level);
-            ObjClass* m = g_006cffd0[obj_class(u32(lh->id))];   // the level's class (its id's low half, level +6)
+            ObjClass* m = g_006cffd0[obj_class(u32(lh->id))];
             m->vt->slot_40(m, lh);
             d->flags = u32(d->flags) & ~0x8000u;
             m = g_006cffd0[obj_class(u32(d->def.id))];
@@ -374,14 +358,14 @@ ObjHdr* c13_obj_alloc(ObjClass* c, const ObjDef* def) {
     return o;
 }
 
-// @gow1 00197520  push a node onto the manager's free list (shared+0)
+// @gow1 00197520
 void c13_part_free_node(ObjClass* mgr, u8* node) {
     auto* shared = (*reinterpret_cast<bep<u8>*>(reinterpret_cast<u8*>(mgr) + 0x50)).get();
     *reinterpret_cast<be<u32>*>(node + 0x20) = *reinterpret_cast<be<u32>*>(shared);
     *reinterpret_cast<be<u32>*>(shared) = addr_of(node);
 }
 
-// @gow1 001959dc  drop every node on +0x17c
+// @gow1 001959dc
 void c13_part_release(void* part) {
     auto* o = static_cast<C13Part*>(part);
     for (u8* n = ptr<u8>(u32(o->block_head)); n;) {
@@ -395,7 +379,7 @@ void c13_part_release(void* part) {
 }
 
 
-// @gow1 00195934 @gow2-open 0028bf7c  every block on +0x17c straight back to the shared pool (not through the frame's free list)
+// @gow1 00195934 @gow2-open 0028bf7c
 void c13_part_return_blocks(C13Part* o) {
     for (u8* n = ptr<u8>(u32(o->block_head)); n;) {
         u8* next = ptr<u8>(*reinterpret_cast<be<u32>*>(n + 0x20));
@@ -407,15 +391,13 @@ void c13_part_return_blocks(C13Part* o) {
     o->block_tail = 0;
 }
 
-// @gow1 001959a4 @gow1 00195c14  the particle system's destructor body: its blocks returned, unlinked
+// @gow1 001959a4 @gow1 00195c14
 void c13_part_destruct(C13Part* o) {
     c13_part_return_blocks(o);
     obj_detach(o);
 }
 
-// @gow1 001977cc @gow2-open 0028e230  slot 0x54 of the class 19 server: an object freed. A particle system (type 0) is no longer
-// its definition's shared instance (+0x74), is destroyed and freed; a 0x24 handle (type 1) is unlinked and
-// freed.
+// @gow1 001977cc @gow2-open 0028e230
 void c13_obj_free(ObjClass*, ObjHdr* o) {
     if (obj_type(u32(o->id)) == 0) {
         auto* p = static_cast<C13Part*>(o);
@@ -429,4 +411,4 @@ void c13_obj_free(ObjClass*, ObjHdr* o) {
     mem::free_checked(o);
 }
 
-}  // namespace gowc::engine
+}

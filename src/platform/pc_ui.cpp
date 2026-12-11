@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: CPU drawing, generated art and text (see pc_ui.h).
 #include "platform/pc_ui.h"
 
 #include <windows.h>
@@ -21,7 +20,6 @@ inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 inline Rgba mix(Rgba a, Rgba b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t}; }
 inline Rgba rgb(float r, float g, float b) { return {r, g, b, 1}; }
 
-// "over" with a straight colour and a coverage
 inline void put(Canvas& c, int x, int y, Rgba col, float cov) {
     if (x < 0 || y < 0 || x >= c.w || y >= c.h) return;
     const float a = clamp01(col.a * cov);
@@ -34,14 +32,12 @@ inline void put(Canvas& c, int x, int y, Rgba col, float cov) {
     d = uint32_t(nb + 0.5f) | uint32_t(ng + 0.5f) << 8 | uint32_t(nr + 0.5f) << 16 | uint32_t(std::min(255.0f, na + 0.5f)) << 24;
 }
 
-// a little stable noise for the stone
 inline float noise(int x, int y) {
     uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u;
     h = (h ^ (h >> 13)) * 1274126177u;
     return float(h & 0xffff) / 65535.0f;
 }
 
-// signed distances (pixels)
 inline float sd_circle(float x, float y, float r) { return std::sqrt(x * x + y * y) - r; }
 inline float sd_rbox(float x, float y, float hw, float hh, float r) {
     const float qx = std::fabs(x) - hw + r, qy = std::fabs(y) - hh + r;
@@ -57,10 +53,8 @@ void each(Canvas& c, float x0, float y0, float x1, float y1, F f) {
         for (int x = ix0; x < ix1; ++x) f(x, y, float(x) + 0.5f, float(y) + 0.5f);
 }
 
-// ---- text: Palatino Linotype bold glyphs rendered by GDI into coverage masks (cached)
-
 struct Glyph {
-    int w = 0, h = 0, ox = 0, base = 0;   // mask size, left pad, baseline row
+    int w = 0, h = 0, ox = 0, base = 0;
     float adv = 0;
     std::vector<uint8_t> cov;
 };
@@ -113,7 +107,6 @@ const Glyph& glyph(wchar_t ch, int em) {
     return g_glyphs.emplace(key, std::move(g)).first->second;
 }
 
-// capital height of Palatino Linotype is about 0.69 em
 inline int em_for(float cap_px) { return std::max(6, int(cap_px / 0.69f + 0.5f)); }
 
 struct Run { wchar_t ch; int em; };
@@ -140,7 +133,7 @@ Palette palette(TextStyle st) {
     }
 }
 
-}  // namespace
+}
 
 void clear(Canvas& c) {
     for (int y = 0; y < c.h; ++y) std::memset(c.px + size_t(y) * c.stride, 0, size_t(c.w) * 4);
@@ -157,13 +150,11 @@ void panel(Canvas& c, float x0, float y0, float x1, float y1, float alpha) {
         const float d = sd_rbox(px - cx, py - cy, hw, hh, r);
         const float cov = clamp01(0.5f - d);
         if (cov <= 0) return;
-        // carved stone: dark, lighter toward the top, a grain of noise
         const float t = clamp01((py - y0) / (y1 - y0));
         const float n = noise(x / 2, y / 2) * 0.5f + noise(x, y) * 0.5f;
         float v = 0.13f - 0.06f * t + (n - 0.5f) * 0.035f;
         Rgba col = rgb(v * 1.05f, v * 0.98f, v * 0.88f);
         col.a = 0.94f * alpha;
-        // the trims: an outer gold line, a dark gap, an inner thin gold line
         const float in = -d;
         auto band = [&](float a, float b) { return clamp01(in - a + 0.5f) * clamp01(b - in + 0.5f); };
         const float g1 = band(1.0f, 3.5f), g2 = band(7.0f, 8.0f);
@@ -178,7 +169,7 @@ void rule(Canvas& c, float x0, float x1, float y, float alpha) {
     each(c, x0, y - 6, x1, y + 6, [&](int x, int yy, float px, float py) {
         const float fade = clamp01(std::min(px - x0, x1 - px) / 40.0f);
         float cov = clamp01(1.2f - std::fabs(py - y)) * fade;
-        const float dd = std::fabs(px - cx) + std::fabs(py - y) - 5.0f;   // the diamond
+        const float dd = std::fabs(px - cx) + std::fabs(py - y) - 5.0f;
         cov = std::max(cov, clamp01(0.5f - dd));
         put(c, x, yy, Rgba{0.86f, 0.68f, 0.34f, alpha}, cov);
     });
@@ -202,7 +193,7 @@ float text(Canvas& c, float x, float y, const char* s, float px, TextStyle st, i
     w += float(rs.size()) * px * 0.04f;
     float pen = align == 1 ? x - w * 0.5f : align == 2 ? x - w : x;
     const Palette pal = palette(st);
-    const float base_y = y + px * 0.5f;   // y is the middle of the capitals
+    const float base_y = y + px * 0.5f;
     const float top = base_y - px;
     const int ow = std::max(1, int(px / 12.0f + 0.5f));
     for (const Run& r : rs) {
@@ -213,7 +204,6 @@ float text(Canvas& c, float x, float y, const char* s, float px, TextStyle st, i
             if (u < 0 || v < 0 || u >= g.w || v >= g.h) return 0.0f;
             return g.cov[size_t(v) * g.w + u] / 255.0f;
         };
-        // shadow + outline first, then the fill
         for (int v = -ow - 2; v < g.h + ow + 2; ++v)
             for (int u = -ow - 2; u < g.w + ow + 2; ++u) {
                 float o = 0;
@@ -238,6 +228,4 @@ float text(Canvas& c, float x, float y, const char* s, float px, TextStyle st, i
     return w;
 }
 
-// the icons: pc_icons.cpp
-
-}  // namespace gowc::platform::ui
+}

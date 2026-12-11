@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_Water (code unit 0x9aa50..0x9db08 and the
-// script type's entry points at 0x359fac / 0x35a1dc / 0x35a238).
-//
-// The script's words (swapped by game_water_setup 0x359ca4, effects_misc.cpp):
-//   +0x00 width, +0x04 depth, +0x08 grid spacing (in 1/16 units), +0x0c 1: a round pool (corners masked),
-//   +0x10 the material name ("MAT_<name>"), +0x28 nonzero: the passes count down instead of up,
-//   +0x2c / +0x30 the rain drops' x / z offset, +0x34 / +0x38 their x / z range, +0x3c drops per second,
-//   +0x40 a drop's strength.
-// The surface is a cols x rows height grid (two copies: this step's and the last) simulated with the
-// discrete wave equation. Everything near the camera is drawn as class 28 VU batches: kind 0 holds the
-// vertex positions (height in word 1, word 3 = 0x8000 hides a vertex), kind 3 the sphere-map coordinates
-// of the camera ray reflected in the surface normal. A material with two passes gets a second batch.
 #include "gow1/fx/water.h"
 
 #include <cmath>
@@ -31,10 +19,10 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_hero_cam;            // the hero camera (hero_camera.cpp): +8 its node
-extern gowc::be<gowc::u32> g_006a2508;            // the class being updated
-extern gowc::bep<void> g_00563984;                // the collision world
-extern gowc::u8 g_0053afa4;                       // nonzero: the vertex pass uses reciprocal square roots
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::u32> g_006a2508;
+extern gowc::bep<void> g_00563984;
+extern gowc::u8 g_0053afa4;
 }
 
 namespace gowc::fx {
@@ -46,36 +34,34 @@ using magic::fld;
 
 namespace {
 
-// the definition class 28 makes a batch from (0x38 bytes, as stencil_volume.cpp's)
 struct WaterBatchDef {
-    engine::ObjDef def;      // 0x00 id 0x1c, +8 0x49 (sub), +0xc 0x52
-    be<u32> head_field;      // 0x10 0x54
-    HeapArray class8;        // 0x14 one entry: the material
-    be<u32> _2c;             // 0x2c 0x20
-    be<s32> block_qwords;    // 0x30 cols * 2 * rows_per_record
-    be<s32> records;         // 0x34 (rows - 2) / rows_per_record + 1
+    engine::ObjDef def;      // 0x00
+    be<u32> head_field;      // 0x10
+    HeapArray class8;        // 0x14
+    be<u32> _2c;             // 0x2c
+    be<s32> block_qwords;    // 0x30
+    be<s32> records;         // 0x34
 };
 GOWC_SIZE(WaterBatchDef, 0x38);
 
-}  // namespace
+}
 
-// the script type's state (0x3c bytes)
 struct Water {
-    bep<const u8> def;           // 0x00 the script's words
-    bep<engine::Instance> owner; // 0x04 the object's owner
+    bep<const u8> def;           // 0x00
+    bep<engine::Instance> owner; // 0x04
     bep<C4Obj> obj;              // 0x08
-    be<f32> spacing;             // 0x0c def +8
-    be<s32> cols;                // 0x10 width / spacing + 1
-    be<s32> rows;                // 0x14 depth / spacing + 1
-    bep<be<f32>> grid;           // 0x18 the heights being built (row 0 of the first copy)
-    bep<be<f32>> last;           // 0x1c the previous heights (row 0 of the second copy)
-    bep<be<f32>> buf;            // 0x20 both copies, each with a spare row above and below
-    be<f32> drops;               // 0x24 rain drops owed (fraction carried to the next frame)
-    bep<u8> batch;               // 0x28 the class 28 batch
+    be<f32> spacing;             // 0x0c
+    be<s32> cols;                // 0x10
+    be<s32> rows;                // 0x14
+    bep<be<f32>> grid;           // 0x18
+    bep<be<f32>> last;           // 0x1c
+    bep<be<f32>> buf;            // 0x20
+    be<f32> drops;               // 0x24
+    bep<u8> batch;               // 0x28
     bep<WaterBatchDef> batch_def;    // 0x2c
-    bep<u8> batch2;              // 0x30 the second pass's batch (null with a one-pass material)
+    bep<u8> batch2;              // 0x30
     bep<WaterBatchDef> batch2_def;   // 0x34
-    be<s32> rows_per_record;     // 0x38 grid rows (two vertices per column) in one 244-qword record
+    be<s32> rows_per_record;     // 0x38
 };
 GOWC_SIZE(Water, 0x3c);
 
@@ -84,7 +70,6 @@ namespace {
 const be<f32>& def_f(const Water* s, u32 off) { return *reinterpret_cast<const be<f32>*>(s->def.get() + off); }
 const be<s32>& def_i(const Water* s, u32 off) { return *reinterpret_cast<const be<s32>*>(s->def.get() + off); }
 
-// fctiwz: truncation, saturating (NaN gives the most negative value)
 s32 ftoi(f32 v) {
     if (!(v == v)) return std::numeric_limits<s32>::min();
     if (v >= 2147483647.0f) return std::numeric_limits<s32>::max();
@@ -98,28 +83,24 @@ engine::ObjClass* class_of(u8* o) {
 bool obj_active(u8* o) { return u16(*reinterpret_cast<be<u16>*>(o + 4)) & 4; }
 render::VuBatch* vb(u8* b) { return reinterpret_cast<render::VuBatch*>(b); }
 
-// the world position of a node (its world matrix's row 3 when it follows a joint, else its local one)
 const be<f32>* node_position(engine::WorldNode* n) {
     if (s16(n->joint) == engine::kJointNone) return &n->local.m[12];
     if (u64(n->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(n, engine::g_xform_stamp);
     return &n->world.m[12];
 }
 
-// the slot vu_batch_data writes for this frame: 1 while the arena still measures chain 1
 s32 write_slot(u8* b) { return vb(b)->single == 0 ? 1 : 0; }
 
-}  // namespace
+}
 
-// @gow1 0009aa50  the hero camera's node (null before there is one)
+// @gow1 0009aa50
 engine::WorldNode* water_camera() {
     const u32 cam = u32(g_hero_cam);
     if (!cam) return nullptr;
     return ptr<engine::WorldNode>(u32(*ptr<be<u32>>(cam + 8)));
 }
 
-// @gow1 0009aa74  one step of the wave equation: each inner height from its four neighbours in the last
-// step and its own height two steps back (which it replaces), damped by 0.99. The step is twice the frame
-// time, at most 1/30 s.
+// @gow1 0009aa74
 void water_step(Water* s) {
     const f32 dt = f32(g_0052b750);
     f32 t2;
@@ -146,15 +127,14 @@ void water_step(Water* s) {
     }
 }
 
-// @gow1 0009abc0  the two height grids swap
+// @gow1 0009abc0
 void water_swap(Water* s) {
     const u32 g = addr_of(s->grid.get());
     s->grid = s->last.get();
     s->last = ptr<be<f32>>(g);
 }
 
-// @gow1 0009ac38  the surface's origin: the owner's joint (the object's +0x46) when it has a model, else
-// the owner's position
+// @gow1 0009ac38
 void water_position(Vec4* out, Water* s) {
     u8* owner = reinterpret_cast<u8*>(s->owner.get());
     const u32 model = u32(fld<be<u32>>(owner, 0xfc));
@@ -168,8 +148,7 @@ void water_position(Vec4* out, Water* s) {
     out->x = p[0], out->y = p[1], out->z = p[2], out->w = p[3];
 }
 
-// @gow1 0009ace8  a disturbance of strength `amount` at world point `p`, spread bilinearly over the four
-// heights around it (not on the grid's border)
+// @gow1 0009ace8
 void water_splash(Water* s, f32 amount, Vec4 p) {
     const f32 px = p.x, pz = p.z;
     Vec4 o;
@@ -193,9 +172,7 @@ void water_splash(Water* s, f32 amount, Vec4 p) {
     p1[1] = std::fma(amount, ax * az, f32(p1[1]));
 }
 
-// @gow1 0009ae7c  the sphere query's report: an object under the surface (by less than its +0x11c height)
-// splashes in proportion to its speed (its own velocity, or the movement of the matrix its slot 11 gives,
-// whichever is faster; full strength 0.3 at 96 units a second)
+// @gow1 0009ae7c
 s32 water_report() {
     auto* in = static_cast<u8*>(engine::g_coll_hit.instance.get());
     u32 h = 0;
@@ -232,7 +209,7 @@ s32 water_report() {
     return 0;
 }
 
-// @gow1 0009b138  the batches leave the draw (while they are active)
+// @gow1 0009b138
 void water_leave(Water* s) {
     u8* b = s->batch.get();
     if (obj_active(b)) {
@@ -247,12 +224,10 @@ void water_leave(Water* s) {
     }
 }
 
-// @gow1 0009b21c  the object's leave callback
+// @gow1 0009b21c
 void water_obj_leave(C4Obj* o) { water_leave(static_cast<Water*>(o->type_state.get())); }
 
-// @gow1 0009b224  a batch's fixed data: every vertex hidden and its texture words cleared, then per grid
-// row pair (j-1, j) and column the two vertices' positions (x, 0, z) in 1/16 units and their (u, v) over
-// 0..4096; column 0 stays hidden, and in a round pool so do the vertices outside the inscribed circle
+// @gow1 0009b224
 void water_batch_init(Water* s, u8* b) {
     const s32 rows = s->rows;
     const s32 row_qwords = s32(s->cols) * 2;
@@ -334,7 +309,7 @@ void water_batch_init(Water* s, u8* b) {
     }
 }
 
-// @gow1 0009b864  the batches join the draw (while they are inactive)
+// @gow1 0009b864
 void water_enter(Water* s) {
     u8* b = s->batch.get();
     if (!obj_active(b)) {
@@ -349,13 +324,10 @@ void water_enter(Water* s) {
     }
 }
 
-// @gow1 0009b948  the object's enter callback
+// @gow1 0009b948
 void water_obj_enter(C4Obj* o) { water_enter(static_cast<Water*>(o->type_state.get())); }
 
-// @gow1 0009b950  this frame's vertex data: per grid point the camera ray (from the camera to the point)
-// reflected in the surface normal (the height differences of the neighbours, 4 cells up), mapped to sphere
-// coordinates around 2048, and the height in 1/16 units (as s16 triples in the scratch block); then the
-// rows are written into the batches' kind 3 (u, v) and kind 0 (height) words
+// @gow1 0009b950
 void water_build(Water* s) {
     engine::WorldNode* cam = water_camera();
     const be<f32>* cp = node_position(cam);
@@ -366,7 +338,7 @@ void water_build(Water* s) {
     const s32 cols = s->cols;
     const bool fast = g_0053afa4 != 0;
     const s32 rows = s->rows;
-    auto* scratch = static_cast<be<s16>*>(mem::g_mem.scratch.get());   // 0x69dd64
+    auto* scratch = static_cast<be<s16>*>(mem::g_mem.scratch.get());
     const f32 ny = cell * 4.0f;
     const s32 rpr = s->rows_per_record;
     g_006a2508 = 0x65;
@@ -469,7 +441,6 @@ void water_build(Water* s) {
 
 namespace {
 
-// the batch fade and its two draw bits (+0xc0 set, +0xc8 cleared)
 void batch_fade(u8* b, f32 fade) {
     fld<be<f32>>(b, 0xbc) = fade;
     for (u64 bit : {0x1000ull, 0x10000ull}) {
@@ -480,11 +451,9 @@ void batch_fade(u8* b, f32 fade) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 0009c1a8  the frame: the surface fades in within 480 units of the camera (past its own radius)
-// over 160 units, else leaves the draw; while drawn, the objects in its sphere splash it, the rain adds
-// its drops at one random point, then the wave step, the vertex data and the grid swap
+// @gow1 0009c1a8
 void water_run(Water* s, C4Obj*) {
     engine::WorldNode* cam = water_camera();
     if (!cam) return;
@@ -553,7 +522,7 @@ void water_run(Water* s, C4Obj*) {
     water_swap(s);
 }
 
-// @gow1 0009c6b8  @gow1 0009c81c  the batches (second first) and their definitions go, then the grids
+// @gow1 0009c6b8 @gow1 0009c81c
 void water_destruct(Water* s) {
     for (int k = 1; k >= 0; --k) {
         u8* b = (k ? s->batch2 : s->batch).get();
@@ -571,7 +540,6 @@ void water_destruct(Water* s) {
 
 namespace {
 
-// a class 28 batch with the surface's material, drawn in layer `layer` (+0xd4 = `pass`)
 u8* water_batch(Water* s, WaterBatchDef** out, void* material, s32 block_qwords, s32 records, u32 pass, s32 layer) {
     auto* d = static_cast<WaterBatchDef*>(mem::alloc(sizeof(WaterBatchDef)));
     d->def.id = 0x1c;
@@ -602,7 +570,6 @@ u8* water_batch(Water* s, WaterBatchDef** out, void* material, s32 block_qwords,
     return b;
 }
 
-// the batch placed at the surface's origin (identity matrix) and activated, then its fixed data built
 void water_batch_place(Water* s, u8* b, C4Obj* o) {
     (void)o;
     Vec4 p;
@@ -620,10 +587,9 @@ void water_batch_place(Water* s, u8* b, C4Obj* o) {
     water_batch_init(s, b);
 }
 
-}  // namespace
+}
 
-// @gow1 0009d240  @gow1 0009c980  the grids (all heights 0), the material "MAT_<name>" and a batch per
-// material pass (the second only with two passes), the object's enter / leave callbacks
+// @gow1 0009d240 @gow1 0009c980
 void water_construct(Water* s, C4Obj* o, const u8* def) {
     s->def = def;
     s->obj = o;
@@ -672,7 +638,7 @@ void water_construct(Water* s, C4Obj* o, const u8* def) {
     o->_38 = bfn<void(C4Obj*)>::to_addr(water_obj_leave);
 }
 
-// @gow1 0009db00 @gow2-twin 00141164  @gow1 0009db04 @gow2-twin 00141168  (empty callbacks of the unit)
+// @gow1 0009db00 @gow2-twin 00141164 @gow1 0009db04 @gow2-twin 00141168
 void water_nop_a() {}
 void water_nop_b() {}
 
@@ -684,7 +650,7 @@ bool c4_runs(C4Obj* o) {
     return !owner || !(u16(owner->state) & 1);
 }
 
-}  // namespace
+}
 
 // @gow1 0035a1dc
 void scr_water_release(C4Obj* o) {
@@ -698,8 +664,7 @@ void scr_water_release(C4Obj* o) {
 // @gow1 00359fac
 void scr_water_run(C4Obj* o) { water_run(static_cast<Water*>(o->type_state.get()), o); }
 
-// @gow1 0035a238  the state made on the first run; the run installed while the object runs (and called
-// now unless its delay is negative)
+// @gow1 0035a238
 void scr_water_first_run(C4Obj* o) {
     if (!o->type_state) {
         const u8* def = o->data.get() + u32(o->data_offset);
@@ -714,4 +679,4 @@ void scr_water_first_run(C4Obj* o) {
     water_run(static_cast<Water*>(o->type_state.get()), o);
 }
 
-}  // namespace gowc::fx
+}

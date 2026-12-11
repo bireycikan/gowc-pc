@@ -1,24 +1,20 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the event manager (class 16, table 0x4d6578 over the
-// class manager base). Its objects are channels (a ring buffer of queued events and 32 callbacks by event
-// kind; pool g_00699538) and events (id, state, kind; pool g_0069953c). Updating a channel calls each queued
-// event's callback in order.
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::bep<gowc::mem::Pool> g_00699538;   // channels (0xa4 bytes)
-extern gowc::bep<gowc::mem::Pool> g_0069953c;   // events (0x14 bytes)
+extern gowc::bep<gowc::mem::Pool> g_00699538;
+extern gowc::bep<gowc::mem::Pool> g_0069953c;
 }
 
 namespace gowc::engine {
 
-void child_slot_assign(u32 cls);   // 0x15d558
+void child_slot_assign(u32 cls);
 
 struct Event {
     be<u32> id;     // 0x00
     be<u16> state;  // 0x04
     u8 _06[2];
-    be<u32> kind;   // 0x08 the channel's callback index
+    be<u32> kind;   // 0x08
 };
 
 struct EventChannel {
@@ -27,10 +23,10 @@ struct EventChannel {
     u8 _06[2];
     be<u32> _08;                         // 0x08
     be<u32> _0c;                         // 0x0c
-    ObjLink ring;                        // 0x10 (empty: points at itself)
+    ObjLink ring;                        // 0x10
     bep<bep<Event>> queue;               // 0x18
-    u8 capacity;                         // 0x1c a power of 2
-    u8 head;                             // 0x1d 0xff: empty
+    u8 capacity;                         // 0x1c
+    u8 head;                             // 0x1d
     u8 tail;                             // 0x1e
     u8 owns_queue;                       // 0x1f
     be<u32> _20;                         // 0x20
@@ -52,7 +48,7 @@ void event_class_dtor(ObjClass*) {}
 // @gow1 00392d04
 void event_class_destroy_self(ObjClass* c) { mem::free_checked(c); }
 
-// @gow1 00390684  runs the queued events, oldest first
+// @gow1 00390684
 void event_class_update(ObjClass*, ObjHdr* o) {
     auto* ch = reinterpret_cast<EventChannel*>(o);
     while (ch->head != 0xff) {
@@ -66,7 +62,7 @@ void event_class_update(ObjClass*, ObjHdr* o) {
     }
 }
 
-// @gow1 00390c40  the definition handed to construct: events get the next serial number
+// @gow1 00390c40
 void* event_class_make(ObjClass* c, ObjHdr*, const ObjDef* def) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     auto* out = static_cast<be<u32>*>(mem::alloc(8));
@@ -133,17 +129,17 @@ ObjClassVt make_vt() {
     vt.dtor = event_class_dtor;
     vt.destroy_self = event_class_destroy_self;
     vt.update = event_class_update;
-    vt.slot_28 = reinterpret_cast<decltype(vt.slot_28)>(event_class_make);   // (self, o, def)
+    vt.slot_28 = reinterpret_cast<decltype(vt.slot_28)>(event_class_make);
     vt.alloc = event_class_alloc;
     vt.free = event_class_free;
     return vt;
 }
 
-}  // namespace
+}
 
 const ObjClassVt g_event_class_vt = make_vt();   // @gow1 004d6578
 
-// @gow1 001bce14  (class 16, inlined in 0x1bbf84)
+// @gow1 001bce14
 ObjHdr* event_class_alloc_manager(const ObjDef* def) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     auto* c = static_cast<EventClass*>(mem::alloc(sizeof(EventClass)));
@@ -167,4 +163,4 @@ ObjHdr* event_class_alloc_manager(const ObjDef* def) {
     return &c->hdr;
 }
 
-}  // namespace gowc::engine
+}

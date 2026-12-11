@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the effect handles (see effect_handle.h).
 #include <cmath>
 #include <cstring>
 
@@ -21,16 +20,16 @@ using gowc::engine::Vec4;
 
 namespace gowc::engine {
 struct HandleTable;
-be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);   // 0x66600 actor.cpp
+be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);
 }
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                                        // the object handle table
-extern gowc::bep<gowc::engine::SkipMap> g_0053b61c;                       // the handle sets by level
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::engine::SkipMap> g_0053b61c;
 }
 
 namespace gowc::game {
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::orb {
@@ -39,7 +38,6 @@ namespace {
 
 engine::HandleTable* handle_table() { return static_cast<engine::HandleTable*>(g_0053a6b4.get()); }
 
-// the level objects are made in (the world's current level)
 void* current_level() {
     engine::ObjClass* world = engine::world_class();
     return ptr<void>(world->vt->slot_48(world));
@@ -56,7 +54,6 @@ void dlist_unlink(DList* n) {
     n->prev = nullptr;
 }
 
-// the handle sets in level order (the skip map's level-0 chain)
 template <class F>
 void for_each_set(F f) {
     engine::SkipNode* head = g_0053b61c->head.get();
@@ -68,7 +65,6 @@ void for_each_set(F f) {
     }
 }
 
-// the class-30 objects (emitters and translators) under an instance, link at +0x1c
 template <class F>
 void for_each_emitter(Instance* in, F f) {
     for (void* link = in->children[engine::child_slot(30)].get(); link;) {
@@ -78,9 +74,7 @@ void for_each_emitter(Instance* in, F f) {
     }
 }
 u32 emitter_type(const particle::Emitter* e) { return engine::obj_type(u32(e->node.id)); }
-// types 0..10 are the particle emitters
 bool is_particle_emitter(const particle::Emitter* e) { return emitter_type(e) < 11; }
-// a type-10 emitter's target (+0xcc)
 bep<void>& emitter_target(particle::Emitter* e) {
     return *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(e) + 0xcc);
 }
@@ -90,22 +84,16 @@ void set_local(Instance* in, const Mat4& m) {
     engine::node_touch(in);
 }
 
-// frame_from_up moved to src/engine/orb/frame_from_up.cpp (shared with GOW2 0xc9174)
-
 Mat4 identity() {
     Mat4 m;
     for (int i = 0; i < 16; ++i) m.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
     return m;
 }
 
-// the constructors' common start (inlined in each): the base, its object handle, the spawn and effect parts
 void effect_begin(EffectHandle* h);
 void anim_effect_finish(AnimEffectHandle* h);
 
-}  // namespace
-
-// ---------------------------------------------------------------------------------------------------------
-// the vtables
+}
 
 namespace {
 s32 game_handle_kind(GameHandle*);
@@ -122,10 +110,8 @@ void anim_effect_handle_destroy(GameHandle* h);
 void anim_effect_clip_done(AnimEffectHandle* h, u8* eval);
 void anim_effect_listener_clip_done(void* listener, u8* eval);
 void game_handle_dtor(GameHandle* h) { game_handle_destruct(h); }
-}  // namespace
+}
 
-// the AnimEffectHandle table adds slot 5 (its clip-done) and, after the offset-to-top (-0x10) and RTTI
-// words, the listener's own table at 0x4d26d8 (here a separate object)
 struct AnimEffectHandleVt : GameHandleVt {
     void (*clip_done)(AnimEffectHandle* self, u8* eval);   // 0x14
 };
@@ -149,7 +135,7 @@ const AnimListenerVt g_anim_effect_listener_vt = {   // @gow1 004d26d8
 
 namespace {
 
-// @gow1 0035b58c @gow2-twin 003a5ec0  (the base is never registered)
+// @gow1 0035b58c @gow2-twin 003a5ec0
 s32 game_handle_kind(GameHandle*) { return -1; }
 // @gow1 0035ddb4
 s32 spawn_handle_kind(GameHandle*) { return 2; }
@@ -171,7 +157,6 @@ void spawn_handle_destroy(GameHandle* h) {
     mem::free_checked(h);
 }
 
-// the emitters' rate scale back to 1 (inlined in the effect handle's destructors)
 void effect_restore_rates(EffectHandle* h) {
     if (!h->instance) return;
     for_each_emitter(h->instance.get(), [](particle::Emitter* e) {
@@ -196,7 +181,7 @@ void effect_handle_destroy(GameHandle* g) {
     effect_handle_free(h);
 }
 
-// @gow1 000b262c  (the AnimEffectHandle's base part)
+// @gow1 000b262c
 void effect_handle_destruct(EffectHandle* h) {
     h->vt = &g_effect_handle_vt;
     effect_restore_rates(h);
@@ -220,8 +205,7 @@ void anim_effect_handle_destroy(GameHandle* g) {
     anim_effect_handle_free(h);
 }
 
-// @gow1 000b2b80  a detached attached effect stops; a stopping one stops its emitters and is dead once
-// none of them (but the persistent ones, system flag 0x8000) has a particle left
+// @gow1 000b2b80
 void effect_handle_update(GameHandle* g) {
     auto* h = static_cast<EffectHandle*>(g);
     Instance* in = h->instance.get();
@@ -244,8 +228,7 @@ void effect_handle_update(GameHandle* g) {
     h->flags = u32(h->flags) | kHandleDead;
 }
 
-// @gow1 000b2278  one of the effect's clips ended: after the last one, the clip's listener is cleared, the
-// end callback runs, the instance's +0xf8 is cleared and the effect stops
+// @gow1 000b2278
 void anim_effect_clip_done(AnimEffectHandle* h, u8* eval) {
     const u16 left = u16(h->clips_left);
     if (left == 0) return;
@@ -257,12 +240,11 @@ void anim_effect_clip_done(AnimEffectHandle* h, u8* eval) {
     h->flags = u32(h->flags) | kHandleStop;
 }
 
-// @gow1 0035ddbc  (the listener's thunk: the handle is 0x10 before it)
+// @gow1 0035ddbc
 void anim_effect_listener_clip_done(void* listener, u8* eval) {
     anim_effect_clip_done(reinterpret_cast<AnimEffectHandle*>(static_cast<u8*>(listener) - 0x10), eval);
 }
 
-// the base and the spawn and effect parts (each constructor inlines these)
 void effect_begin(EffectHandle* h) {
     h->vt = &g_game_handle_vt;
     h->flags = 0;
@@ -274,8 +256,7 @@ void effect_begin(EffectHandle* h) {
     h->vt = &g_effect_handle_vt;
 }
 
-// @gow1 000b2318  the AnimEffectHandle's start: its animation's clips played from the start, each one
-// telling the listener when it ends
+// @gow1 000b2318
 void anim_effect_start(AnimEffectHandle* h) {
     Instance* in = h->instance.get();
     if (!in) return;
@@ -296,7 +277,7 @@ void anim_effect_finish(AnimEffectHandle* h) {
     anim_effect_start(h);
 }
 
-}  // namespace
+}
 
 // @gow1 0035b644
 void game_handle_destruct(GameHandle* h) {
@@ -312,22 +293,7 @@ void spawn_handle_destruct(SpawnHandle* h) {
     foe::handle_release(reinterpret_cast<engine::HandleTable*>(handle_table()), h->handle);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// handle sets
-
-// handle_set_construct: src/engine/orb/handle_sets.cpp
-
-// handle_set_clear 0xaed60 (GOW2 0xc3670) moved to src/engine/orb/handle_sets.cpp
-
-// handle_set_add 0xaef2c (GOW2 0xc335c) moved to src/engine/orb/handle_sets.cpp
-
-// handle_set_destruct 0xaf15c / 0xaf42c (GOW2 0xc37dc / 0xc39b8) moved to src/engine/orb/handle_sets.cpp
-
-// handle_set_update 0xaf290 (GOW2 0xc3150) moved to src/engine/orb/handle_sets.cpp
-
-// handles_clear_kind 0xaefd4 (GOW2 0xc376c) moved to src/engine/orb/handle_sets.cpp
-
-// @gow1 000af044  the set of the current level (made on first use)
+// @gow1 000af044
 void handle_register(GameHandle* h) {
     be<u32> key;
     key = addr_of(current_level());
@@ -345,7 +311,7 @@ void handles_update() {
     for_each_set([](HandleSet* s) { handle_set_update(s); });
 }
 
-// @gow1 000af504  a level going away takes its handles with it
+// @gow1 000af504
 void handles_release_level(void* level) {
     be<u32> key;
     key = addr_of(level);
@@ -356,11 +322,7 @@ void handles_release_level(void* level) {
     mem::free_checked(s);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// spawning
-
-// @gow1 000b2fc8  the instance of `def` at `m` (relative to the parent's joint when attached), then the
-// handle registered (also when nothing could be spawned: it is then dead at once)
+// @gow1 000b2fc8
 void effect_spawn_def(SpawnHandle* h, const void* def, Mat4 m, Instance* parent, s32 joint) {
     Instance* in = def ? engine::instance_from_def(static_cast<const engine::ObjDef*>(def)) : nullptr;
     h->instance = in;
@@ -466,11 +428,8 @@ void anim_effect_construct_named_identity(AnimEffectHandle* h, const char* name)
     anim_effect_finish(h);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// pools (on the permanent or innermost level's heap, made on first use)
-
-bep<mem::Pool> g_anim_effect_pool;   // @gow1 0053b640 0x1c-byte AnimEffectHandles
-bep<mem::Pool> g_effect_pool;        // @gow1 0053b644 0x10-byte EffectHandles
+bep<mem::Pool> g_anim_effect_pool;   // @gow1 0053b640
+bep<mem::Pool> g_effect_pool;        // @gow1 0053b644
 
 namespace {
 
@@ -479,7 +438,7 @@ mem::Pool* make_pool(u32 size) {
     return mem::pool_create(*reinterpret_cast<bep<mem::Heap>*>(level + 0x74), size, 0x20, 0x10, 4);
 }
 
-}  // namespace
+}
 
 // @gow1 000b2474
 void anim_effect_pool_destroy() {
@@ -522,9 +481,6 @@ EffectHandle* effect_handle_alloc() {
     if (!g_effect_pool) effect_pool_create();
     return static_cast<EffectHandle*>(mem::pool_alloc(g_effect_pool.get()));
 }
-
-// ---------------------------------------------------------------------------------------------------------
-// the effect's emitters
 
 // @gow1 000b2798
 void* effect_target(EffectHandle* h) {
@@ -577,7 +533,7 @@ void effect_set_target(EffectHandle* h, void* target) {
     });
 }
 
-// @gow1 000b33c8  every type-12 class-30 node put at `pos` (identity rotation, no joint)
+// @gow1 000b33c8
 void effect_reset_translates(EffectHandle* h, Vec4 pos) {
     if (!h->instance) return;
     for_each_emitter(h->instance.get(), [&](particle::Emitter* e) {
@@ -593,9 +549,7 @@ void effect_reset_translates(EffectHandle* h, Vec4 pos) {
     });
 }
 
-// @gow1 000b2c84  every bone (a joint and its parent, but the root, "zeroJoint" and "synchJoint") sorted by
-// length into the 32 slots (which start at 1); the slots end up divided by the sum of the lengths put in
-// minus the ones pushed out
+// @gow1 000b2c84
 // @lib gow1 0031c028 memcpy
 void model_bone_weights(engine::Model* m, BoneWeights* out) {
     if (!m) return;
@@ -633,4 +587,4 @@ void model_bone_weights(engine::Model* m, BoneWeights* out) {
     for (int i = 0; i < 32; ++i) out->length[i] = f32(out->length[i]) / total;
 }
 
-}  // namespace gowc::orb
+}

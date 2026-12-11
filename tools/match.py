@@ -1,11 +1,3 @@
-"""SuperMedo GoW Collection decomp: match functions between GOW1 and GOW2 (shared engine/library code).
-
-usage: match.py work/bin/GOW1.elf work/gow1 work/bin/GOW2.elf work/gow2 out.tsv
-A function's fingerprint = its instruction words with addresses masked out (branch displacements,
-TOC offsets, lis/addi address halves). Unique equal fingerprints pair up; then pairs are extended through
-the call graph (i-th call of a matched pair -> i-th call of its partner, when fingerprints are equal or
-sizes match exactly).
-"""
 import collections
 import hashlib
 import os
@@ -13,7 +5,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 
 def load_funcs(tsv):
@@ -23,14 +15,14 @@ def load_funcs(tsv):
 
 def norm(w):
     op = w >> 26
-    if op == 18:                      # b/bl: keep AA/LK only
+    if op == 18:
         return 0x48000000 | (w & 3)
-    if op == 16:                      # bc: keep BO/BI/AA/LK
+    if op == 16:
         return w & 0xffff0003
-    if op in (14, 15, 24, 25) and ((w >> 16) & 31 in (0, 2) or op in (15, 24, 25)):   # addi/addis/ori/oris address halves
+    if op in (14, 15, 24, 25) and ((w >> 16) & 31 in (0, 2) or op in (15, 24, 25)):
         return w & 0xffff0000
     if op in (32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 58, 62):
-        if (w >> 16) & 31 == 2:       # TOC-relative load/store
+        if (w >> 16) & 31 == 2:
             return w & 0xffff0000
     return w
 
@@ -40,7 +32,6 @@ def fingerprints(e, funcs):
     for s, t, kind, name in funcs:
         n = (t - s) // 4
         ws = struct.unpack('>%dI' % n, e.read(s, 4 * n))
-        # trim trailing zero padding
         while ws and ws[-1] == 0:
             ws = ws[:-1]
         fp[s] = hashlib.sha1(struct.pack('>%dI' % len(ws), *[norm(w) for w in ws])).hexdigest()[:16] + ':%d' % len(ws)
@@ -69,7 +60,6 @@ def main(e1p, w1, e2p, w2, out):
         if l2 and len(l1) == 1 and len(l2) == 1:
             pair[l1[0]] = l2[0]
             how[l1[0]] = 'exact'
-    # call-graph propagation
     rev = set(pair.values())
     changed = True
     while changed:

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the AI actor's path holder set-up (+0x30c of
-// ai_actor_construct_b180). Checked against the asm.
 #include <cstring>
 #include <initializer_list>
 
@@ -16,12 +14,10 @@ void v4(u8* o, u32 off, f32 x, f32 y, f32 z, f32 ww) {
     f(o, off + 8) = z;
     f(o, off + 0xc) = ww;
 }
-}  // namespace
+}
 
-// @gow2 003a1d18  the path holder: its vectors cleared ((0, 0, 1, 0) at +0x00 / +0x10 / +0x74 / +0x84 / +0xe8 / +0xf8,
-// (0, 1, 0, 0) at +0x15c, (0, 0, -1, 0) at +0x16c, (0, 0, 0, 1) at +0x17c, (0, 0, 20, 1) at +0x18c..+0x1bc, the rest 0),
-// the name copied to +0x23c (@lib gow2 00372ad8 strcpy), +0x1f4 / +0x1f8 -1, +0x1fc 1, the words +0x1f0 and
-// +0x200..+0x238 0
+// @gow2 003a1d18
+// @lib gow2 00372ad8 strcpy
 void ai_path_init_c16(u8* o, const char* name) {
     v4(o, 0x10, 0.0f, 0.0f, 1.0f, 0.0f);
     v4(o, 0x00, 0.0f, 0.0f, 1.0f, 0.0f);
@@ -53,4 +49,4 @@ void ai_path_init_c16(u8* o, const char* name) {
     for (u32 off : {0x1bcu, 0x1acu, 0x19cu, 0x18cu}) v4(o, off, 0.0f, 0.0f, 20.0f, 1.0f);
 }
 
-}  // namespace gowc::game
+}

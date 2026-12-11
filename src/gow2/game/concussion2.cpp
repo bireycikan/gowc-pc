@@ -1,24 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the concussion bursts (0x103c28-0x106fc4).
-// GOW1's bursts (src/gow1/foe/concussion.cpp) were rewritten for GOW2, so nothing here is shared: the template is
-// keyed over time instead of a start / end radius, and the shapes are new.
-//
-// The template (the script object's +0x74 for SCR_Concussion; GOW2 has no "Concussion" tweak template):
-//   +0x00 u8 type: 0 a flat ring, 1 a rising column, 2 a cone, 3 a ring (any height), 4 a swept box (keys of half
-//         width / half height / angle / distance), 5 a box ahead (keys of half sizes / angle / distance)
-//   +0x01 u8 flags: 1 / 2 / 4 the effect scaled with the shape (x / y / z), 8 the effect's clips follow the burst
-//         ("Link Duration"), 0x20 no orientation (the matrix's rotation dropped), 0x40 handed to the owner's
-//         listener slot 2 (its damage scale)
-//   +0x04 the effect's name hash (0: none)   +0x08 a joint name hash (0: the owner's matrix)
-//   +0x0c a self-relative link to the hit entry (+0x16 the damage, a half float; +0x19 flags, 0x10 unblockable,
-//         0x40 a "strong" hit; +4 / +0xa the push halves, combat_contact2.cpp)
-//   +0x10 the stun time (not 0: the burst stuns instead of damaging)   +0x14 s8 the move number for the hit events
-//   +0x18 the block mask   +0x1c the segments' durations (12-bit count, 20-bit self-relative offset; floats)
-//   +0x20 u8 the effect's WAD level kind (0: the owner's level)
-//   +0x24 the keys of types 4 / 5 (16 / 20-byte records, same packing; type 2: the cone's angle, a float)
-//   +0x28 the radius keys (floats, same packing)
-// Each key set is played by a small "track" object (a vtable of count / set / scale / blend: GOW2's 0x512aa0 scalar,
-// 0x512ad0 four floats, 0x512ae8 five floats). The burst's state keeps two sets of the three tracks and flips between
-// them every frame, so the report can sweep from the last frame's shape to this one.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -36,38 +15,38 @@
 #include "gow2/game/effect_handle2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries from +8: handle, instance, object)
-extern gowc::u8 g_0058cfb4[];             // the "ConcussionInstanceData" dyna descriptor (unit_inits.cpp)
-extern gowc::be<gowc::u32> g_0057683c;   // the material's flags word offset (bit 0: can be hit)
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level
-extern gowc::be<gowc::f32> g_0056baf0;   // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];  // the time-scale groups' rates
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::u8 g_0058cfb4[];
+extern gowc::be<gowc::u32> g_0057683c;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
 }
 
 namespace gowc::engine {
-void instance_set_time_group2(Instance* in, s16 group);                                     // 0x24c484
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384
-void anim_player_seek2(void* anim, f32 time);                                                // 0x20e36c
-f32 anim_player_length2(void* anim);                                                         // 0x20ea10
-void message_post2(ObjClass* sys, void* instance, const void* msg);                          // 0x2347b4
-}  // namespace gowc::engine
+void instance_set_time_group2(Instance* in, s16 group);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+void anim_player_seek2(void* anim, f32 time);
+f32 anim_player_length2(void* anim);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+}
 
 namespace gowc::orb {
-void fx_handle_construct_def2(FxHandle2* h, const engine::ObjDef* def, u32 flags);   // 0xc8f04 (effect_handle2.cpp)
+void fx_handle_construct_def2(FxHandle2* h, const engine::ObjDef* def, u32 flags);
 }
 
 namespace gowc::game {
-u8* wad_level_by_kind2(u32 kind, u8* dflt);                       // 0x44960 (play_fx2.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);                // 0x256c6c (creature2.cpp)
-void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);   // 0xec504 (hit_volume2.cpp)
-s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);   // 0xe34dc (combat_contact2.cpp)
-s32 hv_target_class2(u8* hv);                                     // 0xe3f00 (hit_volume2.cpp)
-s32 obj_def_class2(u8* o);                                        // 0x63e08 (hit_volume2.cpp)
+u8* wad_level_by_kind2(u32 kind, u8* dflt);
+s32 model_find_joint2(engine::Model* m, u32 hash);
+void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
+s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);
+s32 hv_target_class2(u8* hv);
+s32 obj_def_class2(u8* o);
 f32 hv_hit_pushed2(f32 dmg, u8* hv, u32 attacker, s32 move, s32 cls, const u8* entry, engine::Vec4 n, u32 team,
-                   u32 flags);                                    // 0xef520 (combat_contact2.cpp)
-void creature_stun2(f32 t, u8* c, u8* by, u32 unused, u32 hold);  // 0x633cc (combat_contact2.cpp)
-void player_hits_add2(f32 n, u32 player, u8* victim);             // 0x8a4d4 (rage_titans2.cpp)
+                   u32 flags);
+void creature_stun2(f32 t, u8* c, u8* by, u32 unused, u32 hold);
+void player_hits_add2(f32 n, u32 player, u8* victim);
 
 namespace {
 using engine::Instance;
@@ -86,40 +65,33 @@ be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 f32 f(const void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// a half float as the PS3 widens it
 f32 half(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
-// fctidz, the low word
 u32 to_s64_low(f32 v) {
     if (!(v == v) || v <= -9.2233720e18f) return 0u;
     if (v >= 9.2233720e18f) return 0xffffffffu;
     return u32(u64(s64(v)));
 }
-// a handle's table entry {handle, instance, object} when it is still this handle's (no top-bit check)
 u8* handle_entry(u32 h) {
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? e : nullptr;
 }
-// ... with the top-bit check: its object (null: gone)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = handle_entry(h);
     return e ? p8(w(e, 8)) : nullptr;
 }
-// a self-relative link (the word plus its own address; 0: none)
 const u8* rel(const void* at_) {
     const u32 v = w(at_, 0);
     return v ? p8(v + addr_of(at_)) : nullptr;
 }
-// a packed key list: the low 12 bits the count, the top 20 bits (signed) an offset from the word itself
 u32 keys_count(const void* at_) { return w(at_, 0) & 0xfff; }
 u32 keys_at(const void* at_) {
     const u32 v = w(at_, 0);
     return v ? u32(s32(v) >> 12) + addr_of(at_) : 0u;
 }
-// a child object of the instance of class `cls` (its list link less 0x14; null: none)
 u8* first_child(Instance* in, u32 cls) {
     const u32 link = w(in, 0xb8 + engine::child_slot(cls) * 4);
     return link && link != 0x14 ? p8(link - 0x14) : nullptr;
@@ -128,27 +100,23 @@ void level_enter(u8* lvl) {
     ObjClass* c = engine::obj_class_by_index(at<be<u16>>(lvl, 6));
     c->vt->slot_40(c, reinterpret_cast<ObjHdr*>(lvl + 4));
 }
-// the stamp after a local matrix change (inlined by the PS3 here)
 void touch(Instance* in) {
     const u64 s = u64(engine::g_xform_stamp) + 1;
     engine::g_xform_stamp = s;
     in->stamp = s16(in->joint) == -1 ? s : 0;
 }
 
-// ---- the key tracks
-
 constexpr u32 kTrackScalar = 0x512aa0, kTrack4 = 0x512ad0, kTrack5 = 0x512ae8;
 constexpr f32 kPi2 = std::bit_cast<f32>(0x40c90fdbu);
 
-// @gow2 00103c28  a + (b - a) * (t / dur)
+// @gow2 00103c28
 f32 key_lerp(f32 t, f32 a, f32 b, f32 dur) { return std::fmaf(b - a, t / dur, a); }
-// @gow2 00103c38  the same for an angle of `period`: from a + period when that is the shorter way up
+// @gow2 00103c38
 f32 key_lerp_angle(f32 t, f32 a, f32 b, f32 period, f32 dur) {
     if (!(std::fabs(b - a) < std::fabs(a + (period - b)))) a = a + period;
     return key_lerp(t, a, b, dur);
 }
 
-// a track: its vtable word, then 1 / 4 / 5 floats
 u32 track_count(u8* tr, const u8* t) {
     switch (u32(w(tr, 0))) {
     case kTrackScalar: return keys_count(t + 0x28);   // @gow2 003b4ca0
@@ -178,12 +146,12 @@ void track_scale(u8* tr, f32 s) {
     case kTrackScalar:   // @gow2 003b4cac
         f(tr, 4) = f32(f(tr, 4)) * s;
         break;
-    case kTrack4:        // @gow2 003b4d10  (the angle, +0xc, kept)
+    case kTrack4:        // @gow2 003b4d10
         f(tr, 4) = f32(f(tr, 4)) * s;
         f(tr, 0x10) = s * f32(f(tr, 0x10));
         f(tr, 8) = s * f32(f(tr, 8));
         break;
-    default:             // @gow2 003b4d9c  (the angle, +0x10, kept)
+    default:             // @gow2 003b4d9c
         f(tr, 4) = f32(f(tr, 4)) * s;
         f(tr, 8) = s * f32(f(tr, 8));
         f(tr, 0x14) = s * f32(f(tr, 0x14));
@@ -222,9 +190,7 @@ void track_blend(u8* tr, const u8* t, s32 i0, s32 i1, f32 lt, f32 dur) {
     }
 }
 
-// @gow2 00104080  the track at `time`: the segment (the template's +0x1c durations) that holds it blends key i to
-// key i + 1 (both kept below the track's count); past the last segment the last key. `seg` (when given) gets the
-// segment's number less one... as the PS3 counts it: the second key's index less one, or count - 2 past the end
+// @gow2 00104080
 void track_eval(const u8* t, f32 time, u8* tr, s32* seg) {
     const s32 n = s32(track_count(tr, t));
     const s32 cnt = s32(keys_count(t + 0x1c));
@@ -252,7 +218,7 @@ void track_eval(const u8* t, f32 time, u8* tr, s32* seg) {
     track_set(tr, t, n - 1);
 }
 
-// @gow2 001042ac  the template's whole duration (its segments' sum)
+// @gow2 001042ac
 f32 conc_duration(const u8* t) {
     f32 s = 0.0f;
     const s32 cnt = s32(keys_count(t + 0x1c));
@@ -260,12 +226,6 @@ f32 conc_duration(const u8* t) {
     return s;
 }
 
-// ---- the burst's state (0xc8 bytes, the "ConcussionInstanceData" pool of the level's heap)
-//   +0x00 the facing (-row 2 of the matrix, normalised; w -row2.w)   +0x10 the centre (row 3)
-//   +0x20 the time   +0x24 the duration   +0x28 the segment last seen (a new one empties the hit list but for the
-//   owner)   +0x2c the damage   +0x30 the owner's team (its instance's +0xec)   +0x34 the instances hit (ten)
-//   +0x5c u16 how many   +0x5e u8 the track set of this frame   +0x5f s8 frames to wait (starts at -2)
-//   +0x60 / +0x94 the two track sets (scalar +0, four floats +8, five floats +0x1c)
 constexpr u32 kSetSize = 0x34;
 u32 cur_set(u8* s) { return s8(s[0x5f]) >= 0 ? (s[0x5e] & 1u) : 0u; }
 u32 other_set(u8* s) { return s8(s[0x5f]) >= 0 ? (u32(s[0x5e] + 1) & 1u) : 0u; }
@@ -278,12 +238,12 @@ void hit_add(u8* s, u32 inst) {
     w(s, 0x34 + u32(n) * 4) = inst;
 }
 
-// @gow2 001046d0  a state from the level's heap (+0x9c; no pool: null)
+// @gow2 001046d0
 u8* conc_state_alloc(u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_0058cfb4, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<u8*>(mem::pool_alloc(pool)) : nullptr;
 }
-// @gow2 00104670  back to the pool of the heap it came from
+// @gow2 00104670
 void conc_state_free(void* s) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_0058cfb4, mem::heap_of(addr_of(s)))) mem::pool_free(pool, s);
 }
@@ -292,9 +252,7 @@ void conc_run(u8* o);
 void conc_release(u8* o);
 s32 conc_report();
 
-// @gow2 001048f0  (the command's creation callback, also called directly) the state made from the matrix at +0x70:
-// the facing and centre, the owner's instance (+0x6c's entry, no top-bit check) as the first hit, the duration;
-// run and release set. No state: the command ends.
+// @gow2 001048f0
 void conc_setup(u8* o) {
     ObjClass* c22 = engine::class_by_type(22);
     u8* s = conc_state_alloc(p8(c22->vt->slot_48(c22)));
@@ -337,8 +295,7 @@ void conc_setup(u8* o) {
     at<bfn<void(u8*)>>(o, 0x48) = conc_release;
 }
 
-// @gow2 0010471c  (release) a "Link Duration" effect is told to stop (its instance's +0xf8 cleared) unless the
-// command's level is being torn down; the state freed
+// @gow2 0010471c
 void conc_release(u8* o) {
     u8* fx = nullptr;
     if (u8* e = handle_entry(w(o, 0x64))) fx = p8(w(e, 8));
@@ -353,15 +310,9 @@ void conc_release(u8* o) {
     conc_state_free(s);
 }
 
-}  // namespace
+}
 
-// @gow2 00104af8  a burst: `damage` (scaled by the owner's listener slot 2 when the owner has one), owned by the
-// handle `owner`, at `at`. The effect ("Effect Name") is made with the level of the template's WAD kind (else `level`
-// and `inner`) entered: a plain effect handle either way (flag 1 for "Link Duration"); its instance moved to `at`
-// (time group 2 when the owner is the player), its class-15 part's clips restarted (rate 0 for "Link Duration": the
-// run seeks them, else 1). The command is created (creation callback conc_setup), given the effect's handle (+0x64),
-// the template (+0x68), the owner (+0x6c) and the matrix (+0x70, read at once), set up, given the damage and the
-// owner's team, and activated. Returns the effect's instance (null: no effect).
+// @gow2 00104af8
 Instance* concussion_burst2(f32 damage, u32 owner_h, u8* inner, u8* level, const u8* t, const Mat4* m) {
     u8* owner = nullptr;
     if (!(owner_h & 0xe0000000u)) {
@@ -389,7 +340,7 @@ Instance* concussion_burst2(f32 damage, u32 owner_h, u8* inner, u8* level, const
             c1->vt->slot_44(c1);
         }
         c22->vt->slot_44(c22);
-        if (!fx || s32(u32(fx->flags)) < 0) fx = nullptr;   // NB a dead handle is forgotten, not freed
+        if (!fx || s32(u32(fx->flags)) < 0) fx = nullptr;
         else in = fx->instance.get();
     }
     ObjHdr* h = c4_handle_create2(0x1000, reinterpret_cast<void*>(&conc_setup));
@@ -424,9 +375,7 @@ Instance* concussion_burst2(f32 damage, u32 owner_h, u8* inner, u8* level, const
     return in;
 }
 
-// @gow2 00105180  SCR_Concussion: a burst of the template at +0x74, its damage the hit entry's, at the owner's
-// matrix (its world one when it follows a joint) or at the "Joint Name" joint's, the rotation dropped for "No
-// Orient"; owned by the object, in its level. The command waits for good. NB the owner's handle is not checked.
+// @gow2 00105180
 void scr_concussion2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     const u32 h = w(o, 0x64);
@@ -462,15 +411,7 @@ void scr_concussion2(engine::C4Obj* obj) {
 
 namespace {
 
-// @gow2 00106334  (run) a frame of the burst: k = time / duration (before this frame's step). After two frames'
-// wait the time steps by the frame (the owner's time group: 2 for the player) and the track set flips. The type's
-// shape is played from its keys (times 16): types 0 / 2 / 3 the radius about the centre; 1 a column of the first
-// key's radius whose centre rises by k times the last key's; 4 / 5 a box whose centre is the facing turned by the
-// key's angle, times the key's distance, from the centre (its radius: 4 the larger half size, 5 the half sizes'
-// length / 2). A new segment empties the hit list but for the owner. The effect's instance (if any) is rebuilt from
-// the facing with the y axis, its columns scaled by the shape (/ 16) for "Scale X/Y/Z"; for "Link Duration" its
-// class-3 player and class-15 part's clips seek to k of their length. Then the level is queried in the sphere
-// (report conc_report, skipping the owner's instance), and past the end the command ends.
+// @gow2 00106334
 void conc_run(u8* o) {
     u8* s = p8(w(o, 0x50));
     const f32 k = f32(f(s, 0x20)) / f32(f(s, 0x24));
@@ -583,7 +524,6 @@ void conc_run(u8* o) {
                 if (fl & 2) sy = v * 0.0625f;
                 if (fl & 4) sz = v * 0.0625f;
             }
-            // row 0 = the y axis x the facing, row 1 = the y axis, row 2 = the facing; column j scaled by s[j]
             const f32 dx = f(s, 0), dy = f(s, 4), dz = f(s, 8), dw = f(s, 0xc);
             Mat4& m = in->local;
             m.m[0] = sx * (dz - dy * 0.0f);
@@ -627,20 +567,19 @@ void conc_run(u8* o) {
     if (f32(f(s, 0x20)) / f32(f(s, 0x24)) > 1.0f) at<be<u16>>(o, 4) = u16(at<be<u16>>(o, 4) | 3);
 }
 
-// @gow2 00103c68  p on the inner side of the plane through a with normal n ((p - a) . n <= 0)
+// @gow2 00103c68
 bool behind(const Vec4& a, const Vec4& n, const Vec4& p) {
     const f32 d = std::fmaf(f32(p.z) - f32(a.z), n.z,
                             std::fmaf(f32(p.x) - f32(a.x), n.x, (f32(p.y) - f32(a.y)) * f32(n.y)));
     return d < 0.0f || d == 0.0f;
 }
 Vec4 sub(const Vec4& a, const Vec4& b) { return Vec4{f32(a.x) - f32(b.x), f32(a.y) - f32(b.y), f32(a.z) - f32(b.z), 0.0f}; }
-// u x v as the PS3 rounds it (each term a multiply-subtract)
 Vec4 cross(const Vec4& u, const Vec4& v) {
     return Vec4{std::fmaf(u.y, v.z, -(f32(u.z) * f32(v.y))), std::fmaf(u.z, v.x, -(f32(u.x) * f32(v.z))),
                 std::fmaf(u.x, v.y, -(f32(u.y) * f32(v.x))), 0.0f};
 }
 
-// @gow2 00103cc4  p inside the six-sided cell between the quads a[0..3] and b[0..3] (b[i] across from a[i])
+// @gow2 00103cc4
 bool in_cell(const Vec4* a, const Vec4* b, const Vec4& p) {
     if (!behind(a[0], cross(sub(a[3], a[0]), sub(a[1], a[0])), p)) return false;
     if (!behind(b[0], cross(sub(b[1], b[0]), sub(b[3], b[0])), p)) return false;
@@ -650,7 +589,6 @@ bool in_cell(const Vec4* a, const Vec4* b, const Vec4& p) {
     return behind(a[3], cross(sub(a[0], a[3]), sub(b[3], a[3])), p);
 }
 
-// the facing turned about y by `angle` degrees (row vector times the rotation, w included)
 Vec4 turned(u8* s, f32 angle) {
     Mat4 r;
     for (u32 i = 0; i < 16; ++i) r.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
@@ -665,7 +603,6 @@ Vec4 turned(u8* s, f32 angle) {
 Vec4 vadd(const Vec4& a, const Vec4& b) { return Vec4{f32(a.x) + f32(b.x), f32(a.y) + f32(b.y), f32(a.z) + f32(b.z), 0.0f}; }
 Vec4 vsub(const Vec4& a, const Vec4& b) { return Vec4{f32(a.x) - f32(b.x), f32(a.y) - f32(b.y), f32(a.z) - f32(b.z), 0.0f}; }
 Vec4 vmul(const Vec4& a, f32 k) { return Vec4{f32(a.x) * k, f32(a.y) * k, f32(a.z) * k, 0.0f}; }
-// v x (0, 1, 0) as the PS3 writes it (with the zero terms)
 Vec4 side_of(const Vec4& v) {
     return Vec4{f32(v.y) * 0.0f - f32(v.z), std::fmaf(v.z, 0.0f, -(f32(v.x) * 0.0f)), f32(v.x) - f32(v.y) * 0.0f, 0.0f};
 }
@@ -676,9 +613,6 @@ Vec4 norm3(const Vec4& v) {
     return Vec4{f32(v.x) * inv, f32(v.y) * inv, f32(v.z) * inv, 0.0f};
 }
 
-// type 4's quad of a track set (the box's face at this key): the turned facing v (its middle M the centre plus v
-// times the distance), the side S = (v x up) times the half width, U = (S x v) times the half height (NB not
-// normalised: it carries the half width too); the corners M - S - U, M - S + U, M + S + U, M + S - U
 void quad4(u8* s, u8* tr, Vec4* q) {
     const Vec4 v = turned(s, f(tr, 0xc));
     const f32 hw = f32(f(tr, 4)) * 0.5f, hh = f32(f(tr, 8)) * 0.5f, d = f(tr, 0x10);
@@ -691,9 +625,6 @@ void quad4(u8* s, u8* tr, Vec4* q) {
     q[3] = vsub(vadd(m, sd), u);
 }
 
-// type 5's box: the turned facing v, the side A = (v x up) normalised times half x, B = (A x v) normalised times
-// half y, N = v times half z; the middle M is the centre plus v times the distance. The near quad (q[0..3]) is
-// M - N -/+ ..., the far one (q[4..7]) M + N: each A- B-, A- B+, A+ B+, A+ B-
 void box5(u8* s, u8* tr, Vec4* q) {
     const Vec4 v = turned(s, f(tr, 0x10));
     const Vec4 a = norm3(side_of(v));
@@ -709,16 +640,12 @@ void box5(u8* s, u8* tr, Vec4* q) {
     }
 }
 
-// @gow2 00104338  a blocked burst: the creature's moves hear event 0x12 (the template's move number)
-void conc_blocked(u8* c, const u8* t, Vec4 /*n*/) {
+// @gow2 00104338
+void conc_blocked(u8* c, const u8* t, Vec4) {
     if (u8* hv = p8(w(c, 0x1c0))) hv_move_event2(hv, 0x12, 0, s32(s8(t[0x14])), -1, -1, 0);
 }
 
-// @gow2 00104394  a creature caught by the burst. With a stun time (+0x10): a creature that can be stunned
-// (instance +0xec 0x80000) is stunned for it by the owner's instance, and its moves hear event 0x15 (the owner's
-// class). Otherwise its moves take the hit entry's damage (the state's), pushed along n, the owner's team; flags 1
-// the owner and the creature are friends (instance flag 1 both), 2 a strong entry (+0x19 0x40). Returns the damage
-// dealt.
+// @gow2 00104394
 f32 conc_hit(u8* owner, u8* c, u8* s, const u8* t, Vec4 n) {
     const f32 stun = f(t, 0x10);
     u8* hv = p8(w(c, 0x1c0));
@@ -742,15 +669,7 @@ f32 conc_hit(u8* owner, u8* c, u8* s, const u8* t, Vec4 n) {
     return hv_hit_pushed2(f(s, 0x2c), hv, addr_of(owner), s32(s8(t[0x14])), cls, rel(t + 0xc), n, w(s, 0x30), flags);
 }
 
-// @gow2 00105508  the burst's query report: a shape with no instance (or ten hits) stops the query (12); an instance
-// already hit, or a material that cannot be hit, is skipped (11). A plain instance (no +0xec 0x1880000) gets the
-// damage message 0x40f (the player owning the burst counts it, 0x8a4d4). A creature (the first object handle in the
-// instance's ring) is tested by its point (the hit's point; its radius the hit's +0x20) against the type's shape:
-// 0 the ring between the radius this frame and last (flat distance, within 32 vertically), 3 the same in 3D (any
-// height), 2 the cone of half "angle" (+0x24) between 0.9 and 1.1 of the radius, within 32 vertically, 1 the
-// column of the first key's radius (the point at most its radius above / below the rising centre), 4 the cell swept
-// between last frame's quad and this one's, 5 the box. A creature that blocks (the entry not unblockable: the
-// template's block mask in its moves, else its listener) gets event 0x12; else it is hit (conc_hit) and counted.
+// @gow2 00105508
 s32 conc_report() {
     CollQuery2& q = coll_query2();
     CollHit2& hit = coll_hit2();
@@ -896,11 +815,9 @@ s32 conc_report() {
     return 0;
 }
 
-}  // namespace
+}
 
-// @gow2 0011e3a8  (GOW1 scr_explode_death 0xf22b0) SCR_ExplodeDeath: message 0x412 to the creature its handle (+0x64)
-// names, then done (+0x2a -1). NB a dead creature's handle reads the instance of a null object (address 4) on the PS3;
-// here it is 0
+// @gow2 0011e3a8
 void scr_explode_death2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     u8* creature = handle_obj(w(o, 0x64));
@@ -914,4 +831,4 @@ void scr_explode_death2(engine::C4Obj* obj) {
     at<be<s16>>(o, 0x2a) = s16(-1);
 }
 
-}  // namespace gowc::game
+}

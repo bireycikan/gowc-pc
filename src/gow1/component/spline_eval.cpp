@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: EvalInputSlot spline evaluate (0x2ec60c).
 #include "gow1/component/knot_sort.h"
 #include "gow1/fx/eval.h"
 
@@ -34,7 +33,7 @@ struct EvalCache {
     be<u32> index;      // +0x00
     be<u32> cached_ix;  // +0x04
     u8 linear;          // +0x08
-    u8 time_linear;    // +0x09  (CubicSeg::linear)
+    u8 time_linear;    // +0x09
     u8 _0a[2];
     be<f32> t0;         // +0x0c
     be<f32> t1;         // +0x10
@@ -48,11 +47,11 @@ struct EvalCache {
     be<f32> c3;         // +0x30
 };
 
-struct CubicSeg;  // eval_slot.cpp
+struct CubicSeg;
 void cubic_seg_fit(CubicSeg* seg, f32* t, f32* v);
 f32 cubic_seg_eval(f32 x, CubicSeg* seg);
 
-f32 eval_input_slot_extrapolate(EvalInputSlot* slot, f32 x, s32 which, EvalCache* cache);   // 0x2ecc24
+f32 eval_input_slot_extrapolate(EvalInputSlot* slot, f32 x, s32 which, EvalCache* cache);
 
 static s32 knot_count(EvalKnot* begin, EvalKnot* end) {
     if (!begin) return 0;
@@ -62,7 +61,7 @@ static s32 knot_count(EvalKnot* begin, EvalKnot* end) {
 static EvalKnot* at(EvalKnot* begin, u32 i) { return begin + i; }
 
 // @gow1 002ec60c @gow2 0020002c
-f32 eval_input_slot_evaluate(f32 x, EvalInputSlot* slot, void* /*unused*/, EvalCache* cache) {
+f32 eval_input_slot_evaluate(f32 x, EvalInputSlot* slot, void*, EvalCache* cache) {
     auto* s = reinterpret_cast<EvalSlotVec*>(slot);
     if (s->live == 0) {
         s->live = 1;
@@ -151,7 +150,6 @@ have_segment:
         if (std::fabs(f32(a->x4)) < kEps && std::fabs(f32(a->x5)) < kEps) {
             cache->linear = 1;
         } else if (s->flag == 0) {
-            // Hermite setup (TOC scales 3.0 / 2.0 approximate the inlined path).
             constexpr f32 k3 = 3.0f;
             constexpr f32 k2 = 2.0f;
             cache->linear = 0;
@@ -159,11 +157,11 @@ have_segment:
             f32 t1 = f32(b->t);
             f32 dt = t1 - t0;
             f32 dv = f32(b->v) - f32(a->v);
-            f32 m0 = f32(a->x5) * k3;   // left tangent contribution
+            f32 m0 = f32(a->x5) * k3;
             f32 m1;
             f32 left = f32(a->x4) * k3 + t0 - t0;
             if (left == 0.0f)
-                m0 = 0.0f;  // TOC “huge” sentinel path collapsed
+                m0 = 0.0f;
             else
                 m0 = (f32(a->x5) * k3 + f32(a->v) - f32(a->v)) / left;
 
@@ -174,7 +172,7 @@ have_segment:
                 m1 = (f32(b->v) - (f32(b->x3) * k2 + f32(b->v))) / right;
 
             cache->t0 = t0;
-            cache->u1 = m0;  // slope
+            cache->u1 = m0;
             cache->c0 = f32(a->v);
             f32 inv = 1.0f / (dt * dt);
             cache->c2 = inv * (((m0 * dt + m1 * dt) - dv) - dv) / dt;
@@ -197,4 +195,4 @@ have_segment:
     return cubic_seg_eval(x, reinterpret_cast<CubicSeg*>(cache));
 }
 
-}  // namespace gowc::component
+}

@@ -14,32 +14,29 @@ namespace gowc::snd::nsynth {
 
 namespace {
 
-// a voice's state block, 192 of them (0x827500): what SCREAM's voice code writes for the synth program
 struct VoiceState {
-    be<u32> key;              // 0x00 0=ADPCM, 1=PCM16, 2=PCM32 while playing; else free
-    be<f32> pitch;            // 0x04 playback rate (1.0 = unity; clamped 0..4)
+    be<u32> key;              // 0x00
+    be<f32> pitch;            // 0x04
     u8 _08[8];
-    be<u32> length;           // 0x10 samples (or bytes for the position range when key != 0)
-    be<s32> loop_sample;      // 0x14 -1 = one-shot
+    be<u32> length;           // 0x10
+    be<s32> loop_sample;      // 0x14
     be<u32> length2;          // 0x18
-    be<u32> start;            // 0x1c sample start address
-    be<u32> loop;             // 0x20 loop point address
-    be<u32> size;             // 0x24 sample size in bytes (position range length)
-    be<u32> alloc_mode;       // 0x28 1: sources were alloc'd (free on clear)
-    be<u32> source_count;     // 0x2c 16-byte entries in sources
-    be<s32> _30;              // 0x30 -1 after a sample starts
-    bep<bep<u8>> sources;     // 0x34 live table: what to copy each block; block copy: where to
+    be<u32> start;            // 0x1c
+    be<u32> loop;             // 0x20
+    be<u32> size;             // 0x24
+    be<u32> alloc_mode;       // 0x28
+    be<u32> source_count;     // 0x2c
+    be<s32> _30;              // 0x30
+    bep<bep<u8>> sources;     // 0x34
     u8 _38[0x48];
-    be<u32> flags;            // 0x80 bit 0: keyed, 1: key-off, 2: cleared per block / hard key-off
+    be<u32> flags;            // 0x80
     be<u32> index;            // 0x84
     u8 _88[8];
-    be<f32> dry_gain[8];      // 0x90 speaker dry gains (also an EffectPlacement)
-    be<f32> fx_gain[8];       // 0xb0 effect-send gains
-    // 0xd0 ADSR envelope: 0x10-byte stages at +0x00/+0x20/+0x50/+0x60/+0x70
+    be<f32> dry_gain[8];      // 0x90
+    be<f32> fx_gain[8];       // 0xb0
     u8 envelope[0x80];
     FilterParams band[4];     // 0x150
     FilterParams master;      // 0x190
-    // 0x1a0 gain stage (init_gain / set_gain)
     be<s32> gain_mode;        // 0x1a0
     be<f32> gain_a;           // 0x1a4
     be<f32> gain_b;           // 0x1a8
@@ -53,16 +50,14 @@ GOWC_OFFSET(VoiceState, envelope, 0xd0);
 GOWC_OFFSET(VoiceState, master, 0x190);
 GOWC_OFFSET(VoiceState, gain_mode, 0x1a0);
 
-// a voice's SPU parameter block (0x83f500 + i * 0x300); the synth program writes +0x104 (nonzero while it
-// still sounds)
 struct VoiceSpu {
     u8 _000[0x10];
-    be<s32> offset;           // 0x10 bytes into the sample (non-ADPCM position out)
-    be<u32> position;         // 0x14 current read pointer
+    be<s32> offset;           // 0x10
+    be<u32> position;         // 0x14
     u8 _018[0x1c];
     be<u32> _34;              // 0x34
     u8 _038[0xc8];
-    bep<u8> base;             // 0x100 -> +0x000
+    bep<u8> base;             // 0x100
     be<s32> sounding;         // 0x104
     be<u32> index;            // 0x108
     u8 _10c[0x300 - 0x10c];
@@ -71,7 +66,6 @@ static_assert(sizeof(VoiceSpu) == 0x300);
 GOWC_OFFSET(VoiceSpu, position, 0x14);
 GOWC_OFFSET(VoiceSpu, sounding, 0x104);
 
-// a voice's node in the key lists (0x814c40, 0x18 bytes)
 struct VoiceNode;
 struct KeyList {
     bep<VoiceNode> head;
@@ -79,25 +73,23 @@ struct KeyList {
 };
 struct VoiceNode {
     be<u32> voice;            // 0x00
-    be<s32> list;             // 0x04 -1 free, 0..2
-    bep<bep<VoiceNode>> head; // 0x08 the list's head word
-    bep<bep<VoiceNode>> tail; // 0x0c its tail word
+    be<s32> list;             // 0x04
+    bep<bep<VoiceNode>> head; // 0x08
+    bep<bep<VoiceNode>> tail; // 0x0c
     bep<VoiceNode> prev;      // 0x10
     bep<VoiceNode> next;      // 0x14
 };
 static_assert(sizeof(VoiceNode) == 0x18);
 
-// a queued block (0x814b10, 0x14 bytes)
 struct Block {
-    bep<f32> port;            // 0x00 the cellAudio block it fills
+    bep<f32> port;            // 0x00
     be<u32> arg;              // 0x04
     u8 _08[0xc];
 };
 
-// what the effects and filters hand the mix program per block (0x923600, copied to 0x923d80 + block * 0x80)
 struct MixParams {
-    be<u32> _00;              // 0x00 1
-    be<u32> magic;            // 0x04 0xcacacaca
+    be<u32> _00;              // 0x00
+    be<u32> magic;            // 0x04
     be<u32> _08;              // 0x08
     u8 _0c[4];
     FilterParams filters[4];  // 0x10
@@ -107,43 +99,39 @@ struct MixParams {
 static_assert(sizeof(MixParams) == 0x80);
 static_assert(sizeof(FilterParams) == 0x10);
 
-// what the mix job keeps across blocks (0x923680, right after g_mix; DMA'd in and put back by every mix
-// job): its own address first, the meters from +0x30 (mix_channel_f0..f3)
 struct MixState {
     bep<MixState> self;       // 0x00
     u8 _04[0x6fc];
 };
 static_assert(sizeof(MixState) == 0x700);
 
-be<u32> g_block_count;               // @gow1 00814b00 @gow2 0083e080 blocks queued since the last sync (8 at most)
+be<u32> g_block_count;               // @gow1 00814b00 @gow2 0083e080
 be<u32> g_814b08;                    // @gow1 00814b08
 Block g_blocks[8];                   // @gow1 00814b10
 be<s32> g_dsp_arg;                   // @gow1 00814c38 @gow2 0083e1b8
-u8 g_queued;                         // @gow1 00814c3c @gow2 0083e1bc jobs went out (the next sync retires them)
+u8 g_queued;                         // @gow1 00814c3c @gow2 0083e1bc
 VoiceNode g_nodes[192];              // @gow1 00814c40 @gow2 0083e1c0
 KeyList g_free;                      // @gow1 00815e40 @gow2 0083f3c0
 KeyList g_keys[3];                   // @gow1 00815e48 @gow2 0083f3c8
 VoiceState g_voices[192];            // @gow1 00827500 @gow2 00850a80
-bep<u8> g_program;                   // @gow1 00827480 @gow2 00850a00 the synth's SPU program
+bep<u8> g_program;                   // @gow1 00827480 @gow2 00850a00
 be<u64> g_program_size;              // @gow1 00827488 @gow2 00850a08
 VoiceSpu g_voice_spu[192];           // @gow1 0083f500 @gow2 00868a80
-alignas(128) u8 g_snapshots[8][192 * 0x200];   // @gow1 00863500 @gow2 0088ca80 the voice table as each queued block saw it
+alignas(128) u8 g_snapshots[8][192 * 0x200];   // @gow1 00863500 @gow2 0088ca80
 u8 g_sounding[0xc0];                 // @gow1 00923500 @gow2 0094ca80
 alignas(128) MixParams g_mix;        // @gow1 00923600 @gow2 0094cb80
 alignas(128) MixState g_mix_state;   // @gow1 00923680 @gow2 0094cc00
-alignas(128) MixParams g_mix_blocks[8];        // @gow1 00923d80 @gow2 0094d300 (0x80 apart)
+alignas(128) MixParams g_mix_blocks[8];        // @gow1 00923d80 @gow2 0094d300
 
-// one synth-job batch of up to 8 voices (26 per port block); pointer slots are 8 bytes with a 32-bit bep
-// in the first 4. spu[7] is only the pointer word so the batch stays 0x110.
 struct JobPtr {
     bep<u8> p;
     u8 _04[4];
 };
 struct SynthJobBatch {
     u8 _00[0x78];
-    be<s32> count;            // 0x78 voices in this batch (1..8)
+    be<s32> count;            // 0x78
     u8 _7c[0x18];
-    JobPtr snap[8];           // 0x94 snapshot VoiceState*
+    JobPtr snap[8];           // 0x94
     JobPtr spu[7];            // 0xd4
     bep<u8> spu7;             // 0x10c
 };
@@ -156,9 +144,9 @@ inline bep<u8>& job_spu(SynthJobBatch& b, s32 i) {
     return i < 7 ? b.spu[i].p : b.spu7;
 }
 
-SynthJobBatch g_synth_jobs[8][26];   // @gow1 00816a80 @gow2 00840000  8 blocks × 26 batches
+SynthJobBatch g_synth_jobs[8][26];   // @gow1 00816a80 @gow2 00840000
 
-constexpr u32 kSynthProgram = GOWC_PICK(0x4ac000, 0x4ee900);   // the next-synth SPU ELF (byte-identical in both games)
+constexpr u32 kSynthProgram = GOWC_PICK(0x4ac000, 0x4ee900);
 constexpr u32 kSynthProgramSize = 0xe5fc;
 constexpr u32 kProgramMagic = 0x499602d2;
 
@@ -174,11 +162,10 @@ void reset_voice_spu() {
 // @gow1 003ed320 @gow2 004575f0
 VoiceState* voice_state(u32 voice) { return &g_voices[voice]; }
 
-// @gow1 003ed334 @gow2 00457604 @gow1 003ed338 @gow2 00457608  empty stubs after reset_voice_spu
+// @gow1 003ed334 @gow2 00457604 @gow1 003ed338 @gow2 00457608
 void voice_stub_ed334() {}
 void voice_stub_ed338() {}
 
-// speaker-order remap into the mix state's float banks (0x923680)
 be<s32> g_channel_remap[8] = {2, 0, 4, 6, 7, 5, 1, 3};   // @gow1 004882d0 @gow2 004ccb38
 
 f32 mix_block0_float(u32 bank_off, u32 ch) {
@@ -196,7 +183,7 @@ f32 mix_channel_f2(u32 ch) { return mix_block0_float(0x70, ch); }
 // @gow1 003ed41c @gow2 004576ec
 f32 mix_channel_f3(u32 ch) { return mix_block0_float(0x90, ch); }
 
-// @gow1 003ed544  CRT stub (init/destruction); static-init 0x3ed548 tails into it
+// @gow1 003ed544
 void boot_empty_ed544() {}
 // @gow1 003ed548
 void boot_empty_ed548() { boot_empty_ed544(); }
@@ -223,10 +210,9 @@ void reset_effects() {
     reset_mix(120.0f, 0);
 }
 
-// @gow1 003eaa20 @gow2 00454cf0  moves a voice's node to the end of another list (-1 the free one); 0 if it is there already
+// @gow1 003eaa20 @gow2 00454cf0
 u32 move_voice(VoiceNode* n, s32 list) {
     if (s32(n->list) == list) return 0;
-    // unlink
     if (n->head->get() == n) {
         *n->head = n->next;
     } else {
@@ -235,7 +221,6 @@ u32 move_voice(VoiceNode* n, s32 list) {
         if (n->next != nullptr) n->next->prev = prev;
     }
     if (n->tail->get() == n) *n->tail = n->prev;
-    // append
     KeyList* to = (list >= 0 && list <= 2) ? &g_keys[list] : &g_free;
     n->list = list;
     n->prev = nullptr;
@@ -253,8 +238,6 @@ u32 move_voice(VoiceNode* n, s32 list) {
     return 1;
 }
 
-// the bus effects' jobs (an LR1 reverb's blocks: 0x780 parameters, 0x1900 state), bus 0 first: each reads its
-// fx bus and adds into the speakers (port, planar by the layout) and the fx buses
 void run_effects(const EffectBuffers* buffers, f32* port, f32* fx_bus, u32 mask) {
     spu::lr1::Job job{};
     f32* at = port;
@@ -278,11 +261,6 @@ void run_effects(const EffectBuffers* buffers, f32* port, f32* fx_bus, u32 mask)
     }
 }
 
-// NATIVE: on the PS3 this fills the block's WWS job descriptors (the voice batches of each key list via
-// pack_voice_jobs, an effect job per bus, the mix job) and queues them on SPURS. Here the same jobs run at
-// once, in the job list's order, through the decompiled SPU programs: the voice batches (spu/next_synth_spu.cpp),
-// then each bus's effect on its fx bus (the LR1 reverb program 0x4bd600, spu/lr1_spu.cpp: out into the
-// speakers and, by its send levels, the fx buses), then the mix job.
 // @gow1 003eb034 @gow2 00455304
 void mix_block(u32 block) {
     EffectBuffers buffers[8]{};
@@ -326,9 +304,9 @@ void mix_block(u32 block) {
     spu::nsynth::mix_job(mix);
 }
 
-}  // namespace
+}
 
-// @gow1 003ec4b8 @gow2 00456788  the effects and voice lists reset, the synth program found, the jobs set up
+// @gow1 003ec4b8 @gow2 00456788
 void mixer_init(s32 dsp_arg, u32 priority) {
     reset_effects();
     reset_buses();
@@ -360,17 +338,14 @@ void mixer_init(s32 dsp_arg, u32 priority) {
     start_jobs(priority);
 }
 
-// @gow1 003ebbd4 @gow2 00455ea4  NATIVE: on the PS3 this registers the "next-synth" job binary, creates the WWS job queue
-// on SPURS (priority min(priority, 15) on every SPU) and builds the job descriptors for the 8 blocks
-// (26 synth jobs, 8 effect jobs and a mix job each). The native mixer needs none of it.
+// @gow1 003ebbd4 @gow2 00455ea4
 void start_jobs(u32 priority) { (void)priority; }
 
-// @gow1 003eadf4 @gow2 004550c4  1 while the queued jobs still run (native: never)
+// @gow1 003eadf4 @gow2 004550c4
 u8 mixer_busy() { return 0; }
 
-// @gow1 003eae24 @gow2 004550f4  retires the last batch once its jobs are done: voices the synth program stopped go back to
-// the free list; 0 while the jobs still run (@gow2-inline 0045524c: the GOW2 function list splits off its tail, the
-// return of busy ^ 1 after the queue clear)
+// @gow1 003eae24 @gow2 004550f4
+// @gow2-inline 0045524c
 u8 mixer_sync() {
     if (g_block_count == 0) return 1;
     const u8 busy = mixer_busy();
@@ -386,7 +361,6 @@ u8 mixer_sync() {
             g_814b08 = 0;
             g_block_count = 0;
         }
-        // the PS3 clears the job queue's buffer here (0x239998)
     }
     return busy ^ 1;
 }
@@ -394,9 +368,9 @@ u8 mixer_sync() {
 // @gow1 003ead38 @gow2 00455008
 u8 mixer_has_room() { return u32(g_block_count) < 8; }
 
-// @gow1 003eb884 @gow2 00455b54  snapshots the voice table for the block, moves keyed voices to their lists, then mixes it
+// @gow1 003eb884 @gow2 00455b54
 void mixer_mix_block(f32* port, u32 arg, u64 time) {
-    (void)time;   // the PS3 hands it to the mix job (0x14d5 per block)
+    (void)time;
     const u32 b = g_block_count;
     g_blocks[b].port = port;
     g_blocks[b].arg = arg;
@@ -432,7 +406,7 @@ void mixer_mix_block(f32* port, u32 arg, u64 time) {
     g_block_count = b + 1;
 }
 
-// @gow1 003eafc0 @gow2 00455290  the PS3 wakes the job queue's SPURS workload (cellSpursReadyCountStore 1)
+// @gow1 003eafc0 @gow2 00455290
 void mixer_kick_jobs() { g_queued = 1; }
 
 // @gow1 003eaff8 @gow2 004552c8
@@ -441,29 +415,26 @@ void mixer_kick() {
     mixer_kick_jobs();
 }
 
-// @gow1 003eb00c @gow2 004552dc  the PS3 shuts the job queue's SPURS workload down (native: nothing runs)
+// @gow1 003eb00c @gow2 004552dc
 void mixer_shutdown() {}
 
-// dry-gain channel order: next-synth's 8 outputs remapped into the voice's dry_gain slots
 be<u32> g_dry_gain_map[8] = {1, 6, 5, 2, 0, 7, 3, 4};   // @gow1 00487a30 @gow2 004cc298
 
-// @gow1 003e8bd8 @gow2 00452ea8  a source-list word from the SPU block, or -1 when the voice has no sources
+// @gow1 003e8bd8 @gow2 00452ea8
 u32 voice_source_word(u32 voice) {
     if (u32(g_voices[voice].source_count) != 0) return g_voice_spu[voice]._34;
     return 0xffffffffu;
 }
 
-// @gow1 003e8c24 @gow2 00452ef4  sources[i] of a voice (0 when the voice has no sources)
+// @gow1 003e8c24 @gow2 00452ef4
 u32 voice_source_at(u32 voice, s32 i) {
     if (s32(g_voices[voice].source_count) == 0) return 0;
     return u32(uintptr_t(g_voices[voice].sources.get()[i].get()));
 }
 
-// @gow1 003e8c80 @gow2 00452f50  unused filter slot on this synth (the PS3 build has nothing behind it)
-s32 voice_set_filter_unused(u32 /*voice*/, s32 /*type*/, f32 /*a*/, f32 /*b*/, f32 /*c*/) { return 0; }
+// @gow1 003e8c80 @gow2 00452f50
+s32 voice_set_filter_unused(u32, s32, f32, f32, f32) { return 0; }
 
-// Bytes played into the sample (or the raw SPU offset for PCM). `position` gets the current read
-// pointer when the voice is still inside its sample range; otherwise the sample start.
 // @gow1 003e8c88 @gow2 00452f58
 s32 voice_position(u32 voice, s32* offset, u32* position) {
     if (voice > 0xbf) return -1;
@@ -534,7 +505,7 @@ s32 voice_set_pitch(u32 voice, f32 pitch) {
     return 1;
 }
 
-// @gow1 003e908c @gow2 0045335c  attach a source pointer table and clear the sample fields
+// @gow1 003e908c @gow2 0045335c
 s32 voice_set_sources(u32 voice, bep<u8>* sources) {
     voice_lock(s32(voice), 1);
     VoiceState& v = g_voices[voice];
@@ -550,7 +521,7 @@ s32 voice_set_sources(u32 voice, bep<u8>* sources) {
     return 1;
 }
 
-// @gow1 003e911c @gow2 004533ec  write word +0xc of sources[i]
+// @gow1 003e911c @gow2 004533ec
 s32 voice_set_source_word(u32 voice, s32 i, u32 value) {
     voice_lock(s32(voice), 1);
     *reinterpret_cast<be<u32>*>(g_voices[voice].sources.get()[i].get() + 0xc) = value;
@@ -566,7 +537,7 @@ s32 voice_set_source(u32 voice, s32 i, u8* source) {
     return 1;
 }
 
-// @gow1 003e9248 @gow2 00453518  drop the source table (and free it when alloc_mode == 1)
+// @gow1 003e9248 @gow2 00453518
 s32 voice_clear_sources(u32 voice) {
     voice_lock(s32(voice), 1);
     VoiceState& v = g_voices[voice];
@@ -581,7 +552,7 @@ s32 voice_clear_sources(u32 voice) {
     return 1;
 }
 
-// @gow1 003e9344 @gow2 00453614  arm a voice with a sample (format 0..2); clears any source table
+// @gow1 003e9344 @gow2 00453614
 s32 voice_start_sample(u32 voice, u32 format, u32 length, s32 loop_sample, u32 length2, u32 start,
                        u32 size, u32 loop) {
     voice_lock(s32(voice), 1);
@@ -602,7 +573,6 @@ s32 voice_start_sample(u32 voice, u32 format, u32 length, s32 loop_sample, u32 l
     return 1;
 }
 
-// Soft key-off: clear the keyed bit, set bit 1 for the synth program.
 // @gow1 003e949c @gow2 0045376c
 void voice_key_off_soft(u32 voice) {
     voice_lock(s32(voice), 1);
@@ -610,15 +580,13 @@ void voice_key_off_soft(u32 voice) {
     voice_unlock(s32(voice));
 }
 
-// @gow1 003e9430 @gow2 00453700  a voice's key-off: the keyed bits cleared, bit 2 set for the synth program
+// @gow1 003e9430 @gow2 00453700
 void voice_key_off(s32 voice) {
     voice_lock(voice, 1);
     g_voices[voice].flags = (u32(g_voices[voice].flags) & ~3u) | 4;
     voice_unlock(voice);
 }
 
-// Key on: set bit 0, clear the soft key-off bit 1 (the PS3's rotate-and-mask drops 2, not 4; a voice keyed
-// off then on before the mixer saw it would otherwise go straight to its release), mark the voice sounding.
 // @gow1 003e9508 @gow2 004537d8
 void voice_key_on(u32 voice) {
     voice_lock(s32(voice), 1);
@@ -627,8 +595,7 @@ void voice_key_on(u32 voice) {
     voice_unlock(s32(voice));
 }
 
-// @gow1 003e8c70 @gow2 00452f40  nonzero while a voice sounds (as the mixer last saw it). The index is signed: a stream
-// without voices asks for -1, which reads the byte before the table (0x9234ff, zero in .bss) - 0 here.
+// @gow1 003e8c70 @gow2 00452f40
 u8 voice_sounding(u32 voice) {
     const s32 v = s32(voice);
     if (v < 0 || v >= s32(sizeof g_sounding)) return 0;
@@ -659,16 +626,16 @@ s32 voice_set_band_filter(u32 voice, s32 band, s32 type, f32 a, f32 b, f32 c) {
     return 0;
 }
 
-// @gow1 003e9f08 @gow2 004541d8  nonzero while the mixer still has queued work
+// @gow1 003e9f08 @gow2 004541d8
 u8 voice_mixer_busy() { return mixer_busy(); }
 
 namespace {
 
 #include "_adsr_tables.inc"
 
-constexpr f32 kAdsrRateScale = 0.001f;     // 0x3a83126f
-constexpr f32 kAdsrLevelScale = 0.0625f;   // 0x3d800000 (1/16)
-constexpr f32 kAdsrExpCurve = -5.0f;       // 0xc0a00000
+constexpr f32 kAdsrRateScale = 0.001f;
+constexpr f32 kAdsrLevelScale = 0.0625f;
+constexpr f32 kAdsrExpCurve = -5.0f;
 
 struct EnvStage {
     be<f32> level;   // 0x00
@@ -684,17 +651,17 @@ EnvStage* env_at(u8* base, u32 off) { return reinterpret_cast<EnvStage*>(base + 
 void init_gain(void* gain, s32 mode, f32 a, f32 b) {
     auto* g = static_cast<be<u32>*>(gain);
     auto* gf = reinterpret_cast<be<f32>*>(gain);
-    gf[11] = 1.5f;                         // +0x2c
-    g[0] = u32(mode);                      // +0x00
-    gf[1] = a;                             // +0x04
-    gf[2] = b;                             // +0x08
-    gf[4] = std::bit_cast<f32>(0x3f245a1du);   // +0x10
-    gf[5] = std::bit_cast<f32>(0xbf245a1du);   // +0x14
-    gf[6] = 1.0f;                          // +0x18
-    gf[7] = -1.0f;                         // +0x1c
-    gf[8] = std::bit_cast<f32>(0x3fa5e82du);   // +0x20
-    gf[10] = std::bit_cast<f32>(0xbfa5e82du);  // +0x28
-    gf[9] = 1.5f;                          // +0x24
+    gf[11] = 1.5f;
+    g[0] = u32(mode);
+    gf[1] = a;
+    gf[2] = b;
+    gf[4] = std::bit_cast<f32>(0x3f245a1du);
+    gf[5] = std::bit_cast<f32>(0xbf245a1du);
+    gf[6] = 1.0f;
+    gf[7] = -1.0f;
+    gf[8] = std::bit_cast<f32>(0x3fa5e82du);
+    gf[10] = std::bit_cast<f32>(0xbfa5e82du);
+    gf[9] = 1.5f;
 }
 
 // @gow1 003ecaa4 @gow2 00456d74
@@ -715,7 +682,7 @@ void set_gain_coeffs(void* gain, s32 mode, f32 a, f32 b, f32 c0, f32 c1, f32 c2,
     gf[10] = c6;
 }
 
-// @gow1 003ec72c @gow2 004569fc  write one 0x10-byte envelope stage (level, curve, rate, mode-as-word)
+// @gow1 003ec72c @gow2 004569fc
 void set_env_stage(u8* envelope, s32 index, f32 level, f32 rate, f32 curve, u32 mode) {
     EnvStage* s = env_at(envelope, u32(index) * 0x10);
     s->mode = s32(mode);
@@ -724,7 +691,7 @@ void set_env_stage(u8* envelope, s32 index, f32 level, f32 rate, f32 curve, u32 
     s->curve = curve;
 }
 
-// @gow1 003ec7e0 @gow2 00456ab0  fill a voice's ADSR envelope block from the classic SCREAM rate tables
+// @gow1 003ec7e0 @gow2 00456ab0
 void set_adsr_block(s32 attack, s32 decay, s32 sustain_level, s32 sustain_rate, s32 release, u32 flags,
                     u8* env) {
     std::memset(env, 0, 0x80);
@@ -779,7 +746,6 @@ void set_adsr_block(s32 attack, s32 decay, s32 sustain_level, s32 sustain_rate, 
     EnvStage* release_s = env_at(env, 0x70);
     release_s->level = 0.0f;
     release_s->mode = 8;
-    // release index is spaced 0x10 bytes in the sustain/release tables
     if (flags & 8) {
         release_s->curve = kAdsrExpCurve;
         release_s->rate = g_adsr_exp_release[release * 4] * kAdsrRateScale;
@@ -789,7 +755,7 @@ void set_adsr_block(s32 attack, s32 decay, s32 sustain_level, s32 sustain_rate, 
     }
 }
 
-}  // namespace
+}
 
 // @gow1 003e9584 @gow2 00453854
 s32 voice_set_gain(u32 voice, f32 a, f32 b, s32 mode) {
@@ -828,13 +794,10 @@ s32 voice_set_adsr(u32 voice, s32 attack, s32 decay, s32 sustain_level, s32 sust
 // @gow1 003ecc6c @gow2 00456f3c
 s32 voice_param_stub() { return 0; }
 
-// Attach a source table to a voice and give every block snapshot its own count×0x10 scratch (either
-// `scratch` or a fresh alloc of count×0x80). Live `sources` is the pointer table; snapshots get the
-// scratch slices. alloc_mode is 1 when this function allocated.
 // @gow1 003e9a90 @gow2 00453d60
 s32 voice_alloc_sources(u32 voice, bep<u8>* sources, u32 count, u8* scratch) {
     VoiceState& v = g_voices[voice];
-    const u32 bytes = count << 7;   // 8 snapshots × count × 0x10
+    const u32 bytes = count << 7;
     if (scratch == nullptr) {
         v.alloc_mode = 1;
         scratch = static_cast<u8*>(g_state.alloc(bytes));
@@ -858,8 +821,6 @@ s32 voice_alloc_sources(u32 voice, bep<u8>* sources, u32 count, u8* scratch) {
     return 1;
 }
 
-// Pack a key-list of voices into synth-job batches of 8 for `block`, starting at batch `first`.
-// Returns the batch index after the last one written. Pads a partial batch by repeating the last voice.
 // @gow1 003eab68 @gow2 00454e38
 u32 pack_voice_jobs(void* key_list_node, u32 block, u32 first) {
     auto* node = static_cast<VoiceNode*>(key_list_node);
@@ -897,7 +858,6 @@ u32 pack_voice_jobs(void* key_list_node, u32 block, u32 first) {
 // @gow1 003ead2c @gow2 00454ffc
 u32 mixer_queued_blocks() { return g_block_count; }
 
-// Copy `count` envelope stages from `stages` into `envelope` (each 0x10 bytes: level, curve, rate, mode).
 // @gow1 003ec74c @gow2 00456a1c
 void set_env_stages(u8* envelope, const void* stages, s32 count) {
     const auto* s = static_cast<const EnvStage*>(stages);
@@ -906,4 +866,4 @@ void set_env_stages(u8* envelope, const void* stages, s32 count) {
     }
 }
 
-}  // namespace gowc::snd::nsynth
+}

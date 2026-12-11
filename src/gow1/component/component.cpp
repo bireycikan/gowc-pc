@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Component (vtable 0x4d9b50) and the early
-// methods of the component unit (property-table queries, XML emit, construct/destruct).
 #include "gow1/component/component.h"
 #include "gow1/component/binder.h"
 #include "gow1/assets/component_server.h"
@@ -17,7 +15,6 @@ void element_set_attribute(TiXmlElement* self, const char* name, const char* val
 TiXmlNode* node_link_end_child(TiXmlNode* self, TiXmlNode* node);
 }
 
-// not decompiled yet
 extern "C" {
 
 
@@ -35,10 +32,7 @@ using render::SharedCountPtr;
 using render::shared_add_ref;
 using render::shared_release;
 
-// ---------------------------------------------------------------------------------------------- PropEntry
-
-// @gow1 003ff378 @gow2 003ffec8  the copy constructor: the header words, both strings copy-constructed, the message
-// shared_ptr copied with a strong reference added
+// @gow1 003ff378 @gow2 003ffec8
 PropEntry::PropEntry(const PropEntry& o)
     : id(o.id), key0(o.key0), key1(o.key1), delay(o.delay), flag(o.flag),
       condition(o.condition), condition_b(o.condition_b), tag(o.tag) {
@@ -46,8 +40,6 @@ PropEntry::PropEntry(const PropEntry& o)
     if (SharedCount* pn = tag.pn.get()) shared_add_ref(pn);
 }
 
-// the assignment (inlined into 0x435620): the header, both strings assign(right, 0, npos), then the
-// shared_ptr: px first; a different count block gets a reference before the old one is let go
 PropEntry& PropEntry::operator=(const PropEntry& o) {
     id = o.id;
     key0 = o.key0;
@@ -68,7 +60,7 @@ PropEntry& PropEntry::operator=(const PropEntry& o) {
     return *this;
 }
 
-// @gow1 0026c1e8 @gow2 001f8320 @gow1 0026c060 @gow2 001f8198  the destructor: the message released, then condition_b and condition (_Tidy(true))
+// @gow1 0026c1e8 @gow2 001f8320 @gow1 0026c060 @gow2 001f8198
 PropEntry::~PropEntry() {
     if (SharedCount* pn = tag.pn.get()) shared_release(pn);
 }
@@ -91,12 +83,10 @@ void prop_entry_construct(PropEntry* self, u32 id, const be<u64>* key, const Sha
     if (SharedCount* pn = self->tag.pn.get()) shared_add_ref(pn);
 }
 
-// @gow1 00435620 @gow2 0047e250  vector<PropEntry>::operator= (its _Xlen inlined)
+// @gow1 00435620 @gow2 0047e250
 ps3std::vector<PropEntry>* prop_vec_assign(ps3std::vector<PropEntry>* d, const ps3std::vector<PropEntry>* s) {
     return render::dinkum::assign(d, s, [] { ps3std::throw_length_error("vector<T> too long"); });
 }
-
-// ---------------------------------------------------------------------------------------------- helpers
 
 static void release_prop_vector(ps3std::vector<PropEntry>* v) {
     PropEntry* first = v->first.get();
@@ -127,8 +117,6 @@ static void* server_at(void* server_obj) {
     return reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(server_obj) + 0x90)->get();
 }
 
-// ---------------------------------------------------------------------------------------------- vector selects
-
 // @gow1 002df094 @gow2 0033c674
 ps3std::vector<PropEntry>* component_props(Component* c) {
     if (prop_vector_active(&c->props_local)) return &c->props_local;
@@ -141,8 +129,6 @@ ps3std::vector<PropEntry>* component_groups(Component* c) {
     return type_groups(c->type.px.get());
 }
 
-// ---------------------------------------------------------------------------------------------- holder (+8 → identifier)
-
 struct ComponentHolder {
     u8 _00[8];
     bep<void> ident;   // 0x08
@@ -154,8 +140,6 @@ char* holder_ident_name(ComponentHolder* h) { return assets::game_object_desc_na
 // @gow1 002dec38 @gow2 0033c218
 void holder_ident_apply(ComponentHolder* h, void* ctx) { assets::game_object_post_tag(static_cast<assets::GameObject*>(h->ident.get()),
                                                                          static_cast<assets::ComponentServer*>(ctx)); }
-
-// ---------------------------------------------------------------------------------------------- property queries
 
 // @gow1 002dec60 @gow2 0033c240
 void* component_find_prop_match(Component* c, u32 id, void* arg) {
@@ -191,7 +175,6 @@ void component_apply_prop(Component* self, void* server_obj, PropEntry* prop, vo
     void* buf = &self->buffer;
     if (!ctx_a) ctx_a = buf;
     if (!ctx_b) ctx_b = g_00563738;
-    // PS3 ABI: r5=Component+0x10 (always), r6/r7 = caller ctxs (or defaults)
     binder_apply(static_cast<Binder*>(server), prop, buf, ctx_a, ctx_b);
 }
 
@@ -201,7 +184,7 @@ char* component_type_name_field(Component* self) {
 }
 
 // @gow1 002defa8 @gow2 0033c588
-xml::TiXmlElement* component_to_xml(Component* self, void* /*unused*/, xml::TiXmlNode* parent) {
+xml::TiXmlElement* component_to_xml(Component* self, void*, xml::TiXmlNode* parent) {
     auto* el = static_cast<xml::TiXmlElement*>(mem::alloc(sizeof(xml::TiXmlElement)));
     xml::element_construct(el, "Component");
     ComponentType* t = self->type.px.get();
@@ -262,8 +245,6 @@ bool component_types_differ(Component* self) {
 
 // @gow1 002df458 @gow2 0033ca38
 BindState* bind_state_from_pair(BindState* out, Component* c, void* timed) {
-    // r4+8 is loaded as a pointer to a record that holds a double at +0x10 (see ctor: _08 starts 0;
-    // callers that reach this path have stored a pointer there).
     auto* p8 = reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(c) + 8);
     f64 d0 = *reinterpret_cast<be<f64>*>(reinterpret_cast<u8*>(timed) + 0x18);
     f64 d1 = *reinterpret_cast<be<f64>*>(reinterpret_cast<u8*>(p8->get()) + 0x10);
@@ -390,7 +371,6 @@ BindState* bind_state_from_pair_alloc(BindState* out, Component* c, void* timed,
 
 // @gow1 002df904 @gow2 0033cee4
 void* component_owner_field20(void* holder) {
-    // *(holder+8) + 0x50 is a SharedPtr; return px+0x20 (temporary add_ref/release is a no-op when live)
     auto* p8 = reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(holder) + 8);
     auto* sp = reinterpret_cast<SharedPtr<u8>*>(static_cast<u8*>(p8->get()) + 0x50);
     SharedCount* pn = sp->pn.get();
@@ -429,7 +409,7 @@ void component_post_prop_message(Component* self, void* server_obj, u32 msg_payl
                          reinterpret_cast<const ps3std::string*>(uintptr_t(extra_b)));
 
     void* server = server_at(server_obj);
-    void* mid = reinterpret_cast<u8*>(self) + 0x10;   // PS3 passes Component+0x10 as the buf slot
+    void* mid = reinterpret_cast<u8*>(self) + 0x10;
     void* a = ctx_a ? ctx_a : mid;
     void* b = ctx_b ? ctx_b : static_cast<void*>(g_00563738);
     binder_apply(static_cast<Binder*>(server), prop, mid, a, b);
@@ -459,8 +439,6 @@ void component_rebind(Component* self) {
     if (old) shared_release(old);
 }
 
-// ---------------------------------------------------------------------------------------------- construct / destruct
-
 static void component_construct_common(Component* self, const SharedPtr<ComponentType>* type) {
     self->vt = &g_component_vt;
     self->buffer = nullptr;
@@ -471,7 +449,7 @@ static void component_construct_common(Component* self, const SharedPtr<Componen
     add_ref_copy(&self->type_src, type);
 }
 
-// @gow1 004366d0 @gow2 0047f300  vector<PropEntry>::_Buy(n): empty, then storage for n (the constructors ask for none)
+// @gow1 004366d0 @gow2 0047f300
 bool prop_vec_buy(ps3std::vector<PropEntry>* v, u32 n) {
     return render::dinkum::buy(v, n, [] { ps3std::throw_length_error("vector<T> too long"); });
 }
@@ -519,7 +497,6 @@ void component_pull_type_tables(Component* self) {
         prop_vec_assign(&self->props_local, type_props(self->type.px.get()));
 }
 
-// tag object on a PropEntry (+0x68): only slot 0x10 is used here
 struct PropTag;
 struct PropTagVt {
     void (*dtor)(PropTag*);       // 0x00
@@ -560,8 +537,6 @@ void component_bind_prop_keys(Component* self, void* a, void* b, void* c, u32* f
     bind_keys_in(&self->props_local, a, b, c, filter_id);
 }
 
-// ---------------------------------------------------------------------------------------------- vtable
-
 static void component_dtor_slot(Component* self) { component_destruct(self); }
 static void component_destroy_slot(Component* self) { component_destroy(self); }
 
@@ -582,4 +557,4 @@ const ComponentVt g_component_vt = {   // @gow1 004d9b50 @gow2 00518708
     component_type_name,
 };
 
-}  // namespace gowc::component
+}

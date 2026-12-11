@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: more tweak template slots.
-// - the BalanceMeter template's make (slot 0x10) and add_dir (slot 0x14), its instance and directory tables;
-// - slot 0x14 (another directory for an existing instance: one more use, then the defaults set again, the
-//   PS3 inlining the type's init) of EyeAttack, PlayFX, RepeatPress, TimedPress, Concussion, SubTrack and
-//   GrowChar (the last one keeps its values);
-// - PlayFX's instance destructors (they also empty the instance's ring at +0x70) and Cloth's destroy.
-// The other kinds' tables and defaults live in game_templates.cpp (template_kinds_b.h).
 #include <cstdio>
 
 #include "gow1/foe/foe.h"
@@ -17,17 +10,16 @@
 
 namespace gowc::game {
 
-void game_instance_destruct(vfs::TemplateInstance* inst);            // 0x36a270 game_templates_b.cpp
-void balance_meter_instance_destroy(vfs::TemplateInstance* inst);    // 0x369fd0 game_templates_b.cpp
+void game_instance_destruct(vfs::TemplateInstance* inst);
+void balance_meter_instance_destroy(vfs::TemplateInstance* inst);
 
 namespace {
 
-// the shared shape of slot 0x10: a new instance (on the templates' heap), its directory, its defaults
 vfs::TemplateInstance* make_with(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num,
                                  void* block, const vfs::TemplateInstanceVt* vt, const vfs::InstanceDirVt* dir_vt,
                                  void (*init)(vfs::TemplateInstance*, const char*)) {
     auto* inst = static_cast<vfs::TemplateInstance*>(block);
-    inst->vt = &vfs::g_template_instance_vt;   // the base constructor's table, replaced right away
+    inst->vt = &vfs::g_template_instance_vt;
     inst->ref_num = u16(ref_num);
     inst->vt = vt;
     inst->_04[0] = inst->_04[1] = inst->_04[2] = inst->_04[3] = 0;
@@ -41,8 +33,6 @@ vfs::TemplateInstance* make_with(vfs::TweakTemplate* t, const char* path, const 
     return inst;
 }
 
-// the shared shape of slot 0x14: one more use, another directory, the defaults again (none: values kept; the
-// "path/name" is still formatted)
 void add_dir_with(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst,
                   const vfs::InstanceDirVt* dir_vt, void (*init)(vfs::TemplateInstance*, const char*)) {
     inst->uses = u16(u16(inst->uses) + 1);
@@ -57,7 +47,6 @@ void add_dir_kind(vfs::TweakTemplate* t, const char* path, const char* name, vfs
     add_dir_with(t, path, name, inst, k.dir_vt, k.init);
 }
 
-// an instance directory table: the base's slots, the type's destructors and change slot
 constexpr vfs::InstanceDirVt dir_vt_of(void (*dtor)(vfs::Object*), void (*destroy)(vfs::Object*),
                                        void (*changed)(vfs::InstanceDir*)) {
     return {{dtor, destroy, vfs::object_set_name, vfs::object_set_hash, vfs::instance_dir_remove_at,
@@ -66,12 +55,10 @@ constexpr vfs::InstanceDirVt dir_vt_of(void (*dtor)(vfs::Object*), void (*destro
             changed};
 }
 
-// ---- BalanceMeter (0x24-byte instances, foe/balance_meter.cpp)
-
 void balance_meter_init(vfs::TemplateInstance* inst, const char*) {
     foe::balance_meter_defaults(reinterpret_cast<u8*>(inst));
 }
-// @gow1 00369fcc  nothing to do when a value changes
+// @gow1 00369fcc
 void balance_meter_dir_changed(vfs::InstanceDir*) {}
 // @gow1 0036a488
 void balance_meter_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
@@ -83,9 +70,9 @@ const vfs::TemplateInstanceVt k_balance_meter_instance_vt = {game_instance_destr
 const vfs::InstanceDirVt k_balance_meter_dir_vt =
     dir_vt_of(balance_meter_dir_destruct, balance_meter_dir_destroy, balance_meter_dir_changed);   // @gow1 004d3450
 
-}  // namespace
+}
 
-// @gow1 0036a09c  slot 0x10
+// @gow1 0036a09c
 vfs::TemplateInstance* balance_meter_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TemplateInstance* inst = make_with(t, path, name, ref_num, foe::balance_meter_alloc(),
@@ -94,43 +81,39 @@ vfs::TemplateInstance* balance_meter_make(vfs::TweakTemplate* t, const char* pat
     inst->uses = u16(u16(inst->uses) + 1);
     return inst;
 }
-// @gow1 0036a2b8  slot 0x14
+// @gow1 0036a2b8
 void balance_meter_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_with(t, path, name, inst, &k_balance_meter_dir_vt, balance_meter_init);
 }
 
-// ---- slot 0x14 of the kinds in game_templates.cpp
-
-// @gow1 0036cd48  EyeAttack
+// @gow1 0036cd48
 void eye_attack_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_kind(t, path, name, inst, eye_attack_kind_ext());
 }
-// @gow1 0036d594  PlayFX
+// @gow1 0036d594
 void play_fx_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_kind(t, path, name, inst, play_fx_kind_ext());
 }
-// @gow1 0036be04  RepeatPress
+// @gow1 0036be04
 void repeat_press_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_kind(t, path, name, inst, repeat_press_kind_ext());
 }
-// @gow1 0036b630  TimedPress
+// @gow1 0036b630
 void timed_press_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_kind(t, path, name, inst, timed_press_kind_ext());
 }
-// @gow1 0036b0c0  Concussion
+// @gow1 0036b0c0
 void concussion_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_kind(t, path, name, inst, concussion_kind_ext());
 }
-// @gow1 0036c55c  SubTrack (its init 0xe8b64 called, not inlined)
+// @gow1 0036c55c
 void sub_track_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_kind(t, path, name, inst, sub_track_kind_ext());
 }
-// @gow1 0036aa14  GrowChar: the values are kept
+// @gow1 0036aa14
 void grow_char_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_dir_with(t, path, name, inst, grow_char_kind_ext().dir_vt, nullptr);
 }
-
-// ---- PlayFX instances: a ring of 12-byte nodes at +0x70 (sentinel; nodes from the 12-byte pool)
 
 namespace {
 void play_fx_ring_clear(vfs::TemplateInstance* inst) {
@@ -144,35 +127,33 @@ void play_fx_ring_clear(vfs::TemplateInstance* inst) {
     head[1] = sentinel;
     head[0] = sentinel;
 }
-}  // namespace
+}
 
-// @gow1 0036d19c  slot 0
+// @gow1 0036d19c
 void play_fx_instance_dtor(vfs::TemplateInstance* inst) {
     inst->vt = play_fx_kind_ext().vt;
     play_fx_ring_clear(inst);
     vfs::instance_destruct(inst);
 }
-// @gow1 0036d4e0  slot 4: the same, then back to the magic pool
+// @gow1 0036d4e0
 void play_fx_instance_destroy(vfs::TemplateInstance* inst) {
     play_fx_instance_dtor(inst);
     magic::play_fx_free(inst);
 }
 
-// @gow1 0037d81c  Cloth's instance destroy (slot 4): the base destructor, then the 0x164-byte block back
+// @gow1 0037d81c
 void cloth_instance_destroy(vfs::TemplateInstance* inst) {
     inst->vt = cloth_kind_ext().vt;
     vfs::instance_destruct(inst);
     mem::pool_free(vfs::pool_for(0x164), inst);
 }
 
-// ---- WadInfo's group extra template (0xc bytes, vt 0x4d2dd8 in game_templates.cpp)
-
-// @gow1 00361470 @gow2 003b48ec  its destructor: the base template's
+// @gow1 00361470 @gow2 003b48ec
 void wad_info_group_extra_dtor(vfs::TweakTemplate* t) { vfs::template_base_destruct(t); }
-// @gow1 00361484  ... and its deleting destructor (back to the 0xc-byte VFS pool)
+// @gow1 00361484
 void wad_info_group_extra_destroy(vfs::TweakTemplate* t) {
     vfs::template_base_destruct(t);
     mem::pool_free(vfs::pool_for(0xc), t);
 }
 
-}  // namespace gowc::game
+}

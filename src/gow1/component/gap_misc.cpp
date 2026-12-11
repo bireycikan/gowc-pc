@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: remaining early-range helpers
-// (poly eval, knot search, root refine). The noise / random-scope helpers before them are in perlin.cpp.
 #include "gow1/fx/eval.h"
 
 #include <cmath>
@@ -9,8 +7,6 @@
 namespace gowc::component {
 
 using fx::EvalInputSlot;
-
-// --- poly / knot helpers ---------------------------------------------------
 
 struct EvalKnot {
     be<f32> t;
@@ -91,7 +87,7 @@ f32 cubic_seg_eval_offset(f32 x, void* seg) {
 }
 
 // @gow1 002eae30 @gow2 001fe850
-void hermite_seg_from_knots(void* seg, f32* t /*[4]*/, f32* v /*[4]*/) {
+void hermite_seg_from_knots(void* seg, f32* t, f32* v) {
     auto* s = static_cast<u8*>(seg);
     *reinterpret_cast<be<f32>*>(s + 0xc) = t[0];
     f32 dt01 = t[1] - t[0];
@@ -110,7 +106,6 @@ void hermite_seg_from_knots(void* seg, f32* t /*[4]*/, f32* v /*[4]*/) {
 }
 
 // @gow1 002ead70 @gow2 001fe790
-// Evaluate P at x and at y; if P(x)≈0 return x; else return a Newton-ish blend.
 f32 poly_eval_pair_root(f32 x, f32 y, f32* coeffs, u32 deg) {
     auto eval = [&](f64 z) -> f64 {
         f32* p = coeffs + deg;
@@ -125,14 +120,11 @@ f32 poly_eval_pair_root(f32 x, f32 y, f32* coeffs, u32 deg) {
     if (std::fabs(fx) < 1.192092895507813e-07) return x;
     f64 fy = eval(f64(y));
     if (std::fabs(fy) < 1.192092895507813e-07) return y;
-    // Secant step toward zero from (x,fx)-(y,fy).
     return f32(x - fx * (y - x) / (fy - fx));
 }
 
 // @gow1 002eab28 @gow2 001fe548
-// Brent / bisection refine of a root in [a,b] given fa, fb.
 f64 brent_refine(f64 a, f64 b, f64 fa, f64 fb, f64 tip) {
-    // Ensure |fa| >= |fb| so b is the better endpoint (matches the PS3 swap loop).
     if (std::fabs(fa) < std::fabs(fb)) {
         f64 t = a;
         a = b;
@@ -148,12 +140,12 @@ f64 brent_refine(f64 a, f64 b, f64 fa, f64 fb, f64 tip) {
         // PC: no f() callback to evaluate through (the PS3 uses r8); callers that need a precise root use poly_roots
         a = b;
         fa = fb;
-        b = a + half;   // placeholder - real body uses interpolated f
+        b = a + half;
         (void)fb;
         return a + half;
     }
     return a;
 }
 
-}  // namespace gowc::component
+}
 

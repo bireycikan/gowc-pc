@@ -1,20 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the actor's smoothed placement (0x62734). Every
-// creature move (rope/bar_soldier.cpp, rope/creature_climb.cpp, rope/creature_wall.cpp) ends here: the new
-// position and rotation are eased into the transform the instance is drawn with.
-//
-// Actor fields it uses (game/actor.h):
-//   +0x048 xf       the target transform (row 3 = the target position)
-//   +0x088 xf_prev  the smoothed transform the instance shows
-//   +0x0c8 pos_prev the smoothed position at the last call
-//   +0x0f8 / +0x108 the last move (p - old p) and the last p
-//   +0x128 point    a point in the actor's frame (its centre) that p is measured to
-//   +0x13c x: rotation weight (1: rotation snaps), y: its growth per blend
-//          z: position weight (1: position snaps), w: its growth per blend
-//   +0x14c bit 0: the height is not smoothed
-//   +0x154 the instance scale
-//   +0x158 the actor's speed (times slot 25 eased into 0.75..1)
-//   +0x160 state: 0x40000000 position snaps this call, 0x20000000 rotation is never snapped early;
-//          both bits are cleared at the end
 #include <cmath>
 
 #include "gow1/engine/pc_frames.h"
@@ -24,7 +7,7 @@
 #include "gow1/foe/actor_util.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::foe {
@@ -37,11 +20,9 @@ namespace {
 
 Vec4& row(Mat4& m, u32 r) { return *reinterpret_cast<Vec4*>(&m.m[r * 4]); }
 
-}  // namespace
+}
 
-// @gow1 00062734  the actor placed at p (its centre point) with rotation X (rows 0..2), eased from where it was
-// shown by the frame's blend (the scaled step at the actor's speed, per 1/60 s, in 0..1). Then the shown
-// transform, lowered by `lift` along its up row, becomes the instance's local matrix (scaled by +0x154).
+// @gow1 00062734
 void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
     const f32 speed = std::fmaf(engine::vcall<f32>(a, 25), 0.25f, 0.75f) * f32(a->_158);
     f32 blend = f32(g_0052b750) * speed / (1.0f / 60.0f);
@@ -60,7 +41,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
     a->_108.y = py;
     a->_108.z = pz;
 
-    // d = p less the centre point carried by the current transform
     const Vec4& r0 = row(a->xf, 0);
     const Vec4& r1 = row(a->xf, 1);
     const Vec4& r2 = row(a->xf, 2);
@@ -75,7 +55,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
     Vec4& w = a->_13c;
     Mat4& shown = a->xf_prev;
 
-    // rotation
     if (f32(w.x) == 1.0f) {
         for (u32 i = 0; i < 12; ++i) shown.m[i] = f32(X.m[i]);
     } else {
@@ -110,7 +89,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
         const f32 k = engine::pc_grow(w.y, blend) * f32(w.x);   // PC: 1 + blend * (w.y - 1) at 60 FPS
         w.x = k;
         bool snap = k >= 1.0f;
-        // close enough to the target on every row (dots above 0.999): snap too, unless state bit 0x20000000
         if (!snap && !(u32(a->state) & 0x20000000)) {
             auto dot = [&](u32 r) {
                 return std::fmaf(f32(X.m[r * 4 + 2]), shown.m[r * 4 + 2],
@@ -124,7 +102,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
         }
     }
 
-    // position
     Vec4& xr3 = row(a->xf, 3);
     Vec4& sr3 = row(shown, 3);
     if (f32(w.z) == 1.0f) {
@@ -141,7 +118,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
             xr3.z = dz;
             xr3.y = dy;
         } else {
-            // the shown position keeps its distance to the target as the target moves
             const f32 ny = (dy - f32(xr3.y)) + f32(sr3.y);
             const f32 nz = (dz - f32(xr3.z)) + f32(sr3.z);
             const f32 nw = (dw - f32(xr3.w)) + f32(sr3.w);
@@ -165,7 +141,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
         const f32 kz = engine::pc_grow(w.w, blend) * f32(w.z);   // PC: 1 + blend * (w.w - 1) at 60 FPS
         w.z = kz;
         bool snap = kz >= 1.0f;
-        // within 0.8 of the target: snap (not while state bit 0x40000000)
         if (!snap && !(u32(a->state) & 0x40000000)) {
             const f32 ey = f32(sr3.y) - f32(xr3.y);
             const f32 ex = f32(sr3.x) - f32(xr3.x);
@@ -178,7 +153,6 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
         }
     }
 
-    // the shown transform to the instance, lowered by `lift` along its up row
     a->state = u32(a->state) & ~0x60000000u;
     a->pos_prev = sr3;
     const Vec4& up = row(shown, 1);
@@ -198,4 +172,4 @@ void actor_place_smooth(f32 lift, Actor* a, Vec4 p, Mat4 X) {
     engine::node_touch(in);
 }
 
-}  // namespace gowc::foe
+}

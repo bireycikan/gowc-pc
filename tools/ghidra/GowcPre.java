@@ -1,8 +1,3 @@
-// SuperMedo GoW Collection decomp: Ghidra pre-analysis setup for a PS3 game ELF.
-// args: <work dir with functions.tsv> <toc hex> <toc section start hex> <toc section end hex>
-// - sets r2 = TOC over all executable memory (decompiler resolves TOC loads)
-// - makes the TOC section read-only so the decompiler folds TOC slots to constants
-// - creates every function from functions.tsv with our names (import stubs get their library names)
 //@category SuperMedo
 import java.io.*;
 import java.math.BigInteger;
@@ -23,7 +18,6 @@ public class GowcPre extends GhidraScript {
         AddressSpace sp = currentProgram.getAddressFactory().getDefaultAddressSpace();
         Memory mem = currentProgram.getMemory();
 
-        // read-only TOC block
         Address ts = sp.getAddress(tocS), te = sp.getAddress(tocE);
         MemoryBlock b = mem.getBlock(ts);
         if (!b.getStart().equals(ts)) { mem.split(b, ts); b = mem.getBlock(ts); }

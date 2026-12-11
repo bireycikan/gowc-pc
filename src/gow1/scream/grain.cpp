@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM grain interpreter (0x3e2468..0x3e4e20).
-//
-// Script registers: a register number r >= 0 is local register r of the sound (SoundHandler::regs, no range
-// check), r < 0 is global register -r (g_global_regs[-r - 1]). Debug prints show global registers as -r.
-// Grain handlers return extra ticks for the next grain's delay, or a negative value to stop the sound.
 #include "gow1/scream/grain.h"
 #include "gow1/scream/handler.h"
 #include "gow1/scream/play.h"
@@ -14,17 +9,12 @@
 
 #include "gow1/scream/scream.h"
 
-// other parts of the SCREAM core (relinked by the coordinator)
-                                                               // sound index by name, -1 if none
-                                                                                       // sound; 0 when none left
-
 namespace gowc::snd {
 
 namespace {
 
-// grain data of Ducker
 struct DuckerData {
-    be<s16> ducker;           // 0x00 first argument of 0x3d24a0
+    be<s16> ducker;           // 0x00
     be<s16> _02;              // 0x02
     be<u32> _04;              // 0x04
     be<u32> _08;              // 0x08
@@ -33,73 +23,61 @@ struct DuckerData {
 };
 GOWC_SIZE(DuckerData, 0x14);
 
-// what 0x3d24a0 takes (built on the stack)
 struct DuckerParams {
-    be<s32> _00;              // 0x00 DuckerData::_02, sign-extended
-    be<u32> _04;              // 0x04 DuckerData::_04..0x10 as they are
+    be<s32> _00;              // 0x00
+    be<u32> _04;              // 0x04
     be<u32> _08;              // 0x08
     be<u32> _0c;              // 0x0c
     be<u32> _10;              // 0x10
-    be<s32> _14;              // 0x14 always 0x10000
+    be<s32> _14;              // 0x14
 };
 GOWC_SIZE(DuckerParams, 0x18);
 
-// grain data of Stop Child Sound
 struct ChildSoundData {
     u8 _unk_00[0xc];          // 0x00
-    be<s32> index;            // 0x0c sound index in the sound's own block, or < 0: look it up by name
-    char name[16];            // 0x10 not always 0-terminated
+    be<s32> index;            // 0x0c
+    char name[16];            // 0x10
 };
 
-// grain data of Goto Random Marker Ex and Random Play Ex: a random pick that does not repeat recent picks
 struct RandomPickData {
-    s8 arg0;                  // 0x00 Goto Random Marker Ex: lowest marker; Random Play Ex: number of blocks
-    s8 arg1;                  // 0x01 Goto Random Marker Ex: highest marker; Random Play Ex: grains per block
-    s8 mode;                  // 0x02 0 = any value, 1 = none of the last history_len picks
-    s8 history_len;           // 0x03 (used as at most 16, and at most the number of values - 1)
-    s8 pos;                   // 0x04 next slot of history (0..15)
-    s8 history[16];           // 0x05 ring of the last picks (-1 = empty slot)
-    s8 state;                 // 0x15 0 = history not full yet, 1 = full, 2 = repeat the cycle of the history
+    s8 arg0;                  // 0x00
+    s8 arg1;                  // 0x01
+    s8 mode;                  // 0x02
+    s8 history_len;           // 0x03
+    s8 pos;                   // 0x04
+    s8 history[16];           // 0x05
+    s8 state;                 // 0x15
 };
 GOWC_SIZE(RandomPickData, 0x16);
 
-// grain data of Delay
 struct DelayData {
-    u8 kind;                  // 0x00 1 = none; bit 1: random (below range, or bit 2: below a register); 4 = a register
-    s8 reg;                   // 0x01 script register number
+    u8 kind;                  // 0x00
+    s8 reg;                   // 0x01
     be<u16> range;            // 0x02
 };
 GOWC_SIZE(DelayData, 4);
 
-// The volumes of the tracks of a multi-track stream, as 0x3e7cb8 takes them (the Ex grain's data is one)
 struct StreamTrackVolumes {
     be<u16> _00;              // 0x00
-    be<u16> mask;             // 0x02 bit i: vol[i] is given
-    be<f32> vol[16];          // 0x04 0.0 .. 1.0
+    be<u16> mask;             // 0x02
+    be<f32> vol[16];          // 0x04
     be<s32> _44[16];          // 0x44
 };
 GOWC_SIZE(StreamTrackVolumes, 0x84);
 
-// grain data of Stream MultiTrack Volumes
 struct StreamLevelsData {
     u8 _unk_00[4];            // 0x00
-    s8 level[16];             // 0x04 per track: 0..127; -1..-4 local register 0..3; -5 silent; <= -6 global
-                              //      register -5 - level
+    s8 level[16];             // 0x04
 };
 GOWC_SIZE(StreamLevelsData, 0x14);
 
-}  // namespace
+}
 
-// divw/divwu do not trap on a zero divisor: the quotient is undefined (0 on the Cell, as RPCS3 models it), so
-// the remainder the code computes as a - a / b * b comes out as a. Spelled out because the host would fault.
 static s32 rem_s32(s32 a, s32 b) { return b == 0 ? a : a % b; }
 static u32 rem_u32(u32 a, u32 b) { return b == 0 ? a : a % b; }
 
-// a script register by number (see the top of the file), no range checks
 static s8& script_reg(SoundHandler* h, s8 r) { return r > -1 ? h->regs[r] : g_global_regs[~r]; }
 
-// The goto grains rerun grains in the same tick. The ninth goto in one tick (cause 0x84) instead runs the
-// grain again next tick: back one grain, one tick of delay.
 static bool goto_limit_reached(SoundHandler* h) {
     if (++g_8126a0 <= 8) return false;
     report_error(0x84, 8, 0, 0, 0);
@@ -107,7 +85,6 @@ static bool goto_limit_reached(SoundHandler* h) {
     return true;
 }
 
-// Finds the first Marker grain with this number; the next grain to run is the marker.
 static bool goto_marker(SoundHandler* h, SFX* sfx, s32 marker) {
     for (s32 i = 0; i < u8(sfx->num_grains); i++) {
         const Grain& m = sfx->grains.get()[i];
@@ -119,8 +96,6 @@ static bool goto_marker(SoundHandler* h, SFX* sfx, s32 marker) {
     return false;
 }
 
-// Runs one of `count` blocks of `size` grains that follow the grain: jumps to block `choice`; do_grain skips
-// the blocks after it when it is done.
 static void start_cycle_block(SoundHandler* h, s32 choice, s8 count, s8 size) {
     h->next_grain = s16(h->next_grain + choice * size);
     h->cycle_left = s16(size + 1);
@@ -128,7 +103,6 @@ static void start_cycle_block(SoundHandler* h, s32 choice, s8 count, s8 size) {
     h->cycle_skip = s16((count - choice - 1) * size);
 }
 
-// A random-play grain while a block of a cycle runs (cause 0xa: bank, sound index, grain number from 1).
 static void report_cycle_busy(SoundHandler* h, SFX* sfx) {
     SFXBlock* block = h->block;
     u32 bank_id = block->bank_id;
@@ -136,9 +110,6 @@ static void report_cycle_busy(SoundHandler* h, SFX* sfx) {
     report_error(0xa, bank_id, sound, u32(s16(h->next_grain) + 1), 0);
 }
 
-// The pick of Goto Random Marker Ex / Random Play Ex: base + 0 .. range - 1. Mode 1 rerolls picks that are in
-// the history window; once the history holds all values but one, the next pick is that one and from then on
-// the cycle of the history repeats (state 2).
 static s32 random_pick(RandomPickData* d, s32 base, s8 range) {
     s8* ring = d->history;
     s8 hist = d->history_len;
@@ -149,10 +120,9 @@ static s32 random_pick(RandomPickData* d, s32 base, s8 range) {
     if (d->mode == 0) return base + rem_s32(rand16(), range);
     if (d->mode != 1) {
         report_error(0xc, u32(s32(d->mode)), 0, 0, 0);
-        return 0;   // and the grain goes on with 0
+        return 0;
     }
     if (d->state == 1 && range - 1 == hist) {
-        // the one value missing from the history: the sum of all values minus the history's
         s32 values = 0, picked = 0;
         for (s32 k = 0; k < hist; k++) {
             values += base + k;
@@ -163,7 +133,6 @@ static s32 random_pick(RandomPickData* d, s32 base, s8 range) {
     }
     if (d->state == 2) return ring[(d->pos - hist + 15) % 16];
 
-    // reroll while the pick is among the last `hist` picks (window start .. pos - 1 of the ring)
     s8 start = s8((d->pos - hist + 16) % 16);
     for (;;) {
         s32 pick = base + rem_s32(rand16(), range);
@@ -173,14 +142,13 @@ static s32 random_pick(RandomPickData* d, s32 base, s8 range) {
         for (s8 j = start; j < end; j++) {
             if (ring[s8(j % 16)] == pick) {
                 repeated = true;
-                j = s8(end);   // the loop is left this way (the counter is a byte)
+                j = s8(end);
             }
         }
         if (!repeated) return pick;
     }
 }
 
-// records a pick in the history ring
 static void remember_pick(RandomPickData* d, s32 pick) {
     s8 pos = d->pos;
     d->history[pos] = s8(pick);
@@ -200,7 +168,6 @@ s32 grain_reverb(SoundHandler* h, SFX*, Grain*) {
 
 // @gow1 003e24e0 @gow2 0044c7b0
 s32 grain_on_stop_marker(SoundHandler* h, SFX* sfx, Grain*) {
-    // ends the script: the next grain would be past the last one
     grain_debug_name(h, "On Stop Marker");
     h->next_grain = s16(u8(sfx->num_grains) - 1);
     return 0;
@@ -210,7 +177,7 @@ s32 grain_on_stop_marker(SoundHandler* h, SFX* sfx, Grain*) {
 s32 grain_wait_for_voices(SoundHandler* h, SFX*, Grain*) {
     grain_debug_name(h, "Wait For Voices");
     if (has_voices(h) || (h->flags & 0x10) != 0) {
-        h->next_grain = s16(h->next_grain - 1);   // this grain again next tick
+        h->next_grain = s16(h->next_grain - 1);
         return 1;
     }
     return 0;
@@ -224,7 +191,6 @@ s32 grain_marker(SoundHandler* h, SFX*, Grain*) {
 
 // @gow1 003e25d0 @gow2 0044c8a0
 s32 grain_test_register(SoundHandler* h, SFX*, Grain* g) {
-    // skips the next grain unless the test holds (0: reg < value, 1: ==, 2: >, 3: !=; others never skip)
     grain_debug_name(h, "Test Register");
     s8 v = script_reg(h, s8(g->arg[0]));
     s8 op = s8(g->arg[1]);
@@ -284,15 +250,12 @@ s32 grain_null(SoundHandler* h, SFX*, Grain*) {
     return 0;
 }
 
-// Runs the grain at next_grain and sets up the next one. Returns 1 when the sound should end (a grain stopped
-// it, or the script ran out and nothing plays any more).
 // @gow1 003e27f8 @gow2 0044cac8
 s32 do_grain(SoundHandler* h) {
     SFX* sfx = ptr<SFX>(h->data);
     if (!sfx) {
         print("SCREAM: in DoGrain but handler's SH.Sound member is NULL!\n");
         for (;;) {
-            // the PS3 spins here forever (the volatile read keeps the loop well-defined)
             static volatile int s_spin;
             (void)s_spin;
         }
@@ -309,7 +272,6 @@ s32 do_grain(SoundHandler* h) {
     if (h->cycle_active) {
         h->cycle_left = s16(h->cycle_left - 1);
         if (h->cycle_left == 0) {
-            // the chosen block of the cycle is done: skip the blocks after it
             h->cycle_active = 0;
             h->next_grain = s16(h->next_grain + h->cycle_skip);
         }
@@ -325,16 +287,14 @@ s32 do_grain(SoundHandler* h) {
     return 0;
 }
 
-// One tick of a sound's script: runs the grains that are due. Returns nonzero when the sound should end.
 // @gow1 003e29b0 @gow2 0044cc80
 s32 sound_run_grains(SoundHandler* h) {
     s32 steps = g_8126a8;
     if (h->next_grain == -1) {
-        // the script is done: the sound ends once it has no voices and no child sounds
         if (h->first_child) return 0;
         return has_voices(h) ? 0 : 1;
     }
-    h->flags = u8(h->flags & 0xaf);   // 0x10 and 0x40 (Loop End ran) are per tick
+    h->flags = u8(h->flags & 0xaf);
     h->countdown = s16(h->countdown - 1);
     g_8126a0 = 0;
     for (;;) {
@@ -359,8 +319,6 @@ s32 grain_invalid(SoundHandler*, SFX*, Grain* g) {
     return -1;
 }
 
-// Runs the blocks of grains after it in turn, one per pass: arg[0] blocks of arg[1] grains; arg[2] is the
-// block to run next (kept in the bank data).
 // @gow1 003e2b30 @gow2 0044ce00
 s32 grain_play_cycle(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Play Cycle");
@@ -375,7 +333,6 @@ s32 grain_play_cycle(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// leaves the loop: continues after the next Loop End
 // @gow1 003e2c28 @gow2 0044cef8
 s32 grain_loop_continue(SoundHandler* h, SFX* sfx, Grain*) {
     grain_debug_name(h, "Loop Continue");
@@ -390,7 +347,6 @@ s32 grain_loop_continue(SoundHandler* h, SFX* sfx, Grain*) {
     return -1;
 }
 
-// back to the last Loop Start; the second time in one tick it waits a tick first
 // @gow1 003e2d28 @gow2 0044cff8
 s32 grain_loop_end(SoundHandler* h, SFX* sfx, Grain*) {
     grain_debug_name(h, "Loop End");
@@ -421,7 +377,6 @@ s32 grain_ducker(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// register arg[1] = register arg[0]
 // @gow1 003e2ed0 @gow2 0044d1a0
 s32 grain_copy_register(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Copy Register");
@@ -446,7 +401,6 @@ s32 grain_copy_register(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// register arg[1] += arg[0], clamped to -128..127
 // @gow1 003e3030 @gow2 0044d300
 s32 grain_add_register(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Add Register");
@@ -507,7 +461,6 @@ s32 grain_inc_register(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// register arg[0] = arg[1]
 // @gow1 003e3508 @gow2 0044d7d8
 s32 grain_set_register(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Set Register");
@@ -523,7 +476,6 @@ s32 grain_set_register(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// pitch bend += arg[0] / 127 of the full bend up, clamped
 // @gow1 003e35d0 @gow2 0044d8a0
 s32 grain_add_pitchbend(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Add Pitchbend");
@@ -535,7 +487,6 @@ s32 grain_add_pitchbend(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// pitch bend = arg[0]: up in 127ths of 0x7fff, down in steps of 256
 // @gow1 003e36c0 @gow2 0044d990
 s32 grain_set_pitchbend(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Set Pitchbend");
@@ -546,7 +497,6 @@ s32 grain_set_pitchbend(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// stops every child of this sound that plays the named / indexed sound
 // @gow1 003e3758 @gow2 0044da28
 s32 grain_stop_child_sound(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Stop Child Sound");
@@ -558,7 +508,6 @@ s32 grain_stop_child_sound(SoundHandler* h, SFX*, Grain* g) {
         block = h->block;
         debug_print("  by index: %i\n", index);
     } else {
-        // by name: first with no block given, then in the sound's own block
         SFXBlock* found = nullptr;
         index = find_sound_by_name(nullptr, d->name, &found);
         debug_print("  by name: %.16s\n", d->name);
@@ -579,13 +528,11 @@ s32 grain_stop_child_sound(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// goes to a random marker arg0..arg1 of the grain data, avoiding recent ones in mode 1
 // @gow1 003e38d8 @gow2 0044dba8
 s32 grain_goto_random_marker_ex(SoundHandler* h, SFX* sfx, Grain* g) {
     grain_debug_name(h, "Goto Random Marker Ex");
     if (goto_limit_reached(h)) return 1;
     auto* d = reinterpret_cast<RandomPickData*>(grain_data(h, g));
-    // the pick is not cut to a byte: one above 127 never matches a marker or the (byte) history
     s32 marker = random_pick(d, d->arg0, s8(d->arg1 - d->arg0 + 1));
     debug_print("  marker %i\n", marker);
     if (!goto_marker(h, sfx, marker)) {
@@ -596,7 +543,6 @@ s32 grain_goto_random_marker_ex(SoundHandler* h, SFX* sfx, Grain* g) {
     return 0;
 }
 
-// goes to a random marker arg[0]..arg[1]
 // @gow1 003e3e30 @gow2 0044e100
 s32 grain_goto_random_marker(SoundHandler* h, SFX* sfx, Grain* g) {
     grain_debug_name(h, "Goto Random Marker");
@@ -610,7 +556,6 @@ s32 grain_goto_random_marker(SoundHandler* h, SFX* sfx, Grain* g) {
     return -1;
 }
 
-// register arg[0] = random arg[1]..arg[2]
 // @gow1 003e3ff0 @gow2 0044e2c0
 s32 grain_set_register_random(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Set Register Random");
@@ -620,7 +565,7 @@ s32 grain_set_register_random(SoundHandler* h, SFX*, Grain* g) {
     s8 reg = s8(g->arg[0]);
     if (reg > -1) {
         h->regs[reg] = s8(v);
-        debug_print("  set local reg %i to %i\n", reg, v);   // the value before it is cut to a byte
+        debug_print("  set local reg %i to %i\n", reg, v);
     } else {
         g_global_regs[~reg] = s8(v);
         debug_print("  set global reg %i to %i\n", -reg, v);
@@ -628,7 +573,6 @@ s32 grain_set_register_random(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// pitch bend = random -0x8000..0x7fff scaled by arg[0] percent
 // @gow1 003e40f8 @gow2 0044e3c8
 s32 grain_random_pitchbend(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Random Pitchbend");
@@ -641,7 +585,6 @@ s32 grain_random_pitchbend(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// waits a fixed, random or register-given number of ticks (counts as a goto for the per-tick limit)
 // @gow1 003e41f8 @gow2 0044e4c8
 s32 grain_delay(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Delay");
@@ -653,7 +596,6 @@ s32 grain_delay(SoundHandler* h, SFX*, Grain* g) {
     } else if (d->kind & 2) {
         u16 r = rand16();
         if (d->kind & 4) {
-            // below the register's value, read as unsigned 16 bits (a negative one is near 0x10000)
             delay = u16(rem_u32(r, u16(script_reg(h, d->reg))));
         } else {
             delay = u16(rem_u32(r, d->range));
@@ -667,7 +609,6 @@ s32 grain_delay(SoundHandler* h, SFX*, Grain* g) {
     return delay;
 }
 
-// waits a random 0..arg ticks (the 24 argument bits)
 // @gow1 003e43f8 @gow2 0044e6c8
 s32 grain_random_delay(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Random Delay");
@@ -677,7 +618,6 @@ s32 grain_random_delay(SoundHandler* h, SFX*, Grain* g) {
     return delay;
 }
 
-// Runs one random block of the arg0 blocks of arg1 grains after it, avoiding recent ones in mode 1.
 // @gow1 003e4470 @gow2 0044e740
 s32 grain_random_play_ex(SoundHandler* h, SFX* sfx, Grain* g) {
     grain_debug_name(h, "Random Play Ex");
@@ -693,8 +633,6 @@ s32 grain_random_play_ex(SoundHandler* h, SFX* sfx, Grain* g) {
     return 0;
 }
 
-// Runs one random block of the arg[0] blocks of arg[1] grains after it, never the same block twice in a row
-// (arg[2] = the last one, kept in the bank data).
 // @gow1 003e4948 @gow2 0044ec18
 s32 grain_random_play(SoundHandler* h, SFX* sfx, Grain* g) {
     grain_debug_name(h, "Random Play");
@@ -715,11 +653,8 @@ s32 grain_random_play(SoundHandler* h, SFX* sfx, Grain* g) {
     return 0;
 }
 
-// The stream grains need snd_stream's hooks (start, defaults, set values); without them: cause 0x8c.
 static bool stream_player_present() { return bool(g_8126ac) && bool(g_8126b0) && bool(g_8126b4); }
 
-// The first child handler whose handle has bit 26 set. That is handler kind 4 (VAG stream), but the test
-// is that one bit, so a child sound (kind 5) matches too.
 static Handler* first_stream_child(SoundHandler* h) {
     for (Handler* c = h->first_child; c; c = c->next_sibling) {
         if (u32(c->handle) & 0x04000000) return c;
@@ -727,7 +662,6 @@ static Handler* first_stream_child(SoundHandler* h) {
     return nullptr;
 }
 
-// sets the track volumes of the sound's stream to the StreamTrackVolumes in the grain data
 // @gow1 003e4ac8 @gow2 0044ed98
 s32 grain_stream_volumes_ex(SoundHandler* h, SFX*, Grain* g) {
     grain_debug_name(h, "Stream MultiTrack Volumes Ex");
@@ -739,7 +673,6 @@ s32 grain_stream_volumes_ex(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-// sets the volumes of the 16 tracks of the sound's stream from levels / script registers
 // @gow1 003e4be8 @gow2 0044eeb8
 s32 grain_stream_volumes(SoundHandler* h, SFX*, Grain* g) {
     StreamTrackVolumes vols;
@@ -767,4 +700,4 @@ s32 grain_stream_volumes(SoundHandler* h, SFX*, Grain* g) {
     return 0;
 }
 
-}  // namespace gowc::snd
+}

@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Flash player's update (class 33's server update,
-// once per frame per instance). The movie's frame follows the video frame counter (its frame rate in 8.8 over
-// 60 Hz); when a frame went by, every sprite's timeline steps: a depth shows the last placement at or before
-// the sprite's frame (characters made, swapped or removed as the placements change), the frame's actions are
-// queued, and each placed character is updated under the sprite's matrix and colour transform. The queued
-// actions run at the end.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -17,18 +11,18 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::u8 g_006d0754[];             // the pads (0x7c each from +0x20: +0xa buttons, +0x50.. the sticks)
-extern gowc::u8 g_0069e7e8[0x40];         // +0x30 the variable tables' pool, +0x34 / +0x38 two movies
-extern gowc::be<gowc::f32> g_0052b744;    // the video frame time (1/60)
+extern gowc::u8 g_006d0754[];
+extern gowc::u8 g_0069e7e8[0x40];
+extern gowc::be<gowc::f32> g_0052b744;
 }
 
 namespace gowc::engine {
 
-void pc_flash_start(const void* player);         // src/engine/engine/pc_options.cpp (PC: unlocked frame rate)
+void pc_flash_start(const void* player);
 s32 pc_flash_ticks(const void* player, s32 ticks);
 // PC: a named PlayStation button sprite is drawn as the PC's icon
 bool pc_button_sprite(FlashPlayer* p, const FlashSpriteDef* def, const Mat4* world, const be<u16>* cx);
-void pc_button_sprite_done(FlashPlayer* p, const FlashSpriteDef* def);   // after its timeline
+void pc_button_sprite_done(FlashPlayer* p, const FlashSpriteDef* def);
 
 namespace {
 
@@ -36,7 +30,7 @@ using Dtor = void (*)(FlashObj*);
 using IsSprite = u32 (*)(FlashObj*);
 struct FlashObjVt {
     Dtor dtor;            // 0x00
-    Dtor destroy;         // 0x04 the destructor, then the memory freed
+    Dtor destroy;         // 0x04
     IsSprite is_sprite;   // 0x08
 };
 
@@ -63,28 +57,27 @@ const FlashObjVt k_button_vt = {button_dtor, button_destroy, flash_obj_no};     
 
 const FlashObjVt* vt_of(FlashObj* o) { return static_cast<const FlashObjVt*>(o->vt.get()); }
 
-// a display object's destructor run and its memory given back to the flash pools
 void obj_release(bep<FlashObj>& slot) {
     vt_of(slot.get())->dtor(slot.get());
     flash_free(slot.get());
     slot = nullptr;
 }
 
-// @gow1 00389048  (GOW2 flash_obj_dtor2, src/gow2/engine/flash_display2.cpp)
+// @gow1 00389048
 void flash_obj_dtor(FlashObj* o) { o->vt = &k_flash_obj_vt; }
-// @gow1 00389018  (GOW2 flash_obj_destroy2)
+// @gow1 00389018
 void flash_obj_destroy(FlashObj* o) {
     o->vt = &k_flash_obj_vt;
     mem::free_checked(o);
 }
-// @gow1 00177a4c @gow1 00177a58 @gow2-twin 0026d3c4  (GOW2 0x26d3b8: text_dtor2, flash_display2.cpp)
+// @gow1 00177a4c @gow1 00177a58 @gow2-twin 0026d3c4
 void text_dtor(FlashObj* o) { o->vt = &k_flash_obj_vt; }
-// @gow1 00177a1c  (GOW2 text_destroy2)
+// @gow1 00177a1c
 void text_destroy(FlashObj* o) {
     o->vt = &k_flash_obj_vt;
     mem::free_checked(o);
 }
-// @gow1 0017790c @gow1 00177994  its text copy (a text value) and the layout freed
+// @gow1 0017790c @gow1 00177994
 void edit_dtor(FlashObj* o) {
     o->vt = &k_edit_vt;
     flash_edit_release(static_cast<FlashEdit*>(o));
@@ -98,7 +91,7 @@ void edit_destroy(FlashObj* o) {
     mem::free_checked(o);
 }
 
-// @gow1 00176fe0 @gow1 00175850  a sprite's variable table freed: each bucket's entries (name, value, next) and the table
+// @gow1 00176fe0 @gow1 00175850
 void vars_free(bep<void>* vars) {
     auto* table = static_cast<bep<be<u32>>*>(vars->get());
     if (!table) return;
@@ -115,7 +108,6 @@ void vars_free(bep<void>* vars) {
     mem::pool_free(reinterpret_cast<bep<mem::Pool>*>(g_0069e7e8 + 0x30)->get(), table);
 }
 
-// the objects in a timeline's slots released, then the slots
 void slots_release(bep<FlashSlot>& slots, const FlashSpriteDef* def) {
     for (u32 i = 0; s32(i) < s32(u32(def->depths)); ++i) {
         if (slots.get()[i].obj) obj_release(slots.get()[i].obj);
@@ -137,7 +129,6 @@ void sprite_destroy(FlashObj* o) {
     mem::free_checked(o);
 }
 
-// a button instance (0x10, vtable 0x4d5300): its definition's sub-timeline and slots
 struct FlashButton : FlashObj {
     bep<const FlashSpriteDef> def;   // 0x08
     bep<FlashSlot> slots;            // 0x0c
@@ -157,7 +148,6 @@ void button_destroy(FlashObj* o) {
     mem::free_checked(o);
 }
 
-// zeroed depth slots for a timeline
 FlashSlot* slots_new(const FlashSpriteDef* def) {
     auto* s = static_cast<FlashSlot*>(flash_alloc((u32(def->depths) << 3) & 0x7fff8));
     for (s32 i = 0; i < s32(u32(def->depths)); ++i) {
@@ -167,9 +157,9 @@ FlashSlot* slots_new(const FlashSpriteDef* def) {
     return s;
 }
 
-}  // namespace
+}
 
-// @gow1 0017745c  the nearest sprite from an object up its parents
+// @gow1 0017745c
 FlashSprite* sprite_of(FlashObj* o) {
     for (; o; o = o->parent.get()) {
         if (vt_of(o)->is_sprite(o)) return static_cast<FlashSprite*>(o);
@@ -179,7 +169,7 @@ FlashSprite* sprite_of(FlashObj* o) {
 
 namespace {
 
-// @gow1 001740b4  an action queued on the sprite's player: at the end (the sprite's first frame) or in front
+// @gow1 001740b4
 void action_queue(u8* code, FlashObj* s, u32 at_end) {
     FlashPlayer* p = sprite_of(s)->player.get();
     auto* a = static_cast<FlashAction*>(flash_alloc(0xc));
@@ -197,12 +187,12 @@ void action_queue(u8* code, FlashObj* s, u32 at_end) {
     p->actions = a;
 }
 
-// @gow1 00174018  each variable source told a frame begins (its vtable slot 4)
+// @gow1 00174018
 void sources_frame(FlashPlayer* p) {
     for (FlashVarSource* s = p->sources.get(); s; s = s->next.get()) vcall<void>(s, 4);
 }
 
-// @gow1 001774ec  a pad's buttons with its two sticks past half way as bits 16.. (up, right, down, left)
+// @gow1 001774ec
 u32 pad_bits(u32 pad) {
     const u32 base = pad * 0x7c;
     u32 bits = *reinterpret_cast<const be<u16>*>(g_006d0754 + base + 0x2a);
@@ -225,8 +215,7 @@ void put_row(Mat4* m, u32 r, f32 a, f32 b, f32 c, f32 d) {
     m->m[r * 4 + 3] = d;
 }
 
-// @gow1 001785dc  the frame's input (both pads' bits, what came on / went off) and, the first time, the view
-// the movie is drawn in: the movie's stage (16 units a pixel) to the screen; then the view's packet
+// @gow1 001785dc
 void player_frame_input(FlashPlayer* p) {
     u32 b = pad_bits(0);
     p->pressed0 = u32(p->pressed0) | (b & ~u32(p->pad[0]));
@@ -245,7 +234,7 @@ void player_frame_input(FlashPlayer* p) {
         put_row(&p->m0, 2, 0.0f, 0.0f, 1.0f, 0.0f);
         put_row(&p->m0, 3, 0.0f, 0.0f, 0.0f, 1.0f);
         const FlpMovie* mv = p->movie.get();
-        const f32 half_w = f32(u32(mv->c)) * -0.5f;   // c: the stage width, d: its height
+        const f32 half_w = f32(u32(mv->c)) * -0.5f;
         const u32 h = mv->d;
         auto* head = reinterpret_cast<render::ViewLink*>(&v->cameras);
         render::ViewLink* l = v->cameras.next.get();
@@ -265,7 +254,7 @@ void player_frame_input(FlashPlayer* p) {
     for (auto& c : p->_d28) c = 0;
 }
 
-// @gow1 001775a8  once a frame went by the edges are taken: cleared for the next one
+// @gow1 001775a8
 void player_clear_edges(FlashPlayer* p) {
     if (u32(p->same_frame)) return;
     p->released1 = 0;
@@ -274,7 +263,7 @@ void player_clear_edges(FlashPlayer* p) {
     p->pressed1 = 0;
 }
 
-// @gow1 00176f50  the queued actions run (when a frame went by) and freed; the queue emptied
+// @gow1 00176f50
 void player_run_actions(FlashPlayer* p) {
     if (!u32(p->same_frame)) {
         p->stack.top = 0;
@@ -290,9 +279,9 @@ void player_run_actions(FlashPlayer* p) {
     p->actions = nullptr;
 }
 
-}  // namespace
+}
 
-// @gow1 0017709c  a placement's matrix (2x2 in 16.16, translation in twips as halfwords) times the parent's
+// @gow1 0017709c
 void place_matrix(Mat4* out, const u8* rec, const Mat4* m) {
     auto W = [&](u32 off) { return f32(s32(*reinterpret_cast<const be<s32>*>(rec + off))) * 1.52587890625e-05f; };
     auto H = [&](u32 off) { return f32(s32(*reinterpret_cast<const be<s16>*>(rec + off))); };
@@ -311,26 +300,23 @@ namespace {
 void timeline_update(const FlashSpriteDef* def, FlashObj* parent, FlashSlot* slots, FlashPlayer* p, u32 depth,
                      const Mat4* m, const be<u16>* cx, u32 frame);
 
-// a button's definition (the movie's p5 entries): its states' timeline and its conditions
 struct FlashButtonCond {
     be<u32> _00;                   // 0x00
-    bep<u8> code;                  // 0x04 the action
-    be<u32> mask;                  // 0x08 the pad bits it watches
-    be<u16> flags;                 // 0x0c 1 / 2: pad 0 / 1; 4: on press, 8: on release; 0x10: on a redraw
+    bep<u8> code;                  // 0x04
+    be<u32> mask;                  // 0x08
+    be<u16> flags;                 // 0x0c
     u8 _0e[2];
 };
 GOWC_SIZE(FlashButtonCond, 0x10);
 struct FlashButtonDef {
-    bep<const FlashSpriteDef> states;   // 0x00 frame 0 up, frame 2 down
+    bep<const FlashSpriteDef> states;   // 0x00
     bep<const FlashButtonCond> conds;   // 0x04
     be<u16> count;                      // 0x08
     u8 _0a[2];
 };
 GOWC_SIZE(FlashButtonDef, 0x0c);
 
-// @gow1 0017af5c  a button's frame: down while a watched pad bit is held; (when a frame went by) the actions
-// of the conditions met (a press or release of their pad, or the player's redraw) queued; then its states'
-// timeline at frame 2 (down) or 0
+// @gow1 0017af5c
 void button_update(const FlashButtonDef* def, FlashButton* b, FlashPlayer* p, u32 depth, const Mat4* m,
                    const be<u16>* cx) {
     u32 held = 0;
@@ -354,9 +340,8 @@ void button_update(const FlashButtonDef* def, FlashButton* b, FlashPlayer* p, u3
     timeline_update(def->states.get(), b, b->slots.get(), p, u16(depth), m, cx, held ? 2 : 0);
 }
 
-}  // namespace
+}
 
-// a sprite instance as the timelines make it (inlined at 0x182188 and 0x17a5a8)
 FlashSprite* flash_sprite_new(FlashObj* parent, const char* name, const FlashSpriteDef* def, FlashPlayer* p) {
     auto* s = static_cast<FlashSprite*>(flash_alloc(0x58));
     s->vt = &k_flash_obj_vt;
@@ -385,9 +370,7 @@ FlashSprite* flash_sprite_new(FlashObj* parent, const char* name, const FlashSpr
     return s;
 }
 
-// @gow1 00179130  a sprite's frame: (when a movie frame went by) its command or play head picks the frame
-// (wrapping at the end, or the root holding its last one), a new frame queues its actions; then its matrix
-// (scale, rotation, position) under the parent's and its alpha into the colour transform, and its timeline
+// @gow1 00179130
 void flash_sprite_update(const FlashSpriteDef* def, FlashSprite* s, u32 depth, const Mat4* m, const be<u16>* cx) {
     if (!u32(s->visible)) return;
     FlashPlayer* p = s->player.get();
@@ -492,10 +475,7 @@ void flash_sprite_update(const FlashSpriteDef* def, FlashSprite* s, u32 depth, c
 
 namespace {
 
-// @gow1 0017a5a8  a timeline at a frame: per depth the placement shown (stepping forward from the one shown,
-// or back when the frame went back; a change of character on the way remakes the object), then the character
-// updated with the placement's matrix and colour transform under the parent's: shapes (1), texts (4), edit
-// texts (5), buttons (6) and sprites (7); hidden (alpha 0) shapes and texts are skipped
+// @gow1 0017a5a8
 void timeline_update(const FlashSpriteDef* def, FlashObj* parent, FlashSlot* slots, FlashPlayer* p, u32 depth,
                      const Mat4* m, const be<u16>* cx, u32 frame) {
     FlpMovie* mv = p->movie.get();
@@ -510,7 +490,6 @@ void timeline_update(const FlashSpriteDef* def, FlashObj* parent, FlashSlot* slo
             rec = track->places.get();
             if (u32(rec->frame) > frame) continue;
         } else if (u32(rec->frame) > frame) {
-            // the frame went back: the last placement at or before it
             const u32 chr = rec->chr;
             const FlashPlace* q = rec - 1;
             bool found = false;
@@ -630,11 +609,9 @@ void timeline_update(const FlashSpriteDef* def, FlashObj* parent, FlashSlot* slo
     }
 }
 
-}  // namespace
+}
 
-// @gow1 00182188  the instance's frame: the flash pools made (the first time), the root sprite (first time),
-// the movie's frame from the clock; then (whatever the frame) the sources and input, the root and the extra
-// sprites, the input edges and the queued actions
+// @gow1 00182188
 void flash_inst_advance(FlashInst* f) {
     if (!g_flash_pools[0].pool) {
         mem::heap_push(mem::g_root_heap.get());
@@ -678,10 +655,10 @@ void flash_inst_advance(FlashInst* f) {
     player_run_actions(p);
 }
 
-// @gow1 00182518  (class 33's server: update) skipped while the server is paused (its state bit 0x10)
+// @gow1 00182518
 void flash_inst_update(ObjClass* c, ObjHdr* o) {
     if (u16(c->hdr.state) & 0x10) return;
     flash_inst_advance(static_cast<FlashInst*>(o));
 }
 
-}  // namespace gowc::engine
+}

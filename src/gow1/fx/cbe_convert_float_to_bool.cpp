@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CBEConvertFloatToBool_bool (vt 0x4d8ef8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,7 +11,7 @@ namespace gowc::fx {
 
 struct CbeConvertFloatToBool {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> input;       // +0x04  0x19e91dd3 float
+    SharedPtr<EvalBase> input;       // +0x04
 };
 GOWC_OFFSET(CbeConvertFloatToBool, input, 0x04);
 GOWC_SIZE(CbeConvertFloatToBool, 0x0c);
@@ -97,4 +96,4 @@ u32 cbe_convert_float_to_bool_serialize(CbeConvertFloatToBool* self, EvalBinWrit
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

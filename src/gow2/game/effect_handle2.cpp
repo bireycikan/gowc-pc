@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the effect handle 0xc6554-0xc74b8 (effect_handle2.h; GOW1
-// src/gow1/orb/effect_handle.cpp's AnimEffectHandle and effect_begin). The handle owns a spawned instance: made with
-// the instance in time group 1, its class-3 animation's clips played from the start (each tells the handle's listener
-// when it ends), its class-25 emitters' frames reset, placed at a matrix (in a parent joint's space when attached) and
-// registered in the current level's handle set. Each frame (update) a stopping handle stops its emitters and is dead
-// once none has a particle left.
-// Instance child lists here: class 3 the animation player (link - 0x14), class 25 the particle emitters (link - 0x1c;
-// types 0..10 are emitters: +0xa0 the system, +0xac the rate scale).
 #include "gow2/game/effect_handle2.h"
 #include "engine/orb/frame_from_up.h"
 
@@ -18,24 +10,24 @@
 #include "gow1/engine/frame_registry.h"
 
 extern "C" {
-extern gowc::bep<void> g_00577518;   // the object handle table
-extern gowc::u8 g_005786b0[];        // the "odbEffect" dyna descriptor (unit_inits.cpp)
+extern gowc::bep<void> g_00577518;
+extern gowc::u8 g_005786b0[];
 }
 
 namespace gowc::engine {
-Instance* instance_from_hash2(u32 hash);                                                   // 0x24edd8
-Instance* instance_from_def2(const ObjDef* def);                                           // 0x24ec34
-void instance_def_release2(Instance* in);                                                  // 0x24ea98
-void instance_attach2(Instance* in, Instance* child, s32 joint);                          // 0x24caa0
-void instance_set_time_group2(Instance* in, s16 group);                                   // 0x24c484
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384
-void anim_player_seek2(void* anim, f32 time);                                              // 0x20e36c
-void instance_joint_matrix(Instance* in, s32 joint, Mat4* out);                           // 0x24d900
-}  // namespace gowc::engine
+Instance* instance_from_hash2(u32 hash);
+Instance* instance_from_def2(const ObjDef* def);
+void instance_def_release2(Instance* in);
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+void instance_set_time_group2(Instance* in, s16 group);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+void anim_player_seek2(void* anim, f32 time);
+void instance_joint_matrix(Instance* in, s32 joint, Mat4* out);
+}
 namespace gowc::game {
-void handle_release2(u32 t, u32 handle);                    // 0x7240c (creature2.cpp)
-orb::HandleSet* handle_set_for(void* level);                // 0xc3404 (level_system.cpp)
-}  // namespace gowc::game
+void handle_release2(u32 t, u32 handle);
+orb::HandleSet* handle_set_for(void* level);
+}
 
 namespace gowc::orb {
 
@@ -48,23 +40,19 @@ be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast
 u8* p8(u32 a) { return ptr<u8>(a); }
 
 u32 handle_table() { return addr_of(g_00577518.get()); }
-// the object-handle entry of h ({handle, instance, object} after the table's 8-byte header)
 u8* handle_entry(u32 h) { return p8(handle_table() + 8 + (h & 0x1ff) * 12); }
 
-// the first link of an instance's child list of class `cls` (0: none)
 u32 child_link(Instance* in, u32 cls) { return w(in, 0xb8 + engine::child_slot(cls) * 4); }
 
-// the instance's particle emitters (class 25, types 0..10)
 template <class F>
 void for_each_emitter(Instance* in, F fn) {
     for (u32 link = child_link(in, 25); link;) {
-        u8* e = p8(link - 0x1c);   // (the PS3 tests the link against 0x14, the class-4 offset)
+        u8* e = p8(link - 0x1c);
         link = w(p8(link), 0);
         if (((u32(w(e, 8)) >> 16) & 0xfff) <= 10) fn(e);
     }
 }
 
-// the base's part of the destructors (GOW2 0x3a5f80): the handle let go while it still names this object
 void base_release(GameHandle* h) {
     const u32 hd = h->handle;
     u8* ent = handle_entry(hd);
@@ -73,14 +61,14 @@ void base_release(GameHandle* h) {
 
 void fx_dtor_part(FxHandle2* h);
 
-// @gow2 003a5ec0 (GOW1 game_handle_kind)  the base is never registered
+// @gow2 003a5ec0
 s32 base_kind2(GameHandle*) { return -1; }
 // @gow2 003a5ec8 @gow2 003a5ecc
 void nop2(GameHandle*) {}
 
-// @gow2 003a5f80  the base's destructor
+// @gow2 003a5f80
 void base_dtor2(GameHandle* h);
-// @gow2 003a5ed8  ... and freed
+// @gow2 003a5ed8
 void base_destroy2(GameHandle* h);
 
 // @gow2 003a664c
@@ -91,7 +79,6 @@ void fx_update2(GameHandle* g);
 void fx_clip_done2(FxHandle2* h, u8* eval);
 void fx_listener_clip_done2(void* listener, u8* eval);
 
-// GOW2's tables: the base (0x511e90), the effect (0x511ed0, slot 5 its clip-done) and its listener (0x511ef0)
 struct FxHandleVt2 : GameHandleVt {
     void (*clip_done)(FxHandle2* self, u8* eval);   // 0x14
 };
@@ -110,8 +97,6 @@ void base_destroy2(GameHandle* h) {
     mem::free_checked(h);
 }
 
-// the effect's part of its destructors: the emitters' rate back to 1, the handle let go, the instance handed back;
-// then the base's part
 void fx_dtor_part(FxHandle2* h) {
     h->listener = reinterpret_cast<const void*>(k_fx_listener_vt2);
     h->vt = &k_fx_handle_vt2;
@@ -133,9 +118,7 @@ void fx_destroy2(GameHandle* g) {
     fx_handle_free2(g);
 }
 
-// @gow2 000c6e20  (GOW1 effect_handle_update 0xb2b80) an attached effect whose instance lost its owner stops; a
-// stopping one zeroes its emitters' rate and is dead once none of them (but the persistent ones, system def +0x54 bit
-// 0x8000) has a particle left (+0x160 of the system)
+// @gow2 000c6e20
 void fx_update2(GameHandle* g) {
     auto* h = static_cast<FxHandle2*>(g);
     Instance* in = h->instance.get();
@@ -155,8 +138,7 @@ void fx_update2(GameHandle* g) {
     h->flags = u32(h->flags) | kFx2Dead;
 }
 
-// @gow2 000c6554  (GOW1 anim_effect_clip_done 0xb2278) one of its clips ended: after the last one the clip forgets
-// the listener, the end callback runs, and unless looped the instance's +0xf8 is cleared and the effect stops
+// @gow2 000c6554
 void fx_clip_done2(FxHandle2* h, u8* eval) {
     const u16 left = h->clips_left;
     if (left == 0) return;
@@ -169,13 +151,12 @@ void fx_clip_done2(FxHandle2* h, u8* eval) {
     h->flags = u32(h->flags) | kFx2Stop;
 }
 
-// @gow2 003a6654  the listener's thunk (the handle is 0xc before it)
+// @gow2 003a6654
 void fx_listener_clip_done2(void* listener, u8* eval) {
     fx_clip_done2(reinterpret_cast<FxHandle2*>(static_cast<u8*>(listener) - 0xc), eval);
 }
 
-// @gow2 000c66e8  (GOW1 anim_effect_start 0xb2318) the instance's animation (class 3) plays its clips from the start,
-// each telling the listener when it ends
+// @gow2 000c66e8
 void fx_start2(FxHandle2* h) {
     h->clips_left = 0;
     const u32 link = child_link(h->instance.get(), 3);
@@ -195,28 +176,25 @@ void set_local(Instance* in, const Mat4& m) {
     engine::node_touch(in);
 }
 
-}  // namespace
+}
 
-// @gow2 000c683c  a handle from the "odbEffect" pool of the level's heap (+0x9c; no pool: null)
+// @gow2 000c683c
 FxHandle2* fx_handle_alloc2(u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_005786b0, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<FxHandle2*>(mem::pool_alloc(pool)) : nullptr;
 }
 
-// @gow2 000c67dc  back to the "odbEffect" pool of the heap it came from
+// @gow2 000c67dc
 void fx_handle_free2(void* h) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_005786b0, mem::heap_of(addr_of(h)))) mem::pool_free(pool, h);
 }
 
-// four more of GOW1's emitter walks; GOW2's class-25 list, its emitters' target at +0xc4 and
-// velocity offset at +0x88. Checked against the asm.
 namespace {
-// the class-25 object of a link (the PS3 maps the class-4 offset 0x14 to null)
 u8* link_obj(u32 link) { return link == 0x14 ? nullptr : p8(link - 0x1c); }
 u32 obj_kind(u8* e) { return (u32(w(e, 8)) >> 16) & 0xfff; }
-}  // namespace
+}
 
-// @gow2 000c6904  (GOW1 effect_target 0xb2798) the first kind-10 emitter's target (+0xc4) that is set (0: none)
+// @gow2 000c6904
 u32 fx_handle_target2(FxHandle2* h) {
     Instance* in = h->instance.get();
     if (!in) return 0;
@@ -227,7 +205,7 @@ u32 fx_handle_target2(FxHandle2* h) {
     return 0;
 }
 
-// @gow2 000c6988  (GOW1 effect_emitter 0xb281c) the handle's i-th particle emitter (kinds 0..10; null: none)
+// @gow2 000c6988
 u8* fx_handle_emitter2(FxHandle2* h, s32 i) {
     Instance* in = h->instance.get();
     if (!in) return nullptr;
@@ -243,7 +221,7 @@ u8* fx_handle_emitter2(FxHandle2* h, s32 i) {
     return nullptr;
 }
 
-// @gow2 000c6a10  (GOW1 effect_set_velocity 0xb291c) every particle emitter's velocity offset (+0x88) set to v
+// @gow2 000c6a10
 void fx_handle_set_velocity2(FxHandle2* h, engine::Vec4 v) {
     Instance* in = h->instance.get();
     if (!in) return;
@@ -257,8 +235,7 @@ void fx_handle_set_velocity2(FxHandle2* h, engine::Vec4 v) {
     }
 }
 
-// @gow2 000c7328  (GOW1 effect_reset_translates 0xb33c8) every kind-12 class-25 node (at +8) put at `pos`
-// (identity rotation, w 0, no joint; touched before and after)
+// @gow2 000c7328
 void fx_handle_reset_translates2(FxHandle2* h, engine::Vec4 pos) {
     Instance* in = h->instance.get();
     if (!in) return;
@@ -276,22 +253,20 @@ void fx_handle_reset_translates2(FxHandle2* h, engine::Vec4 pos) {
     }
 }
 
-// @gow2 000c65ec  (GOW1 effect_set_rate 0xb28a4) every emitter's rate scale
+// @gow2 000c65ec
 void fx_handle_set_rate2(FxHandle2* h, f32 rate) {
     Instance* in = h->instance.get();
     if (!in) return;
     for_each_emitter(in, [&](u8* e) { f(e, 0xac) = rate; });
 }
 
-// @gow2 000c34d0  (GOW1 handle_register 0xaf044) in the handle set of the world's current level
+// @gow2 000c34d0
 void fx_handle_register2(GameHandle* h) {
     engine::ObjClass* world = engine::world_class();
     handle_set_add(game::handle_set_for(ptr<void>(world->vt->slot_48(world))), h);
 }
 
-// @gow2 000c74b8  (GOW1 effect_spawn_def's tail) the handle takes the instance (none: dead at once): time group 1,
-// its clips started, its emitters' frames (+0x70 of each system) reset to the identity, placed at m (in the parent
-// joint's space: m times the joint matrix's inverse) and attached to the parent; then registered
+// @gow2 000c74b8
 void fx_handle_begin2(FxHandle2* h, Instance* in, u32 flags, Mat4 m, Instance* parent, s32 joint) {
     h->flags = flags;
     h->on_end = nullptr;
@@ -321,7 +296,7 @@ void fx_handle_begin2(FxHandle2* h, Instance* in, u32 flags, Mat4 m, Instance* p
     fx_handle_register2(h);
 }
 
-// @gow2 000c9a54 @gow2 000c9b8c  the handle constructed on the instance (handle kind 5), identity, no parent
+// @gow2 000c9a54 @gow2 000c9b8c
 void fx_handle_construct2(FxHandle2* h, Instance* in, u32 flags) {
     h->vt = &k_game_handle_vt2;
     h->flags = 0;
@@ -336,8 +311,7 @@ void fx_handle_construct2(FxHandle2* h, Instance* in, u32 flags) {
     fx_handle_begin2(h, in, flags, m, nullptr, -1);
 }
 
-// @gow2 000c9174 @gow2 000c9450  (GOW1 anim_effect_construct_def_up 0xb4928) the handle constructed on the instance (handle kind 5)
-// placed at `pos` facing `up` (frame_from_up), attached to `parent` at `joint` when given (then flag kFx2Attached)
+// @gow2 000c9174 @gow2 000c9450
 void fx_handle_construct_up2(FxHandle2* h, Instance* in, u32 flags, engine::Vec4 pos, engine::Vec4 up, Instance* parent,
                              s32 joint) {
     h->vt = &k_game_handle_vt2;
@@ -351,7 +325,7 @@ void fx_handle_construct_up2(FxHandle2* h, Instance* in, u32 flags, engine::Vec4
     if (parent) h->flags = u32(h->flags) | kFx2Attached;
 }
 
-// @gow2 000c7898  (GOW1 effect_spawn_def) the handle takes an instance of `def` (none: dead at once) and begins
+// @gow2 000c7898
 void fx_handle_begin_def2(FxHandle2* h, const engine::ObjDef* def, u32 flags, Mat4 m, Instance* parent, s32 joint) {
     h->flags = flags;
     h->on_end = nullptr;
@@ -360,7 +334,7 @@ void fx_handle_begin_def2(FxHandle2* h, const engine::ObjDef* def, u32 flags, Ma
     fx_handle_begin2(h, in, flags, m, parent, joint);
 }
 
-// @gow2 000c8f04 @gow2 000c903c  the handle constructed on an instance of `def` (handle kind 5), identity, no parent
+// @gow2 000c8f04 @gow2 000c903c
 void fx_handle_construct_def2(FxHandle2* h, const engine::ObjDef* def, u32 flags) {
     h->vt = &k_game_handle_vt2;
     h->flags = 0;
@@ -374,8 +348,7 @@ void fx_handle_construct_def2(FxHandle2* h, const engine::ObjDef* def, u32 flags
     fx_handle_begin_def2(h, def, flags, m, nullptr, -1);
 }
 
-// @gow2 000c8bdc @gow2 000c8d70  (GOW1 anim_effect_construct_def 0xb4790) the handle constructed on an instance of `def` (handle kind
-// 5) placed by `m`, attached to `parent` at `joint` when given (then flag kFx2Attached)
+// @gow2 000c8bdc @gow2 000c8d70
 void fx_handle_construct_def_at2(FxHandle2* h, const engine::ObjDef* def, u32 flags, Mat4 m, Instance* parent,
                                  s32 joint) {
     h->vt = &k_game_handle_vt2;
@@ -389,8 +362,7 @@ void fx_handle_construct_def_at2(FxHandle2* h, const engine::ObjDef* def, u32 fl
     if (parent) h->flags = u32(h->flags) | kFx2Attached;
 }
 
-// @gow2 000c6888  (GOW1 effect_set_target) the bone data `bd` given to the class-25 objects of kind 10 (+0xc4) of the
-// handle's instance (none: nothing)
+// @gow2 000c6888
 void fx_handle_set_bones2(FxHandle2* h, void* bd) {
     Instance* in = h->instance.get();
     if (!in) return;
@@ -400,10 +372,7 @@ void fx_handle_set_bones2(FxHandle2* h, void* bd) {
     }
 }
 
-// the other handle constructors: copies of the three above that begin the handle another way
-// (on an instance, on an instance of a definition, or on one of a definition found by name). Checked against the asm.
-
-// @gow2 000c79d4  the handle takes an instance of the definition named `name` (find_named; none: dead at once)
+// @gow2 000c79d4
 void fx_handle_begin_named2(FxHandle2* h, const char* name, u32 flags, Mat4 m, Instance* parent, s32 joint) {
     fx_handle_begin_def2(h, static_cast<const engine::ObjDef*>(engine::find_named(name)), flags, m, parent, joint);
 }
@@ -416,9 +385,9 @@ void fx_handle_open2(FxHandle2* h) {
     engine::obj_handle_create(&hd, ptr<engine::HandleTable>(handle_table()), nullptr, h, 5);
     h->handle = hd;
 }
-}  // namespace
+}
 
-// @gow2 000c8900 @gow2 000c8624  fx_handle_construct_up2 on an instance of `def`
+// @gow2 000c8900 @gow2 000c8624
 void fx_handle_construct_def_up2(FxHandle2* h, const engine::ObjDef* def, u32 flags, engine::Vec4 pos, engine::Vec4 up,
                                  Instance* parent, s32 joint) {
     fx_handle_open2(h);
@@ -428,7 +397,7 @@ void fx_handle_construct_def_up2(FxHandle2* h, const engine::ObjDef* def, u32 fl
     if (parent) h->flags = u32(h->flags) | kFx2Attached;
 }
 
-// @gow2 000c8348 @gow2 000c806c  fx_handle_construct_up2 on an instance of the definition named `name`
+// @gow2 000c8348 @gow2 000c806c
 void fx_handle_construct_named_up2(FxHandle2* h, const char* name, u32 flags, engine::Vec4 pos, engine::Vec4 up,
                                    Instance* parent, s32 joint) {
     fx_handle_open2(h);
@@ -438,7 +407,7 @@ void fx_handle_construct_named_up2(FxHandle2* h, const char* name, u32 flags, en
     if (parent) h->flags = u32(h->flags) | kFx2Attached;
 }
 
-// @gow2 000c98c0 @gow2 000c972c  fx_handle_construct_def_at2 on the instance `in`
+// @gow2 000c98c0 @gow2 000c972c
 void fx_handle_construct_at2(FxHandle2* h, Instance* in, u32 flags, Mat4 m, Instance* parent, s32 joint) {
     fx_handle_open2(h);
     h->listener = reinterpret_cast<const void*>(k_fx_listener_vt2);
@@ -447,7 +416,7 @@ void fx_handle_construct_at2(FxHandle2* h, Instance* in, u32 flags, Mat4 m, Inst
     if (parent) h->flags = u32(h->flags) | kFx2Attached;
 }
 
-// @gow2 000c7c68 @gow2 000c7ad4  fx_handle_construct_def_at2 on an instance of the definition named `name`
+// @gow2 000c7c68 @gow2 000c7ad4
 void fx_handle_construct_named_at2(FxHandle2* h, const char* name, u32 flags, Mat4 m, Instance* parent, s32 joint) {
     fx_handle_open2(h);
     h->listener = reinterpret_cast<const void*>(k_fx_listener_vt2);
@@ -456,8 +425,7 @@ void fx_handle_construct_named_at2(FxHandle2* h, const char* name, u32 flags, Ma
     if (parent) h->flags = u32(h->flags) | kFx2Attached;
 }
 
-// @gow2 000c7f34 @gow2 000c7dfc  fx_handle_construct_def2 on an instance of the definition named `name` (identity, no
-// parent)
+// @gow2 000c7f34 @gow2 000c7dfc
 void fx_handle_construct_named2(FxHandle2* h, const char* name, u32 flags) {
     fx_handle_open2(h);
     h->listener = reinterpret_cast<const void*>(k_fx_listener_vt2);
@@ -468,4 +436,4 @@ void fx_handle_construct_named2(FxHandle2* h, const char* name, u32 flags) {
 }
 
 
-}  // namespace gowc::orb
+}

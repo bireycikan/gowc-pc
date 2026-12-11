@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature test aid: renders the PC button icons (src/platform/pc_icons.cpp)
-// at one size into a raw premultiplied BGRA picture for work/k1_icons_sheet.py:
-//   pc_icon_sheet <out.raw> <icon height px>
-// row 1: the Xbox icons; row 2: sample key caps and the WASD cluster; row 3: compact caps. The file: "w h\n" then w*h*4 bytes.
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -27,7 +23,6 @@ int main(int argc, char** argv) {
         ui::pad_icon(c, x + w * 0.5f, h * 0.75f, h, p, 1.0f);
         x += w + h * 0.3f;
     }
-    // L3 (the pressed-in stick) through its action
     ui::action_icon(c, x + h * 0.5f, h * 0.75f, h, bd::kL3, 1, 1.0f);
     const char* keys[] = {"W", "A", "S", "D", "Space", "Enter", "Esc", "Shift", "Q", "E", "F1", "Up", "Left"};
     x = h * 0.4f;
@@ -36,11 +31,8 @@ int main(int argc, char** argv) {
         ui::key_icon(c, x + w * 0.5f, h * 2.25f, h, k, 1.0f);
         x += w + h * 0.3f;
     }
-    // the left stick as keys (default W A S D)
     const float w = ui::action_icon_width(-1, 2, h);
     ui::action_icon(c, x + w * 0.5f, h * 2.25f, h, -1, 2, 1.0f);
-    // row 3: the compact caps the games' prompts use (one button wide; key-top signs), through a bound action
-    // (this changes the tool's own settings.ini beside it, not the games')
     const char* compact[] = {"Space", "Enter", "Shift", "Bksp", "Tab", "Esc", "PgUp", "Num+", "Ctrl"};
     x = h * 0.4f;
     for (const char* k : compact) {

@@ -1,17 +1,10 @@
-"""SuperMedo GoW Collection decomp: what a function needs before it can run natively.
-
-usage: calltree.py gow1 <addr> [depth]   -> callee tree (not yet decompiled ones marked '*'), plus totals
-       calltree.py gow1 <addr> --flat    -> every not-yet-decompiled function reachable, by address
-Edges come from Ghidra's call graph (work/<game>/ghidra_c/index.tsv) plus our own bl scan (refs.tsv);
-calls through pointers (vtables, callbacks) are not followed.
-"""
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import progress  # noqa: E402
+import progress
 
 
 def load(game):

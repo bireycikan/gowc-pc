@@ -1,10 +1,3 @@
-"""SuperMedo GoW Collection decomp: survey a game ELF.
-
-usage: survey.py GOW1.elf out_dir
-writes out_dir/functions.tsv (start end size kind name), imports.tsv, strings.tsv, spu/*.elf
-out_dir/functions_manual.tsv (optional, checked by hand): "join<TAB>addr<TAB>note" lines drop a false function
-start (a data word in .text that decodes as a bl to the middle of a function); the function before it runs on.
-"""
 import collections
 import os
 import re
@@ -12,11 +5,10 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 
 def spu_elf_size(e, va):
-    """size of an embedded ELF32 SPU image = max(phdr end, shdr table end)"""
     h = e.read(va, 52)
     phoff, shoff = struct.unpack('>II', h[28:36])
     phentsize, phnum, shentsize, shnum = struct.unpack('>HHHH', h[42:50])
@@ -57,7 +49,6 @@ def main(path, out):
         f.write('stub\tlib\tnid\tname\n')
         for va, (lib, n, name) in sorted(stubs.items()):
             f.write('%08x\t%s\t%08x\t%s\n' % (va, lib, n, name))
-    # strings in read-only data
     with open(os.path.join(out, 'strings.tsv'), 'w', encoding='utf-8') as f:
         for va, b, fl in e.segs:
             for m in re.finditer(rb'[\x20-\x7e\t\n]{4,}\x00', b):

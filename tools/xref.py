@@ -1,9 +1,3 @@
-"""SuperMedo GoW Collection decomp: per-function references (strings, data, calls) for a game ELF.
-
-usage: xref.py gow1|gow2
-writes work/<game>/refs.tsv: func, calls (fn addrs), strings, data addrs
-and work/<game>/libmap.tsv: address ranges grouped into libraries by string anchors.
-"""
 import collections
 import os
 import struct
@@ -11,7 +5,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf'}
 
@@ -28,7 +22,6 @@ def is_str(e, v):
 
 
 def scan(e, s, t):
-    """linear scan with simple constant tracking: returns (calls, values referenced)"""
     n = (t - s) // 4
     ws = struct.unpack('>%dI' % n, e.read(s, 4 * n))
     regs = {}
@@ -62,7 +55,7 @@ def scan(e, s, t):
                 regs.pop(rd, None)
         elif op == 24 and ra == rd and False:
             pass
-        elif op == 24:   # ori rA,rS,imm
+        elif op == 24:
             if rd in regs:
                 regs[ra] = regs[rd] | (w & 0xffff)
                 vals.append(regs[ra])
@@ -85,13 +78,12 @@ def scan(e, s, t):
             regs.pop(rd, None)
         elif op in (36, 37, 38, 44, 52, 54, 62) and (ra == 2 or ra in regs):
             vals.append(((e.toc if ra == 2 else regs[ra]) + simm) & 0xffffffff)
-        elif op == 31 and ((w >> 1) & 0x3ff) == 444:   # or / mr
+        elif op == 31 and ((w >> 1) & 0x3ff) == 444:
             if rd == (w >> 11) & 31 and rd in regs:
                 regs[ra] = regs[rd]
             else:
                 regs.pop(ra, None)
         elif op not in (16, 19, 11, 10, 46, 47, 47):
-            # any other instruction writing rD: forget it (approximation)
             if op in (7, 12, 13, 20, 21, 28, 29, 30, 31):
                 regs.pop(ra if op in (20, 21, 28, 29, 30) or (op == 31 and ((w >> 1) & 0x3ff) in (24, 26, 28, 60, 124, 284, 316, 412, 444, 476, 536, 539, 792, 794, 824, 826, 922, 954, 986, 27, 58, 0)) else rd, None)
     return calls, vals

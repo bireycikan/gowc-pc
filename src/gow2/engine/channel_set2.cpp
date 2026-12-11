@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: channel sets (see channel_set2.h; GOW1 channel_set.cpp).
 #include "gow2/engine/channel_set2.h"
 #include <cstdio>
 #include <cstdlib>
@@ -11,14 +10,12 @@ void channel_set_update2(ChannelSet2* s);
 
 namespace {
 using VFn = void (*)();
-// GOW2's table 0x517370 (tagged on GOW1's k_channel_set_vt in channel_set.cpp; the shared destructor still
-// stores that one)
 const VFn k_channel_set_vt2[] = {reinterpret_cast<VFn>(channel_set_destruct), reinterpret_cast<VFn>(channel_set_destroy),
                                  reinterpret_cast<VFn>(channel_set_update2)};
 u32 channels(const ChannelSet2* s) { return *reinterpret_cast<const be<u32>*>(s->desc.get() + 0x14); }
-}  // namespace
+}
 
-// @gow2 002b3124 @gow2 002b307c  GOW1 channel_set_construct 0x1be6cc: two zeroed arrays of desc's channel count
+// @gow2 002b3124 @gow2 002b307c
 void channel_set_construct2(ChannelSet2* s, void* owner, const void* desc) {
     s->vt = k_channel_set_vt2;
     s->owner = static_cast<u8*>(owner);
@@ -31,10 +28,7 @@ void channel_set_construct2(ChannelSet2* s, void* owner, const void* desc) {
     std::memset(s->prev.get(), 0, channels(s) * 4);
 }
 
-// @gow2 002b2c6c  (GOW1 channel_set_update 0x1be160) one update: the channels move to prev and are rebuilt from the
-// owner's bytes (16-byte analog inputs at desc +0 / +4: scaled into range, or looked up in a table), the button bits
-// (64-bit in GOW2; 8-byte records at desc +8 / +0xc: kind 0 held, 1 newly pressed and not set the update before)
-// collected, then every channel clamped to its range (desc +0x10). GOW2 has no pad codes.
+// @gow2 002b2c6c
 void channel_set_update2(ChannelSet2* s) {
     auto word = [](const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*>(p + off)); };
     const u32 n = channels(s);
@@ -92,4 +86,4 @@ void channel_set_update2(ChannelSet2* s) {
     }
 }
 
-}  // namespace gowc::engine
+}

@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the arrow unit (0xaa1d0-0xae594): the pools' frees,
-// the arrow handle (a GameHandle owning the arrow's instance, from its own pool at 0x53b610), the emitter's
-// firing (aim joint, accuracy and muzzle spread, the ballistic solution for a target), the flight (gravity,
-// homing, the segment test from the last position), the hits (deflect, water, damage, concussion, the hit
-// effect, sticking into the creature's joint) and the stuck arrow's fade.
 #include "gow1/foe/actor_util.h"
 #include "gow1/foe/combat_ctl.h"
 #include "gow1/game/script_entities.h"
@@ -27,38 +22,35 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                       // the object handle table (level_loader.cpp)
-extern gowc::bep<gowc::u8> g_00539c40;                   // the collision materials' base
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b618;   // the Arrow template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;   // the MFX template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;   // the Concussion template
-extern gowc::bep<void> g_00563984;                       // the default level
-extern gowc::bep<gowc::u8> g_00539c60;                   // the material record's MFX field (+2: the index)
-extern gowc::bep<gowc::u8> g_00539c3c;                   // the material record's flag word (2: water)
-extern gowc::be<gowc::f32> g_0052b750;                   // the frame's scaled step (seconds)
-extern gowc::be<gowc::u32> g_player_obj;                   // the player object
-// the hit's material effect: (k = 1, its template, at pos along dir, level, instance, joint); the PS3 passes
-// k last (f1 after the seven GPR arguments), declared here as in rope/bar_soldier.cpp
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::u8> g_00539c40;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b618;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;
+extern gowc::bep<void> g_00563984;
+extern gowc::bep<gowc::u8> g_00539c60;
+extern gowc::bep<gowc::u8> g_00539c3c;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::u32> g_player_obj;
 }
 namespace {
-// the arrow handle's kind: 0 (the PS3 shares one "return 0" body)
 gowc::s32 arrow_vt_kind(gowc::orb::GameHandle*) { return 0; }
 }
 
 
 namespace gowc::engine {
 struct HandleTable;
-be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);   // 0x66600 actor.cpp
+be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);
 }
 
 namespace gowc::game {
-extern bep<mem::Pool> g_tu_000a9104_pools[2];   // effects_misc.cpp 0x53b608, Arrow [0] / ArrowEmitter [1]
-u8* level_perm_or_innermost();                  // 0x36de8 level_loader.cpp
+extern bep<mem::Pool> g_tu_000a9104_pools[2];
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);        // 0x1af2f0 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
 }
 
 namespace gowc::orb {
@@ -69,7 +61,7 @@ bep<mem::Pool> g_arrow_pool;   // @gow1 0053b610
 
 namespace {
 
-struct HEntry {           // an entry of the object handle table (magic.h's HandleEntry)
+struct HEntry {
     be<u32> handle;
     bep<Instance> instance;
     bep<void> obj;
@@ -81,7 +73,7 @@ void arrow_vt_destroy(GameHandle* h) { arrow_handle_destroy(static_cast<ArrowHan
 void arrow_vt_update(GameHandle* h) { arrow_update(static_cast<ArrowHandle*>(h)); }
 void arrow_vt_nop(GameHandle*) {}
 
-}  // namespace
+}
 
 const GameHandleVt g_arrow_handle_vt = {   // @gow1 004d2400
     arrow_vt_dtor, arrow_vt_destroy, arrow_vt_kind, arrow_vt_update, arrow_vt_nop,
@@ -94,11 +86,11 @@ void arrow_free(void* p) { mem::pool_free(game::g_tu_000a9104_pools[0].get(), p)
 // @gow1 000aa230
 void arrow_handle_free(void* p) { mem::pool_free(g_arrow_pool.get(), p); }
 
-// @gow1 000aa260 @gow1 000ab234  the arrow's instance released, then the base's destruct (its handle freed)
+// @gow1 000aa260 @gow1 000ab234
 void arrow_handle_dtor(ArrowHandle* h) {
     h->vt = &g_arrow_handle_vt;
     if (h->instance) engine::instance_def_release(h->instance.get());
-    game_handle_destruct(h);   // (inlined on the PS3)
+    game_handle_destruct(h);
 }
 
 // @gow1 000aa3bc
@@ -107,7 +99,7 @@ void arrow_pool_destroy() {
     g_arrow_pool = nullptr;
 }
 
-// @gow1 000aa3f8  (once) the arrows' pool on the current level's heap: 0x20 of 0x50 bytes, growing by 8
+// @gow1 000aa3f8
 void arrow_pool_create() {
     if (g_arrow_pool) return;
     u8* level = game::level_perm_or_innermost();
@@ -120,9 +112,7 @@ void* arrow_handle_alloc() {
     return mem::pool_alloc(g_arrow_pool.get());
 }
 
-// @gow1 000aa4d8  the flight's collision filter: the shooter's own instance (the top owner of the shape hit) is
-// passed through, and so is a creature (instance flags & 3, with a live object on its handle list) unless
-// the material hit has flag 1; anything else stops the arrow (0)
+// @gow1 000aa4d8
 s32 arrow_hit_filter(ArrowHandle* a) {
     const engine::CollHit& hit = engine::g_coll_hit;
     u8* hi = static_cast<u8*>(hit.instance.get());
@@ -139,7 +129,6 @@ s32 arrow_hit_filter(ArrowHandle* a) {
     if (root) {
         if (static_cast<void*>(own) == static_cast<void*>(root)) return engine::kCollContinue;
         if (u32(*reinterpret_cast<be<u32>*>(root + 0xec)) & 3) {
-            // the first live handle on the instance's list
             u32 h = 0;
             const u32 head = *reinterpret_cast<be<u32>*>(root + 0xf4);
             if (head) {
@@ -161,11 +150,10 @@ s32 arrow_hit_filter(ArrowHandle* a) {
     return engine::kCollContinue;
 }
 
-// @gow1 000aa6f0  the report callback: the filter for the arrow in the query's user word (+0x20)
+// @gow1 000aa6f0
 s32 arrow_hit_report() { return arrow_hit_filter(ptr<ArrowHandle>(u32(engine::g_coll_query._10[4]))); }
 
-// @gow1 000aa6fc  a named sound (in the level of the arrow's instance) on the arrow's sound objects: the first
-// louder than 25, else the last
+// @gow1 000aa6fc
 void arrow_play_sound(ArrowHandle* a, const char* name) {
     if (!name[0]) return;
     engine::ObjClass* c1 = g_006cffd0[1].get();
@@ -183,15 +171,12 @@ void arrow_play_sound(ArrowHandle* a, const char* name) {
     engine::c26_obj_play(reinterpret_cast<engine::C26Obj*>(o), sound);
 }
 
-// @gow1 000ab298  (GameHandleVt::destroy) destructed and given back to the arrows' pool
+// @gow1 000ab298
 void arrow_handle_destroy(ArrowHandle* h) {
     arrow_handle_dtor(h);
     arrow_handle_free(h);
 }
 
-
-// ---------------------------------------------------------------------------------------------------------
-// the flight
 
 namespace {
 
@@ -201,10 +186,8 @@ using engine::Vec4;
 template <class T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the word of a material record at the offset a level bitfield global holds
 u32 mat_word(const bep<u8>& field, u32 material) { return *ptr<be<u32>>(material + addr_of(field.get())); }
 
-// the first handle on an instance's handle list (+0xf4) with no kind bits (0: none)
 u32 first_live_handle(Instance* in) {
     const u32 head = fld<be<u32>>(in, 0xf4);
     if (!head) return 0;
@@ -215,7 +198,6 @@ u32 first_live_handle(Instance* in) {
     return 0;
 }
 
-// a handle's effect stopped (flags bit 0) while the handle is the entry's, and the field cleared
 void stop_effect(be<u32>& field) {
     const u32 h = field;
     HEntry* e = hentry(h);
@@ -230,13 +212,11 @@ void set_row(Mat4* m, u32 r, Vec4 v) {
     m->m[r * 4] = f32(v.x), m->m[r * 4 + 1] = f32(v.y), m->m[r * 4 + 2] = f32(v.z), m->m[r * 4 + 3] = f32(v.w);
 }
 
-// the arrow's model part (its class-15 child, link at +0x14)
 engine::Node* model_part(Instance* in) {
     void* link = in->children[engine::child_slot(15)].get();
     return link ? reinterpret_cast<engine::Node*>(static_cast<u8*>(link) - 0x14) : nullptr;
 }
 
-// v (a row vector) times m, summed as the PS3 does (y, x, z, w)
 Vec4 xform(f32 x, f32 y, f32 z, f32 w, const Mat4& m) {
     f32 r[4];
     for (u32 j = 0; j < 4; ++j)
@@ -244,8 +224,6 @@ Vec4 xform(f32 x, f32 y, f32 z, f32 w, const Mat4& m) {
     return Vec4{r[0], r[1], r[2], r[3]};
 }
 
-// the level the world makes objects in (the top of its level stack at +0x48, +0x80 the index), inlined from
-// the world class's slot 0x48
 u32 world_top_level() {
     auto* w = reinterpret_cast<u8*>(engine::world_class()) + 0x48;
     const u32 l = fld<be<u32>>(w, u32(s32(fld<be<s32>>(w, 0x80)) * 4));
@@ -257,13 +235,9 @@ void push_level(engine::ObjClass* level) {
     c->vt->slot_40(c, &level->hdr);
 }
 
-}  // namespace
+}
 
-// arrow_aim (0xab30c) moved to src/engine/orb/arrow_aim.cpp (GOW2 0xbdb84, its quarter turn rounded)
-
-// @gow1 000ab528  `step` of the frame's travel (vel x 16 x dt) added to the position; a moving arrow (|vel|^2 >
-// 0.01) also turns to look along -vel: row 2 = -vel (w: -vel.w), row 0 = up x row 2 ((1, 0, 0) x row 2 when
-// that is short), row 1 = row 2 x row 0 (the zeros multiplied out as on the PS3)
+// @gow1 000ab528
 void arrow_move(ArrowHandle* h, Mat4* m, f32 step) {
     const f32 vx = h->vel.x, vy = h->vel.y, vz = h->vel.z, vw = h->vel.w;
     const f32 len2 = std::fma(vz, vz, std::fma(vx, vx, vy * vy));
@@ -313,9 +287,7 @@ void arrow_move(ArrowHandle* h, Mat4* m, f32 step) {
     m->m[12] = px, m->m[13] = py, m->m[14] = pz, m->m[15] = pw;
 }
 
-// @gow1 000ab7b8  the hit effect (an animated effect named by the template) at `m`, made in the arrow's level
-// (pushed when the world makes objects elsewhere); attached to the creature's joint when the template says so
-// (then placed at `m` relative to the joint)
+// @gow1 000ab7b8
 void arrow_hit_effect(ArrowHandle* h, const Mat4* m, Instance* hit, s32 joint) {
     if (!h->tmpl->hit_effect[0]) return;
     const u32 cur = world_top_level();
@@ -353,8 +325,7 @@ void arrow_hit_effect(ArrowHandle* h, const Mat4* m, Instance* hit, s32 joint) {
     }
 }
 
-// @gow1 000abd70 @gow1 000acadc  a new arrow: its object spawned at `pos` (dead at once when it cannot be), the
-// shooter's +0xec word kept, its model part reset (identity, alpha 1), its trail, the velocity along `dir`
+// @gow1 000abd70 @gow1 000acadc
 void arrow_construct(ArrowHandle* h, ArrowTemplate* t, u32 owner, Vec4 pos, Vec4 dir, f32 gravity, u32 target,
                      Vec4 aim) {
     h->vt = &g_game_handle_vt;
@@ -379,7 +350,6 @@ void arrow_construct(ArrowHandle* h, ArrowTemplate* t, u32 owner, Vec4 pos, Vec4
     if (u32(hentry(owner)->handle) == owner && hentry(owner)->instance)
         team = fld<be<u32>>(hentry(owner)->instance.get(), 0xec);
     h->team = team;
-    // NB the model part is not checked (every arrow object has one)
     engine::Node* part = model_part(in);
     const f32 pid[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     for (u32 i = 0; i < 16; ++i) part->local.m[i] = pid[i];
@@ -402,11 +372,7 @@ void arrow_construct(ArrowHandle* h, ArrowTemplate* t, u32 owner, Vec4 pos, Vec4
     h->aim = aim;
 }
 
-// @gow1 000ac1dc  an arrow emitter fires its `count` arrows from `from` (at `joint`, else its aim joint, else its
-// node), each from a random point of the muzzle disc and aimed at a random point of the accuracy sphere around:
-// a homing arrow along the joint's forward row spread by up to half the spread angle; at a target its position
-// + `aim` (moved on by `lead` over the flight time; NB the lead adds up from one arrow to the next) through the
-// ballistic solution; else along `aim`. The arrows are made in `level`.
+// @gow1 000ac1dc
 void arrow_emitter_fire(ArrowEmitterTemplate* em, engine::ObjClass* level, Instance* from, Instance* target,
                         Vec4 aim, Vec4 lead, s32 joint) {
     auto* t = static_cast<ArrowTemplate*>(vfs::template_instance(g_0053b618.get(), u16(s32(em->arrow_template)), true));
@@ -436,7 +402,6 @@ void arrow_emitter_fire(ArrowEmitterTemplate* em, engine::ObjClass* level, Insta
     f32 ax = aim.x, ay = aim.y, az = aim.z, aw = aim.w;
     const f32 lx = lead.x, ly = lead.y, lz = lead.z, lw = lead.w;
     for (s32 i = 0; i < s32(em->count);) {
-        // a random point of the accuracy sphere
         const f32 r0 = engine::rng_next(&engine::g_rng) - 0.5f;
         const f32 a0 = engine::rng_next(&engine::g_rng) * 6.28318405151367f;
         const f32 z0 = r0 + r0;
@@ -446,7 +411,6 @@ void arrow_emitter_fire(ArrowEmitterTemplate* em, engine::ObjClass* level, Insta
         const f32 s0 = math::sin_cos(a0, 0);
         const f32 rad = f32(em->accuracy_radius) * 16.0f;
         const f32 acc_w = rad * 0.0f, acc_x = q0 * c0 * rad, acc_z = z0 * rad, acc_y = q0 * s0 * rad;
-        // a random point of the muzzle disc (rows 0 and 1 of the aim matrix)
         f32 r1 = engine::rng_next(&engine::g_rng) - 0.5f;
         const f32 a1 = engine::rng_next(&engine::g_rng) * 6.28318405151367f;
         r1 = r1 + r1;
@@ -520,8 +484,7 @@ void arrow_emitter_fire(ArrowEmitterTemplate* em, engine::ObjClass* level, Insta
     }
 }
 
-// @gow1 000acf48  (once, for a template with a concussion) the concussion goes off at the arrow: the arrow's
-// matrix with its rows 0..2 the identity (the concussion's flag 8) or turned (rows 1, 2, 0)
+// @gow1 000acf48
 void arrow_concuss(ArrowHandle* h) {
     if (u32(h->flags) & kArrowConcussed) return;
     if (s16(h->tmpl->concussion) <= 0) return;
@@ -552,11 +515,7 @@ void arrow_concuss(ArrowHandle* h) {
     h->flags = u32(h->flags) | kHandleDead | kArrowConcussed;
 }
 
-// @gow1 000ad208  the flight's segment test hit g_coll_hit (the new matrix is the query's +0x24): the shooter
-// and creatures' soft parts are passed through; a deflecting hit (a blocking creature, a deflecting material)
-// bounces the arrow (down / straight back / mirrored) for the rest of the step; water slows it; anything else
-// plays the material's sound and effect, sticks the arrow in (into the creature's joint), and hurts the
-// creature (or tells it it was hit while invulnerable)
+// @gow1 000ad208
 void arrow_hit(ArrowHandle* h) {
     const engine::CollHit& hit = engine::g_coll_hit;
     Mat4* m = ptr<Mat4>(u32(engine::g_coll_query._10[5]));
@@ -628,13 +587,11 @@ void arrow_hit(ArrowHandle* h) {
     arrow_play_sound(h, h->tmpl->hit_sounds[mfx[0x21]]);
     const u16 hj = hit.joint;
     if (!hi) {
-        // the level: the hit effect at the hit point (the arrow's rotation), the material's effect
         Mat4 l = h->instance->local;
         set_row(&l, 3, pv);
         arrow_hit_effect(h, &l, nullptr, -1);
         foe::mfx_contact_effect(1.0f, mfx, pv, row(*m, 2), ptr<engine::ObjClass>(u32(hit.group)), nullptr, -1);
         if (mat_word(g_00539c3c, mat) & 2) {
-            // water: slowed once, the under-water trail
             if (u32(h->flags) & kArrowUnderwater) return;
             be<f32>* v = &h->vel.x;
             for (u32 i = 0; i < 4; ++i) v[i] = f32(v[i]) * 0.4f;
@@ -672,14 +629,12 @@ void arrow_hit(ArrowHandle* h) {
             Mat4 inv;
             render::mat4_inverse_affine(&inv, &l);
             foe::mfx_contact_effect(1.0f, mfx, p1, row(*m, 2), ptr<engine::ObjClass>(u32(hit.group)), hi, joint);
-            // the material's mark on the creature, in the joint's space (NB the first handle, live or not)
             u32 sh = 0;
             const u32 head = fld<be<u32>>(hi, 0xf4);
             if (head && u32(*ptr<be<u32>>(head)) != head) sh = *ptr<be<u32>>(u32(*ptr<be<u32>>(head)) + 8);
             const Vec4 ld = xform(-f32(m->m[8]), -f32(m->m[9]), -f32(m->m[10]), -f32(m->m[11]), inv);
             const Vec4 lp = xform(P[0], P[1], P[2], P[3], inv);
             foe::mfx_blood(mfx, sh, s16(joint), ld, lp);
-            // the arrow sticks in: its matrix relative to the joint, attached to it
             set_row(m, 3, p1);
             Mat4 out;
             render::mat4_mul(&out, m, &inv);
@@ -692,11 +647,11 @@ void arrow_hit(ArrowHandle* h) {
         set_row(&l, 3, p2);
         arrow_hit_effect(h, &l, hi, joint);
         set_row(m, 3, p2);
-        bool told = true;   // the creature is told (message 0x3fc) instead of damaged
+        bool told = true;
         if (creature && engine::vcall<u8*>(creature, 12)) {
             u8* ctl = engine::vcall<u8*>(creature, 12);
             if (fld<be<u32>>(ctl, 0x4c) && u32(fld<be<u32>>(ctl, 0x98)) != u32(s32(render::g_video.frame))) {
-                fld<be<u32>>(ctl, 0x98) = u32(s32(render::g_video.frame));   // (0x6d09ac)
+                fld<be<u32>>(ctl, 0x98) = u32(s32(render::g_video.frame));
                 gowc::foe::combat_events_update(reinterpret_cast<gowc::foe::CombatCtl*>(ctl));
             }
             const bool invulnerable = (fld<be<u32>>(ctl, 0x1ac) & 2) || ::gowc::game::game_var0();
@@ -734,7 +689,6 @@ void arrow_hit(ArrowHandle* h) {
             }
         }
         if (told) {
-            // the hit message: {u16 0x3fc, s32 damage, 0, 0, the shooter}
             struct {
                 be<u16> type;
                 u8 _02[2];
@@ -755,10 +709,7 @@ void arrow_hit(ArrowHandle* h) {
     h->time = 0.0f;
 }
 
-// @gow1 000ae594  (GameHandleVt::update) a stuck arrow fades over its stuck time (no fade with a concussion)
-// and then goes (its concussion first); a flying one ends after its life span, falls (half gravity under
-// water), turns towards a live target (homing), moves and tests the segment it moved along (in the first 0.1
-// s also backwards), and drags its trail along
+// @gow1 000ae594
 void arrow_update(ArrowHandle* h) {
     Instance* in = h->instance.get();
     if (!in) return;
@@ -823,7 +774,6 @@ void arrow_update(ArrowHandle* h) {
         v[2] = std::fma(hm * (ez * sp) * 10.0f, dt, f32(v[2]));
         v[1] = std::fma(hm * (ey * sp) * 10.0f, dt, f32(v[1]));
         v[3] = std::fma(hm * (ew * sp) * 10.0f, dt, f32(v[3]));
-        // back to the arrow's speed
         f32 vx = v[0], vy = v[1], vz = v[2];
         const f32 vw = v[3];
         const f32 l = std::sqrt(std::fma(vz, vz, std::fma(vx, vx, vy * vy)));
@@ -851,7 +801,6 @@ void arrow_update(ArrowHandle* h) {
     if (gowc::engine::level_hit_segment(static_cast<gowc::engine::ObjClass*>(g_00563984.get()), from, to)) arrow_hit(h);
     else if (f32(h->time) < 0.1f && gowc::engine::level_hit_segment(static_cast<gowc::engine::ObjClass*>(g_00563984.get()), to, from)) arrow_hit(h);
     Instance* ai = h->instance.get();
-    // (the instance's +0xb0 record's +0xb0 word set: the arrow stays put)
     if (u32(fld<be<u32>>(ptr<void>(u32(fld<be<u32>>(ai, 0xb0))), 0xb0)) != 0) return;
     const u32 tr = h->trail;
     if (u32(hentry(tr)->handle) == tr && hentry(tr)->obj) {
@@ -867,4 +816,4 @@ void arrow_update(ArrowHandle* h) {
     engine::node_touch(ai);
 }
 
-}  // namespace gowc::orb
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the light descriptions the
-// state blocks of render_node.cpp hold (render_state_defaults 0x267ef4 sets the same 0x68-byte block), their
-// initializers per light type, a packed-normal unpacker and a column copy; a light's sample point,
-// its intensity at a point, and its stream write / read. Nothing in GOW1 calls these.
 #include <cmath>
 
 #include "gow1/component/quat_lib.h"
@@ -10,14 +6,14 @@
 #include "gow1/core/trig.h"
 #include "gow1/libm/libm.h"
 
-extern "C" gowc::u8 g_00562688[];   // the 3x4 identity (render_node.cpp)
+extern "C" gowc::u8 g_00562688[];
 
 namespace gowc::render {
 
 namespace {
 struct LightState {
-    be<f32> xf[12];      // 0x00 3x4 transform
-    be<u32> type;        // 0x30 0..4
+    be<f32> xf[12];      // 0x00
+    be<u32> type;        // 0x30
     be<f32> pos[3];      // 0x34
     be<f32> _40, _44;    // 0x40
     u8 flag;             // 0x48
@@ -26,7 +22,7 @@ struct LightState {
     u8 _50;              // 0x50
     u8 _51[3];
     be<f32> _54, _58, _5c;   // 0x54
-    be<u32> _60, _64;    // 0x60 (left alone here)
+    be<u32> _60, _64;    // 0x60
 };
 static_assert(sizeof(LightState) == 0x68);
 
@@ -39,9 +35,8 @@ void set_pos(LightState* l, const be<f32>* p) {
     l->pos[1] = f32(p[1]);
     l->pos[2] = f32(p[2]);
 }
-}  // namespace
+}
 
-// type 0 at `pos`: identity, 1.0 and 1.0
 // @gow1 0026804c @gow2 00189064
 void light_init_type0(void* state, const be<f32>* pos) {
     auto* l = static_cast<LightState*>(state);
@@ -58,7 +53,6 @@ void light_init_type0(void* state, const be<f32>* pos) {
     l->_58 = 0.0f;
 }
 
-// type 1 at `pos`: identity, 0 and 1.0
 // @gow1 00268318 @gow2 00189330
 void light_init_type1(void* state, const be<f32>* pos) {
     auto* l = static_cast<LightState*>(state);
@@ -90,20 +84,17 @@ void init_typed(LightState* l, u32 type, const be<u32>* xf, const be<f32>* pos, 
     l->_54 = 0.0f;
     l->_58 = 0.0f;
 }
-}  // namespace
+}
 
-// type 3 with its transform
 // @gow1 002681b8 @gow2 001891d0
 void light_init_type3(void* state, const be<u32>* xf, const be<f32>* pos, f32 a40, f32 a44, u8 flag, f32 a4c) {
     init_typed(static_cast<LightState*>(state), 3, xf, pos, a40, a44, flag, a4c);
 }
-// type 2 with its transform
 // @gow1 00268268 @gow2 00189280
 void light_init_type2(void* state, const be<u32>* xf, const be<f32>* pos, f32 a40, f32 a44, u8 flag, f32 a4c) {
     init_typed(static_cast<LightState*>(state), 2, xf, pos, a40, a44, flag, a4c);
 }
 
-// type 4 (two more values by pointer and one more float)
 // @gow1 00268100 @gow2 00189118
 void light_init_type4(void* state, const be<u32>* xf, const be<f32>* pos, f32 a40, f32 a44, const be<f32>* a54,
                       const be<f32>* a58, f32 a5c, u8 flag, f32 a4c) {
@@ -121,14 +112,13 @@ void light_init_type4(void* state, const be<u32>* xf, const be<f32>* pos, f32 a4
     l->_5c = a5c;
 }
 
-// n packed normals (11:10:11 bits, signed; x and z over 1023, y over 511) into float triples
 // @gow1 00269150 @gow2 0018a168
 void normals_unpack(const be<u32>* in, be<f32>* out, s32 n) {
     for (s32 i = 0; i < n; ++i) {
         const u32 w = in[i];
-        const s32 a = s32(w << 11) >> 21;            // bits 10..20
-        const s32 b = s32(s16(u16(w << 6))) >> 6;    // bits 0..9
-        const s32 c = s32(w) >> 21;                  // bits 21..31
+        const s32 a = s32(w << 11) >> 21;
+        const s32 b = s32(s16(u16(w << 6))) >> 6;
+        const s32 c = s32(w) >> 21;
         out[i * 3 + 1] = f32(a) / 1023.0f;
         out[i * 3 + 2] = f32(b) / 511.0f;
         out[i * 3 + 0] = f32(c) / 1023.0f;
@@ -136,13 +126,12 @@ void normals_unpack(const be<u32>* in, be<f32>* out, s32 n) {
 }
 
 namespace {
-struct Vec4Vector {   // a Dinkumware vector of 16-byte elements
+struct Vec4Vector {
     be<u32> _alloc;
     bep<be<f32>> first, last, end;
 };
-}  // namespace
+}
 
-// each element's x of `src` into the w of the same element of `dst`
 // @gow1 002691f0 @gow2 0018a208
 void vec4_copy_x_to_w(const void* src, void* dst) {
     const auto* s = static_cast<const Vec4Vector*>(src);
@@ -152,12 +141,9 @@ void vec4_copy_x_to_w(const void* src, void* dst) {
     for (u32 i = 0; i < n; ++i) d->first.get()[i * 4 + 3] = f32(s->first.get()[i * 4]);
 }
 
-// ---- light math and light records in streams
-
 namespace {
-constexpr f32 kFltEpsilon = 1.1920929e-07f;   // 0x34000000 (0x479738)
+constexpr f32 kFltEpsilon = 1.1920929e-07f;
 
-// the inlined one-byte read: a bool (byte != 0)
 u8 read_flag(core::Reader* r) {
     u8 b;
     if (u32(r->end) == u32(r->pos)) {
@@ -172,12 +158,9 @@ u8 read_flag(core::Reader* r) {
 }
 f32 read_f32(core::Reader* r) { return f32(core::read_be<be<f32>>(r)); }
 u32 read_u32v(core::Reader* r) { return u32(core::read_be<be<u32>>(r)); }
-}  // namespace
+}
 
-// @gow1 002683d0 @gow2 001893e8  where a light acts on `point`: the light's origin (its translation; type 3 (directional):
-// 4000 units back from the point along the light's row 2) turned toward the point (quat_turn_tilt from +z),
-// `offset` scaled by +0x4c (and 4000 for type 3) rotated by that turn and added. out[0..2] that position,
-// out[3..5] the unit direction from it to the point, *dist the distance.
+// @gow1 002683d0 @gow2 001893e8
 void light_sample_point(be<f32>* out, const void* state, const be<f32>* point, be<f32>* dist,
                         const be<f32>* offset) {
     const auto* l = static_cast<const LightState*>(state);
@@ -206,12 +189,10 @@ void light_sample_point(be<f32>* out, const void* state, const be<f32>* point, b
     const f32 s = l->_4c;
     const f32 sx = s * f32(offset[0]), sy = s * f32(offset[1]), sz = s * f32(offset[2]);
     const f32 qx = q[0], qy = q[1], qz = q[2], qw = q[3];
-    // t = q * (s, 0)
     const f32 tx = std::fmaf(sx, qw, sz * qy) - sy * qz;
     const f32 ty = std::fmaf(sy, qw, sx * qz) - sz * qx;
     const f32 tz = std::fmaf(sz, qw, sy * qx) - sx * qy;
     const f32 tw = std::fmaf(sz, -qz, std::fmaf(sy, -qy, -(sx * qx)));
-    // r = t * conj(q)
     const f32 ry = std::fmaf(qz, tx, std::fmaf(qw, ty, -(tw * qy)) - qx * tz);
     const f32 rx = std::fmaf(qy, tz, std::fmaf(qw, tx, -(tw * qx)) - qz * ty);
     const f32 rz = std::fmaf(qx, ty, std::fmaf(qw, tz, -(tw * qz)) - qy * tx);
@@ -230,11 +211,7 @@ void light_sample_point(be<f32>* out, const void* state, const be<f32>* point, b
     out[4] = ey * il;
 }
 
-// @gow1 00268664 @gow2 0018967c  a light's intensity at `point` with surface normal `normal` (never below 0; `two_sided`:
-// the cosine terms taken as absolute values). The distance falloff is (1 - d / +0x40)^+0x44 (clamped at 0),
-// not used by types 0 / 1 (ambient: 1) and 3 (directional: -row2 . n). Type 2 (point): n . l. Type 4
-// (spot, cone +0x54 radians, soft edge +0x58 more): a cone of pi acts as 1; outside the outer cone 0, else
-// max(n . l, 0) (times the cosine to the +0x5c power when that is not 0) times the edge ramp.
+// @gow1 00268664 @gow2 0018967c
 f32 light_intensity(const void* state, const be<f32>* point, const be<f32>* normal, s32 two_sided) {
     const auto* l = static_cast<const LightState*>(state);
     const f32 dy = f32(l->xf[10]) - f32(point[1]);
@@ -297,8 +274,7 @@ f32 light_intensity(const void* state, const be<f32>* point, const be<f32>* norm
     return v < 0.0f ? 0.0f : v;
 }
 
-// @gow1 00268a04 @gow2 00189a1c  a light record into the stream: transform, type, position, +0x40 +0x44, the flag byte,
-// +0x4c, the +0x50 byte, +0x54 +0x58 +0x5c, the words +0x60 +0x64
+// @gow1 00268a04 @gow2 00189a1c
 void light_write(const void* state, core::Stream* s) {
     const auto* l = static_cast<const LightState*>(state);
     component::mat34_write(l->xf, s);
@@ -316,8 +292,7 @@ void light_write(const void* state, core::Stream* s) {
     core::stream_write_be<u32>(s, l->_64);
 }
 
-// @gow1 00268c1c @gow2 00189c34 @gow1 00268eb4 @gow2 00189ecc  a light record from the reader (the order light_write writes; the two bytes
-// become 0 / 1). Two identical copies.
+// @gow1 00268c1c @gow2 00189c34 @gow1 00268eb4 @gow2 00189ecc
 void light_read(void* state, core::Reader* r) {
     auto* l = static_cast<LightState*>(state);
     component::mat34_read(l->xf, r);
@@ -335,4 +310,4 @@ void light_read(void* state, core::Reader* r) {
     l->_64 = read_u32v(r);
 }
 
-}  // namespace gowc::render
+}

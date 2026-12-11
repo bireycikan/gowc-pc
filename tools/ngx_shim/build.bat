@@ -1,7 +1,4 @@
 @echo off
-rem SuperMedo God of War Collection PC: builds gowc_ngx.dll (the MSVC shim around NVIDIA NGX / DLSS)
-rem into tools\ngx_shim\bin. Needs Visual Studio 2022 Build Tools (or "18") with the x64 C++ tools.
-rem Run it from any folder.
 setlocal
 set ROOT=%~dp0..\..
 set VCV=

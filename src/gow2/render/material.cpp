@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a material and its layers made from a material record
-// (GOW1 render/material.cpp material_construct 0x1e3780 / material_layer_construct 0x1e3138 / layer_params_make
-// 0x1e2068). GOW2's layers are 0x50 bytes (no GS state words), its materials keep no type-4 refs, its layer
-// parameters know only the 0x02 / 0x04 / 0x80 flags, and the materials patched by name are other levels' ones.
 #include <cstring>
 
 #include "gow1/engine/frame_registry.h"
@@ -16,13 +12,13 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_008226f0[0x300];   // the record table (src/gow2/engine/record_types.cpp): +0x1d8 the level name
+extern gowc::u8 g_008226f0[0x300];
 }
 
-extern "C" gowc::u8 g_007f0794[0x14];   // the marks stack (GOW1 0x69e1b4)
+extern "C" gowc::u8 g_007f0794[0x14];
 
 namespace gowc::engine {
-void c13_part_init_class8_2(u8* o);   // 0x27c6d4 (src/gow2/engine/model_record2.cpp)
+void c13_part_init_class8_2(u8* o);
 }
 
 namespace gowc::render {
@@ -30,7 +26,6 @@ namespace gowc::render {
 namespace {
 const char* level_name2() { return reinterpret_cast<const char*>(g_008226f0 + 0x1d8); }
 
-// the layers drawn without bit 40 of flags and with it in flags2
 void layers_bit40_to_flags2(Material* m) {
     for (s32 i = 0; i < s32(m->layer_count); ++i) {
         MaterialLayer* l = m->layers[i];
@@ -38,9 +33,9 @@ void layers_bit40_to_flags2(Material* m) {
         l->flags = u64(l->flags) & ~0x10000000000ull;
     }
 }
-}  // namespace
+}
 
-// @gow2 002dae10  GOW1 0x1e2068 without the 0x2000 / 0x4000 cases
+// @gow2 002dae10
 void layer_params_make(const Material* m, LayerParams* p, const MaterialLayer* l, u64 flags, u64,
                        const f32 tint[4]) {
     p->color[1] = f32(m->color[1]) * f32(l->color[1]) * tint[1];
@@ -83,7 +78,6 @@ void material_layer_construct(MaterialLayer* l, const Material* m, const Materia
     l->alpha = d->alpha;
     const f32 tint[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     layer_params_make(m, l->params, l, l->flags, l->flags2, tint);
-    // a zero 5-bit field (bits 32..36) becomes 4; flags2's is cleared
     constexpr u64 kField = 0x1full << 32;
     if ((u64(l->flags) & kField) == 0) {
         l->flags = (u64(l->flags) & ~kField) | (4ull << 32);
@@ -115,7 +109,7 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
     }
     const u16 base = *layer_base;
     m->flags = base;
-    if (s32(m->layer_count) > 0) {   // (the PS3 reads layer 0 even when there is none)
+    if (s32(m->layer_count) > 0) {
         const MaterialLayer* l0 = m->layers[0];
         if (f32(m->alpha) != 1.0f || f32(l0->alpha) != 1.0f) m->flags = u16(base | kMaterialBlended);
         if (const u32 tex = l0->texture) {
@@ -131,7 +125,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
     m->ref3 = nullptr;
     m->linked = nullptr;
 
-    // the objects the record referred to: the last of type 3; then the list goes
     MaterialRefLink* head = d->refs;
     if (head) {
         for (MaterialRefLink* n = head->next; n != head; n = n->next) {
@@ -151,7 +144,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
     d->refs = nullptr;
     m->_43 = u8(u32(d->_30));
 
-    // materials patched by name in one level each
     const char* lv = level_name2();
     if (sdk::stricmp(lv, "pega30") == 0) {
         if (std::strcmp(name, "MAT_MatPeg42") == 0 || std::strcmp(name, "MAT__tempFX2_lambert359") == 0)
@@ -174,8 +166,6 @@ void material_construct(Material* m, MaterialDef* d, const char* name, be<u16>* 
 }
 
 namespace {
-// The data of an animation resource's frame 0: the first segment holding frames (+0xc), at its +0x34 table
-// (GOW1 +0x30); null for a compressed segment (+8 bit 0x20000). (GOW2 does not check `res` for null.)
 u8* anim_first_frame2(u8* res) {
     const u32 n = *reinterpret_cast<be<u16>*>(res + 0x12);
     const be<u32>* offsets = reinterpret_cast<be<u32>*>(res + 0x18);
@@ -192,7 +182,6 @@ u8* anim_first_frame2(u8* res) {
     return nullptr;
 }
 
-// a linked channel writes `type` values to `dest`; its track opened on the animation's first frame
 void channel_bind2(u8* ch, u32 dest, u32 type) {
     **reinterpret_cast<bep<be<u32>>*>(ch + 0x60) = dest;
     **reinterpret_cast<bep<be<u32>>*>(ch + 0x64) = type;
@@ -201,8 +190,6 @@ void channel_bind2(u8* ch, u32 dest, u32 type) {
     engine::vcall<void>(track, 3);
 }
 
-// A clone of a texture's animation target (a 0x58-byte class 12 object) made in the level the source lives in.
-// Unlike GOW1 (memcpy) the fields are copied one by one; bytes 0x2d, 0x32 and 0x33 keep what the pool held.
 u8* clone_anim_target2(u8* src) {
     engine::ObjClass* c12 = engine::class_by_type(12);
     auto* level = static_cast<engine::ObjClass*>(c12->vt->slot_50(c12, reinterpret_cast<engine::ObjHdr*>(src)));
@@ -221,7 +208,7 @@ u8* clone_anim_target2(u8* src) {
     w16(0x26) = r16(0x26);
     dst[0x28] = src[0x28];
     w16(0x24) = 0;
-    w16(0x22) = 0;   // the frame (+0x20, the first frame, is kept)
+    w16(0x22) = 0;
     dst[0x29] = src[0x29];
     dst[0x2a] = src[0x2a];
     dst[0x2b] = src[0x2b];
@@ -242,12 +229,9 @@ u8* clone_anim_target2(u8* src) {
     level->vt->activate(level, reinterpret_cast<engine::ObjHdr*>(dst));
     return dst;
 }
-}  // namespace
+}
 
-// @gow2 002dc930 @gow2 002dd0f8  GOW1 material_bind_linked 0x1e3b84's place (0x2dd0f8: a branch to it): a material with
-// a linked definition (+0x50) not yet made (+0x4c) makes it and binds its channels: kind 9 channels to the frame of
-// their layer's (cloned) texture animation, the others to the colour (0), a layer's colour (1..) or a layer's +0x34
-// (0x80 | layer). GOW2 has no type-4 refs. (A null link in the ring is not checked: the PS3 reads address 0.)
+// @gow2 002dc930 @gow2 002dd0f8
 void material_bind_linked2(u8* mp) {
     auto* m = reinterpret_cast<Material*>(mp);
     engine::ObjHdr* ref = m->ref3;
@@ -284,25 +268,19 @@ void material_bind_linked2(u8* mp) {
     }
 }
 
-// ---- the per-object material instance (GOW1 material_instance_fill 0x1e18fc)
-
 namespace {
 u32 rw(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + off); }
 void ww(u8* p, u32 off, u32 v) { *reinterpret_cast<be<u32>*>(p + off) = v; }
 u8* rp(const u8* p, u32 off) { return ptr<u8>(rw(p, off)); }
-// a GOW2 layer's texture (its +0x44 slot's +0x14), or null; materials keep s8 layer counts at +0x40 and their layers
-// from +0x54
 u8* layer_tex2(const u8* m, s32 li) {
     const u8* l = rp(m, 0x54 + 4 * u32(li));
     const u8* slot = rp(l, 0x44);
     return slot ? rp(slot, 0x14) : nullptr;
 }
 s32 layer_count2(const u8* m) { return s32(s8(m[0x40])); }
-// a texture's pixel bytes (w * h * 4) and its 0x10-byte header
 u32 tex_bytes2(const u8* t) {
     return u32(*reinterpret_cast<const be<u16>*>(t + 0x14)) * u32(*reinterpret_cast<const be<u16>*>(t + 0x1a)) * 4 + 0x10;
 }
-// a node {next, prev, value} from the 12-byte pool pushed at the front of the ring `head`
 void ring_push_front2(u8* head, u8* value) {
     u8* n = static_cast<u8*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
     ww(n, 8, addr_of(value));
@@ -313,14 +291,9 @@ void ring_push_front2(u8* head, u8* value) {
     ww(n, 0, old);
     ww(ptr<u8>(old), 4, addr_of(n));
 }
-}  // namespace
+}
 
-// ---- material clones (GOW1 material_layer_copy 0x1e22b8 / material_clone 0x1e2cc0, 0x50-byte layers)
-
-// @gow2 002daf14 @gow2 002db2f4  (GOW1 material_layer_copy 0x1e22b8) a layer copied for a cloned material: flags, parameters, colour
-// and alpha copied, the run-time words cleared; its texture remapped through the clone map when the map asks for it
-// (flags 0xe): a texture the map already holds (with a copy) takes that copy, any other is cloned into its level's
-// texture server and noted in the map
+// @gow2 002daf14 @gow2 002db2f4
 void material_layer_copy2(MaterialLayer* d, const MaterialLayer* s, CloneMap* map) {
     d->flags2 = ~0ull;
     d->flags = 0;
@@ -365,9 +338,7 @@ void material_layer_copy2(MaterialLayer* d, const MaterialLayer* s, CloneMap* ma
     d->_38 = 0u;
 }
 
-// @gow2 002db748 @gow2 002db974  (GOW1 material_clone 0x1e2cc0) a material copied for a clone: id kept (class bits 0x40000000),
-// state bits 0x30, the run-time words cleared; its layers cloned from the server's pool (+0x48) when the map's flag 1
-// is set, else shared
+// @gow2 002db748 @gow2 002db974
 void material_clone2(Material* d, const Material* s, u8* server, CloneMap* map) {
     const u32 id = s->id;
     *reinterpret_cast<be<u16>*>(d->_06) = u16(*reinterpret_cast<const be<u16>*>(s->_06));
@@ -391,8 +362,6 @@ void material_clone2(Material* d, const Material* s, u8* server, CloneMap* map) 
     d->special = 0u;
     d->_48 = 0u;
     d->linked = nullptr;
-    // (the PS3 counts the layers with a do-while / ctr loop on the sign-extended byte: a negative count does not
-    // occur in the data)
     if (u32(map->flags) & 1) {
         for (s32 i = 0; i < layers; ++i) {
             auto* l = static_cast<MaterialLayer*>(mem::pool_alloc(*reinterpret_cast<bep<mem::Pool>*>(server + 0x48)));
@@ -405,12 +374,7 @@ void material_clone2(Material* d, const Material* s, u8* server, CloneMap* map) 
     d->_43 = s->_43;
 }
 
-// ---- class 8 material table caches (GOW1 engine/material_pages.cpp mat_table_cache_new / _init): per object
-// definition, n private copies of a model's material table. The head (0x18 bytes): +0 copies, +4 materials per copy,
-// +8 the class 8 server, +0xc the free copy indices (a stack), +0x10 next, +0x14 end; the material pointers follow.
-
-// @gow2 00282338 @gow2 0028098c  (GOW1 mat_table_cache_init 0x18cea8) n copies of every material of the table, cloned
-// (material_clone2) and activated on the server; every copy index starts free. The material pages are marked dirty.
+// @gow2 00282338 @gow2 0028098c
 void mat_table_cache_init2(u8* buf, engine::HeapArray* table, u32 n, CloneMap* map, engine::ObjClass* server) {
     auto* ids = static_cast<be<s32>*>(mem::alloc(n * 4));
     ww(buf, 0xc, addr_of(ids));
@@ -438,15 +402,12 @@ void mat_table_cache_init2(u8* buf, engine::HeapArray* table, u32 n, CloneMap* m
     engine::g_material_pages.dirty = 1u;
 }
 
-// @gow2 002828b4  (GOW1 mat_table_cache_new 0x18d3dc: the same code over mat_table_cache_init2) a new cache of n
-// copies of the table (kind: the clone flags) on the current heap, entered in the map under the definition; `extra`
-// bytes are left after its material pointers
+// @gow2 002828b4
 void* mat_table_cache_new2(engine::SkipMap* map, const engine::ObjDef* def, engine::HeapArray* table, u32 n, u32 kind,
                            u32 extra) {
     engine::ObjClass* c = engine::obj_class_by_index(8);
     auto* first = ptr<engine::ObjHdr>(rw(rp(reinterpret_cast<const u8*>(table), 8), 0));
     auto* server = static_cast<engine::ObjClass*>(c->vt->slot_50(c, first));
-    // the clone map on the stack: the PS3 frame gives it 0x414 bytes (sp+0x74..0x488), room for 0x41 texture pairs
     alignas(8) u8 clone_room[0x414];
     auto& clone = *reinterpret_cast<CloneMap*>(clone_room);
     clone.flags = kind;
@@ -460,8 +421,7 @@ void* mat_table_cache_new2(engine::SkipMap* map, const engine::ObjDef* def, engi
     return buf;
 }
 
-// @gow2 002da658  (GOW1 material_instance_release 0x1e1800 over c13_part_init_class8_2) the instance's slot handed
-// back to its cache (the slot id pushed back on the free list), the object pointed at its material table again
+// @gow2 002da658
 void material_instance_release2(u8* b, u8* o) {
     const s32 idx = s32(rw(b, 0x20));
     if (idx < 0) return;
@@ -482,10 +442,7 @@ void material_instance_release2(u8* b, u8* o) {
     ww(b, 0x20, 0xffffffffu);
 }
 
-// @gow2 002da754  (GOW1 material_instance_fill 0x1e18fc) the object's material instance (+0x108 buffer `b`): a free
-// copy of its definition's material table cache (made on the first use: n copies, each with its own textures' pixels,
-// twice, after the material pointers; the textures noted in a ring per copy) taken; the object's material table
-// (+0xd0) pointed at the copy. With `no_copy` the pixels are not copied (neither when made nor when taken again).
+// @gow2 002da754
 void material_instance_fill2(u8* b, u8* o, u32 n, u32 no_copy) {
     if (s32(rw(b, 0x20)) != -1) return;
     u8* table = rp(o, 0xd0);
@@ -582,12 +539,10 @@ void material_instance_fill2(u8* b, u8* o, u32 n, u32 no_copy) {
     }
 }
 
-// @gow2 002db744  (GOW1 0x1e272c, empty; called from the material server's free 0x423d58)
+// @gow2 002db744
 void material_nop_1e272c() {}
 
 namespace {
-// the GS register shadow of the packet arena in use (GOW1 material.cpp's; GOW2's marks stack 0x7f0794 keeps its
-// top as a signed byte at +0x10, GOW1 a word)
 struct GsShadow2 {
     be<s64> last[99];     // 0x000
     be<u64> regs[99];     // 0x318
@@ -602,23 +557,20 @@ void gs_set2(GsShadow2* g, u32 reg, u64 v) {
     g->dirty[reg >> 6] = u64(g->dirty[reg >> 6]) | (1ull << (reg & 0x3f));
     g->regs[reg] = v;
 }
-}  // namespace
-
-// @gow2 002db51c  (GOW1 material_gs_state 0x1e2730: the same code but the marks stack's byte index; checked against
-// the asm) a layer's GS state for context ctx (0/1): TEXA with alpha a, ZBUF (no depth write when flag 0x80000,
-// forced when a is not 0x80 or flags 0x60000), ALPHA from the flags' byte 3 with FIX a, TEST (alpha test when flag
-// 0x80) and RGBAQ (r, g, b, a, Q = 1)
-void material_gs_state2(u32 ctx, u32 r, u32 g, u32 b, u32 a, u64 flags) {
-    GsShadow2* gs = gs_shadow2();
-    gs->regs[0x3b] = u64(a) | 0x8000 | (u64(a) << 32);   // TEXA
-    gs->dirty[0] = u64(gs->dirty[0]) | (1ull << 0x3b);
-    if (a != 0x80 || (flags & 0x60000)) flags |= 0x80000;
-    gs_set2(gs, 0x4e + ctx, u64(u32(g_video.offsets[1])) | (u64(u32(g_video.color_fmt)) << 24) | (((flags >> 19) & 1) << 32));   // ZBUF
-    gs_set2(gs, 0x42 + ctx, (u64(a) << 32) | ((flags >> 24) & 0xff));   // ALPHA
-    gs_set2(gs, 0x47 + ctx, (flags & 0x80) ? 0x5360bull : 0x50000ull);   // TEST
-    gs->dirty[0] = u64(gs->dirty[0]) | 2;
-    gs->regs[1] = (u64(a) << 24) | u64(u32(r)) | (u64(u32(g)) << 8) | (u64(u32(b)) << 16) |
-                  0x3f80000000000000ull;   // RGBAQ
 }
 
-}  // namespace gowc::render
+// @gow2 002db51c
+void material_gs_state2(u32 ctx, u32 r, u32 g, u32 b, u32 a, u64 flags) {
+    GsShadow2* gs = gs_shadow2();
+    gs->regs[0x3b] = u64(a) | 0x8000 | (u64(a) << 32);
+    gs->dirty[0] = u64(gs->dirty[0]) | (1ull << 0x3b);
+    if (a != 0x80 || (flags & 0x60000)) flags |= 0x80000;
+    gs_set2(gs, 0x4e + ctx, u64(u32(g_video.offsets[1])) | (u64(u32(g_video.color_fmt)) << 24) | (((flags >> 19) & 1) << 32));
+    gs_set2(gs, 0x42 + ctx, (u64(a) << 32) | ((flags >> 24) & 0xff));
+    gs_set2(gs, 0x47 + ctx, (flags & 0x80) ? 0x5360bull : 0x50000ull);
+    gs->dirty[0] = u64(gs->dirty[0]) | 2;
+    gs->regs[1] = (u64(a) << 24) | u64(u32(r)) | (u64(u32(g)) << 8) | (u64(u32(b)) << 16) |
+                  0x3f80000000000000ull;
+}
+
+}

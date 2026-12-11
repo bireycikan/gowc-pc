@@ -1,24 +1,20 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the warp buffer set built for a given state
-// (the per-use variant of warp_buffers_construct in effects.cpp). Checked against the asm.
 #include "gow2/render/effects.h"
 
 #include "gow1/mem/heap.h"
 
 namespace gowc::render {
 
-void warp_block_construct(be<f32>* w);   // 0x2c7c38 (effects.cpp)
+void warp_block_construct(be<f32>* w);
 
 namespace {
 template <class T>
-void rel_set(be<s32>& field, T* p) {   // 0x42d684..0x42d6f0, one per field
+void rel_set(be<s32>& field, T* p) {
     field = s32(addr_of(p) - addr_of(&field));
 }
 void* heap16(u32 size) { return mem::heap_alloc(mem::heap_current(), size, 0x10); }
-}  // namespace
+}
 
-// @gow2 002cd340 @gow2 002cd60c (true twin, same callees)  rel[0] the caller's state (its +1 and +2 pick the buffers);
-// rel[1..7] none, rel[8] 8 and rel[9] 0x20 bytes (16-aligned), ready 0; state +1: 1 rel[1] 0x1c bytes, 2 rel[2] 8,
-// 3 rel[3] 0x18 (alloc), 4 rel[4] 0x20 (16-aligned); state +2: 1 rel[5] 0x20, 2 rel[6] the 0x50 block, 3 rel[7] 0x40
+// @gow2 002cd340 @gow2 002cd60c
 void warp_buffers_construct_for_c16(WarpBuffers* w, const u8* state) {
     rel_set(w->rel[0], state);
     for (int i = 1; i < 8; i++) w->rel[i] = 0;
@@ -45,4 +41,4 @@ void warp_buffers_construct_for_c16(WarpBuffers* w, const u8* state) {
     }
 }
 
-}  // namespace gowc::render
+}

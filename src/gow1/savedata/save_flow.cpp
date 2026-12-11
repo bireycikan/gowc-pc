@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the memory card screens (0xa84f4-0xaa060): the start's
-// save data check, the save screen and the load screen, each one step a frame driven by the game flow; the
-// slot texts the Flash menus show (MemoryCard_Name / Date / PlayTime), the DATA buffer's checksum and the
-// master check that runs the AUTO_RC_SAVE thread.
-//
-// The screens talk to the menu through MemoryCard_Event (the page shown; game_prompts_redraw) and read the
-// menu's answer from g_save_status._8 (-1 until the player chose: 0 back / no, 1 yes, n > 0 the slot n).
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -13,27 +6,25 @@
 #include "gow1/savedata/save_data.h"
 
 namespace gowc::ps3std {
-std::tm* localtime_tz(std::time_t* timer);   // 0x31be58
+std::tm* localtime_tz(std::time_t* timer);
 }
 namespace gowc::game {
-extern be<s32> g_checkpoint_id;   // 0x560840 the save altar reached last (game_start.cpp)
+extern be<s32> g_checkpoint_id;
 }
 
-// not decompiled yet
 extern "C" {
-extern gowc::be<gowc::u32> g_0053b1bc;   // the options the master holds (save_apply_options)
-extern gowc::be<gowc::u32> g_0053b5f0;   // 1: the master (MASTER.BIN) is in
-extern gowc::be<gowc::s32> g_0053b080;   // the game flow state
-extern gowc::be<gowc::f32> g_0052b74c;   // the frame time (seconds)
-extern gowc::be<gowc::u16> g_00505050;   // the difficulty (globgame_vars.cpp)
-extern gowc::u8 g_0053aaa4[];            // the player's state (+0x4c: the play time, seconds)
+extern gowc::be<gowc::u32> g_0053b1bc;
+extern gowc::be<gowc::u32> g_0053b5f0;
+extern gowc::be<gowc::s32> g_0053b080;
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::be<gowc::u16> g_00505050;
+extern gowc::u8 g_0053aaa4[];
 }
 namespace gowc::game {
-s32 game_msg_line(Game* g, u32 id, s32 line, be<u32>* out);              // 0x2dbe4 game_object_b.cpp
-void game_memory_card_images_set(Game* g, const be<s32>* save_points);  // 0x2dccc game_object_b.cpp
+s32 game_msg_line(Game* g, u32 id, s32 line, be<u32>* out);
+void game_memory_card_images_set(Game* g, const be<s32>* save_points);
 }
 
-// the difficulty names (the debug menu's "Difficulty" choice list too; null-terminated)
 extern const gowc::bep<const char> g_difficulty_names[5] = {   // @gow1 0052beec
     "Mortal (Easy)", "Hero (Normal)", "Spartan (Hard)", "God (Very Hard)", nullptr,
 };
@@ -46,7 +37,7 @@ using game::g_save_slot_wanted;
 using game::Game;
 
 SaveScreens g_save_screens;        // @gow1 0053b1c0
-char g_save_date_text[0x20];       // @gow1 0053b5d0 the date being formatted
+char g_save_date_text[0x20];       // @gow1 0053b5d0
 SaveScreenTimer g_save_timer;      // @gow1 0053b5f4
 
 namespace {
@@ -55,14 +46,12 @@ const bep<const char> kMonths[12] = {   // @gow1 0052ced8
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 };
 
-// the game object's interface words the memory card screens use
-constexpr u32 kVarCardSlot = 50;       // 0x0dc MemoryCard_CardSlot
-constexpr u32 kVarCardName1 = 51;      // 0x0e0 MemoryCard_Name1..4
-constexpr u32 kVarCardDate1 = 55;      // 0x0f0 MemoryCard_Date1..4
-constexpr u32 kVarCardTime1 = 59;      // 0x100 MemoryCard_PlayTime1..4
-constexpr u32 kVarCardEvent = 152;     // 0x274 MemoryCard_Event: the page the menu shows
+constexpr u32 kVarCardSlot = 50;
+constexpr u32 kVarCardName1 = 51;
+constexpr u32 kVarCardDate1 = 55;
+constexpr u32 kVarCardTime1 = 59;
+constexpr u32 kVarCardEvent = 152;
 
-// the pages (MemoryCard_Event)
 enum : u32 {
     kPageNone = 0,
     kPageNoSpace = 4,
@@ -91,7 +80,6 @@ void show_page(u32 page) {
 
 f32 frame_time() { return f32(g_0052b74c); }
 
-// the manager reset for a new run of one of its threads (slot: the DATA file it works on)
 void manager_rearm(s32 slot) {
     game::SaveManager& m = g_save_manager;
     m.thread_state = 0;
@@ -105,7 +93,6 @@ void manager_rearm(s32 slot) {
     m.slot = slot;
 }
 
-// the slots' save points for the menu's slot buttons (-1: unused); returns how many are used
 s32 slot_save_points(be<s32> out[4]) {
     s32 used = 0;
     for (s32 i = 0; i < 4; ++i) {
@@ -120,12 +107,11 @@ s32 slot_save_points(be<s32> out[4]) {
     return used;
 }
 
-}  // namespace
+}
 
-// @gow1 000a84f4 @gow2-twin 000ba9f8  a save file's time in the save data directory
+// @gow1 000a84f4 @gow2-twin 000ba9f8
 s64 save_file_mtime(s32 i) { return s64(game::g_save_files[i].mtime); }
 
-// the DATA buffer's checksum: the sum of its words but the last, which holds it
 static u32 data_sum() {
     const auto* w = reinterpret_cast<const be<u32>*>(game::g_save_data_buffer);
     u32 sum = 0;
@@ -140,12 +126,11 @@ static be<u32>& data_checksum() {
 // @gow1 000a85e4
 void save_data_checksum_set() { data_checksum() = data_sum(); }
 
-// @gow1 000a861c  1: the checksum matches, or none was written (0)
+// @gow1 000a861c
 u32 save_data_checksum_ok() {
     const u32 sum = data_sum();
     const s32 stored = s32(u32(data_checksum()));
     if (stored == s32(sum)) return 1;
-    // (|stored| - 1) < 0 only for 0 (and, as on the PS3, not for INT_MIN)
     const s32 mag = (stored ^ (stored >> 31)) - (stored >> 31);
     return u32(mag - 1) >> 31;
 }
@@ -156,7 +141,7 @@ void save_screens_done() {
     g_save_screens.busy = 0;
 }
 
-// @gow1 000a86cc  a save screen starts (pick_slot 0: only the options are saved)
+// @gow1 000a86cc
 u32 save_screens_begin(u32 pick_slot) {
     game::save_status_reset();
     g_save_screens.busy = 1;
@@ -166,7 +151,7 @@ u32 save_screens_begin(u32 pick_slot) {
     return 0;
 }
 
-// @gow1 000a8720  a slot's texts from the master's record and the DATA file's time
+// @gow1 000a8720
 void save_slot_describe(s32 slot) {
     SaveScreens& s = g_save_screens;
     char* name = s.name[slot];
@@ -228,7 +213,7 @@ void save_slot_describe(s32 slot) {
     g->vars[kVarCardTime1 + slot] = addr_of(time);
 }
 
-// @gow1 000a8c88  the master saved again (AUTO_RC_SAVE, after the slots were cleared), then checked; 1: done
+// @gow1 000a8c88
 s32 save_master_check() {
     game::SaveManager& m = g_save_manager;
     switch (s32(g_save_status._4)) {
@@ -263,7 +248,7 @@ s32 save_master_check() {
 }
 
 
-// @gow1 000a9104  the start's save data check (1: the master loaded, -1: none / given up, 0: running)
+// @gow1 000a9104
 s32 save_start_check() {
     Game* g = game_obj();
     game::SaveManager& m = g_save_manager;
@@ -329,7 +314,7 @@ s32 save_start_check() {
     return -1;
 }
 
-// @gow1 000a9324  the save screen (-1: left without saving, 1: saved, 0: running)
+// @gow1 000a9324
 s32 save_screen_step() {
     Game* g = game_obj();
     game::SaveManager& m = g_save_manager;
@@ -351,10 +336,10 @@ s32 save_screen_step() {
             g_save_status._c = u32(g_save_screens.pick_slot) == 0 ? 10 : 5;
             return 0;
         }
-        if (u32(m.result) == 1) break;   // no save data: make the master first
+        if (u32(m.result) == 1) break;
         g_save_status._c = u32(m.result) == 2 ? 0x11 : 0x13;
         return 0;
-    case 2:   // "a save file is needed": yes makes it
+    case 2:
         save_screens_done();
         g_save_status._8 = -1;
         show_page(kPageSaveMaster);
@@ -381,7 +366,7 @@ s32 save_screen_step() {
         g_save_status._c = 10;
         g_save_slot_wanted = -1;
         return 0;
-    case 5: {   // the slot screen
+    case 5: {
         save_screens_done();
         be<s32> points[4];
         slot_save_points(points);
@@ -399,7 +384,7 @@ s32 save_screen_step() {
         g_save_slot_wanted = answer - 1;
         g_save_status._c = u32(master()->slots[s32(g_save_slot_wanted)].magic) == kSlotMagic ? 7 : 9;
         return 0;
-    case 7:   // overwrite the slot?
+    case 7:
         g_save_status._8 = -1;
         show_page(kPageOverwrite);
         break;
@@ -419,7 +404,7 @@ s32 save_screen_step() {
         g_save_status._c = s32(g_save_status._c) + 1;
         w.wait = 2.0f;
         return 0;
-    case 10: {   // the slot record written into the master, the old one kept
+    case 10: {
         if (u32(g_save_screens.pick_slot) == 0) {
             show_page(kPageSaving);
             w.wait = 2.0f;
@@ -448,7 +433,7 @@ s32 save_screen_step() {
         if (u32(m.thread_state) == 2) g_save_status._c = u32(m.result) == 0 ? 0xd : 0xf;
         w.wait = f32(w.wait) - frame_time();
         return 0;
-    case 0xd:   // saved: the message stays up until the wait ran out
+    case 0xd:
         w.wait = f32(w.wait) - frame_time();
         if (!(f32(w.wait) <= 0.0f)) return 0;
         if (s32(g_save_slot_wanted) >= 0) save_slot_describe(g_save_slot_wanted);
@@ -461,7 +446,7 @@ s32 save_screen_step() {
         show_page(kPageClosed);
         g_save_status._c = -1;
         return 1;
-    case 0xf: {   // failed: the old slot record back
+    case 0xf: {
         w.wait = f32(w.wait) - frame_time();
         if (!(f32(w.wait) <= 0.0f)) return 0;
         save_screens_done();
@@ -479,12 +464,12 @@ s32 save_screen_step() {
             return -1;
         }
         return 0;
-    case 0x11:   // no space
+    case 0x11:
         save_screens_done();
         g_save_status._8 = -1;
         show_page(kPageNoSpace);
         break;
-    case 0x13:   // the save data could not be read: load it again?
+    case 0x13:
         w.wait = f32(w.wait) - frame_time();
         if (!(f32(w.wait) <= 0.0f)) return 0;
         save_screens_done();
@@ -492,7 +477,7 @@ s32 save_screen_step() {
         save_dialog_retry_load(&g_save_status._8);
         break;
     case 0x14:
-        if (answer == 0) {   // no: the save data is made again
+        if (answer == 0) {
             show_page(kPageSaving);
             g_save_status._c = 4;
             return 0;
@@ -502,7 +487,7 @@ s32 save_screen_step() {
             return -1;
         }
         return 0;
-    case 0x15:   // made by another user
+    case 0x15:
         save_screens_done();
         g_save_status._8 = -1;
         g->vars[kVarCardSlot] = 1;
@@ -515,7 +500,7 @@ s32 save_screen_step() {
     return 0;
 }
 
-// @gow1 000a9b40  the load screen (1: loaded, -1: left, 0: running)
+// @gow1 000a9b40
 s32 load_screen_step() {
     Game* g = game_obj();
     game::SaveManager& m = g_save_manager;
@@ -546,7 +531,7 @@ s32 load_screen_step() {
         return 0;
     }
     case 3:
-        if (answer == 0) break;   // back
+        if (answer == 0) break;
         if (answer <= 0) return 0;
         g_save_slot_wanted = answer - 1;
         if (u32(master()->slots[s32(g_save_slot_wanted)].magic) != kSlotMagic) return 0;
@@ -579,14 +564,14 @@ s32 load_screen_step() {
         if (!(f32(w.wait) <= 0.0f)) return 0;
         ret = s32(g_save_slot_wanted) < 0 ? -1 : 1;
         break;
-    case 7:   // no slot to load
+    case 7:
         g_save_status._8 = -1;
         g->vars[kVarCardSlot] = 1;
         show_page(kPageNoSlotsToLoad);
         g_save_status._c = s32(g_save_status._c) + 1;
         return 0;
     case 8:
-        if (answer == 1) {   // go on with the master options only
+        if (answer == 1) {
             game::save_apply_options(u32(master()->options) | u32(g_0053b1bc));
             g_save_status._c = 5;
             g_save_slot_wanted = -1;
@@ -595,7 +580,7 @@ s32 load_screen_step() {
         }
         if (answer != 0) return 0;
         break;
-    case 9:   // no save data
+    case 9:
         g_save_status._8 = -1;
         g->vars[kVarCardSlot] = 1;
         show_page(kPageNoSaveToLoad);
@@ -605,7 +590,7 @@ s32 load_screen_step() {
     case 0xc:
         if (answer != 1) return 0;
         break;
-    case 0xb:   // failed
+    case 0xb:
         w.wait = f32(w.wait) - frame_time();
         if (!(f32(w.wait) <= 0.0f)) return 0;
         g_save_status._8 = -1;
@@ -615,10 +600,9 @@ s32 load_screen_step() {
     default:
         return 0;
     }
-    // left: the closed page while the game flow is in states 3..5, else none
     show_page(u32(s32(g_0053b080) - 3) <= 2 ? kPageClosed : kPageNone);
     g_save_status._c = -1;
     return ret;
 }
 
-}  // namespace gowc::savedata
+}

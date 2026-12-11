@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: normalize-space string helper (0x315188).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -10,7 +9,6 @@ using gowc::xml::StdString;
 using gowc::xml::str_assign;
 using gowc::xml::str_construct;
 
-// Collapse leading/trailing space/tab and squeeze internal runs to a single space.
 // @gow1 00315188 @gow2 00365660
 StdString* string_normalize_space(StdString* out, const char* in) {
     str_construct(out);
@@ -40,4 +38,4 @@ StdString* string_normalize_space(StdString* out, const char* in) {
     return out;
 }
 
-}  // namespace gowc::xpath
+}

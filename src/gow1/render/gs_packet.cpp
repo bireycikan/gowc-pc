@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the GS/VU packet builder (0x1e6024). Each object in
-// a per-frame slot list gets a 0x130-byte render node: a GS projection, vertex buffer, DrawXformPacket, and
-// (when the object asks) a type-3 Renderer_SPU job on the particle queue.
 #include <cmath>
 #include <cstring>
 
@@ -24,33 +21,30 @@
 #include "sdk/ps3std/vector.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
-extern gowc::u8 g_00753180[];            // current scene target in the first word
-extern gowc::u8 g_00562688[];            // the 3x4 identity
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::u8 g_00753180[];
+extern gowc::u8 g_00562688[];
 }
 
-namespace gowc::engine { void flash_slot_draw(void* entry, s32 slot); }   // 0x15575c (flash_draw.cpp)
+namespace gowc::engine { void flash_slot_draw(void* entry, s32 slot); }
 
 namespace gowc::render {
 
-extern u8 g_renderer_state[0x134980];   // renderer_state.cpp (0x563a78)
-// both live in the renderer state block (renderer_state.cpp sets up and frees the handles' buffer there)
-DrawList& g_gs_draw_list = *reinterpret_cast<DrawList*>(g_renderer_state + 0xf4948);   // 0x6583c0 GS/VU packets this frame
-ps3std::vector<be<u32>>& g_gs_packet_handles =   // 0x6983c8 handles of those packets
+extern u8 g_renderer_state[0x134980];
+DrawList& g_gs_draw_list = *reinterpret_cast<DrawList*>(g_renderer_state + 0xf4948);
+ps3std::vector<be<u32>>& g_gs_packet_handles =
     *reinterpret_cast<ps3std::vector<be<u32>>*>(g_renderer_state + 0x134950);
 u8 g_gs_skip_type5;                          // @gow1 006d2138
 
-// GsIndexVt, GsIndexBuffer, GsDrawPacket and GsPacketShader moved to gs_packet.h (GOW2 shares the node)
-
 struct GsVuJob {
-    be<u32> type;                            // 0x00 3
+    be<u32> type;                            // 0x00
     be<u32> vram_addr;                       // 0x04
     be<u32> vram_offset;                     // 0x08
     be<u32> size;                            // 0x0c
     be<u32> primitive;                       // 0x10
     be<u32> obj_17c;                         // 0x14
-    be<u32> rec;                             // 0x18 def+0x6c
-    be<u32> rec_data;                        // 0x1c *(rec+8)+0xf0
+    be<u32> rec;                             // 0x18
+    be<u32> rec_data;                        // 0x1c
     be<u32> vb_data;                         // 0x20
     be<u32> vb_bytes;                        // 0x24
     DrawXformPacket xform;                   // 0x28
@@ -75,8 +69,6 @@ void gs_packet_node_destruct(RenderNode* self);
 void gs_packet_node_destroy(RenderNode* self);
 void gs_packet_draw(RenderNode* self, const u8* vertex_map);
 
-// g_index_stride (0x47903c) moved to src/engine/render/gs_packet_node.cpp
-
 const RenderNodeVt g_gs_packet_vt = {   // @gow1 004d7e48 @gow2-twin 00513288
     gs_packet_node_destruct, gs_packet_node_destroy, gs_packet_draw, gs_packet_transform, gs_packet_set_transform,
     reinterpret_cast<void (*)(RenderNode*)>(node_stamp_frame),
@@ -94,8 +86,6 @@ const ShaderVt g_gs_shader_vt = {   // @gow1 004d7e68 @gow2-twin 005132a8
     gs_shader_end_pass, shader_draw, gs_shader_sort_key,
 };
 
-// the particle shaders' effect paths (function-local statics; their destructors 0x2011b4 / 0x200594 are
-// registered with atexit: not needed by the port)
 u8 g_particle_path_ready;        // @gow1 00812028
 u8 g_blur_particle_path_ready;   // @gow1 00812030
 ShaderPath g_blur_particle_path; // @gow1 00812038 @gow2-twin 0083b390
@@ -108,18 +98,15 @@ void method_or_skip(CellGcmContextData* ctx, u32 method, u32 value) {
     gcm::method1_unsafe(ctx, method, value);
 }
 
-// blending on with {source, destination} factors (one reservation of 5 words, its result not checked)
 void blend_on(CellGcmContextData* ctx, u16 sfactor, u16 dfactor) {
     if (ctx->end.get() < ctx->current.get() + 5) ctx->callback(ctx, 5);
     cellGcmSetBlendEnableUnsafe(ctx, 1);
     cellGcmSetBlendFuncUnsafe(ctx, sfactor, dfactor, sfactor, dfactor);
 }
 
-constexpr u32 kFuncAdd = 0x80068006, kFuncReverseSubtract = 0x800b800b;   // {rgb, alpha} equations
+constexpr u32 kFuncAdd = 0x80068006, kFuncReverseSubtract = 0x800b800b;
 constexpr u16 kOne = 1, kSrcAlpha = 0x302, kOneMinusSrcAlpha = 0x303;
 
-// a particle technique: blend by pass_kind (0 over, 1 add, 2 subtract; others keep the states), no depth
-// writes, alpha test GREATER 0
 void particle_bind(GsPacketShader* sh, ShaderPath* path, u8* ready, const char* fx, u16 over_src,
                    u16 add_src, u16 add_dst) {
     if (!*ready) {
@@ -129,7 +116,7 @@ void particle_bind(GsPacketShader* sh, ShaderPath* path, u8* ready, const char* 
     shader_use_technique(sh, path,
                          core::int_format("TEXTURE=%d;TCC=%d;TFX=%d", u32(sh->extra_ptr) != 0 ? 1 : 0,
                                           s32(u32(sh->bit10)), s32(u32(sh->bit2))));
-    shader_set_vertex_map(sh, u64(2) << 12 | u64(5) << 32, 0x109);   // 0 positions, 3 <- 2, 8 <- texcoord 0
+    shader_set_vertex_map(sh, u64(2) << 12 | u64(5) << 32, 0x109);
     switch (s32(u32(sh->pass_kind))) {
     case 0:
         method_or_skip(gCellGcmCurrentContext.get(), CELL_GCM_NV4097_SET_BLEND_EQUATION, kFuncAdd);
@@ -150,20 +137,18 @@ void particle_bind(GsPacketShader* sh, ShaderPath* path, u8* ready, const char* 
     method_or_skip(gCellGcmCurrentContext.get(), CELL_GCM_NV4097_SET_ALPHA_TEST_ENABLE, 1);
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     if (ctx->end.get() < ctx->current.get() + 3 && ctx->callback(ctx, 3) != 0) return;
-    cellGcmSetAlphaFuncUnsafe(ctx, 0x204 /* GREATER */, 0);
+    cellGcmSetAlphaFuncUnsafe(ctx, 0x204, 0);
 }
 
-}  // namespace
+}
 
-// @gow1 003b4a30  (slot 0x1c) kind 0: a GOWShader.fx combination and the material pass state; kind 1 / 2:
-// the Particle.fx / BlurParticle.fx technique and its blend states
+// @gow1 003b4a30
 void gs_shader_bind(Shader* self, u32) {
     auto* sh = static_cast<GsPacketShader*>(self);
     switch (u32(sh->kind)) {
     case 0: {
         gow_shader_use_combination(0, u32(sh->extra_ptr) != 0 ? 1 : 0, 0, 1, 0, 1, 0, sh->flag_108, sh->flag_109,
                                    0, 0, u32(sh->pass_kind) == 3 ? 1 : 0, 0);
-        // 0 positions, 2 <- stream 1, 3 <- stream 2, 8 <- texcoord 0
         shader_set_vertex_map(sh, u64(1) << 8 | u64(2) << 12 | u64(5) << 32, 0x10d);
         const u32 first = s32(u32(sh->slot)) == 0 ? 1 : 0;
         gcm_set_pass_state(sh->pass_kind, sh->pass, sh->slot, first, first, 0, -1);
@@ -182,11 +167,7 @@ void gs_shader_bind(Shader* self, u32) {
     }
 }
 
-// gs_shader_destruct / destroy / sort_key / set_constants (GOW1 0x3b4834.. / GOW2 0x3da524..) moved to
-// src/engine/render/gs_packet_draw.cpp (GOW2 shares them)
 void gs_shader_destruct(Shader* self);
-
-// g_gs_index_vt (0x4d81a8) moved to src/engine/render/gs_packet_node.cpp
 
 namespace {
 
@@ -195,7 +176,6 @@ u32 load_u32(const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*
 u8 load_u8(const u8* p, u32 off) { return p[off]; }
 u16 load_u16(const u8* p, u32 off) { return u16(*reinterpret_cast<const be<u16>*>(p + off)); }
 
-// slot 0,1,6 -> 0; 2,4 -> 2; 3 -> 1; 5 and >6 stay 0 (the PPU left r16 unset)
 u32 slot_kind(u32 slot) {
     if (slot > 6) return 0;
     const u32 bit = 1u << slot;
@@ -205,15 +185,11 @@ u32 slot_kind(u32 slot) {
     return 0;
 }
 
-// shader_of and fill_shader_matrix went with the fills to src/engine/render/gs_packet_fill.cpp
-
 void set_identity4(be<f32>* m) {
     for (u32 i = 0; i < 16; ++i) m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-// context_init (0x234bc0) went with gs_packet_scratch to src/engine/render/gs_packet_scratch.cpp
-
-}  // namespace
+}
 
 // @gow1 003b4778
 be<f32>* gs_packet_transform(RenderNode* self) {
@@ -225,51 +201,26 @@ void gs_packet_set_transform(RenderNode* self, const be<f32>* m) {
     std::memcpy(reinterpret_cast<GsDrawPacket*>(self)->transform, m, 0x30);
 }
 
-// gs_index_nop (0x3c4a20) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 void gs_index_nop();
 
-// gs_index_construct (0x2163f4) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 void gs_index_construct(GsIndexBuffer* ib);
 
-// gs_index_release (0x216244) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 void gs_index_release(GsIndexBuffer* ib);
 
-// the index block's own constructors, with no vtable (PS3 calls them with ib+4); neither is called. The block
-// is local memory, 4-aligned, main memory as the fallback; a type other than 0 / 1 gets an empty allocation.
-// gs_index_block_construct (0x216348 / 0x216418) and gs_index_block_construct_copy (0x2164c4 / 0x216710) moved to
-// src/engine/render/gs_packet_node.cpp (GOW2 shares them)
-
-// gs_index_create (0x216280) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 u8* gs_index_create(GsIndexBuffer* ib, u32 type, s32 count);
 
-// vu_scratch_words (GOW1 0x237044 / GOW2 0x2f1a14) and gs_packet_scratch (0x1f6d34 / 0x15036c) moved to
-// src/engine/render/gs_packet_scratch.cpp (GOW2 shares them)
-
-// gs_packet_node_construct (0x2015a4) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 void gs_packet_node_construct(void* node);
 
-// gs_packet_node_destruct (0x2014c0) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 void gs_packet_node_destruct(RenderNode* self);
 
-// gs_packet_node_destroy (0x2013d0) moved to src/engine/render/gs_packet_node.cpp (GOW2 shares it)
 void gs_packet_node_destroy(RenderNode* self);
 
-// gs_packet_draw (GOW1 0x200d70 / GOW2 0x183610) and primitive_gcm (0x1f4944 / 0x14df7c) moved to
-// src/engine/render/gs_packet_draw.cpp (GOW2 shares them)
 u32 primitive_gcm(s32 kind);
 
-// gs_packet_set_scratch, gs_shader_fill_kind1 / kind2, gs_packet_set_vertices, gs_packet_bind_streams, the strip
-// emitters and gs_packet_bind_positions (GOW1 0x200208..0x201208 / GOW2 0x182aa8..0x183aa8) moved to
-// src/engine/render/gs_packet_fill.cpp (GOW2 shares them)
-
-// ---- the frame tables gs_packet_build reads: at +0 two groups of 5 x 7 counters (0x8c bytes each), at
-// +0x118 the 8-byte list heads {first, last} at (kind * 7 + group * 0x23 + slot) * 8
-// @gow1 001e54c4 @gow2-twin 002c5594 @gow2-twin 002c6978 @gow2-twin 002c85b4 @gow2-twin 002c85b8 @gow2-twin 002c85bc @gow2-twin 002c85c0 @gow2-twin 002c85c4 @gow2-twin 002de100  (nothing)
+// @gow1 001e54c4 @gow2-twin 002c5594 @gow2-twin 002c6978 @gow2-twin 002c85b4 @gow2-twin 002c85b8 @gow2-twin 002c85bc @gow2-twin 002c85c0 @gow2-twin 002c85c4 @gow2-twin 002de100
 void frame_tables_nop() {}
 
-// frame_table_clear 0x1e54c8 and frame_tables_reset_counts 0x1e54fc: src/engine/render/frame_tables.cpp
-
-// @gow1 001e6024  one slot of the frame tables: a GS/VU packet per linked object
+// @gow1 001e6024
 void gs_packet_build(u8* tables, u32 group, u32 kind, u32 slot) {
     auto* head = reinterpret_cast<be<u32>*>(tables + 0x118 + 8 * (kind * 7 + group * 0x23 + slot));
     u32 link = u32(*head);
@@ -344,7 +295,7 @@ void gs_packet_build(u8* tables, u32 group, u32 kind, u32 slot) {
                     break;
                 case 6:
                     break;
-                default:   // 1,2,3,8,9
+                default:
                     attr = 0x25;
                     vcount = n * 6;
                     prim = 0;
@@ -410,20 +361,15 @@ void gs_packet_build(u8* tables, u32 group, u32 kind, u32 slot) {
     mem::heap_pop();
 }
 
-// gs_packet_set_scratch, gs_shader_fill_kind1 / kind2, gs_packet_set_vertices, gs_packet_bind_streams, the strip
-// emitters and gs_packet_bind_positions (GOW1 0x200208..0x201208 / GOW2 0x182aa8..0x183aa8) moved to
-// src/engine/render/gs_packet_fill.cpp (GOW2 shares them)
-
-// ---- a group's slot lists: 8-byte heads {first, last} at (row * 5 + slot) * 8, linked through +0
-// @gow1 001df754  (nothing)
+// @gow1 001df754
 void slot_lists_nop() {}
-// @gow1 001df758  one list emptied
+// @gow1 001df758
 void slot_list_clear(u8* lists, s32 row, s32 slot) {
     auto* head = reinterpret_cast<be<u32>*>(lists + s32((row * 5 + slot) << 3));
     head[1] = 0;
     head[0] = 0;
 }
-// @gow1 001df780  the two 0x14-byte records at +0x50 / +0x64 and the word at +0x78 cleared
+// @gow1 001df780
 void slot_lists_reset_tail(u8* lists) {
     *reinterpret_cast<be<u32>*>(lists + 0x78) = 0;
     for (u32 r = 0; r < 2; ++r) {
@@ -431,11 +377,11 @@ void slot_lists_reset_tail(u8* lists) {
         for (u32 k = 0; k < 5; ++k) w[k] = 0;
     }
 }
-// @gow1 001df7c0  every object of one list handed to 0x15575c with the slot
+// @gow1 001df7c0
 void slot_list_each(u8* lists, s32 row, s32 slot) {
     for (u32 n = *reinterpret_cast<be<u32>*>(lists + s32((row * 5 + slot) << 3)); n;
          n = *ptr<be<u32>>(n))
         engine::flash_slot_draw(ptr<void>(n), slot);
 }
 
-}  // namespace gowc::render
+}

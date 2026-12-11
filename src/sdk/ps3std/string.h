@@ -1,24 +1,3 @@
-// SuperMedo God of War Collection PC - the PS3 C++ library: std::basic_string with the PS3 layout.
-//
-// Dinkumware basic_string<char> (0x1c bytes, checked in 0x371054 _Grow, 0x370790 _Tidy, 0x3713ac assign,
-// 0x3b12a0 and the TinyXML code):
-//   0x00  u8[4]   the (empty) allocator, padded
-//   0x04  union   _Buf[16] while _Myres < 16 (up to 15 chars + NUL live in the object), else _Ptr (heap)
-//   0x14  u32     _Mysize
-//   0x18  u32     _Myres (capacity; 15 while the built-in buffer is used)
-// The heap buffer holds _Myres + 1 elements from allocate<E>(n) = mem::alloc_aligned(n * sizeof(E),
-// alignof(E)); it is freed with mem::free_checked. Growth (_Copy): newres = newsize | 15, or
-// _Myres + _Myres / 2 when that is larger (newres / 3 < _Myres / 2) and fits.
-//
-// Every member function follows the Dinkumware code statement by statement, including its checks
-// (_Xlen "string too long", _Xran "invalid string position"; both end the process, see exception.h).
-// The class is a real C++ type: construct one inside game memory with placement new
-// (new (&obj->name) ps3std::string()), destroy it with std::destroy_at / ->~basic_string(). The
-// Dinkumware internals (_Grow, _Tidy, _Eos, _Inside, _Copy, _Chassign) are public as grow(), tidy(),
-// eos(), inside(), copy_realloc(), chassign() for decompiled code that inlined them.
-//
-// basic_string<E> works for any trivially copyable E; the PS3 wchar_t is 4 bytes, so a PS3 wstring is
-// basic_string<be<u32>> (wstring below), with a 4-element built-in buffer and capacity mask 3.
 #pragma once
 #include <cstring>
 #include <type_traits>
@@ -29,8 +8,6 @@
 
 namespace gowc::ps3std {
 
-// char_traits<E>: char uses the C string functions (memcpy/memmove/memcmp/memchr/strlen/memset, as the
-// PS3 code does); other element types compare their values.
 template <class E>
 struct char_traits {
     static bool eq(const E& a, const E& b) { return a == b; }
@@ -67,7 +44,7 @@ struct char_traits {
 template <>
 struct char_traits<char> {
     static bool eq(char a, char b) { return a == b; }
-    static bool lt(char a, char b) { return u8(a) < u8(b); }   // the PS3 char is unsigned
+    static bool lt(char a, char b) { return u8(a) < u8(b); }
     static int compare(const char* a, const char* b, u32 n) { return n ? std::memcmp(a, b, n) : 0; }
     static u32 length(const char* p) { return u32(std::strlen(p)); }
     static char* copy(char* d, const char* s, u32 n) { return n ? static_cast<char*>(std::memcpy(d, s, n)) : d; }
@@ -89,19 +66,18 @@ public:
     using iterator = E*;
     using const_iterator = const E*;
     static constexpr u32 npos = 0xffffffffu;
-    static constexpr u32 kBufSize = 16 / sizeof(E) < 1 ? 1 : u32(16 / sizeof(E));   // _BUF_SIZE
+    static constexpr u32 kBufSize = 16 / sizeof(E) < 1 ? 1 : u32(16 / sizeof(E));
     static constexpr u32 kAllocMask = sizeof(E) <= 1 ? 15 : sizeof(E) <= 2 ? 7 : sizeof(E) <= 4 ? 3
-                                    : sizeof(E) <= 8 ? 1 : 0;                       // _ALLOC_MASK
+                                    : sizeof(E) <= 8 ? 1 : 0;
 
-    u8 alval[4];          // 0x00 allocator
+    u8 alval[4];          // 0x00
     union {
-        E buf[kBufSize];  // 0x04 _Buf
-        bep<E> ptr;       // 0x04 _Ptr
+        E buf[kBufSize];  // 0x04
+        bep<E> ptr;       // 0x04
     } bx;
-    be<u32> mysize;       // 0x14 _Mysize
-    be<u32> myres;        // 0x18 _Myres
+    be<u32> mysize;       // 0x14
+    be<u32> myres;        // 0x18
 
-    // ---- construction
     basic_string() { tidy(); }
     basic_string(const basic_string& r) { tidy(); assign(r, 0, npos); }
     basic_string(const basic_string& r, u32 roff, u32 count = npos) { tidy(); assign(r, roff, count); }
@@ -121,20 +97,16 @@ public:
     basic_string& operator+=(const E* p) { return append(p); }
     basic_string& operator+=(E c) { return append(1, c); }
 
-    // ---- Dinkumware internals
-    E* myptr() { return kBufSize <= u32(myres) ? bx.ptr.get() : bx.buf; }           // _Myptr
+    E* myptr() { return kBufSize <= u32(myres) ? bx.ptr.get() : bx.buf; }
     const E* myptr() const { return kBufSize <= u32(myres) ? bx.ptr.get() : bx.buf; }
-    // _Eos: set the length and terminate
     void eos(u32 newsize) {
         mysize = newsize;
         myptr()[newsize] = E();
     }
-    // _Inside: p points into the controlled sequence
     bool inside(const E* p) const {
         if (p < myptr() || myptr() + u32(mysize) <= p) return false;
         return true;
     }
-    // _Tidy(built, newsize): free the heap buffer (keeping newsize elements in the built-in buffer)
     void tidy(bool built = false, u32 newsize = 0) {
         if (built && kBufSize <= u32(myres)) {
             E* p = bx.ptr.get();
@@ -144,14 +116,13 @@ public:
         myres = kBufSize - 1;
         eos(newsize);
     }
-    // _Copy(newsize, oldlen): reallocate to hold newsize elements, keeping the first oldlen
     void copy_realloc(u32 newsize, u32 oldlen) {
         u32 newres = newsize | kAllocMask;
         if (max_size() < newres) {
-            newres = newsize;   // undo roundup if too big
+            newres = newsize;
         } else if (u32(myres) / 2 <= newres / 3) {
         } else if (u32(myres) <= max_size() - u32(myres) / 2) {
-            newres = u32(myres) + u32(myres) / 2;   // grow exponentially if possible
+            newres = u32(myres) + u32(myres) / 2;
         }
         E* p = allocate<E>(newres + 1);
         if (0 < oldlen) traits::copy(p, myptr(), oldlen);
@@ -160,7 +131,6 @@ public:
         myres = newres;
         eos(oldlen);
     }
-    // _Grow(newsize, trim): make room for newsize elements; true if newsize > 0
     bool grow(u32 newsize, bool trim = false) {
         if (max_size() < newsize) xlen();
         if (u32(myres) < newsize) {
@@ -172,7 +142,6 @@ public:
         }
         return 0 < newsize;
     }
-    // _Chassign(off, count, ch)
     void chassign(u32 off, u32 count, E c) {
         if (count == 1)
             myptr()[off] = c;
@@ -180,12 +149,10 @@ public:
             traits::assign(myptr() + off, count, c);
     }
 
-    // ---- capacity
     u32 size() const { return mysize; }
     u32 length() const { return mysize; }
     u32 capacity() const { return myres; }
     bool empty() const { return u32(mysize) == 0; }
-    // max_size(): allocator max_size - 1
     static constexpr u32 max_size() {
         return ps3std::max_size<E>() <= 1 ? 1 : ps3std::max_size<E>() - 1;
     }
@@ -220,14 +187,13 @@ public:
     }
     void clear() { erase(begin(), end()); }
 
-    // ---- assign
     basic_string& assign(const basic_string& r) { return assign(r, 0, npos); }
     basic_string& assign(const basic_string& r, u32 roff, u32 count) {
         if (r.size() < roff) xran();
         u32 num = r.size() - roff;
         if (count < num) num = count;
         if (this == &r) {
-            erase(roff + num);   // substring
+            erase(roff + num);
             erase(0, roff);
         } else if (grow(num)) {
             traits::copy(myptr(), r.myptr() + roff, num);
@@ -236,7 +202,7 @@ public:
         return *this;
     }
     basic_string& assign(const E* p, u32 n) {
-        if (inside(p)) return assign(*this, u32(p - myptr()), n);   // substring
+        if (inside(p)) return assign(*this, u32(p - myptr()), n);
         if (grow(n)) {
             traits::copy(myptr(), p, n);
             eos(n);
@@ -254,7 +220,6 @@ public:
     }
     basic_string& assign(const E* first, const E* last) { return replace(begin(), end(), first, last); }
 
-    // ---- append
     basic_string& append(const basic_string& r) { return append(r, 0, npos); }
     basic_string& append(const basic_string& r, u32 roff, u32 count) {
         if (r.size() < roff) xran();
@@ -268,7 +233,7 @@ public:
         return *this;
     }
     basic_string& append(const E* p, u32 count) {
-        if (inside(p)) return append(*this, u32(p - myptr()), count);   // substring
+        if (inside(p)) return append(*this, u32(p - myptr()), count);
         if (npos - u32(mysize) <= count || u32(mysize) + count < u32(mysize)) xlen();
         u32 num;
         if (0 < count && grow(num = u32(mysize) + count)) {
@@ -290,7 +255,6 @@ public:
     basic_string& append(const E* first, const E* last) { return replace(end(), end(), first, last); }
     void push_back(E c) { insert(end(), c); }
 
-    // ---- insert
     basic_string& insert(u32 off, const basic_string& r) { return insert(off, r, 0, npos); }
     basic_string& insert(u32 off, const basic_string& r, u32 roff, u32 count) {
         if (u32(mysize) < off || r.size() < roff) xran();
@@ -298,17 +262,17 @@ public:
         if (num < count) count = num;
         if (npos - u32(mysize) <= count) xlen();
         if (0 < count && grow(num = u32(mysize) + count)) {
-            traits::move(myptr() + off + count, myptr() + off, u32(mysize) - off);   // empty out hole
+            traits::move(myptr() + off + count, myptr() + off, u32(mysize) - off);
             if (this == &r)
-                traits::move(myptr() + off, myptr() + (off < roff ? roff + count : roff), count);   // substring
+                traits::move(myptr() + off, myptr() + (off < roff ? roff + count : roff), count);
             else
-                traits::copy(myptr() + off, r.myptr() + roff, count);   // fill hole
+                traits::copy(myptr() + off, r.myptr() + roff, count);
             eos(num);
         }
         return *this;
     }
     basic_string& insert(u32 off, const E* p, u32 count) {
-        if (inside(p)) return insert(off, *this, u32(p - myptr()), count);   // substring
+        if (inside(p)) return insert(off, *this, u32(p - myptr()), count);
         if (u32(mysize) < off) xran();
         if (npos - u32(mysize) <= count) xlen();
         u32 num;
@@ -339,7 +303,6 @@ public:
     void insert(E* where, u32 count, E c) { insert(u32(where - begin()), count, c); }
     void insert(E* where, const E* first, const E* last) { replace(where, where, first, last); }
 
-    // ---- erase
     basic_string& erase(u32 off = 0, u32 count = npos) {
         if (u32(mysize) < off) xran();
         if (u32(mysize) - off < count) count = u32(mysize) - off;
@@ -362,31 +325,30 @@ public:
         return myptr() + off;
     }
 
-    // ---- replace
     basic_string& replace(u32 off, u32 n0, const basic_string& r) { return replace(off, n0, r, 0, npos); }
     basic_string& replace(u32 off, u32 n0, const basic_string& r, u32 roff, u32 count) {
         if (u32(mysize) < off || r.size() < roff) xran();
-        if (u32(mysize) - off < n0) n0 = u32(mysize) - off;   // trim n0 to size
+        if (u32(mysize) - off < n0) n0 = u32(mysize) - off;
         u32 num = r.size() - roff;
-        if (num < count) count = num;   // trim count to size
+        if (num < count) count = num;
         if (npos - count <= u32(mysize) - n0) xlen();
-        u32 nm = u32(mysize) - n0 - off;   // length of preserved tail
+        u32 nm = u32(mysize) - n0 - off;
         u32 newsize = u32(mysize) + count - n0;
         if (u32(mysize) < newsize) grow(newsize);
         E* p = myptr();
-        if (this != &r) {   // no overlap, just move down and copy in new stuff
+        if (this != &r) {
             traits::move(p + off + count, p + off + n0, nm);
             traits::copy(p + off, r.myptr() + roff, count);
-        } else if (count <= n0) {   // hole doesn't get larger, just copy in substring
+        } else if (count <= n0) {
             traits::move(p + off, p + roff, count);
             traits::move(p + off + count, p + off + n0, nm);
-        } else if (roff <= off) {   // hole gets larger, substring begins before hole
+        } else if (roff <= off) {
             traits::move(p + off + count, p + off + n0, nm);
             traits::move(p + off, p + roff, count);
-        } else if (off + n0 <= roff) {   // hole gets larger, substring begins after hole
+        } else if (off + n0 <= roff) {
             traits::move(p + off + count, p + off + n0, nm);
             traits::move(p + off, p + (roff + count - n0), count);
-        } else {   // hole gets larger, substring begins in hole
+        } else {
             traits::move(p + off, p + roff, n0);
             traits::move(p + off + count, p + off + n0, nm);
             traits::move(p + off + n0, p + roff + count, count - n0);
@@ -395,16 +357,16 @@ public:
         return *this;
     }
     basic_string& replace(u32 off, u32 n0, const E* ptr, u32 count) {
-        if (inside(ptr)) return replace(off, n0, *this, u32(ptr - myptr()), count);   // substring
+        if (inside(ptr)) return replace(off, n0, *this, u32(ptr - myptr()), count);
         if (u32(mysize) < off) xran();
         if (u32(mysize) - off < n0) n0 = u32(mysize) - off;
         if (npos - count <= u32(mysize) - n0) xlen();
         u32 nm = u32(mysize) - n0 - off;
-        if (count < n0) traits::move(myptr() + off + count, myptr() + off + n0, nm);   // smaller hole, move tail up
+        if (count < n0) traits::move(myptr() + off + count, myptr() + off + n0, nm);
         u32 num;
         if ((0 < count || 0 < n0) && grow(num = u32(mysize) + count - n0)) {
-            if (n0 < count) traits::move(myptr() + off + count, myptr() + off + n0, nm);   // move tail down
-            traits::copy(myptr() + off, ptr, count);   // fill hole
+            if (n0 < count) traits::move(myptr() + off + count, myptr() + off + n0, nm);
+            traits::copy(myptr() + off, ptr, count);
             eos(num);
         }
         return *this;
@@ -432,10 +394,9 @@ public:
         return *this;
     }
 
-    // ---- search
     u32 find(const basic_string& r, u32 off = 0) const { return find(r.myptr(), off, r.size()); }
     u32 find(const E* p, u32 off, u32 count) const {
-        if (count == 0 && off <= u32(mysize)) return off;   // null string always matches (if inside string)
+        if (count == 0 && off <= u32(mysize)) return off;
         u32 nm;
         if (off < u32(mysize) && count <= (nm = u32(mysize) - off)) {
             const E *u, *v;
@@ -450,7 +411,7 @@ public:
 
     u32 rfind(const basic_string& r, u32 off = npos) const { return rfind(r.myptr(), off, r.size()); }
     u32 rfind(const E* p, u32 off, u32 count) const {
-        if (count == 0) return off < u32(mysize) ? off : u32(mysize);   // null always matches
+        if (count == 0) return off < u32(mysize) ? off : u32(mysize);
         if (count <= u32(mysize)) {
             const E* u = myptr() + (off < u32(mysize) - count ? off : u32(mysize) - count);
             for (;; --u) {
@@ -528,7 +489,6 @@ public:
         return count;
     }
 
-    // ---- compare
     int compare(const basic_string& r) const { return compare(0, mysize, r.myptr(), r.size()); }
     int compare(u32 off, u32 n0, const basic_string& r) const { return compare(off, n0, r, 0, npos); }
     int compare(u32 off, u32 n0, const basic_string& r, u32 roff, u32 count) const {
@@ -560,7 +520,7 @@ public:
 };
 
 using string = basic_string<char>;
-using wstring = basic_string<be<u32>>;   // the PS3 wchar_t is 32-bit
+using wstring = basic_string<be<u32>>;
 
 GOWC_OFFSET(string, bx, 0x04);
 GOWC_OFFSET(string, mysize, 0x14);
@@ -568,7 +528,6 @@ GOWC_OFFSET(string, myres, 0x18);
 GOWC_SIZE(string, 0x1c);
 GOWC_SIZE(wstring, 0x1c);
 
-// ---- operators (Dinkumware: build a copy and append)
 template <class E>
 inline basic_string<E> operator+(const basic_string<E>& l, const basic_string<E>& r) {
     return basic_string<E>(l) += r;
@@ -632,4 +591,4 @@ inline void swap(basic_string<E>& l, basic_string<E>& r) {
     l.swap(r);
 }
 
-}  // namespace gowc::ps3std
+}

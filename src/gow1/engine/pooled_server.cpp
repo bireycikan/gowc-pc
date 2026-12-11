@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the pooled manager (see pooled_server.h) and the
-// pooled servers of the level classes that are not elsewhere.
 #include "gowc/game.h"
 #include "gow1/engine/pooled_server.h"
 #include "gow1/engine/c13_part.h"
@@ -43,74 +41,61 @@
 
 
 extern "C" {
-// not decompiled yet
-// class 24's server (0x4d62e8), not decompiled yet
-extern gowc::u8 g_006cfe0c[0x194];   // the sound system's state (level_sets.cpp)
-// class 8's server (0x4d5a08), not decompiled yet
-extern char g_006a20b0[];          // the material being loaded: its name
-extern gowc::be<gowc::u32> g_006d084c;   // the record writer's buffer (server_setup.cpp): none, data is little-endian
-// class 33's server (0x4d5400), not decompiled yet
-// the class 33 server's derived objects (classes 15, 28 and 39)
-extern gowc::bep<gowc::render::View> g_006a0fe0;   // the view being drawn (server_class.cpp)
-extern gowc::be<gowc::u32> g_006a0ff4;              // the view's packet (server_class.cpp)
-extern gowc::be<gowc::u32> g_006a0fd8;              // the render server's frame scratch ...
-extern gowc::be<gowc::u32> g_006a0fdc;              // ... and the bytes of it used this frame
-extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;   // the lights' default level (level_sets.cpp)
-extern gowc::u8 g_0052bbc0[0x2c];   // +0x28: the far depth
+extern gowc::u8 g_006cfe0c[0x194];
+extern char g_006a20b0[];
+extern gowc::be<gowc::u32> g_006d084c;
+extern gowc::bep<gowc::render::View> g_006a0fe0;
+extern gowc::be<gowc::u32> g_006a0ff4;
+extern gowc::be<gowc::u32> g_006a0fd8;
+extern gowc::be<gowc::u32> g_006a0fdc;
+extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;
+extern gowc::u8 g_0052bbc0[0x2c];
 extern gowc::be<gowc::u32> g_0052b4d8;
-// the lights' server (0x4d57b8), not decompiled yet
 }
-namespace gowc::engine { u32 model_desc_make_empty(ObjClass*); }   // 0x38cd20 model_desc_b.cpp
+namespace gowc::engine { u32 model_desc_make_empty(ObjClass*); }
 namespace {
-// a class slot that answers 0 (the PS3 shares one "return 0" body)
 gowc::u32 obj_class_slot_none(gowc::engine::ObjClass*) { return 0; }
 }
 
 
 namespace gowc::render {
-void material_nop_1e272c();   // material.cpp (0x1e272c)
-// the GS packet node and its strip emitters (gs_packet.cpp)
+void material_nop_1e272c();
 struct GsDrawPacket;
-extern u8 g_renderer_state[0x134980];   // 0x563a78 (renderer_state.cpp)
-extern DrawList& g_gs_draw_list;         // 0x6583c0 the opaque mesh sort list (gs_packet.cpp)
+extern u8 g_renderer_state[0x134980];
+extern DrawList& g_gs_draw_list;
 void gs_shader_fill_kind0(GsDrawPacket* p, const engine::Mat4* proj, const engine::Mat4* extra, u32 extra_ptr,
-                          u64 flags, u32 pass_kind, u32 pass, u32 slot, const be<f32>* colour);   // 0x200790
-u64 gs_packet_begin_strip(GsDrawPacket* p, u32 count);                                            // 0x2008fc
-void gs_strip_emit_positions(GsDrawPacket* p, s32 count, const be<f32>* in);                      // 0x200260
-void gs_packet_bind_positions(GsDrawPacket* p);                                                   // 0x201208
-u32 gs_packet_set_vertices(GsDrawPacket* p, s32 count, u32 primitive, u32 extra);                  // 0x2009e8
+                          u64 flags, u32 pass_kind, u32 pass, u32 slot, const be<f32>* colour);
+u64 gs_packet_begin_strip(GsDrawPacket* p, u32 count);
+void gs_strip_emit_positions(GsDrawPacket* p, s32 count, const be<f32>* in);
+void gs_packet_bind_positions(GsDrawPacket* p);
+u32 gs_packet_set_vertices(GsDrawPacket* p, s32 count, u32 primitive, u32 extra);
 void gs_strip_emit_vertices(GsDrawPacket* p, s32 count, const be<s32>* pos, const be<s32>* a, const be<s32>* b,
-                            const be<s32>* c);                                                    // 0x200378
-void gs_packet_bind_streams(GsDrawPacket* p);                                                     // 0x200bac
-}  // namespace gowc::render
+                            const be<s32>* c);
+void gs_packet_bind_streams(GsDrawPacket* p);
+}
 
 namespace gowc::engine {
 
 struct RecordHeader;
-ObjHdr* model_record_load(ObjClass*, RecordHeader* rec, u8* data);   // 0x191ce8 (model_record.cpp)
-void model_level_end(ObjClass*, void* rec, ObjHdr* o);                // 0x38ca54 (model_record.cpp)
-ObjHdr* model_obj_alloc(ObjClass*, const ObjDef* def);                // 0x38c9b4 (model_record.cpp)
-void model_obj_free(ObjClass*, ObjHdr* o);                            // 0x38c96c (model_record.cpp)
-ObjHdr* flp_record_load(ObjClass*, RecordHeader* rec, u8* data);      // 0x182530 (flash_movie.cpp)
+ObjHdr* model_record_load(ObjClass*, RecordHeader* rec, u8* data);
+void model_level_end(ObjClass*, void* rec, ObjHdr* o);
+ObjHdr* model_obj_alloc(ObjClass*, const ObjDef* def);
+void model_obj_free(ObjClass*, ObjHdr* o);
+ObjHdr* flp_record_load(ObjClass*, RecordHeader* rec, u8* data);
 
-// pooled_server_init .. level_server_free (the pooled manager, class 4's server): src/engine/engine/pooled_base.cpp
 namespace {
 PooledServer* ps(ObjClass* c) { return static_cast<PooledServer*>(c); }
-}  // namespace
+}
 
-// class 8's server (the materials' pooled server): src/engine/engine/material_server.cpp
-
-void* sound_server_load(ObjClass* c, ObjHdr* record, const void* data);   // sound_bank_loader.cpp
-
-// ==== class 24's server (table 0x4d62e8): 0x38-byte objects and three rings
+void* sound_server_load(ObjClass* c, ObjHdr* record, const void* data);
 
 struct SoundServer : PooledServer {
-    ObjLink rings[3];   // 0x4c (empty: each points at itself)
+    ObjLink rings[3];   // 0x4c
 };
 GOWC_SIZE(SoundServer, 0x64);
 
 
-// @gow1 001b2734  a sound bank's i-th sound definition (8 bytes each from +0x2c)
+// @gow1 001b2734
 const ObjDef* sound_bank_entry(const ObjDef* bank, u32 i) {
     return ptr<const ObjDef>(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(bank) + 0x2c)) + i * 8);
 }
@@ -121,17 +106,16 @@ void sound_voice_construct(SoundVoice* v, const ObjDef* def) {
     v->state = 0x20;
     v->next = nullptr;
     v->prev = nullptr;
-    v->link.next = nullptr;   // the header's guard
+    v->link.next = nullptr;
     v->link.prev = nullptr;
     v->play_state = 0;
     v->busy = 0;
     v->vflags = 0;
     v->handle = u32(def->_04);
-    std::memset(&v->voice, 0, 0x18);   // 0x20..0x38
+    std::memset(&v->voice, 0, 0x18);
 }
 
-// @gow1 001b3124  (class 24's server: alloc) a voice of a sound (type 0: a bank, its first sound; types above
-// 2: none) from the server's pool, put on the server's third ring
+// @gow1 001b3124
 ObjHdr* sound_voice_alloc(ObjClass* c, const ObjDef* def) {
     const u32 type = obj_type(u32(def->id));
     if (type == 0) def = sound_bank_entry(def, 0);
@@ -141,7 +125,7 @@ ObjHdr* sound_voice_alloc(ObjClass* c, const ObjDef* def) {
     if (!v) return nullptr;
     sound_voice_construct(v, def);
     auto* n = static_cast<LevelLinkRing*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
-    ObjLink* head = &s->rings[2];   // +0x5c
+    ObjLink* head = &s->rings[2];
     n->prev = nullptr;
     n->object = reinterpret_cast<ObjClass*>(v);
     n->next = reinterpret_cast<LevelLinkRing*>(head);
@@ -152,9 +136,7 @@ ObjHdr* sound_voice_alloc(ObjClass* c, const ObjDef* def) {
     return reinterpret_cast<ObjHdr*>(v);
 }
 
-// @gow1 001b3b1c  (slot 0x54) the voice's ring node off the server's ring +0x5c (back to the 12-byte pool),
-// then the voice back to the server's pool. The PS3 does not check that the node was found (it would write
-// through null).
+// @gow1 001b3b1c
 void sound_voice_free(ObjClass* c, ObjHdr* o) {
     auto* s = reinterpret_cast<SoundServer*>(c);
     auto* head = reinterpret_cast<LevelLinkRing*>(&s->rings[2]);
@@ -171,8 +153,7 @@ void sound_voice_free(ObjClass* c, ObjHdr* o) {
     mem::pool_free(s->pool.get(), o);
 }
 
-// @gow1 001b2828  a voice takes its handle: a dead one becomes -1, a live one is playing (a looping sound
-// also marks the voice looping)
+// @gow1 001b2828
 void sound_voice_take_handle(SoundVoice* v) {
     if (!sound_handle_alive(&v->handle)) {
         v->handle = 0xffffffffu;
@@ -188,8 +169,7 @@ void sound_voice_set_handle(SoundVoice* v, u32 handle) {
     sound_voice_take_handle(v);
 }
 
-// @gow1 001b3980  (class 24's server: can_activate) a looping sound whose handle is still alive starts
-// playing at once; always yes
+// @gow1 001b3980
 bool sound_voice_can_activate(ObjClass*, ObjHdr* h) {
     auto* v = reinterpret_cast<SoundVoice*>(h);
     if (u32(v->handle) & 0x10) {
@@ -199,15 +179,13 @@ bool sound_voice_can_activate(ObjClass*, ObjHdr* h) {
     return true;
 }
 
-// @gow1 001b42b8  (class 24's server: can_deactivate) a playing voice is stopped (SMPD call 0xc) when it
-// loops, is stopping or has flag 0x800; always yes. A busy voice first waits for the sound tick (PS3:
-// the compiler hoisted the loads, so an unequal pair spins for ever).
+// @gow1 001b42b8
 bool sound_voice_can_deactivate(ObjClass*, ObjHdr* h) {
     auto* v = reinterpret_cast<SoundVoice*>(h);
     const u32 voice = v->voice;
     if (voice == 0) return true;
     if (v->busy) {
-        const volatile u32* st = reinterpret_cast<const volatile u32*>(g_006cfe0c);   // raw big-endian words
+        const volatile u32* st = reinterpret_cast<const volatile u32*>(g_006cfe0c);
         while (st[0x188 / 4] != st[0xc / 4]) {
         }
     }
@@ -218,17 +196,13 @@ bool sound_voice_can_deactivate(ObjClass*, ObjHdr* h) {
     return true;
 }
 
-// @gow1 001b28c0  a voice's SMPD voice (from a start or an update), no longer waiting for the tick
+// @gow1 001b28c0
 void sound_voice_set_voice(u32 voice, SoundVoice* v) {
     v->voice = voice;
     v->busy = 0;
 }
 
-// @gow1 001b4d3c  (class 24's server: update_all) each voice's frame: killed ones deactivated, dead
-// handles dropped; an audible voice (some volume, or flag 0x4000) is started (play_state 1 -> 2, SMPD 10
-// with its parameters), a silent one stopped (SMPD 12; 2 -> 3 -> 4 -> 0), a playing one updated (SMPD 11
-// with its changes). A voice still waiting for the sound tick only counts at 0x6cff98.
-// (The PS3 first walks the ring at +0x4c to its end without using what it finds.)
+// @gow1 001b4d3c
 void sound_server_update_all(ObjClass* c) {
     u8* settings = g_006cfe0c;
     auto& waiting = *reinterpret_cast<be<u32>*>(settings + 0x18c);
@@ -321,7 +295,6 @@ void sound_server_update_all(ObjClass* c) {
             if (!((u32(v->handle) >> 4) & 1)) v->vflags = u16(u32(v->vflags) & ~0x2000u);
             continue;
         }
-        // kUpdate
         if (u32(v->voice) == 0) {
             v->play_state = 0;
             continue;
@@ -332,18 +305,17 @@ void sound_server_update_all(ObjClass* c) {
     }
 }
 
-// @gow1 001b2bb8 @gow1 001b4218  a ring 0 item's sound goes (plugin command 0xe on its +0x24 id, when it has one)
+// @gow1 001b2bb8 @gow1 001b4218
 void sound_item_release_e(u8* item) {
     const s32 id = *reinterpret_cast<const be<s32>*>(item + 0x24);
     if (id != 0) snd::plugin_call5(0x534d5044, 0xe, u32(id), 0, 0, 0, 0);
 }
-// @gow1 001b4268 @gow1 001b2c70  a ring 1 item's sound goes (plugin command 4 on its +0x24 id, when it is not negative)
+// @gow1 001b4268 @gow1 001b2c70
 void sound_item_release_4(u8* item) {
     const s32 id = *reinterpret_cast<const be<s32>*>(item + 0x24);
     if (id >= 0) snd::plugin_call5(0x534d5044, 4, u32(id), 0, 0, 0, 0);
 }
 namespace {
-// a ring of heap items linked at their +4: each released and freed, the ring left empty
 void sound_ring_free(ObjLink* head, void (*release)(u8*)) {
     ObjLink* l = head->next.get();
     u8* item = l ? reinterpret_cast<u8*>(l) - 4 : nullptr;
@@ -357,11 +329,9 @@ void sound_ring_free(ObjLink* head, void (*release)(u8*)) {
     head->next = head;
     head->prev = head;
 }
-}  // namespace
+}
 
-// @gow1 001b5a10  @gow1 001b5c0c (an identical copy)  the sound server's destructor: its voices freed (ring 2),
-// the items of rings 0 and 1 released and freed, ring 2's nodes back to pool_12, then the pooled server's
-// (tables 0x4d62e8, 0x4d4380 and 0x4d1770 on the way)
+// @gow1 001b5a10 @gow1 001b5c0c
 void sound_server_dtor(ObjClass* c) {
     auto* s = static_cast<SoundServer*>(static_cast<PooledServer*>(c));
     ObjLink* voices = &s->rings[2];
@@ -394,7 +364,7 @@ const ObjClassVt g_sound_server_vt = {   // @gow1 004d62e8
     pooled_construct, obj_class_can_free, sound_voice_can_deactivate, sound_voice_can_activate, obj_class_find_existing,
 };
 
-// @gow1 001b44ec  (class 24's default level alloc)  @gow1 001b4370 @gow1 001b3bec (the constructor)
+// @gow1 001b44ec @gow1 001b4370 @gow1 001b3bec
 ObjHdr* sound_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<SoundServer*>(mem::alloc(sizeof(SoundServer)));
     pooled_server_init(s, def, &g_sound_server_vt, 0x38, 8, 0x10);
@@ -406,19 +376,13 @@ ObjHdr* sound_server_make(ObjClass*, const ObjDef* def) {
     return &s->hdr;
 }
 
-// ==== the lights' server (table 0x4d57b8): 0xf0-byte lights (16-byte aligned)
-
-bool lights_can_deactivate(ObjClass*, ObjHdr*);   // level_sets.cpp
+bool lights_can_deactivate(ObjClass*, ObjHdr*);
 bool lights_can_activate(ObjClass*, ObjHdr*);
 
-// LightDef: moved to src/engine/engine/light_make.cpp (per-game layout, GOW2 shares the code)
-
-
-// @gow1 00187d1c  a light forgets its target (made again by light_bind_target)
+// @gow1 00187d1c
 void light_target_forget(ObjHdr* o) { reinterpret_cast<Light*>(o)->_e8 = 0u; }
 
-// @gow1 00187d98 @gow1 00187fbc (0x187fbc: a tail-call thunk)  a light's target made once from its definition and activated; each of its channels driven
-// from the light's position (12 bytes) from frame 0
+// @gow1 00187d98 @gow1 00187fbc
 void light_bind_target(ObjHdr* o) {
     auto* l = reinterpret_cast<Light*>(o);
     if (!l->target || u32(l->_e8)) return;
@@ -439,26 +403,17 @@ void light_bind_target(ObjHdr* o) {
     }
 }
 
-// kLightHalfPi, LightRing: moved to src/engine/engine/light_make.cpp
-
-// light_set_pos (0x187d28): moved to src/engine/engine/lights_level.cpp (shared with GOW2)
-
-// light_set_dir (0x188008), light_construct (0x1883e4 / 0x18862c), lights_server_alloc (0x38a5d8): moved to
-// src/engine/engine/light_make.cpp (the Light layout is per-game, GOW2 shares the code)
-
 namespace {
-// lights_server_dtor (0x38a858) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
-}  // namespace
+}
 void lights_server_dtor(ObjClass* c);
 namespace {
-// lights_server_destroy (0x38a908) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
-}  // namespace
+}
 void lights_server_destroy(ObjClass* c);
 namespace {
-}  // namespace
-ObjHdr* lights_server_alloc(ObjClass* c, const ObjDef* def);   // src/engine/engine/light_make.cpp
+}
+ObjHdr* lights_server_alloc(ObjClass* c, const ObjDef* def);
 namespace {
-// @gow1 00188e04  a lights record: its data kept as the material scratch (words 0x8..0x54 little-endian)
+// @gow1 00188e04
 void* lights_server_load(ObjClass*, ObjHdr* rec, const void* data) {
     const u32 size = *reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(rec) + 4);
     g_types.material_loaded = 1;
@@ -467,8 +422,7 @@ void* lights_server_load(ObjClass*, ObjHdr* rec, const void* data) {
     for (int i = 2; i <= 0x15; ++i) words[i] = bswap(words[i]);
     return g_types.material;
 }
-// @gow1 00188bc0  slot 0x2c: the light made from the kept data (alloc, construct without a def, activate),
-// named in the current frame
+// @gow1 00188bc0
 void lights_server_made(ObjClass* c, ObjHdr* rec, const ObjDef* data) {
     ObjHdr* o = c->vt->alloc(c, data);
     c->vt->construct(c, o, nullptr);
@@ -476,9 +430,9 @@ void lights_server_made(ObjClass* c, ObjHdr* rec, const ObjDef* data) {
     frame_set(current_frame(), reinterpret_cast<const char*>(rec) + 8, addr_of(o));
     g_types.material_loaded = 0;
 }
-// @gow1 0038a5b0 @gow2-twin 00422b70  (the light needs no destructor)
+// @gow1 0038a5b0 @gow2-twin 00422b70
 void lights_server_free(ObjClass* c, ObjHdr* o) { mem::pool_free(ps(c)->pool.get(), o); }
-}  // namespace
+}
 
 const ObjClassVt g_lights_server_vt = {   // @gow1 004d57b8 @gow2-twin 00516530
     lights_server_dtor, lights_server_destroy, pooled_register, obj_class_update_all, obj_class_shutdown,
@@ -489,17 +443,15 @@ const ObjClassVt g_lights_server_vt = {   // @gow1 004d57b8 @gow2-twin 00516530
     lights_server_free, pooled_construct, obj_class_can_free, lights_can_deactivate, lights_can_activate, obj_class_find_existing,
 };
 
-// @gow1 0038a704  (class 6's default level alloc)
+// @gow1 0038a704
 ObjHdr* lights_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<PooledServer*>(mem::alloc(sizeof(PooledServer)));
     pooled_server_init(s, def, &g_lights_server_vt, 0xf0, 0x10);
     return &s->hdr;
 }
 
-// ==== class 33's server (table 0x4d5400 over 0x4d56c0): no pool of its own
-
-struct C21Server : PooledServer {   // PooledServer::pool is here a value (0x52b4d8: 3)
-    be<u32> _4c;   // 0x4c 2
+struct C21Server : PooledServer {
+    be<u32> _4c;   // 0x4c
 };
 GOWC_SIZE(C21Server, 0x50);
 
@@ -511,10 +463,9 @@ void c21_server_destroy(ObjClass* c) {
     pooled_server_release_nodes(ps(c));
     mem::free_checked(c);
 }
-}  // namespace
+}
 
-// @gow1 001876fc  update_all while the drawn view is one of the server's (+0x48): its objects seen by that
-// view (their +0xd8) updated, dying ones deactivated, paused ones skipped
+// @gow1 001876fc
 void c21_server_update_all(ObjClass* c) {
     const u32 bits = g_006a0fe0->_3b0;
     if (!(bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x48)))) return;
@@ -530,8 +481,7 @@ void c21_server_update_all(ObjClass* c) {
         if (bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0xd8))) c->vt->update(c, h);
     }
 }
-// @gow1 003894dc @gow2-twin 00421c7c  slot 0x38: a class definition (0x14 bytes, game heap) for another class like this one:
-// id (type << 16 | type), 0, the class's +0x1c and max_active, 0
+// @gow1 003894dc @gow2-twin 00421c7c
 u32 pooled_class_def(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     const u32 w1c = c->_1c, max_active = c->max_active;
@@ -559,14 +509,14 @@ const RenderServerVt g_c21_server_vt = {{   // @gow1 004d5400
     c21_server_frame_begin, c21_server_frame_end,
 };
 
-// @gow1 001875e8 @gow1 0018798c  (the base table 0x4d56c0; @gow1 0018109c @gow2-open 00080b34 @gow2-open 00080b6c @gow1 00181134 sets 0x4d5400)
+// @gow1 001875e8 @gow1 0018798c @gow1 0018109c @gow2-open 00080b34 @gow2-open 00080b6c @gow1 00181134
 void c21_server_init(C21Server* s, const ObjDef* def, const ObjClassVt* vt) {
     pooled_server_init(s, def, vt, 0);
     s->pool = ptr<mem::Pool>(u32(g_0052b4d8));
     s->_4c = 2;
 }
 
-// @gow1 001810d4  (class 33's default level alloc)
+// @gow1 001810d4
 ObjHdr* c21_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<C21Server*>(mem::alloc(sizeof(C21Server)));
     c21_server_init(s, def, &g_c21_server_vt);
@@ -580,7 +530,7 @@ void c0f_server_update_all(ObjClass* c);
 void c0f_server_dtor(ObjClass* c);
 void c0f_server_destroy_self(ObjClass* c);
 
-const RenderServerVt g_c0f_server_vt = {{   // @gow1 004d5b90 @gow2-twin 005168d0 (class 15's level objects, over the class 33 server)
+const RenderServerVt g_c0f_server_vt = {{   // @gow1 004d5b90 @gow2-twin 005168d0
     c0f_server_dtor, c0f_server_destroy_self, pooled_register, c0f_server_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(model_record_load),
@@ -591,11 +541,10 @@ const RenderServerVt g_c0f_server_vt = {{   // @gow1 004d5b90 @gow2-twin 005168d
     c0f_server_frame_begin, c21_server_frame_end,
 };
 
-// c1c_server_dtor / c1c_server_destroy_self moved to src/engine/engine/server_dtors.cpp
 void c1c_server_dtor(ObjClass* c);
 void c1c_server_destroy_self(ObjClass* c);
 void c1c_server_update_all(ObjClass* cl);
-const RenderServerVt g_c1c_server_vt = {{   // @gow1 004d7940 @gow2-twin 00518040 (class 28's level objects, over the class 33 server)
+const RenderServerVt g_c1c_server_vt = {{   // @gow1 004d7940 @gow2-twin 00518040
     c1c_server_dtor, c1c_server_destroy_self, pooled_register, c1c_server_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, obj_class_slot_28, obj_class_slot_2c,
     obj_class_pause_all, obj_class_resume_all, pooled_class_def, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44,
@@ -604,13 +553,7 @@ const RenderServerVt g_c1c_server_vt = {{   // @gow1 004d7940 @gow2-twin 0051804
     obj_class_deactivate_pending, c21_server_frame_end,
 };
 
-// @gow1 001deba8  class 28's batches drawn for the view: each batch whose mask the view takes (and, with
-// info flag 0x10, whose sphere the view sees; one outside ends the whole pass, as on the PS3) gets a draw
-// record (its matrix in the camera's space, twice, from the frame arena; the lights at its position when
-// bits_c0 has 0x800), its chain's material's first layer made into a colour and pass for its GS packet
-// node, then its records of the slot it built last emitted as strips: positions only when _148 is set
-// (that batch goes to the volume list), else the vertex streams of info flags 2 / 4 / 8 (the opaque list).
-// (The PS3 also divides a copy of the layer's _10 by 128 that nothing reads.)
+// @gow1 001deba8
 void c1c_server_update_all(ObjClass* cl) {
     render::View* view = g_006a0fe0.get();
     Camera* cam = view_camera(view);
@@ -619,7 +562,7 @@ void c1c_server_update_all(ObjClass* cl) {
     if (!(view_bits & u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(cl) + 0x48)))) return;
     for (ObjLink* l = cl->active.get(); l; l = l->next.get()) {
         auto* b = reinterpret_cast<render::VuBatch*>(obj_from_active_link(l));
-        auto* part = reinterpret_cast<C13Part*>(b);   // the render part prefix (colour, bits, materials, mask)
+        auto* part = reinterpret_cast<C13Part*>(b);
         const s32 slot = s8(b->slot);
         b->single = u8(slot);
         render::VuChain* chain = b->chain[slot].get();
@@ -666,7 +609,6 @@ void c1c_server_update_all(ObjClass* cl) {
         }
         rec->lights = lights;
 
-        // the material named by the chain, its animation player run late when it plays
         auto* list = static_cast<HeapArray*>(part->class8.get());
         auto* mat = ptr<render::Material>(
             u32(reinterpret_cast<be<u32>*>(list->data.get())[u32(chain->_08)]));
@@ -709,7 +651,7 @@ void c1c_server_update_all(ObjClass* cl) {
                                      colour);
 
         const u32 kinds = u32(b->info->flags);
-        auto count_of = [&](u32 r) {   // the qwords the record holds (its head's count word)
+        auto count_of = [&](u32 r) {
             render::VuRecord& rr = b->record.get()[r];
             return s32(u32(rr.start[slot].get()[s32(rr.head_words)]) & ~0x8000u);
         };
@@ -738,7 +680,6 @@ void c1c_server_update_all(ObjClass* cl) {
             }
             render::gs_packet_bind_streams(node);
         }
-        // the shadow volumes' list (R+0x748b8, 0x5d8330) or the opaque one
         out = u32(b->_148) ? reinterpret_cast<render::DrawList*>(render::g_renderer_state + 0x748b8)
                            : &render::g_gs_draw_list;
         const u32 i = u32(out->count) + 1;
@@ -751,11 +692,10 @@ void c1c_server_update_all(ObjClass* cl) {
 }
 
 
-// c27_server_dtor / c27_server_destroy moved to src/engine/engine/server_dtors.cpp
 void c27_server_dtor(ObjClass* c);
 void c27_server_destroy(ObjClass* c);
 
-const RenderServerVt g_c27_server_vt = {{   // @gow1 004d5f10 @gow2-twin 00516c18 (class 39's level objects, over the class 33 server)
+const RenderServerVt g_c27_server_vt = {{   // @gow1 004d5f10 @gow2-twin 00516c18
     c27_server_dtor, c27_server_destroy, pooled_register, c27_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, c27_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c27_record_load), obj_class_slot_2c,
@@ -765,31 +705,20 @@ const RenderServerVt g_c27_server_vt = {{   // @gow1 004d5f10 @gow2-twin 00516c1
     c27_frame_begin, c21_server_frame_end,
 };
 
-// class 15's level object (0x6c bytes): a class 33 server with a pool of 0x24-byte items
 struct C0fServer : C21Server {
     be<u32> _50, _54, _58, _5c, _60, _64;   // 0x50
     bep<mem::Pool> items;                   // 0x68
 };
 GOWC_SIZE(C0fServer, 0x6c);
 
-// c0f_server_dtor (0x191adc) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
 void c0f_server_dtor(ObjClass* c);
-// c0f_server_destroy_self (0x195438) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
 void c0f_server_destroy_self(ObjClass* c);
-
-// ---- class 15's sphere tree: the bounding spheres of its still models (built once the set stays the same
-// for three frames), a balanced binary tree in `_5c` (node 1 the root, 20-byte nodes)
-
-// (a model's bounding sphere: BoundSphere, model_obj.h; its index is the model's table entry)
 
 namespace {
 be<u32>& hword(void* p, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(p) + off); }
 
-// c0f_model_frame_begin 0x18f610, sphere_merge 0x18f6d0, sphere_tree_set 0x18f650, sphere_swap 0x18f80c: moved to
-// src/engine/engine/sphere_tree.cpp (GOW2 has the same code)
-}  // namespace
+}
 
-// sphere_tree_size (0x18f8c0): moved to src/engine/engine/sphere_tree.cpp (GOW2 uses it)
 u32 sphere_tree_size(u32 n);
 void c0f_model_frame_begin(ObjClass*, ObjHdr* h);
 BoundSphere* sphere_merge(BoundSphere* out, const BoundSphere* a, const BoundSphere* b);
@@ -799,12 +728,9 @@ BoundSphere* sphere_tree_build(BoundSphere* out, BoundSphere* e, BoundSphere* tr
 
 namespace {
 
-// sphere_axis, sphere_tree_build 0x18f8f0: moved to src/engine/engine/sphere_tree.cpp (GOW2 0x285c38)
 Model* c0f_model_of(u8* h) { return ptr<Model>(u32(hword(ptr<u8>(u32(hword(h, 0x18))), 0xfc))); }
 
-// @gow1 001923c0  the still models (not dying, owner without flag 2 at +0xf0, mask +0xc0 without bit 62; at
-// most 0x400) numbered in the table _50 (their +0x11a), each one's sphere (its parts' spheres at their joints,
-// merged) and the tree over them built in _5c
+// @gow1 001923c0
 void c0f_build_sphere_tree(C0fServer* c) {
     if (u32(c->_50)) {
         ObjHdr* list[0x400];
@@ -823,7 +749,7 @@ void c0f_build_sphere_tree(C0fServer* c) {
             const u32 nodes = sphere_tree_size(u32(n));
             auto* e = static_cast<BoundSphere*>(mem::heap_alloc(mem::heap_current(), u32(n) * 0x14, 0x20));
             mem::heap_pop();
-            BoundSphere acc{};   // (a model without parts keeps the previous one's)
+            BoundSphere acc{};
             for (s32 k = 0; k < n; ++k) {
                 u8* h = reinterpret_cast<u8*>(list[k]);
                 const u32 parts = u32(hword(h, 0xe4));
@@ -842,7 +768,6 @@ void c0f_build_sphere_tree(C0fServer* c) {
                     s.y = std::fmaf(M(9), z, std::fmaf(M(1), x, M(5) * y)) + M(13);
                     s.z = std::fmaf(M(10), z, std::fmaf(M(2), x, M(6) * y)) + M(14);
                     s.r = std::sqrt(std::fmaf(M(2), M(2), std::fmaf(M(0), M(0), M(1) * M(1)))) * f32(b[1]);
-                    // (the PS3 also leaves the centre and radius in 0x6a20f8, read by nothing here)
                     if (j == 0) {
                         acc = s;
                     } else {
@@ -875,12 +800,10 @@ void c0f_build_sphere_tree(C0fServer* c) {
     c->_60 = 1;
     c->_64 = 0;
 }
-}  // namespace
+}
 
 namespace {
-// @gow1 00194ffc  the sphere tree walked from `node` in the camera's space `v`: a node outside the view's depth
-// range or side planes is skipped with its subtree; a leaf's model (the table _50, if it is still there and
-// in the view) is drawn, `inside` when its sphere is inside all six planes
+// @gow1 00194ffc
 void c0f_tree_draw(C0fServer* c, BoundSphere* tree, const Mat4* v, u32 node) {
     render::View* view = g_006a0fe0.get();
     auto* table = ptr<be<u32>>(u32(c->_50));
@@ -931,11 +854,9 @@ void c0f_tree_draw(C0fServer* c, BoundSphere* tree, const Mat4* v, u32 node) {
         node = stack[--sp];
     }
 }
-}  // namespace
+}
 
-// @gow1 00195520  update_all while the drawn view is one of the server's (+0x48): without a tree (or with
-// none built) every model the view sees (+0xd8) drawn; with one, those outside it (+0x11a < 0) drawn, then
-// the tree walked from the root with all six planes, in the camera's space (its inverse world, cached)
+// @gow1 00195520
 void c0f_server_update_all(ObjClass* cl) {
     auto* c = static_cast<C0fServer*>(cl);
     render::View* view = g_006a0fe0.get();
@@ -951,7 +872,7 @@ void c0f_server_update_all(ObjClass* cl) {
     if (!tree) return;
     auto* head = reinterpret_cast<render::ViewLink*>(&view->cameras);
     render::ViewLink* first = view->cameras.next.get();
-    Camera* cam = first != head ? first->camera.get() : nullptr;   // (the PS3 reads through null)
+    Camera* cam = first != head ? first->camera.get() : nullptr;
     const Mat4* world = &cam->local;
     if (s16(cam->joint) != kJointNone) {
         if (u64(cam->stamp) != u64(g_xform_stamp)) node_update_world(cam, g_xform_stamp);
@@ -968,8 +889,7 @@ void c0f_server_update_all(ObjClass* cl) {
     c0f_tree_draw(c, ptr<BoundSphere>(u32(c->_5c)), &v, 1);
 }
 
-// @gow1 00192940 @gow2-open 00288e5c  slot 0x6c: the models' frame begins (dying ones deactivated, paused ones skipped); the tree
-// rebuilt once it has been out of date (_60 = 0) for three frames
+// @gow1 00192940 @gow2-open 00288e5c
 void c0f_server_frame_begin(ObjClass* cl) {
     auto* c = static_cast<C0fServer*>(cl);
     for (ObjLink* l = cl->active.get(); l;) {
@@ -984,12 +904,10 @@ void c0f_server_frame_begin(ObjClass* cl) {
     if (u32(c->_64) > 2) c0f_build_sphere_tree(c);
 }
 
-// c0f_model_can_deactivate (0x38cbd4) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
 bool c0f_model_can_deactivate(ObjClass* c, ObjHdr* o);
-// c0f_model_can_activate (0x38c8dc) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
 bool c0f_model_can_activate(ObjClass* c, ObjHdr* o);
 
-// @gow1 0038cf08 @gow2-open 00425104  (class 15's level alloc)  @gow1 0019198c @gow2-open 00287c04 @gow1 00191268 @gow2-open 002874e0 (the constructor)
+// @gow1 0038cf08 @gow2-open 00425104 @gow1 0019198c @gow2-open 00287c04 @gow1 00191268 @gow2-open 002874e0
 ObjHdr* c0f_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<C0fServer*>(mem::alloc(sizeof(C0fServer)));
     c21_server_init(s, def, &g_c0f_server_vt);
@@ -1004,15 +922,14 @@ ObjHdr* c0f_server_make(ObjClass*, const ObjDef* def) {
     return &s->hdr;
 }
 
-ObjHdr* c13_record_load(ObjClass*, void* rec, void* payload);   // 0x198840 c13_record.cpp
-void c13_level_end(ObjClass*, void* rec, ObjHdr* o);            // 0x197744
-ObjHdr* c13_obj_alloc(ObjClass* c, const ObjDef* def);          // 0x199200 c13_record.cpp
-void c13_obj_free(ObjClass* c, ObjHdr* o);                      // 0x1977cc c13_record.cpp
-void c13_server_frame_begin(ObjClass* mgr);                     // 0x19998c c13_frame.cpp
-void c13_server_update_all(ObjClass* mgr);                      // 0x197860 c13_frame.cpp
+ObjHdr* c13_record_load(ObjClass*, void* rec, void* payload);
+void c13_level_end(ObjClass*, void* rec, ObjHdr* o);
+ObjHdr* c13_obj_alloc(ObjClass* c, const ObjDef* def);
+void c13_obj_free(ObjClass* c, ObjHdr* o);
+void c13_server_frame_begin(ObjClass* mgr);
+void c13_server_update_all(ObjClass* mgr);
 
-// @gow1 00197dfc  slot 0x60: a type-0 object whose definition does not keep it (+0x54 bit 0x1000) lets its
-// part go
+// @gow1 00197dfc
 bool c13_obj_can_deactivate(ObjClass*, ObjHdr* o) {
     if (obj_type(u32(o->id)) == 0) {
         const u8* def = reinterpret_cast<const u8*>(static_cast<Obj*>(o)->def.get());
@@ -1021,11 +938,9 @@ bool c13_obj_can_deactivate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// c13_server_dtor (0x19ab38) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
 void c13_server_dtor(ObjClass* c);
-// c13_server_destroy_self (0x1998cc) moved to src/engine/engine/server_dtors.cpp (GOW2 shares it)
 void c13_server_destroy_self(ObjClass* c);
-const RenderServerVt g_c13_server_vt = {{   // @gow1 004d5da8 @gow2-twin 00516ab0 (class 19's level objects, over the class 33 server)
+const RenderServerVt g_c13_server_vt = {{   // @gow1 004d5da8 @gow2-twin 00516ab0
     c13_server_dtor, c13_server_destroy_self, pooled_register, c13_server_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
     reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c13_record_load),
@@ -1036,27 +951,23 @@ const RenderServerVt g_c13_server_vt = {{   // @gow1 004d5da8 @gow2-twin 00516ab
     c13_server_frame_begin, c21_server_frame_end,
 };
 
-// the pool class 19's objects share through a world level (its +0x44), made once per outermost level
 struct C13Shared {
-    be<u32> _00;            // 0x00 0
-    bep<mem::Pool> pool;    // 0x04 0x800-byte, 64-aligned objects
+    be<u32> _00;            // 0x00
+    bep<mem::Pool> pool;    // 0x04
 };
-// how big the shared pool starts for one level (the rest: none, growing by 4)
 struct C13PoolSize {
     const char* level;
     u32 count;
     u16 grow;
 };
-const C13PoolSize g_c13_pool_size = {"wad_r_perm", 0x5a, 0};   // @gow1 00531628 (also read by 0x1986b8)
+const C13PoolSize g_c13_pool_size = {"wad_r_perm", 0x5a, 0};   // @gow1 00531628
 
-// class 19's level object (0x54 bytes)
 struct C13Server : C21Server {
-    bep<C13Shared> shared;  // 0x50 the world level's
+    bep<C13Shared> shared;  // 0x50
 };
 GOWC_SIZE(C13Server, 0x54);
 
-// @gow1 00198658 @gow2-open 002766ec  (class 19's level alloc)  @gow1 001984d0 @gow1 001986b8 (the constructor): the shared pool of the level
-// being loaded (else the world's current level), made on first use
+// @gow1 00198658 @gow2-open 002766ec @gow1 001984d0 @gow1 001986b8
 ObjHdr* c13_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<C13Server*>(mem::alloc(sizeof(C13Server)));
     c21_server_init(s, def, &g_c13_server_vt);
@@ -1079,21 +990,19 @@ ObjHdr* c13_server_make(ObjClass*, const ObjDef* def) {
     return &s->hdr;
 }
 
-// @gow1 001de398 @gow2-open 002d739c  (class 28's level alloc)
+// @gow1 001de398 @gow2-open 002d739c
 ObjHdr* c1c_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<C21Server*>(mem::alloc(sizeof(C21Server)));
     c21_server_init(s, def, &g_c1c_server_vt);
     return &s->hdr;
 }
 
-// @gow1 0038d5a8 @gow2-open 00426604  (class 39's level alloc)
+// @gow1 0038d5a8 @gow2-open 00426604
 ObjHdr* c27_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<C21Server*>(mem::alloc(sizeof(C21Server)));
     c21_server_init(s, def, &g_c27_server_vt);
     return &s->hdr;
 }
-
-// ==== the line server (table 0x4d7a38): made by class 35's line level (0x4d79c0); holds nothing yet
 
 namespace {
 // @gow1 003a6c4c
@@ -1105,7 +1014,7 @@ void line_server_destroy(ObjClass* c) {
 }
 // @gow1 003a6b84
 void line_server_update_all(ObjClass*) {}
-}  // namespace
+}
 
 // @gow1 003a6b80
 void line_server_frame_begin(ObjClass*) {}
@@ -1122,7 +1031,7 @@ const RenderServerVt g_line_server_vt = {{   // @gow1 004d7a38
     line_server_frame_begin, line_server_frame_end,
 };
 
-// @gow1 001e1ff4  (the line level's alloc: the class 33 server's constructor, then 0x4d7a38)
+// @gow1 001e1ff4
 ObjHdr* line_server_make(ObjClass*, const ObjDef* def) {
     auto* s = static_cast<C21Server*>(mem::alloc(sizeof(C21Server)));
     pooled_server_init(s, def, &g_line_server_vt, 0);
@@ -1133,7 +1042,4 @@ ObjHdr* line_server_make(ObjClass*, const ObjDef* def) {
     return &s->hdr;
 }
 
-// moved to src/engine/engine/c12_clone.cpp (shared with GOW2): the class 12 clones
-// (clone_id, clone_map_find, c12_image_clone, c12_image_ref, c12_texture_clone 0x1a0cb0)
-
-}  // namespace gowc::engine
+}

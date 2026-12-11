@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - cellAudio and cellAudioOut: the PS3 audio ports, played through the
-// Windows default render device (WASAPI shared mode; waveOut when WASAPI cannot be opened).
-//
-// (PC feature) The output follows Windows' default device while the game runs (DeviceWatch).
-//
-// A PS3 port is a ring of nBlock blocks of 256 frames (float, nChannel interleaved). The system reads one
-// block every 256/48000 s and advances the port's read index (a u64 the game polls: the block being read, 0..nBlock-1). Here a host thread does
-// the same: it takes the block at the read index, mixes it down to stereo and hands it to the device, paced
-// by the device: WASAPI wakes the thread through its event and takes whole blocks while its 40 ms buffer has
-// room; waveOut keeps eight 16-bit blocks queued. With GOWC_HEADLESS set there is no device; the thread keeps
-// the pace with the clock.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
@@ -45,9 +34,9 @@ constexpr s32 CELL_AUDIO_ERROR_ALREADY_INIT = s32(0x80310701), CELL_AUDIO_ERROR_
               CELL_AUDIO_ERROR_PORT_FULL = s32(0x80310705), CELL_AUDIO_ERROR_PORT_ALREADY_RUN = s32(0x80310706),
               CELL_AUDIO_ERROR_PORT_NOT_OPEN = s32(0x80310707), CELL_AUDIO_ERROR_PORT_NOT_RUN = s32(0x80310708);
 
-constexpr u32 kFrames = 256;   // per block
+constexpr u32 kFrames = 256;
 constexpr u32 kPorts = 8;
-constexpr u32 kQueued = 8;     // device buffers
+constexpr u32 kQueued = 8;
 
 enum : u32 { kPortClosed = 0, kPortOpen = 1, kPortRunning = 2 };
 
@@ -55,39 +44,30 @@ struct Port {
     std::atomic<u32> state{kPortClosed};
     u32 channels = 0, blocks = 0;
     f32 level = 1.0f;
-    f32* buffer = nullptr;      // arena: blocks * kFrames * channels floats
-    be<u64>* read_index = nullptr;   // arena
+    f32* buffer = nullptr;
+    be<u64>* read_index = nullptr;
 };
 
 std::mutex g_lock;
 bool g_init = false;
 std::atomic<bool> g_quit{false};
 Port g_ports[kPorts];
-be<u64>* g_indices = nullptr;   // the ports' read indices (arena, 16 x u64 like the PS3's)
+be<u64>* g_indices = nullptr;
 std::thread g_thread;
 
-// the next block of every running port, mixed to stereo float, then kHeadroom and the limiter. Both games write
-// their stereo mix to the first two channels of an 8-channel port (the other six stay 0) and it is hot: in long
-// fights its peaks reach 1.95 (+5.8 dBFS; 166 s of GOW1 and 218 s of GOW2 gameplay, 0.06-0.12% of the
-// samples over 1.0). kHeadroom (-4.4 dB, the level the PC port has played at) leaves the limiter
-// only the loudest hits: about 1% of the time, at most 1.6 dB.
 constexpr f32 kHeadroom = 0.6f;
 
-// a linked stereo peak limiter in place of the old tanh knee (which bent every sample over 0.75: a
-// distorted wave on the loud hits). Below kLimit it changes nothing; a peak over it brings the gain down over the
-// kLook frames before it (the output is kLook frames, 1 ms, late) and the gain comes back with a 60 ms release.
-// A gain that moves, never a bent wave.
 struct Limiter {
     static constexpr u32 kLook = 48;
     static constexpr u32 kSpan = kLook + 1;
     static constexpr f32 kLimit = 0.97f;
-    f32 delay[kSpan][2] = {};   // the input of the last kSpan frames
-    f32 need[kSpan];            // each frame's gain to stay under kLimit
-    f32 held[kSpan];            // the least `need` over the look-ahead, per frame
+    f32 delay[kSpan][2] = {};
+    f32 need[kSpan];
+    f32 held[kSpan];
     u32 at = 0;
-    f32 reduction = 0.0f;       // 1 - the gain (kept as the reduction: it fades to exactly 0, the gain to exactly 1)
-    f32 keep = 0.0f;            // the release: the share of the reduction kept per frame
-    u32 active = 0;             // (GOWC_AUDIOLOG) frames with the gain under 1, and the least gain
+    f32 reduction = 0.0f;
+    f32 keep = 0.0f;
+    u32 active = 0;
     f32 least = 1.0f;
     Limiter() {
         for (u32 i = 0; i < kSpan; ++i) need[i] = held[i] = 1.0f;
@@ -101,15 +81,13 @@ struct Limiter {
             f32 m = 1.0f;
             for (u32 i = 0; i < kSpan; ++i) m = std::min(m, need[i]);
             held[at] = m;
-            // the box average of the held minimum over the look-ahead: every value it spans is at or under the gain
-            // the frame coming out of the delay needs, so that frame stays under kLimit
             f32 sum = 0.0f;
             for (u32 i = 0; i < kSpan; ++i) sum += held[i];
-            const f32 want = 1.0f - sum / f32(kSpan);   // (all 1: exactly 0)
+            const f32 want = 1.0f - sum / f32(kSpan);
             reduction = want > reduction ? want : want + (reduction - want) * keep;
             if (reduction < 1e-9f) reduction = 0.0f;
             const f32 gain = 1.0f - reduction;
-            const u32 out = (at + 1) % kSpan;   // the oldest frame, kLook back
+            const u32 out = (at + 1) % kSpan;
             const f32 dl = delay[out][0], dr = delay[out][1];
             delay[at][0] = l;
             delay[at][1] = r;
@@ -122,13 +100,8 @@ struct Limiter {
     }
 };
 Limiter g_limiter;
-f32 g_focus_gain = 1.0f;   // (Background Audio Off) 0 while the window is in the background, faded over a block
+f32 g_focus_gain = 1.0f;
 
-// ---- (test aids) GOWC_WAVDUMP=<path prefix>: <prefix>_port.wav, the first running port's blocks as
-// the game wrote them (all its channels), and <prefix>_mix.wav, the stereo mix as handed to the device (float
-// WAVs, 48 kHz; the headers are kept current about once a second, so a run stopped by its PID leaves whole files).
-// GOWC_AUDIOLOG also counts stale blocks: a block taken again with the same contents it had one ring earlier
-// (not refilled by the game in time: the PS3's underrun, heard as a repeated block)
 struct WavOut {
     FILE* f = nullptr;
     u32 channels = 0, bytes = 0;
@@ -170,9 +143,9 @@ struct WavOut {
 struct Diag {
     bool dump = false, log = false;
     WavOut port, mix;
-    f32 raw[kFrames * 8];                // the dumped port's block, native floats
+    f32 raw[kFrames * 8];
     u32 raw_channels = 0;
-    f32 last[kPorts][32][kFrames * 8];   // (GOWC_AUDIOLOG) each port block as last taken: the stale check
+    f32 last[kPorts][32][kFrames * 8];
     u32 stale = 0, stale_total = 0;
 };
 Diag* const g_diag = [] {
@@ -185,7 +158,6 @@ Diag* const g_diag = [] {
     return d;
 }();
 
-// (the test aids) a running port's block as it is taken
 void diag_port(const Port& p, u32 index, const f32* in, bool& dumped) {
     const u32 n = kFrames * p.channels;
     if (g_diag->dump && !dumped) {
@@ -195,12 +167,12 @@ void diag_port(const Port& p, u32 index, const f32* in, bool& dumped) {
     }
     if (g_diag->log && p.blocks <= 32) {
         f32* last = g_diag->last[&p - g_ports][index];
-        bool silent = true;   // (a block of zeros or of denormal dust repeats without anyone hearing it)
+        bool silent = true;
         for (u32 i = 0; i < n && silent; ++i) silent = std::fabs(f32(*reinterpret_cast<const be<f32>*>(in + i))) < 1e-6f;
         if (!silent && std::memcmp(last, in, n * sizeof(f32)) == 0) {
             static auto prev = std::chrono::steady_clock::time_point{};
             const auto now = std::chrono::steady_clock::now();
-            if (now - prev > std::chrono::milliseconds(200))   // (the first of a run of them, timed like [ticklog])
+            if (now - prev > std::chrono::milliseconds(200))
                 std::fprintf(stderr, "[audio] t %lld stale port block\n",
                              (long long)std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count());
             prev = now;
@@ -210,7 +182,6 @@ void diag_port(const Port& p, u32 index, const f32* in, bool& dumped) {
     }
 }
 
-// (the test aids) the block's mix as handed to the device
 void diag_mix(const f32* mix, bool dumped) {
     if (!g_diag->dump) return;
     static bool opened = false;
@@ -244,7 +215,7 @@ void mix_block(f32* mix) {
         for (u32 f = 0; f < kFrames; ++f, in += p.channels) {
             const auto s = [&](u32 c) { return c < p.channels ? f32(*reinterpret_cast<const be<f32>*>(in + c)) : 0.0f; };
             f32 l = s(0), r = p.channels > 1 ? s(1) : l;
-            if (p.channels >= 6) {   // L R C LFE Ls Rs (Lb Rb): the centre and surrounds folded in at -3 dB
+            if (p.channels >= 6) {
                 const f32 c = s(2) * 0.7071f;
                 l += c + s(4) * 0.7071f + (p.channels >= 8 ? s(6) * 0.7071f : 0.0f);
                 r += c + s(5) * 0.7071f + (p.channels >= 8 ? s(7) * 0.7071f : 0.0f);
@@ -252,7 +223,7 @@ void mix_block(f32* mix) {
             mix[f * 2] += l * p.level;
             mix[f * 2 + 1] += r * p.level;
         }
-        *p.read_index = u64((index + 1) % p.blocks);   // the block index (0..nBlock-1), as the PS3 keeps it
+        *p.read_index = u64((index + 1) % p.blocks);
     }
     static f32 raw_peak = 0.0f, last_v = 0.0f;
     static u32 clipped = 0;
@@ -262,11 +233,9 @@ void mix_block(f32* mix) {
         if (a > raw_peak || a != a) raw_peak = a;
         if (a >= 1.0f || a != a) ++clipped;
         last_v = v;
-        mix[i] = v != v ? 0.0f : v;   // (a NaN would mute the device)
+        mix[i] = v != v ? 0.0f : v;
     }
     g_limiter.run(mix, kFrames);
-    // PC setting (Options > Background Audio Off): silent while the window is in the background (faded
-    // over one block, 5 ms, not cut: a cut mid-wave is a click)
     const f32 focus = !platform::settings::get(platform::settings::kBackgroundAudio) && platform::window::exists() &&
                               !platform::window::has_focus()
                           ? 0.0f
@@ -281,7 +250,6 @@ void mix_block(f32* mix) {
         g_focus_gain = focus;
     }
     if (g_diag) diag_mix(mix, dumped);
-    // (PC diagnostics GOWC_AUDIOLOG: about once a second, the running ports and the mix's peak)
     static const bool audiolog = std::getenv("GOWC_AUDIOLOG") != nullptr;
     if (audiolog) {
         static u32 n = 0;
@@ -310,7 +278,6 @@ void mix_block_locked(f32* mix) {
     mix_block(mix);
 }
 
-// the COM GUIDs (spelled out: the MinGW import libraries do not carry all of them)
 constexpr GUID kClsidMMDeviceEnumerator = {0xbcde0395, 0xe52f, 0x467c, {0x8e, 0x3d, 0xc4, 0x57, 0x92, 0x91, 0x69, 0x2e}};
 constexpr GUID kIidIMMDeviceEnumerator = {0xa95664d2, 0x9614, 0x4f35, {0xa7, 0x46, 0xde, 0x8d, 0xb6, 0x36, 0x17, 0xe6}};
 constexpr GUID kIidIAudioClient = {0x1cb9ad4c, 0xdbfa, 0x4c32, {0xb1, 0x78, 0xc2, 0xf5, 0x68, 0xa7, 0x03, 0xb2}};
@@ -323,9 +290,6 @@ void release(T*& p) {
     p = nullptr;
 }
 
-// (PC feature) the output follows Windows' default device: a change of the default (the player picks other
-// speakers or a headset, or the one in use goes away) is noted here, and the audio thread opens the new one.
-// (Called on a Windows thread: it only sets the flag.)
 std::atomic<bool> g_device_changed{false};
 
 constexpr GUID kIidIUnknown = {0x00000000, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
@@ -342,7 +306,7 @@ public:
         *out = nullptr;
         return E_NOINTERFACE;
     }
-    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }    // (a static object)
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
     ULONG STDMETHODCALLTYPE Release() override { return 1; }
     HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override {
         if (flow == eRender && role == eConsole) g_device_changed = true;
@@ -355,10 +319,8 @@ public:
 };
 DeviceWatch g_device_watch;
 
-enum class Wasapi { kQuit, kReopen, kFailed };   // kReopen: it played, then the default changed or the device went
+enum class Wasapi { kQuit, kReopen, kFailed };
 
-// WASAPI shared mode on the default console device (48 kHz float stereo; the audio engine converts to the
-// device's mix format), until the game quits, the default device changes or the device goes away.
 Wasapi run_wasapi(IMMDeviceEnumerator* en) {
     IMMDevice* dev = nullptr;
     IAudioClient* client = nullptr;
@@ -379,7 +341,7 @@ Wasapi run_wasapi(IMMDeviceEnumerator* en) {
         fmt.Samples.wValidBitsPerSample = 32;
         fmt.dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
         fmt.SubFormat = kSubtypeFloat;
-        const REFERENCE_TIME buffer_time = 400000;   // 40 ms in 100 ns units
+        const REFERENCE_TIME buffer_time = 400000;
         const DWORD flags = AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM |
                             AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
         if (FAILED(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, buffer_time, 0,
@@ -393,7 +355,6 @@ Wasapi run_wasapi(IMMDeviceEnumerator* en) {
         BYTE* data = nullptr;
         if (FAILED(client->Start())) break;
         {
-            // (the device's own format: the audio engine converts the 48 kHz stereo to it)
             WAVEFORMATEX* mf = nullptr;
             if (SUCCEEDED(client->GetMixFormat(&mf)) && mf) {
                 gowc::log("[audio] WASAPI open (buffer %u frames; device mix %u Hz, %u channels, %u bits)\n", capacity,
@@ -413,12 +374,11 @@ Wasapi run_wasapi(IMMDeviceEnumerator* en) {
                 break;
             }
             UINT32 padding = 0;
-            if (FAILED(client->GetCurrentPadding(&padding))) {   // the device went away
+            if (FAILED(client->GetCurrentPadding(&padding))) {
                 gowc::log("[audio] the output device went away\n");
                 result = Wasapi::kReopen;
                 break;
             }
-            // whole blocks while the buffer has room (the port's pace is the device's)
             while (capacity - padding >= kFrames && !g_quit.load()) {
                 if (FAILED(render->GetBuffer(kFrames, &data))) break;
                 mix_block_locked(block);
@@ -436,8 +396,6 @@ Wasapi run_wasapi(IMMDeviceEnumerator* en) {
     return result;
 }
 
-// waveOut (eight 16-bit blocks queued), or with no device the clock's pace. `retry`: (when WASAPI could not be
-// opened) give WASAPI another try when the default device changes, and every 2 s while there is no device at all
 void run_waveout(bool headless, bool retry) {
     HWAVEOUT dev = nullptr;
     if (!headless) {
@@ -490,7 +448,6 @@ void run_waveout(bool headless, bool retry) {
 }
 
 void audio_thread() {
-    // (PC test aid GOWC_MUTE=1: no device, as headless; the ports keep the clock's pace)
     const char* mute = std::getenv("GOWC_MUTE");
     const bool headless = std::getenv("GOWC_HEADLESS") != nullptr || (mute && *mute && *mute != '0');
     if (headless) {
@@ -504,15 +461,13 @@ void audio_thread() {
         en = nullptr;
     const bool watching = en && SUCCEEDED(en->RegisterEndpointNotificationCallback(&g_device_watch));
     while (!g_quit.load()) {
-        g_device_changed = false;   // (a change from here on is seen: the device is picked after this)
+        g_device_changed = false;
         const Wasapi r = en ? run_wasapi(en) : Wasapi::kFailed;
         if (r == Wasapi::kQuit) break;
         if (r == Wasapi::kReopen) {
-            Sleep(100);   // (a device that went away: Windows picks the new default meanwhile)
+            Sleep(100);
             continue;
         }
-        // WASAPI could not be opened (no output device, or none that takes a stream): waveOut or the clock keeps
-        // the ports going; with the device watch WASAPI gets another try later
         run_waveout(false, watching);
     }
     if (watching) en->UnregisterEndpointNotificationCallback(&g_device_watch);
@@ -520,7 +475,7 @@ void audio_thread() {
     if (com) CoUninitialize();
 }
 
-}  // namespace
+}
 
 extern "C" {
 
@@ -562,7 +517,7 @@ s32 cellAudioPortOpen(const CellAudioPortParam* param, be<u32>* port) {
         if (p.state.load() != kPortClosed) continue;
         p.channels = channels;
         p.blocks = blocks;
-        p.level = (u64(param->attr) & 0x1000) ? f32(param->level) : 1.0f;   // CELL_AUDIO_PORTATTR_INITLEVEL
+        p.level = (u64(param->attr) & 0x1000) ? f32(param->level) : 1.0f;
         const u32 bytes = blocks * kFrames * channels * 4;
         p.buffer = static_cast<f32*>(arena::alloc_block(bytes, 128));
         std::memset(p.buffer, 0, bytes);
@@ -618,7 +573,7 @@ s32 cellAudioPortClose(u32 port) {
     return 0;
 }
 
-// @sdk cellAudioOutConfigure: the PC output is whatever the device mixes; accepted as asked
+// @sdk cellAudioOutConfigure
 s32 cellAudioOutConfigure(u32, const CellAudioOutConfiguration*, const void*, u32) { return 0; }
 
-}  // extern "C"
+}

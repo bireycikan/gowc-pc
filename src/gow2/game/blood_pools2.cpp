@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the blood pools (GOW2 only). Where a drop of blood lands
-// (blood_spots2.cpp) a pool is registered in a list of the 0x5701b0 block; a drop landing inside a pool of the same
-// key grows that pool instead. A pool touches (its flags as the query's category) the creatures standing in it: their
-// template's footprint list (+0x3c0, creature2.cpp) takes the pool's key and kind, and the footsteps that follow
-// (move event 29) put a footprint decal (the list entry's particle system) on the ground until the list runs dry.
-// The block: +0 the live footprint lists (linked by +8), +4 the 8 pools (0x2c each), +0x164 / +0x168 the active /
-// free pools, +0x174 the touch phase (0..3: a pool touches on its phase only), +0x178 the level's own footprint list
-// (GBL +0x3e8), +0x17c bits 1 / 2 / 4: that list, the frame handle, the pools made.
 #include <cmath>
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
@@ -15,15 +7,14 @@
 #include "gow2/game/c4_handle2.h"
 
 extern "C" {
-// GOW2 globals (not named yet)
-extern gowc::u8 g_005701b0[0x180];   // the blood pools' block (BloodPools2 at +0x164)
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block (+0x3e8 the level's footprint list)
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level
-extern gowc::be<gowc::u32> g_0057683c;   // a material's ground flags word's offset
-extern gowc::bep<void> g_00577518;       // the object handle table
-extern gowc::be<gowc::f32> g_0056baf0;   // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[]; // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_0056bcb8;   // FLT_MAX
+extern gowc::u8 g_005701b0[0x180];
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_0057683c;
+extern gowc::bep<void> g_00577518;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::f32> g_0056bcb8;
 }
 
 namespace gowc::game {
@@ -34,12 +25,12 @@ struct BloodPool2 {
     engine::Vec4 pos;          // 0x00
     bep<BloodPool2> next;      // 0x10
     be<f32> radius;            // 0x14
-    be<f32> life;              // 0x18 the pool with the least is reused when none is free
+    be<f32> life;              // 0x18
     be<f32> fade;              // 0x1c
     be<u32> flags;             // 0x20
     be<u16> kind;              // 0x24
-    be<u16> cls;               // 0x26 the counter it counts in
-    be<u16> key;               // 0x28 pools only grow into pools of their own key
+    be<u16> cls;               // 0x26
+    be<u16> key;               // 0x28
     u8 _2a[2];
 };
 GOWC_SIZE(BloodPool2, 0x2c);
@@ -47,18 +38,17 @@ GOWC_SIZE(BloodPool2, 0x2c);
 struct BloodPools2 {
     bep<BloodPool2> active;    // 0x164
     bep<BloodPool2> free;      // 0x168
-    be<u16> counts[3];         // 0x16c per cls
+    be<u16> counts[3];         // 0x16c
     u8 _172[0xa];
-    be<u32> flags;             // 0x17c bit 4: pools are kept
+    be<u32> flags;             // 0x17c
 };
 GOWC_SIZE(BloodPools2, 0x1c);
 
 BloodPools2& pools() { return *reinterpret_cast<BloodPools2*>(g_005701b0 + 0x164); }
 
-}  // namespace
+}
 
-// @gow2 00011628  a pool at pos: inside an existing pool of the same key (within reach + both radii) the two merge
-// into one around both; else a free entry, else the one with the least life. 1 when kept, 0 when pools are off.
+// @gow2 00011628
 s32 blood_pool_add2(engine::Vec4 pos, f32 radius, f32 life, f32 reach, f32 fade, u32 flags, u16 kind, u16 key) {
     BloodPools2& g = pools();
     if (!(u32(g.flags) & 4)) return 0;
@@ -73,7 +63,7 @@ s32 blood_pool_add2(engine::Vec4 pos, f32 radius, f32 life, f32 reach, f32 fade,
         const f32 dist = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
         if (!(lim >= dist)) continue;
         const f32 grown = (dist + (f32(it->radius) + radius)) * 0.5f;
-        if (dist > 0.001f) {   // the centre moves so that both pools fit
+        if (dist > 0.001f) {
             const f32 k = (grown - radius) / dist;
             w = std::fmaf(dw, k, w);
             x = std::fmaf(dx, k, x);
@@ -113,7 +103,6 @@ s32 blood_pool_add2(engine::Vec4 pos, f32 radius, f32 life, f32 reach, f32 fade,
     e->kind = kind;
     e->key = key;
     e->cls = 0;
-    // (the PS3 compares the counters with the counter index, not with the counter: cls stays 0)
     for (u16 i = 1; i != 3; ++i)
         if (u16(g.counts[i]) < u16(e->cls)) e->cls = i;
     g.counts[u16(e->cls)] = u16(g.counts[u16(e->cls)] + 1);
@@ -121,9 +110,7 @@ s32 blood_pool_add2(engine::Vec4 pos, f32 radius, f32 life, f32 reach, f32 fade,
 }
 
 
-// ---- the footprints (GOW2 0x10700..0x113b4, 0x1183c)
-
-u8* inst_list_build2(const u8* src, s32 n);   // 0x10eb0 (creature2.cpp)
+u8* inst_list_build2(const u8* src, s32 n);
 
 namespace {
 u8* blk() { return g_005701b0; }
@@ -137,10 +124,9 @@ u8* handle_obj(u32 h) {
     u8* ent = p8(addr_of(g_00577518.get()) + 8 + (h & 0x1ff) * 12);
     return u32(lw(ent, 0)) == h ? p8(lw(ent, 8)) : nullptr;
 }
-}  // namespace
+}
 
-// @gow2 00010700  a footprint list stepped into pool `pool`: put on the live list when it was dry (+6 = its key), the
-// pool's kind (+0x24 & 3) making it wet for the pool's fade (+0xc / +0x10), and the key it takes (+0x28)
+// @gow2 00010700
 void footprints_soak2(u8* l, u8* pool) {
     if (!(u32(lh(l, 2)) & 3)) {
         lw(l, 8) = bw(0);
@@ -155,9 +141,7 @@ void footprints_soak2(u8* l, u8* pool) {
     lh(l, 4) = lh(pool, 0x28);
 }
 
-// @gow2 00010770  the live footprint lists aged by dt (kind bit 1: the time +0xc runs down); run dry (below 0) one
-// loses its kind, takes back its own key (+6) and leaves the live list. (As on the PS3 the walk's previous entry is
-// the one just looked at, even when that one was taken off.)
+// @gow2 00010770
 s32 footprints_age2(f32 dt) {
     u32 prev = 0;
     for (u32 cur = bw(0); cur != 0;) {
@@ -180,7 +164,7 @@ s32 footprints_age2(f32 dt) {
     return 1;
 }
 
-// @gow2 00010828  the pools made: the 8 entries (+4, 0x2c each) chained as the free list, none active, counters 0
+// @gow2 00010828
 s32 blood_pools_make2() {
     for (u32 i = 0; i < 7; ++i) bw(0x14 + i * 0x2c) = addr_of(blk()) + 0x30 + i * 0x2c;
     bw(0x168) = addr_of(blk()) + 4;
@@ -191,12 +175,8 @@ s32 blood_pools_make2() {
     return 1;
 }
 
-// @gow2 000108bc  a footprint: list entry `e` ({+0 the particle system, +4 / +8 the side / up sizes}) at `at`; a
-// segment along `dir` (* 16 * size) through it finds the ground (not ground flag 4), whose point and normal are used
-// (else at / dir as given); the print faces the normal, turned by `up` (the side axis the other way with `flip` 0),
-// written as one particle: its time (a * the system definition's +0x44 after the batch's birth), the point 0.1 off
-// the ground, no velocity, its side and up axes
-void footprint_put2(u8* e, u8* /*list*/, engine::Vec4 at, engine::Vec4 dir, f32 a, engine::Vec4 up, s32 flip, f32 size) {
+// @gow2 000108bc
+void footprint_put2(u8* e, u8*, engine::Vec4 at, engine::Vec4 dir, f32 a, engine::Vec4 up, s32 flip, f32 size) {
     const f32 k = size * 16.0f;
     const f32 dx = k * f32(dir.x), dy = k * f32(dir.y), dz = k * f32(dir.z), dw = k * f32(dir.w);
     f32 px = at.x, py = at.y, pz = at.z;
@@ -220,16 +200,14 @@ void footprint_put2(u8* e, u8* /*list*/, engine::Vec4 at, engine::Vec4 dir, f32 
         nx = h.normal.x, ny = h.normal.y, nz = h.normal.z;
         px = h.point.x, py = h.point.y, pz = h.point.z;
     }
-    // s = n x up, unit (when not 0)
     f32 sy = std::fmaf(nz, ux, -(nx * uz)), sx = std::fmaf(ny, uz, -(nz * uy)), sz = std::fmaf(nx, uy, -(ny * ux));
     const f32 len = std::sqrt(std::fmaf(sz, sz, std::fmaf(sx, sx, sy * sy)));
     if (len != 0.0f) {
         const f32 r = 1.0f / len;
         sz *= r, sx *= r, sy *= r;
     }
-    // t = s x n (the print's up)
     const f32 tx = std::fmaf(nz, sy, -(ny * sz)), ty = std::fmaf(nx, sz, -(nz * sx)), tz = std::fmaf(ny, sx, -(nx * sy));
-    f32 bx, by, bz;   // its side: t x n, or n x t
+    f32 bx, by, bz;
     if (flip != 0) {
         bx = std::fmaf(ty, nz, -(tz * ny));
         by = std::fmaf(tz, nx, -(tx * nz));
@@ -267,9 +245,7 @@ void footprint_put2(u8* e, u8* /*list*/, engine::Vec4 at, engine::Vec4 dir, f32 
 
 s32 blood_pool_touch_report2();
 
-// @gow2 00010cdc  the active pools aged by dt: a pool out of life goes back to the free list; one whose phase (+0x26)
-// is this frame's touches what stands in it (level_touch_bounds2, its flags as the category, report 0x1183c). Then
-// the phase steps (0..3)
+// @gow2 00010cdc
 s32 blood_pools_age2(f32 dt) {
     u32 prev = 0;
     for (u32 cur = bw(0x164); cur != 0;) {
@@ -307,8 +283,7 @@ s32 blood_pools_age2(f32 dt) {
     return 1;
 }
 
-// @gow2 0001183c  a pool's touch: the shape's owner instance (+0x18) of kind 0x80000 whose first object (handle) has a
-// footprint list (+0x3c0), within 0.75 of the pool's radius of the pool's place: the list soaks (0x10700)
+// @gow2 0001183c
 s32 blood_pool_touch_report2() {
     const u32 shape = u32(coll_hit2().shape);
     u8* in = p8(*ptr<be<u32>>(shape + 0x18));
@@ -322,7 +297,7 @@ s32 blood_pool_touch_report2() {
     }
     u8* obj = handle_obj(h);
     if (!(u32(lw(in, 0xec)) & 0x80000u)) return 0xb;
-    if (!obj || !u32(lw(obj, 0x3c0))) return 0xb;   // (the PS3 reads near address 0 without an object)
+    if (!obj || !u32(lw(obj, 0x3c0))) return 0xb;
     u8* oi = p8(lw(obj, 4));
     u8* m = oi + 0x20;
     if (s16(u16(lh(oi, 0x60))) != -1) {
@@ -339,14 +314,14 @@ s32 blood_pool_touch_report2() {
     return 0xb;
 }
 
-// @gow2 00010e64  the frame handle's run: the pools, then the footprints, aged by the frame step (time group 0)
+// @gow2 00010e64
 s32 blood_pools_frame2() {
     const f32 dt = f32(g_0056bafc[0]) * f32(g_0056baf0);
     blood_pools_age2(dt);
     return footprints_age2(dt);
 }
 
-// @gow2 00011124  a footprint list let go: a wet one is dried first (+0xc -1, an aging pass), then freed
+// @gow2 00011124
 void footprints_free2(u8* l) {
     if (!l) return;
     if (u32(lh(l, 2)) & 3) {
@@ -356,16 +331,15 @@ void footprints_free2(u8* l) {
     mem::free(l);
 }
 
-// @gow2 00011184  the frame handle's release: every footprint list dried, the level's list freed, the flags 0
-void blood_pools_release2(u8* /*o*/) {
+// @gow2 00011184
+void blood_pools_release2(u8*) {
     footprints_age2(f32(g_0056bcb8));
     footprints_free2(p8(bw(0x178)));
     bw(0x17c) = 0u;
     bw(0x178) = 0u;
 }
 
-// @gow2 000111cc  made on first use: the level's footprint list (GBL +0x3e8: count in the low 12 bits, the entries
-// self-relative in the top 20), the frame handle (params +0x1e 0x1000, released by 0x11184), the pools
+// @gow2 000111cc
 s32 blood_pools_start2() {
     if (u32(bw(0x17c)) == 7) return 1;
     const u32 g = u32(g_00576790);
@@ -377,7 +351,7 @@ s32 blood_pools_start2() {
         bw(0x17c) = u32(bw(0x17c)) | 1u;
     }
     if (!(u32(bw(0x17c)) & 2)) {
-        engine::ObjHdr* h = c4_handle_create2(0x1000, reinterpret_cast<void*>(blood_pools_frame2));   // (name 0x4c00b0 empty)
+        engine::ObjHdr* h = c4_handle_create2(0x1000, reinterpret_cast<void*>(blood_pools_frame2));
         *reinterpret_cast<bfn<void(u8*)>*>(reinterpret_cast<u8*>(h) + 0x48) = blood_pools_release2;
         engine::ObjClass* m = engine::obj_class_of(h);
         m->vt->activate(m, h);
@@ -389,9 +363,7 @@ s32 blood_pools_start2() {
     return 1;
 }
 
-// @gow2 000113b4  (move event 29) a footprint of kind `kind` at `at` for creature `cr`: its own footprint list
-// (+0x3c0), then the level's, is searched for an entry of the kind and the list's current key; found, a wet list
-// (kind bit 2) loses 1 from its time and the print is put (0x108bc, size `size`, `flip`)
+// @gow2 000113b4
 void footprint_step2(s32 kind, engine::Vec4 at, engine::Vec4 dir, f32 size, engine::Vec4 up, s32 flip, u8* cr) {
     if (u32(bw(0x17c)) != 7) blood_pools_start2();
     u32 l = cr ? u32(lw(cr, 0x3c0)) : 0u;
@@ -413,10 +385,10 @@ void footprint_step2(s32 kind, engine::Vec4 at, engine::Vec4 dir, f32 size, engi
     }
 }
 
-// @gow2 0001087c  the pools made again and the block's first word (0x5701b0) cleared
+// @gow2 0001087c
 void blood_pools_reset2() {
     blood_pools_make2();
     bw(0) = 0u;
 }
 
-}  // namespace gowc::game
+}

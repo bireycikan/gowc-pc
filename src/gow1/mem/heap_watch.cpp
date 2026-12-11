@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - port debug aid (not PS3 code): a heap block-chain watch.
-//
-// GOWC_HEAPWATCH=n walks every boundary-tag heap (not the BP mspace) every n-th game frame and checks each
-// block's header, pad copy and footer. The first bad block is printed once with the block below it and,
-// for both, the native call stack that allocated them (recorded only while the watch is on), so a heap
-// overwrite shows which allocation ran past its end. heap_watch_check() can also be called at suspect
-// writers with a label.
 #include <windows.h>
 
 #include <cstdio>
@@ -45,12 +38,11 @@ void print_rec(const char* what, u32 blk) {
         if (p) std::fprintf(stderr, " +%llx", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(p) - base));
     std::fprintf(stderr, "\n");
 }
-// watched ranges (texture data blocks): start -> {end, tag, the header word when tagged}
 struct Watched {
     u32 end, tag, hdr;
 };
 std::map<u32, Watched>* g_watched;
-std::map<u32, u32>* g_by_tag;   // tag (texture) -> watched data
+std::map<u32, u32>* g_by_tag;
 u32 g_frame;
 int g_hits;
 
@@ -64,7 +56,6 @@ void print_stack(const char* what) {
     std::fprintf(stderr, "\n");
 }
 
-// a watched range overlapping [lo, hi), other than one starting at skip
 const std::pair<const u32, Watched>* overlap(u32 lo, u32 hi, u32 skip) {
     if (!g_watched || g_watched->empty()) return nullptr;
     auto it = g_watched->upper_bound(lo);
@@ -76,9 +67,8 @@ const std::pair<const u32, Watched>* overlap(u32 lo, u32 hi, u32 skip) {
         if (it->first != skip) return &*it;
     return nullptr;
 }
-}  // namespace
+}
 
-// keyed history: the frame and native stack of the last mark of a key (texture dtors, data tags)
 struct Mark {
     u32 frame, info;
     void* pc[10];
@@ -114,7 +104,7 @@ void heap_watch_tag(void* user, u32 size, u32 tag) {
     if (!g_every || !user) return;
     if (!g_watched) g_watched = new std::map<u32, Watched>(), g_by_tag = new std::map<u32, u32>();
     const u32 a = addr_of(user);
-    if (auto bt = g_by_tag->find(tag); bt != g_by_tag->end() && bt->second != a) {   // constructed again, no dtor
+    if (auto bt = g_by_tag->find(tag); bt != g_by_tag->end() && bt->second != a) {
         static int told = 0;
         if (told++ < 6)
             std::fprintf(stderr, "heapwatch: texture %08x constructed again (old data %08x still owned, new %08x) frame %u\n", tag,
@@ -123,7 +113,7 @@ void heap_watch_tag(void* user, u32 size, u32 tag) {
     }
     (*g_by_tag)[tag] = a;
     (*g_watched)[a] = Watched{a + size, tag, u32(static_cast<const be<u32>*>(user)[-1])};
-    heap_watch_mark((u64(2) << 32) | a, tag);   // data a tagged for texture tag
+    heap_watch_mark((u64(2) << 32) | a, tag);
 }
 
 void heap_watch_untag(void* user) {
@@ -135,7 +125,6 @@ void heap_watch_untag(void* user) {
     g_watched->erase(it);
 }
 
-// a new block / heap over [lo, hi): report a watched range inside it
 void heap_watch_claim(u32 lo, u32 hi, const char* what) {
     if (!g_every || g_hits > 8) return;
     if (auto* w = overlap(lo, hi, 0)) {
@@ -148,7 +137,6 @@ void heap_watch_claim(u32 lo, u32 hi, const char* what) {
 
 bool heap_watch_on() { return g_every != 0; }
 
-// the block's start (its first header word): user pointer - 4 - pad words
 void heap_watch_alloc(void* user, u32 size) {
     if (!g_every || !user) return;
     if (!g_recs) g_recs = new std::unordered_map<u32, AllocRec>();
@@ -184,7 +172,7 @@ void heap_watch_free(void* user) {
             print_stack("free-watched");
         }
     }
-    if (g_by_tag && !g_by_tag->empty()) {   // a texture struct freed while its data is still watched: drop it
+    if (g_by_tag && !g_by_tag->empty()) {
         const u32 blk = addr_of(up - 1 - ((u32(up[-1]) >> 25) & 0x1f));
         const u32 hi = blk + (u32(up[-1]) & kSizeMask) * 4;
         static int told = 0;
@@ -254,11 +242,9 @@ void heap_watch_frame() {
                              now, g_frame);
                 w.hdr = now;
             }
-            // the tag is the texture (GsTexture +0x38 = data): report when it stops pointing here
             const u32 tex_data = *ptr<be<u32>>(w.tag + 0x38);
-            // (a material cache copy, gpu_duplicate, takes the pixels over and drops the owns-data flag 0x04)
             const bool owns = (*ptr<u8>(w.tag + 0x30) & 0x04) != 0;
-            if (tex_data != a && w.end > a && !owns) w.end = a;   // handed over: stop watching quietly
+            if (tex_data != a && w.end > a && !owns) w.end = a;
             if (tex_data != a && w.end > a) {
                 ++g_hits;
                 const auto* tw = reinterpret_cast<const be<u32>*>(ptr(w.tag));
@@ -268,11 +254,11 @@ void heap_watch_frame() {
                              u32(static_cast<const be<u32>*>(ptr(a))[-1]),
                              g_watched->count(tex_data) ? "watched" : "not watched",
                              g_watched->count(tex_data) ? g_watched->at(tex_data).tag : 0u);
-                if (g_watched->count(tex_data)) {   // its id: the same texture copied?
+                if (g_watched->count(tex_data)) {
                     const auto* ow = reinterpret_cast<const be<u32>*>(ptr(g_watched->at(tex_data).tag));
                     std::fprintf(stderr, "heapwatch:   that texture: id %08x data %08x\n", u32(ow[0]), u32(ow[0x38 / 4]));
                 }
-                w.end = a;   // report once (empty range from now on)
+                w.end = a;
             }
         }
     }
@@ -283,10 +269,8 @@ void heap_watch_frame() {
     heap_watch_check(where);
 }
 
-}  // namespace gowc::mem
+}
 
-// ---- a hardware data watchpoint on the calling thread (DR0, 4-byte writes); the vectored handler prints the
-// writer's native stack for the first few hits. Port debug aid only.
 namespace gowc::mem {
 namespace {
 int g_dr_hits;
@@ -306,7 +290,7 @@ LONG CALLBACK dr_handler(EXCEPTION_POINTERS* e) {
     e->ContextRecord->Dr6 = 0;
     return EXCEPTION_CONTINUE_EXECUTION;
 }
-}  // namespace
+}
 
 void heap_watch_hw(u32 ps3_addr) {
     static bool installed = false;
@@ -319,14 +303,12 @@ void heap_watch_hw(u32 ps3_addr) {
     HANDLE th = GetCurrentThread();
     GetThreadContext(th, &c);
     c.Dr0 = reinterpret_cast<DWORD64>(ptr(ps3_addr));
-    c.Dr7 = (c.Dr7 & ~0xf0003ull) | 1ull | (1ull << 16) | (3ull << 18);   // L0, write, 4 bytes
+    c.Dr7 = (c.Dr7 & ~0xf0003ull) | 1ull | (1ull << 16) | (3ull << 18);
     const BOOL ok = SetThreadContext(th, &c);
     std::fprintf(stderr, "heapwatch: DR0 on %08x (%s)\n", ps3_addr, ok ? "set" : "failed");
 }
-}  // namespace gowc::mem
+}
 
-// ---- a call through a null function pointer (rip 0) leaves no frame for the crash trace: print the return
-// address the call pushed and a few more stack words that look like code addresses
 namespace gowc::mem {
 namespace {
 LONG CALLBACK null_call_handler(EXCEPTION_POINTERS* e) {
@@ -351,12 +333,9 @@ const bool g_null_installed = [] {
     if (std::getenv("GOWC_HEAPWATCH")) AddVectoredExceptionHandler(1, null_call_handler);
     return true;
 }();
-}  // namespace
-}  // namespace gowc::mem
+}
+}
 
-// ---- GOWC_BPLOG=1: the BP heap (our mspace stand-in for the PS3's dlmalloc space). Records the native stack,
-// size and frame of every live BP allocation; bp_watch_dump() prints the space's totals and every live block
-// (address, size, frame, first bytes, stack). Port debug aid only.
 #include "sdk/mspace.h"
 namespace gowc::mem {
 namespace {
@@ -366,7 +345,7 @@ struct BpRec {
 };
 std::unordered_map<u32, BpRec>* g_bp;
 const bool g_bp_on = std::getenv("GOWC_BPLOG") != nullptr;
-}  // namespace
+}
 
 bool bp_watch_on() { return g_bp_on; }
 
@@ -421,4 +400,4 @@ void bp_watch_dump(const char* why) {
         },
         &ctx);
 }
-}  // namespace gowc::mem
+}

@@ -1,20 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 and GOW2: the movie player (GOW1 0x1d2298-0x1d36fc, its state
-// at 0x6d0cd0; GOW2 0x2bf3d4-0x2c090c, 0x822958). A movie is "/_movies/<name>.m2v" (MPEG-2 video, read through the
-// media File in 768 KB pieces into a 4 MB buffer) and "/_movies/<name>.wav" (GOW2: .vpk; a SCREAM stream, the clock
-// the pictures follow). Moved from src/gow1/platform/movie.cpp: the state's layout is per game
-// (movie.h); the decoder callback, the read, the split, play, the sound time and stop are the same code in both games;
-// GOW1's start and frame hook are below under GOWC_GAME == 1, GOW2's own are in src/gow2/platform/movie2.cpp.
-//
-// movie_start (0x1d33c4) opens both and puts movie_frame (0x1d2a04) on the engine's frame end hook. The
-// hook walks the stages: 1 the file opened, 3 the sound buffered, 4 the decoder opened, 10 the first access
-// units fed until the game says play (movie_play 0x1d2828), 11 playing. With movie_play(1) the whole movie
-// plays inside one hook call: the player draws and flips its own frames (a 640x480 texture filled by
-// cellVdecGetPicture, drawn with the movie shader) until the sound or the pictures run out, a button ends
-// it (when skippable) or the disc is taken out; then movie_stop (0x1d28b0) frees everything.
-//
-// Access units: movie_split (0x1d25d4) cuts the buffer at MPEG-2 start codes (a unit starts at a sequence
-// header, a picture or a sequence end and runs to the next one after its picture) and copies each into a
-// 1 MB ring for the decoder; the decoder's callback (0x1d2298) frees ring space as units are taken.
 #include <cstdio>
 #include <cstring>
 
@@ -32,49 +15,46 @@
 #include "gow1/scream/stream.h"
 #include "gow1/sound/sound_init.h"
 #if GOWC_GAME == 2
-namespace gowc::snd { void sound_groups_fade2(s32 in, u32 mask); }   // 0x2a7b90 (src/gow2/sound/sound_banks.cpp)
+namespace gowc::snd { void sound_groups_fade2(s32 in, u32 mask); }
 #endif
 #include "sdk/libc.h"
 #include "sdk/ps3_api.h"
 #include "engine/platform/movie.h"
 
 extern "C" {
-extern gowc::u8 g_006cfe0c[0x194];   // the sound settings (level_sets.cpp): +0x34 the class 24 manager
-extern gowc::u8 g_006d074c[];        // the pads (pad_state.cpp)
-extern gowc::bep<void> g_00810340;   // the SPURS manager (spurs_manager.cpp): +4 the SPURS instance
+extern gowc::u8 g_006cfe0c[0x194];
+extern gowc::u8 g_006d074c[];
+extern gowc::bep<void> g_00810340;
 }
 namespace gowc::game {
-u8 movie_cancel_check();   // game_flow.cpp 0xa2ad0 (always 0)
+u8 movie_cancel_check();
 }
 
 namespace gowc::engine {
-bfn<void()> set_frame_end_hook(bfn<void()> hook);   // system_class.cpp 0x1bd2ac
-void sound_groups_fade(s32 in, u32 mask);           // level_sets.cpp 0x1b40fc
+bfn<void()> set_frame_end_hook(bfn<void()> hook);
+void sound_groups_fade(s32 in, u32 mask);
 }
 namespace gowc::render {
-void draw_quad(Shader* shader, const be<f32>* pos, const be<f32>* uv, const be<f32>* color);   // draw_system.cpp 0x1508a4
+void draw_quad(Shader* shader, const be<f32>* pos, const be<f32>* uv, const be<f32>* color);
 Texture* texture_create(s32 width, s32 height, u32 unused, u32 format_index, u32 kind, u32 aa, u32 location,
-                        const struct ZcullOptions* zcull);   // texture.cpp 0x1fc38c
+                        const struct ZcullOptions* zcull);
 }
 
 namespace gowc::media {
 
-void pads_update();   // pad_state.cpp 0x1c10c0
+void pads_update();
 
 MoviePlayer g_movie;   // @gow1 006d0cd0 @gow2 00822958
 
 namespace {
 
-constexpr u32 kSmpd = 0x534d5044;   // 'SMPD': SMPD function 0x1c, a movie plays (1) or not (0)
+constexpr u32 kSmpd = 0x534d5044;
 
 #if GOWC_GAME == 1
-// the frame rates by MPEG-2 frame_rate_code (0x47829c), the quad's corners (+0x24) and its texture
-// coordinates (0x4782e0: the picture's top 448 of 480 rows)
 const be<f32> kFrameRates[9] = {0.0f, 23.976f, 24.0f, 25.0f, 29.97f, 30.0f, 50.0f, 59.9401f, 60.0f};   // @gow1 0047829c
 const be<f32> kQuadCorners[8] = {-1.0f, 1.0f, 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f};
 const be<f32> kQuadUv[8] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.933333f, 1.0f, 0.933333f};             // @gow1 004782e0
 
-// movies that fade other sound groups than the default (0x5316dc)
 struct MovieGroups {
     bep<const char> name;
     be<u32> groups;
@@ -83,20 +63,19 @@ const MovieGroups kMovieGroups[3] = {   // @gow1 005316dc
     {"A01MP05", 0x7cfd}, {"A01MP02", 0x7eff}, {"A01MP03", 0x7eff},
 };
 
-// the bonus movies (shown at 3/4 width) (0x4d08dc)
 const bep<const char> kBonusMovies[14] = {   // @gow1 004d08dc
     "bonus03", "bonus06", "bonus10", "bonus12", "bonus14", "bonus16", "bonus17",
     "bonus18", "bonus24", "bonus25", "bonus21", "bonus20", "bonus19", "bonus01",
 };
 
-#endif  // GOWC_GAME == 1
+#endif
 
 MoviePlayer& M() { return g_movie; }
 
-}  // namespace
+}
 
-// @gow1 001d2298 @gow2 002bf3d4  the decoder's callback: a unit taken frees the ring up to its end; pictures are counted
-u32 movie_vdec_message(u32 /*handle*/, u32 type, s32 data, void* /*arg*/) {
+// @gow1 001d2298 @gow2 002bf3d4
+u32 movie_vdec_message(u32, u32 type, s32 data, void*) {
     MoviePlayer& m = M();
     switch (type) {
     case ps3::CELL_VDEC_MSG_TYPE_AUDONE: {
@@ -113,7 +92,7 @@ u32 movie_vdec_message(u32 /*handle*/, u32 type, s32 data, void* /*arg*/) {
     return 0;
 }
 
-// @gow1 001d2340 @gow2 002bf48c  the file is being read at the start (stage 10 and something read)
+// @gow1 001d2340 @gow2 002bf48c
 u32 movie_reading() {
     if (s32(M().stage) != 10) return 0;
     return u32(M().read_total) != 0 ? 1 : 0;
@@ -122,8 +101,7 @@ u32 movie_reading() {
 // @gow1 001d23b8 @gow2 002be728 @gow2 002be7f0 @gow2 002bf504
 void movie_nop() {}
 
-// @gow1 001d2460 @gow2 002bf5ac  the file's reading: a finished read counted; past 768 KB split the buffer moves down by
-// 768 KB; while the buffer holds at most 2.25 MB and the file has more, the next piece (768 KB at most)
+// @gow1 001d2460 @gow2 002bf5ac
 void movie_read() {
     MoviePlayer& m = M();
     if (m.read_pending && file_poll_read(&m.file)) {
@@ -146,15 +124,14 @@ void movie_read() {
     m.read_pending = 1;
 }
 
-// @gow1 001d25d4 @gow2 002bf720  the read data cut into access units for the decoder (see the top); stops when no whole
-// unit is in the buffer, the ring has no room or the decoder refuses one
+// @gow1 001d25d4 @gow2 002bf720
 void movie_split() {
     MoviePlayer& m = M();
     for (;;) {
         const u32 avail = u32(m.buf_fill) - u32(m.parse_pos);
         const u8* p = m.buf.get() + u32(m.parse_pos);
         u32 i = 0;
-        bool picture = false;   // the unit has its picture
+        bool picture = false;
         const u8* start = nullptr;
         u32 start_at = 0;
         u32 end = 0;
@@ -166,7 +143,6 @@ void movie_split() {
                 continue;
             }
             const u8 code = q[3];
-            // a sequence end / error (0xb7 / 0xb8), a picture (0x00) or a sequence header (0xb3)
             if (!(u8(code + 0x49) <= 1 || code == 0x00 || code == 0xb3)) {
                 i += 4;
                 continue;
@@ -182,7 +158,7 @@ void movie_split() {
                 i += 4;
                 continue;
             }
-            end = code == 0xb7 ? i + 4 : i;   // a sequence end belongs to the unit
+            end = code == 0xb7 ? i + 4 : i;
             break;
         }
         if (end == 0) return;
@@ -197,7 +173,7 @@ void movie_split() {
         }
         std::memcpy(m.ring.get() + at, start, size);
         const s32 count = s32(u32(m.au_count));
-        MovieAu& au = m.aus[count % 128];   // (a signed remainder, as the PS3's)
+        MovieAu& au = m.aus[count % 128];
         au.end = at + size;
         au.addr = addr_of(m.ring.get() + at);
         au.size = size;
@@ -216,7 +192,7 @@ void movie_split() {
     }
 }
 
-// @gow1 001d2828 @gow2 002bf974  the movie plays (run_now: all of it inside the next hook call)
+// @gow1 001d2828 @gow2 002bf974
 void movie_play(u8 run_now) {
     MoviePlayer& m = M();
     m.run_now = run_now;
@@ -225,11 +201,10 @@ void movie_play(u8 run_now) {
     snd::plugin_call5(kSmpd, 0x1c, 1, 0, 0, 0, 0);
 }
 
-// @gow1 001d2884 @gow2 002bf9d0  the movie sound's play time (s)
+// @gow1 001d2884 @gow2 002bf9d0
 f32 movie_sound_time() { return snd::stream::play_time_sec(M().sound); }
 
-// @gow1 001d28b0 @gow2 002bf9fc  the movie stopped and everything freed (the hook off, the decoder closed, the file closed,
-// the buffers freed, the sound stopped); playing (11) the sound groups fade back in first
+// @gow1 001d28b0 @gow2 002bf9fc
 void movie_stop() {
     MoviePlayer& m = M();
     const s32 stage = m.stage;
@@ -261,8 +236,7 @@ void movie_stop() {
     snd::plugin_call5(kSmpd, 0x1c, 0, 0, 0, 0, 0);
 }
 
-// @gow1 0021f8f8 @gow2 001812f0  the movie's picture texture: linear RGBA in VRAM (location 1), the remap 0xaa93 (the
-// decoder's bytes R, G, B, A to the shader's A, R, G, B order)
+// @gow1 0021f8f8 @gow2 001812f0
 render::Texture* movie_texture_create(s32 width, s32 height) {
     render::Texture* t = render::texture_create(width, height, 1, 0, 0, 0, 1, nullptr);
     t->tex.remap = 0xaa93;
@@ -273,7 +247,6 @@ render::Texture* movie_texture_create(s32 width, s32 height) {
 
 namespace {
 
-// the end of a movie (0x1d31c4): the hook's loop ends, the sound groups back, everything freed
 void movie_end() {
     MoviePlayer& m = M();
     m.run_now = 0;
@@ -281,8 +254,6 @@ void movie_end() {
     movie_stop();
 }
 
-// the movie's clock (0x1d2d40): the time since playing started; with sound, the sound's time when the two
-// are more than a quarter second apart
 void movie_clock() {
     MoviePlayer& m = M();
     m.last_wanted = u32(m.wanted);
@@ -301,11 +272,10 @@ void movie_clock() {
     m.wanted = u32(s32(f32(m.time) * f32(m.fps)));
 }
 
-// the pictures the clock has reached drawn (0x1d2dec), each in its own frame
 void movie_draw_pictures() {
     MoviePlayer& m = M();
     const u32 wanted = m.wanted;
-    bep<const ps3::CellVdecPicItem> item = nullptr;   // (the PS3 keeps the last one on its stack)
+    bep<const ps3::CellVdecPicItem> item = nullptr;
     while (u32(m.shown) < u32(m.pictures_out) && u32(m.shown) <= wanted) {
         if (cellVdecGetPicItem(m.vdec, &item) == 0) m.fps = f32(kFrameRates[item->picInfo->frame_rate_code]);
         ps3::CellVdecPicFormat format;
@@ -318,7 +288,7 @@ void movie_draw_pictures() {
         be<u32> pitch = 0;
         tex->vt->lock(tex, &data, &pitch);
         mem::heap_pop();
-        if (cellVdecGetPicture(m.vdec, &format, data.get()) != 0) return;   // (the texture is left, as on the PS3)
+        if (cellVdecGetPicture(m.vdec, &format, data.get()) != 0) return;
         m.shown = u32(m.shown) + 1;
         mem::heap_push(mem::g_heaps.bp.get());
         tex->vt->unlock(tex);
@@ -335,7 +305,7 @@ void movie_draw_pictures() {
         const u8 is_448 = item ? (u16(item->picInfo->vertical_size) == 0x1c0 ? 1 : 0) : 0;
         render::FontShader shader;
         render::movie_shader_construct(&shader, is_448);
-        *reinterpret_cast<bep<render::Texture>*>(&shader.texture) = tex;   // the movie shader's +0x78 is a texture
+        *reinterpret_cast<bep<render::Texture>*>(&shader.texture) = tex;
         shader._94 = 0;
         shader._98 = 0;
         shader._99 = 0;
@@ -352,20 +322,19 @@ void movie_draw_pictures() {
             for (int i = 0; i < 8; i += 2) quad[i] = f32(quad[i]) * 0.75f;
         }
         render::draw_quad(&shader, quad, kQuadUv, m.color);
-        if (tex) tex->vt->destroy(tex);   // 0x21f620
+        if (tex) tex->vt->destroy(tex);
         render::draw_context_end_frame(render::g_draw_context.get());
         render::draw_context_flip(render::g_draw_context.get());
         mem::heap_pop();
-        shader.vt->destruct(&shader);   // movie_shader_destruct 0x2153ec
+        shader.vt->destruct(&shader);
     }
 }
 
-// stage 11 (0x1d2cb8): the movie played to its end inside this call
 void movie_run() {
     MoviePlayer& m = M();
     if (!m.no_sound) snd::continue_sound(m.sound);
     m.start_time = ps2clock::timebase();
-    s32 skip_wait = 15;   // frames before a button may end it
+    s32 skip_wait = 15;
     // PC: a button held since before the movie began does not end it when let go (issue #17)
     u32 stale = u32(*reinterpret_cast<const be<u32>*>(g_006d074c + 8 + 0x28));
     m._6e4 = 3;
@@ -384,20 +353,20 @@ void movie_run() {
         movie_clock();
         movie_draw_pictures();
         if (m.skippable && --skip_wait < 0) {
-            const auto* pad = reinterpret_cast<const be<u32>*>(g_006d074c + 8 + 0x28);   // pad 0: held, held before
+            const auto* pad = reinterpret_cast<const be<u32>*>(g_006d074c + 8 + 0x28);
             const u32 held = pad[0];
             const u32 released = (held ^ u32(pad[1])) & ~held & ~stale;
-            if (released & (0x40 | 0x20 | 0x80)) {   // cross, circle, square
+            if (released & (0x40 | 0x20 | 0x80)) {
                 if (released & 0x10) m.skip_requested = 1;
                 return movie_end();
             }
-            if (released & 0x10) {   // triangle
+            if (released & 0x10) {
                 m.skip_requested = 1;
                 return movie_end();
             }
         }
         stale &= u32(*reinterpret_cast<const be<u32>*>(g_006d074c + 8 + 0x28));   // PC: let go, a new press counts
-        if (u32(*reinterpret_cast<const be<u32>*>(sound::g_smpd_shared.state_ptr.get() + 0x54c)) == 2) {   // the disc is out
+        if (u32(*reinterpret_cast<const be<u32>*>(sound::g_smpd_shared.state_ptr.get() + 0x54c)) == 2) {
             return movie_end();
         }
         pads_update();
@@ -415,10 +384,9 @@ void movie_run() {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 001d2a04  the frame end hook while a movie is on: its stages (see the top); with run_now it goes
-// on to the movie's end inside this call
+// @gow1 001d2a04
 void movie_frame() {
     MoviePlayer& m = M();
     do {
@@ -439,7 +407,7 @@ void movie_frame() {
                 m.stage = 5;
                 break;
             }
-            if (!m.no_sound && snd::stream::get_1b8(m.sound) == 0) break;   // the sound not buffered yet
+            if (!m.no_sound && snd::stream::get_1b8(m.sound) == 0) break;
             m.stage = 4;
             [[fallthrough]];
         case 4: {
@@ -467,7 +435,7 @@ void movie_frame() {
             res.spursResource = addr_of(&spurs_info);
             ps3::CellVdecCb cb;
             cb.cbFunc = movie_vdec_message;
-            cb.cbArg = nullptr;   // (left unset on the PS3)
+            cb.cbArg = nullptr;
             cellVdecOpenEx(&m.type, &res, &cb, &m.vdec);
             cellVdecStartSeq(m.vdec);
             m.stage = 5;
@@ -500,15 +468,13 @@ void movie_frame() {
         case 11:
             movie_run();
             return;
-        default:   // 0 and above 11
+        default:
             break;
         }
     } while (m.run_now);
 }
 
-// @gow1 001d33c4  a movie started (stopped first if one is on): its sound stream, its file, the decoder's
-// memory; the hook goes on (stage 1). `groups`: the sound groups it fades out (some movies have their own),
-// widescreen: the file flag 0x80
+// @gow1 001d33c4
 void movie_start(const char* name, mem::Heap* heap, u32 groups, u32 widescreen) {
     MoviePlayer& m = M();
     if (s32(m.stage) != 0) movie_stop();
@@ -530,7 +496,7 @@ void movie_start(const char* name, mem::Heap* heap, u32 groups, u32 widescreen) 
     if (widescreen) m.open_flags = 0xa0;
     char wav[0x80], m2v[0x80];
     std::sprintf(wav, "/_movies/%s.wav", name);
-    std::sprintf(m2v, "/_movies/%s.m2v", name);   // (not used)
+    std::sprintf(m2v, "/_movies/%s.m2v", name);
     m.no_sound = 0;
     m.no_video = 0;
     m.narrow = 0;
@@ -584,9 +550,9 @@ void movie_start(const char* name, mem::Heap* heap, u32 groups, u32 widescreen) 
     m.stage = 1;
 }
 
-#endif  // GOWC_GAME == 1
+#endif
 
-// @gow1 001d36fc @gow2 002c090c  past the word at p and the blanks after it (stops at the end or a newline)
+// @gow1 001d36fc @gow2 002c090c
 const char* skip_word(const char* p) {
     char c = *p;
     if (c == 0 || c == '\n') return p;
@@ -604,4 +570,4 @@ const char* skip_word(const char* p) {
     return p;
 }
 
-}  // namespace gowc::media
+}

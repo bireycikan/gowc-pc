@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 3's tracks and evaluators (GOW1 src/gow1/engine/world_class.cpp
-// class3_track_make 0x373xxx / class3_track_make_eval 0x378c68.. / class3_eval_init 0x133eac / class3_eval_open 0x134024).
-// GOW2's channel kinds index 17-pool arrays (+0x8c evaluators, +0xd0 tracks), its clip data keeps the start at +0x14
-// and the length at +0x6c (GOW1 +0x1c / +0x70), and an evaluator's time step follows its owner's time-scale group.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -17,49 +13,48 @@
 
 extern "C" {
 
-// not decompiled yet (GOW2): track and evaluator slots (the vtables below)
 #define C3P(a) void fn_##a();
 
 
 C3P(00408744) C3P(00408ee8) C3P(0040abc0) C3P(0040bb08)
 
 #undef C3P
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_007f43f8;      // the scratch block's user (GOW1 0x6a2508)
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::u32> g_007f43f8;
 }
 
 namespace gowc::engine {
-void class3_track_destruct2(u8* t);   // the tracks' slots 0 and 1 (below)
-void mat3_mul_in_place(be<f32>* a, const be<f32>* b);   // 0x2b806c (src/engine/engine/object.cpp)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // model2.cpp 0x20f384
+void class3_track_destruct2(u8* t);
+void mat3_mul_in_place(be<f32>* a, const be<f32>* b);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
 
 using C3ChFn2 = void (*)();
 #define C3K2(f) reinterpret_cast<C3ChFn2>(f)
-u32 c3ev_entries(void* e);                     // src/engine/engine/class3_track.cpp
-u32 class3_pose_track_update2(u8* t, PoseClipSet2* set);   // below
+u32 c3ev_entries(void* e);
+u32 class3_pose_track_update2(u8* t, PoseClipSet2* set);
 u32 c3ch_ret0(void*);
-void engine_empty_slot();                      // engine_slots_b.cpp
-void class3_eval_destruct2(u8* e);             // below
-void owned_step_destruct2(u8* e);   // below
-void owned_float_destruct2(u8* e);   // below
-void owned_flag_destruct2(u8* e);   // below
-void owned_s32_destruct2(u8* e);   // below
-void owned_fixed_destruct2(u8* e);   // below
-void owned_s16_destruct2(u8* e);   // below
-void owned_step16_destruct2(u8* e);   // below
-void morph_eval_destruct2(u8* e);              // below
-void flag_eval_advance2(u8* e, f32 t0, f32 t1);   // 0x407fa0 (anim_flags2.cpp)
-void float_eval_advance2(u8* e, f32 t0, f32 t1);  // 0x40b364 (anim_flags2.cpp)
-void step_eval_advance2(u8* e, f32 t0, f32 t1);   // 0x40abc0 (anim_flags2.cpp)
-void fixed_eval_advance2(u8* e, f32 t0, f32 t1);  // 0x40a41c (anim_flags2.cpp)
-void s16_eval_advance2(u8* e, f32 t0, f32 t1);    // 0x408744 (anim_flags2.cpp)
-void s32_eval_advance2(u8* e, f32 t0, f32 t1);    // 0x408ee8 (anim_flags2.cpp)
-void step16_eval_advance2(u8* e, f32 t0, f32 t1); // 0x40bb08 (anim_flags2.cpp)
-void morph_eval_advance2(u8* e, f32 t0, f32 t1);  // 0x22a150 (anim_pose2.cpp)
-void pose_eval_advance2(u8* e, f32 t0, f32 t1);   // 0x2218e4 (anim_pose2.cpp)
-void class3_eval_mark_data(u8* e);             // GOW1 world_class.cpp (closed)
-void class3_eval_release_binds(u8* e);         // GOW1 world_class.cpp 0x133b1c (closed)
+void engine_empty_slot();
+void class3_eval_destruct2(u8* e);
+void owned_step_destruct2(u8* e);
+void owned_float_destruct2(u8* e);
+void owned_flag_destruct2(u8* e);
+void owned_s32_destruct2(u8* e);
+void owned_fixed_destruct2(u8* e);
+void owned_s16_destruct2(u8* e);
+void owned_step16_destruct2(u8* e);
+void morph_eval_destruct2(u8* e);
+void flag_eval_advance2(u8* e, f32 t0, f32 t1);
+void float_eval_advance2(u8* e, f32 t0, f32 t1);
+void step_eval_advance2(u8* e, f32 t0, f32 t1);
+void fixed_eval_advance2(u8* e, f32 t0, f32 t1);
+void s16_eval_advance2(u8* e, f32 t0, f32 t1);
+void s32_eval_advance2(u8* e, f32 t0, f32 t1);
+void step16_eval_advance2(u8* e, f32 t0, f32 t1);
+void morph_eval_advance2(u8* e, f32 t0, f32 t1);
+void pose_eval_advance2(u8* e, f32 t0, f32 t1);
+void class3_eval_mark_data(u8* e);
+void class3_eval_release_binds(u8* e);
 
 namespace {
 Class3Level2* class3_level_of2(void* obj) {
@@ -74,11 +69,9 @@ void set_word(u8* p, u32 off, u32 v) { *reinterpret_cast<be<u32>*>(p + off) = v;
 f32 flt(const u8* p, u32 off) { return *reinterpret_cast<const be<f32>*>(p + off); }
 void set_flt(u8* p, u32 off, f32 v) { *reinterpret_cast<be<f32>*>(p + off) = v; }
 void set_vt2(u8* o, const C3ChFn2* vt) { *reinterpret_cast<bep<const C3ChFn2>*>(o) = vt; }
-}  // namespace
+}
 
-// @gow2 0024be88  an object's time step factor: an instance's own (+0x108) times its parents' (+0x18) while its
-// flags (+0xf0) have 0x10, then times the frame step and the rate of the last one's time-scale group (+0xf2); an
-// object that is no instance asks its owner (none: factor 1 and group `group`)
+// @gow2 0024be88
 f32 obj_time_rate2(ObjHdr* o, s32 group) {
     u8* p = reinterpret_cast<u8*>(o);
     f32 scale;
@@ -100,14 +93,14 @@ f32 obj_time_rate2(ObjHdr* o, s32 group) {
     return scale * (f32(g_0056bafc[group]) * f32(g_0056baf0));
 }
 
-// @gow2 00212ae0  GOW1 class3_alloc_kind 0x12180c: a track of the channel's kind from its level's pools (+0xd0)
+// @gow2 00212ae0
 u8* class3_alloc_kind2(u8* ch, u32 kind) {
     Class3Level2* l = class3_level_of2(ptr<u8>(word(ch, 0x14)));
     if (!l->sized) class3_ensure_pools2(l);
     return static_cast<u8*>(mem::pool_alloc(level_pool2(l, 0xd0 + kind * 4)));
 }
 
-// @gow2 00227398  GOW1 class3_track_alloc_eval 0x134a1c: an evaluator of the channel's kind (slot 7) from +0x8c
+// @gow2 00227398
 u8* class3_track_alloc_eval2(u8* track) {
     u8* ch = ptr<u8>(word(track, 0x24));
     Class3Level2* l = class3_level_of2(ptr<u8>(word(ch, 0x14)));
@@ -116,9 +109,7 @@ u8* class3_track_alloc_eval2(u8* track) {
     return static_cast<u8*>(mem::pool_alloc(level_pool2(l, 0x8c + kind * 4)));
 }
 
-// @gow2 002264c4  GOW1 class3_eval_after_init 0x133c60: for a pose channel's (kind 0) evaluator its old binds go, then
-// each object the clip names (u32s at +0x44, +0x40 of them: low half the channel's linked definition, high half
-// the clip to start) is made, given to the player's owner, started and activated, and kept on the evaluator's list
+// @gow2 002264c4
 void class3_eval_after_init2(u8* e, u8* data) {
     if (vcall<u32>(ptr<u8>(word(e, 0x50)), 7) != 0) return;
     class3_eval_release_binds(e);
@@ -148,9 +139,7 @@ void class3_eval_after_init2(u8* e, u8* data) {
     }
 }
 
-// @gow2 00405f2c  evaluator slot 6 (GOW1 class3_eval_needs_sample 0x373a00, GOW2's checks): does the weight `w` need a
-// new sample? Never at weight 0; a dead (negative flags) evaluator, or one whose weight is unchanged, only while busy or
-// kept (0x108); else when its flags or its time changed since the last sample, or the weight did
+// @gow2 00405f2c
 u32 class3_eval_needs_sample2(u8* e, f32 w) {
     const u32 flags = word(e, 0x30);
     if (w == 0.0f) return 0;
@@ -161,14 +150,11 @@ u32 class3_eval_needs_sample2(u8* e, f32 w) {
     return 1;
 }
 
-// the evaluators' base vtable (GOW2 0x514ef0, GOW1 0x4d41e8)
 void class3_eval_open2(u8* e);
 const C3ChFn2 g_c3ev_514ef0_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(engine_empty_slot),
                                    C3K2(class3_eval_open2), sdk::pure_virtual_called, sdk::pure_virtual_called,
                                    C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
 
-// Evaluator destructor (every evaluator vtable's slots 0 and 1; GOW1 class3_eval_destruct, world_class.cpp): derived
-// copies store their own vtable, then the base 0x514ef0; its binds released, its bind ring's nodes freed
 // @gow2 00410a84 @gow2 004109f8 @gow2 0040c51c @gow2 0040c5b8 @gow2 0040c2ac @gow2 0040c348 @gow2 0040c3e4
 // @gow2 0040c480 @gow2 0040c654 @gow2 0040c6f0 @gow2 0040c8c4 @gow2 0040c960 @gow2 0040c78c @gow2 0040c828
 // @gow2 0040c9fc @gow2 0040ca98
@@ -185,7 +171,7 @@ void class3_eval_destruct2(u8* e) {
     head->next = head;
 }
 
-// @gow2 00226714 @gow2 00226828  GOW1 class3_eval_init 0x133eac: an evaluator of clip `data` for channel `owner`
+// @gow2 00226714 @gow2 00226828
 void class3_eval_init2(u8* e, u8* data, u8* owner) {
     set_word(e, 4, 0);
     set_word(e, 8, 0);
@@ -212,8 +198,7 @@ void class3_eval_init2(u8* e, u8* data, u8* owner) {
     set_flt(e, 0x14, -flt(ptr<u8>(word(e, 0x3c)), 0x6c));
 }
 
-// @gow2 002267d0  GOW1 class3_eval_dt 0x133a14: this frame's step of an evaluator: its rate (+0x10) times the player's
-// speed (+0x2c) and time rate (its time-scale group +0x2a)
+// @gow2 002267d0
 f32 class3_eval_dt2(u8* e) {
     u8* anim = ptr<u8>(word(ptr<u8>(word(e, 0x50)), 0x14));
     const f32 rate = flt(e, 0x10);
@@ -222,8 +207,7 @@ f32 class3_eval_dt2(u8* e) {
     return rate * (speed * t);
 }
 
-// @gow2 00214e48  (GOW1 class3_channel_seek 0x1231b4) every evaluator's time (+0xc) moved to `time`, at most its
-// clip length (GOW2 +0x14 of the clip) plus its step; tracks that are done (0x20) skipped unless flagged 0x40000
+// @gow2 00214e48
 void class3_channel_seek2(u8* ch, f32 time) {
     u8* head = ch + 0x18;
     for (u32 tn = word(head, 0); tn != addr_of(head); tn = word(ptr<u8>(tn), 0)) {
@@ -233,7 +217,7 @@ void class3_channel_seek2(u8* ch, f32 time) {
         u8* eh = t + 0xc;
         for (u32 en = word(eh, 0); en != addr_of(eh); en = word(ptr<u8>(en), 0)) {
             u8* e = ptr<u8>(en - 4);
-            f32 len = 0.0f;   // TOC 0x53e57c
+            f32 len = 0.0f;
             if (u32 data = word(e, 0x3c)) len = flt(ptr<u8>(data), 0x14);
             const f32 end = len + class3_eval_dt2(e);
             set_flt(e, 0xc, (time < end) ? time : end);
@@ -241,7 +225,7 @@ void class3_channel_seek2(u8* ch, f32 time) {
     }
 }
 
-// @gow2 002124f0  (GOW1 class3_channel_length 0x12146c) the longest clip (GOW2 length +0x14 of the clip) of any evaluator
+// @gow2 002124f0
 f32 class3_channel_length2(u8* ch) {
     f32 longest = 0.0f;
     u8* head = ch + 0x18;
@@ -256,7 +240,7 @@ f32 class3_channel_length2(u8* ch) {
     return longest;
 }
 
-// @gow2 0020ea10  (GOW1 anim_player_length 0x117504) the longest clip any channel plays
+// @gow2 0020ea10
 f32 anim_player_length2(void* anim) {
     f32 longest = 0.0f;
     u8* head = static_cast<u8*>(anim) + 0x20;
@@ -267,7 +251,7 @@ f32 anim_player_length2(void* anim) {
     return longest;
 }
 
-// @gow2 00211668  (GOW1 class3_channel_time 0x120668) the latest time (+0xc) of any of the channel's evaluators
+// @gow2 00211668
 f32 class3_channel_time2(u8* ch) {
     f32 latest = 0.0f;
     u8* head = ch + 0x18;
@@ -281,7 +265,7 @@ f32 class3_channel_time2(u8* ch) {
     return latest;
 }
 
-// @gow2 0020f250  (GOW1 anim_player_time 0x117d9c) the latest time any channel of the player is at
+// @gow2 0020f250
 f32 anim_player_time2(void* anim) {
     f32 latest = 0.0f;
     u8* head = static_cast<u8*>(anim) + 0x20;
@@ -292,21 +276,19 @@ f32 anim_player_time2(void* anim) {
     return latest;
 }
 
-// @gow2 0020e36c  (GOW1 anim_player_seek 0x117c8c) every channel of the player (list +0x20) seeks to `time`
+// @gow2 0020e36c
 void anim_player_seek2(void* anim, f32 time) {
     u8* head = static_cast<u8*>(anim) + 0x20;
     for (u32 n = word(head, 0); n != addr_of(head); n = word(ptr<u8>(n), 0)) class3_channel_seek2(ptr<u8>(n - 4), time);
 }
 
-// @gow2 002268e4  evaluator slot 3 (GOW1 class3_eval_open 0x134024): its time set from the clip's start (+0x14) plus
-// this frame's step (clamped to 0), or, reopening the clip it holds (+0x58), the earlier of its kept time (+0x54) and
-// that; its end (-length +0x6c) and the clip's flags, keeping its own 0x08000090
+// @gow2 002268e4
 void class3_eval_open2(u8* e) {
     const u32 data = word(e, 0x3c);
     if (word(e, 0x58) != data) {
         const f32 base = data ? flt(ptr<u8>(data), 0x14) : 0.0f;
         f32 t = base + class3_eval_dt2(e);
-        if (!(t <= 0.0f)) t = 0.0f;   // (NaN too)
+        if (!(t <= 0.0f)) t = 0.0f;
         set_flt(e, 0xc, t);
     } else {
         f32 t = flt(e, 0x54);
@@ -322,26 +304,21 @@ void class3_eval_open2(u8* e) {
 }
 
 namespace {
-// the evaluators' vtables of the tracks below: each kind's plain one, then the one that owns its targets
-const C3ChFn2 g_c3ev_514cf0_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(step_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514cf0
-const C3ChFn2 g_c3ev_514d18_2[] = {C3K2(owned_step_destruct2), C3K2(owned_step_destruct2), C3K2(step_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514d18
-const C3ChFn2 g_c3ev_514828_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(float_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514828
-const C3ChFn2 g_c3ev_514850_2[] = {C3K2(owned_float_destruct2), C3K2(owned_float_destruct2), C3K2(float_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514850
-const C3ChFn2 g_c3ev_514910_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(flag_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514910
-const C3ChFn2 g_c3ev_514938_2[] = {C3K2(owned_flag_destruct2), C3K2(owned_flag_destruct2), C3K2(flag_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514938
-const C3ChFn2 g_c3ev_5149f8_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(s32_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x5149f8
-const C3ChFn2 g_c3ev_514a20_2[] = {C3K2(owned_s32_destruct2), C3K2(owned_s32_destruct2), C3K2(s32_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514a20
-const C3ChFn2 g_c3ev_514ae0_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(fixed_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514ae0
-const C3ChFn2 g_c3ev_514b08_2[] = {C3K2(owned_fixed_destruct2), C3K2(owned_fixed_destruct2), C3K2(fixed_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514b08
-const C3ChFn2 g_c3ev_514dd8_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(s16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514dd8
-const C3ChFn2 g_c3ev_514e00_2[] = {C3K2(owned_s16_destruct2), C3K2(owned_s16_destruct2), C3K2(s16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514e00
-const C3ChFn2 g_c3ev_514bc8_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(step16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514bc8
-const C3ChFn2 g_c3ev_514bf0_2[] = {C3K2(owned_step16_destruct2), C3K2(owned_step16_destruct2), C3K2(step16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514bf0
+const C3ChFn2 g_c3ev_514cf0_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(step_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514d18_2[] = {C3K2(owned_step_destruct2), C3K2(owned_step_destruct2), C3K2(step_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514828_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(float_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514850_2[] = {C3K2(owned_float_destruct2), C3K2(owned_float_destruct2), C3K2(float_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514910_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(flag_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514938_2[] = {C3K2(owned_flag_destruct2), C3K2(owned_flag_destruct2), C3K2(flag_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_5149f8_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(s32_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514a20_2[] = {C3K2(owned_s32_destruct2), C3K2(owned_s32_destruct2), C3K2(s32_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514ae0_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(fixed_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514b08_2[] = {C3K2(owned_fixed_destruct2), C3K2(owned_fixed_destruct2), C3K2(fixed_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514dd8_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(s16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514e00_2[] = {C3K2(owned_s16_destruct2), C3K2(owned_s16_destruct2), C3K2(s16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514bc8_2[] = {C3K2(class3_eval_destruct2), C3K2(class3_eval_destruct2), C3K2(step16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
+const C3ChFn2 g_c3ev_514bf0_2[] = {C3K2(owned_step16_destruct2), C3K2(owned_step16_destruct2), C3K2(step16_eval_advance2), C3K2(class3_eval_open2), C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
 
-// The owning evaluators' destructors (GOW1 eval_owned_b.cpp owned_destruct): the derived table,
-// each owned block then the block list back to the level's sized pools (the 2-byte families size the list count x 2
-// too, as GOW1), then the base table and the base destructor (inlined on the PS3). Both slots of each derived table
-// are copies. Checked against the asm (the copies differ only in the two tables and the word size).
 void owned_destruct2(u8* e, u32 size, const C3ChFn2* derived, const C3ChFn2* base) {
     set_vt2(e, derived);
     const u32* info = class3_sized_info2(ptr<u8>(word(ptr<u8>(word(e, 0x50)), 0x14)));
@@ -357,26 +334,23 @@ void owned_destruct2(u8* e, u32 size, const C3ChFn2* derived, const C3ChFn2* bas
     set_vt2(e, base);
     class3_eval_destruct2(e);
 }
-}  // namespace
-// @gow2 0040d004 @gow2 0040edac  0x514d18 -> 0x514cf0
+}
+// @gow2 0040d004 @gow2 0040edac
 void owned_step_destruct2(u8* e) { owned_destruct2(e, 4, g_c3ev_514d18_2, g_c3ev_514cf0_2); }
-// @gow2 0040ce88 @gow2 0040e898  0x514850 -> 0x514828
+// @gow2 0040ce88 @gow2 0040e898
 void owned_float_destruct2(u8* e) { owned_destruct2(e, 4, g_c3ev_514850_2, g_c3ev_514828_2); }
-// @gow2 0040e53c @gow2 0040e1e0  0x514938 -> 0x514910
+// @gow2 0040e53c @gow2 0040e1e0
 void owned_flag_destruct2(u8* e) { owned_destruct2(e, 4, g_c3ev_514938_2, g_c3ev_514910_2); }
-// @gow2 0040e064 @gow2 0040dee8  0x514a20 -> 0x5149f8
+// @gow2 0040e064 @gow2 0040dee8
 void owned_s32_destruct2(u8* e) { owned_destruct2(e, 4, g_c3ev_514a20_2, g_c3ev_5149f8_2); }
-// @gow2 0040eab4 @gow2 0040dd6c  0x514b08 -> 0x514ae0
+// @gow2 0040eab4 @gow2 0040dd6c
 void owned_fixed_destruct2(u8* e) { owned_destruct2(e, 4, g_c3ev_514b08_2, g_c3ev_514ae0_2); }
-// @gow2 0040ef28 @gow2 0040d180  0x514e00 -> 0x514dd8
+// @gow2 0040ef28 @gow2 0040d180
 void owned_s16_destruct2(u8* e) { owned_destruct2(e, 2, g_c3ev_514e00_2, g_c3ev_514dd8_2); }
-// @gow2 0040cd0c @gow2 0040ec30  0x514bf0 -> 0x514bc8
+// @gow2 0040cd0c @gow2 0040ec30
 void owned_step16_destruct2(u8* e) { owned_destruct2(e, 2, g_c3ev_514bf0_2, g_c3ev_514bc8_2); }
 namespace {
 
-// GOW1 class3_track_make_eval_vt: mode 0 or bit 1: a plain evaluator bound to the track's targets (+0x28 / +0x2c,
-// +0x30 / +0x34); bit 0 alone: one that owns its targets, a block per target from the sized pools (the track's
-// +0x2c: per target its count); otherwise none
 u8* class3_track_make_eval_vt2(u8* track, u8* data, u32 mode, const C3ChFn2* vt, const C3ChFn2* owned_vt) {
     if (mode == 0 || (mode & 2)) {
         u8* e = class3_track_alloc_eval2(track);
@@ -422,56 +396,53 @@ u8* class3_track_make_eval_vt2(u8* track, u8* data, u32 mode, const C3ChFn2* vt,
     }
     return e;
 }
-}  // namespace
+}
 
-// @gow2 0040968c  track slot 2 (GOW1 class3_track_make_eval_11 0x378c68's place) for vtables 0x514cf0 / 0x514d18
+// @gow2 0040968c
 void* class3_track_make_eval_cf02(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_514cf0_2, g_c3ev_514d18_2);
 }
-// @gow2 0040987c  the same for 0x514828 / 0x514850
+// @gow2 0040987c
 void* class3_track_make_eval_8282(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_514828_2, g_c3ev_514850_2);
 }
-// @gow2 00409c5c  the same for 0x514910 / 0x514938
+// @gow2 00409c5c
 void* class3_track_make_eval_9102(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_514910_2, g_c3ev_514938_2);
 }
-// @gow2 00409e4c  the same for 0x5149f8 / 0x514a20
+// @gow2 00409e4c
 void* class3_track_make_eval_9f82(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_5149f8_2, g_c3ev_514a20_2);
 }
-// @gow2 0040a03c  the same for 0x514ae0 / 0x514b08
+// @gow2 0040a03c
 void* class3_track_make_eval_ae02(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_514ae0_2, g_c3ev_514b08_2);
 }
-// @gow2 0040a22c  GOW1 class3_track_make_eval 0x379048's place, for 0x514dd8 / 0x514e00
+// @gow2 0040a22c
 void* class3_track_make_eval_dd82(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_514dd8_2, g_c3ev_514e00_2);
 }
-// @gow2 00409a6c  the same for 0x514bc8 / 0x514bf0
+// @gow2 00409a6c
 void* class3_track_make_eval_bc82(void* t, u8* data, u32 mode) {
     return class3_track_make_eval_vt2(static_cast<u8*>(t), data, mode, g_c3ev_514bc8_2, g_c3ev_514bf0_2);
 }
 
-u32 class3_track_update2(u8* t);   // 0x227880 (below)
-u32 morph_track_update2(u8* t);    // 0x228fb4 (below)
-void morph_eval_open2(u8* e);      // 0x228bd0 (below)
-u32 morph_eval_needs_sample2(u8* e, f32 w);   // 0x4113e4 (below)
-void morph_eval_mark_data2(u8* e);   // 0x2292dc (below)
+u32 class3_track_update2(u8* t);
+u32 morph_track_update2(u8* t);
+void morph_eval_open2(u8* e);
+u32 morph_eval_needs_sample2(u8* e, f32 w);
+void morph_eval_mark_data2(u8* e);
 
 namespace {
-// the tracks' vtables: the base one (GOW2 0x514f18, GOW1 0x4d4210), then one per channel kind
 const C3ChFn2 g_c3tr_514f18_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), sdk::pure_virtual_called, C3K2(class3_track_update2)};
-const C3ChFn2 g_c3tr_5149e0_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_9f82), C3K2(class3_track_update2)};   // GOW2 0x5149e0
-const C3ChFn2 g_c3tr_514dc0_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_dd82), C3K2(class3_track_update2)};   // GOW2 0x514dc0
-const C3ChFn2 g_c3tr_5148f8_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_9102), C3K2(class3_track_update2)};   // GOW2 0x5148f8
-const C3ChFn2 g_c3tr_514bb0_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_bc82), C3K2(class3_track_update2)};   // GOW2 0x514bb0
-const C3ChFn2 g_c3tr_514810_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_8282), C3K2(class3_track_update2)};   // GOW2 0x514810
-const C3ChFn2 g_c3tr_514cd8_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_cf02), C3K2(class3_track_update2)};   // GOW2 0x514cd8
-const C3ChFn2 g_c3tr_514ac8_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_ae02), C3K2(class3_track_update2)};   // GOW2 0x514ac8
+const C3ChFn2 g_c3tr_5149e0_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_9f82), C3K2(class3_track_update2)};
+const C3ChFn2 g_c3tr_514dc0_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_dd82), C3K2(class3_track_update2)};
+const C3ChFn2 g_c3tr_5148f8_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_9102), C3K2(class3_track_update2)};
+const C3ChFn2 g_c3tr_514bb0_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_bc82), C3K2(class3_track_update2)};
+const C3ChFn2 g_c3tr_514810_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_8282), C3K2(class3_track_update2)};
+const C3ChFn2 g_c3tr_514cd8_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_cf02), C3K2(class3_track_update2)};
+const C3ChFn2 g_c3tr_514ac8_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_track_make_eval_ae02), C3K2(class3_track_update2)};
 
-// GOW1 class3_track_make (not addressed): a track of the channel's kind with flags `flags`, bound to the channel's
-// targets (+0x60 / +0x64) and slots (+0x20 / +0x24), vtable `vt`
 u8* class3_track_make2(u8* ch, u32 flags, const C3ChFn2* vt) {
     const u32 first = word(ch, 0x20);
     u8* t = class3_alloc_kind2(ch, word(ch, 0x2c));
@@ -493,32 +464,29 @@ u8* class3_track_make2(u8* ch, u32 flags, const C3ChFn2* vt) {
     set_word(t, 0x30, first);
     return t;
 }
-}  // namespace
+}
 
-// @gow2 004059b4  channel slot 4 (GOW1 class3_track_make_4 0x373dec's place): a track with vtable 0x5149e0
+// @gow2 004059b4
 void* class3_track_make_9e02(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_5149e0_2); }
-// @gow2 00405a7c  the same, vtable 0x514dc0
+// @gow2 00405a7c
 void* class3_track_make_dc02(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_514dc0_2); }
-// @gow2 00405b44  the same, vtable 0x5148f8
+// @gow2 00405b44
 void* class3_track_make_8f82(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_5148f8_2); }
-// @gow2 00405c0c  the same, vtable 0x514bb0
+// @gow2 00405c0c
 void* class3_track_make_bb02(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_514bb0_2); }
-// @gow2 00405cd4  the same, vtable 0x514810
+// @gow2 00405cd4
 void* class3_track_make_8102(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_514810_2); }
-// @gow2 00405d9c  the same, vtable 0x514cd8
+// @gow2 00405d9c
 void* class3_track_make_cd82(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_514cd8_2); }
-// @gow2 00405e64  the same, vtable 0x514ac8
+// @gow2 00405e64
 void* class3_track_make_ac82(void* ch, u32 flags) { return class3_track_make2(static_cast<u8*>(ch), flags, g_c3tr_514ac8_2); }
 
-mem::Pool* class3_sized_pool2(u8* anim, u32 bytes);   // class3_player2.cpp
+mem::Pool* class3_sized_pool2(u8* anim, u32 bytes);
 
-// the morph evaluator (GOW1 k_c3ev_4490)
 const C3ChFn2 g_c3ev_515198_2[] = {C3K2(morph_eval_destruct2), C3K2(morph_eval_destruct2), C3K2(morph_eval_advance2), C3K2(morph_eval_open2),
-                                   C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(morph_eval_needs_sample2), C3K2(morph_eval_mark_data2)};   // GOW2 0x515198
+                                   C3K2(c3ev_entries), C3K2(c3ch_ret0), C3K2(morph_eval_needs_sample2), C3K2(morph_eval_mark_data2)};
 
-// @gow2 00411870 @gow2 00411c7c  (GOW1 morph_eval_destruct 0x380228 / 0x380634) the morph evaluator's: its blocks back
-// to the sized pools of its channel's (+0x50 +0x14) level: +0x74 (+0x78 halfwords), each target's (+0x5c[i], +0x60[i]
-// words; +0x68 of them) and the +0x5c table itself; then the evaluator base
+// @gow2 00411870 @gow2 00411c7c
 void morph_eval_destruct2(u8* e) {
     set_vt2(e, g_c3ev_515198_2);
     const u32* info = class3_sized_info2(ptr<u8>(word(ptr<u8>(word(e, 0x50)), 0x14)));
@@ -537,9 +505,7 @@ void morph_eval_destruct2(u8* e) {
 }
 
 
-// @gow2 004116a4  GOW1 morph_track_make_eval 0x37ffbc (track slot 2): a morph evaluator for `data`: one delta buffer
-// per list (+0x5c, sized by the track's value counts +0x60), the clip's first morph list (+0x64), the list count
-// (+0x68), the first item (+0x6c, 1), the rest tables (+0x70) and a mask block (+0x74, +0x78 halfwords)
+// @gow2 004116a4
 void* morph_track_make_eval2(void* tv, u8* data, u32) {
     u8* track = static_cast<u8*>(tv);
     u8* e = class3_track_alloc_eval2(track);
@@ -570,11 +536,9 @@ void* morph_track_make_eval2(void* tv, u8* data, u32) {
     return e;
 }
 
-// the morph track (kind 12) vtable (GOW1 k_c3tr_4478)
-const C3ChFn2 g_c3tr_515180_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(morph_track_make_eval2), C3K2(morph_track_update2)};   // GOW2 0x515180
+const C3ChFn2 g_c3tr_515180_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(morph_track_make_eval2), C3K2(morph_track_update2)};
 
-// @gow2 0041143c  GOW1 morph_track_make 0x37fd00 (channel slot 4 of the morph channel): a new morph track (0xc-byte
-// kind) with the channel's tables; GOW2 also clears +0x20
+// @gow2 0041143c
 void* morph_track_make2(void* chv, u32 flags) {
     u8* ch = static_cast<u8*>(chv);
     const u32 header = word(ch, 0x20);
@@ -584,7 +548,7 @@ void* morph_track_make2(void* chv, u32 flags) {
     u8* ring = t + 0xc;
     set_word(ring, 4, addr_of(ring));
     set_word(ring, 0, addr_of(ring));
-    set_vt2(t, g_c3tr_514dc0_2);   // (the base track table first, as the PS3 stores it)
+    set_vt2(t, g_c3tr_514dc0_2);
     set_word(t, 0x14, flags);
     set_word(t, 0x20, 0);
     set_word(t, 0x24, addr_of(ch));
@@ -601,18 +565,14 @@ void* morph_track_make2(void* chv, u32 flags) {
     return t;
 }
 
-// The pose evaluator (GOW1 PoseEval, world_class.cpp; 0x1f8 bytes): +0x50 the channel, +0x5c/+0x60/+0x64 the
-// rotation / position / scale buffers, +0x68 joints, +0x6c the model's joints, +0x70 three u16[0x40] masks,
-// +0x1f0 the mask count, +0x1f4 fresh.
 u32 c3ch_kind_3(void*);
 void class3_pose_eval_open2(u8* e);
 void class3_pose_eval_destruct2(u8* e);
 const C3ChFn2 g_c3ev_514ec8_2[] = {C3K2(class3_pose_eval_destruct2), C3K2(class3_pose_eval_destruct2), C3K2(pose_eval_advance2),
                                    C3K2(class3_pose_eval_open2), C3K2(c3ch_kind_3), C3K2(c3ch_ret0),
-                                   C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};   // GOW2 0x514ec8
+                                   C3K2(class3_eval_needs_sample2), C3K2(class3_eval_mark_data)};
 
-// @gow2 002214d8 @gow2 00221398 @gow2 00221618  GOW1 class3_pose_eval_destruct 0x12f060 (both slots): its joint block (the first of the
-// rotation / position / scale buffers) back to the channel level's sized pool, then the base destructor
+// @gow2 002214d8 @gow2 00221398 @gow2 00221618
 void class3_pose_eval_destruct2(u8* e) {
     set_vt2(e, g_c3ev_514ec8_2);
     u8* ch = ptr<u8>(word(e, 0x50));
@@ -628,8 +588,6 @@ void class3_pose_eval_destruct2(u8* e) {
     class3_eval_destruct2(e);
 }
 
-// GOW1 class3_pose_eval_open 0x12d7bc with GOW2's base open: the buffers start from the channel's bind pose
-// (rotations << 14), or at zero for an additive clip (flags 8 without 0x100); the masks cleared
 // @gow2 0021fe94
 void class3_pose_eval_open2(u8* e) {
     const u32 n = word(e, 0x68);
@@ -666,7 +624,6 @@ void class3_pose_eval_open2(u8* e) {
     set_word(e, 0x1f4, (flags & 0x108) ? 0 : 1);
 }
 
-// GOW1 class3_pose_eval_construct 0x12e2dc: the model's joint count is its u16 +0x60, its joints +0x5c (GOW2 Model)
 // @gow2 00220ccc @gow2 00220b98
 void class3_pose_eval_construct2(u8* e, u8* data, u8* model, u8* ch, u8* block, u32 mask_count) {
     class3_eval_init2(e, data, ch);
@@ -675,7 +632,7 @@ void class3_pose_eval_construct2(u8* e, u8* data, u8* model, u8* ch, u8* block, 
     set_word(e, 0x1f0, mask_count);
     set_word(e, 0x68, joints);
     set_word(e, 0x6c, word(model, 0x5c));
-    const u32 have = word(ptr<u8>(word(ptr<u8>(word(e, 0x50)), 0xc)), 8);   // which joint tracks the animation carries
+    const u32 have = word(ptr<u8>(word(ptr<u8>(word(e, 0x50)), 0xc)), 8);
     u8* at = block;
     const auto take = [&](u32 bit) -> u32 {
         if (!(have & bit)) return 0;
@@ -689,8 +646,6 @@ void class3_pose_eval_construct2(u8* e, u8* data, u8* model, u8* ch, u8* block, 
     class3_pose_eval_open2(e);
 }
 
-// pose track slot 2 (GOW1 class3_pose_track_make_eval 0x12637c): a pose evaluator for frame data `data`, its joint
-// buffers (channel +0x64 joints x +0x220 buffers x 16 bytes) from the level's sized pools
 // @gow2 00217eb4
 void* class3_pose_track_make_eval2(u8* track, u8* data, u32) {
     u8* ch = ptr<u8>(word(track, 0x24));
@@ -706,11 +661,9 @@ void* class3_pose_track_make_eval2(u8* track, u8* data, u32) {
     return e;
 }
 
-// the pose channel's track (vtable 0x514e68; GOW1 0x4d4160): +0x28 the channel's +0x204
 const C3ChFn2 g_c3tr_514e68_2[] = {C3K2(class3_track_destruct2), C3K2(class3_track_destruct2), C3K2(class3_pose_track_make_eval2), C3K2(class3_track_update2),
                                    C3K2(class3_pose_track_update2)};
 
-// pose channel slot 4 (GOW1 class3_pose_track_make 0x37dbd4, the constructor 0x2177d0 not inlined)
 // @gow2 0040f254 @gow2 002177d0 @gow2 0021810c
 void* class3_pose_track_make2(void* chv, u32 flags) {
     auto* ch = static_cast<u8*>(chv);
@@ -732,7 +685,6 @@ void* class3_pose_track_make2(void* chv, u32 flags) {
 }
 
 namespace {
-// tracks hang off a channel's ring at +0x18 and evaluators off a track's ring at +0xc, linked at +4
 u8* c3_obj_of(u32 link) { return link ? ptr<u8>(link - 4) : nullptr; }
 u32 c3_link_of(u8* o) { return o ? addr_of(o) + 4 : 0; }
 u8* c3_first(u8* head) { return c3_obj_of(word(head, 0)); }
@@ -746,9 +698,9 @@ void c3_unlink(u8* o) {
     next->prev = prev;
     link->prev = nullptr;
 }
-}  // namespace
+}
 
-// @gow2 00210798  GOW1 class3_channel_free_track 0x11f778: back to its level's pool of the channel's kind (+0xd0)
+// @gow2 00210798
 void class3_channel_free_track2(u8* ch, u8* track) {
     Class3Level2* l = class3_level_of2(ptr<u8>(word(ch, 0x14)));
     const u32 kind = word(ch, 0x2c);
@@ -756,7 +708,7 @@ void class3_channel_free_track2(u8* ch, u8* track) {
     mem::pool_free(level_pool2(l, 0xd0 + kind * 4), track);
 }
 
-// @gow2 00210840  GOW1 class3_channel_remove_track 0x11f820
+// @gow2 00210840
 void class3_channel_remove_track2(u8* ch, u8* track) {
     set_word(ch, 0x10, word(ch, 0x10) - 1);
     c3_unlink(track);
@@ -765,15 +717,11 @@ void class3_channel_remove_track2(u8* ch, u8* track) {
 }
 
 namespace {
-// a list link (the object 4 bytes before it) as its object, null for none; an object's link (4 bytes in)
 u8* c3_from_link(u32 link) { return link ? ptr<u8>(link - 4) : nullptr; }
 u32 c3_link_of(const u8* o) { return o ? addr_of(o) + 4 : 0; }
-}  // namespace
+}
 
-// @gow2 00228a84  GOW1 class3_morph_weights_apply 0x136318 (class3_follow_b.cpp, not built for gow2): the kind-12
-// channel's weights (+0x80, one per evaluator) given to the evaluators of its first track marked 0x20 (+0x14): each
-// evaluator's weight (+0x1c) set, its blend (+0x10) cleared and its time (+0xc) set to its owner's time (+0x3c; GOW2
-// reads the owner's +0x14, GOW1 +0x1c; else 0) plus its step, at most 0. Checked against the asm.
+// @gow2 00228a84
 void class3_morph_weights_apply2(u8* ch) {
     const u32 head = addr_of(ch) + 0x18;
     u8* t = c3_from_link(word(ch, 0x18));
@@ -791,14 +739,12 @@ void class3_morph_weights_apply2(u8* ch) {
         *reinterpret_cast<be<f32>*>(e + 0x1c) = w;
         if (owner != 0) base = flt(ptr<u8>(owner), 0x14);
         f32 time = base + class3_eval_dt2(e);
-        if (!(time <= 0.0f)) time = 0.0f;   // (NaN too)
+        if (!(time <= 0.0f)) time = 0.0f;
         *reinterpret_cast<be<f32>*>(e + 0xc) = time;
     }
 }
 
-// @gow2 002291cc  GOW1 class3_follow_channel_update 0x136844: channel slot 5 of the kind-13 channel: tracks marked
-// 0x10 (+0x14) removed, the others updated (their slot 3); then the followed channel (+0x6c) marked changed (+0x100)
-// and given its weights. Checked against the asm.
+// @gow2 002291cc
 void class3_follow_channel_update2(u8* ch) {
     const u32 head = addr_of(ch) + 0x18;
     u8* t = c3_from_link(word(ch, 0x18));
@@ -817,11 +763,10 @@ void class3_follow_channel_update2(u8* ch) {
     class3_morph_weights_apply2(followed);
 }
 
-// @gow2 0022629c  GOW1 class3_eval_blend_step 0x133a38: the blend weight (+0x20) moves at its rate (+0x24) times
-// the anim's rate (+0x2c) and its time step (group +0x2a), stopping at 0 or 1
+// @gow2 0022629c
 void class3_eval_blend_step2(u8* e) {
     const f32 rate = flt(e, 0x24);
-    if (rate == 0.0f) return;   // TOC 0x53e664
+    if (rate == 0.0f) return;
     const f32 was = flt(e, 0x20);
     u8* anim = ptr<u8>(word(ptr<u8>(word(e, 0x50)), 0x14));
     const s32 group = s16(*reinterpret_cast<const be<u16>*>(anim + 0x2a));
@@ -831,17 +776,16 @@ void class3_eval_blend_step2(u8* e) {
     if (w < 0.0f) {
         set_flt(e, 0x24, 0.0f);
         set_flt(e, 0x20, 0.0f);
-    } else if (w > 1.0f) {   // TOC 0x53e660
+    } else if (w > 1.0f) {
         set_flt(e, 0x20, 1.0f);
         set_flt(e, 0x24, 0.0f);
     }
 }
 
-// @gow2 002125cc  GOW1 class3_channel_normalize 0x121544 (near): every evaluator's blend steps; the plain ones'
-// (+0x30 without 0x108) +0x28 becomes 1 / the sum of +0x1c * +0x20 (GOW2 divides even when the sum is 0)
+// @gow2 002125cc
 void class3_channel_normalize2(u8* ch) {
     u8* head = ch + 0x18;
-    f32 sum = 0.0f;   // TOC 0x53e57c
+    f32 sum = 0.0f;
     for (u8* t = c3_first(head); c3_link_of(t) != addr_of(head); t = c3_next(t)) {
         u8* eh = t + 0xc;
         for (u8* e = c3_first(eh); c3_link_of(e) != addr_of(eh); e = c3_next(e)) {
@@ -849,7 +793,7 @@ void class3_channel_normalize2(u8* ch) {
             if (!(word(e, 0x30) & 0x108)) sum = std::fmaf(flt(e, 0x1c), flt(e, 0x20), sum);
         }
     }
-    const f32 inv = 1.0f / sum;   // TOC 0x53e570
+    const f32 inv = 1.0f / sum;
     for (u8* t = c3_first(head); c3_link_of(t) != addr_of(head); t = c3_next(t)) {
         u8* eh = t + 0xc;
         for (u8* e = c3_first(eh); c3_link_of(e) != addr_of(eh); e = c3_next(e))
@@ -857,9 +801,7 @@ void class3_channel_normalize2(u8* ch) {
     }
 }
 
-// @gow2 00211274  GOW1 class3_channel_update 0x12046c: channel slot 5 of the plain kinds: every track updates (slot 3,
-// its "changed" bits) and a dead one (+0x14 & 0x10) goes; anything changed, or the anim's flag 4 (+0x28, u16; GOW1 read
-// the owner's +0x2c word), runs the channel's slot 2.
+// @gow2 00211274
 void class3_channel_update2(u8* ch) {
     u32 changed = u16(*reinterpret_cast<const be<u16>*>(ptr<u8>(word(ch, 0x14)) + 0x28)) & 4;
     set_word(ch, 0x5c, 0);
@@ -878,14 +820,10 @@ void class3_channel_update2(u8* ch) {
     if (changed) vcall<void>(ch, 2);
 }
 
-// @gow2 0021fa9c  GOW1 class3_pose_joint_matrix 0x12df3c with GOW2's checks: joint j's local matrix from the pose
-// evaluator's buffers (+0x5c rotation, +0x60 position, +0x64 scale; each may be absent) over the joint defs (+0x6c, 16
-// bytes each: +0 flags, +0xa the bind rotation index). It starts as identity; the rotation is a quaternion (flags 0x8000,
-// normalised) or three angles, 18.14 fixed point in units of 2 pi / 16384; flag 8 multiplies the channel's bind rotation
-// (+0x50's +0x70 table) in; a scale buffer scales rows 0..2 (GOW1 asked the joint's flag 1); the position is row 3.
+// @gow2 0021fa9c
 void class3_pose_joint_matrix2(Mat4* out, u8* e, s32 j) {
     const u32 jo = u32(j) * 16;
-    const u32 defs = word(e, 0x6c) + jo;   // the PS3 tests the indexed address, not the table
+    const u32 defs = word(e, 0x6c) + jo;
     const u32 rot = word(e, 0x5c), pos = word(e, 0x60), scale = word(e, 0x64);
     be<f32>* m = out->m;
     for (int i = 0; i < 16; ++i) m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
@@ -939,8 +877,7 @@ void class3_pose_joint_matrix2(Mat4* out, u8* e, s32 j) {
     }
 }
 
-// @gow2 00257798  slot 2 ("changed") of the channel kind at 0x515e68: a new transform stamp, and the node the anim's
-// owner keeps at +0xfc (its 64-bit stamp at +0x40) is marked never computed, so it is rebuilt with the new pose.
+// @gow2 00257798
 void class3_node_channel_changed2(u8* ch) {
     u8* owner = ptr<u8>(word(ptr<u8>(word(ch, 0x14)), 0x18));
     u8* node = ptr<u8>(word(owner, 0xfc));
@@ -948,11 +885,7 @@ void class3_node_channel_changed2(u8* ch) {
     *reinterpret_cast<be<u64>*>(node + 0x40) = 0;
 }
 
-// @gow2 00218990  GOW1 class3_pose_channel_update 0x126e40 with GOW2's fields: the weights normalised, the joint
-// masks cleared (the skeleton's root chain (+0x80's +0x5c) kept when the anim's flags (+0x28, u16) have 1), every
-// track updates (slot 4) and a dead one (+0x14 & 0x10) goes; +0x7c the only evaluator when exactly one plays;
-// anything changed (or the anim's flag 4): slot 2. When the clip set changed (its byte sum against +0x230), the
-// model's (+0x224) bounding spheres flagged 0x20 (+0xe8[i]'s u16 +0xc) become the first clip's merged with the others'
+// @gow2 00218990
 void class3_pose_channel_update2(u8* ch) {
     class3_channel_normalize2(ch);
     u8* anim = ptr<u8>(word(ch, 0x14));
@@ -1013,7 +946,6 @@ void class3_pose_channel_update2(u8* ch) {
                 for (u32 k = 4; k <= 0x10; k += 4) set_word(out, k, word(src, k));
                 continue;
             }
-            // a sphere: radius at +4, centre at +8 / +0xc / +0x10
             auto sphere = [&](u32 id) { return o + 0x18 + ((id + 1) * 5 + frames) * 4 - 0x14; };
             const u8* s0 = sphere(set.ids[0]);
             for (u32 k = 4; k <= 0x10; k += 4) set_word(out, k, word(s0, k));
@@ -1023,8 +955,8 @@ void class3_pose_channel_update2(u8* ch) {
                 const f32 r2 = flt(s, 4), x2 = flt(s, 8), y2 = flt(s, 0xc), z2 = flt(s, 0x10);
                 const f32 dr = r2 - r1, dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
                 const f32 d2 = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
-                if (dr * dr >= d2) {   // one holds the other
-                    if (dr >= 0.0f) {   // TOC 0x53e5ec
+                if (dr * dr >= d2) {
+                    if (dr >= 0.0f) {
                         set_flt(out, 4, r2);
                         set_flt(out, 8, x2);
                         set_flt(out, 0xc, y2);
@@ -1034,8 +966,8 @@ void class3_pose_channel_update2(u8* ch) {
                 }
                 const f32 d = std::sqrt(d2);
                 const f32 far = r1 + d;
-                if (d > std::bit_cast<f32>(0x358637bdu)) {   // TOC 0x53e5f0 (1e-6)
-                    const f32 k = (dr + d) * 0.5f / d;          // TOC 0x53e5f4
+                if (d > std::bit_cast<f32>(0x358637bdu)) {
+                    const f32 k = (dr + d) * 0.5f / d;
                     set_flt(out, 0x10, std::fmaf(dz, k, z1));
                     set_flt(out, 8, std::fmaf(dx, k, x1));
                     set_flt(out, 0xc, std::fmaf(dy, k, y1));
@@ -1047,7 +979,7 @@ void class3_pose_channel_update2(u8* ch) {
     set_word(ch, 0x230, set.sum);
 }
 
-// @gow2 00227668  GOW1 class3_track_free_eval 0x134cfc: back to the level's pool of the channel's kind (+0x8c)
+// @gow2 00227668
 void class3_track_free_eval2(u8* track, u8* e) {
     u8* ch = ptr<u8>(word(track, 0x24));
     Class3Level2* l = class3_level_of2(ptr<u8>(word(ch, 0x14)));
@@ -1056,7 +988,7 @@ void class3_track_free_eval2(u8* track, u8* e) {
     mem::pool_free(level_pool2(l, 0x8c + kind * 4), e);
 }
 
-// @gow2 0022771c  GOW1 class3_track_remove_eval 0x134db0
+// @gow2 0022771c
 void class3_track_remove_eval2(u8* track, u8* e) {
     c3_unlink(e);
     vcall<void>(e, 0);
@@ -1064,7 +996,6 @@ void class3_track_remove_eval2(u8* track, u8* e) {
     set_word(track, 0x18, word(track, 0x18) - 1);
 }
 
-// GOW1 class3_track_idle 0x134ae8: 1 when no evaluator still runs; GOW2 tests 0x108 (busy or kept) where GOW1 tests 8
 // @gow2 00227464
 s32 class3_track_idle2(u8* track) {
     const u32 flags = word(track, 0x14);
@@ -1076,12 +1007,10 @@ s32 class3_track_idle2(u8* track) {
     return 1;
 }
 
-// Track destructor (every track vtable's slots 0 and 1; GOW1 class3_track_destruct 0x37dc34, world_class.cpp): the
-// derived copies store their own vtable, then the base 0x514f18; every evaluator removed
 // @gow2 00410bac @gow2 00410b10 @gow2 00407d00 @gow2 00407c58 @gow2 00407718 @gow2 00407ef8 @gow2 00407bb0
 // @gow2 00407b08 @gow2 00407a60 @gow2 004079b8 @gow2 00407910 @gow2 00407868 @gow2 004077c0 @gow2 0040590c
 // @gow2 00407e50 @gow2 00407da8 @gow2 0040f2b4 @gow2 0040f35c
-// (@gow2 004115f0 @gow2 0041153c the morph track's two slots are the same code after storing 0x515180 and 0x514dc0)
+// @gow2 004115f0 @gow2 0041153c
 void class3_track_destruct2(u8* t) {
     set_vt2(t, g_c3tr_514f18_2);
     u8* head = t + 0xc;
@@ -1093,7 +1022,6 @@ void class3_track_destruct2(u8* t) {
     }
 }
 
-// GOW1 class3_track_drop_evals 0x134e64 (GOW2 keeps evaluators flagged 0x108, GOW1 those flagged 8)
 // @gow2 002277d0
 void class3_track_drop_evals2(u8* track) {
     u8* head = track + 0xc;
@@ -1105,8 +1033,6 @@ void class3_track_drop_evals2(u8* track) {
     }
 }
 
-// channel slot 10 (GOW1 class3_channel_reset 0x120148): every track dropped (keep_busy 0), or only the idle ones and
-// the idle evaluators of the others (tracks flagged 0x108 keep theirs)
 // @gow2 00211144
 void class3_channel_reset2(u8* ch, u32 keep_busy, u32) {
     u8* head = ch + 0x18;
@@ -1122,7 +1048,6 @@ void class3_channel_reset2(u8* ch, u32 keep_busy, u32) {
     }
 }
 
-// shared (src/engine/engine/class3_track.cpp)
 u32 class3_channel_eval_count(u8* ch);
 u8* class3_track_add_eval(u8* t, u8* clip, u32 mode, s32 key);
 void class3_track_fade_out(u8* t, f32 time);
@@ -1134,7 +1059,6 @@ void* class3_channel_add_track(u8* ch, u32 flags);
 void* class3_channel_open_track(u8* ch, u8* data, u32 mode);
 void class3_eval_after_init2(u8* e, u8* data);
 
-// GOW1 class3_channel_drop_done 0x11f8c8 with GOW2's track removal: the finished tracks (0x20) not flagged 0x108 go
 // @gow2 002108e8
 void class3_channel_drop_done2(u8* ch) {
     u8* head = ch + 0x18;
@@ -1147,10 +1071,9 @@ void class3_channel_drop_done2(u8* ch) {
     }
 }
 
-// GOW1 class3_track_blend_at 0x135060; a clip's length is at +0x14 (GOW1 +0x1c)
 // @gow2 002279f4
 void class3_track_blend_at2(u8* t, f32 start, f32 at) {
-    u8* evals[100];   // the PS3's stack buffer, unchecked
+    u8* evals[100];
     const u32 n = word(t, 0x18);
     u8* e = c3_first(t + 0xc);
     for (u32 i = 0; i < n; ++i) {
@@ -1178,13 +1101,11 @@ void class3_track_blend_at2(u8* t, f32 start, f32 at) {
     place(b);
 }
 
-// GOW1 class3_channel_play_set 0x11f9a0: a new track (set flags & 0x1ec0f68) playing every clip of the set (clip
-// offsets at +0x34, keyed by the s16 at +0x18), each fading in at rate -1/blend; the track remembers the set (+0x20)
 // @gow2 002109c0
 u8* class3_channel_play_set2(f32 blend, u8* ch, u8* set) {
     u8* t = static_cast<u8*>(class3_channel_add_track(ch, word(set, 8) & 0x1ec0f68));
     const u32 n = word(set, 0xc);
-    const f32 rate = 1.0f / blend;   // (the game: -(-1 / blend))
+    const f32 rate = 1.0f / blend;
     for (u32 i = 0; i < n; ++i) {
         u8* clip = ptr<u8>(addr_of(set) + word(set, 0x34 + i * 4));
         u8* e = class3_track_add_eval(t, clip, 0, s16(*reinterpret_cast<be<u16>*>(clip + 0x18)));
@@ -1196,13 +1117,9 @@ u8* class3_channel_play_set2(f32 blend, u8* ch, u8* set) {
     return t;
 }
 
-// @gow2 00210bbc  (GOW1 class3_channel_crossfade 0x11fb6c, over a given blend time) cross-fade to clip `data`: a
-// live track already playing `set` is kept; otherwise every other evaluator / busy set track fades out (rate
-// -1/blend) while the one playing `data` (or `set`), unless `keep`, fades back in; nothing playing it: a new track
-// (set 0) or the set's track (channel_play_set2) starts. Returns the evaluator playing it, or 0. GOW2 leaves set
-// tracks that class3_track_idle2 calls idle (0) alone.
+// @gow2 00210bbc
 u8* class3_channel_crossfade2(f32 blend, u8* ch, u8* data, u8* set, s32 keep, u32) {
-    const f32 out = -1.0f / blend;   // the fade-out rate (negative)
+    const f32 out = -1.0f / blend;
     u8* head = ch + 0x18;
     for (u8* t = c3_first(head); c3_link_of(t) != addr_of(head); t = c3_next(t)) {
         const u32 flags = word(t, 0x14);
@@ -1211,7 +1128,7 @@ u8* class3_channel_crossfade2(f32 blend, u8* ch, u8* data, u8* set, s32 keep, u3
     bool found = false;
     u8* result = nullptr;
     for (u8* t = c3_first(head); c3_link_of(t) != addr_of(head); t = c3_next(t)) {
-        if (word(t, 0x14) & 0x20) {   // a set's track
+        if (word(t, 0x14) & 0x20) {
             if (!class3_track_idle2(t)) continue;
             if (word(t, 0x20) == addr_of(set) && !(found || keep)) {
                 result = c3_first(t + 0xc);
@@ -1250,13 +1167,9 @@ u8* class3_channel_crossfade2(f32 blend, u8* ch, u8* data, u8* set, s32 keep, u3
     return c3_first(class3_channel_play_set2(blend, ch, set) + 0xc);
 }
 
-// @gow2 00210f5c  (GOW1 class3_channel_toggle_in 0x11ff60; GOW2 takes the blend time as an argument, not from
-// data+4) the additive toggle: an evaluator of the channel already playing `data` and not fading (flags 0x90) fades
-// out over blend x its weight (weight speed -1/blend; result 0); a fading one (keep == 0) stops fading, rises at
-// 1/blend and is the result (keep != 0: the search goes on). Nobody: a new track (mode 0) with full weights
-// (+0x10 / +0x1c), from weight 0 rising at 1/blend when there is a blend time
-u8* class3_channel_toggle_in2(f32 blend, u8* ch, u8* data, s32 keep, u32 /*unused*/) {
-    f32 speed = 0.0f;   // TOC 0x53e57c
+// @gow2 00210f5c
+u8* class3_channel_toggle_in2(f32 blend, u8* ch, u8* data, s32 keep, u32) {
+    f32 speed = 0.0f;
     if (blend != 0.0f) speed = -1.0f / blend;
     const f32 rise = -speed;
     u8* head = ch + 0x18;
@@ -1286,10 +1199,6 @@ u8* class3_channel_toggle_in2(f32 blend, u8* ch, u8* data, s32 keep, u32 /*unuse
     return e;
 }
 
-// channel slot 11 (GOW1 class3_channel_play 0x120e88) with a blend time (< 0: the clip's own, data+4): start clip
-// `data` (of `set` when the set plays as a whole). Returns the evaluator playing it, or 0. Unlike GOW1 the key test
-// (u16 counts at data+0x62, 0x10 apart, from the channel's first slot) runs for sets too, and the cross-fade is
-// taken when the blend time is not 0.
 // @gow2 00211e04
 u8* class3_channel_play2(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c, f32 blend) {
     if (blend < 0.0f) blend = flt(data, 4);
@@ -1309,7 +1218,6 @@ u8* class3_channel_play2(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c, f32 ble
     }
     const bool whole = set && a;
     if (whole && (word(set, 8) & 0x108)) {
-        // an additive set toggles: a second start fades its live track out
         if (!vcall<u32>(ch, 8)) return nullptr;
         u8* head = ch + 0x18;
         for (u8* t = c3_first(head); c3_link_of(t) != addr_of(head); t = c3_next(t)) {
@@ -1333,7 +1241,6 @@ u8* class3_channel_play2(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c, f32 ble
         return c3_first(class3_channel_play_set2(0.0f, ch, set) + 0xc);
     }
 
-    // restart: the first free evaluator of a looping track (0x40) takes the clip, the others go
     class3_channel_drop_done2(ch);
     u8* found = nullptr;
     u8* head = ch + 0x18;
@@ -1370,8 +1277,6 @@ u8* class3_channel_play2(u8* ch, u8* set, u8* data, s32 a, s32 b, u32 c, f32 ble
     return static_cast<u8*>(class3_channel_open_track(ch, data, c));
 }
 
-// slot 10 of the pose channel (GOW1 class3_channel_reset_kind0 0x1264a4): the base reset; a full one (b == 0) also
-// destroys the channel's own track (+0x74, when +0x78 is set)
 // @gow2 00217fdc
 void class3_channel_reset_kind0_2(u8* ch, u32 a, u32 b) {
     class3_channel_reset2(ch, a, b);
@@ -1384,8 +1289,6 @@ void class3_channel_reset_kind0_2(u8* ch, u32 a, u32 b) {
     set_word(ch, 0x74, 0);
 }
 
-// pose channel slot 13 (GOW1 class3_pose_channel_bind 0x126c18, called directly there): the model's joints bound;
-// GOW2's model objects flag their draw entries in a half word (+0xc, 0x20) and keep them from +0x128
 // @gow2 002184a0
 void class3_pose_channel_bind2(u8* ch, Model* m) {
     set_word(ch, 0x80, addr_of(m));
@@ -1419,9 +1322,7 @@ void class3_pose_channel_bind2(u8* ch, Model* m) {
     if (word(ptr<u8>(word(ch, 0xc)), 8) & 1) vcall<void>(ch, 12, 1u);
 }
 
-// @gow2 0020e67c  (GOW1 anim_player_update 0x117178) a frame of an animation player: every channel evaluates
-// (slot 5), the player's flag 4 (+0x28) is cleared (GOW1 cleared the word +0x2c), then its listener (+0x30;
-// GOW1 +0x38, slot 0) hears of it
+// @gow2 0020e67c
 void anim_player_update2(Obj* anim) {
     if (u32(g_007f43f8) != 1) g_007f43f8 = 1;
     auto* raw = reinterpret_cast<u8*>(anim);
@@ -1433,8 +1334,7 @@ void anim_player_update2(Obj* anim) {
     if (u8* listener = reinterpret_cast<bep<u8>*>(raw + 0x30)->get()) vcall<void>(listener, 0, anim);
 }
 
-// @gow2 00227d60  (GOW1 class3_late_update 0x135388) the listed players not yet run this frame (GOW2: their +0x34
-// holds the frame of their last run; GOW1 +0x40)
+// @gow2 00227d60
 void class3_late_update2(ObjClass* c) {
     auto* s = reinterpret_cast<Class3Set*>(c);
     g_007f43f8 = 1;
@@ -1449,14 +1349,7 @@ void class3_late_update2(ObjClass* c) {
     }
 }
 
-// @gow2 002269c4  (GOW1 class3_eval_update 0x134108 over GOW2's evaluator: the clip's length is +0x14, its sampling
-// step +0x6c; the listener (+0x44, slot 0) is told only while the step moves toward the end it passed; a held clip is
-// not ended by a stopped channel when flagged 0x08000000; the fade runs on the anim's rate and time step) the
-// evaluator's frame: a new clip opened (slot 3); the time moves on by the step (clamped to one step past the clip),
-// wrapping (loop 1), holding (2) or bouncing at either end; the blend weight steps (unless `no_blend`) and a fade-out
-// runs down. When a sample is needed (slot 6) the clip is played (slot 2) from the last sampled time to the new one in
-// at most one sampling step at a time, and the following anims (+0x48 ring, their +0x60) seek to it and update.
-// Returns whether anything changed.
+// @gow2 002269c4
 u32 class3_eval_update2(u8* e, u32 no_blend) {
     if (word(e, 0x3c) != word(e, 0x40)) {
         vcall<void>(e, 3);
@@ -1474,7 +1367,7 @@ u32 class3_eval_update2(u8* e, u32 no_blend) {
         const f32 lim = len + class3_eval_dt2(e);
         if (!(t < lim)) t = lim;
         set_flt(e, 0xc, t);
-        if (!(t - flt(data(), 0x14) <= 0.0f)) {   // past the end
+        if (!(t - flt(data(), 0x14) <= 0.0f)) {
             if (word(e, 0x44) && class3_eval_dt2(e) > 0.0f) tell();
             const u32 flags = word(e, 0x30);
             if (flags & 1) {
@@ -1500,7 +1393,7 @@ u32 class3_eval_update2(u8* e, u32 no_blend) {
                 set_flt(e, 0x10, -flt(e, 0x10));
                 set_flt(e, 0x14, flt(data(), 0x14) + class3_eval_dt2(e));
             }
-        } else if (!(t >= 0.0f)) {   // before the start
+        } else if (!(t >= 0.0f)) {
             if (word(e, 0x44) && class3_eval_dt2(e) < 0.0f) tell();
             const u32 flags = word(e, 0x30);
             if (flags & 1) {
@@ -1538,7 +1431,7 @@ u32 class3_eval_update2(u8* e, u32 no_blend) {
     f32 from = flt(e, 0x14);
     const f32 cur = flt(e, 0xc);
     const f32 step = flt(data(), 0x6c);
-    const f32 q = (from + 1.0f / 4096.0f) / step;   // fctiwz: toward 0, saturating (NaN: the minimum)
+    const f32 q = (from + 1.0f / 4096.0f) / step;
     const s32 k = std::isnan(q) ? INT32_MIN : q >= 2147483648.0f ? INT32_MAX : q < -2147483648.0f ? INT32_MIN : s32(q);
     f32 dir;
     if (!(from >= cur)) {
@@ -1577,9 +1470,7 @@ u32 class3_eval_update2(u8* e, u32 no_blend) {
     return 1;
 }
 
-// @gow2 00227880  every track's slot 3 (GOW1 class3_track_update 0x134f10; the fade runs on the anim's rate and time
-// step): a fading track runs its fade down (then is dead), each live evaluator updates and a dead one is removed.
-// Returns whether anything changed.
+// @gow2 00227880
 u32 class3_track_update2(u8* t) {
     if (word(t, 0x14) & 0x80) {
         u8* anim = ptr<u8>(word(ptr<u8>(word(t, 0x24)), 0x14));
@@ -1605,11 +1496,7 @@ u32 class3_track_update2(u8* t) {
     return changed;
 }
 
-// @gow2 002186c8  the pose track's slot 4 (GOW1 class3_pose_track_update 0x126964; the fade on the anim's rate and
-// time step, the clip id a 16-bit word at +0x1e): like slot 3, but each live evaluator first adds its clip's id to the
-// set (both bytes hashed, high first), updates without stepping its blend (the channel did that), and when it changed
-// ORs its three joint masks (+0x70 / +0xf0 / +0x170) into the channel's (+0x84 / +0x104 / +0x184, +0x28 halfwords).
-// +0x2c becomes the number that changed.
+// @gow2 002186c8
 u32 class3_pose_track_update2(u8* t, PoseClipSet2* set) {
     if (word(t, 0x14) & 0x80) {
         u8* anim = ptr<u8>(word(ptr<u8>(word(t, 0x24)), 0x14));
@@ -1660,13 +1547,11 @@ u32 class3_pose_track_update2(u8* t, PoseClipSet2* set) {
 }
 
 namespace {
-u32 morph_groups2(u32 values) { return (values >> 4) + 1; }   // mask halfwords of a list
+u32 morph_groups2(u32 values) { return (values >> 4) + 1; }
 u32 at_word2(u32 table, u32 i) { return *ptr<be<u32>>(table + i * 4); }
-}  // namespace
+}
 
-// @gow2 00228fb4  the morph track's slot 3 (GOW1 morph_track_update 0x136954; the fade on the anim's rate and time
-// step; the next evaluator read after the update): the evaluators update without blending, and the masks of each one
-// that changed (+0x74) are ORed into the track's (+0x40)
+// @gow2 00228fb4
 u32 morph_track_update2(u8* t) {
     if (word(t, 0x14) & 0x80) {
         u8* anim = ptr<u8>(word(ptr<u8>(word(t, 0x24)), 0x14));
@@ -1699,10 +1584,7 @@ u32 morph_track_update2(u8* t) {
     return changed;
 }
 
-// @gow2 00228d0c  the morph channel's slot 5 (GOW1 morph_channel_update 0x1365a0; the anim's flag 4 (+0x28) in place
-// of GOW1's +0x2c word): the weights normalised, the channel's masks (+0x78) cleared, every live track updated (a dead
-// one removed); anything changed runs the output pass (slot 2). On the first two idle frames after that the outputs
-// (+0x70) are refreshed from the idle copies (+0x74).
+// @gow2 00228d0c
 void morph_channel_update2(u8* ch) {
     class3_channel_normalize2(ch);
     {
@@ -1736,9 +1618,7 @@ void morph_channel_update2(u8* ch) {
         std::memcpy(ptr<u8>(at_word2(word(ch, 0x70), i)), ptr<u8>(at_word2(word(ch, 0x74), i)), at_word2(word(ch, 0x64), i) << 1);   // @lib gow2 0036ade0 memcpy
 }
 
-// @gow2 00228bd0  the morph evaluator's slot 3 (GOW1 morph_eval_open 0x136464): opened like any evaluator, then each
-// list's masks (+0x74, 0x7c bytes apart) and delta buffer (+0x5c, its value count +0x60 words) cleared, and the clip
-// played (slot 2) from the start (+0x14) to the time (+0xc)
+// @gow2 00228bd0
 void morph_eval_open2(u8* e) {
     class3_eval_open2(e);
     auto* masks = ptr<be<u16>>(word(e, 0x74));
@@ -1749,16 +1629,14 @@ void morph_eval_open2(u8* e) {
     vcall<void>(e, 2, flt(e, 0x14), flt(e, 0xc));
 }
 
-// @gow2 004113e4  the morph evaluator's slot 6 (GOW1 morph_eval_needs_sample 0x37fdfc): a live evaluator at a non-zero
-// weight needs a sample when its flags or its time changed
+// @gow2 004113e4
 u32 morph_eval_needs_sample2(u8* e, f32 w) {
     if (s32(word(e, 0x30)) < 0 || w == 0.0f) return 0;
     if (word(e, 0x34) != word(e, 0x30)) return 1;
     return flt(e, 0xc) != flt(e, 0x14) ? 1 : 0;
 }
 
-// @gow2 002292dc  the morph evaluator's slot 7 (GOW1 morph_eval_mark_data 0x136b50): the clip is now the opened one;
-// the masks are cleared
+// @gow2 002292dc
 void morph_eval_mark_data2(u8* e) {
     set_word(e, 0x40, word(e, 0x3c));
     auto* masks = ptr<be<u16>>(word(e, 0x74));
@@ -1766,7 +1644,7 @@ void morph_eval_mark_data2(u8* e) {
         for (u32 g = 0; g < morph_groups2(at_word2(word(e, 0x60), i)); ++g) masks[g] = 0;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
 
@@ -1774,10 +1652,9 @@ namespace {
 u8* link_obj2(u32 link) { return link ? ptr<u8>(link - 4) : nullptr; }
 u32 obj_link2(u8* o) { return o ? addr_of(o) + 4 : 0; }
 u32 rd32_2(const u8* p) { return *reinterpret_cast<const be<u32>*>(p); }
-}  // namespace
+}
 
-// @gow2 00211a3c  (GOW1 class3_channel_uses_heap 0x120bcc; the level's heap is at +0x9c in GOW2, +0x74 in GOW1) 1 when an
-// evaluator of the channel plays clip data that lives in the level's heap
+// @gow2 00211a3c
 u32 class3_channel_uses_heap2(u8* ch, const u8* level) {
     u32 r = 0;
     u8* head = ch + 0x18;
@@ -1793,8 +1670,7 @@ u32 class3_channel_uses_heap2(u8* ch, const u8* level) {
     return r;
 }
 
-// @gow2 0020ef88  (GOW1 anim_player_uses_heap 0x1179c4, the same code) nonzero when any channel of the animation player
-// still plays clips out of the level's heap
+// @gow2 0020ef88
 u32 anim_player_uses_heap2(u8* anim, const u8* level) {
     u32 r = 0;
     u8* head = anim + 0x20;
@@ -1803,9 +1679,7 @@ u32 anim_player_uses_heap2(u8* anim, const u8* level) {
     return r;
 }
 
-// @gow2 00224efc  a pointer into a clip bank moved to another loaded copy: the copies of entry `key`'s kind (offsets from
-// the bank at +0x18 + kind * 4, chained by +0x30, flag 0x20000 at +8 a copy going away) are searched for the one `old`
-// lies in (the nearest at or below it); the first other live copy gets `old`'s offset from `key`. 0 when there is none
+// @gow2 00224efc
 u32 clip_bank_relocate2(u8* bank, u8* key, u32 old) {
     const u32 first = rd32_2(bank + 0x18 + rd32_2(key) * 4);
     if (first == 0) return 0;
@@ -1825,9 +1699,7 @@ u32 clip_bank_relocate2(u8* bank, u8* key, u32 old) {
     return 0;
 }
 
-// @gow2 00212888  a channel's clips that live in the level's heap moved to another loaded copy: each track's clip (+0x20)
-// and each evaluator's clip (+0x3c; its bank entry found by the clip's index +0x1e over the bank's entries' counts,
-// +0x12 of them from +0x18, each count at +0xc), the evaluator restarted on the new one. 0 when a clip has no copy
+// @gow2 00212888
 u32 class3_channel_relink2(u8* ch, const u8* level) {
     u8* head = ch + 0x18;
     for (u8* t = link_obj2(rd32_2(head)); obj_link2(t) != addr_of(head); t = link_obj2(rd32_2(t + 4))) {
@@ -1860,8 +1732,7 @@ u32 class3_channel_relink2(u8* ch, const u8* level) {
     return 1;
 }
 
-// @gow2 0020eed0  the animation player's channels' level-heap clips moved to other loaded copies: 0 as soon as one
-// channel cannot be
+// @gow2 0020eed0
 u32 anim_player_relink2(u8* anim, const u8* level) {
     u8* head = anim + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get())
@@ -1869,20 +1740,18 @@ u32 anim_player_relink2(u8* anim, const u8* level) {
     return 1;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
 
-// @gow2 0020f768  (GOW1 class3_free_type 0x1181e8) a channel back to its size class's pool (+0x48 + type * 4) of the
-// object's class 3 level (its pools made first when they are not yet)
+// @gow2 0020f768
 void class3_free_type2(void* obj, s32 type, void* ch) {
     Class3Level2* l = class3_level_of2(obj);
     if (!l->sized) class3_ensure_pools2(l);
     mem::pool_free(level_pool2(l, 0x48 + u32(type) * 4), ch);
 }
 
-// @gow2 0020f810  (GOW1 anim_player_free_channels 0x118290) every channel of the player's ring (+0x20) unlinked,
-// destructed (slot 0) and freed (its size class at +0x2c)
+// @gow2 0020f810
 void anim_player_free_channels2(Obj* anim) {
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head;) {
@@ -1902,10 +1771,10 @@ void anim_player_free_channels2(Obj* anim) {
     }
 }
 
-// @gow2 0020f8f8 @gow2 0020f930  (GOW1 anim_player_release 0x1183b0) the animation player's channels freed, it is detached
+// @gow2 0020f8f8 @gow2 0020f930
 void anim_player_release2(Obj* anim) {
     anim_player_free_channels2(anim);
     obj_detach(anim);
 }
 
-}  // namespace gowc::engine
+}

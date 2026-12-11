@@ -1,18 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the actor and the creature (GOW2's "goSoldier", 0x3fc bytes
-// from its dyna pool). GOW1's are src/gow1/game/actor.cpp (Actor / PhysActor) and src/gow1/rope/bar_soldier.cpp
-// (creature_construct 0x84abc / creature_init); GOW2's code is its own (new in the pair survey), so the fields are
-// named here by offset as they are found:
-//   Actor (vtable 0x511750 over the root 0x5117f0; the physics actor 0x511800; the creature 0x511d90)
-//     +0x004 the instance   +0x008 its template   +0x00c the template's level record (level_record_of2)
-//     +0x010 a copy of the instance's matrix (0x40)   +0x0e0 / +0x0f0 vectors (0)
-//     +0x15c..+0x1dc the actor's state words (actor_fields_clear2)   +0x168 / +0x16c state flags
-//     +0x170 health (at most +0x174)   +0x1a0 the class 26 body   +0x1a4 a second body   +0x1a8 the model object
-//     +0x1ac the instance's class-32 child   +0x1bc the level frame of its name   +0x1c0 the hit volumes (e448c)
-//     +0x1c4 the group link   +0x1cc count / +0x1cd bytes of the template's +0x10 list
-//   Creature (+0x200 on)
-//     +0x36c the template block's +0x6c flags   +0x370..+0x39c vectors (0)   +0x3a8 flags (& 0xfffe1200)
-//     +0x3ac the template's data block (self-relative +0 of the template)   +0x3b0 the animation controller (0x82)
-//     +0x3c4 an object made when the template asks for one   +0x3c8 the brain   +0x3e8 flag byte (bit 0)
 #include <cstdio>
 #include <cstdlib>
 #include <array>
@@ -28,10 +13,10 @@
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/render/view.h"
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);   // (b186 test aid)
+extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 namespace gowc::rope {
 struct SkinnedRope;
-void rope_anchor_remove(SkinnedRope* r, s32 n);   // 0x1312dc (gow2/game/rope2.cpp)
+void rope_anchor_remove(SkinnedRope* r, s32 n);
 }
 #include "gow1/game/actor.h"
 #include "gow1/foe/actor_util.h"
@@ -46,113 +31,109 @@ void rope_anchor_remove(SkinnedRope* r, s32 n);   // 0x1312dc (gow2/game/rope2.c
 #include "gow2/game/creature_slots2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007eec74[];   // the instances' child-list slots by class (GOW1 g_00698648 child_slot):
-                                           // named here so both names get one storage
-extern gowc::u8 g_00577adc[];              // the creatures' ("goSoldier") dyna descriptor
-extern gowc::u8 g_0058b98c[];              // the animation controllers' dyna descriptor
-extern gowc::u8 g_0058baf8[];              // the hit volume sets' dyna descriptor
-extern gowc::u8 g_0058ba90[];              // the group links' dyna descriptor
-extern gowc::u8 g_0058b9b4[];              // the auras' ("tSys") dyna descriptor
-extern gowc::be<gowc::u32> g_0056bf7c;     // handed to the animation controller (its +0x8c)
-extern gowc::be<gowc::u32> g_0056bcb8;     // the physics actor's +0x250 to start with
-extern gowc::bep<void> g_00577518;         // the object handle table (GOW1 g_0053a6b4)
-extern gowc::be<gowc::u32> g_00576834;     // the play state's second switch (a bonus start)
-extern gowc::be<gowc::u32> g_0057676c;          // a cheat word (game_flow2.cpp): actors with +0x16c 0x200000 take no damage
-extern gowc::u8 g_0058baa4[];              // the creature helpers' dyna descriptors (+0x3b4 / +0x3b8 / +0x3bc)
-extern gowc::u8 g_0056bc90[0x30];          // the player vars (+0x28 the far distance)
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::u8 g_00577adc[];
+extern gowc::u8 g_0058b98c[];
+extern gowc::u8 g_0058baf8[];
+extern gowc::u8 g_0058ba90[];
+extern gowc::u8 g_0058b9b4[];
+extern gowc::be<gowc::u32> g_0056bf7c;
+extern gowc::be<gowc::u32> g_0056bcb8;
+extern gowc::bep<void> g_00577518;
+extern gowc::be<gowc::u32> g_00576834;
+extern gowc::be<gowc::u32> g_0057676c;
+extern gowc::u8 g_0058baa4[];
+extern gowc::u8 g_0056bc90[0x30];
 extern gowc::u8 g_00577ac8[];
 extern gowc::u8 g_00577af0[];
-extern gowc::u8 g_00575300;                // a byte the hit volume sets' reset clears
-extern gowc::be<gowc::u32> g_00577968;     // the current level's water (+0x34 its volume data)
-extern gowc::be<gowc::u32> g_00577658;     // the hero state flags (bit 0x10000: no markers)
-extern gowc::be<gowc::u32> g_005774f0;     // the live effects' list (+0 the first)
-extern gowc::be<gowc::u32> g_00577500;     // a word the player's reset clears
-extern gowc::be<gowc::u32> g_00576838;     // the surface flag table's offset (added to +0x254)
-extern gowc::be<gowc::s32> g_00577de8;     // the game flow's state (GOW1 0x53b080)
-extern gowc::be<gowc::u32> g_00576850;     // a material's damage word's offset (the player's)
-extern gowc::be<gowc::u32> g_00576854;     // the same for the others
-extern gowc::be<gowc::u32> g_0057685c;     // a material's effect value's offset
-extern gowc::be<gowc::u32> g_006b9ce8;     // the default (collision) level
-extern gowc::be<gowc::u32> g_00576790;     // the "GBL_Global" tweak block
-extern gowc::be<gowc::u32> g_005701b0;     // the live instance lists (by +8)
-extern gowc::be<gowc::u16> g_005434a0;     // the difficulty (an index into its rows)
+extern gowc::u8 g_00575300;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577658;
+extern gowc::be<gowc::u32> g_005774f0;
+extern gowc::be<gowc::u32> g_00577500;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00576850;
+extern gowc::be<gowc::u32> g_00576854;
+extern gowc::be<gowc::u32> g_0057685c;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_005701b0;
+extern gowc::be<gowc::u16> g_005434a0;
 
-// not decompiled yet (GOW2)
 extern "C++" { namespace gowc::game {
-u32 phys_actor_sound_base2(u8* a, u32 hash);   // 0x628c8 (creature_fx2.cpp)
+u32 phys_actor_sound_base2(u8* a, u32 hash);
 }
 
-namespace gowc::game { void creature_slide_start2(gowc::u8* c); } }   // 0xa5788 (creature_drive2.cpp; the PS3 caller also passes a rate and a mode it does not read)
-extern "C++" { namespace gowc::game { void anim_ctl_clear_a4_2(gowc::u8* ac); } }   // 0xce2e4 (below)
-// the vtables' slots (0x511750 actor, 0x511800 physics actor, 0x511d90 creature)
+namespace gowc::game { void creature_slide_start2(gowc::u8* c); } }
+extern "C++" { namespace gowc::game { void anim_ctl_clear_a4_2(gowc::u8* ac); } }
 
 
 
 
 }
-namespace gowc::game { gowc::u32 phys_actor_sound2(gowc::u8* a, gowc::u32 hash); }   // 0x683b4 (creature_fx2.cpp)
+namespace gowc::game { gowc::u32 phys_actor_sound2(gowc::u8* a, gowc::u32 hash); }
 
 namespace gowc::game { gowc::s32 combat_collision_report2(); }
-namespace gowc::game { void walker_set_matrix2(gowc::u8* w, const gowc::engine::Mat4* m); }   // 0xe1e98 (twins_b173.cpp; c19: was the GOW1 name, a link stub)
-namespace gowc::engine { void group_member_remove2(gowc::u8* g, gowc::u8* c); void group_member_add2(gowc::u8* g, gowc::u8* c); }   // 0x2ecd8 / 0x2f068 (enemy1_2.cpp)   // 0xeed64 (combat_contact2.cpp)
-namespace gowc::game { void move_events2(gowc::u8* m); gowc::engine::Vec4* phys_actor_up2(gowc::engine::Vec4* out, gowc::u8* a); }   // 0xea0ec (move_events2.cpp)
+namespace gowc::game { void walker_set_matrix2(gowc::u8* w, const gowc::engine::Mat4* m); }
+namespace gowc::engine { void group_member_remove2(gowc::u8* g, gowc::u8* c); void group_member_add2(gowc::u8* g, gowc::u8* c); }
+namespace gowc::game { void move_events2(gowc::u8* m); gowc::engine::Vec4* phys_actor_up2(gowc::engine::Vec4* out, gowc::u8* a); }
 
 namespace gowc::engine {
-void* find_named2(const char* name, u8* level);        // 0x23301c (named_find.cpp)
-void* find_named_hash2(u32 hash, u8* level);           // 0x232f44 (named_find.cpp)
-void c26_obj_kill_all2(ObjHdr* o);          // 0x2a4b10 (c26_server2.cpp)
-void class3_pose_joint_matrix2(Mat4* out, u8* e, s32 j);   // 0x21fa9c (class3_track2.cpp)
-void instance_def_release2(Instance* in);   // 0x24ea98 (instance_put2.cpp)
-Instance* instance_from_name2(const char* name);   // 0x24ee58 (instance2.cpp)
-Instance* instance_from_def2(const ObjDef* def);   // 0x24ec34 (instance2.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-s32 instance_cache_free_named2(const char* name);  // 0x24dd14 (instance2.cpp)
-void instance_cache_prefill_named2(const char* name, s32 count);   // 0x24eb9c (instance2.cpp)
-void instance_attach2(Instance* in, Instance* child, s32 joint);   // 0x24caa0 (instance2.cpp)
-Instance* instance_from_hash2(u32 hash);    // 0x24edd8 (instance2.cpp)
-void instance_set_time_group2(Instance* in, s16 group);   // 0x24c484 (instance2.cpp)
-void instance_activate_class2(Instance* in, u32 cls);     // 0x24cd00 (instance2.cpp)
-void instance_deactivate_class2(Instance* in, u32 cls);   // 0x24cb80 (instance2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
-void actor_root_destruct(void* a);        // 0x3a0e6c (actor_root_b.cpp)
-void actor_root_destroy(void* a);         // 0x3a0e3c
-be<f32>* vec4_set_up(be<f32>* v);          // 0x3a0e78
-void model_alloc_world_joints2(Model* m);                  // 0x257a44 (model2.cpp)
-void c26_def_init2(void* p, f32 a, f32 b, u8 kind);        // 0x2a4878 (c26_server2.cpp)
-void emitter_set_98(u8* e, s32 v);                         // 0x2a3674 (sound_set.cpp)
-}  // namespace gowc::engine
+void* find_named2(const char* name, u8* level);
+void* find_named_hash2(u32 hash, u8* level);
+void c26_obj_kill_all2(ObjHdr* o);
+void class3_pose_joint_matrix2(Mat4* out, u8* e, s32 j);
+void instance_def_release2(Instance* in);
+Instance* instance_from_name2(const char* name);
+Instance* instance_from_def2(const ObjDef* def);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+s32 instance_cache_free_named2(const char* name);
+void instance_cache_prefill_named2(const char* name, s32 count);
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+Instance* instance_from_hash2(u32 hash);
+void instance_set_time_group2(Instance* in, s16 group);
+void instance_activate_class2(Instance* in, u32 cls);
+void instance_deactivate_class2(Instance* in, u32 cls);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void actor_root_destruct(void* a);
+void actor_root_destroy(void* a);
+be<f32>* vec4_set_up(be<f32>* v);
+void model_alloc_world_joints2(Model* m);
+void c26_def_init2(void* p, f32 a, f32 b, u8 kind);
+void emitter_set_98(u8* e, s32 v);
+}
 
 namespace gowc::render {
-void material_instance_fill2(u8* b, u8* o, u32 n, u32 no_copy);   // 0x2da754 (src/gow2/render/material.cpp)
-void material_instance_release2(u8* b, u8* o);                     // 0x2da658 (src/gow2/render/material.cpp)
+void material_instance_fill2(u8* b, u8* o, u32 n, u32 no_copy);
+void material_instance_release2(u8* b, u8* o);
 }
 
 namespace gowc::behavior {
-int find2(const char* type_name);   // 0x25bb7c (hfsm_types2.cpp)
+int find2(const char* type_name);
 }
 
 namespace gowc::game {
-void creature_knock_down2(u8* c);   // 0x9f8c0 (below)
-s32 actor_hurt2(u8* c, f32 dmg);   // 0x66bbc (below)
-void actor_push2(u8* a, engine::Vec4 v, u32 hard);      // 0x63d00 (below)
-void creature_push2(u8* c, engine::Vec4 v, u32 hard);   // 0x3a2548 (below)
-void stat_add2(u32 which, s32 n);   // 0xce150 (rage_titans2.cpp)
-}  // namespace gowc::game
+void creature_knock_down2(u8* c);
+s32 actor_hurt2(u8* c, f32 dmg);
+void actor_push2(u8* a, engine::Vec4 v, u32 hard);
+void creature_push2(u8* c, engine::Vec4 v, u32 hard);
+void stat_add2(u32 which, s32 n);
+}
 namespace gowc::game {
-void hud_slot_set2(u32 slot, s32 v);   // 0xb3e38 (player_hud2.cpp)
-engine::Vec4* phys_actor_aim_point2(engine::Vec4* out, u8* a, u32 head);   // 0x6424c below
-engine::Vec4* creature_aim_point2(engine::Vec4* out, u8* c, u32 head);     // 0x9c30c below
-void creature_fall_move2(u8* c);   // 0xb1498 (creature_jump2.cpp)
-void creature_settle2(u8* c);   // 0x99ac8
-void creature_moves_none2(u8* c);   // 0xa4a50 (creature_move2.cpp)
-void hit_volumes_off2(u8* hv, u32 m);   // 0xe555c (hit_volume2.cpp)
-void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);   // 0xec2e0 (reactive2.cpp)
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
-// follow_list2.cpp
-u8* follow_list_add2(u8* list, s32 prio);                    // 0x60c70
-void follow_entry_setup2(u8* e, u8* instance, u8* fx);       // 0x61930
-void follow_entry_fade_out2(f32 a, f32 b, f32 c, u8* e, u8 keep);   // 0x60fcc (follow_list2.cpp)
-void follow_entry_fade2(f32 a, f32 b, f32 c, u8* e);         // 0x60918
+void hud_slot_set2(u32 slot, s32 v);
+engine::Vec4* phys_actor_aim_point2(engine::Vec4* out, u8* a, u32 head);
+engine::Vec4* creature_aim_point2(engine::Vec4* out, u8* c, u32 head);
+void creature_fall_move2(u8* c);
+void creature_settle2(u8* c);
+void creature_moves_none2(u8* c);
+void hit_volumes_off2(u8* hv, u32 m);
+void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
+u8* follow_list_add2(u8* list, s32 prio);
+void follow_entry_setup2(u8* e, u8* instance, u8* fx);
+void follow_entry_fade_out2(f32 a, f32 b, f32 c, u8* e, u8 keep);
+void follow_entry_fade2(f32 a, f32 b, f32 c, u8* e);
 
 namespace {
 using VFn = void (*)();
@@ -161,18 +142,15 @@ T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base)
 be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
-// a self-relative offset at `at` as a pointer (0: none)
 u8* rel(u8* at) {
     const u32 o = *reinterpret_cast<be<u32>*>(at);
-    return o ? ptr<u8>(addr_of(at) + o) : nullptr;   // (32-bit wrap: offsets may be negative)
+    return o ? ptr<u8>(addr_of(at) + o) : nullptr;
 }
-// the same with the offset in the top 20 bits (the low 12 hold a count)
 u8* rel12(u8* at) {
     const s32 o = s32(u32(*reinterpret_cast<be<u32>*>(at)));
     return o ? at + (o >> 12) : nullptr;
 }
 u32 slot_of(u32 cls) { return g_007eec74[cls]; }
-// the instance's first child object of a class (the list link sits at the object's +0x14), or null
 u8* child_obj(u8* in, u32 cls) {
     const u32 link = w(in, 0xb8 + 4 * slot_of(cls));
     return link ? p8(link - 0x14) : nullptr;
@@ -184,7 +162,6 @@ u8* world_current_level() {
     engine::ObjClass* wc = engine::obj_class_by_index(0x16);
     return p8(wc->vt->slot_48(wc));
 }
-// the world's (class 0x16) default level: its current bank's item at the base slot (-4: the level class)
 u8* world_default_level() {
     u8* wo = reinterpret_cast<u8*>(engine::obj_class_by_index(0x16));
     const u32 bank = w(wo, 0x44);
@@ -201,75 +178,68 @@ R vcall(void* o, u32 slot, A... a) {
     auto* vt = ptr<const VFn>(u32(w(o, 0)));
     return reinterpret_cast<R (*)(void*, A...)>(vt[slot])(o, a...);
 }
-// a slot that returns a vector: the PS3 passes the result's address first (r3), then the object
 template <class... A>
 void vcall_out(void* o, u32 slot, be<f32>* out, A... a) {
     auto* vt = ptr<const VFn>(u32(w(o, 0)));
     reinterpret_cast<void (*)(be<f32>*, void*, A...)>(vt[slot])(out, o, a...);
 }
-}  // namespace
+}
 
-// ---- the actor
-
-void creature_reset2(u8* c, u32 how);   // 0x9fe1c
-u8* creature_motion_record2(u8* c);     // 0x9bcc8
-u8* creature_block_370_2(u8* c);         // 0x3a218c
-u32 creature_anim_ctl2(u8* c);          // 0x3a2198
-f32 creature_tmpl_1c2(u8* c);           // 0x3a21b8
-f32 creature_ratio_308_2(u8* c);        // 0x3a21c4
-s32 creature_308_zero2(u8* c);          // 0x3a21d4
-void actor_stop2(u8* a);                // 0x636ec
-void inst_list_reset2(u8* o);           // 0x10698
-void creature_stop2(u8* c);             // 0x9a5d8
-void creature_hurt_note2(u8* c, f32 amount, const be<f32>* normal, u32 fx, u32 full);   // 0x9b83c
-s32 creature_may_choose2(u8* c);   // 0x3a2250
-u8* creature_state_record2(u8* c, const u8* list, s32 state);   // 0x9a830
-u8* creature_state_entry2(u8* c, const u8* buf, s32 state);   // 0x9bd8c
-// @gow2 003a21a0 @gow2 003a21a8 @gow2 003a21b0  the creature's slots 14 (its aura, +0x3c4), 15 (none), 16 (its brain)
+void creature_reset2(u8* c, u32 how);
+u8* creature_motion_record2(u8* c);
+u8* creature_block_370_2(u8* c);
+u32 creature_anim_ctl2(u8* c);
+f32 creature_tmpl_1c2(u8* c);
+f32 creature_ratio_308_2(u8* c);
+s32 creature_308_zero2(u8* c);
+void actor_stop2(u8* a);
+void inst_list_reset2(u8* o);
+void creature_stop2(u8* c);
+void creature_hurt_note2(u8* c, f32 amount, const be<f32>* normal, u32 fx, u32 full);
+s32 creature_may_choose2(u8* c);
+u8* creature_state_record2(u8* c, const u8* list, s32 state);
+u8* creature_state_entry2(u8* c, const u8* buf, s32 state);
+// @gow2 003a21a0 @gow2 003a21a8 @gow2 003a21b0
 u32 creature_aura2(u8* c) { return w(c, 0x3c4); }
-void creature_level_gone2(u8* c, u32 level);   // 0x9bebc slot 9
+void creature_level_gone2(u8* c, u32 level);
 u32 creature_none2(u8*) { return 0; }
 u32 creature_brain2(u8* c) { return w(c, 0x3c8); }
-// @gow2 003a2504  slot 33: the template's data block (+0x3ac)
+// @gow2 003a2504
 u8* creature_block2(u8* c) { return p8(w(c, 0x3ac)); }
-// @gow2 003a21f4  slot 7: the rope the creature hangs on (handle +0x310 of kind 0x20000000 that is still live: the
-// handle table entry's +0x10), else none
+// @gow2 003a21f4
 u32 creature_rope2(u8* c) {
     const u32 h = w(c, 0x310);
     u8* ent = p8(addr_of(g_00577518.get()) + (h & 0x1ff) * 0xc);
     if ((h & 0xe0000000u) != 0x20000000u || u32(w(ent, 8)) != h) return 0;
     return w(ent, 0x10);
 }
-void phys_actor_reset2(u8* a);          // 0x67e64
-void actor_reset2(u8* a);               // 0x6733c
-void actor_destruct2(u8* a);            // 0x670d4
-void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);   // 0x62934
-void actor_delete2(u8* a);              // 0x66f88
-void phys_actor_destruct2(u8* a);       // 0x3a0ee0
-void actor_place2(u8* a, const engine::Mat4* m);        // 0x656b4 below
-void trail_pair_reset2(u8* pair);                       // 0xd0118 below
-void script_player_jumped2();                           // 0x1bec8 (script_frame2.cpp)
-void player_note_placed2(u32 hero);                     // 0x97208 (player_controls2.cpp)
-void phys_actor_place2(u8* a, const engine::Mat4* m);   // 0x67dcc below
-void creature_place2(u8* a, const engine::Mat4* m);     // 0x9b9e0 below
-void creature_drop_rope2(u8* c, u32 stand);            // 0xac2cc below
-u8* creature_spawn_object2(u8* a);                    // 0x9f278 below
-void creature_destruct2(u8* c);                        // 0x9d138 below
-void creature_delete2(u8* c);                          // 0x9cf44 below
-s32 creature_update2(u8* c, u32 arg);                   // 0xa33e0 (creature_update2.cpp)
-void phys_actor_delete2(u8* a);         // 0x3a0e9c
+void phys_actor_reset2(u8* a);
+void actor_reset2(u8* a);
+void actor_destruct2(u8* a);
+void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);
+void actor_delete2(u8* a);
+void phys_actor_destruct2(u8* a);
+void actor_place2(u8* a, const engine::Mat4* m);
+void trail_pair_reset2(u8* pair);
+void script_player_jumped2();
+void player_note_placed2(u32 hero);
+void phys_actor_place2(u8* a, const engine::Mat4* m);
+void creature_place2(u8* a, const engine::Mat4* m);
+void creature_drop_rope2(u8* c, u32 stand);
+u8* creature_spawn_object2(u8* a);
+void creature_destruct2(u8* c);
+void creature_delete2(u8* c);
+s32 creature_update2(u8* c, u32 arg);
+void phys_actor_delete2(u8* a);
 
-}  // namespace gowc::game
-// The actor root's table 0x5117f0 (destruct 0x3a0e6c, destroy 0x3a0e3c, two nulls), under GOW1's name: the shared
-// actor_root_destruct (actor_root_b.cpp) puts it back. Earlier the gow2 link had a zeroed stub for it.
+}
 namespace gowc::engine {
 const ActorFn k_actor_root_vt[5] = {reinterpret_cast<ActorFn>(actor_root_destruct),
                                     reinterpret_cast<ActorFn>(actor_root_destroy), nullptr, nullptr, nullptr};
-}  // namespace gowc::engine
+}
 namespace gowc::game {
 namespace {
-const VFn* const k_actor_root_vt2 = engine::k_actor_root_vt;   // 0x5117f0
-// the actor's table 0x511750 (38 slots)
+const VFn* const k_actor_root_vt2 = engine::k_actor_root_vt;
 const VFn k_actor_vt2[] = {
     reinterpret_cast<VFn>(actor_destruct2), reinterpret_cast<VFn>(actor_delete2), sdk::pure_virtual_called,
     reinterpret_cast<VFn>(actor_reset2),
@@ -280,7 +250,6 @@ const VFn k_actor_vt2[] = {
     sdk::pure_virtual_called, sdk::pure_virtual_called, sdk::pure_virtual_called, reinterpret_cast<VFn>(phys_actor_zero_26_2), reinterpret_cast<VFn>(phys_actor_one_27_2),
     reinterpret_cast<VFn>(phys_actor_ret0_a2), reinterpret_cast<VFn>(phys_actor_ret0_b2), reinterpret_cast<VFn>(phys_actor_ret0_c2), reinterpret_cast<VFn>(phys_actor_ret0_d2), reinterpret_cast<VFn>(phys_actor_aim_point2), reinterpret_cast<VFn>(phys_actor_ret0_e2), reinterpret_cast<VFn>(phys_actor_ret0_f2), reinterpret_cast<VFn>(phys_actor_ret0_g2),
     reinterpret_cast<VFn>(phys_actor_ret0_h2), reinterpret_cast<VFn>(game::phys_actor_sound_base2)};
-// the physics actor's table 0x511800
 const VFn k_phys_actor_vt2[] = {
     reinterpret_cast<VFn>(phys_actor_destruct2), reinterpret_cast<VFn>(phys_actor_delete2), sdk::pure_virtual_called, reinterpret_cast<VFn>(phys_actor_reset2), reinterpret_cast<VFn>(phys_actor_up2), reinterpret_cast<VFn>(phys_actor_place2), reinterpret_cast<VFn>(actor_stop2),
     reinterpret_cast<VFn>(phys_actor_ret0_7_2), reinterpret_cast<VFn>(phys_actor_none_a2), reinterpret_cast<VFn>(phys_actor_nop_9_2), reinterpret_cast<VFn>(actor_hurt2), reinterpret_cast<VFn>(actor_push2), sdk::pure_virtual_called,
@@ -289,7 +258,6 @@ const VFn k_phys_actor_vt2[] = {
     sdk::pure_virtual_called, sdk::pure_virtual_called, sdk::pure_virtual_called, reinterpret_cast<VFn>(phys_actor_zero_26_2), reinterpret_cast<VFn>(phys_actor_one_27_2),
     reinterpret_cast<VFn>(phys_actor_ret0_a2), reinterpret_cast<VFn>(phys_actor_ret0_b2), reinterpret_cast<VFn>(phys_actor_ret0_c2), reinterpret_cast<VFn>(phys_actor_ret0_d2), reinterpret_cast<VFn>(phys_actor_aim_point2), reinterpret_cast<VFn>(phys_actor_ret0_e2), reinterpret_cast<VFn>(phys_actor_ret0_f2), reinterpret_cast<VFn>(phys_actor_ret0_g2),
     reinterpret_cast<VFn>(phys_actor_ret0_h2), reinterpret_cast<VFn>(gowc::game::phys_actor_sound2)};
-// the creature's table 0x511d90
 const VFn k_creature_vt2[] = {
     reinterpret_cast<VFn>(creature_destruct2), reinterpret_cast<VFn>(creature_delete2), reinterpret_cast<VFn>(creature_update2), reinterpret_cast<VFn>(creature_reset2), reinterpret_cast<VFn>(phys_actor_up2), reinterpret_cast<VFn>(creature_place2),
     reinterpret_cast<VFn>(creature_stop2), reinterpret_cast<VFn>(creature_rope2),
@@ -299,9 +267,9 @@ const VFn k_creature_vt2[] = {
     reinterpret_cast<VFn>(creature_aim_point2), reinterpret_cast<VFn>(creature_block2), reinterpret_cast<VFn>(creature_state_record2), reinterpret_cast<VFn>(creature_state_entry2), reinterpret_cast<VFn>(creature_motion_record2), reinterpret_cast<VFn>(gowc::game::phys_actor_sound2)};
 static_assert(sizeof k_actor_vt2 == 38 * sizeof(VFn) && sizeof k_phys_actor_vt2 == sizeof k_actor_vt2 &&
               sizeof k_creature_vt2 == sizeof k_actor_vt2);
-}  // namespace
+}
 
-// @gow2 00061ffc  the actor's state words: vectors +0xe0 / +0xf0 zero, scales 1, -1 markers
+// @gow2 00061ffc
 void actor_fields_clear2(u8* a) {
     w(a, 0x16c) = 0u;
     w(a, 0x168) = 0u;
@@ -319,7 +287,7 @@ void actor_fields_clear2(u8* a) {
     for (u32 off : {0x1d8u, 0x19cu, 0x1c0u, 0x1c4u, 0x1c8u, 0x8u, 0xcu}) w(a, off) = 0u;
 }
 
-// @gow2 002babc4  (GOW1 frame_tree_find 0x1ceab0) depth first: the node whose frame has an entry `name`
+// @gow2 002babc4
 u8* frame_tree_find2(u8* node, const char* name) {
     if (engine::frame_has(p8(w(node, 0x4c)), name)) return node;
     for (u32 i = 0; i < 16; i++) {
@@ -330,8 +298,7 @@ u8* frame_tree_find2(u8* node, const char* name) {
     return nullptr;
 }
 
-// @gow2 00064574  (GOW1 actor_make_body 0x6310c) a class 26 body on the instance: a copy of `src` (its kind, sizes,
-// joint and local matrix), or a default one (8, 30, kind 1) on the owner's world matrix; activated at once
+// @gow2 00064574
 u8* actor_make_body2(engine::Instance* in, u8* src) {
     alignas(16) u8 def[0x58];
     if (src)
@@ -347,7 +314,7 @@ u8* actor_make_body2(engine::Instance* in, u8* src) {
         n->local = reinterpret_cast<engine::Node*>(src)->local;
         engine::node_touch(n);
     } else {
-        n->joint = s16(-3);   // kJointOwner
+        n->joint = s16(-3);
         engine::node_touch(n);
     }
     engine::instance_add_child(in, n);
@@ -356,13 +323,12 @@ u8* actor_make_body2(engine::Instance* in, u8* src) {
     return reinterpret_cast<u8*>(n);
 }
 
-// @gow2 00064840  (GOW1 actor_bind_instance 0x633d8) binds an actor to its instance: the level frame its def names,
-// its class 0x15 (GOW1 26) body (made when the instance has none), a handle
+// @gow2 00064840
 void actor_bind_instance2(u8* a, engine::Instance* in) {
     w(a, 4) = addr_of(in);
     engine::ObjClass* c = engine::obj_class_by_index(1);
     u8* level = static_cast<u8*>(c->vt->slot_50(c, reinterpret_cast<engine::ObjHdr*>(in)));
-    const char* name = reinterpret_cast<const char*>(p8(w(in, 0x1c) + 8));   // the instance definition's name
+    const char* name = reinterpret_cast<const char*>(p8(w(in, 0x1c) + 8));
     w(a, 0x1bc) = addr_of(frame_tree_find2(p8(w(level, 0x88)), name));
     if (u8* body = child_obj(reinterpret_cast<u8*>(in), 0x15))
         w(a, 0x1a0) = addr_of(body);
@@ -372,7 +338,7 @@ void actor_bind_instance2(u8* a, engine::Instance* in) {
     engine::obj_handle_create(&handle, static_cast<engine::HandleTable*>(g_00577518.get()), in, a, 0);
 }
 
-// @gow2 002bb48c  the level's record for the heap `data` is in (null: none)
+// @gow2 002bb48c
 u8* level_record_of2(u8* level, void* data) {
     const u32 heap = addr_of(mem::heap_of(addr_of(data)));
     for (u32 n = w(level, 0x24); n; n = w(p8(n), 0)) {
@@ -382,8 +348,7 @@ u8* level_record_of2(u8* level, void* data) {
     return nullptr;
 }
 
-// @gow2 00064a90 @gow2 0006498c  (GOW1 actor_construct 0x635e8; 0x6498c an identical copy) the actor on its owner's instance (which gets flag 2 and its world
-// joints), bound; with a template, the template's record of the world's default level
+// @gow2 00064a90 @gow2 0006498c
 void actor_construct2(u8* a, engine::Obj* owner, void* tmpl) {
     w(a, 0) = addr_of(k_actor_root_vt2);
     auto* in = ptr<engine::Instance>(u32(at<be<u32>>(owner, 0x18)));
@@ -397,8 +362,7 @@ void actor_construct2(u8* a, engine::Obj* owner, void* tmpl) {
     if (tmpl) w(a, 0xc) = addr_of(level_record_of2(world_default_level(), tmpl));
 }
 
-// @gow2 00067594  the physics actor's matrices (four identity-ish 3x4 blocks at +0x1e0..+0x22c), the speeds and
-// counters cleared
+// @gow2 00067594
 void phys_actor_fields_clear2(u8* a) {
     for (u32 off : {0x274u, 0x278u, 0x258u, 0x264u}) w(a, off) = 0u;
     for (u32 off : {0x240u, 0x244u, 0x24cu, 0x248u}) f(a, off) = 0.0f;
@@ -410,23 +374,21 @@ void phys_actor_fields_clear2(u8* a) {
     w(a, 0x268) = 0u;
     w(a, 0x250) = u32(g_0056bcb8);
     w(a, 0x25c) = 0u;
-    for (u32 i = 0; i < 20; i++) f(a, 0x1e0 + 4 * i) = (i % 5) == 0 ? 1.0f : 0.0f;   // 0x1e0..0x22c: identity rows
+    for (u32 i = 0; i < 20; i++) f(a, 0x1e0 + 4 * i) = (i % 5) == 0 ? 1.0f : 0.0f;
     at<be<u16>>(a, 0x27c) = 0xffff;
 }
 
-// @gow2 00067acc @gow2 00067a90  the physics actor
+// @gow2 00067acc @gow2 00067a90
 void phys_actor_construct2(u8* a, engine::Obj* owner, void* tmpl) {
     actor_construct2(a, owner, tmpl);
     w(a, 0) = addr_of(k_phys_actor_vt2);
     phys_actor_fields_clear2(a);
 }
 
-// ---- the creature
-
-// @gow2 0009b938  a creature from its pool of the level's heap (null when it has none)
+// @gow2 0009b938
 void* creature_alloc2(u8* level) { return pool_alloc_for(g_00577adc, level); }
 
-// @gow2 000620a0  the bytes of the template's +0x10 list (count in the low 12 bits) copied to +0x1cd
+// @gow2 000620a0
 void actor_template_list2(u8* a) {
     a[0x1cc] = 0;
     w(a, 0x1d4) = 0u;
@@ -442,9 +404,7 @@ void actor_template_list2(u8* a) {
     }
 }
 
-// @gow2 0027c620  (GOW1 c13_part_set_alpha 0x186ed8) opaque (1 or more): bits 0x20004 off in the first word, 0x20000
-// on in the second and 4 on there only for a part flagged 0x800; else bits 0x20000 / 0x1000 on and 4 off in the
-// first word, 0x21004 off in the second; the alpha kept (+0xbc)
+// @gow2 0027c620
 void c13_part_set_alpha2(engine::C13Part* o, f32 alpha) {
     if (alpha >= 1.0f) {
         const u64 c0 = u64(o->bits_c0);
@@ -461,14 +421,12 @@ void c13_part_set_alpha2(engine::C13Part* o, f32 alpha) {
     o->color[3] = alpha;
 }
 
-// @gow2 0006264c  (GOW1 instance_set_alpha 0x5fda4) every model part (class 15) of the instance
+// @gow2 0006264c
 void instance_set_alpha2(u8* in, f32 alpha) {
     for (u32 link = w(in, 0xb8 + 4 * slot_of(15)); link; link = w(p8(link), 0))
         c13_part_set_alpha2(ptr<engine::C13Part>(link - 0x14), alpha);
 }
 
-// the actor's instance and every instance attached below it (the rings at +0xb4: nodes {next, prev,
-// instance}; depth first, each before its own), set to the alpha. (The PS3 walks with a 16-deep stack.)
 void instance_tree_set_alpha2(u8* in, f32 alpha) {
     u8* ring = p8(w(in, 0xb4));
     if (!ring) return;
@@ -484,8 +442,7 @@ void actor_set_alpha2(f32 alpha, u8* a) {
     instance_tree_set_alpha2(p8(w(a, 4)), alpha);
 }
 
-// @gow2 00065b30  the model object (its class-15 child: draw flag 61 on, mask 0x40), the instance tree's alpha 1,
-// the class-32 child, the template's list
+// @gow2 00065b30
 void actor_parts_init2(u8* a) {
     u8* in = p8(w(a, 4));
     u8* mo = child_obj(in, 15);
@@ -498,17 +455,17 @@ void actor_parts_init2(u8* a) {
     actor_template_list2(a);
 }
 
-// @gow2 00099cb0  the template, its record of the world's default level, its data block (+0x3ac)
+// @gow2 00099cb0
 void creature_set_template2(u8* c, u8* tmpl) {
     w(c, 8) = addr_of(tmpl);
     w(c, 0xc) = addr_of(level_record_of2(world_default_level(), tmpl));
     w(c, 0x3ac) = addr_of(rel(tmpl));
 }
 
-// @gow2 000ceb34  an animation controller from its pool (null: none)
+// @gow2 000ceb34
 void* anim_ctl_alloc2(u8* level) { return pool_alloc_for(g_0058b98c, level); }
 
-// @gow2 00256c6c  (GOW1 model_find_joint 0x161660) the joint with the name hash, -1 if none
+// @gow2 00256c6c
 s32 model_find_joint2(engine::Model* m, u32 hash) {
     const be<u32>* ids = m->def->joint_ids.get();
     for (u32 i = 0; i < u32(u16(m->num_joints)); i++)
@@ -516,8 +473,7 @@ s32 model_find_joint2(engine::Model* m, u32 hash) {
     return -1;
 }
 
-// @gow2 000cecfc  the index of the animation bank the hash names in the controller's bank list (+0x88's +8 record:
-// +0x1c a self-relative list, count in the low 12 bits); -1: no such object in the controller's level, or not listed
+// @gow2 000cecfc
 s32 anim_ctl_bank_index2(u8* ac, u32 hash) {
     u8* src = p8(w(ac, 0x88));
     void* bank = engine::find_named_hash2(hash, p8(w(src, 0xc)));
@@ -530,8 +486,7 @@ s32 anim_ctl_bank_index2(u8* ac, u32 hash) {
     return -1;
 }
 
-// @gow2 000cf5a4  the controller's blend state reset: the four 3x4 blocks identity, the channels cleared, the
-// animation player reset and restarted
+// @gow2 000cf5a4
 void anim_ctl_reset2(u8* ac) {
     w(ac, 0xa0) = 0xffffffffu;
     w(ac, 0x9c) = 0u;
@@ -555,13 +510,7 @@ void anim_ctl_reset2(u8* ac) {
     w(ac, 0xfc) = 0u;
 }
 
-// @gow2 000cfaa8 @gow2 000d0000  (GOW1 stance_root_motion 0xbbfc0) the root motion, run as the animation player's
-// listener (0xd0000 is the controller's slot 3, a branch here): the heaviest pose channel (+0xac, more at +0xb0, count
-// +0xcc; weight = +0x1c * +0x20 * +0x28, a later one wins a tie) gives the zero joint's (+0xe8) matrix A. From the
-// second call on (+0xa8) the motion since the last one (A times the last inverse, +8) goes to +0x48, its move scaled by
-// the root length (+0xf0); +8 keeps A's inverse. The model's zero joint becomes identity and the synch joint (+0xec)
-// its matrix times that inverse; the model's world joints are marked stale. GOW2 adds: with the owner's flag 0x2000
-// (+0x168) or no channel the zero joint is only set to identity.
+// @gow2 000cfaa8 @gow2 000d0000
 void anim_ctl_root_motion2(u8* ac) {
     const s32 zj = at<be<s16>>(ac, 0xe8);
     w(ac, 0xa8) = u32(w(ac, 0xa8)) + 1;
@@ -625,10 +574,9 @@ void anim_ctl_root_motion2(u8* ac) {
 }
 
 namespace {
-// @gow2 003a6790  (GOW1 stance_listener_root_motion 0x35f264) the listener's slot 0 (the listener is at +4)
+// @gow2 003a6790
 void anim_ctl_listener_root_motion2(u8* l) { anim_ctl_root_motion2(l - 4); }
 
-// the 12-byte nodes of the ring at `head` given back to the node pool (pool_12); the ring left empty
 void node_ring_free(u8* head) {
     for (u32 n = w(head, 0); n != addr_of(head);) {
         const u32 next = w(p8(n), 0);
@@ -640,21 +588,20 @@ void node_ring_free(u8* head) {
 }
 
 void anim_ctl_destruct2(u8* ac);
-// @gow2 000ce2e4  the anim controller's slot 0: its +0xa4 word cleared. Checked against the asm.
+// @gow2 000ce2e4
 void anim_ctl_clear_a4_2(u8* ac) { *reinterpret_cast<be<u32>*>(ac + 0xa4) = 0u; }
 void anim_ctl_delete2(u8* ac);
 
-const VFn k_anim_ctl_base_vt2[] = {sdk::pure_virtual_called};                       // 0x511f28
-const VFn k_anim_ctl_vt2[] = {reinterpret_cast<VFn>(anim_ctl_clear_a4_2), reinterpret_cast<VFn>(anim_ctl_destruct2), reinterpret_cast<VFn>(anim_ctl_delete2), reinterpret_cast<VFn>(anim_ctl_root_motion2)};   // 0x511f00
-const VFn k_anim_ctl_listener_vt2[] = {reinterpret_cast<VFn>(anim_ctl_listener_root_motion2)};                  // 0x511f18
+const VFn k_anim_ctl_base_vt2[] = {sdk::pure_virtual_called};
+const VFn k_anim_ctl_vt2[] = {reinterpret_cast<VFn>(anim_ctl_clear_a4_2), reinterpret_cast<VFn>(anim_ctl_destruct2), reinterpret_cast<VFn>(anim_ctl_delete2), reinterpret_cast<VFn>(anim_ctl_root_motion2)};
+const VFn k_anim_ctl_listener_vt2[] = {reinterpret_cast<VFn>(anim_ctl_listener_root_motion2)};
 void group_link_dtor2(u8* l);
 void group_link_destroy2(u8* l);
-const VFn k_group_link_vt2[] = {reinterpret_cast<VFn>(group_link_dtor2), reinterpret_cast<VFn>(group_link_destroy2)};   // 0x512060
-}  // namespace
+const VFn k_group_link_vt2[] = {reinterpret_cast<VFn>(group_link_dtor2), reinterpret_cast<VFn>(group_link_destroy2)};
+}
 
 namespace {
-// @gow2 000cf218 @gow2 000cf4fc  the animation controller's destructor (slot 1): the model's player (+0x90) and, with a link
-// joint (+0xcc), the linked object (+0xac) no longer report to it (+0x30 / +0x44 cleared); its ring (+0x94) freed
+// @gow2 000cf218 @gow2 000cf4fc
 void anim_ctl_destruct2(u8* ac) {
     w(ac, 0) = addr_of(k_anim_ctl_vt2);
     w(ac, 4) = addr_of(k_anim_ctl_listener_vt2);
@@ -663,19 +610,15 @@ void anim_ctl_destruct2(u8* ac) {
     node_ring_free(ac + 0x94);
 }
 
-// @gow2 000cf368 @gow2 000ceb80  its deleting destructor (slot 2): the same, then back to the pool of the heap it came
-// from (0xceb80)
+// @gow2 000cf368 @gow2 000ceb80
 void anim_ctl_delete2(u8* ac) {
     anim_ctl_destruct2(ac);
     if (mem::Pool* pool = engine::dyna_pool_find(g_0058b98c, mem::heap_of(addr_of(ac)))) mem::pool_free(pool, ac);
 }
-}  // namespace
+}
 
-// @gow2 000cf6d8 @gow2 000cf8c0  the animation controller of a creature (+0 table 0x511f00, +4 a listener 0x511f18): the model's
-// animation player told to report to it, the "zeroJoint" / "linkJoint" / "synchJoint" joints found, the scale of
-// the root matrix (the bound one when the skeleton has no root); then reset. (`group` and `block` are passed but
-// not used.)
-void anim_ctl_construct2(u8* ac, u8* owner, u16 kind, u32 /*group*/, void* extra, u8* /*block*/) {
+// @gow2 000cf6d8 @gow2 000cf8c0
+void anim_ctl_construct2(u8* ac, u8* owner, u16 kind, u32, void* extra, u8*) {
     w(ac, 4) = addr_of(k_anim_ctl_base_vt2);
     w(ac, 4) = addr_of(k_anim_ctl_listener_vt2);
     w(ac, 0) = addr_of(k_anim_ctl_vt2);
@@ -694,7 +637,7 @@ void anim_ctl_construct2(u8* ac, u8* owner, u16 kind, u32 /*group*/, void* extra
     at<be<s16>>(ac, 0xe8) = s16(model_find_joint2(m, engine::name_hash("zeroJoint", 0)));
     at<be<s16>>(ac, 0xec) = s16(model_find_joint2(m, engine::name_hash("synchJoint", 0)));
     at<be<s16>>(ac, 0xea) = s16(model_find_joint2(m, engine::name_hash("linkJoint", 0)));
-    const u8* root = mb;   // the model's own root matrix (+0)
+    const u8* root = mb;
     if (s32(u32(w(p8(w(mb, 0x64)), 0x18))) < 0) root = p8(w(mb, 0x50) + u32(at<be<u16>>(mb, 0x8a)) * 0x40);
     const f32 x = *reinterpret_cast<const be<f32>*>(root), y = *reinterpret_cast<const be<f32>*>(root + 4),
               z = *reinterpret_cast<const be<f32>*>(root + 8);
@@ -702,23 +645,19 @@ void anim_ctl_construct2(u8* ac, u8* owner, u16 kind, u32 /*group*/, void* extra
     w(ac, 0x8c) = addr_of(extra);
     at<be<u16>>(ac, 0xe0) = kind;
     f(ac, 0xf0) = std::sqrt(std::fma(z, z, std::fma(x, x, y * y)));
-    const s8 top = s8(ac[0xe6] + 1);   // a stack of bytes at +0xe2 (top +0xe6): 0 pushed
+    const s8 top = s8(ac[0xe6] + 1);
     ac[0xe6] = u8(top);
     ac[0xe2 + top] = 0;
     anim_ctl_reset2(ac);
 }
 
-// ---- the aura (GOW1 creature_aura.cpp: 0x18 bytes in GOW2: vt, two effects +4 / +8, the attachment +0xc (an object
-// found by an "ATT_" name in the creature's level +0xc), the creature +0x10, flags +0x14: 1 the effects made, 2 put
-// away, 8 reset)
-
-// @gow2 000d0960  an aura back to its pool (the "tSys" pool of the heap that holds it)
+// @gow2 000d0960
 void aura_free2(void* a) {
     mem::Pool* pool = engine::dyna_pool_find(g_0058b9b4, mem::heap_of(addr_of(a)));
     if (pool) mem::pool_free(pool, a);
 }
 
-// @gow2 000d01a8  (GOW1 aura_release 0xbd9f0) both effects destroyed (slot 1); flag 1 cleared
+// @gow2 000d01a8
 void aura_release2(u8* a) {
     for (u32 off = 4; off != 0xc; off += 4) {
         if (u8* e = p8(w(a, off))) vcall(e, 1);
@@ -727,23 +666,23 @@ void aura_release2(u8* a) {
     w(a, 0x14) = u32(w(a, 0x14)) & ~1u;
 }
 
-// @gow2 000d0254  (GOW1 aura_put_away 0xbde5c) the aura was put away (flag 2)
+// @gow2 000d0254
 u32 aura_put_away2(const u8* a) { return u32(*reinterpret_cast<const be<u32>*>(a + 0x14)) & 2; }
 
-// @gow2 000d1100  (GOW1 aura_put_away_all 0xbde6c) put away: flag 2, each effect told (slot 5)
+// @gow2 000d1100
 void aura_put_away_all2(u8* a) {
     w(a, 0x14) = u32(w(a, 0x14)) | 2u;
     for (u32 off = 4; off != 0xc; off += 4)
         if (u8* e = p8(w(a, off))) vcall(e, 5);
 }
 
-// @gow2 000d1188  1 when the aura is attached to the object `name` names (in the creature's level)
+// @gow2 000d1188
 u32 aura_attached_to2(u8* a, const char* name) {
     void* o = engine::find_named2(name, p8(w(p8(w(a, 0x10)), 0xc)));
     return addr_of(o) == u32(w(a, 0xc)) ? 1u : 0u;
 }
 
-// @gow2 000d0a1c  attached to the object `name` names; the effects released (made again for it later)
+// @gow2 000d0a1c
 void aura_attach2(u8* a, const char* name) {
     w(a, 0xc) = addr_of(engine::find_named2(name, p8(w(p8(w(a, 0x10)), 0xc))));
     aura_release2(a);
@@ -753,26 +692,26 @@ void aura_destruct2(u8* a);
 void aura_destroy2(u8* a);
 
 namespace {
-const VFn k_aura_vt2[] = {reinterpret_cast<VFn>(aura_destruct2), reinterpret_cast<VFn>(aura_destroy2)};   // 0x511f60
-}  // namespace
+const VFn k_aura_vt2[] = {reinterpret_cast<VFn>(aura_destruct2), reinterpret_cast<VFn>(aura_destroy2)};
+}
 
-// @gow2 000d09fc @gow2 000d0a0c  (GOW1 aura_destruct 0xbda74)
+// @gow2 000d09fc @gow2 000d0a0c
 void aura_destruct2(u8* a) {
     w(a, 0) = addr_of(k_aura_vt2);
     aura_release2(a);
 }
 
-// @gow2 000d09c4  (GOW1 aura_destroy 0xbda3c)
+// @gow2 000d09c4
 void aura_destroy2(u8* a) {
     w(a, 0) = addr_of(k_aura_vt2);
     aura_release2(a);
     aura_free2(a);
 }
 
-// @gow2 000d08b0  an aura ("tSys", 0x18 bytes) from its pool (null: none)
+// @gow2 000d08b0
 void* aura_alloc2(u8* level) { return pool_alloc_for(g_0058b9b4, level); }
 
-// @gow2 000d122c @gow2 000d0004  (GOW1 creature aura) for the creature: its template's +0x10 list
+// @gow2 000d122c @gow2 000d0004
 void aura_construct2(u8* a, u8* creature) {
     w(a, 0x10) = addr_of(creature);
     w(a, 0) = addr_of(k_aura_vt2);
@@ -784,8 +723,7 @@ void aura_construct2(u8* a, u8* creature) {
     w(a, 4) = 0u;
 }
 
-// @gow2 0009c0d8  the creature's aura on (+0x3e8 bit 0; made when its template's +0x10 list is not empty and there is
-// none) or off (the aura destroyed, slot 1; the hit volumes go back to the template's set when another one is used)
+// @gow2 0009c0d8
 void creature_set_aura2(u8* c, u32 on) {
     if (on) {
         c[0x3e8] = u8(c[0x3e8] | 1);
@@ -809,10 +747,10 @@ void creature_set_aura2(u8* c, u32 on) {
     if (cur != addr_of(rel(set))) gowc::game::hit_volumes_set2(-1.0f, hv, set, 1);
 }
 
-// @gow2 000e448c  a hit volume set from its pool (null: none)
+// @gow2 000e448c
 void* hit_volumes_alloc2(u8* level) { return pool_alloc_for(g_0058baf8, level); }
 
-// @gow2 0022f7f0  the instance's class-16 (collision) object takes a query (9 words at its +0x20); 1: it has none
+// @gow2 0022f7f0
 u32 coll_obj_set_query2(const be<u32>* q) {
     u8* in = p8(q[5]);
     if (!in) return 1;
@@ -823,7 +761,7 @@ u32 coll_obj_set_query2(const be<u32>* q) {
     return 0;
 }
 
-// @gow2 000e56a0  every volume on the set's active list (+0xa8) taken off
+// @gow2 000e56a0
 void hit_volumes_clear2(u8* hv) {
     for (u32 n = w(hv, 0xa8); n != addr_of(hv + 0xa8);) {
         const u32 next = w(p8(n), 0);
@@ -832,9 +770,7 @@ void hit_volumes_clear2(u8* hv) {
     }
 }
 
-// @gow2 000e5704  the set's reset: the creature's template (+0x40) and its volume data (+0x44), the list cleared,
-// the stack emptied, scales 1, vectors zero, the target (+0x20) from the object of handle slot 0 (slot 32) when that
-// slot is free and holds one, the data's ranges (+0x68 / +0x6c / +0x70)
+// @gow2 000e5704
 void hit_volumes_reset2(u8* hv) {
     u8* tmpl = p8(w(p8(w(hv, 0x30)), 8));
     w(hv, 0x40) = addr_of(tmpl);
@@ -871,9 +807,7 @@ void hit_volumes_reset2(u8* hv) {
     g_00575300 = 0;
 }
 
-// @gow2 000e5894 @gow2 000e595c  the creature's hit volume set: two empty lists, a 4-entry stack at +0xb4 (top 0xff), reset; the
-// creature's collision object gets the query (flags 0x100303, the callback 0xeed64; the PS3 stores its descriptor
-// 0x51eae8, the port the native function)
+// @gow2 000e5894 @gow2 000e595c
 void hit_volumes_construct2(u8* v, u8* creature) {
     gow2::empty_list(v + 0xa0);
     gow2::empty_list(v + 0xa8);
@@ -892,45 +826,42 @@ void hit_volumes_construct2(u8* v, u8* creature) {
     coll_obj_set_query2(q);
 }
 
-// @gow2 000e1b8c  a group link from its pool (null: none)
+// @gow2 000e1b8c
 void* group_link_alloc2(u8* level) { return pool_alloc_for(g_0058ba90, level); }
 
-void group_link_set2(u8* l, u8* g);   // 0xe194c (below)
+void group_link_set2(u8* l, u8* g);
 namespace {
-// @gow2 003a6c80  (GOW1 group_link_destruct) out of its group
+// @gow2 003a6c80
 void group_link_dtor2(u8* l) {
     w(l, 0) = addr_of(k_group_link_vt2);
     group_link_set2(l, nullptr);
 }
-// @gow2 003a6c44 @gow2 000e1b2c  ... and back to its pool (0xe1b2c: the "group link" dyna pool of the heap it came from)
+// @gow2 003a6c44 @gow2 000e1b2c
 void group_link_destroy2(u8* l) {
     group_link_dtor2(l);
     if (mem::Pool* pool = engine::dyna_pool_find(g_0058ba90, mem::heap_of(addr_of(l)))) mem::pool_free(pool, l);
 }
-}  // namespace
+}
 
-// the owner creature's template data (self-relative +0 of its +8)
 u8* group_link_tdata2(u8* l) { return rel(p8(w(p8(w(l, 4)), 8))); }
-// the global tweak block's difficulty row (0x38 bytes each, self-relative top-20-bit offset at GBL_Global +0xc4)
 u8* difficulty_row2() {
     u8* at = p8(u32(g_00576790) + 0xc4);
     return rel12(at) + s32(s16(u16(g_005434a0))) * 0x38;
 }
 
-// @gow2 000e1620  (GOW1 group_link_load_16 0xd7aec) +0x16: the template's +0x1e8 scaled by the difficulty's +0x28
+// @gow2 000e1620
 void group_link_load_16_2(u8* l) {
     const f32 n = f32(s16(u16(at<be<u16>>(group_link_tdata2(l), 0x1e8))));
     at<be<u16>>(l, 0x16) = u16(s32(n * f32(f(difficulty_row2(), 0x28))));
 }
 
-// @gow2 000e16c4  (GOW1 group_link_load_18 0xd7b04) +0x18: the template's +0x1ea scaled by the difficulty's +0x2c
+// @gow2 000e16c4
 void group_link_load_18_2(u8* l) {
     const f32 n = f32(s16(u16(at<be<u16>>(group_link_tdata2(l), 0x1ea))));
     at<be<u16>>(l, 0x18) = u16(s32(n * f32(f(difficulty_row2(), 0x2c))));
 }
 
-// @gow2 000e194c  (GOW1 group_link_set 0xd7b4c, same code) the creature moved from its group (+0xc) to g (either
-// may be null)
+// @gow2 000e194c
 void group_link_set2(u8* l, u8* g) {
     u8* cur = p8(w(l, 0xc));
     if (cur == g) return;
@@ -939,16 +870,14 @@ void group_link_set2(u8* l, u8* g) {
     if (g) engine::group_member_add2(g, p8(w(l, 4)));
 }
 
-// @gow2 000e1768  (GOW1 group_link_fits 0xd7b1c) +0x10 plus n still within the template's +0x1e6 scaled by the
-// difficulty row's +0x24
+// @gow2 000e1768
 bool group_link_fits2(u8* l, u32 n) {
     const f32 have = f32(s32(u32(u16(at<be<u16>>(l, 0x10))) + (n & 0xffff)));
     const f32 limit = f32(s16(u16(at<be<u16>>(group_link_tdata2(l), 0x1e6))));
     return have <= limit * f32(f(difficulty_row2(), 0x24));
 }
 
-// @gow2 000e19cc  (GOW1 group_link_reset 0xd7bcc) +8's +0x74 cleared, out of its group, the counters cleared; the
-// two template values loaded only for a template whose +0xc byte is 1
+// @gow2 000e19cc
 void group_link_reset2(u8* l) {
     if (u8* o = p8(w(l, 8))) w(o, 0x74) = 0u;
     if (w(l, 0xc)) group_link_set2(l, nullptr);
@@ -960,7 +889,7 @@ void group_link_reset2(u8* l) {
     group_link_load_18_2(l);
 }
 
-// @gow2 000e1a90 @gow2 000e1ab4  (GOW1 group_link_construct 0xd7c48) for the creature, then reset
+// @gow2 000e1a90 @gow2 000e1ab4
 void group_link_construct2(u8* l, u8* owner) {
     w(l, 0) = addr_of(k_group_link_vt2);
     w(l, 4) = addr_of(owner);
@@ -970,8 +899,7 @@ void group_link_construct2(u8* l, u8* owner) {
     group_link_reset2(l);
 }
 
-// @gow2 00282f34  the model object's material instance (+0x108; made from its level's pool at +0x68 the first time:
-// +4 0, +0x20 -1) bound
+// @gow2 00282f34
 void model_obj_material_bind2(u8* mo, u32 a, s32 b) {
     if (u8* mi = p8(w(mo, 0x108))) {
         render::material_instance_fill2(mi, mo, a, u32(b));
@@ -984,7 +912,7 @@ void model_obj_material_bind2(u8* mo, u32 a, s32 b) {
     render::material_instance_fill2(mi, mo, a, u32(b));
 }
 
-// @gow2 00282e9c  (GOW1 model_obj_material_drop 0x18d97c) the material instance released and back to its pool
+// @gow2 00282e9c
 void model_obj_material_drop2(u8* mo) {
     if (!w(mo, 0x108)) return;
     render::material_instance_release2(p8(w(mo, 0x108)), mo);
@@ -992,10 +920,9 @@ void model_obj_material_drop2(u8* mo) {
     w(mo, 0x108) = 0u;
 }
 
-// @gow2 00282f08  (GOW1 model_obj_reset_color 0x18d9e8) back to full colour (alpha last), the material instance
-// dropped
+// @gow2 00282f08
 void model_obj_reset_color2(u8* mo) {
-    f(mo, 0xb0) = 1.0f;   // (+0xbc read and written back first)
+    f(mo, 0xb0) = 1.0f;
     f(mo, 0xb4) = 1.0f;
     f(mo, 0xb8) = 1.0f;
     f(mo, 0xbc) = 1.0f;
@@ -1007,18 +934,16 @@ extern const VFn k_helper_a_vt2[2];
 extern const VFn k_helper_b_vt2[2];
 extern const VFn k_helper_c_vt2[2];
 
-// back to the pool `desc` of the heap holding it
 void helper_free2(u8* desc, u8* o) {
     if (mem::Pool* pool = engine::dyna_pool_find(desc, mem::heap_of(addr_of(o)))) mem::pool_free(pool, o);
 }
 
-// @gow2 003a24c0 @gow2 003a24f8 @gow2 003a24dc  the helpers' slot 0: their table (nothing else to end)
+// @gow2 003a24c0 @gow2 003a24f8 @gow2 003a24dc
 void helper_a_destruct2(u8* o) { w(o, 0) = addr_of(k_helper_a_vt2); }
 void helper_b_destruct2(u8* o) { w(o, 0) = addr_of(k_helper_b_vt2); }
 void helper_c_destruct2(u8* o) { w(o, 0) = addr_of(k_helper_c_vt2); }
 
-// @gow2 003a2490 @gow2 003a24e8 @gow2 003a24cc  slot 1: ... and back to their pools (0xe1cb8 0x58baa4, 0x9a72c
-// 0x577ac8, 0x9a6c8 0x577af0)
+// @gow2 003a2490 @gow2 003a24e8 @gow2 003a24cc
 void helper_a_delete2(u8* o) {
     helper_a_destruct2(o);
     helper_free2(g_0058baa4, o);
@@ -1033,14 +958,13 @@ void helper_c_delete2(u8* o) {
 }
 
 #define HR(f) reinterpret_cast<VFn>(f)
-const VFn k_helper_a_vt2[2] = {HR(helper_a_destruct2), HR(helper_a_delete2)};   // 0x511e30 (+0x3b4, template flag 4)
-const VFn k_helper_b_vt2[2] = {HR(helper_b_destruct2), HR(helper_b_delete2)};   // 0x511e40 (+0x3b8, flag 0x8000; 0x38 bytes)
-const VFn k_helper_c_vt2[2] = {HR(helper_c_destruct2), HR(helper_c_delete2)};   // 0x511e50 (+0x3bc, flag 0x200000; 8 bytes)
+const VFn k_helper_a_vt2[2] = {HR(helper_a_destruct2), HR(helper_a_delete2)};
+const VFn k_helper_b_vt2[2] = {HR(helper_b_destruct2), HR(helper_b_delete2)};
+const VFn k_helper_c_vt2[2] = {HR(helper_c_destruct2), HR(helper_c_delete2)};
 #undef HR
-}  // namespace
+}
 
-// @gow2 00099760  the creature's size from its template block: +0x120 (2 x width), +0x124 height, +0x128 width x 2,
-// +0x134 its +0x30, +0x140 the height less that, +0x144 its +0x34 (all x16 and the actor's scale +0x160)
+// @gow2 00099760
 void creature_size_set2(u8* c) {
     u8* b = p8(w(c, 0x3ac));
     const f32 s = f(c, 0x160);
@@ -1062,7 +986,7 @@ void creature_size_set2(u8* c) {
     f(c, 0x140) = f32(f(c, 0x124)) - k;
 }
 
-// @gow2 0009c99c  the joint the template names (+0x3d0 + 2 * which), the model's pose reset when it changes
+// @gow2 0009c99c
 void creature_set_joint2(u8* c, const char* name, u32 which) {
     if (!*name) return;
     auto* m = ptr<engine::Model>(u32(w(p8(w(c, 4)), 0xfc)));
@@ -1073,7 +997,7 @@ void creature_set_joint2(u8* c, const char* name, u32 which) {
     engine::model_reset_pose(m);
 }
 
-// @gow2 000677b4  the physics actor's turn limits (+0x280 / +0x284, radians) and its pivot joint (+0x27c)
+// @gow2 000677b4
 void phys_actor_set_turn2(f32 a, f32 b, u8* c, s16 joint) {
     f(c, 0x280) = a;
     at<be<s16>>(c, 0x27c) = joint;
@@ -1082,14 +1006,12 @@ void phys_actor_set_turn2(f32 a, f32 b, u8* c, s16 joint) {
     w(c, 0x28c) = 0u;
 }
 
-// @gow2 000e1d18 @gow2 0009a7e0 @gow2 0009a790  the three helpers from their pools (null: none)
+// @gow2 000e1d18 @gow2 0009a7e0 @gow2 0009a790
 void* creature_helper_a_alloc2(u8* level) { return pool_alloc_for(g_0058baa4, level); }
 void* creature_helper_b_alloc2(u8* level) { return pool_alloc_for(g_00577ac8, level); }
 void* creature_helper_c_alloc2(u8* level) { return pool_alloc_for(g_00577af0, level); }
 
-// @gow2 0009ca60  the creature's movement from its template: its size, the helpers its flags (+0x36c: 4, 0x8000,
-// 0x200000) ask for made (or destroyed when not asked for), the two joints (+0x1ec / +0x1f0), the joint of its
-// definition's +0x14 name (+0x3dc), the turn limits (degrees +0x64, half of +0x68) on the joint of +0x60
+// @gow2 0009ca60
 void creature_movement_init2(u8* c) {
     creature_size_set2(c);
     u32 fl = w(c, 0x36c);
@@ -1148,10 +1070,7 @@ void creature_movement_init2(u8* c) {
     phys_actor_set_turn2(a, h, c, s16(joint));
 }
 
-// @gow2 0009ce74  the creature's movement set up again: its class-32 child (+0x1ac) gets `shadow` (+0x130); the player
-// (+0x16c bit 0x200000) gets the child's sizes 3.2 / 6.4 (+0x140 / +0x144) and its flag 2 (+0x138) off; the others by
-// their template's +0xe bits (0x100: flag 2 off, 0x200: sizes 2.4 / 8); then +0x160 = scale, the flags (+0x36c) and
-// creature_movement_init2
+// @gow2 0009ce74
 void creature_movement_setup2(f32 scale, f32 shadow, u8* c, u32 flags) {
     if (u8* o = p8(w(c, 0x1ac))) {
         f(o, 0x130) = shadow;
@@ -1172,16 +1091,11 @@ void creature_movement_setup2(f32 scale, f32 shadow, u8* c, u32 flags) {
     creature_movement_init2(c);
 }
 
-// @gow2 00066874  (GOW1 actor_show_circle) the actor's marker (+0x1d8). On, with a player and the hero state's bit
-// 0x10000 clear, and none shown yet: mark `which` of its template's list (template +8 self-relative, +0x28 a rel12
-// list of self-relative records {scale, x, y, z, +0x10 a value kept at +0x1dc}; none past its count) makes a
-// "goMiniGameCircle" in the actor's level (the instance's level entered, the world left after) scaled by scale / 16
-// at (x, y + slot 24, z), attached under the actor's instance (-3), then slot 19 told 1. Otherwise (off, no player or
-// the bit set) a shown marker is released and slot 19 told 0
+// @gow2 00066874
 void actor_show_marker2(u8* a, u32 on, s32 which) {
-    if (std::getenv("GOWC_MARKLOG") && (on || w(a, 0x1d8)))   // (port test log)
+    if (std::getenv("GOWC_MARKLOG") && (on || w(a, 0x1d8)))
         std::fprintf(stderr, "[mark] %s %d hp %.1f shown %u ra %p self %p\n", on ? "on" : "off", which, f32(f(a, 0x170)),
-                     u32(w(a, 0x1d8)) != 0, __builtin_return_address(0), reinterpret_cast<void*>(&actor_show_marker2));   // (b196: caller)
+                     u32(w(a, 0x1d8)) != 0, __builtin_return_address(0), reinterpret_cast<void*>(&actor_show_marker2));
     if (on && u32(g_00577968) != 0 && !(u32(g_00577658) & 0x10000)) {
         if (w(a, 0x1d8)) return;
         u8* rec = rel(p8(w(a, 8)) + 8);
@@ -1220,8 +1134,6 @@ void actor_show_marker2(u8* a, u32 on, s32 which) {
     vcall(a, 19, 0u);
 }
 
-// what the player's tie (kind +0x190, by its low byte) reports to the scripts with events 0x418 / 0x419: a ledge or
-// hold (1, 2, 4, 8) its +0x2b8, a TandF (0x10) its event arg +0x1f0, 0x20 / 0x40 its +0x1ec; else 0
 u32 actor_tie_what2(u8* o, u8 kind) {
     switch (kind) {
     case 1: case 2: case 4: case 8: return w(o, 0x2b8);
@@ -1231,11 +1143,7 @@ u32 actor_tie_what2(u8* o, u8 kind) {
     }
 }
 
-// @gow2 00063124  (GOW1 actor_tie 0x60318) the actor `a` ties itself to `o` (+0x184, the kind +0x190, flag 4);
-// o gets flag 8, the kind, the joint (+0x18c), `a` as its holder (+0x188) and time group 2. For the player
-// (+0x16c bit 21) the scripts hear event 0x418 (actor_tie_what2) and a hold with a button gets its HUD icon in
-// slot 2: a hold (kind 2) its data's (+0x290) +8; a TandF (0x10) whose template has +0x71 bit 1 and +0x70 1 the
-// circle-smash icon ("PB_CircleBtnSmash")
+// @gow2 00063124
 void actor_tie2(u8* a, u8* o, s32 joint, u32 kind) {
     w(a, 0x184) = addr_of(o);
     w(a, 0x16c) = u32(w(a, 0x16c)) | 4u;
@@ -1259,8 +1167,7 @@ void actor_tie2(u8* a, u8* o, s32 joint, u32 kind) {
     if (icon) hud_slot_set2(2, s32(icon));
 }
 
-// @gow2 0006226c  (GOW1 actor_untie) the actor untied from the one it is tied to (+0x184): that one's time group 1,
-// its +0x190 / +0x188 cleared, +0x18c -1, flag 8 off; the player's tie reports event 0x419 (actor_tie_what2)
+// @gow2 0006226c
 void actor_untie2(u8* a) {
     u8* o = p8(w(a, 0x184));
     if (o) {
@@ -1279,10 +1186,7 @@ void actor_untie2(u8* a) {
     w(a, 0x184) = 0u;
 }
 
-// @gow2 0007240c  (GOW1 handle_release 0x664b4) a handle let go from the handle table `t` (entries of 0xc bytes from
-// +8: {handle, instance, ...}; +4 the free list's head): a live handle's ring node on its instance (+0xf4) unlinked
-// and given back to the node pool (pool_12, 0x7efb84), then the entry marked free (top bits 110) and put on the
-// free list (whether or not the handle was live)
+// @gow2 0007240c
 u32 g_watch_handle2 = 0;   // PC: test aid
 void handle_release2(u32 t, u32 handle) {
     const u32 index = handle & 0x1ff;
@@ -1299,7 +1203,6 @@ void handle_release2(u32 t, u32 handle) {
         const u32 ring = *ptr<be<u32>>(inst + 0xf4);
         u32 n = *ptr<be<u32>>(ring);
         while (n != ring && u32(*ptr<be<u32>>(n + 8)) != handle) n = *ptr<be<u32>>(n);
-        // (a live handle is always on its instance's ring; the PS3 would unlink a null node otherwise)
         if (n != ring) {
             const u32 next = *ptr<be<u32>>(n);
             const u32 prev = *ptr<be<u32>>(n + 4);
@@ -1316,8 +1219,7 @@ void handle_release2(u32 t, u32 handle) {
     free_head = index;
 }
 
-// @gow2 000641a0  (GOW1 actor_release_handle 0x5ff74) the first handle of kind 0 (an actor; top 3 bits clear) on the
-// actor's instance's ring (+0xf4) released; handle 0 when there is none
+// @gow2 000641a0
 void actor_release_handle2(u8* a) {
     const u32 t = addr_of(g_00577518.get());
     if (const u32 ring = w(p8(w(a, 4)), 0xf4)) {
@@ -1333,9 +1235,6 @@ void actor_release_handle2(u8* a) {
 }
 
 namespace {
-// the actor's teardown (GOW1 actor_teardown): its table back to the actor's, its template effects stopped, the marker
-// off (unless its instance level's owner has flag 2), its ties (0x16c bit 4: its own, 8: the one at +0x188) dropped,
-// its handle released, the table back to the root's
 void actor_teardown2(u8* a) {
     w(a, 0) = addr_of(k_actor_vt2);
     actor_effects_stop2(0.0f, 0.0f, 0.0f, a, -1, 1);
@@ -1347,10 +1246,9 @@ void actor_teardown2(u8* a) {
     actor_release_handle2(a);
     w(a, 0) = addr_of(k_actor_root_vt2);
 }
-}  // namespace
+}
 
-// @gow2 00063d00  the actor's slot 11: a push `v` (+0xf0) asked for (+0x16c 0x2000000; `hard`: 0x6000000), not while
-// one of its hit volumes' moves (or the current entry +0x5c) has flag 0x80
+// @gow2 00063d00
 void actor_push2(u8* a, engine::Vec4 v, u32 hard) {
     if (u8* hv = p8(w(a, 0x1c0))) {
         u32 hold = u32(w(p8(w(hv, 0x44)), 0x5c)) & 0x80;
@@ -1367,17 +1265,13 @@ void actor_push2(u8* a, engine::Vec4 v, u32 hard) {
     if (hard) w(a, 0x16c) = fl | 0x6000000u;
 }
 
-// @gow2 003a2548  the creature's slot 11: the actor's push unless its template (+0x3ac) has +0xe bit 4
+// @gow2 003a2548
 void creature_push2(u8* c, engine::Vec4 v, u32 hard) {
     if (u16(at<be<u16>>(p8(w(c, 0x3ac)), 0xe)) & 4) return;
     actor_push2(c, v, hard);
 }
 
-// @gow2 00066bbc  (GOW1 actor slot 10) the actor's slot 10: `dmg` taken off its health (+0x170, kept in 0..+0x174) and
-// +0x198 cleared. With the cheat (0x57676c) an actor with +0x16c 0x200000 takes none; without it such an actor's damage
-// counts in statistic 3. Unless it is held by an object with flag 0x2000 and its template (+8, self-relative) has +0xe
-// bit 0x40, an actor with hit volumes crossing one of its health marks (its record +8 (self-relative) list +0x2c:
-// +0 the mark, +4 the marker) shows that marker. 1: a marker shown
+// @gow2 00066bbc
 s32 actor_hurt2(u8* c, f32 dmg) {
     if (u32(g_0057676c) != 0) {
         if (u32(w(c, 0x16c)) & 0x200000) return 0;
@@ -1417,29 +1311,26 @@ s32 actor_hurt2(u8* c, f32 dmg) {
     return shown;
 }
 
-// @gow2 000670d4 @gow2 00067208  the actor's destructor (slot 0) and its body (the same code; derived destructors
-// call 0x67208)
+// @gow2 000670d4 @gow2 00067208
 void actor_destruct2(u8* a) { actor_teardown2(a); }
 
-// @gow2 00066f88  the actor's deleting destructor (slot 1)
+// @gow2 00066f88
 void actor_delete2(u8* a) {
     actor_teardown2(a);
     mem::free(a);
 }
 
-void creature_half_rate_leave2(u8* c);   // 0x99850 (creature_move2.cpp)
-void creature_free_1c4_2(u8* c);        // 0x99914 (enemy1_2.cpp)
-void footprints_free2(u8* l);           // 0x11124 (blood_pools2.cpp)
+void creature_half_rate_leave2(u8* c);
+void creature_free_1c4_2(u8* c);
+void footprints_free2(u8* l);
 
 namespace {
 void vslot_if(u8* c, u32 off, u32 slot) {
     if (u8* o = p8(w(c, off))) vcall(o, slot);
 }
-}  // namespace
+}
 
-// @gow2 000e5a24 @gow2 000e5b8c  the hit volume set's destructor: its volumes off, the instance's collision object given an empty
-// query (only +0x14, the instance, set), its rings (+0xa0, +0xa8) given back to the node pool, an owned buffer
-// (+0xb4 when byte +0xbb) freed
+// @gow2 000e5a24 @gow2 000e5b8c
 void hit_volumes_destruct2(u8* hv) {
     hit_volumes_clear2(hv);
     be<u32> q[9] = {};
@@ -1448,22 +1339,20 @@ void hit_volumes_destruct2(u8* hv) {
     node_ring_free(hv + 0xa0);
     if (hv[0xbb] && w(hv, 0xb4)) mem::free_checked(p8(w(hv, 0xb4)));
     node_ring_free(hv + 0xa8);
-    node_ring_free(hv + 0xa0);   // (the PS3 walks it a second time; already empty)
+    node_ring_free(hv + 0xa0);
 }
 
-// @gow2 000e42c8  a hit volume set back to the pool of the heap it came from
+// @gow2 000e42c8
 void hit_volumes_free2(u8* hv) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_0058baf8, mem::heap_of(addr_of(hv)))) mem::pool_free(pool, hv);
 }
 
-// @gow2 0009a664  a creature back to the "goSoldier" pool of the heap it came from
+// @gow2 0009a664
 void creature_free2(u8* c) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_00577adc, mem::heap_of(addr_of(c)))) mem::pool_free(pool, c);
 }
 
-// @gow2 0009d138 @gow2 0009bad8  the creature's destructor (slot 0; 0x9bad8 an identical copy): out of its half-rate group, off its rope, its links, footprints
-// and parts (+0x3b8, +0x3bc, +0x3b4, +0x3c4, +0x3c8 slot 1; +0x3b0 slot 2) let go, its hit volume set destroyed and
-// freed, then the actor's destructor
+// @gow2 0009d138 @gow2 0009bad8
 void creature_destruct2(u8* c) {
     w(c, 0) = addr_of(k_creature_vt2);
     creature_half_rate_leave2(c);
@@ -1484,27 +1373,26 @@ void creature_destruct2(u8* c) {
     actor_destruct2(c);
 }
 
-// @gow2 0009cf44  its deleting destructor (slot 1): the same, then back to its pool
+// @gow2 0009cf44
 void creature_delete2(u8* c) {
     creature_destruct2(c);
     creature_free2(c);
 }
 
-// @gow2 003a0ee0  (GOW1 phys_actor_destruct 0x34f520) the physics actor's destructor (slot 0)
+// @gow2 003a0ee0
 void phys_actor_destruct2(u8* a) {
     w(a, 0) = addr_of(k_phys_actor_vt2);
     actor_destruct2(a);
 }
 
-// @gow2 003a0e9c  (GOW1 phys_actor_delete 0x34f5b4) its deleting destructor (slot 1)
+// @gow2 003a0e9c
 void phys_actor_delete2(u8* a) {
     w(a, 0) = addr_of(k_phys_actor_vt2);
     actor_destruct2(a);
     mem::free(a);
 }
 
-// @gow2 00060ed4  the effect on the list whose handle names `instance` (or that has no live handle, for none) and
-// whose data is `data` (states 0 and 3 are skipped); null: none
+// @gow2 00060ed4
 u8* effect_find2(const be<u32>* list, u32 instance, u32 data) {
     for (u8* e = p8(*list); e; e = p8(w(e, 0))) {
         const u32 st = w(e, 0x48);
@@ -1517,9 +1405,7 @@ u8* effect_find2(const be<u32>* list, u32 instance, u32 data) {
     return nullptr;
 }
 
-// @gow2 00062934  the template's effects (+0x14 of its data block, 0x4c each; all for which < 0, else just that one)
-// that are on (+0x19c bits) stopped: each live one told (its own a/b/c from +0x38 / +0x3c / +0x40 when a < 0), the bit
-// cleared
+// @gow2 00062934
 void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag) {
     if (!w(actor, 8)) return;
     u8* blk = rel(p8(w(actor, 8)));
@@ -1545,9 +1431,7 @@ void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag) {
     }
 }
 
-// @gow2 00062ae8  the template's effects (all for which < 0, else just that one) that are off started: each gets a
-// follow-list entry by its priority (+0x28), set up on the actor's instance and faded in by a/b/c (the effect's own
-// +0x2c / +0x30 / +0x34 once a < 0, kept for the next ones); the bit set. The last entry made (or 0)
+// @gow2 00062ae8
 u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which) {
     if (!w(actor, 8)) return nullptr;
     u8* blk = rel(p8(w(actor, 8)));
@@ -1564,7 +1448,7 @@ u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which) {
         const u32 in = w(actor, 4);
         last = follow_list_add2(reinterpret_cast<u8*>(&g_005774f0), s16(u16(at<be<u16>>(fx, 0x28))));
         if (!last) continue;
-        if (a < 0.0f) {   // TOC 0x53a168
+        if (a < 0.0f) {
             a = f(fx, 0x2c);
             b = f(fx, 0x30);
             c = f(fx, 0x34);
@@ -1576,8 +1460,7 @@ u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which) {
     return last;
 }
 
-// @gow2 00062ccc  one effect start (0x62ae8, a = b = c = 0) per bit position of `mask` up to its highest set bit,
-// whether or not that bit is set
+// @gow2 00062ccc
 [[maybe_unused]] void actor_effects_start_mask2(u8* actor, u32 mask) {
     for (s32 i = 0; mask; i++) {
         mask >>= 1;
@@ -1585,8 +1468,7 @@ u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which) {
     }
 }
 
-// @gow2 0006733c  (GOW1 actor_reset 0x61764) back to the basis (+0x10): the player's bodies' voices killed, no
-// marker, the instance's matrix the basis, the transform, vectors cleared, untied, full health, the template's parts
+// @gow2 0006733c
 void actor_reset2(u8* a) {
     if (u32(w(a, 0x16c)) & 0x200000u) {
         if (w(a, 0x1a0)) engine::c26_obj_kill_all2(ptr<engine::ObjHdr>(u32(w(a, 0x1a0))));
@@ -1609,7 +1491,7 @@ void actor_reset2(u8* a) {
     w(a, 0x17c) = 0u;
 }
 
-// @gow2 00067e64  (GOW1 phys_actor_reset 0x472fc; the physics actor's slot 3) the actor's reset, the motion cleared
+// @gow2 00067e64
 void phys_actor_reset2(u8* a) {
     actor_reset2(a);
     w(a, 0x258) = 0u;
@@ -1625,17 +1507,13 @@ void phys_actor_reset2(u8* a) {
     w(a, 0x25c) = 0u;
 }
 
-// @gow2 000d0118  (GOW1 trail_pair_reset 0xbd5dc) both trails of a creature's pair (+4, +8; GOW2 keeps them as
-// objects) reset: slot 4 of each
+// @gow2 000d0118
 void trail_pair_reset2(u8* pair) {
     if (u8* t = p8(w(pair, 4))) engine::vcall<void>(t, 4);
     if (u8* t = p8(w(pair, 8))) engine::vcall<void>(t, 4);
 }
 
-// @gow2 000656b4  (GOW1 actor_place 0x60f10; slot 5) the actor put at a place: its transform set from the place
-// orthonormalized, untied (and the one tied to it, +0x188), its basis position (+0x110) the place's lifted by
-// point.y (+0x134) along the up row (+0x60); its instance's local matrix the place as given; slot 14's object (if
-// any) told; a player's actor (+0x16c bit 0x200000) also tells the player
+// @gow2 000656b4
 void actor_place2(u8* a, const engine::Mat4* m) {
     engine::Mat4 on;
     engine::mat4_orthonormalize(&on, m);
@@ -1655,9 +1533,7 @@ void actor_place2(u8* a, const engine::Mat4* m) {
     }
 }
 
-// @gow2 000687bc  (GOW1 the physics actor's slot 4) the ground's up for the actor: its row 1 (+0x70) turned over while
-// hanging (state +0x168 bit 0x4000), the rope's (+0x230) on a rope (3), the wall's normal (+0x240) climbing (0x20),
-// else straight up
+// @gow2 000687bc
 engine::Vec4* phys_actor_up2(engine::Vec4* out, u8* a) {
     const u32 st = at<be<u32>>(a, 0x168);
     const auto v = [a](u32 off, u32 i) { return f32(at<be<f32>>(a, off + 4 * i)); };
@@ -1685,8 +1561,7 @@ engine::Vec4* phys_actor_up2(engine::Vec4* out, u8* a) {
     return out;
 }
 
-// @gow2 00067dcc  (GOW1 phys_actor_place 0x47394; the physics actor's slot 5) placed, its motion cleared as in its
-// reset
+// @gow2 00067dcc
 void phys_actor_place2(u8* a, const engine::Mat4* m) {
     actor_place2(a, m);
     w(a, 0x258) = 0u;
@@ -1702,8 +1577,7 @@ void phys_actor_place2(u8* a, const engine::Mat4* m) {
     w(a, 0x25c) = 0u;
 }
 
-// @gow2 0009b9e0  the creature's slot 5: placed as a physics actor; on a rope (+0x168 bit 0x400) it lets go of it
-// (standing) and +0x310 is cleared
+// @gow2 0009b9e0
 void creature_place2(u8* a, const engine::Mat4* m) {
     phys_actor_place2(a, m);
     if (u32(w(a, 0x168)) & 0x400u) {
@@ -1712,8 +1586,7 @@ void creature_place2(u8* a, const engine::Mat4* m) {
     }
 }
 
-// @gow2 000e44dc  1 when one of the hit volume set's active volumes (+0xa8 list, data +0x6c) has a tag entry
-// (kind 0xd) of the name, else 0
+// @gow2 000e44dc
 u32 hit_volumes_has_tag2(u8* hv, const char* name) {
     for (u32 n = w(hv, 0xa8); n != addr_of(hv + 0xa8); n = w(p8(n), 0)) {
         u8* set = p8(w(p8(w(p8(n), 8)), 0x6c));
@@ -1727,9 +1600,7 @@ u32 hit_volumes_has_tag2(u8* hv, const char* name) {
     return 0;
 }
 
-// @gow2 000626c4  the instance's parts woken: +0xf8 -1, its class 0x20 (when `all`) and 0x10 objects activated, its
-// class 3 ones unless a class-20 object of it runs the "Breakable" behaviour, its class-25 objects of kind <= 10 get
-// +0xac 1
+// @gow2 000626c4
 void instance_wake_parts2(engine::Instance* in, u32 all) {
     u8* r = reinterpret_cast<u8*>(in);
     w(r, 0xf8) = 0xffffffffu;
@@ -1752,8 +1623,7 @@ void instance_wake_parts2(engine::Instance* in, u32 all) {
     }
 }
 
-// @gow2 00062588  the instance's parts put to sleep (instance_wake_parts2 undone): +0xf8 0, its class 0x20, 0x10 and 3
-// objects deactivated, its class-25 objects of kind <= 10 get +0xac 0
+// @gow2 00062588
 void instance_sleep_parts2(engine::Instance* in) {
     u8* r = reinterpret_cast<u8*>(in);
     w(r, 0xf8) = 0u;
@@ -1761,15 +1631,13 @@ void instance_sleep_parts2(engine::Instance* in) {
     engine::instance_deactivate_class2(in, 0x10);
     engine::instance_deactivate_class2(in, 3);
     for (u32 link = w(r, 0xb8 + 4 * slot_of(25)); link; link = w(p8(link), 0)) {
-        if (link == 0x14) continue;   // (the PS3 would read the null object's kind)
+        if (link == 0x14) continue;
         u8* o = p8(link - 0x1c);
         if (((u32(w(o, 8)) >> 16) & 0xfff) <= 10) w(o, 0xac) = 0u;
     }
 }
 
 namespace {
-// the instances attached below `in` (the rings at +0xb4: nodes {next, prev, instance}), depth first, each before its
-// own (the PS3 walks with a 16-deep stack)
 template <class F>
 void instance_tree_each2(u8* in, F&& fn) {
     u8* ring = p8(w(in, 0xb4));
@@ -1780,27 +1648,26 @@ void instance_tree_each2(u8* in, F&& fn) {
         instance_tree_each2(child, fn);
     }
 }
-}  // namespace
+}
 
-// @gow2 000d0a64  the aura's effect `which` (+4 / +8) told (its slot 6)
+// @gow2 000d0a64
 void aura_effect_wake2(u8* a, u32 which) {
     if (u8* e = p8(w(a, 4 + 4 * which))) vcall(e, 6);
 }
 
-// @gow2 000d007c  the aura's reset: its two effects (+4 / +8) reset (slot 3), flag 8 (+0x14)
+// @gow2 000d007c
 void aura_reset2(u8* a) {
     if (u8* e = p8(w(a, 4))) vcall(e, 3);
     if (u8* e = p8(w(a, 8))) vcall(e, 3);
     w(a, 0x14) = u32(w(a, 0x14)) | 8u;
 }
 
-// @gow2 000d0bc8  the aura's effect `which` (+4 / +8) told (its slot 7)
+// @gow2 000d0bc8
 void aura_effect_sleep2(u8* a, u32 which) {
     if (u8* e = p8(w(a, 4 + 4 * which))) vcall(e, 7);
 }
 
-// @gow2 00065c4c  the actor's instance tree put to sleep (actor_wake_tree2 undone): slot 14's object told (0, then 1),
-// then the actor's own instance and every one below it
+// @gow2 00065c4c
 void actor_sleep_tree2(u8* a) {
     if (vcall<u32>(a, 14)) {
         aura_effect_sleep2(p8(vcall<u32>(a, 14)), 0);
@@ -1811,8 +1678,7 @@ void actor_sleep_tree2(u8* a) {
     instance_tree_each2(in, [](u8* c) { instance_sleep_parts2(ptr<engine::Instance>(addr_of(c))); });
 }
 
-// @gow2 00065eac  the actor's instance tree woken (the actor's own without its class-0x20 objects when its hit volumes
-// carry "SCR_NoShadow"); slot 14's object told (0, then 1)
+// @gow2 00065eac
 void actor_wake_tree2(u8* a) {
     u8* in = p8(w(a, 4));
     instance_wake_parts2(ptr<engine::Instance>(addr_of(in)), hit_volumes_has_tag2(p8(w(a, 0x1c0)), "SCR_NoShadow") ? 0u : 1u);
@@ -1823,7 +1689,7 @@ void actor_wake_tree2(u8* a) {
     }
 }
 
-// @gow2 000666a8 @gow2 000664dc  the class 0x20 / 0x10 objects of the actor's instance tree activated
+// @gow2 000666a8 @gow2 000664dc
 void actor_tree_activate_20_2(u8* a) {
     u8* in = p8(w(a, 4));
     engine::instance_activate_class2(ptr<engine::Instance>(addr_of(in)), 0x20);
@@ -1835,38 +1701,37 @@ void actor_tree_activate_10_2(u8* a) {
     instance_tree_each2(in, [](u8* c) { engine::instance_activate_class2(ptr<engine::Instance>(addr_of(c)), 0x10); });
 }
 
-// @gow2 00064340  (GOW1 actor_tint_tree 0x62514) the actor's instance and all its child instances tinted
+// @gow2 00064340
 void actor_tint_tree2(u8* a, engine::Vec4 tint) {
     u8* in = p8(w(a, 4));
     foe::instance_tint_models(ptr<engine::Instance>(addr_of(in)), tint);
     instance_tree_each2(in, [&](u8* c) { foe::instance_tint_models(ptr<engine::Instance>(addr_of(c)), tint); });
 }
 
-// @gow2 00066310  the class 0x20 objects of the actor's instance tree deactivated (SCR_NoShadow, tmove_cmds2.cpp)
+// @gow2 00066310
 void actor_tree_deactivate_20_2(u8* a) {
     u8* in = p8(w(a, 4));
     engine::instance_deactivate_class2(ptr<engine::Instance>(addr_of(in)), 0x20);
     instance_tree_each2(in, [](u8* c) { engine::instance_deactivate_class2(ptr<engine::Instance>(addr_of(c)), 0x20); });
 }
 
-// @gow2 00066144  the class 0x10 objects of the actor's instance tree deactivated
+// @gow2 00066144
 void actor_tree_deactivate_10_2(u8* a) {
     u8* in = p8(w(a, 4));
     engine::instance_deactivate_class2(ptr<engine::Instance>(addr_of(in)), 0x10);
     instance_tree_each2(in, [](u8* c) { engine::instance_deactivate_class2(ptr<engine::Instance>(addr_of(c)), 0x10); });
 }
 
-// @gow2 000636bc  the hit volume set's current volume (+0xb0) gets +0x2b4 bit 2
+// @gow2 000636bc
 void actor_hit_volume_mark2(u8* a) {
     u8* hv = p8(w(a, 0x1c0));
     if (!hv) return;
     if (u8* v = p8(w(hv, 0xb0))) w(v, 0x2b4) = u32(w(v, 0x2b4)) | 2u;
 }
 
-// @gow2 000ac2cc  the creature off its rope (its anchor +0x31c given back), the rope words reset (+0x32c 1), event
-// 0x41c; `stand` sets kind 8 (+0x168); flags 0x30 (+0x16c) cleared
+// @gow2 000ac2cc
 void creature_drop_rope2(u8* c, u32 stand) {
-    if (std::getenv("GOWC_ROPELOG") && vcall<u32>(c, 7))   // (port test log: who lets go; ra - self + nm addr)
+    if (std::getenv("GOWC_ROPELOG") && vcall<u32>(c, 7))
         std::printf("[ropedrop] %08x stand %u f168 %08x f16c %08x f364 %08x d %.1f ra %p self %p\n", addr_of(c), stand,
                     u32(w(c, 0x168)), u32(w(c, 0x16c)), u32(w(c, 0x364)), f32(f(c, 0x314)), __builtin_return_address(0),
                     reinterpret_cast<void*>(&creature_drop_rope2));
@@ -1881,10 +1746,7 @@ void creature_drop_rope2(u8* c, u32 stand) {
     w(c, 0x16c) = u32(w(c, 0x16c)) & ~0x30u;
 }
 
-// @gow2 000ac078  the creature onto its rope: +0x340 1, +0x368 bit 3 and +0x364 bits 3..6 cleared, +0x16c bit 0
-// cleared, no moves, +0x15c the tweak's +0xfc; kind 0x400 (+0x168) with the hit volumes cleared, then the hang stance
-// (+0x3b0 +0xd2): 0x44 / 0x45 on a swing rope (+0x16c 0x20, by +0x2d8 zero or not), else 0x46 (0x40), 0 (no 0x10),
-// 0x43 (+0x364 0x100), or 0x42 / 0x41 / 0x40 by the sign of +0x2d4
+// @gow2 000ac078
 void creature_rope_hang2(u8* c) {
     f(c, 0x340) = 1.0f;
     w(c, 0x368) = u32(w(c, 0x368)) & ~0x8u;
@@ -1919,13 +1781,13 @@ void creature_rope_hang2(u8* c) {
     w(ac, 0xd8) = 0u;
 }
 
-// @gow2 000a5c28  the creature lost what its helper c (+0x3bc) held: event 0x422 with the helper's +8, kind 8 (+0x168)
+// @gow2 000a5c28
 void creature_helper_c_lost2(u8* c) {
     script_event_post2(0x422, u32(w(p8(w(c, 0x3bc)), 8)), 0, 0, u32(w(c, 4)));
     w(c, 0x168) = (u32(w(c, 0x168)) & 0xffff0000u) | 8u;
 }
 
-// @gow2 000d0ac0  the aura's effects (+4 / +8) whose instance (+0xc) is in `level` destroyed (slot 1)
+// @gow2 000d0ac0
 void aura_level_gone2(u8* a, u32 level) {
     engine::ObjClass* mgr = engine::obj_class_by_index(1);
     for (u32 off = 4; off != 0xc; off += 4) {
@@ -1938,9 +1800,7 @@ void aura_level_gone2(u8* a, u32 level) {
     }
 }
 
-// @gow2 0009bebc  slot 9 (GOW1 creature_forget 0x817a4 is the closest: GOW2 calls it with a level going away): the
-// ground / wall / push targets (+0x260 / +0x264 / +0x268) that are `level` forgotten; off the rope when the rope's
-// instance is in it; the helper c's (+0x3bc) object in it lost; the aura's effects in it destroyed
+// @gow2 0009bebc
 void creature_level_gone2(u8* c, u32 level) {
     if (u32(w(c, 0x260)) == level) {
         for (u32 i = 0; i < 4; i++) f(c, 0x230 + 4 * i) = 0.0f;
@@ -1973,10 +1833,7 @@ void creature_level_gone2(u8* c, u32 level) {
     if (u32 aura = vcall<u32>(c, 14)) aura_level_gone2(p8(aura), level);
 }
 
-// @gow2 0009e9c8  the creature's held object (handle +0x3cc) let go: while the handle is live, with `wake` the
-// creature is first placed (slot 5) at the held instance's matrix (its world matrix, brought up to date, when it
-// follows a joint), then that instance gets message 0x40c and the handle is cleared. With `wake`, its instance tree
-// woken and its speeds back to the template's (+0x308 = +0x30c)
+// @gow2 0009e9c8
 void creature_release2(u8* c, u32 wake) {
     const u32 h = w(c, 0x3cc);
     u8* ent = p8(addr_of(g_00577518.get()) + (h & 0x1ff) * 0xc);
@@ -2007,11 +1864,7 @@ void creature_release2(u8* c, u32 wake) {
     actor_hit_volume_mark2(c);
 }
 
-// @gow2 00099e68  the creature put on its feet (how: bit 0 keep +0x368 bit 4 clear, bit 1 re-pick the stance, bit 2
-// a landing): the motion cleared; a swimmer (+0x36c bit 2, not held +0x16c 0x8000) goes to fn_000a5788; the hit
-// volumes cleared when the current set is not the one it should stand with (the player's: the level water's, others':
-// the template's +0x54); kind 8 (+0x168) unless it is in the air (bit 2) and still rising; then the stance the
-// animation controller is told (+0xd2: 0x67 landing, else 6 falling fast, 8 slow, 4 still), the fall time (+0x33c)
+// @gow2 00099e68
 void creature_land2(u8* c, f32 rate, u32 how) {
     for (u32 i = 0; i < 4; i++) f(c, 0x230 + 4 * i) = 0.0f;
     w(c, 0x254) = 0u;
@@ -2027,14 +1880,13 @@ void creature_land2(u8* c, f32 rate, u32 how) {
     }
     u8* hv = p8(w(c, 0x1c0));
     u8* cur = p8(w(hv, 0xb0));
-    bool settled = true;    // r28: the current volume's data has no bit 1 (+8)
-    bool may_clear = true;  // r7
+    bool settled = true;
+    bool may_clear = true;
     if (cur) {
         settled = !((u32(w(p8(w(cur, 0x68)), 8)) >> 1) & 1);
         may_clear = f32(f(p8(w(hv, 0x30)), 0x170)) > 0.0f && settled;
     }
     const u32 cur_set = cur ? u32(w(cur, 0x68)) : 0u;
-    // (with no water level the PS3 reads its address 0x34, which holds 0)
     const u32 want = (u32(w(c, 0x16c)) & 0x200000u) ? (g_00577968 ? u32(w(p8(u32(g_00577968)), 0x34)) : 0u)
                                                      : addr_of(rel(p8(w(c, 0x3ac)) + 0x54));
     if (may_clear && cur_set != want) hit_volumes_clear2(hv);
@@ -2049,7 +1901,6 @@ void creature_land2(u8* c, f32 rate, u32 how) {
     }
     if (count_fall) {
         if (!settled && !(f32(f(c, 0xe4)) < (f32(f(blk, 0x38)) - 2.0f) * -16.0f)) {
-            // still rising: no fall time
         } else {
             f(c, 0x33c) = f32(f(c, 0x33c)) + rate;
         }
@@ -2068,12 +1919,10 @@ void creature_land2(u8* c, f32 rate, u32 how) {
     u8* ac = p8(w(c, 0x3b0));
     w(ac, 0xd8) = 0u;
     at<be<u16>>(ac, 0xd2) = stance;
-    w(c, 0x15c) = 0x551184e7u;   // (a float: 1e13)
+    w(c, 0x15c) = 0x551184e7u;
 }
 
-// @gow2 0006766c  (GOW1 actor_note_hit 0x46c2c) the actor stands on / runs into the contact's material: only in
-// game state 0xb; a material whose damage word (flag 0x200000 in +0x16c: the player's field, else the others') is
-// set hurts it through slot 22 (the amount, the contact normal, the material's effect value, 0)
+// @gow2 0006766c
 void actor_note_hit2(u8* a, CollHit2* hit) {
     if (s32(g_00577de8) != 0xb) return;
     const u32 mat = hit->material;
@@ -2086,13 +1935,7 @@ void actor_note_hit2(u8* a, CollHit2* hit) {
     vcall(a, 22, f32(f64(damage)), static_cast<const be<f32>*>(n), fx, 0u);
 }
 
-// @gow2 0006ba70  the head against a ceiling (the ground probe's upward twin): segments from below p's top (the size's
-// height less the point height +0x134 and a reach: the move's height plus +0x134, at most the height - +0x134 - 1)
-// up through the top (clinging, +0x168 & 0x30: the front corners by half the width and the middle sides; else the
-// middle, the back and front corners). The first hit facing down (cos < -0.1 against row 1, written to *dot) puts
-// p.y under it; `snap` 0 only lowers p. With `snap`, a material whose flag word (0x576838) has 0x100 also sets the
-// contact (+0x254 material, +0x260 group, +0x230 normal, +0x26c the shape's owner, +0x270 the hit's _30): 1.
-// Every hit is noted (actor_note_hit2).
+// @gow2 0006ba70
 u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap, u32 mask, be<f32>* dot) {
     using V = std::array<f32, 4>;
     auto ld = [](const u8* b) { V v; for (u32 i = 0; i < 4; i++) v[i] = *reinterpret_cast<const be<f32>*>(b + 4 * i); return v; };
@@ -2101,13 +1944,13 @@ u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap,
     const f32 pt = f(c, 0x134);
     const f32 sx = f(c, 0x120), sy = f(c, 0x124), sz = f(c, 0x128);
     const f32 reach = pt + std::fabs(f32(p->y) - f32(from.y));
-    f32 down = (sy - pt) - 1.0f;   // TOC 0x53a21c
+    f32 down = (sy - pt) - 1.0f;
     if (!(reach > down)) down = reach;
     const V p0 = {p->x, p->y, p->z, p->w};
     const V row0 = ld(c + 0x50), up = ld(c + 0x60), row2 = ld(c + 0x70);
     V q, g, b, nq;
     for (u32 i = 0; i < 4; i++) {
-        q[i] = (-sx * row0[i]) * 0.5f;   // TOC 0x53a244
+        q[i] = (-sx * row0[i]) * 0.5f;
         g[i] = (sz * row2[i]) * 0.5f;
         b[i] = (sz * -row2[i]) * 0.5f;
         nq[i] = -q[i];
@@ -2144,7 +1987,7 @@ u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap,
     qy._10[2] = 0;
     qy.data = 0;
     qy._20 = 0;
-    level_query_begin2(u32(g_006b9ce8), *p, 40.0f);   // TOC 0x53a2b8
+    level_query_begin2(u32(g_006b9ce8), *p, 40.0f);
     u32 ok = 0;
     for (s32 i = 0; i < n; ++i) {
         if (level_hit_segment2(u32(g_006b9ce8), vec(st), vec(ends[i])) == 0) continue;
@@ -2154,7 +1997,7 @@ u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap,
         cs = std::fmaf(up[2], f32(h.normal.z), cs);
         *dot = cs;
         actor_note_hit2(c, &h);
-        if (f32(*dot) >= -0.1f) continue;   // TOC 0x53a2bc
+        if (f32(*dot) >= -0.1f) continue;
         const f32 y = pt + (f32(h.point.y) - sy);
         if (!snap || !(u32(w(c, 0x168)) & 0x800)) {
             if (f32(p->y) <= y) break;
@@ -2179,13 +2022,7 @@ u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap,
     return ok;
 }
 
-// @gow2 0006c174  (GOW1 creature_ground_test 0x49370, with GOW2's fields) the feet on the ground: segments from
-// above p (by the move from `from`, at least +0x144, times 1.1, less the point height +0x134) down to below it
-// through the body's sole (on the ground: the middle and the quarter corners; clinging, +0x168 & 0x30: the back's
-// outer corners and the quarter sides). The first hit decides: facing up (cos > 0.1 against row 1, written to *dot)
-// it is the ground: its material (+0x254), the shape's group (+0x260), the normal (+0x230), p.y set on it, the
-// velocity (+0xe0) loses its part into the ground (and any upward speed), the shape's owner (+0x26c, 0 without a
-// group) and the contact's _30 (+0x270): 1. Either way the hit is noted (actor_note_hit2).
+// @gow2 0006c174
 u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot) {
     using V = std::array<f32, 4>;
     auto ld = [](const u8* b) { V v; for (u32 i = 0; i < 4; i++) v[i] = *reinterpret_cast<const be<f32>*>(b + 4 * i); return v; };
@@ -2205,8 +2042,8 @@ u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, 
     if (k <= 0.0f) k = 0.0f;
     const V row0 = ld(c + 0x50), up = ld(c + 0x60), row2 = ld(c + 0x70);
     const f32 sx = -f32(f(c, 0x120)), sz = f(c, 0x128);
-    const V q = mul(mul(mul(row0, sx), 0.5f), 0.5f);   // a quarter of the width
-    const V g = mul(mul(row2, sz), 0.5f);               // half the depth
+    const V q = mul(mul(mul(row0, sx), 0.5f), 0.5f);
+    const V g = mul(mul(row2, sz), 0.5f);
     V s;
     for (u32 i = 0; i < 4; i++) s[i] = std::fmaf(k, up[i], p0[i]);
     const f32 l2 = len + pt;
@@ -2280,10 +2117,7 @@ u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, 
     return ok;
 }
 
-// @gow2 0006c904  (GOW2 only; creature_step2 on the ground) a step up: one segment along row 1 (+0x60) from above p
-// (by the move from `from`, at least +0x144, times 1.1, less the point height +0x134; not below p) down to the move
-// plus +0x134 below it, with the ground probe's query (no report). A hit facing up (cos > 0.1 against row 1) sets p.y
-// to the hit's y plus +0x134: 1; else 0.
+// @gow2 0006c904
 u32 creature_step_up2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask) {
     const f32 px = p->x, py = p->y, pz = p->z, pw = p->w;
     const f32 dy = py - f32(from.y);
@@ -2318,24 +2152,20 @@ u32 creature_step_up2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask) {
     return 1;
 }
 
-// @gow2 000636ec  the actor's / physics actor's slot 6: state flag 0x02000000 (+0x168) cleared, the velocity (+0xe0)
-// and +0xf0 zeroed
+// @gow2 000636ec
 void actor_stop2(u8* a) {
     w(a, 0x168) = u32(w(a, 0x168)) & ~0x02000000u;
     for (u32 i = 0; i < 4; i++) f(a, 0xf0 + 4 * i) = 0.0f;
     for (u32 i = 0; i < 4; i++) f(a, 0xe0 + 4 * i) = 0.0f;
 }
 
-// @gow2 0009a5d8  the creature's slot 6 (GOW1 tandf_reset's shape): the actor's slot 6, then its size from the
-// template (creature_size_set2)
+// @gow2 0009a5d8
 void creature_stop2(u8* c) {
     actor_stop2(c);
     creature_size_set2(c);
 }
 
-// @gow2 0009b83c  the creature's slot 22 (the hurt taken, actor_note_hit2): with `full` the amount is its most
-// health (+0x174), else the amount at least -1 and at most 10 times that; noted at +0x300 with the normal (+0x2f0)
-// and the effect value (+0x304)
+// @gow2 0009b83c
 void creature_hurt_note2(u8* c, f32 amount, const be<f32>* normal, u32 fx, u32 full) {
     f32 v;
     if (full != 0) {
@@ -2359,22 +2189,18 @@ void creature_hurt_note2(u8* c, f32 amount, const be<f32>* normal, u32 fx, u32 f
     w(c, 0x304) = fx;
 }
 
-// the creature's small table slots
-// @gow2 003a218c  slot 12: its +0x370 block
+// @gow2 003a218c
 u8* creature_block_370_2(u8* c) { return c + 0x370; }
-// @gow2 003a2198  slot 13: its anim controller
+// @gow2 003a2198
 u32 creature_anim_ctl2(u8* c) { return w(c, 0x3b0); }
-// @gow2 003a21b8  slot 23: its template's (+0x3ac) +0x1c
+// @gow2 003a21b8
 f32 creature_tmpl_1c2(u8* c) { return f(p8(w(c, 0x3ac)), 0x1c); }
-// @gow2 003a21c4  slot 27: +0x308 over +0x30c
+// @gow2 003a21c4
 f32 creature_ratio_308_2(u8* c) { return f32(f(c, 0x308)) / f32(f(c, 0x30c)); }
-// @gow2 003a21d4  slot 28: +0x308 is 0
+// @gow2 003a21d4
 s32 creature_308_zero2(u8* c) { return f32(f(c, 0x308)) == 0.0f ? 1 : 0; }
 
-// @gow2 0009bcc8  slot 36: the creature's motion record for its current animation banks: its data's (+8) table at
-// +0x1c (self-relative, the offset's low 12 bits dropped) holds one self-relative entry per bank, each pointing (at +4,
-// self-relative) to a record; the anim controller's bank stack (+0xe2, top +0xe6) searched from the top, the first
-// bank with a record wins; none: null
+// @gow2 0009bcc8
 u8* creature_motion_record2(u8* c) {
     u8* stack = p8(w(c, 0x3b0)) + 0xe2;
     const u32 field = addr_of(p8(w(c, 8)) + 0x1c);
@@ -2384,7 +2210,7 @@ u8* creature_motion_record2(u8* c) {
     for (s32 i = s32(count) - 1; i >= 0; --i) {
         const u32 slot = table + u32(s32(s8(stack[i])) * 4);
         const u32 e = w(p8(slot), 0);
-        if (!e) continue;   // (the PS3 reads address 4 here, which holds 0)
+        if (!e) continue;
         const u32 at4 = e + slot + 4;
         const u32 v = w(p8(at4), 0);
         if (v && v + at4) return p8(v + at4);
@@ -2392,17 +2218,14 @@ u8* creature_motion_record2(u8* c) {
     return nullptr;
 }
 
-// @gow2 0009f8c0  (GOW1 creature_knock_down) the creature down on the ground: its fall and motion flags cleared, state
-// 2 in +0x168, +0x15c the far value; its hit volumes' objects stamped with this frame (0xea0ec for each one not yet);
-// unless the body or one of them is flagged 0x08000000 (+0x44's +0x5c / the object's +0x2b0), or it plays a move while
-// dead, the controller is set to stance 0x29 and the hit volumes cleared
+// @gow2 0009f8c0
 void creature_knock_down2(u8* c) {
     f(c, 0x340) = 1.0f;
     w(c, 0x364) = u32(w(c, 0x364)) & 0xffffdd87u;
     w(c, 0x368) = u32(w(c, 0x368)) & ~0x208u;
     w(c, 0x16c) = u32(w(c, 0x16c)) & ~0x01000000u;
     w(c, 0x368) = u32(w(c, 0x368)) & ~1u;
-    at<be<u32>>(c, 0x15c) = 0x551184e7u;   // (1e13)
+    at<be<u32>>(c, 0x15c) = 0x551184e7u;
     w(c, 0x16c) = u32(w(c, 0x16c)) & ~1u;
     w(c, 0x168) = (u32(w(c, 0x168)) & 0xffff0000u) | 2u;
     u8* hv = p8(w(c, 0x1c0));
@@ -2410,7 +2233,7 @@ void creature_knock_down2(u8* c) {
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
         for (u32 n = w(hv, 0xa8); n != head; n = w(p8(n), 0)) {
             u8* o = p8(w(p8(n), 8));
-            const u32 now = u32(gowc::render::g_video.frame);   // (0x822664: g_video + 4)
+            const u32 now = u32(gowc::render::g_video.frame);
             if (u32(w(o, 0x50)) != now) {
                 w(o, 0x50) = now;
                 game::move_events2(static_cast<u8*>(static_cast<void*>(o)));
@@ -2428,15 +2251,7 @@ void creature_knock_down2(u8* c) {
     hit_volumes_clear2(p8(w(c, 0x1c0)));
 }
 
-// @gow2 000a9950  (GOW2-new) the stance (+0x3b0's +0xd2, its +0xd8 cleared) of a creature holding something (+0x16c
-// bit 4), by the hold kind bits in +0x190 and the stick's hold axes (+0x2d0 sideways, +0x2d8 forward):
-//  - bit 0 (a push block): with +0x364 bit 0x400 stance 0x53; no stick 0x4e; sideways ahead 0x4f (< 0) / 0x50,
-//    else forward 0x51 (> 0) / 0x52;
-//  - bit 1 (a turning handle): with +0x364 bit 0x400 0x53; forward > 0 / < 0 by the held object's (+0x184) template
-//    (+0x290) kind byte 4 (0: 0x57 / 0x58; 1 or 2: 0x59 / 0x5a or 0x5b / 0x5c by kind and the sign bit of +0x190;
-//    other kinds 0); no forward stick 0x56;
-//  - bit 4 (a lift): below the held object's +0x204 of 1 stance 0x5f; at 1 the HUD slot 2 cleared and 0x61;
-//  - bit 5 0x62, bit 2 0x5d; else 1 with a forward stick, 0 without
+// @gow2 000a9950
 void creature_hold_stance2(u8* c) {
     const u32 k = w(c, 0x190);
     const f32 side = f(c, 0x2d0), fwd = f(c, 0x2d8);
@@ -2477,21 +2292,14 @@ void creature_hold_stance2(u8* c) {
     w(ac, 0xd8) = 0u;
 }
 
-// @gow2 0009fa78  the creature put on its feet (creature_reset2 after a probe down found ground under it): its hit
-// volumes' objects stamped with this frame (0xea0ec for each one not yet); when the body or one of them is flagged
-// 0x08000000 (+0x44's +0x5c / the object's +0x2b0) it lands instead (0x9f8c0). Otherwise the fall and motion flags are
-// cleared, state 1 set in +0x168, and the stance picked: flag 4 in +0x16c 0xa9950; flag 0x80 stance 0x33; else from
-// slot 36's record (+0x20 when moving, flag 1 of +0x364: stance 0xe; standing: +4, stance 1): stance 0xd when not
-// sliding (+0x2d8 <= 0), outside water and the horizontal speed points within 0.995 of straight back (+0x70 row);
-// stance 0xf / 0 by the moving flag otherwise. Its +0x15c is that record value, or 0 when the hit volumes' +0xb0
-// material has no bit 8 at +5
+// @gow2 0009fa78
 void creature_stand2(u8* c) {
     u8* hv = p8(w(c, 0x1c0));
     const u32 head = addr_of(hv + 0xa8);
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
         for (u32 n = w(hv, 0xa8); n != head; n = w(p8(n), 0)) {
             u8* o = p8(w(p8(n), 8));
-            const u32 now = u32(gowc::render::g_video.frame);   // (0x822664: g_video + 4)
+            const u32 now = u32(gowc::render::g_video.frame);
             if (u32(w(o, 0x50)) != now) {
                 w(o, 0x50) = now;
                 game::move_events2(static_cast<u8*>(static_cast<void*>(o)));
@@ -2552,10 +2360,7 @@ void creature_stand2(u8* c) {
     at<be<u16>>(ac, 0xd2) = stance;
 }
 
-// @gow2 0009fe1c  the creature's reset (its table's slot 3): the physics actor's reset, the motion words cleared,
-// its helpers reset (hit volumes, animation controller, walker matrix, the other helpers, the aura, the group link,
-// the brain's slot 3, the +0x3c0 lookup); how bit 0: put on the ground (a probe down from its point: landed, in the
-// air or fallen through), bit 1: fn_000b1498; then slots 6 and 22, the template's speeds, its flags
+// @gow2 0009fe1c
 void creature_reset2(u8* c, u32 how) {
     const f32 rate = engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(c, 4))), 0);
     phys_actor_reset2(c);
@@ -2626,11 +2431,7 @@ void creature_reset2(u8* c, u32 how) {
     at<be<u16>>(in, 0xf0) = u16(at<be<u16>>(in, 0xf0) | 0x20);
 }
 
-// ---- the template's instance list (+0x3c0): a 0x14-byte header ({u16 count, u16 flags, u16, u16, u32 next, f32,
-// f32}; live ones are linked from g_005701b0 by +8) and 0x10-byte entries ({u32 the instance's class 17 object's
-// +0x20, f32, f32, u16, u16})
-
-// @gow2 00010698  the list reset: taken off the live list when it heads it, flags 0, +4 1, +8 0, +0xc -1
+// @gow2 00010698
 void inst_list_reset2(u8* o) {
     if (!o) return;
     if (addr_of(o) == u32(g_005701b0)) g_005701b0 = u32(w(o, 8));
@@ -2640,9 +2441,7 @@ void inst_list_reset2(u8* o) {
     w(o, 8) = 0u;
 }
 
-// @gow2 00010eb0  a list for `n` entries of 0x10 bytes ({u32 instance hash, f32, f32, u8, u8}) from the current
-// heap: each instance found (instance_from_hash2) adds its class 17 object's +0x20, the two floats and the two bytes;
-// then reset
+// @gow2 00010eb0
 u8* inst_list_build2(const u8* src, s32 n) {
     u8* out = static_cast<u8*>(mem::heap_alloc(mem::heap_current(), u32(n * 16 + 0x14) & ~3u, 8));
     if (!out) return nullptr;
@@ -2665,8 +2464,7 @@ u8* inst_list_build2(const u8* src, s32 n) {
     return out;
 }
 
-// @gow2 00011088  the creature's template (slot 33) instance list (its +0x22c: count in the low 12 bits, the
-// entries self-relative in the top 20), or none
+// @gow2 00011088
 u8* creature_inst_list2(u8* c) {
     u8* t = vcall<u8*>(c, 33);
     u8* at22c = t + 0x22c;
@@ -2676,10 +2474,6 @@ u8* creature_inst_list2(u8* c) {
 }
 
 namespace {
-// The stance table 0x56bf7c (0x82 entries of 8 bytes; word +4 a remap list, stance2.cpp stance_remap2) holds the PS3
-// addresses of three remap lists (0x543678 / 0x543680 / 0x543688, byte pairs {key, state} ended by 0xff) that the
-// generated placeholder bytes keep as they are. A host copy of the table with those words pointing
-// at host copies of the lists (the jump's stance remap read guest 0x543688 and faulted).
 const u8 k_remap_543678[] = {0x00, 0x4c, 0x0d, 0x4c, 0x12, 0x70, 0xff};
 const u8 k_remap_543680[] = {0x00, 0x55, 0x01, 0x55, 0x0d, 0x55, 0xff};
 const u8 k_remap_543688[] = {0x02, 0x16, 0x03, 0x16, 0x04, 0x19, 0x08, 0x1a, 0xff};
@@ -2694,20 +2488,14 @@ be<u32>* stance_table2() {
             if (v == 0x543678u) l = addr_of(k_remap_543678);
             else if (v == 0x543680u) l = addr_of(k_remap_543680);
             else if (v == 0x543688u) l = addr_of(k_remap_543688);
-            // (no other value: the ELF's table holds only 0 and these three at +4 of its 0x82 entries, and the only
-            // code that reaches 0x56bf7c is creature_init2's TOC load (who.py), which hands it to the controller
-            // to read)
         }
         made = true;
     }
     return reinterpret_cast<be<u32>*>(t);
 }
-}  // namespace
+}
 
-// @gow2 0009ebe0  (GOW1 creature_init) the creature from its template: its parts, the template's flags (+0x36c; bit
-// 2: flag 0x800 and kind 0x40), the brain told (slot 2), the animation controller, the template's extra object, the
-// hit volumes, the instance's matrix, the movement, a reset (slot 3, 1), the group link, a template lookup (+0x3c0),
-// and the model object's material bound (1 for the player, else 3)
+// @gow2 0009ebe0
 void creature_init2(u8* c, u8* tmpl, void* brain) {
     actor_parts_init2(c);
     for (u32 i = 0; i < 4; i++) f(c, 0x370 + 4 * i) = 0.0f;
@@ -2730,7 +2518,7 @@ void creature_init2(u8* c, u8* tmpl, void* brain) {
     u8* block = rel(p8(w(c, 0x3ac)));
     const u32 group = w(p8(w(c, 8)), 0x1c);
     u8* ac = static_cast<u8*>(anim_ctl_alloc2(world_current_level()));
-    anim_ctl_construct2(ac, c, 0x82, group & 0xfff, stance_table2(), block);   // (0x56bf7c, host lists)
+    anim_ctl_construct2(ac, c, 0x82, group & 0xfff, stance_table2(), block);
     w(c, 0x3b0) = addr_of(ac);
     w(c, 0x3a8) = u32(w(c, 0x3a8)) & 0xfffe1200u;
     w(c, 0x3c4) = 0u;
@@ -2743,7 +2531,7 @@ void creature_init2(u8* c, u8* tmpl, void* brain) {
     hit_volumes_construct2(hv, c);
     w(c, 0x1c0) = addr_of(hv);
     for (u32 off : {0x3b4u, 0x3b8u, 0x3bcu, 0x3c0u}) w(c, off) = 0u;
-    std::memcpy(c + 0x10, p8(w(c, 4)) + 0x20, 0x40);   // the instance's matrix
+    std::memcpy(c + 0x10, p8(w(c, 4)) + 0x20, 0x40);
     creature_movement_init2(c);
     w(c, 0x310) = 0u;
     vcall(c, 3, 1u);
@@ -2761,8 +2549,7 @@ void creature_init2(u8* c, u8* tmpl, void* brain) {
     model_obj_material_drop2(mo);
 }
 
-// @gow2 0009f120 @gow2 0009f1cc  (GOW1 creature_construct 0x84abc) the creature (table 0x511d90): the physics actor on the owner,
-// a few words cleared, the player flag (+0x16c 0x200000), then initialised from its template
+// @gow2 0009f120 @gow2 0009f1cc
 void creature_construct2(u8* c, engine::Obj* owner, u8* tmpl, void* brain, u32 player) {
     phys_actor_construct2(c, owner, tmpl);
     w(c, 0) = addr_of(k_creature_vt2);
@@ -2775,10 +2562,7 @@ void creature_construct2(u8* c, engine::Obj* owner, u8* tmpl, void* brain, u32 p
 }
 
 
-// @gow2 00099ac8  the creature's motion settled: +0x368 bits 0x208, 1, 4 and 0x100000 off, +0x364 bits 0x2278 off,
-// +0x16c bits 0x1000000 and 1 off, +0x340 1.0; its speed (+0x15c) from its template (+0x3ac -> +0x1d4) unless its
-// controller's (+0x1c0 -> +0xb0) data (+0x6c ->) byte 5 lacks flag 8 (then 0); +0x168 keeps its top half plus
-// 0x800; its mover (+0x3b0) gets mode 0x6b when +0x2d8 > 0, else 0x6d (+0x168 had any of 0x104c) or 0x6c, +0xd8 0
+// @gow2 00099ac8
 void creature_settle2(u8* c) {
     w(c, 0x368) = u32(w(c, 0x368)) & ~0x208u;
     f(c, 0x340) = 1.0f;
@@ -2801,8 +2585,7 @@ void creature_settle2(u8* c) {
     w(mover, 0xd8) = 0u;
 }
 
-// @gow2 0009c27c  the creature's state byte (+0x3e8) set: bit 0 its aura, bit 1 its marker (of kind bits 4..7);
-// bit 2 settles it (creature_settle2), then bits 0..2 are dropped
+// @gow2 0009c27c
 void creature_set_state_byte2(u8* c, u32 v) {
     c[0x3e8] = u8(v);
     creature_set_aura2(c, v & 1);
@@ -2814,8 +2597,7 @@ void creature_set_state_byte2(u8* c, u32 v) {
 }
 
 
-// @gow2 0009ba40  the creature's extra instance (its handle +0x3cc in the handle table 0x577518) released when the
-// handle is still live; the handle cleared
+// @gow2 0009ba40
 void creature_release_extra2(u8* c) {
     const u32 h = w(c, 0x3cc);
     u8* e = static_cast<u8*>(g_00577518.get()) + 8 + (h & 0x1ff) * 0xc;
@@ -2825,9 +2607,7 @@ void creature_release_extra2(u8* c) {
     w(c, 0x3cc) = 0u;
 }
 
-// @gow2 003a2250  the creature's slot 20: may its hit volume set choose a move now (hit_volume2.cpp 0xec850). Without
-// flags 0x80 / 4 (+0x16c) and without +0x364 0x4000: yes; otherwise yes while slot 28 says so, else its +0x168 flag
-// 0x8000
+// @gow2 003a2250
 s32 creature_may_choose2(u8* c) {
     const u32 fl = w(c, 0x16c);
     if (!(fl & 0x84) && !(u32(w(c, 0x364)) & 0x4000)) return 1;
@@ -2835,21 +2615,13 @@ s32 creature_may_choose2(u8* c) {
     return (u32(w(c, 0x168)) >> 15) & 1;
 }
 
-// a self-relative word at p + off (0: none; 32-bit wrap)
 static u8* state_rel2(const u8* p, u32 off) {
     const u32 at_ = addr_of(p) + off;
     const u32 v = w(p8(at_), 0);
     return v ? p8(at_ + v) : nullptr;
 }
 
-// @gow2 0009a830  the creature's slot 34 (asked by slot 35 for each of the stance's entry lists): the list's record
-// for stance state `state` (0..0x81, a jump table at 0x9a870; else none). Each record is a self-relative word of the
-// list: states 0..0x5e at +8 + 4 * state; 0x64.. at +8 + 4 * (state - 5), with 0x6b / 0x6c swapped. Two groups
-// are special:
-// - 0x56..0x5c (the tied states): when the creature is tied to another (+0x184) whose instance has flag 0x1000
-//   (+0xec), that one's template (its slot 33) gives the list (+0x74, self-relative) of seven records, picked by
-//   state - 0x56 (an empty slot there: none); otherwise the list's +0x160 + 4 * (state - 0x56);
-// - 0x5f..0x63: plain pointers in the creature's +0x3b8 block, +0x24 + 4 * (state - 0x5f).
+// @gow2 0009a830
 u8* creature_state_record2(u8* c, const u8* list, s32 state) {
     const u32 s = u32(state);
     if (s > 0x81) return nullptr;
@@ -2871,9 +2643,7 @@ u8* creature_state_record2(u8* c, const u8* list, s32 state) {
     return state_rel2(list, 8 + slot * 4);
 }
 
-// @gow2 0009bd8c @gow2 0007bf34  the creature's slot 35, also the goPassive's (the stance's state asked for, stance2.cpp): the template's (+8) entry lists
-// (+0x1c, self-relative << 12; each a self-relative word) named by the buffer (`buf[0..buf[4]]`, the last first)
-// asked in turn (slot 34) for `state`; the first answer
+// @gow2 0009bd8c @gow2 0007bf34
 u8* creature_state_entry2(u8* c, const u8* buf, s32 state) {
     const u32 field = u32(w(c, 8)) + 0x1c;
     const s32 v = s32(u32(w(p8(field), 0)));
@@ -2894,10 +2664,9 @@ engine::Mat4 aim_joint_world(engine::Model* m, s32 j) {
     engine::model_joint_world(&out, m, j);
     return out;
 }
-}  // namespace
+}
 
-// @gow2 0006424c  a physics actor's aim point (vtable slot 32): its instance's place (the world matrix when it follows
-// a joint, brought up to date), raised by 8 x its height (slot 24) when `head` is set
+// @gow2 0006424c
 engine::Vec4* phys_actor_aim_point2(engine::Vec4* out, u8* a, u32 head) {
     auto* inst = ptr<engine::Instance>(u32(*reinterpret_cast<be<u32>*>(a + 4)));
     const engine::Mat4* m = &inst->local;
@@ -2909,12 +2678,11 @@ engine::Vec4* phys_actor_aim_point2(engine::Vec4* out, u8* a, u32 head) {
     out->y = m->m[13];
     out->z = m->m[14];
     out->w = m->m[15];
-    if (head) out->y = std::fmaf(engine::vcall<f32>(a, 24), 8.0f, f32(out->y));   // TOC 0x53a1e0
+    if (head) out->y = std::fmaf(engine::vcall<f32>(a, 24), 8.0f, f32(out->y));
     return out;
 }
 
-// @gow2 0009c30c  a creature's aim point (vtable slot 32): the place of its aim joint (+0x3dc), w 1; without one the
-// physics actor's (0x6424c)
+// @gow2 0009c30c
 engine::Vec4* creature_aim_point2(engine::Vec4* out, u8* c, u32 head) {
     const s16 j = s16(*reinterpret_cast<be<u16>*>(c + 0x3dc));
     if (j == -1) {
@@ -2928,18 +2696,11 @@ engine::Vec4* creature_aim_point2(engine::Vec4* out, u8* c, u32 head) {
     out->x = M.m[12];
     out->y = M.m[13];
     out->z = M.m[14];
-    out->w = 1.0f;   // TOC 0x53a9d0
+    out->w = 1.0f;
     return out;
 }
 
-// @gow2 0009f278  (slot 29; GOW1 creature_spawn_object 0x84c04) the object the creature carries:
-// the one kept by handle at +0x3cc while it lives (its instance); else made from the template's (+0x3ac) +0x58 name
-// (self-relative; empty or missing: none). With +0x16c bit 0x200000 it comes from the level of the instance named by
-// handle +0x17c (gone: none; that level entered for the find, the world left after), else by name (the cache
-// prefilled with one when 0x576834 is set and none is free). It gets message 0x415 naming the first entry of the
-// creature's instance's +0xf4 list and the instance's (world, current) matrix as its local one; +0x3cc takes its own
-// first +0xf4 entry, whose object (if any) gets vt slot 3 (0); the creature's tree sleeps with its class 0x10 / 0x20
-// objects off; +0x3cc again, and +0x308 = +0x30c unless that is above 0 (then 0).
+// @gow2 0009f278
 u8* creature_spawn_object2(u8* a) {
     u8* tbl = static_cast<u8*>(g_00577518.get());
     {
@@ -2949,7 +2710,7 @@ u8* creature_spawn_object2(u8* a) {
     }
     u8* base = p8(w(a, 0x3ac)) + 0x58;
     const char* name = reinterpret_cast<const char*>(rel(base));
-    if (!name || !name[0]) return nullptr;   // (a missing name reads address 0 on the PS3: taken as empty)
+    if (!name || !name[0]) return nullptr;
     engine::Instance* made = nullptr;
     if (u32(w(a, 0x16c)) & 0x200000u) {
         const u32 h = w(a, 0x17c);
@@ -3011,8 +2772,8 @@ u8* creature_spawn_object2(u8* a) {
     actor_tree_deactivate_20_2(a);
     w(a, 0x3cc) = first_handle(o);
     const f32 v = f(a, 0x30c);
-    f(a, 0x308) = v > 0.0f ? 0.0f : v;   // TOC 0x53a9d4
+    f(a, 0x308) = v > 0.0f ? 0.0f : v;
     return o;
 }
 
-}  // namespace gowc::game
+}

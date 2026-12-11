@@ -1,27 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the orbs (0xc3a90-0xc5c04; GOW1: src/gow1/orb/health_orb.cpp).
-// An orb emitter (a named "ORBE_" object) is asked for orbs when a creature dies, a breakable breaks or a chest opens:
-// it rolls how many of each of its four orb templates to give (only health orbs when the player is under its health
-// threshold, only magic ones under its magic threshold), deals them out in a ring from its emitter joint to around its
-// target joint, and each orb (a kind-1 game handle owning a particle-only instance) flies to its spot, bobs there and,
-// when the player comes within its attract radius, flies into one of his joints and pays its points.
-// What GOW2 changed (beyond the layouts):
-// - the emitter and the orb templates are named objects with self-relative strings and templates (+0 x4 the orb
-//   templates, +0x10 emitter joint, +0x18 target joint, +0x28 the player joint the orbs fly into);
-// - a chance is packed into 4 bytes (a half-float probability, signed byte min and max), and the type picker scales
-//   one random number instead of drawing below the total;
-// - four orb types (0 health, 1 magic, 2 red, 3 rage) and the points scaled by GBL_Global's hero-level and difficulty
-//   rows; the target is the player's kind-0 object handle (gone or dead: the orb just goes), a joint of his model and
-//   two offsets along it; the flight and life randomization amounts come from the template;
-// - the orbs' particles are placed in their system's space (its world matrix's inverse, kept at +0xdc), and an
-//   emitter whose system holds over 500 particles emits less (down to 1% at 2000);
-// - the handles come from the "odbOrb" dyna pool of the level's heap; the count of live orbs is the word after its
-//   descriptor (0x5786ac); the object handle is kind 5.
-// Emitter (ORBE_) fields: +0x14 emitter radius, +0x1c / +0x20 the target point along the target joint's Y / Z (x16),
-// +0x24 target radius, +0x2c / +0x30 the player-joint offsets (along its Y / Z, x16), +0x34..+0x40 the normal chances,
-// +0x44 health threshold, +0x48 its health chance, +0x4c magic threshold, +0x50 its magic chance.
-// Orb template fields: +0 bob turns per second, +4 bob amplitude, +8 bob height (x16), +0xc life, +0x10 its spread,
-// +0x14 flight time, +0x18 its spread, +0x1c attract flight time, +0x20 attract radius (x16), +0x24 points, +0x28 gravity
-// (x16), +0x2c pickup sound name, +0x30 instance name, +0x34 type byte.
 #include <bit>
 #include <cmath>
 
@@ -42,36 +18,36 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries from +8: handle, instance, object)
-extern gowc::u8 g_00578698[];             // the "odbOrb" dyna descriptor (unit_inits.cpp); +0x14 the orbs alive
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::u8 g_005775b8[];             // the hero state (+0x60 magic, +0x87 magic level)
-extern gowc::be<gowc::u32> g_00576758;   // set: the orbs do not age (unless fading)
-extern gowc::be<gowc::f32> g_0056baec;   // the frame's step in seconds
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block (+0xc0 / +0xc4 tables, self-relative << 12; +0xc8)
-extern gowc::be<gowc::u32> g_00576730;   // a tweak block (+4: the hero level row)
-extern gowc::be<gowc::u16> g_005434a0;   // the difficulty
-extern gowc::be<gowc::u32> g_00576780;   // set: red orbs scaled by GBL_Global +0xc8
-extern gowc::be<gowc::u32> g_00578694;   // the effect handle sets by level (a skip map)
-extern gowc::be<gowc::f32> g_0056baf0;   // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];   // the time-scale groups' rates
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::u8 g_00578698[];
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_005775b8[];
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::f32> g_0056baec;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00576730;
+extern gowc::be<gowc::u16> g_005434a0;
+extern gowc::be<gowc::u32> g_00576780;
+extern gowc::be<gowc::u32> g_00578694;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
 }
 
 namespace gowc::engine {
-Instance* instance_from_name2(const char* name);                // 0x24ee58 (instance2.cpp)
-void instance_set_time_group2(Instance* in, s16 group);          // 0x24c484
-void instance_def_release2(Instance* in);                        // 0x24ea98
-f32 obj_time_rate2(ObjHdr* o, s32 group);                        // 0x24be88 (class3_track2.cpp)
-void c26_obj_play2(void* emitter, u32 sound);                    // 0x2a3f68 (c26_server2.cpp)
-bool part_update_world2(C13Part* p, u64 stamp);                  // 0x28d048 (c13_frame2.cpp)
-void c13_part_release2(C13Part* o);                              // 0x28bfec (c13_frame2.cpp)
-}  // namespace gowc::engine
+Instance* instance_from_name2(const char* name);
+void instance_set_time_group2(Instance* in, s16 group);
+void instance_def_release2(Instance* in);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void c26_obj_play2(void* emitter, u32 sound);
+bool part_update_world2(C13Part* p, u64 stamp);
+void c13_part_release2(C13Part* o);
+}
 namespace gowc::game {
-s32 model_find_joint2(engine::Model* m, u32 hash);               // 0x256c6c (creature2.cpp)
-u8* level_perm_or_innermost2();                                  // 0x40cbc (level_system.cpp)
-void handle_release2(u32 t, u32 handle);                         // 0x7240c (creature2.cpp)
-void hero_orbs_gain2(u8* p, f32 health, f32 magic, f32 rage, f32 red);   // 0x9002c (hero_stats2.cpp)
-}  // namespace gowc::game
+s32 model_find_joint2(engine::Model* m, u32 hash);
+u8* level_perm_or_innermost2();
+void handle_release2(u32 t, u32 handle);
+void hero_orbs_gain2(u8* p, f32 health, f32 magic, f32 rage, f32 red);
+}
 
 namespace gowc::orb {
 
@@ -88,41 +64,37 @@ be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// a self-relative pointer (0: none; the sum wraps at 32 bits)
 u8* rel(u8* at_) {
     const u32 o = w(at_, 0);
     return o ? p8(addr_of(at_) + o) : nullptr;
 }
-// GBL_Global's table at +off (its word: the self-relative offset << 12; 0: address 0, as on the PS3)
 u8* gbl_table(u32 off) {
     u8* field = p8(u32(g_00576790) + off);
     const s32 o = s32(u32(w(field, 0)));
     return o ? field + (o >> 12) : nullptr;
 }
-// the half-float the chances keep their probability in
 f32 half(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
 
-// an orb (0x88 bytes from the "odbOrb" dyna pool, vtable 0x511eb0)
 struct OrbHandle2 : GameHandle {
     Vec4 pos;                     // 0x0c
-    Vec4 shown;                   // 0x1c last frame's drawn position (with the bob)
-    Vec4 dest;                    // 0x2c where it flies to
-    Vec4 start;                   // 0x3c where the flight started
-    be<u32> target;               // 0x4c the player's object handle (kind 0; gone: the orb goes)
-    be<s32> joint;                // 0x50 the player joint it flies into (-1: his instance)
-    be<f32> up;                   // 0x54 ... that far along the joint's Y (x16)
-    be<f32> ahead;                // 0x58 ... and along its Z (x16)
-    be<f32> phase;                // 0x5c of the bob (radians)
+    Vec4 shown;                   // 0x1c
+    Vec4 dest;                    // 0x2c
+    Vec4 start;                   // 0x3c
+    be<u32> target;               // 0x4c
+    be<s32> joint;                // 0x50
+    be<f32> up;                   // 0x54
+    be<f32> ahead;                // 0x58
+    be<f32> phase;                // 0x5c
     be<f32> flight_time;          // 0x60
     be<f32> flight_t;             // 0x64
     be<f32> life;                 // 0x68
     be<f32> age;                  // 0x6c
     bep<Instance> instance;       // 0x70
-    be<f32> alpha;                // 0x74 scales its emitters' rates
-    be<f32> emit_carry[3];        // 0x78 the fractions of a particle its first three emitters owe
+    be<f32> alpha;                // 0x74
+    be<f32> emit_carry[3];        // 0x78
     bep<u8> tmpl;                 // 0x84
 };
 GOWC_SIZE(OrbHandle2, 0x88);
@@ -135,23 +107,20 @@ enum : u32 {
     kOrbDead = 0x80000000,
 };
 
-be<u32>& orb_count() { return w(g_00578698, 0x14); }   // 0x5786ac
+be<u32>& orb_count() { return w(g_00578698, 0x14); }
 u32 handle_table() { return u32(g_00577518); }
 u8* handle_entry(u32 h) { return p8(handle_table() + 8 + (h & 0x1ff) * 12); }
 
-// the first link of an instance's class-25 children (the particle emitters at link - 0x1c)
 u32 emitter_link(Instance* in) { return w(in, 0xb8 + engine::child_slot(25) * 4); }
-u8* emitter_of(u32 link) { return link == 0x14 ? nullptr : p8(link - 0x1c); }   // (the PS3 tests against 0x14)
+u8* emitter_of(u32 link) { return link == 0x14 ? nullptr : p8(link - 0x1c); }
 u32 emitter_type(u8* e) { return (u32(w(e, 8)) >> 16) & 0xfff; }
 
-// a node's world matrix (its local one when it hangs on nothing)
 const Mat4* node_matrix(Instance* in) {
     auto* n = reinterpret_cast<engine::WorldNode*>(in);
     if (s16(n->joint) == engine::kJointNone) return &n->local;
     if (u64(n->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(n, engine::g_xform_stamp);
     return &n->world;
 }
-// a model joint's world matrix (the kept one when it is current)
 Mat4 joint_world(engine::Model* md, s32 joint) {
     Mat4 m;
     if (u64(md->stamp) == u64(engine::g_xform_stamp)) m = md->world_joints.get()[joint];
@@ -162,38 +131,37 @@ f32 M(const Mat4& m, u32 row, u32 col) { return m.m[row * 4 + col]; }
 
 void orb_dtor2(GameHandle* g);
 void orb_destroy2(GameHandle* g);
-// @gow2 003a6644 (tagged in health_orb.cpp)  the orbs' handle set list
+// @gow2 003a6644
 s32 orb_kind2(GameHandle*) { return 1; }
 void orb_update2(GameHandle* g);
 void orb_stop2(GameHandle* g);
 
-const GameHandleVt k_orb_vt2 = {orb_dtor2, orb_destroy2, orb_kind2, orb_update2, orb_stop2};   // 0x511eb0
+const GameHandleVt k_orb_vt2 = {orb_dtor2, orb_destroy2, orb_kind2, orb_update2, orb_stop2};
 
-// the base's part of the destructors (GOW2 0x3a5f80): the handle let go while it still names this object
 void base_release(GameHandle* h) {
     const u32 hd = h->handle;
     u8* ent = handle_entry(hd);
     if (u32(w(ent, 0)) == hd && u32(w(ent, 8)) != 0) game::handle_release2(handle_table(), hd);
 }
 
-// @gow2 000c3e80  back to the "odbOrb" pool of the heap it came from
+// @gow2 000c3e80
 void orb_free2(void* h) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_00578698, mem::heap_of(addr_of(h)))) mem::pool_free(pool, h);
 }
 
-// @gow2 000c4758 @gow2 000c3ee0  one orb fewer, the handle let go
+// @gow2 000c4758 @gow2 000c3ee0
 void orb_dtor2(GameHandle* g) {
     orb_count() = u32(orb_count()) - 1;
     base_release(g);
 }
 
-// @gow2 000c46a8  ... and freed
+// @gow2 000c46a8
 void orb_destroy2(GameHandle* g) {
     orb_dtor2(g);
     orb_free2(g);
 }
 
-// @gow2 000c3fc4  (GOW1 orb_stop 0xaf790) the particle systems of its emitters let go of their particles
+// @gow2 000c3fc4
 void orb_stop2(GameHandle* g) {
     auto* h = static_cast<OrbHandle2*>(g);
     for (u32 link = emitter_link(h->instance.get()); link; link = w(p8(link), 0)) {
@@ -204,8 +172,7 @@ void orb_stop2(GameHandle* g) {
     }
 }
 
-// @gow2 000c3c30  (GOW1 orb_pick_weighted 0xafc6c) an index picked with the weights given: one random number times
-// their total (the last when they run out or n < 1)
+// @gow2 000c3c30
 s32 orb_pick_weighted2(be<s16>* weights, s32 n) {
     if (n < 1) {
         engine::rng_next(&engine::g_rng);
@@ -223,7 +190,7 @@ s32 orb_pick_weighted2(be<s16>* weights, s32 n) {
     return n - 1;
 }
 
-// @gow2 000c3d3c  (GOW1 orb_roll_count 0xafbe8) a packed chance: with its probability min..max orbs, else none
+// @gow2 000c3d3c
 s32 orb_roll_count2(const u8* chance) {
     const s32 lo = s8(chance[2]);
     const s32 hi = s8(chance[3]);
@@ -234,15 +201,13 @@ s32 orb_roll_count2(const u8* chance) {
     return s32(std::fma(r2, f32(hi + 1 - lo), f32(lo)));
 }
 
-// @gow2 000c3f78  an orb from the "odbOrb" pool of the level's heap (+0x9c; no pool: null)
+// @gow2 000c3f78
 OrbHandle2* orb_alloc2(u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_00578698, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<OrbHandle2*>(mem::pool_alloc(pool)) : nullptr;
 }
 
-// @gow2 000c3a90  (GOW1 orb_add_points 0xaf678) the points of the orb, times its type's factors in the hero level's
-// row (GBL table +0xc0, 0x24 a row) and the difficulty's row (+0xc4, 0x38 a row), added to its type's sum; red orbs
-// also times GBL +0xc8 while 0x576780 is set
+// @gow2 000c3a90
 void orb_add_points2(OrbHandle2* h, be<f32>* health, be<f32>* magic, be<f32>* rage, be<f32>* red) {
     u8* lv = gbl_table(0xc0) + u32(w(p8(u32(g_00576730)), 4)) * 0x24;
     u8* df = gbl_table(0xc4) + s32(s16(u16(g_005434a0))) * 0x38;
@@ -262,10 +227,7 @@ void orb_add_points2(OrbHandle2* h, be<f32>* health, be<f32>* magic, be<f32>* ra
     }
 }
 
-// @gow2 000c47f0  (GOW1 orb_trail 0xb0d04) each particle emitter of the orb (the first three keep the fraction they
-// owe; a fourth would write over the template pointer, as on the PS3) emits rate x alpha x dt particles (fewer when its
-// system holds over 500), spread evenly from `from` to `to` (the start taken into the system's space, the steps not),
-// each at a random point of a ball around its place, at rest
+// @gow2 000c47f0
 void orb_trail2(OrbHandle2* h, Vec4 to, Vec4 from) {
     const f32 dt = engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(h->instance.get()), 0);
     u32 i = 0;
@@ -302,7 +264,7 @@ void orb_trail2(OrbHandle2* h, Vec4 to, Vec4 from) {
             engine::part_update_world2(part, engine::g_xform_stamp);
             stamp = at<be<u64>>(sys, 0x68);
         }
-        if (u64(at<be<u64>>(sys, 0x140)) < stamp) {   // the inverse of its world matrix, kept at +0xdc
+        if (u64(at<be<u64>>(sys, 0x140)) < stamp) {
             at<be<u64>>(sys, 0x140) = stamp;
             Mat4 inv;
             render::mat4_inverse_affine(&inv, &at<Mat4>(sys, 0x70));
@@ -312,7 +274,7 @@ void orb_trail2(OrbHandle2* h, Vec4 to, Vec4 from) {
         f32 lx = std::fma(pw, R(3, 0), std::fma(pz, R(2, 0), std::fma(px, R(0, 0), py * R(1, 0))));
         f32 ly = std::fma(pw, R(3, 1), std::fma(pz, R(2, 1), std::fma(px, R(0, 1), py * R(1, 1))));
         f32 lz = std::fma(pw, R(3, 2), std::fma(pz, R(2, 2), std::fma(px, R(0, 2), py * R(1, 2))));
-        constexpr f32 kRand = 9.31322574615479e-10f;   // 2^-30
+        constexpr f32 kRand = 9.31322574615479e-10f;
         particle::ParticleWriter wr;
         particle::writer_begin(&wr, part, n);
         s32 left = wr.count;
@@ -344,8 +306,6 @@ void orb_trail2(OrbHandle2* h, Vec4 to, Vec4 from) {
     }
 }
 
-// whether the orb's target (the player's object) is gone: no live handle, no object, no health, or what his control
-// holds has none; else `tgt` is it
 bool target_gone(OrbHandle2* h, u8*& tgt) {
     tgt = nullptr;
     const u32 t = h->target;
@@ -361,10 +321,7 @@ bool target_gone(OrbHandle2* h, u8*& tgt) {
     return false;
 }
 
-// @gow2 000c4e8c  (GOW1 orb_update 0xb1150) the orb ages (not while 0x576758 is set, unless it is fading), flies
-// (straight across, a gravity arc up and down) to its spot, bobs and trails its particles; waiting it fades with its
-// life and is attracted by the player within its radius (his pickup sound); attracted it chases his joint and pays its
-// points on arrival; done (picked up, out of time, the player gone) it goes
+// @gow2 000c4e8c
 void orb_update2(GameHandle* g) {
     auto* h = static_cast<OrbHandle2*>(g);
     Instance* in = h->instance.get();
@@ -387,7 +344,6 @@ void orb_update2(GameHandle* g) {
         h->pos.z = z;
         h->pos.y = y;
     }
-    // the bob
     u8* t = h->tmpl.get();
     constexpr f32 kTwoPi = 6.28318548202515f;
     f32 ph = dt * f32(f(t, 0)) * 3.14159274101257f;
@@ -400,7 +356,6 @@ void orb_update2(GameHandle* g) {
     const Vec4 shown{h->pos.x, bob, h->pos.z, h->pos.w};
     orb_trail2(h, shown, h->shown);
     h->shown = shown;
-    // the target's matrix: the player's joint (or instance); the orb's own when he is gone
     u8* tgt;
     const bool gone = target_gone(h, tgt);
     Mat4 m;
@@ -449,7 +404,7 @@ void orb_update2(GameHandle* g) {
         h->dest.z = std::fma(ahead * M(m, 2, 2), 16.0f, std::fma(up * M(m, 1, 2), 16.0f, M(m, 3, 2)));
         fl = h->flags;
         if (!(f32(h->flight_time) - f32(h->flight_t) >= f32(g_0056baec))) {
-            if (!(fl & kOrbDone)) {   // arrived: paid
+            if (!(fl & kOrbDone)) {
                 be<f32> health = 0.0f, magic = 0.0f, rage = 0.0f, red = 0.0f;
                 orb_add_points2(h, &health, &magic, &rage, &red);
                 if (u32(w(tgt, 0x16c)) & 0x200000)
@@ -466,9 +421,7 @@ void orb_update2(GameHandle* g) {
     }
 }
 
-// @gow2 000c5754 @gow2 000c434c  (GOW1 orb_construct 0xb0004) a new orb at `pos` flying to `dest`, then into the target's joint: a
-// random bob phase, its flight and life times spread by the template's amounts, its emitters' frames reset (dead at
-// once when its instance cannot be made)
+// @gow2 000c5754 @gow2 000c434c
 void orb_construct2(OrbHandle2* h, u8* t, Vec4 pos, Vec4 dest, u32 target, s32 joint, f32 up, f32 ahead) {
     h->flags = 0;
     be<u32> handle;
@@ -498,7 +451,7 @@ void orb_construct2(OrbHandle2* h, u8* t, Vec4 pos, Vec4 dest, u32 target, s32 j
     h->shown = pos;
     h->dest = dest;
     for (u32 link = emitter_link(h->instance.get()); link; link = w(p8(link), 0)) {
-        u8* sys = p8(w(emitter_of(link), 0xa0));   // (every class-25 child, emitter or not)
+        u8* sys = p8(w(emitter_of(link), 0xa0));
         static const f32 id[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
         for (u32 k = 0; k < 16; ++k) f(sys, 0x70 + k * 4) = id[k];
     }
@@ -517,8 +470,7 @@ void orb_construct2(OrbHandle2* h, u8* t, Vec4 pos, Vec4 dest, u32 target, s32 j
     engine::instance_def_release2(h->instance.get());
 }
 
-// @gow2 000c5ab0  one orb of template `t` (none, or 30 alive: nothing) from the level's pool, registered in the
-// current level's handle set (NB the PS3 constructs it before testing the pool's answer)
+// @gow2 000c5ab0
 void orb_spawn2(u8* t, Vec4 pos, Vec4 dest, u32 target, s32 joint, f32 up, f32 ahead) {
     if (!t || s32(u32(orb_count())) > 29) return;
     OrbHandle2* h = orb_alloc2(game::level_perm_or_innermost2());
@@ -527,14 +479,9 @@ void orb_spawn2(u8* t, Vec4 pos, Vec4 dest, u32 target, s32 joint, f32 up, f32 a
     fx_handle_register2(h);
 }
 
-}  // namespace
+}
 
-// @gow2 000c5c04  (GOW1 orb_emitter_spawn 0xb04bc) the orbs an emitter gives: the health chance alone when the
-// player is under its health threshold, the magic chance alone under its magic one, else the four normal ones; no
-// magic orbs before the player has magic, no red ones when `no_weapon`. They are dealt out in a ring (an equal turn
-// each, the type picked at random by what is left) from around the emitter point (Emitter Radius, its height jitter
-// the same) to around the target point (two offsets along the target joint, Target Radius), at most 30 alive, made
-// in the level `from` lives in; each then flies into the player joint the emitter names
+// @gow2 000c5c04
 void orb_emitter_spawn2(u8* em, u8* from, Vec4 at_, Vec4 to, u32 no_weapon) {
     f32 ax = at_.x, ay = at_.y, az = at_.z, aw = at_.w;
     f32 bx = to.x, by = to.y, bz = to.z, bw = to.w;
@@ -569,7 +516,6 @@ void orb_emitter_spawn2(u8* em, u8* from, Vec4 at_, Vec4 to, u32 no_weapon) {
             }
         }
     }
-    // made in the level `from` lives in
     engine::ObjClass* c1 = engine::obj_class_by_index(1);
     u8* lvl = static_cast<u8*>(c1->vt->slot_50(c1, reinterpret_cast<engine::ObjHdr*>(from)));
     auto* level = ptr<engine::ObjClass>(u32(w(lvl, 0x88)));
@@ -580,7 +526,6 @@ void orb_emitter_spawn2(u8* em, u8* from, Vec4 at_, Vec4 to, u32 no_weapon) {
         engine::ObjClass* c = engine::obj_class_of(&level->hdr);
         c->vt->slot_40(c, &level->hdr);
     }
-    // how many of each
     be<s16> counts[4] = {0, 0, 0, 0};
     const u8* hero = g_005775b8;
     if (player && f32(f(p8(w(player, 4)), 0x170)) < f32(f(em, 0x44))) {
@@ -607,7 +552,6 @@ void orb_emitter_spawn2(u8* em, u8* from, Vec4 at_, Vec4 to, u32 no_weapon) {
     }
     f32 step = 0.0f;
     if (n > 1) step = 6.28318548202515f / f32(n);
-    // the player's own object handle (the first kind-0 one on his instance's ring)
     u32 target = 0;
     if (player) {
         auto* ring = ptr<engine::HandleNode>(u32(w(p8(w(p8(w(player, 4)), 4)), 0xf4)));
@@ -646,9 +590,7 @@ void orb_emitter_spawn2(u8* em, u8* from, Vec4 at_, Vec4 to, u32 no_weapon) {
     }
 }
 
-// @gow2 000c4148  (GOW1 orbs_pending_points 0xafe6c) the points of the orbs still on their way: those attracted or
-// within their attract radius (x16) of the player's instance (its world place when it hangs on a node) counted by
-// type (none without a player)
+// @gow2 000c4148
 void orbs_pending_points2(be<f32>* health, be<f32>* magic, be<f32>* rage, be<f32>* red) {
     *health = 0.0f;
     *magic = 0.0f;
@@ -677,11 +619,7 @@ void orbs_pending_points2(be<f32>* health, be<f32>* magic, be<f32>* rage, be<f32
 }
 
 
-// @gow2 00062d3c  an actor's orbs given out over time (SCR_SuckPlayerOrbs, SCR_OlympusSphere): its block (the
-// template +8's self-relative +0x10) gives one orb every 1 / +4 seconds (+0x1d4 counting, time-scale group 2); the
-// kind is picked at random from the +0x1cc kinds with some left (+0x1cd.. counts, the next one up when empty; the
-// orb templates in the block's table, word 0 the self-relative offset << 12), flown from the actor's aim point
-// (slot 32) into `target`
+// @gow2 00062d3c
 void actor_orbs_trickle2(u8* c, u32 target) {
     u8* block = rel(p8(w(c, 8)) + 0x10);
     if (!block) return;
@@ -713,4 +651,4 @@ void actor_orbs_trickle2(u8* c, u32 target) {
     }
 }
 
-}  // namespace gowc::orb
+}

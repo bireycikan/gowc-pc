@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P30): a unit whose globals are six 16-byte
-// vectors set to zero at start-up. Each three are copied from a function-local static "zero" constant
-// (guard byte + value), both made by the same inline zero-vector function.
 #include <cstring>
 
 #include "gowc/types.h"
@@ -17,18 +14,18 @@ struct alignas(8) GuardedVec4 {
 struct ZeroVectors {
     GuardedVec4 zero_a;   // 0x8102b0
     GuardedVec4 zero_b;   // 0x8102c8
-    Vec4 b[3];            // 0x8102e0, 0x8102f0, 0x810300 (from zero_b)
-    Vec4 a[3];            // 0x810310, 0x810320, 0x810330 (from zero_a)
+    Vec4 b[3];
+    Vec4 a[3];
 };
 GOWC_SIZE(ZeroVectors, 0x90);
 
-}  // namespace gowc::engine
+}
 
-extern "C" unsigned char g_008102b0[0x90];   // ZeroVectors (s74: sized, so the stub covers 0x8102e0..0x810340 and its neighbours alias it)
+extern "C" unsigned char g_008102b0[0x90];
 
 namespace gowc::engine {
 
-// @gow1 00272550 @gow2 001937a0  (vxor: the zero vector)
+// @gow1 00272550 @gow2 001937a0
 static Vec4 zero_vec4() {
     Vec4 z;
     std::memset(&z, 0, sizeof z);
@@ -58,4 +55,4 @@ static void zero_vectors_init_and_destruction(int initialize, int priority) {
 // @gow1 002719d0 @gow2 003276b8
 void zero_vectors_static_init() { zero_vectors_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::engine
+}

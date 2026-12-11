@@ -1,12 +1,10 @@
-// SuperMedo God of War Collection PC - PS3 stdio surface used by TinyXML and CRT.
-// Public entry points are @lib → host FILE*; callers only pass the pointer through these APIs.
 #include <cstdio>
 #include <cstring>
 
 #include "gowc/types.h"
 
 namespace gowc::xml {
-struct File;   // opaque; host FILE* under the hood for @lib stdio
+struct File;
 }
 
 namespace gowc::ps3std {
@@ -22,7 +20,6 @@ s32 fclose_f(File* f) {
     return std::fclose(as_host(f)) == 0 ? 0 : -1;
 }
 
-// Close every open stream (exit path).
 // @lib gow1 0031b29c fcloseall @lib gow2 0036a054 fcloseall
 void fcloseall_f() {
 #if defined(_WIN32)
@@ -84,7 +81,7 @@ u32 fwrite_f(const void* p, u32 size, u32 n, File* f) {
 // @lib gow1 0031dac4 puts @lib gow2 0036c87c puts
 s32 puts_f(const char* s) { return std::puts(s ? s : "") == EOF ? -1 : 0; }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::s32 fn_0031b150(gowc::xml::File* f) { return gowc::ps3std::fclose_f(f); }

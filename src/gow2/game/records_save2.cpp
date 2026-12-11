@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the visited levels' records saved into
-// the save stream (GOW1 behaviours.cpp records_save 0xdce5c and its callees). GOW2's records are 0x7c bytes (two at
-// 0x58cabc): +0x08 two words written twice, +0x10..+0x1c four words, ten lists from +0x20 (0 the script groups; 1
-// the saved instances; 3 the saved timers; 6 push objects, 7 chests, 8 TandF actors, 9 a fourth live kind), +0x70
-// the store entry, +0x72 the handler count, +0x74 the handlers, +0x78 the level. The store entries (0x58c6d4,
-// count 0x58c6d0) are 0x14 bytes: two name words, then the slot {start, cursor, size} at +8. Before the save, entries
-// older than 0x54ed08 that no record holds are dropped and the store compacted (0xf46fc). GOW2 writes the script
-// groups once, from the global group list (0x575260), after the script variables.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -20,48 +12,45 @@
 #include "sdk/cxxrt.h"
 
 extern "C" {
-extern gowc::u8 g_00578810[];                  // the save stream (+0x824 the store's use, +0x828 the current slot)
-extern gowc::u8 g_0058c6d0[0x4e4];             // the store entries: +0 their count, 0x14 bytes each from +4
-extern gowc::u8 g_0058cabc[];   // the two visited records (0x7c bytes each; g_0058c6d0 +0x3ec: not 16-aligned, so no size here)
-extern gowc::be<gowc::s32> g_0054ed08;         // the store entries older than this go at the next save (-1: none)
-extern gowc::be<gowc::f32> g_00575268;         // the script time
-extern gowc::be<gowc::u32> g_005433e8;         // (GOW1 the Pandora word 0x505028, -1)
-extern gowc::be<gowc::u32> g_00575190;         // a waiting script call (GOW1 lists._dc)
-extern gowc::u8 g_00575260[8];                 // the script groups (a list head)
-extern gowc::be<gowc::u32> g_00576644;         // the current save slot record (+0x1c bit 4: in use, +0x14 its level)
-extern gowc::u8 g_005706cc[];                  // the script timers (a list head)
-extern gowc::be<gowc::u32> g_00575200[15];     // the entity pools: [9] saved timers, [11] saved instances
-extern gowc::be<gowc::u32> g_007eec74[];       // the instances' child-list slots by class
-extern gowc::be<gowc::s32> g_0057216c;         // GlobalData: the record index's next
-extern gowc::be<gowc::s32> g_00572170;         // GlobalData: the entries in use
-extern gowc::u8 g_005708f4[];                  // GlobalData: the record index (halfwords)
-extern gowc::u8 g_005710f4[];                  // GlobalData: the entries (0x1c bytes)
-extern gowc::u8 g_0057215c[0x10];              // GlobalData: the strings
-extern gowc::be<gowc::s32> g_00575180;         // LevelData: the entries in use
-extern gowc::u8 g_00572180[];                  // LevelData: the entries (8 bytes)
-extern gowc::u8 g_005751e8[0x18];              // the screen fade: three colour floats, frame, frames, mode
-extern gowc::u8 g_00577520[];                 // push_object_state2's result (+0 made, +8 the 14 bytes)
-extern gowc::u8 g_00577570[];                 // tandf_state2's result (+0 made, +8 the float)
-extern gowc::u8 g_00577aa8[];                 // live9_state2's result
-extern gowc::be<gowc::f32> g_0057526c;         // the restart time (the word after the script time)
-extern gowc::be<gowc::u32> g_005752c0;         // the level start flag (GOW1 _d8)
-// the script lists script_lists_clear2 empties, and the pools their nodes come from
+extern gowc::u8 g_00578810[];
+extern gowc::u8 g_0058c6d0[0x4e4];
+extern gowc::u8 g_0058cabc[];
+extern gowc::be<gowc::s32> g_0054ed08;
+extern gowc::be<gowc::f32> g_00575268;
+extern gowc::be<gowc::u32> g_005433e8;
+extern gowc::be<gowc::u32> g_00575190;
+extern gowc::u8 g_00575260[8];
+extern gowc::be<gowc::u32> g_00576644;
+extern gowc::u8 g_005706cc[];
+extern gowc::be<gowc::u32> g_00575200[15];
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::s32> g_0057216c;
+extern gowc::be<gowc::s32> g_00572170;
+extern gowc::u8 g_005708f4[];
+extern gowc::u8 g_005710f4[];
+extern gowc::u8 g_0057215c[0x10];
+extern gowc::be<gowc::s32> g_00575180;
+extern gowc::u8 g_00572180[];
+extern gowc::u8 g_005751e8[0x18];
+extern gowc::u8 g_00577520[];
+extern gowc::u8 g_00577570[];
+extern gowc::u8 g_00577aa8[];
+extern gowc::be<gowc::f32> g_0057526c;
+extern gowc::be<gowc::u32> g_005752c0;
 extern gowc::u8 g_00575274[], g_0057527c[], g_00575284[], g_0057528c[], g_0057524c[], g_00575294[], g_00575258[],
     g_0057529c[];
 extern gowc::be<gowc::u32> g_005752b8, g_00575248, g_005752b4, g_00575238, g_00575254;
-extern gowc::u8 g_00821fc8[];                  // the frame registry: +4 the level list (slot 20: an object's level)
+extern gowc::u8 g_00821fc8[];
 extern gowc::u8 g_005706cc[];
-// not decompiled yet (GOW2)
-extern "C++" { namespace gowc::game { void scr_entities_release2(gowc::u8* o); } }   // 0x22ee0 SCR_Entities' release (scr_entities2.cpp)
+extern "C++" { namespace gowc::game { void scr_entities_release2(gowc::u8* o); } }
 }
 
 namespace gowc::engine {
-f32 anim_player_time2(void* anim);   // 0x20f250 (class3_track2.cpp)
-void instance_def_release2(Instance* in);   // 0x24ea98 (instance_put2.cpp)
+f32 anim_player_time2(void* anim);
+void instance_def_release2(Instance* in);
 }
 
 namespace gowc::game {
-// (n1 test aid, GOWC_GRPLOG: a script group's key, its owner level's name, active and entity count)
 void group_log2(const char* what, u32 g) {
     static const bool on = std::getenv("GOWC_GRPLOG") != nullptr;
     if (!on || !g) return;
@@ -73,24 +62,24 @@ void group_log2(const char* what, u32 g) {
     std::fprintf(stderr, "[grp] %s %08x key %08x owner %08x [%.24s] active %u ents %d\n", what, g, rd(g + 0xc), ow,
                  ld ? ptr<const char>(ld + 0x34) : "-", rd(g + 0x10), n);
 }
-void script_groups_destroy2(u32 head, u32 level);   // 0x19a08 (below)
-void stream_write2(const void* src, u32 n);                     // 0xca964 (save_stream2.cpp)
-void instance_set_save_mode2(engine::Instance* in, s32 mode);   // 0x17a94 (script_handlers2.cpp)
-s32 anim_player_clip2(engine::Obj* anim);                       // 0x183bc (script_handlers2.cpp)
-u32 script_entity_saved_obj2(u32 level, ScriptEntity* e);       // 0x27ed4 (saved_obj2.cpp)
-u8* chest_open_flag2(u8* chest);                                // 0x77724 (saved_obj2.cpp)
-void saved_obj_save2(SavedObj* o);                              // 0x39bb30 (save_stream2.cpp)
-void saved_obj_load2(SavedObj* o);                              // 0x39ba8c (save_stream2.cpp)
-void stream_read2(void* dst, u32 n);                            // 0xca72c (save_stream2.cpp)
-void script_group_init(ScriptGroup* g, u32 key);                // 0x1a5e8 (gow1/game/behaviours.cpp)
-ScriptGroup* script_group_alloc2(u32);                          // 0x19644 (script_spawn2.cpp)
-ScriptEntity* script_entity_alloc2(u32);                        // 0x19674 (script_spawn2.cpp)
-void* entity_pool12_alloc2(u32);                                // 0x199a8 (saved_obj2.cpp)
-void* entity_pool13_alloc2(u32);                                // 0x199d8 (saved_obj2.cpp)
-void* saved_broken_alloc2(u32);                                 // 0x19764 (breakable2.cpp)
-void* saved_chest_alloc2(u32);                                  // 0x19704 (chest2.cpp)
-void* saved_tandf_alloc2(u32);                                  // 0x196d4 (io_tandf2.cpp)
-void* saved_reactive_alloc2(u32);                               // 0x196a4 (reactive2.cpp)
+void script_groups_destroy2(u32 head, u32 level);
+void stream_write2(const void* src, u32 n);
+void instance_set_save_mode2(engine::Instance* in, s32 mode);
+s32 anim_player_clip2(engine::Obj* anim);
+u32 script_entity_saved_obj2(u32 level, ScriptEntity* e);
+u8* chest_open_flag2(u8* chest);
+void saved_obj_save2(SavedObj* o);
+void saved_obj_load2(SavedObj* o);
+void stream_read2(void* dst, u32 n);
+void script_group_init(ScriptGroup* g, u32 key);
+ScriptGroup* script_group_alloc2(u32);
+ScriptEntity* script_entity_alloc2(u32);
+void* entity_pool12_alloc2(u32);
+void* entity_pool13_alloc2(u32);
+void* saved_broken_alloc2(u32);
+void* saved_chest_alloc2(u32);
+void* saved_tandf_alloc2(u32);
+void* saved_reactive_alloc2(u32);
 
 namespace {
 template <class T> T& at(void* p, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(p) + off); }
@@ -103,7 +92,7 @@ u32 store_base() { return addr_of(g_00578810 + 0x830); }
 be<u32>& store_used() { return w(g_00578810, 0x824); }
 be<u32>& stream_current() { return w(g_00578810, 0x828); }
 s32 entry_count() { return s32(w(g_0058c6d0, 0)); }
-u8* entry(s32 i) { return g_0058c6d0 + 4 + 0x14 * u32(i); }   // +0 / +4 the name words, +8 the slot
+u8* entry(s32 i) { return g_0058c6d0 + 4 + 0x14 * u32(i); }
 u8* record(s32 i) { return g_0058cabc + 0x7c * u32(i); }
 
 void write_word(u32 v) {
@@ -112,15 +101,12 @@ void write_word(u32 v) {
 }
 void write_byte(u8 v) { stream_write2(&v, 1); }
 
-// GOW1 list_length 0xdb76c (GOW2 0xf403c): the nodes of a list
 s32 list_length2(u8* head) {
     s32 n = 0;
     for (u32 l = w(head, 0); l != addr_of(head); l = w(p8(l), 0)) ++n;
     return n;
 }
-// a saved object of a list node (the link sits at +4)
 SavedObj* saved_of(u32 node) { return node ? ptr<SavedObj>(node - 4) : nullptr; }
-// at the tail of a list
 void push_back2(u8* head, u8* o) {
     u8* link = o ? o + 4 : nullptr;
     const u32 tail = w(head, 4);
@@ -129,7 +115,6 @@ void push_back2(u8* head, u8* o) {
     w(link, 4) = tail;
     w(p8(tail), 0) = addr_of(link);
 }
-// an instance's first child of class `cls` (the object, its list node at +0x14), and the next one
 u8* first_child2(engine::Instance* in, u32 cls) {
     const u32 n = w(in, 0xb8 + 4 * u32(g_007eec74[cls]));
     return n ? p8(n - 0x14) : nullptr;
@@ -140,12 +125,9 @@ u8* next_child2(u8* o) {
 }
 bool obj_active(u8* o) { return (at<be<u16>>(o, 4) & 4) != 0; }
 u16 node_id2(engine::Instance* in) { return at<be<u16>>(p8(w(in, 0x1c)), 0x20); }
-}  // namespace
+}
 
-// ---- the store's slots
-
-// @gow2 000f3f84  (GOW1 inline in stream_slot_begin 0xb6168) the slots after `gone` (start above its start) moved
-// down by its size, their cursors back at their starts
+// @gow2 000f3f84
 void store_slots_shift2(u8* gone) {
     const s32 n = entry_count();
     for (s32 i = 0; i < n; ++i) {
@@ -158,11 +140,10 @@ void store_slots_shift2(u8* gone) {
     }
 }
 
-// @gow2 000f3fd0  (a branch to 0xf3f84)
+// @gow2 000f3fd0
 void store_slots_shift_b2(u8* gone) { store_slots_shift2(gone); }
 
-// @gow2 000ca4d8  (GOW1 inline in stream_slot_begin) a slot's bytes taken out of the store: the bytes after it moved
-// down (and the later slots with them), the store's use less its size
+// @gow2 000ca4d8
 void store_slot_drop2(u8* sl) {
     const u32 start = w(sl, 0);
     const u32 tail = start + u32(w(sl, 8));
@@ -174,8 +155,7 @@ void store_slot_drop2(u8* sl) {
     store_used() = u32(store_used()) - u32(w(sl, 8));
 }
 
-// @gow2 000ca568  (GOW1 stream_slot_begin 0xb6168) a slot (re)written from now on: its old bytes dropped, it starts
-// again (empty) at the store's end and is the stream's current slot
+// @gow2 000ca568
 void store_slot_begin2(u8* sl) {
     if (u32(w(sl, 8)) != 0) store_slot_drop2(sl);
     const u32 end = u32(store_used()) + store_base();
@@ -185,18 +165,16 @@ void store_slot_begin2(u8* sl) {
     w(sl, 0) = end;
 }
 
-// @gow2 000ca49c  (GOW1 stream_slot_end 0xb60f0) writing a slot ends: its cursor back at its start, no current slot
+// @gow2 000ca49c
 void store_slot_end2(u8* sl) {
     w(sl, 4) = u32(w(sl, 0));
     stream_current() = 0u;
 }
 
-// @gow2 000caab8  (GOW1 stream_write_slot 0xb680c) a whole slot written to the stream
+// @gow2 000caab8
 void store_slot_write2(u8* sl) { stream_write2(p8(w(sl, 0)), u32(s32(w(sl, 8)))); }
 
-// @gow2 000f46fc  (GOW2 only) the store's old entries dropped: with 0x54ed08 set, each entry no record holds whose
-// second word lies in 0 .. 0x54ed08 - 1 is marked gone (0, -1); then the entries left are packed down (the gone ones'
-// slots taken out of the store), the records' entry numbers following them. 0x54ed08 back to -1.
+// @gow2 000f46fc
 void store_drop_old2() {
     const s32 limit = g_0054ed08;
     if (limit < 0) return;
@@ -250,56 +228,49 @@ void store_drop_old2() {
     g_0054ed08 = -1;
 }
 
-// ---- the saved objects the records keep
-
-// @gow2 0039b55c  (GOW1 saved_obj_slot_14 shape) a saved object's slot 5: none
+// @gow2 0039b55c
 void* saved_obj_none_a2(void*) { return nullptr; }
-// @gow2 0039b564  (GOW1 saved_obj_slot_18) a saved object's slot 6: none
+// @gow2 0039b564
 void* saved_obj_none_b2(void*) { return nullptr; }
 
-// The base table 0x5112f0 (GOW1 g_saved_obj_vt 0x4d12f0 in behaviours.cpp, not built for gow2; earlier the
-// gow2 link had a zeroed stub for it, and the GOW2 code wrote the PS3 address 0x5112f0 itself). Its slots: the
-// base destructor 0x39ba80 and destroy 0x39ba50 (the same code as GOW1's 0x34ddf8 / 0x34ddc8), three pure slots
-// (0x390828), none / none (0x39b55c / 0x39b564), save 0x39bb30, load 0x39ba8c, three nulls.
-void saved_obj_save2(SavedObj* o);   // 0x39bb30 (save_stream2.cpp)
-void saved_obj_load2(SavedObj* o);   // 0x39ba8c
+void saved_obj_save2(SavedObj* o);
+void saved_obj_load2(SavedObj* o);
 namespace {
-void saved_obj_base_dtor2(SavedObj* o) { o->vt = &g_saved_obj_vt; }   // (0x39ba80)
-void saved_obj_base_destroy2(SavedObj* o) {                           // (0x39ba50)
+void saved_obj_base_dtor2(SavedObj* o) { o->vt = &g_saved_obj_vt; }
+void saved_obj_base_destroy2(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
     mem::free_checked(o);
 }
-u32 saved_obj_pure2(SavedObj*) { sdk::pure_virtual_called(); }       // (0x390828)
-void* saved_obj_base_none_a2(SavedObj*, void*) { return nullptr; }   // (0x39b55c)
-engine::Instance* saved_obj_base_none_b2(SavedObj*, void*, be<u16>*, be<u16>*) { return nullptr; }   // (0x39b564)
-}  // namespace
+u32 saved_obj_pure2(SavedObj*) { sdk::pure_virtual_called(); }
+void* saved_obj_base_none_a2(SavedObj*, void*) { return nullptr; }
+engine::Instance* saved_obj_base_none_b2(SavedObj*, void*, be<u16>*, be<u16>*) { return nullptr; }
+}
 extern const SavedObjVt g_saved_obj_vt = {
     saved_obj_base_dtor2, saved_obj_base_destroy2, saved_obj_pure2, saved_obj_pure2, saved_obj_pure2,
     saved_obj_base_none_a2, saved_obj_base_none_b2, saved_obj_save2, saved_obj_load2, nullptr, nullptr, nullptr,
 };
 
-// the other kinds' small slots (their tables in breakable2 / chest2 / io_tandf2 / reactive2)
-// @gow2 003a7260 @gow2 003a729c @gow2 003a72d8 @gow2 003a7314 @gow2 0039ba80 @gow2 003a70f8 @gow2 003a7224  back to the base table
+// @gow2 003a7260 @gow2 003a729c @gow2 003a72d8 @gow2 003a7314 @gow2 0039ba80 @gow2 003a70f8 @gow2 003a7224
 void saved_obj_dtor2(void* o) { *static_cast<be<u32>*>(o) = addr_of(&g_saved_obj_vt); }
-// @gow2 000f4144  the data's offset
+// @gow2 000f4144
 u32 saved_data_offset_c2(void*) { return 0xc; }
-// @gow2 000f4154 @gow2 000f415c @gow2 000f4164  the data's offset (past the live object and its taken word)
+// @gow2 000f4154 @gow2 000f415c @gow2 000f4164
 u32 saved_data_offset_14_2(void*) { return 0x14; }
 namespace {
 void destroy_into(void* o, u32 pool) {
     saved_obj_dtor2(o);
     mem::pool_free(ptr<mem::Pool>(u32(g_00575200[pool])), o);
 }
-}  // namespace
-// @gow2 003a72e4  a saved broken entry destroyed (entity pool 7, 0x18744)
+}
+// @gow2 003a72e4
 void saved_broken_destroy2(void* o) { destroy_into(o, 7); }
-// @gow2 003a7230  a saved chest destroyed (entity pool 5, 0x186e4)
+// @gow2 003a7230
 void saved_chest_destroy2(void* o) { destroy_into(o, 5); }
-// @gow2 003a726c  a saved TandF entry destroyed (entity pool 4, 0x186b4)
+// @gow2 003a726c
 void saved_tandf_destroy2(void* o) { destroy_into(o, 4); }
-// @gow2 003a72a8  a saved reactive entry destroyed (entity pool 3, 0x18684)
+// @gow2 003a72a8
 void saved_reactive_destroy2(void* o) { destroy_into(o, 3); }
-// @gow2 003a706c  kinds
+// @gow2 003a706c
 u32 saved_broken_kind2(void*) { return 0x1b; }
 // @gow2 003a708c
 u32 saved_chest_kind2(void*) { return 0x23; }
@@ -307,7 +278,7 @@ u32 saved_chest_kind2(void*) { return 0x23; }
 u32 saved_tandf_kind2(void*) { return 0x27; }
 // @gow2 003a70ac
 u32 saved_reactive_kind2(void*) { return 0x2b; }
-// @gow2 003a7074  data sizes
+// @gow2 003a7074
 u32 saved_broken_data_size2(void*) { return 2; }
 // @gow2 003a7094
 u32 saved_chest_data_size2(void*) { return 9; }
@@ -316,26 +287,25 @@ u32 saved_tandf_data_size2(void*) { return 6; }
 // @gow2 003a70b4
 u32 saved_reactive_data_size2(void*) { return 0x16; }
 
-// the spawn and level object records' small slots (GOW1 script_spawn.cpp's; that file is not built for gow2)
-// @gow2 003a70bc @gow2 003a7134  back to the base table
+// @gow2 003a70bc @gow2 003a7134
 void saved_spawn_dtor(SavedObj* o) { *reinterpret_cast<be<u32>*>(o) = addr_of(&g_saved_obj_vt); }
-// @gow2 003a6fcc @gow2 0048e260  a spawn record's kind (0x48e260: the same code)
+// @gow2 003a6fcc @gow2 0048e260
 u32 saved_spawn_kind(SavedObj*) { return 3; }
-// @gow2 000f4114 @gow2 000f411c  its data's offset
+// @gow2 000f4114 @gow2 000f411c
 u32 saved_spawn_data_offset(SavedObj*) { return 0xc; }
-// @gow2 003a701c  a level object record's kind
+// @gow2 003a701c
 u32 saved_level_obj_kind(SavedObj*) { return 7; }
-// @gow2 003a7024  its data's size
+// @gow2 003a7024
 u32 saved_level_obj_data_size(SavedObj*) { return 0x32; }
 
 namespace {
 using VFn = void (*)();
-const u32 kSavedObjBaseVt = addr_of(&g_saved_obj_vt);   // the base table 0x5112f0, put back by the destructors as the PS3 does
+const u32 kSavedObjBaseVt = addr_of(&g_saved_obj_vt);
 
 void saved_instance_dtor2(SavedObj* o) { w(o, 0) = kSavedObjBaseVt; }   // @gow2 003a7170
 void saved_instance_destroy2(SavedObj* o) {                              // @gow2 003a7140
     w(o, 0) = kSavedObjBaseVt;
-    mem::pool_free(ptr<mem::Pool>(u32(g_00575200[11])), o);   // (0x18804)
+    mem::pool_free(ptr<mem::Pool>(u32(g_00575200[11])), o);
 }
 u32 saved_instance_kind2(SavedObj*) { return 0xb; }        // @gow2 003a702c
 u32 saved_data_offset_c2b(SavedObj*) { return 0xc; }       // @gow2 000f4124 @gow2 000f4134 @gow2 000f412c
@@ -343,7 +313,7 @@ u32 saved_instance_data_size2(SavedObj*) { return 0x1c; }  // @gow2 003a7034 @go
 void saved_timer_dtor2(SavedObj* o) { w(o, 0) = kSavedObjBaseVt; }      // @gow2 003a71e8
 void saved_timer_destroy2(SavedObj* o) {                                 // @gow2 003a71b8
     w(o, 0) = kSavedObjBaseVt;
-    mem::pool_free(ptr<mem::Pool>(u32(g_00575200[9])), o);    // (0x187a4)
+    mem::pool_free(ptr<mem::Pool>(u32(g_00575200[9])), o);
 }
 u32 saved_timer_kind2(SavedObj*) { return 0x13; }          // @gow2 003a704c
 u32 saved_timer_data_size2(SavedObj*) { return 0xa; }      // @gow2 003a7054
@@ -352,29 +322,29 @@ u32 saved_timer_data_size2(SavedObj*) { return 0xa; }      // @gow2 003a7054
 const VFn k_saved_instance_vt2[] = {
     R(saved_instance_dtor2), R(saved_instance_destroy2), R(saved_instance_kind2), R(saved_data_offset_c2b),
     R(saved_instance_data_size2), R(saved_obj_none_a2), R(saved_obj_none_b2), R(saved_obj_save2),
-    R(saved_obj_load2), nullptr, nullptr, nullptr};   // 0x512200
+    R(saved_obj_load2), nullptr, nullptr, nullptr};
 const VFn k_saved_timer_vt2[] = {
     R(saved_timer_dtor2), R(saved_timer_destroy2), R(saved_timer_kind2), R(saved_data_offset_c2b),
     R(saved_timer_data_size2), R(saved_obj_none_a2), R(saved_obj_none_b2), R(saved_obj_save2),
-    R(saved_obj_load2), nullptr, nullptr, nullptr};   // 0x5121a0
+    R(saved_obj_load2), nullptr, nullptr, nullptr};
 void saved_delay_dtor2(SavedObj* o) { w(o, 0) = kSavedObjBaseVt; }      // @gow2 003a71ac
 void saved_delay_destroy2(SavedObj* o) {                                 // @gow2 003a717c
     w(o, 0) = kSavedObjBaseVt;
-    mem::pool_free(ptr<mem::Pool>(u32(g_00575200[10])), o);   // (0x187d4)
+    mem::pool_free(ptr<mem::Pool>(u32(g_00575200[10])), o);
 }
 u32 saved_delay_kind2(SavedObj*) { return 0xf; }           // @gow2 003a703c
-u32 saved_delay_data_size2(SavedObj*) { return 0xa; }      // @gow2 003a7044 (and the offset 0xc: 0xf412c)
+u32 saved_delay_data_size2(SavedObj*) { return 0xa; }      // @gow2 003a7044
 const VFn k_saved_delay_vt2[] = {
     R(saved_delay_dtor2), R(saved_delay_destroy2), R(saved_delay_kind2), R(saved_data_offset_c2b),
     R(saved_delay_data_size2), R(saved_obj_none_a2), R(saved_obj_none_b2), R(saved_obj_save2),
-    R(saved_obj_load2), nullptr, nullptr, nullptr};   // 0x5121d0
+    R(saved_obj_load2), nullptr, nullptr, nullptr};
 #undef R
-}  // namespace
+}
 
-// @gow2 000197f4  (GOW1 saved_delay_alloc 0x19ff0) a saved delay from entity pool 10 (the size argument is not used)
+// @gow2 000197f4
 u8* saved_delay_alloc2(u32) { return static_cast<u8*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[10])))); }
 
-// @gow2 000149c8 @gow2 0001ac64  (GOW1 saved_delay_construct) a saved delay (0x18 bytes): +0xc time, +0x10 handler id, +0x12 / +0x14
+// @gow2 000149c8 @gow2 0001ac64
 void saved_delay_construct2(u8* s, u16 handler_id, f32 time, u16 a, u16 b) {
     w(s, 4) = 0u;
     w(s, 8) = 0u;
@@ -386,8 +356,7 @@ void saved_delay_construct2(u8* s, u16 handler_id, f32 time, u16 a, u16 b) {
     at<be<u16>>(s, 0x12) = a;
 }
 
-// @gow2 00019824  (GOW1 saved_delay_keep 0x1a020) a handler's time kept in its record's list 2 (the one kept for it
-// updated, else a new one at the end)
+// @gow2 00019824
 void saved_delay_keep2(f32 time, LevelScriptObj* h, u32 a, u32 b) {
     u8* hb = reinterpret_cast<u8*>(h);
     u8* list = g_0058cabc + 0x7c * s32(at<be<s16>>(hb, 0x4e)) + 0x30;
@@ -405,8 +374,7 @@ void saved_delay_keep2(f32 time, LevelScriptObj* h, u32 a, u32 b) {
     push_back2(list, s);
 }
 
-// @gow2 0001495c @gow2 0001ac98  (GOW1 saved_instance_construct 0x15574) a saved instance (0x28 bytes): +0xc node id, +0xe stopped
-// bits, +0x10 joints, +0x14 scale * 255, +0x15 paused, +0x16 clip, +0x18 time, +0x1c rate, +0x20 flags, +0x24 sounds
+// @gow2 0001495c @gow2 0001ac98
 void saved_instance_construct2(u8* s, u16 node_id, u16 stopped, u32 joints, u8 paused, s16 clip, f32 scale,
                                f32 anim_time, f32 anim_rate, u32 anim_flags, u32 sounds) {
     w(s, 4) = 0u;
@@ -422,11 +390,10 @@ void saved_instance_construct2(u8* s, u16 node_id, u16 stopped, u32 joints, u8 p
     s[0x15] = paused;
     at<be<f32>>(s, 0x18) = anim_time;
     at<be<f32>>(s, 0x1c) = anim_rate;
-    s[0x14] = u8(s32(scale * 255.0f));   // (fctiwz: truncated, the low byte kept)
+    s[0x14] = u8(s32(scale * 255.0f));
 }
 
-// @gow2 000149fc @gow2 0001ac30  (GOW1 saved_timer_construct 0x15614) a saved timer (0x18 bytes): +0xc time, +0x10 handler id,
-// +0x12 entity id, +0x14 node id
+// @gow2 000149fc @gow2 0001ac30
 void saved_timer_construct2(u8* s, f32 time, u16 handler_id, u16 entity_id, u16 node_id) {
     w(s, 4) = 0u;
     w(s, 8) = 0u;
@@ -438,26 +405,19 @@ void saved_timer_construct2(u8* s, f32 time, u16 handler_id, u16 entity_id, u16 
     at<be<u16>>(s, 0x14) = node_id;
 }
 
-// @gow2 00019978  a saved instance from entity pool 11 (the size argument is not used)
+// @gow2 00019978
 u8* saved_instance_alloc2(u32) { return static_cast<u8*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[11])))); }
-// @gow2 000197c4  a saved timer from entity pool 9 (the size argument is not used)
+// @gow2 000197c4
 u8* saved_timer_alloc2(u32) { return static_cast<u8*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[9])))); }
 
-// @gow2 00017a68  (GOW1 instance_save_mode 0x187dc) an instance's save mode (+0xf0): 1 with flag 0x400, 2 with
-// 0x800, else 0
+// @gow2 00017a68
 s32 instance_save_mode2(engine::Instance* in) {
     const u16 fl = at<be<u16>>(in, 0xf0);
     if (fl & 0x400) return 1;
     return (fl & 0x800) ? 2 : 0;
 }
 
-// @gow2 0001c418  (GOW1 instance_state_save 0x1a19c) an instance's state kept in the record (list 1, replacing what
-// was kept for it), when anything about it is not as the level starts it. GOW2's classes: stopped bits 0..6 for the
-// children of classes 0x17 0xf 0x19 0x20 0x15 0x14 4 (SCR_Entities' own class 4 object skipped) not active; each class
-// 16 child not active by its +0x44 object's state (slot 2): 0 0x100, 1 0x800, 2 0x200, 3 0x400, 5 0x1000; the model's
-// joint flags (+0x58, count +0x60, up to 32); the scale of the first class 0x17 / 0xf / 0x20 child (+0xbc); the
-// animation player (class 3): paused bit, time, rate (+0x2c), flags, clip; the sounds (class 21, up to 13): their
-// modes (+0x94; 0 when the mode's sound +0x80 + 4 * mode does not loop), base 5.
+// @gow2 0001c418
 void instance_state_save2(u8* rec, engine::Instance* in) {
     u8* list = rec + 0x28;
     const u16 node = node_id2(in);
@@ -474,7 +434,7 @@ void instance_state_save2(u8* rec, engine::Instance* in) {
         break;
     }
 
-    static constexpr u32 k_stopped[] = {0x17, 0xf, 0x19, 0x20, 0x15, 0x14, 4};   // 0x4b9890
+    static constexpr u32 k_stopped[] = {0x17, 0xf, 0x19, 0x20, 0x15, 0x14, 4};
     u32 stopped = 0;
     for (u32 i = 0; i < 7; ++i) {
         const u32 cls = k_stopped[i];
@@ -507,7 +467,7 @@ void instance_state_save2(u8* rec, engine::Instance* in) {
             if (u32(*ptr<be<u32>>(flags + 4 * u32(j))) == 0) joints &= ~(1u << j);
     }
 
-    static constexpr u32 k_scale[] = {0x17, 0xf, 0x20};   // 0x4b98b0
+    static constexpr u32 k_scale[] = {0x17, 0xf, 0x20};
     f32 scale = 1.0f;
     for (u32 cls : k_scale) {
         if (u8* o = first_child2(in, cls)) {
@@ -522,7 +482,7 @@ void instance_state_save2(u8* rec, engine::Instance* in) {
     f32 anim_time = 0.0f, anim_rate = 0.0f;
     u32 anim_flags = 0;
     if (anim) {
-        paused = (at<be<u16>>(anim, 4) >> 2) & 1;   // state bit 4 (asm 0x1c77c)
+        paused = (at<be<u16>>(anim, 4) >> 2) & 1;
         anim_time = engine::anim_player_time2(anim);
         anim_rate = f(anim, 0x2c);
         anim_flags = engine::anim_player_flags(reinterpret_cast<engine::Obj*>(anim));
@@ -551,8 +511,7 @@ void instance_state_save2(u8* rec, engine::Instance* in) {
     push_back2(list, s);
 }
 
-// @gow2 0001c9a0  (GOW1 level_handlers_keep_instances 0x1b018) the handlers' instances in save mode 2 kept again
-// (mode 1, their state saved; once each)
+// @gow2 0001c9a0
 void level_handlers_keep_instances2(u8* rec) {
     u32 last = 0;
     for (s32 i = 0; i < s32(at<be<u16>>(rec, 0x72)); ++i) {
@@ -568,9 +527,7 @@ void level_handlers_keep_instances2(u8* rec) {
     }
 }
 
-// @gow2 0001ca88  (GOW1 level_handlers_save 0x1b69c) a level's handlers told it goes (message 7) and their instances'
-// state kept (once each, those in save mode 1, which become mode 2); the record's saved timers (list 3) replaced by
-// the script timers of its handlers
+// @gow2 0001ca88
 void level_handlers_save2(u8* rec) {
     u32 last = 0;
     for (s32 i = 0; i < s32(at<be<u16>>(rec, 0x72)); ++i) {
@@ -616,12 +573,7 @@ void level_handlers_save2(u8* rec) {
     }
 }
 
-// ---- the live objects' state
-
-// @gow2 00073818  (GOW1 push_object_state 0x67050) a goIO's state for its level's record (14 bytes at 0x577528): by
-// its kind (+0x2bc): 0 its position (+0x110) and heading; 1 / 2 its animation time with +0x2a4 and -1 while its
-// trigger (+0x290) runs (byte 3 bit 2, or a count in +0x3c), else (+0x2c1 bit 2, or its instance's kind bit 0x1000)
-// the time just short of the end and -1; 3 / 4 1 when +0x2a0 is negative or its instance's kind has 0x10000 / 0x20000
+// @gow2 00073818
 const u8* push_object_state2(u8* o) {
     u8* s = g_00577520;
     if (s[0] == 0) s[0] = 1;
@@ -631,7 +583,7 @@ const u8* push_object_state2(u8* o) {
     at<be<f32>>(s, 0xc) = 0.0f;
     u8* in = p8(w(o, 4));
     auto anim_end = [&]() {
-        f32 t = engine::anim_player_time2(p8(w(o, 0x294))) - 1.0e-6f;   // (0x53a394)
+        f32 t = engine::anim_player_time2(p8(w(o, 0x294))) - 1.0e-6f;
         if (t < 0.0f) t = 0.0f;
         at<be<f32>>(s, 8) = t;
         at<be<f32>>(s, 0xc) = -1.0f;
@@ -675,7 +627,7 @@ const u8* push_object_state2(u8* o) {
     return s + 8;
 }
 
-// @gow2 00078fd4  (GOW1 tandf_state 0x6dc2c) a TandF actor's state for its level's record (its +0x204, 4 bytes)
+// @gow2 00078fd4
 const u8* tandf_state2(u8* t) {
     u8* s = g_00577570;
     if (s[0] == 0) s[0] = 1;
@@ -683,8 +635,7 @@ const u8* tandf_state2(u8* t) {
     return s + 8;
 }
 
-// @gow2 00098584  the fourth live kind's state (20 bytes): its creature's (+4) instance's position, its own +0x18
-// word, the instance's heading (atan2_xy(-local m[2], m[0]) * 32767 / pi) and the creature's +0x170 rounded
+// @gow2 00098584
 void live9_state_fill2(u8* out, u8* o) {
     u8* c = p8(w(o, 4));
     u8* in = p8(w(c, 4));
@@ -699,15 +650,13 @@ void live9_state_fill2(u8* out, u8* o) {
     at<be<s16>>(out, 0x12) = s16(s32(f(c, 0x170) + 0.5f));
 }
 
-// @gow2 00098634  ... into 0x577aa8
+// @gow2 00098634
 const u8* live9_state2(u8* o) {
     live9_state_fill2(g_00577aa8, o);
     return g_00577aa8;
 }
 
-// @gow2 000f4e7c  (GOW1 record_take_live_state 0xdb9a4) the record's saved push objects (list 6, 14 bytes at +0x16),
-// chests (list 7, the open byte at +0x1c), TandF actors (list 8, 4 bytes at +0x16) and the fourth kind (list 9, 20
-// bytes at +0x16) take their live objects' (+0xc) state; +0x10 set
+// @gow2 000f4e7c
 void record_take_live_state2(u8* rec) {
     struct Kind {
         u32 list;
@@ -731,10 +680,7 @@ void record_take_live_state2(u8* rec) {
     }
 }
 
-// ---- written
-
-// @gow2 000f5c20  (GOW1 saved_list_write 0xdc9e0) a record list into the save stream: its count, then each object's
-// data; with `destroy` the objects are destroyed and the list emptied
+// @gow2 000f5c20
 void saved_list_write2(u8* head, s32 destroy) {
     write_word(u32(list_length2(head)));
     for (u32 n = w(head, 0); n != addr_of(head);) {
@@ -750,13 +696,11 @@ void saved_list_write2(u8* head, s32 destroy) {
 }
 
 namespace {
-// a script group's entities: each one's object kind (a byte) and data (a level entity with no object gets its saved
-// object made, written and released), then a 0 byte
 void group_entities_write(u8* g) {
     u8* head = g + 0x14;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
         auto* e = ptr<ScriptEntity>(n);
-        if (std::getenv("GOWC_GRPLOG")) {   // (n1 test aid: each entity written)
+        if (std::getenv("GOWC_GRPLOG")) {
             const u32 in = w(e, 0x18), d = in ? u32(w(p8(in), 0x1c)) : 0u;
             std::fprintf(stderr, "[grp]   ent %08x obj %08x inst %08x [%s] level %08x\n", n, u32(w(e, 0x1c)), in, d ? ptr<const char>(d + 8) : "-",
                          u32(w(e, 0x24)));
@@ -776,15 +720,13 @@ void group_entities_write(u8* g) {
     }
     write_byte(0);
 }
-}  // namespace
+}
 
-// @gow2 000f5d28  (GOW1 record_write 0xdcae8) a record into its store slot: +0x08 (8 bytes) twice, the words +0x10 ..
-// +0x1c, lists 1..9, then its script groups (list 0: each one's key +0xc and entities); with `destroy` the saved
-// state and the groups go
+// @gow2 000f5d28
 void record_write2(u8* rec, u8* slot, s32 destroy) {
     store_slot_begin2(slot);
     stream_write2(rec + 8, 8);
-    stream_write2(rec + 8, 8);   // (the same 8 bytes twice, as on the PS3)
+    stream_write2(rec + 8, 8);
     for (u32 off = 0x10; off < 0x20; off += 4) write_word(w(rec, off));
     for (u32 k = 1; k < 10; ++k) saved_list_write2(rec + 0x20 + 8 * k, destroy);
     u8* groups = rec + 0x20;
@@ -798,8 +740,7 @@ void record_write2(u8* rec, u8* slot, s32 destroy) {
     store_slot_end2(slot);
 }
 
-// @gow2 000f599c  (GOW2 only) the global script groups (0x575260) written: their count less one, then each group of
-// no level or of the current save slot's level (its +0x88): its key and entities; with `destroy` all are destroyed
+// @gow2 000f599c
 void script_groups_write2(s32 destroy) {
     u8* head = g_00575260;
     if (std::getenv("GOWC_GRPLOG")) std::fprintf(stderr, "[grp] write count %d (list %d)\n", list_length2(head) - 1, list_length2(head));
@@ -821,8 +762,7 @@ void script_groups_write2(s32 destroy) {
     if (destroy) script_groups_destroy2(addr_of(head), 0);
 }
 
-// @gow2 0001cdd0  (GOW1 global_vars_save 0x1ce5c) the GlobalData variables: the counts, the index, the entries, the
-// strings (0x10 bytes in GOW2)
+// @gow2 0001cdd0
 void global_vars_save2() {
     write_word(u32(g_0057216c));
     write_word(u32(g_00572170));
@@ -831,28 +771,25 @@ void global_vars_save2() {
     stream_write2(g_0057215c, 0x10);
 }
 
-// @gow2 0001d0fc  (GOW1 level_vars_save 0x1ce04) the LevelData variables
+// @gow2 0001d0fc
 void level_vars_save2() {
     write_word(u32(g_00575180));
     stream_write2(g_00572180, u32(s32(g_00575180) * 8));
 }
 
-// @gow2 0001d034  (GOW1 fade_save 0x1cd3c) the screen fade
+// @gow2 0001d034
 void fade_save2() {
     for (u32 off = 0; off < 0x18; off += 4) stream_write2(g_005751e8 + off, 4);
 }
 
-// @gow2 0001d154  (GOW1 script_vars_save 0x1cf0c) the script variables saved
+// @gow2 0001d154
 void script_vars_save2() {
     global_vars_save2();
     level_vars_save2();
     fade_save2();
 }
 
-// @gow2 000f6314  (GOW1 records_save 0xdce5c) the visited levels saved: the store's old entries dropped; the script
-// time, 0x5433e8, 0x575190, the entry count; each record in use keeps its handlers' and live objects' state and is
-// written to its entry's slot; the script variables; the script groups; then each entry: its two name words, its
-// slot's size and the slot
+// @gow2 000f6314
 void records_save2() {
     store_drop_old2();
     stream_write2(&g_00575268, 4);
@@ -878,31 +815,26 @@ void records_save2() {
     }
 }
 
-// =========================================================================================================
-// the read side (a checkpoint read back)
-
 namespace {
-// a saved object of the push kind (list 6, table 0x512110) and of kind 0x17 (list 4, table 0x512170)
-void saved_push_destroy2(void* o) { destroy_into(o, 6); }      // @gow2 003a71f4  (entity pool 6, 0x18714)
+void saved_push_destroy2(void* o) { destroy_into(o, 6); }      // @gow2 003a71f4
 u32 saved_push_kind2(void*) { return 0x1f; }                   // @gow2 003a707c
 u32 saved_push_data_size2(void*) { return 0x10; }              // @gow2 003a7084
-void saved_k17_destroy2(void* o) { destroy_into(o, 8); }       // @gow2 003a7320  (entity pool 8, 0x18774)
+void saved_k17_destroy2(void* o) { destroy_into(o, 8); }       // @gow2 003a7320
 u32 saved_k17_kind2(void*) { return 0x17; }                    // @gow2 003a705c
 u32 saved_k17_data_size2(void*) { return 2; }                  // @gow2 003a7064
 #define R(f) reinterpret_cast<VFn>(f)
 const VFn k_saved_push_vt2[] = {
     R(saved_obj_dtor2), R(saved_push_destroy2), R(saved_push_kind2), R(saved_data_offset_14_2),
     R(saved_push_data_size2), R(saved_obj_none_a2), R(saved_obj_none_b2), R(saved_obj_save2),
-    R(saved_live_load2), nullptr, nullptr, nullptr};   // 0x512110
+    R(saved_live_load2), nullptr, nullptr, nullptr};
 const VFn k_saved_k17_vt2[] = {
     R(saved_obj_dtor2), R(saved_k17_destroy2), R(saved_k17_kind2), R(saved_data_offset_c2),
     R(saved_k17_data_size2), R(saved_obj_none_a2), R(saved_obj_none_b2), R(saved_obj_save2),
-    R(saved_obj_load2), nullptr, nullptr, nullptr};   // 0x512170
+    R(saved_obj_load2), nullptr, nullptr, nullptr};
 #undef R
-}  // namespace
+}
 
-// @gow2 00026054 @gow2 00026100 @gow2 000261ac @gow2 00026258  (GOW1 the live kinds' load) a live kind's data read
-// back from the save stream; its taken word (+0x10) set
+// @gow2 00026054 @gow2 00026100 @gow2 000261ac @gow2 00026258
 void saved_live_load2(void* o) {
     auto* s = static_cast<SavedObj*>(o);
     const u32 off = s->vt->data_offset(s);
@@ -911,13 +843,11 @@ void saved_live_load2(void* o) {
     w(o, 0x10) = 1u;
 }
 
-// @gow2 00019734  a saved push object from entity pool 6 (the size argument is not used)
+// @gow2 00019734
 void* saved_push_alloc2(u32) { return mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[6]))); }
-u8* visited_record_of2(u32 level);   // 0xf4648 (script_spawn2.cpp)
+u8* visited_record_of2(u32 level);
 
-// @gow2 000f53e8  (GOW1 saved_push_find 0xdc6f4: the same code; GOW2's record list at +0x50, the node id at the
-// definition's +0x20, its own tables; checked against the asm) the push object's entry in its level's record (found
-// by node id, or added at the end) points at the object; 1 and the saved 14 state bytes when that entry was saved
+// @gow2 000f53e8
 s32 saved_push_find2(engine::Instance* in, u8* state, void* push) {
     engine::ObjClass* c1 = engine::obj_class_by_index(engine::kClassInstance);
     auto* lvl = static_cast<u8*>(c1->vt->slot_50(c1, reinterpret_cast<engine::ObjHdr*>(in)));
@@ -936,7 +866,7 @@ s32 saved_push_find2(engine::Instance* in, u8* state, void* push) {
     auto* o = static_cast<u8*>(saved_push_alloc2(0x24));
     w(o, 4) = 0u;
     w(o, 8) = 0u;
-    saved_obj_dtor2(o);   // (the base table 0x5112f0 first, as the PS3 does; replaced at once)
+    saved_obj_dtor2(o);
     w(o, 0xc) = addr_of(push);
     w(o, 0) = addr_of(k_saved_push_vt2);
     w(o, 0x10) = 0u;
@@ -949,15 +879,12 @@ s32 saved_push_find2(engine::Instance* in, u8* state, void* push) {
     return 0;
 }
 
-// (port accessor) the kind 0x17 table 0x512170, for entries made elsewhere (game_systems2.cpp's grapple points)
 u32 saved_k17_table2() { return addr_of(k_saved_k17_vt2); }
 
-// @gow2 00019794  a saved kind 0x17 entry from entity pool 8 (the size argument is not used)
+// @gow2 00019794
 void* saved_k17_alloc2(u32) { return mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[8]))); }
 
-// @gow2 0001b800 @gow2 0001b888  (GOW1 script_entity_init_obj 0x1c084) a script entity (0xa8 bytes) made for a saved object read
-// back: no links, no instance, offset (0, 0, 0, 1), its object; +0x28 set (GOW1: 0); the 12 words at +0x30 and at
-// +0x78 cleared and the 12 halfwords at +0x60 set to -1
+// @gow2 0001b800 @gow2 0001b888
 void script_entity_init_obj2(u8* e, u32 obj) {
     w(e, 0) = 0u;
     w(e, 4) = 0u;
@@ -979,12 +906,10 @@ void script_entity_init_obj2(u8* e, u32 obj) {
     }
 }
 
-// @gow2 000ca48c  the store emptied
+// @gow2 000ca48c
 void store_reset2() { store_used() = 0u; }
 
-// @gow2 000f4a70  (Internal3 0x67) only the levels in use kept: each visited record in use (+0x78) gets its entry
-// (+0x70) moved to the front (record 0 to entry 0, record 1 to the next), the kept entries' +8..+0x10 cleared and
-// the rest emptied (+4 -1); then the store emptied
+// @gow2 000f4a70
 void visited_levels_keep_current2() {
     s32 k = 0;
     for (u32 r = 0; r < 2; ++r) {
@@ -1015,16 +940,16 @@ void visited_levels_keep_current2() {
     store_reset2();
 }
 
-// @gow2 000ca4b4  (GOW1 stream_set_current) slot `sl` read from now on
+// @gow2 000ca4b4
 void store_slot_read_begin2(u8* sl) { stream_current() = addr_of(sl); }
 
-// @gow2 000ca4c0  (GOW1 stream_slot_end_read) reading a slot ends: its cursor back at its start, no current slot
+// @gow2 000ca4c0
 void store_slot_read_end2(u8* sl) {
     w(sl, 4) = u32(w(sl, 0));
     stream_current() = 0u;
 }
 
-// @gow2 000ca924  (GOW1 stream_slot_read_new 0xb6634) a new slot at the store's end, filled with the next n bytes read
+// @gow2 000ca924
 void store_slot_read_new2(u8* sl, u32 n) {
     w(sl, 0) = store_base() + u32(store_used());
     store_used() = u32(store_used()) + n;
@@ -1040,8 +965,6 @@ s32 read_count() {
     return s32(n);
 }
 
-// a saved object made for reading back (links cleared, the base table then its own; with `live` its live object
-// +0xc and taken word +0x10 cleared), appended to the list at `head` and read (its slot 0x20)
 void saved_read_one(u8* head, u8* o, u32 vt, bool live) {
     w(o, 8) = 0u;
     w(o, 0) = kSavedObjBaseVt;
@@ -1057,9 +980,6 @@ void saved_read_one(u8* head, u8* o, u32 vt, bool live) {
     s->vt->load(s);
 }
 
-// `n` script groups read back into the list at `head` (each: its key, then its entities' saved objects by kind
-// byte: 3 a spawn record, 7 a level object record, 0 ends the group; any other kind is a null object, which the PS3
-// calls through as it is)
 void groups_read(u8* head, s32 n) {
     while (n-- > 0) {
         be<u32> key;
@@ -1103,11 +1023,9 @@ void groups_read(u8* head, s32 n) {
         group_log2("read", addr_of(g));
     }
 }
-}  // namespace
+}
 
-// @gow2 000f6c88  (GOW1 record_read 0xdd378) a visited level's record read back from its store slot (record_write2's
-// mirror; nothing when the slot is empty): +0x00 and +0x08 (8 bytes each), the words +0x10..+0x1c, lists 1..9 of
-// saved state, then the script groups (list 0)
+// @gow2 000f6c88
 void record_read2(u8* rec, u8* slot) {
     if (u32(w(slot, 8)) == 0) return;
     store_slot_read_begin2(slot);
@@ -1139,7 +1057,7 @@ void record_read2(u8* rec, u8* slot) {
     store_slot_read_end2(slot);
 }
 
-// @gow2 000f696c  (GOW2 only; script_groups_write2's mirror) the global script groups read back into 0x575260
+// @gow2 000f696c
 void script_groups_read2() {
     const s32 n = read_count();
     if (std::getenv("GOWC_GRPLOG")) std::fprintf(stderr, "[grp] read count %d\n", n);
@@ -1147,7 +1065,6 @@ void script_groups_read2() {
 }
 
 namespace {
-// a list of pool nodes freed (each node's next at +0) back to the pool `pool` points at, and the list emptied
 void free_nodes(u8* head, be<u32>& pool) {
     for (u32 n = w(head, 0); n != addr_of(head);) {
         const u32 next = w(p8(n), 0);
@@ -1157,11 +1074,9 @@ void free_nodes(u8* head, be<u32>& pool) {
     w(head, 4) = addr_of(head);
     w(head, 0) = addr_of(head);
 }
-}  // namespace
+}
 
-// @gow2 0001d2d0  (GOW1 script_lists_clear) the script lists emptied, their nodes back to their pools: four lists of
-// pool 46, one each of pools 18, 45, 14 (the timers 0x5706cc) and 21; then the instance list 0x57529c (each node's
-// instance (+8) handed back first; pool 45)
+// @gow2 0001d2d0
 void script_lists_clear2() {
     free_nodes(g_00575274, g_005752b8);
     free_nodes(g_0057527c, g_005752b8);
@@ -1182,8 +1097,7 @@ void script_lists_clear2() {
     w(head, 0) = addr_of(head);
 }
 
-// @gow2 000f4410  (GOW1 visited_levels_reset 0xdbce4) (when any level was visited) the script lists, the store, the
-// entries and both records reset: each record's handlers freed, its object lists and script groups destroyed
+// @gow2 000f4410
 void visited_levels_reset2() {
     if (entry_count() == 0) return;
     script_lists_clear2();
@@ -1213,8 +1127,7 @@ void visited_levels_reset2() {
     }
 }
 
-// @gow2 0001ce80  (GOW1 global_vars_load) the GlobalData variables read back: the index (0x400 halfwords) set to
-// -1 and the 0x96 entries cleared first
+// @gow2 0001ce80
 void global_vars_load2() {
     for (u32 i = 0; i < 0x400; ++i) at<be<s16>>(g_005708f4, 2 * i) = -1;
     for (u32 i = 0; i < 0x96; ++i) {
@@ -1232,7 +1145,7 @@ void global_vars_load2() {
     stream_read2(g_0057215c, 0x10);
 }
 
-// @gow2 0001cf7c  (GOW1 level_vars_load) the LevelData variables read back (the 0x600 entries cleared first)
+// @gow2 0001cf7c
 void level_vars_load2() {
     for (u32 i = 0; i < 0x600; ++i) {
         w(g_00572180, 8 * i) = 0u;
@@ -1242,7 +1155,7 @@ void level_vars_load2() {
     stream_read2(g_00572180, u32(s32(g_00575180) * 8));
 }
 
-// @gow2 0001cd40  (GOW1 fade_load) the screen fade read back
+// @gow2 0001cd40
 void fade_load2() {
     for (u32 off = 0; off < 0x14; off += 4) stream_read2(g_005751e8 + off, 4);
     be<u32> v;
@@ -1250,17 +1163,14 @@ void fade_load2() {
     w(g_005751e8, 0x14) = u32(v);
 }
 
-// @gow2 0001d008  (GOW1 script_vars_load 0x1cd10) the script variables read back
+// @gow2 0001d008
 void script_vars_load2() {
     global_vars_load2();
     level_vars_load2();
     fade_load2();
 }
 
-// @gow2 000f6b84  (GOW1 records_load 0xdd28c) the visited levels read back (records_save2's mirror): the table reset,
-// the restart time (written from the script time, read into the word after it), 0x5433e8, 0x575190, the entry count,
-// the script variables, the global script groups; then each entry's two name words and its store slot (its size,
-// then the bytes)
+// @gow2 000f6b84
 void records_load2() {
     visited_levels_reset2();
     stream_read2(&g_0057526c, 4);
@@ -1280,7 +1190,6 @@ void records_load2() {
 }
 
 namespace {
-// unlinked from its list (next +0, prev +4; both cleared)
 void node_unlink(u8* n) {
     u8* prev = p8(w(n, 4));
     w(prev, 0) = u32(w(n, 0));
@@ -1289,18 +1198,15 @@ void node_unlink(u8* n) {
     w(next, 4) = addr_of(prev);
     w(n, 4) = 0u;
 }
-}  // namespace
+}
 
-u32 script_group_list2(s32 i);   // 0xf3fd4 (script_vars.cpp)
+u32 script_group_list2(s32 i);
 
-void entity_release2(u32 e);                      // 0x14c04 (script_frame2.cpp)
-void entity_pool_free2(u32 i, void* p);           // (entity_pools2.cpp)
-void script_instance_callback2(engine::Instance* in, u32 event, u32 arg);   // 0x205dc (script_spawn2.cpp)
+void entity_release2(u32 e);
+void entity_pool_free2(u32 i, void* p);
+void script_instance_callback2(engine::Instance* in, u32 event, u32 arg);
 
-// @gow2 00019a08  (GOW1 script_groups_destroy 0x1ba34; GOW2 can keep to one level: `level` nonzero skips groups
-// whose owner (+8) is of another level) every group of the list destroyed: each entity's instance (+0x18) gets the
-// script callback back while the entity holds a record handler (+0x24) or flag 0x20 (+0x28), else none; the entity
-// released and given back (pool 2); the owner's level callback cleared; the group unlinked and given back (pool 1)
+// @gow2 00019a08
 void script_groups_destroy2(u32 head, u32 level) {
     for (u32 n = w(p8(head), 0); n != head;) {
         u8* g = p8(n);
@@ -1327,14 +1233,12 @@ void script_groups_destroy2(u32 head, u32 level) {
     }
 }
 
-// the level an object (by its handle-table object) lives in, as the level list (registry +4, slot 20) says (+0x88)
 u32 object_level2(u32 obj) {
     u8* levels = p8(w(g_00821fc8, 4));
     return w(engine::vcall<u8*>(levels, 20, obj), 0x88);
 }
 
-// @gow2 0001c2b0  (GOW1 script_handler_forget 0x1c994) a handler dropped (message 6): its pending-object node
-// (0x57524c, pool 0x575248) and its timers (0x5706cc, pool 0x575238; their entity's +0x2c count down) go
+// @gow2 0001c2b0
 void script_handler_forget2(u8* o) {
     engine::vcall<void>(o, 4, 0u, 6u);
     for (u32 n = w(g_0057524c, 0); n != addr_of(g_0057524c); n = w(p8(n), 0)) {
@@ -1353,9 +1257,7 @@ void script_handler_forget2(u8* o) {
     }
 }
 
-// @gow2 000f60b4  (GOW1 level_records_release 0xdd034) a level that goes: its record keeps its handlers' state and is
-// written to the level's store slot (the saved state and groups destroyed), its handlers dropped and destroyed (their
-// slot 2), the record emptied
+// @gow2 000f60b4
 void level_records_release2(u32 level) {
     for (s32 i = 0; i < 2; ++i) {
         u8* rec = record(i);
@@ -1388,8 +1290,7 @@ void level_records_release2(u32 level) {
     }
 }
 
-// @gow2 00021b60  (GOW1 script_entity_forget_level 0x20dbc; GOW2 also drops a record handler of the level's at +0x24,
-// flag 0x20 at +0x28) an entity's twelve instance slots (+0x30) that live in the level emptied (+0x60: 0xffff)
+// @gow2 00021b60
 void script_entity_forget_level2(u8* e, u32 level) {
     if (const u32 x = w(e, 0x24)) {
         u8* rec = record(s16(at<be<s16>>(p8(x), 0x4e)));
@@ -1406,8 +1307,7 @@ void script_entity_forget_level2(u8* e, u32 level) {
     }
 }
 
-// @gow2 00021ca0  (GOW1 script_groups_forget_level 0x20ea8) every entity (+0x14 list) of every group in use forgets
-// the level
+// @gow2 00021ca0
 void script_groups_forget_level2(u32 level) {
     for (s32 i = 0;; ++i) {
         const u32 list = script_group_list2(i);
@@ -1419,4 +1319,4 @@ void script_groups_forget_level2(u32 level) {
     }
 }
 
-}  // namespace gowc::game
+}

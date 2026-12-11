@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the registry of behaviour types (see the header).
 #include "gow1/core/behavior_types.h"
 #include "gow1/vfs/vfs.h"
 
@@ -6,18 +5,14 @@
 
 #include "gowc/arena.h"
 
-// not decompiled yet
-
 namespace gowc::behavior {
-
-// g_registry, register_type, create: src/engine/core/behavior_registry.cpp (shared with GOW2)
 
 namespace {
 [[noreturn]] void pure_virtual(BehaviorType*) { fatal("pure virtual call (BehaviorType)"); }
 void* pure_virtual_create(BehaviorType* t) { pure_virtual(t); }
 const char* pure_virtual_name(BehaviorType* t) { pure_virtual(t); }
 u32 pure_virtual_size(BehaviorType* t) { pure_virtual(t); }
-}  // namespace
+}
 
 const BehaviorTypeVt g_behavior_type_vt = {   // @gow1 004d50d0
     destruct, destroy, pure_virtual_create, pure_virtual_name, pure_virtual_size,
@@ -55,7 +50,7 @@ void create_factory_pool() {
 
 // @gow1 00165e00
 int find(const char* type_name) {
-    for (int i = 0; i < u8(g_registry.count); ++i) {   // read unsigned here, signed when registering
+    for (int i = 0; i < u8(g_registry.count); ++i) {
         BehaviorType* t = g_registry.types[i];
         if (std::strncmp(type_name, t->vt->name(t), 15) == 0) return i;
     }
@@ -71,4 +66,4 @@ void destroy(BehaviorType* t) {
     mem::pool_free(g_registry.factory_pool, t);
 }
 
-}  // namespace gowc::behavior
+}

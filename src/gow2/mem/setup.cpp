@@ -1,17 +1,12 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: boot-time heap layout and the small-object pools
-// (GOW1's is src/gow1/mem/setup.cpp; g_heaps and set_boot_args are shared: src/engine/mem/heap.cpp).
 #include "engine/mem/heap.h"
 #include "sdk/libc.h"
 
 namespace gowc::mem {
 
-be<u32> g_root_size = 0x3000000;    // @gow2 0056b8dc  48 MB
-be<u32> g_debug_size = 0x1000000;   // @gow2 0056b8e0  16 MB
-be<u32> g_bp_size = 0x3c00000;      // @gow2 0056b8e4  60 MB
+be<u32> g_root_size = 0x3000000;    // @gow2 0056b8dc
+be<u32> g_debug_size = 0x1000000;   // @gow2 0056b8e0
+be<u32> g_bp_size = 0x3c00000;      // @gow2 0056b8e4
 
-// __static_initialization_and_destruction(1, 101): runs before every other static initializer, so the
-// heaps exist when the other files' globals are constructed. GOW2's heap_create takes two more words
-// (0, 0; Debug: 0, 0x800000) that it never reads.
 // @gow2-inline 0025c10c
 // @gow2 0025c280
 void setup_static_init() {
@@ -29,7 +24,6 @@ void setup_static_init() {
     heap_set_current(cur);
 }
 
-// __static_initialization_and_destruction(1, 0xffff)
 // @gow2 0025c270
 void setup_static_init_late() {
     g_heaps.tiny_pools = nullptr;
@@ -61,4 +55,4 @@ void setup_pools() {
     }
 }
 
-}  // namespace gowc::mem
+}

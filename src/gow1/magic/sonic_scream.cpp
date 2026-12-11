@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the SCR_Spawn / SCR_FollowPlayer / SCR_SonicScream
-// unit (0xf841c-0xf9d7c): a tweak's axis, the tweak-instance pools, the three script commands, the
-// FollowPlayer follower and the scream's collision report.
-//
-// Its block (0x5624a4, set up by boot/data_static_init.cpp): three lazily made pools (0x50-, 0x44- and 0x48-byte
-// instances), then the unit's tweak templates (+0xc the FollowPlayer one, script_commands.cpp). The pools'
-// callers are the templates' factories (0x36e260 .. 0x36ee24, not decompiled yet).
 #include <cmath>
 
 #include "gowc/game.h"
@@ -30,12 +23,10 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-extern gowc::u8 g_005624a4[];   // the unit's block (boot/data_static_init.cpp): +0xc FollowPlayer, +0x10 Spawn,
-                                // +0x14 SonicScream templates
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;            // the Concussion template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b0, g_005624b4, g_005624b8;   // FollowPlayer / Spawn / SonicScream (script_commands.cpp)
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;              // the collision world
-// not decompiled yet
+extern gowc::u8 g_005624a4[];
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b0, g_005624b4, g_005624b8;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
 }
 
 namespace gowc::magic {
@@ -52,24 +43,23 @@ void* pool_take(u32 i, u32 size) {
     return mem::pool_alloc(unit_pool(i).get());
 }
 
-}  // namespace
+}
 
-// @gow1 000f8588  a 0x48-byte tweak instance's defaults: +0x14 = 3, the flags at +0x18 and +0x30 clear
+// @gow1 000f8588
 void scream_tweak_48_init(u8* t) {
     t[0x30] = 0;
     fld<be<u32>>(t, 0x14) = 3;
     t[0x18] = 0;
 }
 
-// @gow1 000f841c @gow2 0013d190  the axis a tweak's flags (+0x28) pick from a matrix: bit 1 row 0, else bit 0 its negation,
-// bits 3 / 2 row 1, bits 5 / 4 row 2; bit 6 drops y; normalized (w kept) unless of length 0
+// @gow1 000f841c @gow2 0013d190
 Vec4 scream_axis(const u8* tweak, const engine::Mat4* m) {
 #if GOWC_GAME == 2
-    const u16 f = tweak[0x28];   // GOW2 0x13d190: a byte (lbz)
+    const u16 f = tweak[0x28];
 #else
     const u16 f = fld<be<u16>>(const_cast<u8*>(tweak), 0x28);
 #endif
-    f32 x, y, z, w;   // NB with no row bit set they are whatever the registers held
+    f32 x, y, z, w;
     x = y = z = w = 0.0f;
     if (f & 2) x = m->m[0], y = m->m[1], z = m->m[2], w = m->m[3];
     else if (f & 1) x = -f32(m->m[0]), y = -f32(m->m[1]), z = -f32(m->m[2]), w = -f32(m->m[3]);
@@ -110,9 +100,6 @@ using engine::C4Obj;
 using engine::Instance;
 using engine::Mat4;
 
-// the unit's templates: +0xc / +0x10 / +0x14 of the PS3 block 0x5624a4. The port keeps them as their own
-// globals (script_commands.cpp sets them), not inside g_005624a4 (0x10 bytes: the three pools); reading them
-// through g_005624a4 went past its end (a wild template pointer: the Hydra's scream crashed in rb_find)
 vfs::TweakTemplate* unit_template(u32 off) {
     switch (off) {
     case 0xc: return g_005624b0.get();
@@ -123,14 +110,12 @@ vfs::TweakTemplate* unit_template(u32 off) {
 }
 u32 cmd_word(C4Obj* o, u32 off) { return fld<be<u32>>(o, off); }
 
-// the tweak instance a command's record (+0x64, its +0xc the reference) names in one of the unit's templates
 u8* cmd_tweak(C4Obj* o, u32 tmpl) {
     const u8* rec = ptr<u8>(cmd_word(o, 0x64));
     return reinterpret_cast<u8*>(vfs::template_instance(unit_template(tmpl), fld<be<u16>>(const_cast<u8*>(rec), 0xc),
                                                         true));
 }
 
-// a node's current matrix: its world matrix (brought up to date) when it follows a joint, else its local one
 const Mat4* node_matrix(engine::WorldNode* n) {
     if (s16(n->joint) == -1) return &n->local;
     if (u64(n->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(n, engine::g_xform_stamp);
@@ -147,26 +132,22 @@ void set_identity(Mat4* m) {
     for (int i = 0; i < 16; ++i) m->m[i] = id[i];
 }
 
-// what SCR_SonicScream's sphere query hands its report (through CollQuery::_10[4])
 struct ScreamQuery {
-    Vec4 origin;           // 0x00 the mouth
-    Vec4 apex;             // 0x10 the cone's apex (behind the mouth along the axis)
+    Vec4 origin;           // 0x00
+    Vec4 apex;             // 0x10
     Vec4 axis;             // 0x20
-    bep<u8> tweak;         // 0x30 the SonicScream tweak instance
+    bep<u8> tweak;         // 0x30
     be<f32> cone_cos;      // 0x34
 };
 GOWC_SIZE(ScreamQuery, 0x38);
 
-}  // namespace
+}
 
-// @gow1 000f8820  (C4Obj::run) of SCR_FollowPlayer's follower: with the creature and the ground effect still
-// there it counts (+0x68) up to the tweak's delay (+0x14), then sets off the tweak's concussion (+0x1c) at the
-// effect and kills itself; without them it kills itself at once
+// @gow1 000f8820
 void follow_shock_run(C4Obj* o) {
     void* creature = handle_obj(cmd_word(o, 0x60));
     const u32 h = cmd_word(o, 0x60);
     const f32 t = fld<be<f32>>(o, 0x68);
-    // the effect handle's kind is not checked
     const u32 eh = cmd_word(o, 0x6c);
     HandleEntry* e = handle_entry(eh);
     u8* effect = u32(e->handle) == eh ? static_cast<u8*>(e->obj.get()) : nullptr;
@@ -194,10 +175,7 @@ void follow_shock_run(C4Obj* o) {
     fld<be<f32>>(o, 0x68) = t + f32(g_0052b750);
 }
 
-// @gow1 000f8bb8  SCR_Spawn: the tweak's object (+0x18 its name) made in the creature's level at the creature
-// (or its joint, +0x30), bit 0 of the flags (+0x14): on the ground under it; with a move controller it faces
-// its target (bit 1) or the creature's forward, upright; bit 2: the spawn takes the creature's team (+0x19c's
-// +0x7c)
+// @gow1 000f8bb8
 void scr_spawn(C4Obj* o) {
     void* creature = handle_obj(cmd_word(o, 0x60));
     if (creature && cmd_word(o, 0x64) != 0) {
@@ -242,7 +220,6 @@ void scr_spawn(C4Obj* o) {
                 fx = dx * k;
                 fy = dy * k;
             }
-            // row 0 = (0, 1, 0) x forward, row 1 = (0, 1, 0), row 2 = row 0 x (0, 1, 0) (zero products kept)
             const f32 zero = 0.0f;
             const f32 fyz = fy * zero, fzz = fz * zero;
             const f32 r0x = fz - fyz;
@@ -262,10 +239,7 @@ void scr_spawn(C4Obj* o) {
     o->delay = -1;
 }
 
-// @gow1 000f9084  (CollQuery::report) of SCR_SonicScream's sphere query: a creature (the first live handle in
-// the hit instance's list) in the cone is pushed away from the mouth, harder the nearer (the tweak's near
-// +0x20 / far +0x24 strengths over its range +0x14; bit 7 of +0x28: level only), over its mass; a creature
-// that can be stunned (+0x160 bit 14) takes a 0-damage hit
+// @gow1 000f9084
 s32 scream_report() {
     auto* in = static_cast<Instance*>(engine::g_coll_hit.instance.get());
     u32 h = 0;
@@ -309,9 +283,7 @@ s32 scream_report() {
     return engine::kCollContinue;
 }
 
-// @gow1 000f94c0  SCR_FollowPlayer: the ground under the creature (or its target, bit 0 of +0x18; at the joint
-// +0x36) found by a ray 160 down; there (unless it hit the creature itself) the tweak's effect (+0x1e) is set,
-// upright, and a follower (follow_shock_run) set off that times its concussion
+// @gow1 000f94c0
 void scr_follow_player(C4Obj* o) {
     void* creature = handle_obj(cmd_word(o, 0x60));
     const u32 rec = cmd_word(o, 0x64);
@@ -370,10 +342,7 @@ void scr_follow_player(C4Obj* o) {
     o->delay = -1;
 }
 
-// @gow1 000f9940  SCR_SonicScream (runs every frame): a sphere query (radius 8 x the tweak's range +0x14) about
-// the creature's mouth (the joint +0x2a, else three quarters up the creature) whose report (scream_report)
-// pushes the creatures inside the cone along the tweak's axis (scream_axis) away; the cone's half angle is
-// atan(1 / (range x +0x18)), its apex the range x +0x18 x +0x1c x 16 behind the mouth
+// @gow1 000f9940
 void scr_sonic_scream(C4Obj* o) {
     void* creature = handle_obj(cmd_word(o, 0x60));
     if (!creature) return;
@@ -427,4 +396,4 @@ void scr_sonic_scream(C4Obj* o) {
     gowc::engine::level_touch_bounds(g_00563984.get(), Vec4{cx, cy, cz, range * 16.0f}, range * 8.0f);
 }
 
-}  // namespace gowc::magic
+}

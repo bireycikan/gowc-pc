@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: helpers for evaluator property loaders.
 #include "sdk/cxxrt.h"
 #include "gow1/fx/eval.h"
 
@@ -9,10 +8,9 @@
 
 namespace gowc::fx {
 
-// vt+0x18 "init range" out-block written by the float/vector/color families.
 struct EvalRangeOut {
-    be<f32> lo;    // +0x00  ~FLT_MIN (0x00800000)
-    be<f32> hi;    // +0x04  FLT_MAX
+    be<f32> lo;    // +0x00
+    be<f32> hi;    // +0x04
     be<u32> kind;  // +0x08
     u8 flag;       // +0x0c
     u8 _0d[3];
@@ -33,7 +31,7 @@ void write_range_out(EvalRangeOut* out, u32 kind) {
     out->flag = 0;
 }
 
-}  // namespace
+}
 
 EvalBase* factory_create_child(EvalLoadCtx* ctx, u32 vt_byte_off, u32 hash, u16 size, u32 arg) {
     void* fac = ctx->factories.get();
@@ -43,8 +41,6 @@ EvalBase* factory_create_child(EvalLoadCtx* ctx, u32 vt_byte_off, u32 hash, u16 
     return reinterpret_cast<CreateFn>(const_cast<void*>(slot))(fac, hash, size, ctx->reader.get(), arg);
 }
 
-// When EvalLoadCtx::flags bit0 is set, property loaders reuse an existing child: read the payload
-// type-hash, compare against slot_10(self), and either call load() or skip the remaining bytes.
 // @gow1 002bdb14 @gow2 001de364
 s32 eval_load_child(EvalBase* child, EvalLoadCtx* ctx, u16 size, u32 arg) {
     auto* r = static_cast<core::Reader*>(ctx->reader.get());
@@ -65,25 +61,23 @@ s32 eval_load_child(EvalBase* child, EvalLoadCtx* ctx, u16 size, u32 arg) {
     return 1;
 }
 
-// Float-family vt+0x18: write default numeric range into the caller out-block.
 // @gow1 002bdc9c @gow2 001de4ec
-void eval_range_float(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 0); }
+void eval_range_float(EvalBase*, EvalRangeOut* out) { write_range_out(out, 0); }
 // @gow1 002bdce8 @gow2 001de538
-void eval_range_ude(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 7); }
+void eval_range_ude(EvalBase*, EvalRangeOut* out) { write_range_out(out, 7); }
 // @gow1 002bdd34 @gow2 001de584
-void eval_range_6(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 6); }
+void eval_range_6(EvalBase*, EvalRangeOut* out) { write_range_out(out, 6); }
 // @gow1 002bdd80 @gow2 001de5d0
-void eval_range_pve_emit(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 5); }
+void eval_range_pve_emit(EvalBase*, EvalRangeOut* out) { write_range_out(out, 5); }
 // @gow1 002bddcc @gow2 001de61c
-void eval_range_pve_motion(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 4); }
+void eval_range_pve_motion(EvalBase*, EvalRangeOut* out) { write_range_out(out, 4); }
 // @gow1 002bde18 @gow2 001de668
-void eval_range_color(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 3); }
+void eval_range_color(EvalBase*, EvalRangeOut* out) { write_range_out(out, 3); }
 // @gow1 002bde64 @gow2 001de6b4
-void eval_range_vector(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 2); }
+void eval_range_vector(EvalBase*, EvalRangeOut* out) { write_range_out(out, 2); }
 // @gow1 002bdeb0 @gow2 001de700
-void eval_range_bool(EvalBase* /*self*/, EvalRangeOut* out) { write_range_out(out, 1); }
+void eval_range_bool(EvalBase*, EvalRangeOut* out) { write_range_out(out, 1); }
 
-// In-place range init used by a few non-vt helpers (writes onto `self`).
 struct EvalRangeSelf {
     be<f32> lo;
     be<f32> hi;
@@ -102,13 +96,11 @@ void eval_range_self_init(EvalRangeSelf* self) {
     self->flags = u32(self->flags) & 0x7fffffffu;
 }
 
-// Empty stubs (vt slots that just return).
 // @gow1 002bdaa0 @gow2 001de2f0
 void eval_nop_2bdaa0() {}
 // @gow1 002bdaa4 @gow2 001de2f4
 void eval_nop_2bdaa4() {}
 
-// Derived buffer object (vt 0x4d94d0) that falls back to base vt 0x4d9668 after releasing +0x10.
 struct EvalBufObj {
     bep<const void> vt;   // +0x00
     be<u32> rem;          // +0x04
@@ -122,10 +114,9 @@ void eval_buf_destruct(EvalBufObj* self);
 void eval_buf_destroy(EvalBufObj* self);
 extern const void* const g_eval_buf_base_vt[];
 
-// @gow1 00409ed0 @gow2 003e5208  slot 0x0c: the address `offset` bytes into the buffer (cap + offset)
+// @gow1 00409ed0 @gow2 003e5208
 u8* eval_buf_at(EvalBufObj* self, u32 offset) { return ptr<u8>(u32(self->cap) + offset); }
 
-// the base class destructors (vtable 0x4d9668)
 // @gow1 00409f10 @gow2 003e5248
 void eval_buf_base_destruct(EvalBufObj* self) { self->vt = reinterpret_cast<const void*>(g_eval_buf_base_vt); }
 // @gow1 00409ee0 @gow2 003e5218
@@ -141,7 +132,7 @@ const void* const g_eval_buf_vt[] = {
     reinterpret_cast<const void*>(eval_buf_advance),
     reinterpret_cast<const void*>(eval_buf_at),
 };
-// @gow1 004d9668 @gow2 00514368 - the base: dtor, deleting dtor, two pure virtuals.
+// @gow1 004d9668 @gow2 00514368
 const void* const g_eval_buf_base_vt[] = {
     reinterpret_cast<const void*>(eval_buf_base_destruct),
     reinterpret_cast<const void*>(eval_buf_base_destroy),
@@ -171,9 +162,6 @@ void eval_buf_destroy(EvalBufObj* self) {
     mem::free_checked(self);
 }
 
-// The abstract family bases: dtor, deleting dtor, pure load, nop 0x0c, pure 0x10, serializer 0x14 (writes
-// nothing, 0), the family's range writer at 0x18, then pure slots (pve motion's last one is the 0-returning
-// copy 0x408538). Nothing constructs them directly; derived destructors go straight to 0x4d9468.
 #define GOWC_PV reinterpret_cast<const void*>(sdk::pure_virtual_called)
 #define GOWC_FAMILY_HEAD(range)                                                                  reinterpret_cast<const void*>(eval_base_dtor), reinterpret_cast<const void*>(eval_base_destroy), GOWC_PV,         reinterpret_cast<const void*>(eval_base_nop), GOWC_PV, reinterpret_cast<const void*>(eval_base_ret0),         reinterpret_cast<const void*>(range)
 // @gow1 004d94e8
@@ -196,4 +184,4 @@ const void* const g_eval_float_base_vt[] = {GOWC_FAMILY_HEAD(eval_range_float), 
 #undef GOWC_FAMILY_HEAD
 #undef GOWC_PV
 
-}  // namespace gowc::fx
+}

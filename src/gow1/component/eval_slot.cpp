@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: EvalInputSlot clear/serialize/construct
-// and the cubic segment helpers used by FX spline evaluators.
 #include "gow1/component/knot_sort.h"
 #include "gow1/fx/eval.h"
 
@@ -12,7 +10,7 @@ namespace gowc::component {
 
 using fx::EvalInputSlot;
 
-using fx::EvalBinWriter;   // gow1/fx/eval.h
+using fx::EvalBinWriter;
 
 struct EvalKnot {
     be<f32> t;   // +0x00
@@ -68,7 +66,7 @@ static void store_be_u32(u8* dst, u32 v) {
 extern "C" {
 }
 s32 poly_roots_interval(f32* coeffs, s32 deg, f32 lo, s32 include_lo, f32 hi, s32 include_hi,
-                        f32* roots);   // poly_roots.cpp
+                        f32* roots);
 
 // @gow1 002eb064 @gow2 001fea84 @gow1 002eb5ec @gow2 001ff00c
 void eval_input_slot_clear(EvalInputSlot* slot) {
@@ -120,7 +118,6 @@ void eval_input_slot_serialize(EvalInputSlot* slot, EvalBinWriter* w) {
         pad_cd(w);
         cur = u32(w->cursor);
         u32 nbytes = u32(reinterpret_cast<u8*>(end) - reinterpret_cast<u8*>(begin)) & ~7u;
-        // Keep `cur` as the array start for relocs (memcpy advances cursor only).
         std::memcpy(w->buf.get() + cur, begin, nbytes);
         w->cursor = cur + nbytes;
         s32 spare = knot_count(begin, cap) - live;
@@ -131,7 +128,6 @@ void eval_input_slot_serialize(EvalInputSlot* slot, EvalBinWriter* w) {
             c2 = u32(w->cursor) + 1;
             w->cursor = c2;
         }
-        // `cur` remains array start (ghidra uVar11).
     }
 
     u32 reloc = u32(w->base);
@@ -206,7 +202,6 @@ f32 cubic_seg_eval(f32 x, CubicSeg* seg) {
             u = (x - t0) / (t1 - t0);
     }
     if (seg->linear == 0) {
-        // Solve TIME(u') - u = 0 with TIME coeffs at +0x14..+0x20.
         f32 coeffs[4] = {f32(seg->u0) - u, f32(seg->u1), f32(seg->u2), f32(seg->u3)};
         f32 roots[10];
         u = poly_roots_interval(coeffs, 3, 0.0f, 1, 1.0f, 1, roots) == 1 ? roots[0] : 0.0f;
@@ -215,19 +210,18 @@ f32 cubic_seg_eval(f32 x, CubicSeg* seg) {
 }
 
 // @gow1 002ebedc @gow2 001ff8fc
-// (PS3: r3 is an unused object pointer, seg r4, t r5, v r6)
-void cubic_seg_fit(CubicSeg* seg, f32* t /*[4]*/, f32* v /*[4]*/) {
+void cubic_seg_fit(CubicSeg* seg, f32* t, f32* v) {
     f32 t0 = t[0];
     f32 span = t[3] - t0;
     if (span == 0.0f) return;
 
-    f32 u1 = (t[1] - t0) / span;   // puVar12
-    f32 u2 = (t[2] - t0) / span;   // puVar13
+    f32 u1 = (t[1] - t0) / span;
+    f32 u2 = (t[2] - t0) / span;
     seg->linear = (u1 == 0.33333334f && u2 == 0.6666667f) ? 1 : 0;
 
-    f32 a = (0.0f <= u1) ? u1 : 0.0f;   // puVar9
-    f32 c = 1.0f;                        // puVar11
-    f32 b = 0.0f;                        // puVar10
+    f32 a = (0.0f <= u1) ? u1 : 0.0f;
+    f32 c = 1.0f;
+    f32 b = 0.0f;
     if (u2 <= 1.0f) {
         b = 1.0f - u2;
         c = u2;
@@ -343,5 +337,5 @@ void eval_input_slot_construct(EvalInputSlot* slot, u8 flag, void* a, void* b) {
     s->end = nullptr;
 }
 
-}  // namespace gowc::component
+}
 

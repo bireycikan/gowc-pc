@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVEMathOperator_vector (vt 0x4d8868).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,9 +11,9 @@ namespace gowc::fx {
 
 struct CveMathOperator {
     bep<const void> vt;              // +0x00
-    be<u32> op;                      // +0x04  property 0x2ed0c5d7 → enum 0..5
-    SharedPtr<VectorEval> lhs;       // +0x08  property 0xd3d99e8b
-    SharedPtr<VectorEval> rhs;       // +0x10  property 0x4ad0cf31
+    be<u32> op;                      // +0x04
+    SharedPtr<VectorEval> lhs;       // +0x08
+    SharedPtr<VectorEval> rhs;       // +0x10
 };
 GOWC_OFFSET(CveMathOperator, op, 0x04);
 GOWC_OFFSET(CveMathOperator, lhs, 0x08);
@@ -123,5 +122,5 @@ u32 cve_math_operator_serialize(CveMathOperator* self, EvalBinWriter* w, void* h
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}
 

@@ -1,16 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the "SCR_PlayFX" script type (0x12da18-0x12f980; GOW1
-// src/gow1/magic/play_fx.cpp, SCR_PlayEffect) and the hit volume set's command ring it uses (0xe4800-0xe4bc8).
-// A move event (move_events2.cpp, event 13: move_script2) makes the class-4 object: +0x64 the creature's handle (the
-// first live handle of its instance ring), +0x68 the move, +0x6c the event, +0x70 the type hash, +0x74 the FX data.
-// Its run plays the data's effect for the creature: an instance found by name in a WAD level (by the data's +0x32),
-// in the creature's effect level, in the other loaded levels or in the creature's own level; owned by an effect
-// handle (effect_handle2.cpp, its id kept at +0x7c) and placed by the data at a weapon, a joint or the creature,
-// attached (flag 0x10) or left in the world. Flag 4 stops the effects of that name instead, flag 0x80 adds a blood
-// emitter at the joint. With an event the creature's move holds the object until it is released (+0x48).
-//
-// The FX data (PlayFxData2):
-//   +0x00 the effect's name hash (0: none)  +0x04 the joint's name hash (0: none)  +0x08 the emitters' rate scale
-//   +0x0c scale x/y/z  +0x18 offset x/y/z (times 16)  +0x24 angles x/y/z (degrees)  +0x30 flags  +0x32 the WAD kind
 #include "gow2/game/effect_handle2.h"
 
 #include <cmath>
@@ -25,26 +12,25 @@
 #include "gow2/game/c4_handle2.h"
 
 extern "C" {
-extern gowc::bep<void> g_00577518;   // the object handle table
-// not decompiled yet (GOW2)
+extern gowc::bep<void> g_00577518;
 }
 
 namespace gowc::engine {
-Instance* instance_from_hash2(u32 hash);                                                   // 0x24edd8
-void instance_attach2(Instance* in, Instance* child, s32 joint);                          // 0x24caa0
-void instance_detach2(Instance* in, Instance* child, u32 keep);                           // 0x24d574
-void instance_set_time_group2(Instance* in, s16 group);                                   // 0x24c484
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384
-void anim_player_seek2(void* anim, f32 time);                                              // 0x20e36c
-f32 anim_player_length2(void* anim);                                                       // 0x20ea10
-f32 anim_player_time2(void* anim);                                                         // 0x20f250 (class3_track2.cpp)
-}  // namespace gowc::engine
+Instance* instance_from_hash2(u32 hash);
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+void instance_detach2(Instance* in, Instance* child, u32 keep);
+void instance_set_time_group2(Instance* in, s16 group);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+void anim_player_seek2(void* anim, f32 time);
+f32 anim_player_length2(void* anim);
+f32 anim_player_time2(void* anim);
+}
 
 namespace gowc::game {
 
-s32 model_find_joint2(engine::Model* m, u32 hash);   // 0x256c6c (creature2.cpp)
-u8* screen_obj2();                                   // 0x11f528 (camera_object2.cpp)
-void blood_emitter_add2(u32 handle, s16 joint, engine::Vec4 dir, engine::Vec4 pos, u8 world_dir);   // 0xd3b50
+s32 model_find_joint2(engine::Model* m, u32 hash);
+u8* screen_obj2();
+void blood_emitter_add2(u32 handle, s16 joint, engine::Vec4 dir, engine::Vec4 pos, u8 world_dir);
 
 void play_fx_run2(engine::C4Obj* co);
 
@@ -60,21 +46,21 @@ struct PlayFxData2 {
     be<f32> scale[3];    // 0x0c
     be<f32> offset[3];   // 0x18
     be<f32> angles[3];   // 0x24
-    be<u16> flags;       // 0x30 kPfx*
-    u8 wad;              // 0x32 0: none, 1..8 a WAD level (wad_level_by_kind2)
+    be<u16> flags;       // 0x30
+    u8 wad;              // 0x32
 };
 GOWC_OFFSET(PlayFxData2, flags, 0x30);
 
 enum : u16 {
-    kPfxLooped = 0x1,      // the effect handle stays when its clips end
-    kPfxWatched = 0x2,     // a watcher (a class-4 child of the effect) ends it with the creature (else: the release)
-    kPfxStop = 0x4,        // stops the creature's effects of this name instead
-    kPfxDriven = 0x8,      // its model's animations stand still and follow the creature's animation
-    kPfxAttached = 0x10,   // attached to the weapon / joint / creature (else left in the world)
-    kPfxWeapon0 = 0x20,    // at the creature's first weapon
-    kPfxWeapon1 = 0x40,    // at the creature's second weapon
-    kPfxBlood = 0x80,      // also a blood emitter at the joint
-    kPfxRider = 0x100,     // played on the creature the creature's +0x1b8 handle names (when there is one)
+    kPfxLooped = 0x1,
+    kPfxWatched = 0x2,
+    kPfxStop = 0x4,
+    kPfxDriven = 0x8,
+    kPfxAttached = 0x10,
+    kPfxWeapon0 = 0x20,
+    kPfxWeapon1 = 0x40,
+    kPfxBlood = 0x80,
+    kPfxRider = 0x100,
 };
 
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -83,15 +69,12 @@ be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast
 u8* p8(u32 a) { return ptr<u8>(a); }
 u32 fn_addr(void (*fn)(engine::C4Obj*)) { return u32(uintptr_t(reinterpret_cast<void*>(fn))); }
 
-// the object-handle entry of h ({handle, instance, object} after the table's 8-byte header)
 u8* handle_entry(u32 h) { return p8(addr_of(g_00577518.get()) + 8 + (h & 0x1ff) * 12); }
-// the object of handle h (null: a special or stale handle)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* ent = handle_entry(h);
     return u32(w(ent, 0)) == h ? p8(w(ent, 8)) : nullptr;
 }
-// the object of handle h without the kind test (the effect handles' ids)
 u8* handle_obj_any(u32 h) {
     u8* ent = handle_entry(h);
     return u32(w(ent, 0)) == h ? p8(w(ent, 8)) : nullptr;
@@ -100,22 +83,18 @@ u8* handle_obj_any(u32 h) {
 PlayFxData2* data_of(u8* o) { return ptr<PlayFxData2>(u32(w(o, 0x74))); }
 u16 flags_of(u8* o) { return data_of(o)->flags; }
 
-// the first value of an instance's handle ring (+0xf4), live or not (0: none)
 u32 first_ring_value(u8* in) {
     const u32 ring = w(in, 0xf4);
     if (!ring || u32(w(p8(ring), 0)) == ring) return 0;
     return w(p8(w(p8(ring), 0)), 8);
 }
 
-// the first link of an instance's child list of class `cls` (0: none)
 u32 child_link(void* in, u32 cls) { return w(in, 0xb8 + engine::child_slot(cls) * 4); }
 
-// the level an instance lives in (the instance class's slot 0x50, +0x88)
 u8* level_of(void* in) {
     engine::ObjClass* c1 = engine::class_by_type(engine::kClassInstance);
     return p8(w(static_cast<u8*>(c1->vt->slot_50(c1, static_cast<engine::ObjHdr*>(in))), 0x88));
 }
-// a level entered (pushed on its class's level stack) / the world's current level left again
 void level_push(u8* lvl) {
     engine::ObjClass* c = engine::class_by_type(h16(lvl, 6));
     c->vt->slot_40(c, ptr<engine::ObjHdr>(addr_of(lvl) + 4));
@@ -140,21 +119,17 @@ void set_local(Instance* in, const Mat4& m) {
     engine::node_touch(in);
 }
 
-// a node's current matrix: its world matrix (brought up to date) when it follows a joint, else its local one
 const Mat4* node_matrix(Instance* n) {
     if (s16(n->joint) == -1) return &n->local;
     if (u64(n->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(n, engine::g_xform_stamp);
     return &n->world;
 }
 
-// a model's joint matrix (the world joints brought up to date)
 const Mat4* joint_matrix(engine::Model* m, s32 j) {
     if (u64(m->stamp) != u64(engine::g_xform_stamp)) engine::model_update(m, engine::g_xform_stamp);
     return &m->world_joints.get()[j];
 }
 
-// the world's current default level's sub-level `name` (its level class: the default level's link at +0xd4 of the
-// world's current bank entry)
 u8* wad_level(const char* name) {
     u8* cls = reinterpret_cast<u8*>(engine::world_class());
     u8* entry = p8(w(p8(u32(w(cls, 0x24)) + u32(w(cls, 0x44)) * 12), 0));
@@ -163,10 +138,9 @@ u8* wad_level(const char* name) {
     return reinterpret_cast<u8*>(engine::level_class_find(lc, name));
 }
 
-}  // namespace
+}
 
-// @gow2 00044960  the WAD level of a kind (1 Perm, 2 Weapon, 3 SubWeapon, 4..8 the magics Earth / Elctrc / Lghtn /
-// Medusa / Wind); 0 and others: `dflt`
+// @gow2 00044960
 u8* wad_level_by_kind2(u32 kind, u8* dflt) {
     switch (kind) {
     case 1: return wad_level("WAD_R_Perm");
@@ -181,9 +155,7 @@ u8* wad_level_by_kind2(u32 kind, u8* dflt) {
     }
 }
 
-// @gow2 000681d0  the level a creature's effects come from by its kind flags (+0x168): 1 / 2 its +0x260, 0x20 its
-// +0x264, 0x400 the level of its vtable slot 7 object's instance, 0x380 its +0x268, 0x4000 the level of the screen
-// object's +0x4fc +0x18 instance; else none
+// @gow2 000681d0
 u8* creature_fx_level2(u8* cr) {
     const u32 k = w(cr, 0x168);
     if ((k & 1) || (k & 2)) return p8(w(cr, 0x260));
@@ -198,8 +170,7 @@ u8* creature_fx_level2(u8* cr) {
     return level_of(p8(w(p8(w(screen_obj2(), 0x4fc)), 0x18)));
 }
 
-// @gow2 0012d7f0  an instance of the definition named by `hash`, made with the level current (entered for it when
-// it is not)
+// @gow2 0012d7f0
 Instance* level_instance_from_hash2(u8* lvl, u32 hash) {
     engine::ObjClass* world = engine::world_class();
     if (world->vt->slot_48(world) == addr_of(lvl)) return engine::instance_from_hash2(hash);
@@ -209,16 +180,13 @@ Instance* level_instance_from_hash2(u8* lvl, u32 hash) {
     return in;
 }
 
-// @gow2 0012e0b0  the effect's instance: from the data's WAD level; else (a creature of kind 0x880000, +0xec of its
-// instance) from its effect level (none: its instance's level), from each other loaded level whose flags (+0x24) have
-// bit 8 (the level system's two level slots), from the zone slot's level when its flags (+0x1c) have bit 4; finally (and
-// for other creatures) from the creature's own level
+// @gow2 0012e0b0
 Instance* play_fx_spawn2(u8* cr, const PlayFxData2* fx);
-}  // namespace gowc::game
+}
 
 extern "C" {
-extern gowc::be<gowc::u32> g_0057664c[2];   // the level system's two level slots (level_system2.h LevelSystem2 +0x454)
-extern gowc::be<gowc::u32> g_00576644;      // its zone slot (LevelSystem2 +0x44c)
+extern gowc::be<gowc::u32> g_0057664c[2];
+extern gowc::be<gowc::u32> g_00576644;
 }
 
 namespace gowc::game {
@@ -249,10 +217,9 @@ Instance* play_fx_spawn2(u8* cr, const PlayFxData2* fx) {
     return level_instance_from_hash2(level_of(ci), hash);
 }
 
-// @gow2 0012e528  (GOW1 fx_placement) the data's placement: scale (and offset times 16) after the rotation by its
-// angles (x, then y, then z)
+// @gow2 0012e528
 void play_fx_placement2(Mat4* out, const PlayFxData2* fx) {
-    const f32 k = 6.2831855f;   // 0x40c90fdb
+    const f32 k = 6.2831855f;
     Mat4 rot;
     static const f32 id[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     for (u32 i = 0; i < 16; ++i) rot.m[i] = id[i];
@@ -270,9 +237,7 @@ void play_fx_placement2(Mat4* out, const PlayFxData2* fx) {
     render::mat4_mul(out, &s, &rot);
 }
 
-// ---- the hit volume set's command ring (+0xa0: nodes {next, prev, object} from the 12-byte pool)
-
-// @gow2 000e4bc8  (GOW1 combat_cmd_add 0xca324) the object at the ring's end
+// @gow2 000e4bc8
 void move_cmd_add2(u8* hv, u8* o) {
     u8* n = static_cast<u8*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
     u8* head = hv + 0xa0;
@@ -285,8 +250,7 @@ void move_cmd_add2(u8* hv, u8* o) {
     w(p8(tail), 0) = addr_of(n);
 }
 
-// @gow2 000e4800  (GOW1 combat_cmd_find_like 0xcad28) another object of the ring with an event (+0x6c) like `o`:
-// flags 1 the same event, 2 the same type hash (+0x70), 4 the same argument (+0x74). Null: none.
+// @gow2 000e4800
 u8* move_cmd_find_like2(u8* hv, u8* o, u32 flags) {
     u8* head = hv + 0xa0;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
@@ -300,8 +264,7 @@ u8* move_cmd_find_like2(u8* hv, u8* o, u32 flags) {
     return nullptr;
 }
 
-// @gow2 000e4aa4  (GOW1 combat_cmd_remove 0xcaea8) the object taken out of the ring (its node freed); nothing when it
-// is not there
+// @gow2 000e4aa4
 void move_cmd_remove2(u8* hv, u8* o) {
     u8* head = hv + 0xa0;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
@@ -318,10 +281,7 @@ void move_cmd_remove2(u8* hv, u8* o) {
     }
 }
 
-// ---- the PlayFX object's callbacks
-
-// @gow2 0012dbf4  (C4Obj +0x48, the release) the creature's move lets go of it (unless another object of the same
-// type and argument still holds the move), then its effect is asked to stop
+// @gow2 0012dbf4
 void play_fx_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* cr = handle_obj(w(o, 0x64))) {
@@ -332,8 +292,7 @@ void play_fx_release2(engine::C4Obj* co) {
     if (u8* eh = handle_obj_any(w(o, 0x7c))) w(eh, 4) = u32(w(eh, 4)) | orb::kFx2Stop;
 }
 
-// @gow2 0012dd64  (C4Obj run) the watcher of a watched effect: without its creature it ends (and the effect stops);
-// without the effect it ends
+// @gow2 0012dd64
 void play_fx_watch2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = handle_obj(w(o, 0x64));
@@ -346,8 +305,7 @@ void play_fx_watch2(engine::C4Obj* co) {
     }
 }
 
-// @gow2 0012da18  (C4Obj +0x44, when it goes) the watcher: a live effect is taken off the creature (when attached),
-// loses its watcher and stops; the watcher ends
+// @gow2 0012da18
 void play_fx_watch_off2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* cr = handle_obj(w(o, 0x64));
@@ -361,8 +319,7 @@ void play_fx_watch_off2(engine::C4Obj* co) {
     kill(o);
 }
 
-// @gow2 0012df14  (C4Obj run, GOW1 driven_anim_follow) a driven effect's animation (and its model's parts') kept at
-// the phase of the animation of the instance its handle (+0x64) names
+// @gow2 0012df14
 void play_fx_follow2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     const u32 hd = w(o, 0x64);
@@ -382,7 +339,7 @@ void play_fx_follow2(engine::C4Obj* co) {
     }
 }
 
-// @gow2 0012db98  (C4Obj +0x44) the follower goes: its source forgotten, off its owner's children, ended
+// @gow2 0012db98
 void play_fx_follow_off2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     w(o, 0x64) = 0u;
@@ -392,15 +349,12 @@ void play_fx_follow_off2(engine::C4Obj* co) {
 
 namespace {
 
-// a class-4 handle running cb, made with the instance's level entered (not activated)
 engine::ObjHdr* make_child(u8* lvl, void (*cb)(engine::C4Obj*)) {
     level_push(lvl);
     engine::ObjHdr* h = c4_handle_create2(0x1000, reinterpret_cast<void*>(cb));
     return h;
 }
 
-// (part of 0x12e688) the effect's instance placed by the data: at the creature's weapon, at a joint or at the
-// creature, attached or left at that place in the world
 void play_fx_place(u8* cr, Instance* ci, const PlayFxData2* fx, Instance* ei) {
     Mat4 p, out;
     play_fx_placement2(&p, fx);
@@ -444,7 +398,6 @@ void play_fx_place(u8* cr, Instance* ci, const PlayFxData2* fx, Instance* ei) {
     }
 }
 
-// (part of 0x12e688) the effect model's parts: their animations restarted at 0 (speed 0 when driven)
 void play_fx_parts(Instance* ei, const PlayFxData2* fx) {
     const u32 link = child_link(ei, 15);
     if (!link || link == 0x14) return;
@@ -460,8 +413,6 @@ void play_fx_parts(Instance* ei, const PlayFxData2* fx) {
     }
 }
 
-// (part of 0x12e688) flag 4: the PlayFX watchers of the creature's scene instances named like the effect end (the
-// PS3 walks the list with its scene-tree iterator, which never goes below the first level here)
 void play_fx_stop(Instance* ci, const PlayFxData2* fx) {
     const u32 list = w(ci, 0xb4);
     if (!list || u32(w(p8(list), 0)) == list) return;
@@ -477,13 +428,12 @@ void play_fx_stop(Instance* ci, const PlayFxData2* fx) {
     }
 }
 
-}  // namespace
+}
 
-// @gow2 0012e688  (C4Obj run) SCR_PlayFX: see the top of the file. With an event the creature's move holds the object
-// (an older object of the same type and argument takes it over instead: its release and effect taken, done).
+// @gow2 0012e688
 void play_fx_run2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
-    u8* cr = handle_obj(w(o, 0x64));   // assumed there (the PS3 reads through it)
+    u8* cr = handle_obj(w(o, 0x64));
     u8* hv = p8(w(cr, 0x1c0));
     if (w(o, 0x6c)) {
         move_cmd_add2(hv, o);
@@ -497,7 +447,6 @@ void play_fx_run2(engine::C4Obj* co) {
     PlayFxData2* fx = data_of(o);
     Instance* ci = nullptr;
     if (fx->name) {
-        // kPfxRider: the creature named by the creature's +0x1b8 handle instead (when there is one)
         const u32 rh = w(cr, 0x1b8);
         if (!(rh & 0xe0000000u) && u32(w(handle_entry(rh), 0)) == rh && w(handle_entry(rh), 8) &&
             (u16(fx->flags) & kPfxRider)) {
@@ -537,7 +486,6 @@ void play_fx_run2(engine::C4Obj* co) {
                     play_fx_place(cr, ci, fx, ei);
                     play_fx_parts(ei, fx);
                     if (u16(fx->flags) & kPfxDriven) {
-                        // a follower keeping the effect's animation at the creature's phase
                         engine::ObjHdr* h = make_child(lvl, play_fx_follow2);
                         u8* ho = reinterpret_cast<u8*>(h);
                         reinterpret_cast<bep<void>*>(ho + 0x44)->operator=(reinterpret_cast<void*>(play_fx_follow_off2));
@@ -578,4 +526,4 @@ void play_fx_run2(engine::C4Obj* co) {
     h16(o, 0x2a) = 0xffff;
 }
 
-}  // namespace gowc::game
+}

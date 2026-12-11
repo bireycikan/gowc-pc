@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 0x27's update (the stencil volumes' render frame).
-// GOW1 c27_update_all 0x19ef9c (src/gow1/engine/stencil_volume.cpp) with GOW2's drawn view (0x7f2e4c), its level
-// bits at +0x3b4 and the shadow camera (render::shadow_camera) folded into the camera's inverse. The three record
-// builders differ from GOW1's and are not decompiled yet.
 #include <bit>
 #include <cmath>
 
@@ -13,26 +9,23 @@
 #include "gow1/render/vu_batch.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f2e4c;   // the view being drawn (GOW1 0x6a0fe0)
-extern gowc::be<gowc::u32> g_007f0790;   // the shadow camera switch (shadow_volume.cpp)
+extern gowc::be<gowc::u32> g_007f2e4c;
+extern gowc::be<gowc::u32> g_007f0790;
 }
-extern gowc::be<gowc::f32> g_007f43b8[3];   // the level sets' three distances (GOW1 0x6a24d4)
+extern gowc::be<gowc::f32> g_007f43b8[3];
 
-namespace gowc::render { void shadow_camera(engine::Mat4* M); }   // src/gow2/render/shadow_volume.cpp
+namespace gowc::render { void shadow_camera(engine::Mat4* M); }
 
 namespace gowc::engine {
-void stencil_volume_ground_records(StencilVolume* v, s32 part);   // 0x427ff8 (src/engine/engine/stencil_volume_records.cpp)
-void stencil_volume_plane_records(StencilVolume* v, s32 part);    // 0x426778 (same file)
-void stencil_volume_blob_records(StencilVolume* v, s32 part);     // 0x427594 (same file)
+void stencil_volume_ground_records(StencilVolume* v, s32 part);
+void stencil_volume_plane_records(StencilVolume* v, s32 part);
+void stencil_volume_blob_records(StencilVolume* v, s32 part);
 
 namespace {
 be<u32>& word(void* p, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(p) + off); }
-}  // namespace
+}
 
-// @gow2 00296668  class 0x27's update (GOW1 c27_update_all 0x19ef9c): with the drawn view showing the class (+0x48)
-// and having a camera (its inverse refreshed when it moved, through the shadow camera when that is on), each
-// volume in the view, not a missed shape test (mode 1), with room for its chain in the frame arena and its sphere
-// inside the view's depth range and side planes is drawn once a frame; volumes not drawn put their batch to sleep
+// @gow2 00296668
 void c27_update_all2(ObjClass* c) {
     auto* vb = ptr<u8>(u32(g_007f2e4c));
     const u32 first = word(vb, 0x360);
@@ -112,4 +105,4 @@ void c27_update_all2(ObjClass* c) {
     }
 }
 
-}  // namespace gowc::engine
+}

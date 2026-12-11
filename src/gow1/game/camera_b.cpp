@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: helpers of the Ares camera ("AresCamera1", the
-// camera mode 0x5715c runs for the Ares fight) - (A's area 0x56834-0x584a0).
-//
-// The camera's state is the block 0x53a1f8-0x53a33c; A's effects_misc.cpp defines it as two globals
-// (g_orb_tuning 0x53a1f8, 0x58 bytes, and g_orb_emitter_params 0x53a250), so it is reached here by offset:
-//   +0x00 / +0x10  the rail: a point is +0x10 + t * +0x00
-//   +0x20..+0x2c   the bowl: centre x, base height, centre z, radius (all * 16)
-//   +0x30..+0x3c   four camera targets: the soldier's joint, the soldier, the hero's joint, the hero
-//   +0xf8 / +0xfc  the dolly angle range (angle -/+ limit)
-//   +0x104         the BAR soldier the camera was bound to; +0x108 1 until the camera mode's first frame
-// The tweaks are the "/GlobGame/Ares camera" floats (script_commands.cpp names them).
 #include "gow1/core/trig.h"
 #include "gow1/engine/camera.h"
 #include "gow1/engine/model.h"
@@ -23,58 +12,58 @@
 #include <cstdlib>
 #include <cstring>
 
-extern gowc::bep<const char> g_ares_camera[3];   // 0x52bf00 camera_mode.cpp: its name, the object's and the joint's
+extern gowc::bep<const char> g_ares_camera[3];
 
 extern "C" {
-extern gowc::be<gowc::f32> g_00505098;   // bowl slope
-extern gowc::be<gowc::f32> g_0050509c;   // bowl radius
-extern gowc::be<gowc::f32> g_005050a4;   // Camera Target Weight
-extern gowc::be<gowc::f32> g_005050a8;   // Camera Target Radius
-extern gowc::be<gowc::f32> g_005050bc;   // dolly rot angle
-extern gowc::be<gowc::f32> g_005050c0;   // dolly rot limit
-extern gowc::be<gowc::f32> g_005050f8;   // bay floor
-extern gowc::be<gowc::f32> g_005050fc;   // bowl base
-extern gowc::be<gowc::f32> g_00505100;   // bowl centre z
-extern gowc::be<gowc::f32> g_0050510c;   // (unnamed: the targets' +0x3c, * 16)
-extern gowc::be<gowc::u32> g_player_obj;  // 0x53ad38 player.cpp
-extern gowc::be<gowc::u32> g_hero_cam;    // 0x53a1ac hero_camera.cpp: +8 its camera node
-extern gowc::be<gowc::u32> g_cam_curves_drawn;   // 0x53a1f0 camera_mode.cpp (debug, off)
-extern gowc::be<gowc::f32> g_0052b750;    // the frame's scaled step (60ths)
-extern gowc::be<gowc::f32> g_00505088;    // soft_clamp_width
-extern gowc::be<gowc::f32> g_0050508c;    // max rail speed
-extern gowc::be<gowc::f32> g_00505090;    // the rail parameter's damping (no tweak)
-extern gowc::be<gowc::f32> g_00505094;    // bowl h delta
-extern gowc::be<gowc::f32> g_005050ac;    // f line angle
-extern gowc::be<gowc::f32> g_005050b0;    // seperating max
-extern gowc::be<gowc::f32> g_005050b4;    // seperating weight
-extern gowc::be<gowc::f32> g_005050b8;    // obscured weight
-extern gowc::be<gowc::f32> g_005050c4;    // distance min
-extern gowc::be<gowc::f32> g_005050c8;    // distance min weight
-extern gowc::be<gowc::f32> g_005050cc;    // inside rim min
-extern gowc::be<gowc::f32> g_005050d0;    // inside rim weight
-extern gowc::be<gowc::f32> g_005050d4;    // horizontal max
-extern gowc::be<gowc::f32> g_005050d8;    // horizontal weight
-extern gowc::be<gowc::f32> g_005050dc;    // vertical max
-extern gowc::be<gowc::f32> g_005050e0;    // vertical weight
-extern gowc::be<gowc::f32> g_005050e4;    // minimum dist
-extern gowc::be<gowc::f32> g_005050e8;    // minimum dist weight
-extern gowc::be<gowc::f32> g_005050ec;    // maximum dist
-extern gowc::be<gowc::f32> g_005050f0;    // maximum dist weight
-extern gowc::be<gowc::f32> g_005050f4;    // slope weight
-extern gowc::be<gowc::f32> g_00505104;    // boom speed in
-extern gowc::be<gowc::f32> g_00505108;    // boom speed out
+extern gowc::be<gowc::f32> g_00505098;
+extern gowc::be<gowc::f32> g_0050509c;
+extern gowc::be<gowc::f32> g_005050a4;
+extern gowc::be<gowc::f32> g_005050a8;
+extern gowc::be<gowc::f32> g_005050bc;
+extern gowc::be<gowc::f32> g_005050c0;
+extern gowc::be<gowc::f32> g_005050f8;
+extern gowc::be<gowc::f32> g_005050fc;
+extern gowc::be<gowc::f32> g_00505100;
+extern gowc::be<gowc::f32> g_0050510c;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::u32> g_cam_curves_drawn;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_00505088;
+extern gowc::be<gowc::f32> g_0050508c;
+extern gowc::be<gowc::f32> g_00505090;
+extern gowc::be<gowc::f32> g_00505094;
+extern gowc::be<gowc::f32> g_005050ac;
+extern gowc::be<gowc::f32> g_005050b0;
+extern gowc::be<gowc::f32> g_005050b4;
+extern gowc::be<gowc::f32> g_005050b8;
+extern gowc::be<gowc::f32> g_005050c4;
+extern gowc::be<gowc::f32> g_005050c8;
+extern gowc::be<gowc::f32> g_005050cc;
+extern gowc::be<gowc::f32> g_005050d0;
+extern gowc::be<gowc::f32> g_005050d4;
+extern gowc::be<gowc::f32> g_005050d8;
+extern gowc::be<gowc::f32> g_005050dc;
+extern gowc::be<gowc::f32> g_005050e0;
+extern gowc::be<gowc::f32> g_005050e4;
+extern gowc::be<gowc::f32> g_005050e8;
+extern gowc::be<gowc::f32> g_005050ec;
+extern gowc::be<gowc::f32> g_005050f0;
+extern gowc::be<gowc::f32> g_005050f4;
+extern gowc::be<gowc::f32> g_00505104;
+extern gowc::be<gowc::f32> g_00505108;
 }
 
 namespace gowc::engine {
-void camera_curve_nop();   // 0x16e01c camera.cpp (a debug draw, empty)
+void camera_curve_nop();
 }
 
 namespace gowc::game {
 
 struct OrbTuning;
-extern OrbTuning g_orb_tuning;                 // 0x53a1f8 effects_misc.cpp (the Ares camera's first 0x58 bytes)
+extern OrbTuning g_orb_tuning;
 struct OrbEmitterParams;
-extern OrbEmitterParams g_orb_emitter_params;  // 0x53a250 effects_misc.cpp (the rest)
+extern OrbEmitterParams g_orb_emitter_params;
 
 namespace {
 
@@ -92,15 +81,12 @@ void tune_target(CamTarget* t, f32 weight, u32 kind) {
     t->_48 = kind;
 }
 
-// the joint called `name` in the instance's model (-1 without a name)
 s32 named_joint(engine::Instance* in, const char* name) {
     if (!name) return -1;
     return engine::model_find_joint(in->model.get(), engine::name_hash(name, 0));
 }
-}  // namespace
+}
 
-// The rail point at t (on the rail, at the bowl's base height), raised up the bowl's slope by how far it
-// lies outside the bowl.
 // @gow1 00056834
 be<f32>* ares_cam_rail_point(be<f32>* out, f32 t) {
     const f32 x = std::fma(t, f32(ares_f(0x00)), f32(ares_f(0x10)));
@@ -123,12 +109,10 @@ be<f32>* ares_cam_rail_point(be<f32>* out, f32 t) {
     return out;
 }
 
-// The four targets' tweaks (radius, +0x3c, weight and kind; the two whole-body ones aim at the bowl's base
-// above the bay floor), the dolly range and the bowl, from the tweak values.
 // @gow1 000568e0
 void ares_cam_tune() {
     const f32 lift = (f32(g_005050fc) - f32(g_005050f8)) * 16.0f;
-    static constexpr u32 kOrder[4] = {2, 3, 0, 1};   // the order the PS3 writes them
+    static constexpr u32 kOrder[4] = {2, 3, 0, 1};
     for (u32 i : kOrder) {
         CamTarget* t = ares_target(i);
         const bool body = i == 1 || i == 3;
@@ -149,9 +133,6 @@ void ares_cam_tune() {
     ares_f(0x28) = f32(g_00505100) * 16.0f;
 }
 
-// The camera bound to the BAR soldier: the hero's camera target is let go, the targets made (the hero's
-// "vertebrae4" and whole body, the soldier's "BAR01JOCVEC1" and whole body), tuned, and the camera mode's
-// first frame flagged.
 // @gow1 00056a68
 void ares_cam_bind(void* soldier) {
     *reinterpret_cast<bep<void>*>(ares(0x104)) = soldier;
@@ -167,7 +148,6 @@ void ares_cam_bind(void* soldier) {
     *ares(0x108) = 1;
 }
 
-// From angle a towards b by t, in degrees the short way round, the result wrapped to -180..180.
 // @gow1 000584a0 @gow2 0005a3e4 @gow1 0005b1a4 @gow2 0005d974
 f32 angle_lerp_deg(f32 a, f32 b, f32 t) {
     const f32 d = b - a;
@@ -180,20 +160,9 @@ f32 angle_lerp_deg(f32 a, f32 b, f32 t) {
     return r + 360.0f;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the AresCamera1 mode: the camera rides a rail through the hero's camera point, away from the
-// point the camera volume's curve gives; along the rail it takes the place that scores best (the two
-// "whole body" targets kept on screen and apart), searched from where the camera stands.
-//   +0x58..+0x7c  the rail parameter's smoothing state (+0x58 the value, +0x74 / +0x78 its start and end)
-//   +0x88..+0xc4  the hero camera's view matrix (its world matrix inverted) this frame
-//   +0xc8 / +0xd8 the first two live targets with flag 1: their rest points; +0xe8 / +0xec the targets
-//   +0xf0 the camera mode, +0xf4 1 for the frame's first score, +0x100 the mode's curve
-//   +0x10c..+0x138 the mode's look (its first 0x30 bytes) after the curve search; +0x13c / +0x140 the
-//   targets' horizontal / vertical spread minimum (never written: 0)
-
 namespace {
 
-constexpr f32 kPi = 3.14159202575683594f;   // 0x40490fd8
+constexpr f32 kPi = 3.14159202575683594f;
 
 be<u32>& ares_u(u32 off) { return *reinterpret_cast<be<u32>*>(ares(off)); }
 V4 ares_v4(u32 off) { return {ares_f(off), ares_f(off + 4), ares_f(off + 8), ares_f(off + 12)}; }
@@ -202,11 +171,9 @@ V4 mat_row(const engine::Mat4& m, int r) {
     return {m.m[4 * r], m.m[4 * r + 1], m.m[4 * r + 2], m.m[4 * r + 3]};
 }
 
-// the length of v's horizontal part (x and z)
 // @gow1 000561f8
 f32 hlen(const V4& v) { return std::sqrt(std::fma(v.x, v.x, v.z * v.z)); }
 
-// d in the hero camera's view (the matrix at +0x88, d as a row vector)
 V4 in_view(const V4& d) {
     const auto el = [](int i) { return f32(ares_f(0x88 + 4 * i)); };
     V4 c;
@@ -217,7 +184,6 @@ V4 in_view(const V4& d) {
     return c;
 }
 
-// the curve segment for t: the first whose end is at or past t (the last one otherwise)
 u32 rail_curve_segment(const engine::CameraCurve* c, f32 t) {
     const s32 n = s32(u32(c->count));
     const be<f32>* knots = c->knots.get();
@@ -226,7 +192,6 @@ u32 rail_curve_segment(const engine::CameraCurve* c, f32 t) {
     return i;
 }
 
-// the cubic Hermite from p0 (slope m0) to p1 (slope m1) at u
 // @gow1 00055ef0
 f32 hermite(f32 p0, f32 m0, f32 p1, f32 m1, f32 u) {
     const f32 u2 = u * u;
@@ -238,8 +203,6 @@ f32 hermite(f32 p0, f32 m0, f32 p1, f32 m1, f32 u) {
     return std::fma(h11, m1, std::fma(h10, m0, std::fma(h01, p1, h00)));
 }
 
-// x kept between lo and hi with soft ends: within soft_clamp_width x half the span of either end the value
-// eases into the end along a Hermite
 // @gow1 00055f34
 f32 soft_clamp(f32 lo, f32 hi, f32 x) {
     const f32 w = (hi - lo) * 0.5f * f32(g_00505088);
@@ -254,7 +217,6 @@ f32 soft_clamp(f32 lo, f32 hi, f32 x) {
     return hi;
 }
 
-// the rail parameter's state restarted at t over [lo, hi]
 // @gow1 00056060
 void rail_reset(be<f32>* r, f32 t, f32 lo, f32 hi) {
     r[8] = hi;
@@ -264,10 +226,8 @@ void rail_reset(be<f32>* r, f32 t, f32 lo, f32 hi) {
     r[1] = 0.0f;
 }
 
-// the rail parameter moved towards t: the step capped softly at max rail speed (x the frame step), then
-// damped; the second argument is passed (1.0) but not read
 // @gow1 0005607c
-f32 rail_follow(be<f32>* r, f32 t, f32 /*unused*/, f32 step) {
+f32 rail_follow(be<f32>* r, f32 t, f32, f32 step) {
     const f32 cur = r[0];
     const f32 cap = step * f32(g_0050508c);
     const f32 d = soft_clamp(-cap, cap, t - cur);
@@ -275,8 +235,6 @@ f32 rail_follow(be<f32>* r, f32 t, f32 /*unused*/, f32 step) {
     return r[0];
 }
 
-// where the ray o + t d meets the sphere c (radius c.w): 0, 1 or 2 hits; t0 the far one and t1 the near
-// one for a positive |d|^2
 // @gow1 000560ec
 s32 ray_sphere(const V4& o, const V4& d, const V4& c, be<f32>* t0, be<f32>* t1) {
     const f32 a = std::fma(d.z, d.z, std::fma(d.x, d.x, d.y * d.y));
@@ -300,9 +258,6 @@ s32 ray_sphere(const V4& o, const V4& d, const V4& c, be<f32>* t0, be<f32>* t1) 
     return 2;
 }
 
-// the rail's point s along it (the rail at +0x00 / +0x10), at the bowl's base height; past the bowl's
-// radius less its h delta it rises along a Hermite to the bowl's slope, and past radius + h delta along the
-// slope itself
 // @gow1 00056218
 void rail_point(f32 s, be<f32>* out) {
     const f32 base = ares_f(0x24);
@@ -331,7 +286,6 @@ void rail_point(f32 s, be<f32>* out) {
     out[1] = rise + base;
 }
 
-// (the PS3 helper returns the out pointer it was given)
 // @gow1 0005634c
 V4 rail_point_v4(f32 s) {
     be<f32> p[4];
@@ -339,14 +293,8 @@ V4 rail_point_v4(f32 s) {
     return {p[0], p[1], p[2], p[3]};
 }
 
-}  // namespace
+}
 
-// The camera placed at the rail point pt (s along the rail): the look's orientation kept from the curve
-// search (its position replaced by pt), then turned by the mean angles of the live targets with flag 2 as seen from it; the score is
-// the targets' horizontal / vertical spread past its maximum, the nearer of the two flag-1 targets closer
-// than the minimum distance, the farther one past the maximum, and s itself (slope weight / 16). Writes the
-// camera's matrix into the mode every time. The PS3 also passes the pivot, the rail point's address and a
-// "last call" flag, none of them read.
 // @gow1 00056bb0
 f32 ares_cam_place(f32 s, const V4& pt, CamMode* m) {
     const V4 a = {f32(ares_f(0xc8)) - pt.x, f32(ares_f(0xcc)) - pt.y, f32(ares_f(0xd0)) - pt.z,
@@ -373,8 +321,6 @@ f32 ares_cam_place(f32 s, const V4& pt, CamMode* m) {
     L._28[1] = ares_f(0x138);
     engine::Mat4 cam;
     cam_look_to_mat(&cam, &L);
-    // the camera stands at the rail point: only the look's orientation is kept (0x56db4..0x56dc8 store pt
-    // into the matrix's translation row before the inverse)
     cam.m[12] = pt.x;
     cam.m[13] = pt.y;
     cam.m[14] = pt.z;
@@ -383,7 +329,6 @@ f32 ares_cam_place(f32 s, const V4& pt, CamMode* m) {
     render::mat4_inverse_rigid(&view, &cam);
     const auto v = [&view](int i) { return f32(view.m[i]); };
 
-    // the targets' angles as seen from there (the first two kept; on the PS3 a missing one is stack garbage)
     f32 yaws[2] = {0.0f, 0.0f}, pitches[2] = {0.0f, 0.0f};
     f32 yaw_sum = 0.0f, pitch_sum = 0.0f;
     s32 n = 0;
@@ -427,14 +372,8 @@ f32 ares_cam_place(f32 s, const V4& pt, CamMode* m) {
     return std::fma(s * f32(g_005050f4), 0.0625f, score);
 }
 
-// The curve score of the AresCamera1 mode (a CurveScore for curve_search_near / _first): the pivot p seen
-// from the curve point pt against the line through the two targets ("f line"), the targets' screen spans
-// overlapping ("obscured", only the nearer one's unless "obscured symetrical") or too close / far apart
-// ("seperating"), the angle off the curve's tangent past the dolly range, the nearer target closer than the
-// minimum distance, and how far inside the bowl's rim the pivot's ray from pt runs ("inside rim").
 // @gow1 00057c70
 f32 ares_cam_score(f32 t, const V4& p, const V4& pt) {
-    // the f line: the angle between the pivot-to-point line and the targets' line
     const f32 dx = pt.x - p.x, dy = pt.y - p.y, dz = pt.z - p.z;
     f32 ux = dx, uy = dy, uz = dz;
     const f32 dl = std::sqrt(std::fma(dz, dz, std::fma(dx, dx, dy * dy)));
@@ -455,14 +394,13 @@ f32 ares_cam_score(f32 t, const V4& p, const V4& pt) {
         vy = ey * k;
     }
     f32 angle = math::acos_poly(std::fma(vz, uz, std::fma(vx, ux, vy * uy))) / kPi * 180.0f;
-    if (u32(ares_u(0x40))) {   // f line symetrical
+    if (u32(ares_u(0x40))) {
         if (angle > 90.0f) angle = 180.0f - angle;
         angle = std::fabs(angle);
     }
     f32 f_line = f32(g_005050ac) - angle;
     if (f_line <= 0.0f) f_line = 0.0f;
 
-    // the two targets as seen by the hero camera from pt: their yaw and angular half width
     const CamTarget* c0 = ptr<CamTarget>(u32(ares_u(0xe8)));
     const CamTarget* c1 = ptr<CamTarget>(u32(ares_u(0xec)));
     const V4 v0 = in_view({t0.x - pt.x, t0.y - pt.y, t0.z - pt.z, t0.w - pt.w});
@@ -482,13 +420,12 @@ f32 ares_cam_score(f32 t, const V4& p, const V4& pt) {
         span = (yaw1 + r1) - (yaw0 - r0);
     }
     if (!(overlap > 0.0f)) overlap = 0.0f;
-    if (!u32(ares_u(0x4c)) && h0 < h1) overlap = 0.0f;   // obscured symetrical off: only the nearer one
+    if (!u32(ares_u(0x4c)) && h0 < h1) overlap = 0.0f;
     f32 apart = f32(ares_f(0x48)) - span;
     const f32 past_max = span - f32(g_005050b0);
     if (!(apart > past_max)) apart = past_max;
     if (apart <= 0.0f) apart = 0.0f;
 
-    // the pivot's angle off the curve's tangent at t (rational cubic: the numerator's derivative)
     const engine::CameraCurve* curve = ptr<engine::CameraCurve>(u32(ares_u(0x100)));
     const engine::Mat4& sg = curve->segments.get()[rail_curve_segment(curve, t)];
     const auto s = [&sg](int i) { return f32(sg.m[i]); };
@@ -505,7 +442,6 @@ f32 ares_cam_score(f32 t, const V4& p, const V4& pt) {
         ax = tx * k;
         ay = ty * k;
     }
-    // the tangent crossed with the y axis, written out with its zeros
     const f32 nx = std::fma(tx, 0.0f, -(tz * 0.0f));
     const f32 ny = tz - ty * 0.0f;
     const f32 nz = ty * 0.0f - tx;
@@ -522,12 +458,10 @@ f32 ares_cam_score(f32 t, const V4& p, const V4& pt) {
     const f32 along = -std::fma(qw, tw, std::fma(qz, az, std::fma(qx, ax, qy * ay)));
     const f32 dolly = cam_angle_excess(math::atan2_xy(side, along) / kPi * 180.0f, ares_f(0xf8), ares_f(0xfc));
 
-    // the nearer target closer than the minimum distance
     if (!(h0 > h1)) h1 = h0;
     f32 too_near = std::fma(f32(g_005050c4), 16.0f, -h1);
     if (too_near < 0.0f) too_near = 0.0f;
 
-    // the pivot's horizontal ray from pt through the bowl's rim
     f32 hx = qx, hz = qz;
     const f32 ql = std::sqrt(std::fma(qz, qz, std::fma(qx, qx, qy * qy)));
     if (ql != 0.0f) {
@@ -558,11 +492,6 @@ f32 ares_cam_score(f32 t, const V4& p, const V4& pt) {
     return std::fma(rim, f32(g_005050d0), score);
 }
 
-// The AresCamera1 mode's frame: the hero camera's view and the two targets taken, the curve parameter
-// found (the AresCamera1 score) and smoothed, the look's angles from the pivot to the curve point, the rail
-// from the look's point away from the curve point, then the best place along the rail searched from where
-// the camera stands (steps of 1 halved and turned back on a worse score, until two places lie within
-// sqrt(0.001)), the move there capped softly by the boom speeds, and the look worked out from the result.
 // @gow1 0005715c
 void ares_cam_frame(CamMode* m) {
     CamLook& L = m->look;
@@ -574,8 +503,6 @@ void ares_cam_frame(CamMode* m) {
     *reinterpret_cast<bep<CamMode>*>(ares(0xf0)) = m;
     *reinterpret_cast<bep<engine::CameraCurve>*>(ares(0x100)) = m->curve.get();
 
-    // the hero camera's view matrix, rebuilt when its world matrix moved (the PS3 reads node 0 without a
-    // hero camera; there always is one here)
     auto* node = ptr<engine::Camera>(u32(g_hero_cam) ? u32(*ptr<be<u32>>(u32(g_hero_cam) + 8)) : 0u);
     const engine::Mat4& world = cam_node_world(node);
     if (u64(node->_f0) < u64(node->stamp)) {
@@ -588,7 +515,6 @@ void ares_cam_frame(CamMode* m) {
     std::memcpy(ares(0x88), &node->projection, sizeof(engine::Mat4));
     *ares(0xf4) = 1;
 
-    // the first two live targets with flag 1
     s32 n = 0;
     for (CamTarget& t : g_cam_targets.slots) {
         if (cam_target_live(&t) && (u32(t._48) & 1) && n <= 1) {
@@ -600,7 +526,6 @@ void ares_cam_frame(CamMode* m) {
         }
     }
 
-    // the pivot ahead of the camera at the look's horizontal distance
     const f32 hd = f32(L.dist) * (math::sin_cos(f32(L.tyaw) / 180.0f * kPi, 1) *
                                   math::sin_cos(f32(L.tpitch) / 180.0f * kPi, 1));
     const V4 r1 = mat_row(m->xform, 1), r2 = mat_row(m->xform, 2), r3 = mat_row(m->xform, 3);
@@ -617,7 +542,6 @@ void ares_cam_frame(CamMode* m) {
         m->curve_t = rail_follow(rail_t, found, 1.0f, g_0052b750);
     }
 
-    // the curve's point (rational cubic) and the look's angles from the pivot to it
     const f32 t = m->curve_t;
     const engine::CameraCurve* curve = m->curve.get();
     const f32 t2 = t * t, t3 = t * t2;
@@ -635,7 +559,6 @@ void ares_cam_frame(CamMode* m) {
     L.yaw = yaw;
     std::memcpy(ares(0x10c), &L, 0x30);
 
-    // the rail: from the look's point, away from the curve point (w not normalised)
     f32 nx = D.x, ny = D.y, nz = D.z;
     const f32 dl = std::sqrt(std::fma(D.z, D.z, std::fma(D.x, D.x, D.y * D.y)));
     if (dl != 0.0f) {
@@ -654,11 +577,10 @@ void ares_cam_frame(CamMode* m) {
     ares_f(0x1c) = pw;
     ares_f(0x10) = px;
     const f32 s_max = hlen(D);
-    f32 s0 = hlen({r3.x - px, r3.y - py, r3.z - pz, r3.w - pw});   // where the camera stands
+    f32 s0 = hlen({r3.x - px, r3.y - py, r3.z - pz, r3.w - pw});
     if (s0 <= 0.0f) s0 = 0.0f;
     if (!(s0 < s_max)) s0 = s_max;
 
-    // the search along the rail
     V4 best_pt = rail_point_v4(s0);
     f32 best_s = s0;
     f32 best = ares_cam_place(s0, best_pt, m);
@@ -686,14 +608,12 @@ void ares_cam_frame(CamMode* m) {
         if (!(next > 0.0f)) next = 0.0f;
     }
 
-    // the move there, eased within the boom speeds (x16 x the frame step)
     const f32 frame = g_0052b750;
     const f32 lo = f32(g_00505104) * 16.0f * frame;
     const f32 hi = frame * (f32(g_00505108) * 16.0f);
     const f32 s1 = s0 + soft_clamp(lo, hi, best_s - s0);
     ares_cam_place(s1, rail_point_v4(s1), m);
     cam_look_from_mat(&m->xform, &L);
-    // TEMP (GOWC_CAMLOG): the Ares camera's inputs and pick every 60 frames
     if (static const bool log = std::getenv("GOWC_CAMLOG") != nullptr; log) {
         static u32 fr = 0;
         if (fr++ % 60 == 0) {
@@ -702,7 +622,6 @@ void ares_cam_frame(CamMode* m) {
                          t, cx * k, cy * k, cz * k, P.x, P.y, P.z, px, py, pz, s0, s_max, best_s, s1, c3.x, c3.y, c3.z, f32(m->xform.m[8]), f32(m->xform.m[9]), f32(m->xform.m[10]), f32(L.pitch), n,
                          f32(ares_f(0xc8)), f32(ares_f(0xcc)), f32(ares_f(0xd0)), f32(ares_f(0xd8)), f32(ares_f(0xdc)),
                          f32(ares_f(0xe0)), u32(curve->count));
-            // the hero's and the BAR soldier's models: joint 0 and the camera joint, row 0's length (scale)
             const u32 listener = *ptr<be<u32>>(u32(g_player_obj) + 4);
             engine::Instance* ins[2] = {ptr<engine::Instance>(u32(*ptr<be<u32>>(listener + 4))), nullptr};
             if (u32(*ares(0x104)))
@@ -724,13 +643,10 @@ void ares_cam_frame(CamMode* m) {
     }
 }
 
-// The Ares camera let go (the BAR soldier gone): the hero's camera target back on, the four targets freed.
 // @gow1 00056380
 void ares_cam_release() {
     g_player_cam_target->_01 = 1;
     for (u32 i = 0; i < 4; ++i) cam_target_free(ares_target(i));
 }
 
-}  // namespace gowc::game
-
-// not yet relinked: camera_mode.cpp cam_mode_frame calls it by its address name
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a creature kind's AI state table ("<name>_AI",
-// 0x11eec-0x13110): `kinds` arrays of `n` 0x1c-byte states over the animation set, made once and kept in
-// the frame of the level that knows the creature (freed with that level).
 #include "gow1/engine/anim_swap.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/instance.h"
@@ -13,86 +10,77 @@
 
 #include <cstdio>
 #include <cstring>
-namespace gowc::foe {   // combat_moves.cpp
-void creature_ai_table_destruct(u8* t);   // 0x120fc
-void creature_ai_table_delete(u8* t);     // 0x12000
+namespace gowc::foe {
+void creature_ai_table_destruct(u8* t);
+void creature_ai_table_delete(u8* t);
 }
 
 namespace gowc::game {
 struct CreatureAi;
 struct TemplateList;
-extern TemplateList g_decision_tree_templates;   // ai_scripts.cpp 0x535138
+extern TemplateList g_decision_tree_templates;
 }
 
 extern "C" {
-// not decompiled yet
-// the AI instance directories' table (0x4d0e80)
-extern gowc::bep<gowc::mem::Pool> g_006d086c;   // the u16 variables' pool (vfs)
+extern gowc::bep<gowc::mem::Pool> g_006d086c;
 }
 
 namespace gowc::engine {
 struct FrameTreeNode;
-FrameTreeNode* frame_tree_find(FrameTreeNode* n, const char* name);   // 0x1ceab0 actor.cpp
-}  // namespace gowc::engine
+FrameTreeNode* frame_tree_find(FrameTreeNode* n, const char* name);
+}
 
 namespace gowc::game {
 
-// one state (0x1c bytes)
 struct CreatureAiState {
     bep<CreatureAi> owner;       // 0x00
-    be<u32> anim;                // 0x04 the animation (or group) id; a flagged text variable of 0x18 chars
-                                 //      (named names[i], in the Navigation or Bank directory) writes it
-    engine::ObjLink list;        // 0x08 its AiInstance nodes
-    be<s32> index;               // 0x10 the group's word +4, or the animation's index (-1 none)
-    be<s32> count;               // 0x14 the group's count, or 1 when an animation was found
-    be<u16> instance;            // 0x18 the "Instance" variable of its _ACT directories
+    be<u32> anim;                // 0x04
+    engine::ObjLink list;        // 0x08
+    be<s32> index;               // 0x10
+    be<s32> count;               // 0x14
+    be<u16> instance;            // 0x18
     u8 _1a[2];
 };
 GOWC_SIZE(CreatureAiState, 0x1c);
 
-// an instance made by an _ACT directory's "Create Instance" (0x20 bytes, pool 0x535144)
 struct AiInstance {
-    engine::ObjLink link;   // 0x00 on the state's list
+    engine::ObjLink link;   // 0x00
     be<u16> instance;       // 0x08
-    be<u16> act;            // 0x0a the _ACT number
-    be<u32> _0c;            // 0x0c 0
+    be<u16> act;            // 0x0a
+    be<u32> _0c;            // 0x0c
     be<u32> _10;
-    be<u16> _14;            // 0x14 0
-    be<s16> _16;            // 0x16 -1
-    be<u16> _18;            // 0x18 0
+    be<u16> _14;            // 0x14
+    be<s16> _16;            // 0x16
+    be<u16> _18;            // 0x18
     u8 _1a;
-    u8 _1b;                 // 0x1b 0
+    u8 _1b;                 // 0x1b
     u8 _1c[4];
 };
 GOWC_SIZE(AiInstance, 0x20);
 
 struct CreatureAi {
-    bep<const void> vt;               // 0x00 0x4d0e70
-    be<u32> anims;                    // 0x04 the animation player's set (+0x1c)
-    bep<CreatureAiState> states[4];   // 0x08 one array per kind
-    bep<mem::Pool> pool;              // 0x18 the arrays' pool (the last one asked for)
-    bep<const char> names;            // 0x1c the states' names, 0x24 chars each ("ANIStand" first)
-    be<s32> n;                        // 0x20 states per kind
+    bep<const void> vt;               // 0x00
+    be<u32> anims;                    // 0x04
+    bep<CreatureAiState> states[4];   // 0x08
+    bep<mem::Pool> pool;              // 0x18
+    bep<const char> names;            // 0x1c
+    be<s32> n;                        // 0x20
     be<s32> kinds;                    // 0x24
-    char name[0x18];                  // 0x28 the creature's name
+    char name[0x18];                  // 0x28
 };
 GOWC_SIZE(CreatureAi, 0x40);
 
 namespace {
 using VFn = void (*)();
 const VFn k_creature_ai_vt[] = {reinterpret_cast<VFn>(foe::creature_ai_table_destruct), reinterpret_cast<VFn>(foe::creature_ai_table_delete)};   // @gow1 004d0e70
-// the deleter's one slot (0x11d08, a copy of sp_counted_base::destroy in render/shared_count.cpp): delete the block
 void ai_deleter_destroy(render::SharedCount* c) {
     if (c) c->vt->destroy_self(c);
 }
-// the record the level's +0x7c ring keeps: {fn, arg}; the level's destructor (world_level_dtor) calls fn(arg).
-// On the PS3 fn is the OPD 0x4dab90 (ai_deleter_destroy); in the port the word holds the function itself, as
-// for every other +0x7c record (s53: it held a table address, so the level unload jumped into .rdata).
 struct AiDeleter {
     bfn<void(render::SharedCount*)> fn;   // @gow1 004dab90
     bep<CreatureAi> table;
 };
-}  // namespace
+}
 
 bep<mem::Pool> g_creature_ai_pool;   // @gow1 00535148 @gow2-twin 00575204
 bep<mem::Pool> g_ai_instance_pool;   // @gow1 00535144
@@ -100,19 +88,19 @@ bep<mem::Pool> g_ai_instance_pool;   // @gow1 00535144
 namespace {
 extern const vfs::InstanceDirVt k_ai_instance_dir_vt;
 
-// @gow1 0034d40c  (destructor) as any instance directory's, its own table put back first
+// @gow1 0034d40c
 void ai_instance_dir_destruct(vfs::Object* o) {
     static_cast<vfs::InstanceDir*>(o)->vt = &k_ai_instance_dir_vt;
     vfs::instance_dir_destruct(o);
 }
 
-// @gow1 0034d6f4  destructed and its block back to its pool
+// @gow1 0034d6f4
 void ai_instance_dir_destroy(vfs::Object* o) {
     static_cast<vfs::InstanceDir*>(o)->vt = &k_ai_instance_dir_vt;
     vfs::instance_dir_destroy(o);
 }
 
-// @gow1 0034d05c  slot 0x2c: nothing (an AI instance directory takes no value of its own when loaded)
+// @gow1 0034d05c
 void ai_instance_dir_load(vfs::InstanceDir*) {}
 
 const vfs::InstanceDirVt k_ai_instance_dir_vt = {
@@ -120,9 +108,9 @@ const vfs::InstanceDirVt k_ai_instance_dir_vt = {
      vfs::instance_dir_remove, vfs::instance_dir_open, vfs::instance_dir_child, vfs::instance_dir_count,
      vfs::instance_dir_erase_at, vfs::dir_erase_quiet},
     ai_instance_dir_load};   // @gow1 004d0e80
-}  // namespace
+}
 
-// @gow1 00012704  the state's animation: a group with that id, else an animation's index
+// @gow1 00012704
 void creature_ai_state_resolve(CreatureAiState* s, u8* anims) {
     if (u8* group = engine::anim_record_find_group(anims, s->anim)) {
         s->index = s32(*reinterpret_cast<be<s32>*>(group + 4));
@@ -134,7 +122,7 @@ void creature_ai_state_resolve(CreatureAiState* s, u8* anims) {
     s->count = i != -1 ? 1 : 0;
 }
 
-// @gow1 00011d54  the state's index in its kind's array; *kind gets the kind (0 and 0 if it is in none)
+// @gow1 00011d54
 s32 creature_ai_state_index(CreatureAi* t, CreatureAiState* s, s32* kind) {
     for (s32 k = 0; k < s32(t->kinds); k++) {
         CreatureAiState* a = t->states[k].get();
@@ -147,23 +135,20 @@ s32 creature_ai_state_index(CreatureAi* t, CreatureAiState* s, s32* kind) {
     return 0;
 }
 
-// @gow1 00011df0  the state's instance numbered 'instance' for _ACT 'act', null if none
+// @gow1 00011df0
 AiInstance* creature_ai_find_instance(CreatureAiState* s, u16 instance, u16 act) {
     engine::ObjLink* head = &s->list;
     for (engine::ObjLink* l = head->next.get(); l != head; l = l->next.get()) {
-        // (a null link would make the PS3 code read address 0; the list never holds one)
         auto* n = reinterpret_cast<AiInstance*>(l);
         if (u16(n->instance) == instance && u16(n->act) == act) return n;
     }
     return nullptr;
 }
 
-// @gow1 00013330  an _ACT directory's "Create Instance": a new AiInstance for the state's Instance number and
-// its directory "%03d" under the _ACT directory, unless the state has it already (the directory names the
-// decision-tree template list as its template)
+// @gow1 00013330
 // @lib gow1 00324880 sprintf
 void creature_ai_create_instance(CreatureAiState* s, vfs::TemplateDir* d, u32) {
-    if ((u32(d->flags) & 0x78000000) != 0x28000000) return;   // not a template directory (type 5)
+    if ((u32(d->flags) & 0x78000000) != 0x28000000) return;
     if (creature_ai_find_instance(s, s->instance, u16(u32(d->_30)))) return;
     const u32 act = d->_30;
     if (!g_ai_instance_pool) g_ai_instance_pool = vfs::pool_for(sizeof(AiInstance));
@@ -182,7 +167,6 @@ void creature_ai_create_instance(CreatureAiState* s, vfs::TemplateDir* d, u32) {
     std::snprintf(name, sizeof name, "%03d", u32(number));
     vfs::instance_dir_create(d, name, reinterpret_cast<vfs::TweakTemplate*>(&g_decision_tree_templates),
                              reinterpret_cast<vfs::TemplateInstance*>(n), &k_ai_instance_dir_vt);
-    // at the tail of the state's list
     engine::ObjLink* head = &s->list;
     n->link.next = head;
     engine::ObjLink* last = head->prev.get();
@@ -191,9 +175,7 @@ void creature_ai_create_instance(CreatureAiState* s, vfs::TemplateDir* d, u32) {
     last->next = &n->link;
 }
 
-// @gow1 000128fc  a state's animation changed: resolve it again, then one template directory
-// "<name>_ACT<i>" per animation of it (at least one) in its Navigation (or Bank) directory, each with an
-// "Instance" variable over the state's instance number and a "Create Instance" action
+// @gow1 000128fc
 // @lib gow1 00324880 sprintf
 void creature_ai_state_changed(vfs::Var* v) {
     auto* s = static_cast<CreatureAiState*>(ptr<void>(u32(v->_10)));
@@ -219,7 +201,7 @@ void creature_ai_state_changed(vfs::Var* v) {
         var->kind = 0;
         var->_10 = 0;
         var->value = &s->instance;
-        var->kind = (u32(var->kind) & 0x0fffffff) | 0x48000000;   // u16, bit 27
+        var->kind = (u32(var->kind) & 0x0fffffff) | 0x48000000;
         vfs::dir_add(d, var);
         d->ref_num = var;
         d->_30 = i;
@@ -238,10 +220,7 @@ void creature_ai_state_changed(vfs::Var* v) {
     } while (i < u32(s32(s->count) > 0 ? s32(s->count) : 1));
 }
 
-// @gow1 000122ec  first time only (no "/Animation/<name>" yet): the group with a Navigation directory
-// (kind 0) and a "Bank%2d" directory per further kind, a flagged text variable per state (named from the
-// names table) that writes the state's animation id and calls creature_ai_state_changed, the animation
-// record's tween variables, then the level's "<name>.twk" values loaded into it
+// @gow1 000122ec
 // @lib gow1 00324880 sprintf
 void creature_ai_load(CreatureAi* t) {
     char dir[0x100];
@@ -274,7 +253,7 @@ void creature_ai_load(CreatureAi* t) {
     vfs::load_tweaks(twk, dir, 0);
 }
 
-// @gow1 00012c58  every state without an animation yet resolved
+// @gow1 00012c58
 void creature_ai_resolve_all(CreatureAi* t) {
     for (s32 k = 0; k < s32(t->kinds); k++) {
         CreatureAiState* a = t->states[k].get();
@@ -284,7 +263,7 @@ void creature_ai_resolve_all(CreatureAi* t) {
     }
 }
 
-// @gow1 00011eec  (0x40 bytes)
+// @gow1 00011eec
 CreatureAi* creature_ai_alloc() {
     if (!g_creature_ai_pool) g_creature_ai_pool = vfs::pool_for(0x40);
     return static_cast<CreatureAi*>(mem::pool_alloc(g_creature_ai_pool.get()));
@@ -323,14 +302,13 @@ void creature_ai_construct(CreatureAi* t, const char* name, u32 anims, s32 n, s3
     creature_ai_resolve_all(t);
 }
 
-// @gow1 001bd954  the node of the world's current level tree whose frame names `name`
+// @gow1 001bd954
 engine::FrameTreeNode* frame_tree_find_current(const char* name) {
     engine::ObjClass* world = g_006cffd0[27].get();
     return engine::frame_tree_find(ptr<engine::FrameTreeNode>(world->vt->slot_48(world)), name);
 }
 
-// @gow1 00012ed8  the creature's "<name>_AI" table; the first ask makes it in the level that knows the
-// creature, registers it there and hands the level a deleter for it
+// @gow1 00012ed8
 // @lib gow1 00324880 sprintf
 CreatureAi* creature_ai_get(const char* name, u32 anims, s32 n, s32 kinds, const char* stand) {
     char key[0x28];
@@ -348,7 +326,6 @@ CreatureAi* creature_ai_get(const char* name, u32 anims, s32 n, s32 kinds, const
     auto* del = static_cast<AiDeleter*>(mem::alloc(sizeof(AiDeleter)));
     del->table = t;
     del->fn = ai_deleter_destroy;
-    // a 12-byte list node at the tail of the level's owned list (+0x7c)
     auto* head = reinterpret_cast<engine::DList*>(node + 0x7c);
     auto* e = static_cast<engine::DList*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
     e->value = del;
@@ -361,5 +338,5 @@ CreatureAi* creature_ai_get(const char* name, u32 anims, s32 n, s32 kinds, const
     return t;
 }
 
-}  // namespace gowc::game
+}
 

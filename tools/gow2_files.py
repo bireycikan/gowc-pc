@@ -1,27 +1,10 @@
-"""SuperMedo GoW Collection decomp: which GOW1 source files the gow2 target compiles as they are.
-
-usage: gow2_files.py [--list] [--why]   -> src/gow2/shared_files.txt (rewritten only when it changes)
-
-A src/gow1 .cpp file is shared when it has at least one function with a "closed" GOW2 partner (or an "open" one
-checked by hand in work/gow2/pairs_manual.tsv) in
-work/gow2/pairs.tsv (tools/gow2_pair.py: the same code and constants, every callee closed too, so the C++ does in
-GOW2 what it does in GOW1) and every other GOW1 function tagged in it (@gow1 / @gow1-inline, functions only;
-global tags do not count) has no GOW2 partner of any class: GOW1-only code, compiled in but never called by GOW2
-code (a closed caller only calls closed callees). A file with a function whose GOW2 counterpart differs (open,
-data, shape, near) is not shared, nor one defining a function name that src/gow2 defines (GOW2's own version).
-Files of the GOW1 boot (boot/static_init.cpp, main_pc.cpp, gen/) and quarantined files never are. CMake adds the
-listed files to the gow2 target (GOW2_SRC); calls from them into GOW1 files that are not listed get fatal link
-stubs (tools/gow2_link_stubs.py). --why lists the files with closed code that are not shared, and why.
-src/gow2/shared_extra.txt (hand-kept) adds files whose differing functions are dead code in gow2 (nothing GOW2
-wires calls them: no vtable or callback table refers to them); still dropped on a name clash with src/gow2.
-"""
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import progress  # noqa: E402
-import srcnames  # noqa: E402
+import progress
+import srcnames
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAG = re.compile(r'@gow1(?:-inline)?\s+([0-9a-fA-F]{8})')
@@ -32,7 +15,6 @@ VERIFIED_OPEN = set()
 
 
 def gow1_only_names(path):
-    """names tagged inside "#if GOWC_GAME == 1" blocks (GOW1-only code: no clash with GOW2's own version)"""
     lines = open(path, encoding='utf-8', errors='replace').read().split(chr(10))
     keep, depth, only = [], 0, None
     for l in lines:
@@ -58,8 +40,6 @@ def gow1_only_names(path):
 
 
 def gow1_only_tags(path):
-    """GOW1 addresses tagged inside "#if GOWC_GAME == 1" blocks: that code is not compiled into
-    gow2, so a GOW2 partner that differs does not keep the file out (GOW2's own version lives in src/gow2)"""
     out, depth, only = set(), 0, None
     for l in open(path, encoding='utf-8', errors='replace'):
         t = l.strip()
@@ -79,14 +59,13 @@ def gow1_only_tags(path):
 
 
 def gow1_callees(addrs):
-    """{GOW1 function: its callees} (bl targets and function descriptors loaded from the TOC)"""
     import ps3elf
     e = ps3elf.Elf(os.path.join(ROOT, 'work', 'bin', 'GOW1.elf'))
     size = {}
     for l in open(os.path.join(ROOT, 'work', 'gow1', 'functions.tsv')).readlines()[1:]:
         r = l.split('	')
         size[int(r[0], 16)] = int(r[2])
-    opd = dict(e.opd_entries())   # descriptor -> code
+    opd = dict(e.opd_entries())
     out = {}
     for a in addrs:
         n = size.get(a, 0)
@@ -107,18 +86,12 @@ def gow1_callees(addrs):
 
 
 def closed_gow1():
-    """GOW1 functions with a closed GOW2 partner; GOW1 functions whose GOW2 partners are all of another class"""
     closed, other = set(), set()
     for l in open(os.path.join(ROOT, 'work', 'gow2', 'pairs.tsv')).readlines()[1:]:
         r = l.rstrip('\n').split('\t')
         if r[3] == '-':
             continue
         (closed if r[2] == 'closed' else other).add(int(r[3], 16))
-    # pairs checked by hand (work/gow2/pairs_manual.tsv) that are only "open" (a callee not verified yet) count
-    # (also "near" ones, e.g. a GOW2 function whose cold tail the survey split off, checked by hand:
-    # the same instructions, constants, globals (gmap) and callees)
-    # as closed here: their own C++ is right for GOW2; a differing callee in a file that is not shared gets a
-    # fatal link stub in gow2, so the boot stops there instead of running GOW1 code
     mp = os.path.join(ROOT, 'work', 'gow2', 'pairs_manual.tsv')
     cls = {}
     for l in open(os.path.join(ROOT, 'work', 'gow2', 'pairs.tsv')).readlines()[1:]:
@@ -129,8 +102,7 @@ def closed_gow1():
             r = l.rstrip('\n').split('\t')
             if len(r) >= 2 and r[0].strip():
                 b, a = int(r[0], 16), int(r[1], 16)
-                # data: a differing constant the GOW1 C++ picks by GOWC_GAME, checked by hand
-                if cls.get(b) in (('open', '%08x' % a), ('near', '%08x' % a), ('data', '%08x' % a)):   # near: checked by hand (b155)
+                if cls.get(b) in (('open', '%08x' % a), ('near', '%08x' % a), ('data', '%08x' % a)):
                     closed.add(a)
                     VERIFIED_OPEN.add(a)
     return closed, other - closed
@@ -169,8 +141,6 @@ def shared_files(why=None):
                 continue
             out.append(rel)
             owned[rel] = a
-    # a verified-open function's callees that are not closed must not run GOW1 code in gow2: when one is
-    # defined in a shared file (a GOW1-only function there), the verified function's file is not shared
     where = {x: f for f, xs in owned.items() for x in xs}
     calls = gow1_callees({x for f, xs in owned.items() for x in xs & VERIFIED_OPEN})
     shared = set(out)

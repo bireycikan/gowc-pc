@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the player's own sword trail a frame (player_frame2's last
-// step 0x94694; GOW1 has no such step): the "MAT_swordtrail" object at the player +0x18c keeps two points in the
-// hero's space (the middle of the two hand joints and the trail joint), its brightness follows how much the trail
-// faces the camera, and it is drawn while a move asks for it (flag 2).
 #include <cmath>
 
 #include "gow1/engine/model.h"
@@ -10,16 +6,16 @@
 #include "gow2/game/follow_cam2.h"
 
 namespace gowc::engine {
-Mat4* model_joint_world(Mat4* out, Model* m, s32 joint);   // 0x258024 (src/engine/engine/model_pose.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);                  // 0x24be88 (class3_track2.cpp)
-}  // namespace gowc::engine
+Mat4* model_joint_world(Mat4* out, Model* m, s32 joint);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+}
 namespace gowc::render {
-void mat4_inverse_rigid(engine::Mat4* out, const engine::Mat4* in);              // 0x2b86a0 (view_math.cpp)
-engine::Vec4* view_to_camera2(engine::Vec4* out, View* v, engine::Vec4 p);      // 0x29af0c (gow2 view.cpp)
-}  // namespace gowc::render
+void mat4_inverse_rigid(engine::Mat4* out, const engine::Mat4* in);
+engine::Vec4* view_to_camera2(engine::Vec4* out, View* v, engine::Vec4 p);
+}
 
 namespace gowc::game {
-void trail_obj_set_on2(u8* o, u32 on);   // 0x23be40 (blades2.cpp)
+void trail_obj_set_on2(u8* o, u32 on);
 
 namespace {
 template <class T>
@@ -35,7 +31,6 @@ struct V {
     f32 x, y, z, w;
 };
 
-// a joint's world matrix: the model's cached one when current, else built
 Mat4 joint_world(engine::Model* m, s32 j) {
     if (u64(m->stamp) == u64(engine::g_xform_stamp)) return m->world_joints.get()[j];
     Mat4 out;
@@ -43,9 +38,9 @@ Mat4 joint_world(engine::Model* m, s32 j) {
     return out;
 }
 V row3(const Mat4& m) { return {m.m[12], m.m[13], m.m[14], m.m[15]}; }
-}  // namespace
+}
 
-// @gow2 0023be48  a trail object's colour (+0x14c..+0x158)
+// @gow2 0023be48
 void trail_obj_set_color2(u8* o, Vec4 c) {
     f(o, 0x14c) = f32(c.x);
     f(o, 0x150) = f32(c.y);
@@ -53,12 +48,7 @@ void trail_obj_set_color2(u8* o, Vec4 c) {
     f(o, 0x158) = f32(c.w);
 }
 
-// @gow2 00094694  the player's sword trail a frame: no trail joint (creature +0x27c -1) or hand joints (+0x3d0 / +0x3d2,
-// 2 on) leaves it. P = the trail joint's place, M = the middle of the hands. The points kept last frame (trail
-// +0x20: two, in the hero's space x1/16) are brought out through the last hero matrix (trail +0x24..); the
-// brightness is (|z| of (M - P) x (B - P) + |z| of (B - A) x (M - A), in the camera's space) / 512, at most 1. Then
-// the hero's matrix is kept, M and P go back in the hero's space (x16), the trail runs at the hero's time rate
-// (+0x15c, flag 4 at +0x140) and is drawn while a hit volume move has flag 2
+// @gow2 00094694
 void player_trail2(u8* p) {
     u8* c = p8(u32(w(p, 4)));
     const s16 jt = s16(at<be<u16>>(c, 0x27c));
@@ -71,14 +61,13 @@ void player_trail2(u8* p) {
     if (jb == -1) return;
     const V a = row3(joint_world(model, ja));
     const V b = row3(joint_world(model, jb));
-    const V M{(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f, (a.w + b.w) * 0.5f};   // TOC 0x53a784
+    const V M{(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f, (a.w + b.w) * 0.5f};
 
     u8* view = nullptr;
     if (const u32 st = g_follow_vols2.state; st) view = p8(u32(w(p8(st), 0xc)));
     u8* t = p8(u32(w(p, 0x18c)));
-    const f32 k = 0.0625f;   // TOC 0x53a82c
+    const f32 k = 0.0625f;
     u8* pts = p8(u32(w(t, 0x20)));
-    // the old points through the old matrix (rows at trail +0x24 / +0x34 / +0x44 / +0x54)
     auto old = [&](u32 o) {
         const f32 x = f32(f(pts, o)) * k, y = f32(f(pts, o + 4)) * k, z = f32(f(pts, o + 8)) * k,
                   ww = f32(f(pts, o + 0xc)) * k;
@@ -95,7 +84,6 @@ void player_trail2(u8* p) {
         return r;
     };
     const V A = old(0), B = old(0x10);
-    // n1 = (M - P) x (B - P)
     const f32 ux = M.x - P.x, uy = M.y - P.y, uz = M.z - P.z;
     const f32 vx = B.x - P.x, vy = B.y - P.y, vz = B.z - P.z;
     Vec4 n1;
@@ -105,7 +93,6 @@ void player_trail2(u8* p) {
     n1.w = 0.0f;
     Vec4 c1;
     render::view_to_camera2(&c1, ptr<render::View>(addr_of(view)), n1);
-    // n2 = (B - A) x (M - A)
     const f32 dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z;
     const f32 ex = M.x - A.x, ey = M.y - A.y, ez = M.z - A.z;
     Vec4 n2;
@@ -115,7 +102,7 @@ void player_trail2(u8* p) {
     n2.w = 0.0f;
     Vec4 c2;
     render::view_to_camera2(&c2, ptr<render::View>(addr_of(view)), n2);
-    f32 s = (std::fabs(f32(c1.z)) + std::fabs(f32(c2.z))) * 0.001953125f;   // TOC 0x53a924
+    f32 s = (std::fabs(f32(c1.z)) + std::fabs(f32(c2.z))) * 0.001953125f;
     if (s <= 0.0f) s = 0.0f;
     else if (!(s < 1.0f)) s = 1.0f;
     Vec4 col;
@@ -125,7 +112,6 @@ void player_trail2(u8* p) {
     col.w = 1.0f;
     trail_obj_set_color2(p8(u32(w(p, 0x190))), col);
 
-    // the hero's matrix (its world one when it follows a joint) kept; M and P put in its space
     auto* inst = ptr<engine::Instance>(u32(w(c, 4)));
     const Mat4* hm = &inst->local;
     if (s16(inst->joint) != -1) {
@@ -150,7 +136,7 @@ void player_trail2(u8* p) {
     for (u32 i = 0; i < 16; i++) f(t, 0x24 + 4 * i) = f32(hm->m[i]);
     t = p8(u32(w(p, 0x18c)));
     pts = p8(u32(w(t, 0x20)));
-    const f32 k16 = 16.0f;   // TOC 0x53a8a8
+    const f32 k16 = 16.0f;
     f(pts, 0) = ml.x * k16;
     f(pts, 4) = ml.y * k16;
     f(pts, 8) = ml.z * k16;
@@ -171,4 +157,4 @@ void player_trail2(u8* p) {
     trail_obj_set_on2(p8(u32(w(p, 0x190))), flags ? 1u : 0u);
 }
 
-}  // namespace gowc::game
+}

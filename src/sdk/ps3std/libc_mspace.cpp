@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - PS3 dlmalloc / mspace (0x32853c–0x32cfc0).
-// Public malloc/free/memalign already @lib in sdk/libc.cpp. Game BP heap uses sdk/mspace
-// directly (gow1/mem/heap.cpp). These tags cover the libc mspace API + dead internals.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -21,66 +18,53 @@ using sdk::mspace_memalign;
 using sdk::mspace_realloc;
 using sdk::mspace_usable_size;
 
-// dlmalloc segment list walk - returns owning segment or null.
 // @gow1 0032853c @gow2 003772f4
-void* heap_find_segment(void* /*ms*/, u32 /*addr*/) { return nullptr; }
+void* heap_find_segment(void*, u32) { return nullptr; }
 
-// True if a chunk header looks corrupt / out of range.
 // @gow1 00328570 @gow2 00377328
-bool heap_chunk_bad(void* /*ms*/, u32 /*chunk*/) { return false; }
+bool heap_chunk_bad(void*, u32) { return false; }
 
-// In-use bit / fence checks used by debug paths.
 // @gow1 003285c4 @gow2 0037737c
-u32 heap_check_inuse(void* /*ms*/, u32 /*chunk*/) { return 0; }
+u32 heap_check_inuse(void*, u32) { return 0; }
 
 // @gow1 003286ac @gow2 00377464
-u32 heap_check_prev(void* /*ms*/, void* /*chunk*/) { return 0; }
+u32 heap_check_prev(void*, void*) { return 0; }
 
 // @gow1 0032875c @gow2 00377514
-u32 heap_check_next(void* /*ms*/, void* /*chunk*/) { return 0; }
+u32 heap_check_next(void*, void*) { return 0; }
 
-// realloc-shrink probe (true → cannot shrink in place).
 // @gow1 0032889c @gow2 00377654
-bool heap_cannot_shrink(void* /*ms*/, void* /*p*/, u32 /*need*/) { return false; }
+bool heap_cannot_shrink(void*, void*, u32) { return false; }
 
-// Large consolidate / binning helper (only used under full dlmalloc).
 // @gow1 00328938 @gow2 003776f0
-void heap_consolidate(void* /*ms*/) {}
+void heap_consolidate(void*) {}
 
 // @gow1 00328c2c @gow2 003779e4
-void heap_bin_insert(void* /*ms*/, void* /*chunk*/) {}
+void heap_bin_insert(void*, void*) {}
 
-// Align and install the top chunk.
 // @gow1 00328df4 @gow2 00377bac
-void heap_init_top(void* /*ms*/, void* /*mem*/, u32 /*bytes*/) {}
+void heap_init_top(void*, void*, u32) {}
 
-// Initialize the 32 smallbin circular links.
 // @gow1 00328e58 @gow2 00377c10
-void heap_init_smallbins(void* /*ms*/) {}
+void heap_init_smallbins(void*) {}
 
-// malloc_usable_size guts (chunk at p-8, size in header).
 // @lib gow1 00328e88 malloc_usable_size @lib gow2 00377c40 malloc_usable_size
 u32 chunk_usable_size(const void* p) { return mspace_usable_size(p); }
 
-// One-shot dlmalloc global defaults (page size etc.). Host mspace needs none of this.
 // @gow1 00328ec4 @gow2 00377c7c
 void malloc_globals_init() {}
 
-// Lock the mspace lwmutex (+0x1b8). Host mspace has its own mutex.
 // @gow1 00328f34 @gow2 00377cec
-s32 mspace_lock(void* /*ms*/) { return 0; }
+s32 mspace_lock(void*) { return 0; }
 
-// Unlock (+ optional allocation trace). Always unlocks on the success path.
 // @gow1 00328f78 @gow2 00377d30
-void mspace_unlock(void* /*ms*/) {}
+void mspace_unlock(void*) {}
 
-// Trim / release unused top (no-op on host mspace).
 // @gow1 0032928c @gow2 00378044
-s32 mspace_trim(void* /*ms*/) { return 0; }
+s32 mspace_trim(void*) { return 0; }
 
-// Internal allocator path used by an unused CRT wrapper (0x32ce00).
 // @gow1 00329430 @gow2 003781e8
-void* mspace_alloc_internal(void* /*ms*/, u32 size) {
+void* mspace_alloc_internal(void*, u32 size) {
     (void)size;
     return nullptr;
 }
@@ -94,18 +78,15 @@ void* mspace_malloc_f(u32 msp, u32 size) { return mspace_malloc(msp, size); }
 // @lib gow1 0032c348 mspace_memalign @lib gow2 0037b100 mspace_memalign
 void* mspace_memalign_f(u32 msp, u32 align, u32 size) { return mspace_memalign(msp, align, size); }
 
-// 4-byte trampoline: b 0x32c348
 // @lib gow1 0032c640 mspace_memalign @lib gow2 0037b3f8 mspace_memalign
 void* mspace_memalign_entry(u32 msp, u32 align, u32 size) { return mspace_memalign(msp, align, size); }
 
 // @lib gow1 0032c644 mspace_realloc @lib gow2 0037b3fc mspace_realloc
 void* mspace_realloc_f(u32 msp, void* p, u32 size) { return mspace_realloc(msp, p, size); }
 
-// independent_calloc / bulk alloc (unused by game).
 // @gow1 0032c894 @gow2 0037b64c
-void* mspace_bulk_alloc(u32 /*msp*/, u32 /*n*/, u32 /*elem*/, void** /*chunks*/) { return nullptr; }
+void* mspace_bulk_alloc(u32, u32, u32, void**) { return nullptr; }
 
-// realloc(p,n) or malloc(n) when p==0.
 // @lib gow1 0032c9b8 @lib gow2 0037b770
 void* mspace_realloc_or_malloc(u32 msp, void* p, u32 size) {
     if (!p) return mspace_malloc(msp, size);
@@ -115,17 +96,14 @@ void* mspace_realloc_or_malloc(u32 msp, void* p, u32 size) {
 // @lib gow1 0032c9e4 mspace_calloc @lib gow2 0037b79c mspace_calloc
 void* mspace_calloc_f(u32 msp, u32 n, u32 size) { return mspace_calloc(msp, n, size); }
 
-// Destroy the mspace's lwmutex only (partial teardown).
 // @gow1 0032ca70 @gow2 0037b828
-void mspace_mutex_destroy(void* /*ms*/) {}
+void mspace_mutex_destroy(void*) {}
 
-// Destroy the default heap's mutex (crt).
 // @gow1 0032cab0 @gow2 0037b868
 void default_heap_mutex_destroy() {}
 
-// create_mspace_with_base - game BP heap already inlines sdk::mspace_create.
 // @lib gow1 0032caf4 create_mspace_with_base @lib gow2 0037b8ac create_mspace_with_base
-u32 create_mspace_with_base(void* base, u32 size, s32 /*locked*/) { return mspace_create(base, size); }
+u32 create_mspace_with_base(void* base, u32 size, s32) { return mspace_create(base, size); }
 
 // @lib gow1 0032cc50 destroy_mspace @lib gow2 0037ba08 destroy_mspace
 void destroy_mspace_f(u32 msp) { mspace_destroy(msp); }
@@ -133,7 +111,6 @@ void destroy_mspace_f(u32 msp) { mspace_destroy(msp); }
 // @lib gow1 0032cd98 malloc_usable_size @lib gow2 0037bb50 malloc_usable_size
 u32 malloc_usable_size_f(const void* p) { return mspace_usable_size(p); }
 
-// Default-heap bulk alloc wrapper (unused).
 // @gow1 0032cdc0 @gow2 0037bb78
 void* libc_bulk_alloc(u32 n, u32 elem, void** chunks) {
     (void)n;
@@ -142,9 +119,8 @@ void* libc_bulk_alloc(u32 n, u32 elem, void** chunks) {
     return nullptr;
 }
 
-// Unused CRT entry that called the internal allocator; keep as null.
 // @gow1 0032ce00 @gow2 0037bbb8
-s32 libc_unused_alloc(u32 /*arg*/) { return 0; }
+s32 libc_unused_alloc(u32) { return 0; }
 
 // @lib gow1 0032ce68 realloc @lib gow2 0037bc20 realloc
 void* realloc_f(void* p, u32 size) { return sdk::realloc(p, size); }
@@ -155,32 +131,28 @@ void* calloc_f(u32 n, u32 size) { return sdk::calloc(n, size); }
 // @gow1 0032cf34 @gow2 0037bcec
 void libc_heap_mutex_fini() { default_heap_mutex_destroy(); }
 
-// Destroy the process default mspace (crt). Host C heap lives for process life.
 // @gow1 0032cf58 @gow2 0037bd10
 void libc_heap_destroy() {}
 
-// Hex format helper for the malloc abort dump.
 // @gow1 0032cf80 @gow2 0037bd38
 char* hex_u64(u64 v, char* buf16) {
     for (int i = 15; i >= 0; --i) {
         u32 dig = u32(v & 0xf);
-        // PS3: dig+'0', or dig+'W' when dig>9 ('W'+10 == 'a').
         buf16[i] = char(dig < 10 ? '0' + dig : 'W' + dig);
         v >>= 4;
     }
     return buf16;
 }
 
-// malloc corruption abort: print and exit.
 // @lib gow1 0032cfc0 @lib gow2 0037bd78
 [[noreturn]] void malloc_abort() {
     std::fputs("malloc: heap corruption\n", stderr);
     std::abort();
 }
 
-}  // namespace
+}
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 void* fn_0032853c(void* ms, gowc::u32 addr) { return gowc::ps3std::heap_find_segment(ms, addr); }

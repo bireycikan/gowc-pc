@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - GOW1 static initializers, in the order the PS3 runs them.
-//
-// The PS3 C runtime walks the .ctors table (0x4d0004-0x4d0260) from its end to its start before main();
-// each entry is one source file's _GLOBAL__I_ function. The port calls them explicitly in that order
-// instead of relying on C++ global constructors, whose order across files is unspecified.
 #include "gow1/boot/boot.h"
 #include "sdk/fios/fios.h"
 #include "gow1/engine/camera.h"
@@ -12,7 +7,6 @@
 #include "gow1/sound/param_names.h"
 #include "sdk/cxxrt.h"
 
-// not decompiled yet
 namespace gowc::xpath { void unit140_static_init(); }
 namespace gowc::xpath { void unit139_static_init(); }
 namespace gowc::xpath { void unit138_static_init(); }
@@ -175,7 +169,7 @@ void run_static_initializers() {
     ::gowc::boot::empty_static_init_00273484();
     ::gowc::engine::stopwatch_static_init();
     ::gowc::engine::zero_vectors_static_init();
-    ::gowc::fios::static_init();   // FIOS units 0x25903c 0x2559c0 0x24da64 0x24ac70 0x248e4c
+    ::gowc::fios::static_init();
     ::gowc::boot::empty_static_init_003ed548();
     ::gowc::snd::job_queue_static_init();
     ::gowc::render::entry_static_init();
@@ -292,4 +286,4 @@ void run_static_initializers() {
     ::gowc::game::soldier_template_static_init();
 }
 
-}  // namespace gowc::boot
+}

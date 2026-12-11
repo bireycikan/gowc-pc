@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFESmoothStep_float (vt 0x4d88c8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,8 +11,8 @@ namespace gowc::fx {
 
 struct CfeSmoothStep {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x19e91dd3
-    SharedPtr<EvalBase> b;           // +0x0c  0x2d870a80
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
 };
 GOWC_OFFSET(CfeSmoothStep, a, 0x04);
 GOWC_OFFSET(CfeSmoothStep, b, 0x0c);
@@ -105,4 +104,4 @@ u32 cfe_smooth_step_serialize(CfeSmoothStep* self, EvalBinWriter* w, void* helpe
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

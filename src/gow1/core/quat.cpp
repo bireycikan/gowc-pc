@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: rotation matrix -> quaternion (see quat.h).
 #include "gow1/core/quat.h"
 #include "gow1/core/trig.h"
 #include "gowc/game.h"
@@ -26,7 +25,7 @@ void mat3_to_quat(be<f32>* out, const be<f32>* rows) {
         return;
     }
     if (m11 > m00) {
-        if (!(m22 >= m11)) {   // y is the largest
+        if (!(m22 >= m11)) {
             const f32 s = std::sqrt((m11 - (m22 + m00)) + 1.0f);
             const f32 k = 0.5f / s;
             out[3] = k * (m20 - m02);
@@ -35,7 +34,7 @@ void mat3_to_quat(be<f32>* out, const be<f32>* rows) {
             out[2] = k * (m21 + m12);
             return;
         }
-    } else if (!(m22 >= m00)) {   // x is the largest
+    } else if (!(m22 >= m00)) {
         const f32 s = std::sqrt((m00 - (m22 + m11)) + 1.0f);
         const f32 k = 0.5f / s;
         out[3] = k * (m12 - m21);
@@ -44,7 +43,6 @@ void mat3_to_quat(be<f32>* out, const be<f32>* rows) {
         out[2] = k * (m20 + m02);
         return;
     }
-    // z is the largest
     const f32 s = std::sqrt((m22 - s01) + 1.0f);
     const f32 k = 0.5f / s;
     out[3] = k * (m01 - m10);
@@ -53,7 +51,7 @@ void mat3_to_quat(be<f32>* out, const be<f32>* rows) {
     out[2] = k * (s * s);
 }
 
-// @gow1 001cb940 @gow2 002b77e0  (GOW2 takes a / b by pointer and writes the flipped b back)
+// @gow1 001cb940 @gow2 002b77e0
 void quat_slerp(f32 t, f32 spins, be<f32>* out, const be<f32>* a, const be<f32>* b) {
     const f32 ax = a[0], ay = a[1], az = a[2], aw = a[3];
     f32 bx = b[0], by = b[1], bz = b[2], bw = b[3];
@@ -66,10 +64,10 @@ void quat_slerp(f32 t, f32 spins, be<f32>* out, const be<f32>* a, const be<f32>*
         bx = -bx;
     }
     f32 ka, kb;
-    if (1.0f - c > std::bit_cast<f32>(0x33d6bf95u)) {   // TOC 0x500b88
+    if (1.0f - c > std::bit_cast<f32>(0x33d6bf95u)) {
         const f32 th = acos_poly(c);
         const f32 inv = 1.0f / sin_cos(th, 0);
-        const f32 arc = t * std::fmaf(spins, std::bit_cast<f32>(0x40490fd8u), th);   // 0x500b8c
+        const f32 arc = t * std::fmaf(spins, std::bit_cast<f32>(0x40490fd8u), th);
         ka = inv * sin_cos(th - arc, 0);
         kb = inv * sin_cos(arc, 0);
     } else {
@@ -83,8 +81,6 @@ void quat_slerp(f32 t, f32 spins, be<f32>* out, const be<f32>* a, const be<f32>*
 }
 
 #if GOWC_GAME == 2
-//  GOW1 quat_slerp 0x1cb940 with pi as 0x40490fdb (GOW1 0x40490fd8); b on the far side is flipped in
-// its own memory
 void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b) {
     f32 c = std::fmaf(f32(a[3]), f32(b[3]), std::fmaf(f32(a[2]), f32(b[2]), std::fmaf(f32(a[0]), f32(b[0]), f32(a[1]) * f32(b[1]))));
     if (c < 0.0f) {
@@ -96,10 +92,10 @@ void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b) {
         b[0] = bx;
     }
     f32 ka, kb = t;
-    if (1.0f - c > std::bit_cast<f32>(0x33d6bf95u)) {   // TOC 0x53fe94
+    if (1.0f - c > std::bit_cast<f32>(0x33d6bf95u)) {
         const f32 th = acos_poly(c);
         const f32 inv = 1.0f / sin_cos(th, 0);
-        const f32 arc = t * std::fmaf(spins, std::bit_cast<f32>(0x40490fdbu), th);   // 0x53fe98
+        const f32 arc = t * std::fmaf(spins, std::bit_cast<f32>(0x40490fdbu), th);
         ka = inv * sin_cos(th - arc, 0);
         kb = inv * sin_cos(arc, 0);
     } else {
@@ -112,4 +108,4 @@ void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b) {
 }
 #endif
 
-}  // namespace gowc::math
+}

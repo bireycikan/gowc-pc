@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the asset manager, asset directory and package loader
-// (see asset_manager.h). Only their construction is decompiled so far; the other virtual methods are stubs.
 #include "gow1/assets/asset_manager.h"
 #include "gow1/assets/handle_set.h"
 #include "gow1/assets/loader_containers.h"
@@ -24,7 +22,7 @@ void asset_manager_destruct(AssetManager* m);
 void asset_manager_destroy(AssetManager* m);
 void package_loader_notify_existing(PackageLoader* l, const game::StdString* name);
 void package_loader_destruct(PackageLoader* l);
-}  // namespace gowc::assets
+}
 
 namespace gowc::assets {
 
@@ -36,18 +34,18 @@ struct RawListNode {
     bep<RawListNode> next, prev;
     u8 value[8];
 };
-}  // namespace
+}
 
 bep<PackageLoader> g_package_loader;   // @gow1 0056272c @gow2 006b8a38
 
 void raw_tree_construct(RawTree* t, u32 node_size, u32 color_offset) {
     u8* h = static_cast<u8*>(mem::alloc_aligned(node_size, 4));
-    auto* links = reinterpret_cast<bep<u8>*>(h);   // left, parent, right
+    auto* links = reinterpret_cast<bep<u8>*>(h);
     links[0] = nullptr;
     links[1] = nullptr;
     links[2] = nullptr;
     h[color_offset] = ps3std::kBlack;
-    h[color_offset + 1] = 1;   // isnil
+    h[color_offset + 1] = 1;
     t->head = h;
     t->size = 0;
     links[1] = h;
@@ -55,7 +53,6 @@ void raw_tree_construct(RawTree* t, u32 node_size, u32 color_offset) {
     links[2] = h;
 }
 
-// ---- AssetManager (vtable 0x4d98b0)
 static void asset_manager_vt_cancel(AssetManager* m, game::StdString* name) {
     asset_manager_cancel_pending_named(m, name);
 }
@@ -79,7 +76,6 @@ void asset_manager_construct(AssetManager* m) {
     cellFsAioInit(media::data_root());
 }
 
-// a factory around a plain function; the owner gets a count block for nothing
 // @gow1 002c18e8 @gow2 001e4ac0
 void asset_factory_make(AssetFactory* out, u32 zero, void (*fn)()) {
     out->owner.pn = nullptr;
@@ -89,7 +85,6 @@ void asset_factory_make(AssetFactory* out, u32 zero, void (*fn)()) {
     out->owner.pn = render::shared_count_new(nullptr);
 }
 
-// map::insert: a type that already has a factory keeps it
 // @gow1 002c21d0 @gow2 001e53a8
 void asset_manager_add_factory(AssetManager* m, u32 type, const AssetFactory& f) {
     FactoryEntry e;
@@ -99,7 +94,6 @@ void asset_manager_add_factory(AssetManager* m, u32 type, const AssetFactory& f)
     if (e.factory.owner.pn) render::shared_release(e.factory.owner.pn.get());
 }
 
-// ---- AssetDirectory (vtable 0x4d9680)
 const AssetHandleVt g_handle_directory_vt = {handle_derived_destruct, handle_derived_delete};   // @gow1 004d9878 @gow2 00514590
 
 DirectoryEntry::DirectoryEntry(const DirectoryEntry& o) : stamp(o.stamp) {
@@ -108,21 +102,17 @@ DirectoryEntry::DirectoryEntry(const DirectoryEntry& o) : stamp(o.stamp) {
 }
 
 DirectoryEntry::~DirectoryEntry() {
-    // StdString has no non-trivial destructor; tidy the SSO/heap buffer explicitly.
     handle_destruct(&handle);
     game::destruct(&name);
 }
 
 namespace {
 
-// false (with an "AssetNotCached" message) when the whole name matches one of the refused patterns
-// (boost::regex_match(name.c_str(), pattern), inlined: perl_matcher 0x42d3c0 / 0x415838)
 // @gow1 002bf7ac @gow2 001e2984
 bool name_allowed(AssetDirectory* d, const game::StdString* name) {
     for (DirectoryPattern* p = d->patterns.begin_ptr(); p != d->patterns.end_ptr(); ++p) {
         const auto* re = static_cast<const BasicRegex*>(p->px.get());
         if (!regex_match(name->myptr(), re, 0)) continue;
-        // pattern.str(): the expression's text (empty for an invalid one)
         ps3std::string text;
         if (const RegexData* impl = re->impl.get())
             if (s32(impl->status) == 0) text.assign(impl->expression.get(), u32(impl->expression_len));
@@ -132,15 +122,13 @@ bool name_allowed(AssetDirectory* d, const game::StdString* name) {
     return true;
 }
 
-}  // namespace
+}
 
-// (external linkage: component/sync_stamp.cpp clears its date stamp through it too)
 // @gow1 002f26d0 @gow2 00208648
 void stamp_clear(DirectoryStamp* s) {
     for (auto& w : s->words) w = 0;
 }
 
-// a name that is already there keeps its asset
 // @gow1 002bfb54 @gow2 001e2d2c
 void asset_directory_add(AssetDirectory* d, AssetHandle* h, game::StdString* name) {
     if (!name_allowed(d, name)) return;
@@ -184,7 +172,6 @@ void asset_directory_construct(AssetDirectory* d) {
     d->listeners.construct();
 }
 
-// adds the listener unless an equal one is there
 // @gow1 002bf26c @gow2 001e2444
 void asset_directory_add_listener(AssetDirectory* d, const DirectoryListener& l) {
     for (DirectoryListener* e = d->listeners.begin_ptr(); e != d->listeners.end_ptr(); ++e) {
@@ -194,8 +181,6 @@ void asset_directory_add_listener(AssetDirectory* d, const DirectoryListener& l)
     d->listeners.push_back(l);
 }
 
-// ---- PackageLoader (vtable 0x4d9930)
-// takes ownership of the directory (shared_ptr reset)
 // @gow1 002c47d0 @gow2 003299a0
 static void package_loader_set_directory(PackageLoader* l, AssetDirectory* dir) {
     render::SharedCount* pn = render::shared_count_new(dir, &render::g_shared_count_ptr_vt2);
@@ -224,7 +209,6 @@ bool AssetNameLess::operator()(const game::StdString& a, const game::StdString& 
     return la < lb;
 }
 
-// map insert: a name that is already there keeps its asset
 // @gow1 002c490c @gow2 00329adc
 static void package_loader_add_asset(PackageLoader* l, game::StdString* name, AssetHandle* h) {
     alignas(4) u8 raw[sizeof(AssetNameEntry)];
@@ -236,7 +220,6 @@ static void package_loader_add_asset(PackageLoader* l, game::StdString* name, As
     game::destruct(&e->name);
 }
 
-// the handle of a named asset; an unknown name gets a new, empty entry (loaded on its first lock)
 // @gow1 002c528c @gow2 0032a45c
 static void package_loader_find(AssetHandle* out, PackageLoader* l, game::StdString* name) {
     auto* node = l->assets_by_name.find(*name);
@@ -272,4 +255,4 @@ void package_loader_construct(PackageLoader* l, AssetManager* m) {
     l->directory.px = nullptr;
 }
 
-}  // namespace gowc::assets
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: an instance's kept state given back when its level
-// comes back. The other half of game::instance_state_save (0x1a19c, game/script_frame.cpp): the
-// SavedInstance the visited record kept for the instance's node (list 1) is applied to the new instance and
-// dropped. Called by SCR_Entities' instance callback on message 0x78 (game/script_level.cpp 0x21060).
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
@@ -9,13 +5,13 @@
 #include "gow1/game/script_entities.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::game {
 struct LevelScriptObj;
-void instance_set_save_mode(engine::Instance* in, s32 mode);   // 0x18808 script_frame.cpp
-}  // namespace gowc::game
+void instance_set_save_mode(engine::Instance* in, s32 mode);
+}
 
 namespace gowc::foe {
 
@@ -27,8 +23,6 @@ using game::ListHead;
 
 namespace {
 
-// the classes whose children SavedInstance::stopped covers (bit i: kStoppedClasses[i]; 0x474520) and those
-// whose children take the kept scale (0x474540)
 constexpr u32 kStoppedClasses[] = {0x1c, 0xf, 0x1e, 0x27, 0x1a, 0x17, 4};
 constexpr u32 kScaleClasses[] = {0x1c, 0xf, 0x27};
 constexpr u32 kClassScrEntities = 4;
@@ -54,13 +48,9 @@ void activate(Obj* o) {
     c->vt->activate(c, o);
 }
 
-}  // namespace
+}
 
-// @gow1 0001e304  the kept state of the instance's node (none: nothing) put back: the children it had
-// stopped stopped again (class 17's by their switch state, only when one of 0x100..0x400 is kept), the
-// model's joint flags, the scale (as alpha, /255) of its 0x1c/0xf/0x27 children, the animation (on or off,
-// its clip started again, time, rate and eval flags) and its sounds' modes (base 5, first sound the most
-// significant); then the instance kept in save mode 1 and the entry freed
+// @gow1 0001e304
 void instance_state_restore(game::VisitedRecord* r, Instance* in) {
     ListHead& list = r->lists[1];
     const u16 node_id = reinterpret_cast<const engine::InstanceDef*>(in->def.get())->node_id;
@@ -80,7 +70,7 @@ void instance_state_restore(game::VisitedRecord* r, Instance* in) {
                 if (cls == kClassScrEntities &&
                     u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(o) + 0x30)) ==
                         bfn<void(engine::C4Obj*)>::to_addr(game::scr_entities_release))
-                    continue;   // SCR_Entities' own class 4 object
+                    continue;
                 if (active(o)) deactivate(o);
             }
         }
@@ -137,7 +127,6 @@ void instance_state_restore(game::VisitedRecord* r, Instance* in) {
         engine::anim_player_update(anim);
     }
 
-    // the sounds (up to 13): their count of base-5 digits, the last sound's the least significant
     if (Obj* first = first_child(in, kClassSound)) {
         u32 count = 1;
         for (Obj* o = next_child(first); o && count < 13; o = next_child(o)) ++count;
@@ -153,11 +142,9 @@ void instance_state_restore(game::VisitedRecord* r, Instance* in) {
             engine::c26_obj_set_mode(reinterpret_cast<engine::C26Obj*>(o), modes[i]);
     }
 
-    // the PS3 calls 0x18840 (handler_instance_keep, anonymous in A's script_handlers.cpp) with no object:
-    // that is save mode 1
     game::instance_set_save_mode(in, 1);
     game::unlink(&s->link);
     s->vt->destroy(s);
 }
 
-}  // namespace gowc::foe
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_Fog and SCR_LayeredFog, class-4 script objects
-// that put their colour, depth range and scrolling layer into the light target (light_target.h) each frame
-// their level is seen (0x63884-0x64600, the run callbacks 0x354738-0x354d88).
 #include <cmath>
 #include <cstring>
 #include "gow1/engine/c4_object.h"
@@ -13,21 +10,21 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame time (seconds)
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::engine {
-u32 vis_zones_see_level(u8* zones, Vec4 pos, const void* level);   // 0x1a8da0 vis_zones.cpp
+u32 vis_zones_see_level(u8* zones, Vec4 pos, const void* level);
 }
 
 namespace gowc::game {
 
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+u8* level_perm_or_innermost();
 
 using engine::C4Obj;
 using engine::Vec4;
 
-be<u32> g_fog_applied;   // @gow1 0053a6ac the frame a fog was last applied in
+be<u32> g_fog_applied;   // @gow1 0053a6ac
 
 namespace {
 
@@ -38,29 +35,26 @@ struct FogVt {
     void (*apply)(Fog* self, C4Obj* o);      // 0x08
 };
 
-// the state of both kinds (the object's +0x4c)
 struct Fog {
     bep<const FogVt> vt;     // 0x00
     bep<C4Obj> owner;        // 0x04
-    bep<void> texture;       // 0x08 TXR_FOG, or the texture of the material MAT_<name>
+    bep<void> texture;       // 0x08
 };
 GOWC_SIZE(Fog, 0xc);
 
-// SCR_Fog's words, copied to +0x0c
 struct PlainFog : Fog {
     Vec4 colour;             // 0x0c
     be<u32> depth;           // 0x1c
-    be<f32> speed_u;         // 0x20 texture scroll per second
+    be<f32> speed_u;         // 0x20
     be<f32> speed_v;         // 0x24
-    be<f32> spin_speed;      // 0x28 degrees per second
+    be<f32> spin_speed;      // 0x28
     be<u32> scale;           // 0x2c
-    char name[0x18];         // 0x30 the texture's name
+    char name[0x18];         // 0x30
     be<s32> mode;            // 0x48
-    be<s32> word_38;         // 0x4c -1 unless 0..0x80
+    be<s32> word_38;         // 0x4c
 };
 GOWC_SIZE(PlainFog, 0x50);
 
-// SCR_LayeredFog's words, copied to +0x0c
 struct LayeredFog : Fog {
     Vec4 colour;             // 0x0c
     Vec4 v10;                // 0x1c
@@ -77,9 +71,9 @@ struct LayeredFog : Fog {
 };
 GOWC_SIZE(LayeredFog, 0x7c);
 
-// @gow1 00063884  @gow1 000642e8  the light target lets go of its texture
+// @gow1 00063884 @gow1 000642e8
 void fog_dtor(Fog* f) {
-    f->vt = nullptr;   // (the base table 0x4d1b48)
+    f->vt = nullptr;
     LightTarget* t = light_target();
     if (!f->texture) return;
     if (t->own.texture.get() != f->texture.get()) return;
@@ -93,7 +87,6 @@ void fog_destroy(Fog* f) {
     mem::free_checked(f);
 }
 
-// the scroll of this frame added in the light set (the speeds per second, the spin in degrees)
 void fog_scroll(LightSet* s, Fog* f, f32 speed_u, f32 speed_v, f32 spin_speed, u32 scale) {
     void* tex = f->texture.get();
     const f32 dt = g_0052b750;
@@ -113,7 +106,7 @@ void fog_scroll(LightSet* s, Fog* f, f32 speed_u, f32 speed_v, f32 spin_speed, u
     }
 }
 
-// @gow1 00064118  SCR_Fog into the light target's set
+// @gow1 00064118
 void plain_fog_apply(Fog* self, C4Obj* o) {
     auto* f = static_cast<PlainFog*>(self);
     LightSet* s = &light_target()->own;
@@ -122,7 +115,7 @@ void plain_fog_apply(Fog* self, C4Obj* o) {
     fog_scroll(s, f, f->speed_u, f->speed_v, f->spin_speed, f->scale);
 }
 
-// @gow1 0006451c  SCR_LayeredFog: the same with its three colours and floats
+// @gow1 0006451c
 void layered_fog_apply(Fog* self, C4Obj* o) {
     auto* f = static_cast<LayeredFog*>(self);
     LightSet* s = &light_target()->own;
@@ -150,8 +143,7 @@ void layered_fog_destroy(Fog* f) {
 const FogVt k_plain_fog_vt = {plain_fog_dtor, plain_fog_destroy, plain_fog_apply};           // @gow1 004d1b30
 const FogVt k_layered_fog_vt = {layered_fog_dtor, layered_fog_destroy, layered_fog_apply};   // @gow1 004d1b18
 
-// @gow1 000639f8  nonzero when the level should show its fog: always in CXT_default, else when the
-// viewport camera stands in a visibility zone that sees the level (or the level has no zones)
+// @gow1 000639f8
 u32 fog_level_seen(u8* level) {
     const char* cxt = reinterpret_cast<const char*>(ptr<u8>(*reinterpret_cast<be<u32>*>(level + 0x7c)) + 0x34);
     if (sdk::stricmp(cxt, "CXT_default") == 0) return 1;
@@ -183,14 +175,14 @@ u8* owner_level(C4Obj* o) {
     return static_cast<u8*>(c->vt->slot_50(c, reinterpret_cast<engine::ObjHdr*>(o->owner.get())));
 }
 
-// @gow1 0006407c  the object's level entered: its fog applied when the level is seen
+// @gow1 0006407c
 void fog_enter(C4Obj* o) {
     if (fog_level_seen(owner_level(o)) == 0) return;
     auto* f = static_cast<Fog*>(o->type_state.get());
     f->vt->apply(f, o);
 }
 
-// @gow1 00064330  the object left: the light target forgets it (and its material's texture)
+// @gow1 00064330
 void fog_leave(C4Obj* o) {
     LightTarget* t = light_target();
     if (t->own.owner.get() != o) return;
@@ -203,10 +195,9 @@ void fog_leave(C4Obj* o) {
     t->own.flags = u32(t->own.flags) | 1;
 }
 
-// @gow1 00063d1c @gow1 00063b30  the light target made with the first fog; the object's enter callback set and the
-// texture looked up: "FOG" is TXR_FOG, another name the texture of MAT_<name> (then the leave callback too)
+// @gow1 00063d1c @gow1 00063b30
 void fog_construct(Fog* f, C4Obj* o, const char* name) {
-    f->vt = nullptr;   // (the base table 0x4d1b48)
+    f->vt = nullptr;
     f->owner = o;
     if (!light_target()) light_target_create(level_perm_or_innermost());
     o->enter = reinterpret_cast<void*>(fog_enter);
@@ -226,7 +217,7 @@ void fog_construct(Fog* f, C4Obj* o, const char* name) {
     f->owner->_38 = bfn<void(C4Obj*)>::to_addr(fog_leave);
 }
 
-// @gow1 00064000 @gow1 000643cc  SCR_Fog's state from its words (0x44 bytes, the name at +0x24)
+// @gow1 00064000 @gow1 000643cc
 void plain_fog_construct(PlainFog* f, C4Obj* o, const u8* words) {
     fog_construct(f, o, reinterpret_cast<const char*>(words + 0x24));
     f->vt = &k_plain_fog_vt;
@@ -234,7 +225,7 @@ void plain_fog_construct(PlainFog* f, C4Obj* o, const u8* words) {
     if (u32(s32(f->word_38)) + 1 > 0x81) f->word_38 = -1;
 }
 
-// @gow1 00063f08 @gow1 00063f84  SCR_LayeredFog's (0x70 bytes, the name at +0x50)
+// @gow1 00063f08 @gow1 00063f84
 void layered_fog_construct(LayeredFog* f, C4Obj* o, const u8* words) {
     fog_construct(f, o, reinterpret_cast<const char*>(words + 0x50));
     f->vt = &k_layered_fog_vt;
@@ -242,7 +233,7 @@ void layered_fog_construct(LayeredFog* f, C4Obj* o, const u8* words) {
     if (u32(s32(f->word_38)) + 1 > 0x81) f->word_38 = -1;
 }
 
-// @gow1 00064448  the run: applied once a frame (by the first fog to run) while its level is seen
+// @gow1 00064448
 void fog_run(Fog* f, C4Obj* o) {
     if (fog_level_seen(owner_level(o)) == 0) return;
     if (u32(s32(render::g_video.frame)) == u32(g_fog_applied)) return;
@@ -250,13 +241,13 @@ void fog_run(Fog* f, C4Obj* o) {
     g_fog_applied = u32(s32(render::g_video.frame));
 }
 
-// @gow1 0035479c  @gow1 00354738 @gow1 003577b4 @gow1 00356c68  the release: the state destroyed
+// @gow1 0035479c @gow1 00354738 @gow1 003577b4 @gow1 00356c68
 void scr_fog_release(C4Obj* o) {
     if (auto* f = static_cast<Fog*>(o->type_state.get())) f->vt->destroy(f);
     o->type_state = nullptr;
 }
 
-// @gow1 003549e0  @gow1 003549d4
+// @gow1 003549e0 @gow1 003549d4
 void scr_fog_run(C4Obj* o) { fog_run(static_cast<Fog*>(o->type_state.get()), o); }
 
 bool c4_runs(C4Obj* o) {
@@ -273,9 +264,9 @@ void fog_first_run_rest(C4Obj* o) {
     fog_run(static_cast<Fog*>(o->type_state.get()), o);
 }
 
-}  // namespace
+}
 
-// @gow1 00354bc0  SCR_Fog's first run
+// @gow1 00354bc0
 void scr_fog_first_run(C4Obj* o) {
     if (!o->type_state) {
         const u8* words = o->data.get() + u32(o->data_offset);
@@ -286,7 +277,7 @@ void scr_fog_first_run(C4Obj* o) {
     fog_first_run_rest(o);
 }
 
-// @gow1 00354cbc  SCR_LayeredFog's first run
+// @gow1 00354cbc
 void scr_layered_fog_first_run(C4Obj* o) {
     if (!o->type_state) {
         const u8* words = o->data.get() + u32(o->data_offset);
@@ -297,4 +288,4 @@ void scr_layered_fog_first_run(C4Obj* o) {
     fog_first_run_rest(o);
 }
 
-}  // namespace gowc::game
+}

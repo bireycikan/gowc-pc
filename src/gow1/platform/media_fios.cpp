@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P23): building the FIOS stack at boot
-// (media_fios_init 0x1bfb34, called through 0x1c0024) and the game's EDGE zlib decompressor it registers
-// with the dearchiver (vtable 0x4d68f8, 0x2f00 bytes: an SPU inflate task on its own taskset in "BP_Misc").
 #include <atomic>
 #include <bit>
 #include <cstring>
@@ -15,28 +12,27 @@
 #include "sdk/spurs.h"
 
 extern "C" gowc::u8 g_006d0730[];
-extern "C" gowc::bep<gowc::u8> g_00810340;   // the SPURS manager (spurs_manager.cpp)
+extern "C" gowc::bep<gowc::u8> g_00810340;
 
 namespace gowc::media {
 
 using namespace ps3;
 
-// the game's decompressor: fios::decompressor plus the EDGE zlib inflate machinery
 struct ZlibDecompressor {
-    fios::decompressor base;              // 0x00 vt 0x4d68f8 (base class 0x4d6930), type 'zlib'
+    fios::decompressor base;              // 0x00
     u8 _18[0x80 - 0x18];
-    u8 context_save[0xc00];               // 0x80 the inflate task's saved context
+    u8 context_save[0xc00];               // 0x80
     u8 _c80[0x1080 - 0xc80];
-    CellSpursTaskset taskset;             // 0x1080 "edgeDecompressorTaskset"
+    CellSpursTaskset taskset;             // 0x1080
     CellSpursEventFlag event_flag;        // 0x2980
-    u8 queue_buffer[0x200];               // 0x2a00 the inflate queue (header + 12 entries)
-    be<u32> busy_mask;                    // 0x2c00 bit n: jobs[n] in use (0xffff: all)
-    fios::decompress_request jobs[16];    // 0x2c04 the started requests (busy: being inflated)
+    u8 queue_buffer[0x200];               // 0x2a00
+    be<u32> busy_mask;                    // 0x2c00
+    fios::decompress_request jobs[16];    // 0x2c04
     bep<CellSpurs> spurs;                 // 0x2ec4
-    bep<CellSpursTaskset> taskset_ptr;    // 0x2ec8 0 when the taskset could not be created
+    bep<CellSpursTaskset> taskset_ptr;    // 0x2ec8
     bep<CellSpursLFQueue> queue;          // 0x2ecc
     be<u32> queue_entries;                // 0x2ed0
-    be<s32> task_id;                      // 0x2ed4 -1: none
+    be<s32> task_id;                      // 0x2ed4
     u8 ready;                             // 0x2ed8
     u8 _2ed9[0x2f00 - 0x2ed9];
 };
@@ -45,8 +41,6 @@ GOWC_OFFSET(ZlibDecompressor, event_flag, 0x2980);
 GOWC_OFFSET(ZlibDecompressor, task_id, 0x2ed4);
 GOWC_SIZE(ZlibDecompressor, 0x2f00);
 
-// the decompressor constructor's fields (inlined twice in media_fios_init, the second time with the SPURS
-// instance and taskset); capability bits 0x8000/0x2000/0x800 set, 0x4000/0x1000/0x400 cleared
 static void zlib_decompressor_fields(ZlibDecompressor* d, CellSpurs* spurs, CellSpursTaskset* taskset) {
     u8* raw = reinterpret_cast<u8*>(&d->base.caps);
     std::memset(raw, 0, 6);
@@ -62,24 +56,19 @@ static void zlib_decompressor_fields(ZlibDecompressor* d, CellSpurs* spurs, Cell
     d->ready = 0;
 }
 
-// vtable 0x4d68f8 slot 6
 // @gow1 00393a60 @gow2 0042b2b0
 static u32 zlib_context_save_size(ZlibDecompressor*) { return edge::zlib_inflate_task_context_save_size(); }
-// slot 7
 // @gow1 00393a34 @gow2 0042b284
 static u32 zlib_queue_size(ZlibDecompressor*, u32 entries) { return edge::zlib_inflate_queue_size(entries); }
-// slot 8
 // @gow1 003939f8 @gow2 0042b248
 static CellSpursLFQueue* zlib_create_queue(ZlibDecompressor* d) {
     return edge::zlib_create_inflate_queue(d->spurs, d->queue_entries, d->queue_buffer, sizeof(d->queue_buffer));
 }
-// slot 9
 // @gow1 003939c0 @gow2 0042b210
 static s32 zlib_create_task(ZlibDecompressor* d) {
     return s32(edge::zlib_create_inflate_task(d->taskset_ptr, d->context_save, d->queue));
 }
 
-// slot 10: the request queued for the inflate task (the 2-byte zlib header skipped), work flag 1
 // @gow1 00393968 @gow2 0042b1b8
 static void zlib_queue_add(ZlibDecompressor* d, const u8* in, u32 in_size, void* out, u16 skip_before, u32 out_size,
                            u16 skip_after, be<u32>* counter, CellSpursEventFlag* ef, u16 bits) {
@@ -87,8 +76,6 @@ static void zlib_queue_add(ZlibDecompressor* d, const u8* in, u32 in_size, void*
                                          ef, bits, 1);
 }
 
-// the vtables: cell::fios::object (0x4d69a0, its copy 0x4d6988), cell::fios::decompressor (0x4d6968), the EDGE
-// zlib base (0x4d6930) and the game's one (0x4d68f8) with five more slots
 struct ZlibDecompressorVt : fios::DecompressorVt {
     u32 (*context_save_size)(ZlibDecompressor* d);                       // 0x18
     u32 (*queue_size)(ZlibDecompressor* d, u32 entries);                 // 0x1c
@@ -113,14 +100,14 @@ static void set_vt(fios::decompressor* d, const void* vt) {
     d->vt = static_cast<const fios::DecompressorVt*>(vt);
 }
 
-// @gow1 003938a0 @gow2 0042b0f0 @gow1 00394008 @gow2 0042b858  cell::fios::object's destructor (two copies)
+// @gow1 003938a0 @gow2 0042b0f0 @gow1 00394008 @gow2 0042b858
 static void fios_object_dtor(fios::decompressor* d) { set_vt(d, &g_fios_object_vt); }
 // @gow1 00393870 @gow2 0042b0c0 @gow1 00393fd8 @gow2 0042b828
 static void fios_object_destroy(fios::decompressor* d) {
     set_vt(d, &g_fios_object_vt);
     mem::free_checked(d);
 }
-// @gow1 00394050 @gow2 0042b8a0  cell::fios::decompressor's destructor
+// @gow1 00394050 @gow2 0042b8a0
 static void fios_decompressor_dtor(fios::decompressor* d) {
     set_vt(d, &g_fios_decompressor_vt);
     set_vt(d, &g_fios_object_vt);
@@ -132,8 +119,6 @@ static void fios_decompressor_destroy(fios::decompressor* d) {
     mem::free_checked(d);
 }
 
-// the EDGE base's teardown: not ready, the event flag off its queue (when there is a SPURS), the taskset shut
-// down and joined
 static void edge_base_teardown(ZlibDecompressor* d) {
     set_vt(&d->base, &g_edge_zlib_base_vt);
     d->ready = 0;
@@ -146,7 +131,7 @@ static void edge_base_teardown(ZlibDecompressor* d) {
     set_vt(&d->base, &g_fios_decompressor_vt);
     set_vt(&d->base, &g_fios_object_vt);
 }
-// @gow1 00394118 @gow2 0042b968  the EDGE base's destructor
+// @gow1 00394118 @gow2 0042b968
 static void edge_base_dtor(fios::decompressor* d) { edge_base_teardown(zd(d)); }
 // @gow1 00394064 @gow2 0042b8b4
 static void edge_base_destroy(fios::decompressor* d) {
@@ -154,7 +139,6 @@ static void edge_base_destroy(fios::decompressor* d) {
     mem::free_checked(d);
 }
 
-// the game decompressor's teardown: its queue destroyed first
 static void zlib_teardown(ZlibDecompressor* d) {
     set_vt(&d->base, &g_zlib_decompressor_vt);
     if (d->queue) {
@@ -171,31 +155,26 @@ static void zlib_destroy(fios::decompressor* d) {
     mem::free_checked(d);
 }
 
-// @gow1 003937b4 @gow2 0042b004  start, then wait for it (the result size into the request)
+// @gow1 003937b4 @gow2 0042b004
 static s32 decompressor_decompress(fios::decompressor* d, fios::decompress_request* r) {
     const fios::DecompressorVt* vt = d->vt.get();
     void* job = vt->start(d, r);
     return vt->wait(d, job, &r->dst_size);
 }
 
-// a compare-and-swap on a big-endian word
 static bool cas_be(be<u32>* w, u32 have, u32 want) {
     u32 expect = __builtin_bswap32(have);
     return __atomic_compare_exchange_n(reinterpret_cast<u32*>(w), &expect, __builtin_bswap32(want), false,
                                        __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
 }
 
-// @gow1 00393c2c @gow2 0042b47c  a free job slot taken (bit n of the busy mask, searched from the slot last tried; NB with all
-// 16 in use the PS3 code stores the stale value it last computed and takes the slot last tried), the request
-// copied there and marked busy, its event-flag bit cleared and the inflate queued: the whole block into dst
-// (with no dst_part, or with both), else (dst_part without dst) only the part's bytes of the block straight into
-// dst_part. 0 when not ready.
+// @gow1 00393c2c @gow2 0042b47c
 static void* zlib_start(fios::decompressor* base, fios::decompress_request* r) {
     ZlibDecompressor* d = zd(base);
     if (!d->ready) return nullptr;
     u32 slot = 0, want = 0;
     for (;;) {
-        std::atomic_thread_fence(std::memory_order_acquire);   // lwsync
+        std::atomic_thread_fence(std::memory_order_acquire);
         const u32 have = u32(d->busy_mask);
         if (have != 0xffff) {
             while (have & (1u << slot)) slot = (slot + 1) & 15;
@@ -221,15 +200,13 @@ static void* zlib_start(fios::decompressor* base, fios::decompress_request* r) {
     return job;
 }
 
-// @gow1 00393844 @gow2 0042b094  the job's inflate is done
+// @gow1 00393844 @gow2 0042b094
 static bool zlib_is_done(fios::decompressor*, void* job) {
-    std::atomic_thread_fence(std::memory_order_acquire);   // lwsync
+    std::atomic_thread_fence(std::memory_order_acquire);
     return u32(static_cast<fios::decompress_request*>(job)->busy) == 0;
 }
 
-// @gow1 00393a88 @gow2 0042b2d8  waits (on the job's event-flag bit) until the job is done; a part asked for with a whole-block
-// output is copied out of it; the size (the part's, else the block's) to *out_size; the slot cleared and freed.
-// -1 for no job.
+// @gow1 00393a88 @gow2 0042b2d8
 static s32 zlib_wait(fios::decompressor* base, void* job_p, be<u32>* out_size) {
     ZlibDecompressor* d = zd(base);
     if (!job_p) return -1;
@@ -247,7 +224,7 @@ static s32 zlib_wait(fios::decompressor* base, void* job_p, be<u32>* out_size) {
     job->busy = 0;
     std::memset(static_cast<void*>(job), 0, 0x28);
     for (;;) {
-        std::atomic_thread_fence(std::memory_order_acquire);   // lwsync
+        std::atomic_thread_fence(std::memory_order_acquire);
         const u32 have = u32(d->busy_mask);
         if (cas_be(&d->busy_mask, have, have & ~u32(flag))) break;
     }
@@ -289,7 +266,7 @@ static void media_fios_init(MediaState* m) {
     params.max_path = 0x100;
     params.platform = nullptr;
     static const u32 kThreadParams[11] = {0, 0x64, 0x63, 0x101, 0x3e8, 0x5dc, 0x10000, 0x8000, 0x10000, 0x8000,
-                                          0x8000};   // 0x478204
+                                          0x8000};
     for (int i = 0; i < 11; ++i) params.thread_params[i] = kThreadParams[i];
     fios::FIOSInit(&params);
 
@@ -299,17 +276,17 @@ static void media_fios_init(MediaState* m) {
     fios::ps3media_construct(pm, root);
     m->ps3media = pm;
 
-    CellSpurs* spurs = reinterpret_cast<bep<CellSpurs>*>(g_00810340.get() + 4)->get();   // the "BP_Misc" instance
+    CellSpurs* spurs = reinterpret_cast<bep<CellSpurs>*>(g_00810340.get() + 4)->get();
     auto* d = static_cast<ZlibDecompressor*>(mem::alloc_aligned(0x2f00, 0x80));
     d->base.vt = &g_edge_zlib_base_vt;
     zlib_decompressor_fields(d, nullptr, nullptr);
     d->base.vt = &g_zlib_decompressor_vt;
-    d->base.type = 0x7a6c6962;   // 'zlib'
+    d->base.type = 0x7a6c6962;
 
     CellSpursTaskset* taskset = nullptr;
     if (spurs) {
         CellSpursTasksetAttribute attr;
-        static const u8 kPriority[8] = {15, 15, 15, 15, 15, 15, 15, 15};   // 0x478230
+        static const u8 kPriority[8] = {15, 15, 15, 15, 15, 15, 15, 15};
         if (_cellSpursTasksetAttributeInitialize(&attr, 1, 0x280001, 0, kPriority, 8) == 0 &&
             cellSpursTasksetAttributeSetName(&attr, "edgeDecompressorTaskset") == 0 &&
             cellSpursCreateTasksetWithAttribute(spurs, &d->taskset, &attr) == 0)
@@ -320,7 +297,6 @@ static void media_fios_init(MediaState* m) {
         _cellSpursEventFlagInitialize(d->spurs, nullptr, &d->event_flag, CELL_SPURS_EVENT_FLAG_CLEAR_AUTO,
                                       CELL_SPURS_EVENT_FLAG_SPU2PPU) == 0 &&
         cellSpursEventFlagAttachLv2EventQueue(&d->event_flag) == 0) {
-        // as many queue entries as fit the 0x200-byte buffer
         do {
             d->queue_entries = u32(d->queue_entries) + 1;
         } while (zlib_queue_size(d, d->queue_entries) <= 0x200);
@@ -349,8 +325,6 @@ static void media_fios_init(MediaState* m) {
 // @gow1 001c0024 @gow2 002b49e8
 void media_fios_init() { media_fios_init(reinterpret_cast<MediaState*>(g_006d0730)); }
 
-// the FIOS stack taken down in reverse: the archive closed, the scheduler destroyed, then the dearchiver, the
-// decompressor and the PS3 media deleted, FIOS terminated (nothing calls this in GOW1)
 // @gow1 001bf9bc @gow2 002b4380
 void media_fios_shutdown(MediaState* m) {
     fios::op* o = fios::scheduler_close_file(m->scheduler, nullptr, m->psarc);
@@ -362,4 +336,4 @@ void media_fios_shutdown(MediaState* m) {
     fios::FIOSTerminate();
 }
 
-}  // namespace gowc::media
+}

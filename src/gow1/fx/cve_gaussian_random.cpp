@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVEGaussianRandom_vector (vt 0x4d8760).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,8 +11,8 @@ namespace gowc::fx {
 
 struct CveGaussianRandom {
     bep<const void> vt;              // +0x00
-    SharedPtr<VectorEval> mean;      // +0x04  property 0xd0ca408e
-    SharedPtr<VectorEval> sigma;     // +0x0c  property 0xbbb90070
+    SharedPtr<VectorEval> mean;      // +0x04
+    SharedPtr<VectorEval> sigma;     // +0x0c
 };
 GOWC_OFFSET(CveGaussianRandom, mean, 0x04);
 GOWC_OFFSET(CveGaussianRandom, sigma, 0x0c);
@@ -48,7 +47,6 @@ static void bind_vector_child(SharedPtr<VectorEval>& slot, EvalLoadCtx* ctx, u16
     if (u32(ctx->flags) & 1) {
         return;
     }
-    // first word of the property payload is the child type hash passed to the factory
     be<u32> child_hash;
     core::reader_read(static_cast<core::Reader*>(ctx->reader.get()), &child_hash, 4);
     auto* child = static_cast<VectorEval*>(factory_create_child(ctx, 0x10, u32(child_hash), size, arg));
@@ -106,5 +104,5 @@ u32 cve_gaussian_random_serialize(CveGaussianRandom* self, EvalBinWriter* w, voi
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}
 

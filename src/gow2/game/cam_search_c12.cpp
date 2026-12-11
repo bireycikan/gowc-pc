@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the camera curve's sampled search.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -6,13 +5,10 @@
 #include "gow2/game/follow_cam2.h"
 
 namespace gowc::game {
-void cam_curve_view2(engine::Vec4* out, CamCurveState2* s, f32 t, f32 yaw, f32 pitch, engine::Vec4 look);   // 0x5b14c
-engine::Vec4* cam_curve_state_cost2(engine::Vec4* out, const CamCurveState2* cs, f32 t);                   // 0x5bc4c
+void cam_curve_view2(engine::Vec4* out, CamCurveState2* s, f32 t, f32 yaw, f32 pitch, engine::Vec4 look);
+engine::Vec4* cam_curve_state_cost2(engine::Vec4* out, const CamCurveState2* cs, f32 t);
 
-// @gow2 0039f718  the 0x1800000 sampled search (cam_curve_start2): t = i x total / n for i = 0..n, the state's view
-// at t (angles a / b toward `look`) and its cost (0x5bc4c, w); with `now` plus 100 x how far the direction from the
-// cost's point to the view's camera points along `back`. The t of the least cost (the first on ties) back; none
-// (n < 0): 0.
+// @gow2 0039f718
 f32 cam_curve_search_c12(CamCurveState2* s, f32 total, f32 a, f32 b, s32 n, engine::Vec4 look, engine::Vec4 back,
                          u8 now) {
     f32 best_t = 0.0f;
@@ -48,4 +44,4 @@ f32 cam_curve_search_c12(CamCurveState2* s, f32 total, f32 a, f32 b, s32 n, engi
     return best_t;
 }
 
-}  // namespace gowc::game
+}

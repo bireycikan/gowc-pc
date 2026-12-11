@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the model's world joints.
-// GOW1's are engine/model.cpp model_update 0x163d48 and model_skin 0x16376c (not a shared file: most of its
-// functions are still unchecked against GOW2). GOW2's model_skin is GOW1's code over the GOW2 Model layout
-// (model.h; its fmadds take the operands the other way round: the same products); GOW2's model_update has no
-// lazy allocation of the world joints (GOW2's model_construct allocates them).
 #include <cmath>
 
 #include "gow1/engine/model.h"
@@ -13,10 +8,8 @@ namespace gowc::engine {
 namespace {
 inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
 inline Vec4& row(Mat4& m, int r) { return reinterpret_cast<Vec4*>(m.m)[r]; }
-}  // namespace
+}
 
-// World joint matrices from the local ones, parents before children, starting below the root (out[0]).
-// A joint is visible when there are no joint flags, or its parent is visible and its flag is set.
 // @gow2 00258240
 void model_skin(Model* m, Mat4* out, const Mat4* root) {
     JointDef* joints = m->joints;
@@ -48,8 +41,6 @@ void model_skin(Model* m, Mat4* out, const Mat4* root) {
     }
 }
 
-// The world joints when the owner moved since they were made: the root (the owner's world times the model's
-// root matrix), the visibility bits cleared but the root joint's, then the skeleton below it.
 // @gow2 0025881c
 void model_update(Model* m, u64 stamp) {
     Instance* owner = m->owner;
@@ -74,4 +65,4 @@ void model_update(Model* m, u64 stamp) {
     }
 }
 
-}  // namespace gowc::engine
+}

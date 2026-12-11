@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the legal screen's texture, found and locked at
-// start-up (before the subsystems) so it can be shown while the rest loads, and the frame that shows it
-// (drawn between level file pumps while the boot loads).
 #include "gow1/assets/asset_handle.h"
 #include "gow1/assets/asset_manager.h"
 #include "gow1/core/ps2clock.h"
@@ -14,22 +11,21 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006d0864;   // the frame's length so far
-extern gowc::u8 g_00562688[];             // the 3x4 identity
+extern gowc::be<gowc::u32> g_006d0864;
+extern gowc::u8 g_00562688[];
 }
 
 namespace gowc::boot {
 
-be<u32> g_loading_no_overlay;                  // @gow1 0053b050 set: the loading frame draws only the screen
-be<u32> g_loading_hidden;                      // @gow1 0053b054 set: no loading frames
+be<u32> g_loading_no_overlay;                  // @gow1 0053b050
+be<u32> g_loading_hidden;                      // @gow1 0053b054
 be<u32> g_loading_frames;                      // @gow1 0053b058
 bep<assets::AssetHandle> g_legal_screen;   // @gow1 0053b05c
 
 namespace {
 
-// what the legal screen is drawn with: a 2D transform and a font shader on its texture
 struct ScreenQuad {
-    be<f32> matrix[16];           // 0x00 identity
+    be<f32> matrix[16];           // 0x00
     be<u32> _40;
     render::FontShader shader;    // 0x44
 };
@@ -38,14 +34,13 @@ struct ScreenQuad {
 GOWC_OFFSET(ScreenQuad, shader, 0x44);
 #pragma clang diagnostic pop
 
-}  // namespace
+}
 
-// @gow1 000a2298  @gow1 000a2524  one loading frame: the legal screen, full screen on magenta-cleared targets
+// @gow1 000a2298 @gow1 000a2524
 void loading_frame() {
     g_loading_frames = u32(g_loading_frames) + 1;
     if (u32(g_loading_hidden)) return;
     render::draw_context_begin_frame(render::g_draw_context);
-    // the frame's length so far, on the 512-cycle clock (the clock_ticks of system_class.cpp, inlined)
     const u32 t = u32(ps2clock::cycles() >> 9);
     auto& clock = ps2clock::g_clock;
     if (u32(clock.counters.a) > t) clock.total_a = u64(clock.total_a) + 0x10000;
@@ -79,22 +74,19 @@ void loading_frame() {
     render::font_shader_destruct(&q.shader);
 }
 
-u32 loading_frames_off();   // main.cpp
+u32 loading_frames_off();
 
-// @gow1 000a2528  the shell is in: the legal screen kept up 360 frames (6 s) in all, then released; the loading
-// frames draw only the screen from now on
+// @gow1 000a2528
 void legal_screen_end() {
     if (loading_frames_off()) return;
     g_loading_no_overlay = 1;
     loading_frame();
-    // PS3: `while (frames <= 359);` on a value read once (a hang if it were short; the boot's loading frames
-    // have always passed 360 by now). Here the remaining frames are drawn.
     while (u32(g_loading_frames) <= 0x167) loading_frame();
     if (assets::AssetHandle* h = g_legal_screen.get()) h->vt->destroy(h);
     g_legal_screen = nullptr;
 }
 
-// @gow1 000a25c4 @gow1 000a268c (0xa268c: a tail-call thunk)
+// @gow1 000a25c4 @gow1 000a268c
 void legal_screen_load() {
     game::StdString name;
     game::construct(&name, "$/CP2/Legal_Screen/****/legalscreen720.ctxr");
@@ -109,4 +101,4 @@ void legal_screen_load() {
     }
 }
 
-}  // namespace gowc::boot
+}

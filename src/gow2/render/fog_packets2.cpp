@@ -1,16 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Fog and CameraFilter settings blended from their keys,
-// and the Fog's PS2-style GS packets.
-//
-// Settings: the scripts give an effect keys (EffectKey: owner = a settings block, key = its group, value = its
-// weight). fog_params_from_keys2 (0x42cc04, the fog's view-depth pass) and filter_tint_from_keys2 (0x42d3d0, the
-// CameraFilter's apply) blend the blocks the way the Bloom's keys are blended (bloom2.cpp 0x42d15c): the keys of one
-// group in order by their running share, each further group over the result by its total weight (at most 1), and a
-// total below 0.9999 fades the result. The fog's block is Fog +0x40 (0x84 bytes), the filter's CameraFilter +0x40
-// (0x50 bytes).
-//
-// Packets: GS register lists and sprite strips written at the VIF cursor (src/engine/game/view_packets.cpp has the
-// shared helpers). Nothing in the PS3 build reaches these packet writers (no caller, no table); they are the PS2
-// fog's left-overs and are kept as the PS3 code has them.
 #include <cmath>
 #include <cstring>
 
@@ -21,26 +8,25 @@
 #include "gow2/render/effects.h"
 
 namespace gowc::game {
-void view_sky_gradient(render::View* v, const be<f32>* color, const be<f32>* key, u32 z);   // 0x239db8 (game_view_b.cpp)
+void view_sky_gradient(render::View* v, const be<f32>* color, const be<f32>* key, u32 z);
 }
 
 namespace gowc::render {
 
-s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f32>* key, be<f32>* band_at);   // 0x23922c
+s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f32>* key, be<f32>* band_at);
 
-// the Fog's settings (Fog +0x40, 0x84 bytes): what its keys' owners point at
 struct FogParams {
     u8 _00[0x0c];
-    be<u32> level;          // 0x0c the level the material is looked up in (Fog +0x4c)
-    be<f32> color[3][4];    // 0x10 the tint's three colours (Fog +0x50)
-    be<f32> split[3];       // 0x40 0, 0.5, 1: the layered strip's split floats (Fog +0x80)
-    be<s32> depth;          // 0x4c 0x10000 (Fog +0x8c)
-    be<f32> scroll_rate[3]; // 0x50 (Fog +0x90)
-    be<f32> strength;       // 0x5c 1 (Fog +0x9c)
-    char material[0x18];    // 0x60 (Fog +0xa0)
-    be<s32> mode;           // 0x78 the blend (Fog +0xb8)
-    be<s32> light_level;    // 0x7c -1 (Fog +0xbc)
-    be<s32> layered;        // 0x80 (Fog +0xc0)
+    be<u32> level;          // 0x0c
+    be<f32> color[3][4];    // 0x10
+    be<f32> split[3];       // 0x40
+    be<s32> depth;          // 0x4c
+    be<f32> scroll_rate[3]; // 0x50
+    be<f32> strength;       // 0x5c
+    char material[0x18];    // 0x60
+    be<s32> mode;           // 0x78
+    be<s32> light_level;    // 0x7c
+    be<s32> layered;        // 0x80
 };
 GOWC_OFFSET(FogParams, color, 0x10);
 GOWC_OFFSET(FogParams, depth, 0x4c);
@@ -48,12 +34,11 @@ GOWC_OFFSET(FogParams, material, 0x60);
 GOWC_OFFSET(FogParams, layered, 0x80);
 GOWC_SIZE(FogParams, 0x84);
 
-// the CameraFilter's settings (CameraFilter +0x40, 0x50 bytes)
 struct FilterTint {
-    be<f32> head[4];        // 0x00 (CameraFilter +0x40..+0x4c)
-    be<f32> color[3][4];    // 0x10 (the tint, CameraFilter +0x50)
-    be<f32> split[3];       // 0x40 0, 0.5, 1
-    be<s32> mode;           // 0x4c 0
+    be<f32> head[4];        // 0x00
+    be<f32> color[3][4];    // 0x10
+    be<f32> split[3];       // 0x40
+    be<s32> mode;           // 0x4c
 };
 GOWC_OFFSET(FilterTint, color, 0x10);
 GOWC_OFFSET(FilterTint, mode, 0x4c);
@@ -65,9 +50,8 @@ using game::gsp::cursor;
 using game::gsp::put4;
 using game::gsp::set_cursor;
 
-inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }   // PPU fmadds: one rounding
+inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
 
-// a register write of a GIF A+D list (value, register) at the cursor
 void put_ad(u64 value, u32 reg) {
     auto* d = reinterpret_cast<be<u64>*>(cursor());
     d[0] = value;
@@ -84,10 +68,8 @@ void put_float4(f32 a, f32 b, f32 c, f32 d) {
     set_cursor(cursor() + 4);
 }
 
-// SCISSOR over the whole render target ((w - 1) at bit 16, `h` - 1 at bit 48); the 64-bit subtract of the PS3 code
 u64 scissor_bits(u32 w, u32 h) { return ((u64(w) - 1) << 16 & 0xffffffff0000ull) | (u64(h) - 1) << 48; }
 
-// the default settings blocks (inlined fog_construct / camera filter parts)
 void fog_params_default(FogParams* p) {
     for (auto& row : p->color)
         for (auto& c : row) c = 0.0f;
@@ -113,8 +95,6 @@ void filter_tint_default(FilterTint* p) {
     p->mode = 0;
 }
 
-// The blend of an effect's keys into `out` (bloom2.cpp's bloom_params_from_keys2 is the Bloom's copy): 1 when two
-// blocks were blended. With no keys the PS3 fades a block at address 0 (both callers pass keys).
 template <class P, auto Default, auto Lerp, auto Faded>
 u32 params_from_keys(P* out, EffectKey* k) {
     P a, b;
@@ -166,11 +146,9 @@ u32 params_from_keys(P* out, EffectKey* k) {
     return changed;
 }
 
-}  // namespace
+}
 
-// ---- the Fog's settings
-
-// @gow2 002c28e4  out = src with its three colours' alpha scaled by f (out may be src)
+// @gow2 002c28e4
 void fog_params_faded2(const FogParams* src, FogParams* out, f32 f) {
     std::memmove(out, src, sizeof(FogParams));   // @lib gow2 0036ade0 memcpy
     for (int i = 0; i < 3; ++i) {
@@ -180,8 +158,7 @@ void fog_params_faded2(const FogParams* src, FogParams* out, f32 f) {
     }
 }
 
-// @gow2 0042c958  out = a + t (b - a) for the three colours and the split floats; layered (+0x80) is set when either is
-// (as 0 / 1). When only one is layered the floats are taken from the layered one as they are.
+// @gow2 0042c958
 void fog_params_lerp_colors2(const FogParams* a, const FogParams* b, FogParams* out, f32 t) {
     const u32 la = s32(a->layered) != 0 ? 1 : 0;
     const u32 lb = s32(b->layered) != 0 ? 1 : 0;
@@ -200,10 +177,7 @@ void fog_params_lerp_colors2(const FogParams* a, const FogParams* b, FogParams* 
     }
 }
 
-// @gow2 002c397c  a blend of two fog settings at t. The same blend mode and a material both agree on (the same name, or
-// one of them empty: then the other's) lerp everything: the colours, the depth and light level (as integers), the
-// scroll rates and strength; the result gets that material and its level; 1. Otherwise the first fades out over
-// [0, 0.5) and the second in over [0.5, 1]; 0.
+// @gow2 002c397c
 s32 fog_params_lerp2(const FogParams* a, const FogParams* b, FogParams* out, f32 t) {
     const s32 same_name = std::strcmp(a->material, b->material);   // @lib gow2 00372984 strcmp
     const FogParams* named = nullptr;
@@ -218,7 +192,7 @@ s32 fog_params_lerp2(const FogParams* a, const FogParams* b, FogParams* out, f32
         return 0;
     }
     out->level = u32(named->level);
-    std::memmove(out->material, named->material, std::strlen(named->material) + 1);   // @lib gow2 00372ad8 strcpy (out may be a)
+    std::memmove(out->material, named->material, std::strlen(named->material) + 1);   // @lib gow2 00372ad8 strcpy
     out->mode = s32(a->mode);
     fog_params_lerp_colors2(a, b, out, t);
     const s32 depth = a->depth, light = a->light_level;
@@ -236,15 +210,12 @@ s32 fog_params_lerp2(const FogParams* a, const FogParams* b, FogParams* out, f32
     return 1;
 }
 
-// @gow2 0042cc04  the fog's settings (Fog +0x40) from its keys; 1 when two blocks were blended
+// @gow2 0042cc04
 u32 fog_params_from_keys2(FogParams* out, EffectKey* keys) {
     return params_from_keys<FogParams, fog_params_default, fog_params_lerp2, fog_params_faded2>(out, keys);
 }
 
-// ---- the CameraFilter's settings
-
-// @gow2 002c6ffc  out's three colours = f times src's (all four channels), and src's split floats and mode; out's first
-// 0x10 bytes are left as they are
+// @gow2 002c6ffc
 void filter_tint_faded2(const FilterTint* src, FilterTint* out, f32 f) {
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 4; ++j) out->color[i][j] = f * f32(src->color[i][j]);
@@ -254,9 +225,7 @@ void filter_tint_faded2(const FilterTint* src, FilterTint* out, f32 f) {
     out->split[2] = f32(src->split[2]);
 }
 
-// @gow2 002c70c8  a blend of two filter settings at t. Different modes: the nearer one copied whole (a below 0.5).
-// The same mode: the first twelve floats (+0x00..+0x2c: GOW2 starts at the block's head, not at the colours, so the
-// third colour and the split floats keep out's values) lerped, and the mode copied.
+// @gow2 002c70c8
 void filter_tint_lerp2(const FilterTint* a, const FilterTint* b, FilterTint* out, f32 t) {
     if (s32(a->mode) != s32(b->mode)) {
         std::memcpy(out, t < 0.5f ? a : b, sizeof(FilterTint));   // @lib gow2 0036ade0 memcpy
@@ -272,14 +241,12 @@ void filter_tint_lerp2(const FilterTint* a, const FilterTint* b, FilterTint* out
     out->mode = s32(a->mode);
 }
 
-// @gow2 0042d3d0  the CameraFilter's settings (CameraFilter +0x40) from its keys; 1 when two blocks were blended
+// @gow2 0042d3d0
 u32 filter_tint_from_keys2(FilterTint* out, EffectKey* keys) {
     return params_from_keys<FilterTint, filter_tint_default, filter_tint_lerp2, filter_tint_faded2>(out, keys);
 }
 
-// ---- the Fog's GS packets (no caller in the PS3 build)
-
-// @gow2 002c29b8  the ALPHA register of a blend mode (+0x78): 0 -> 0x54, 1 -> 0x58, 2 -> 0x52, others 0
+// @gow2 002c29b8
 u32 fog_mode_alpha2(const FogParams* p) {
     const s32 mode = p->mode;
     if (mode == 1) return 0x58;
@@ -287,15 +254,13 @@ u32 fog_mode_alpha2(const FogParams* p) {
     return mode == 2 ? 0x52 : 0;
 }
 
-// @gow2 002c2638  SCISSOR_2 back over the whole render target (one A+D write, end of packet)
+// @gow2 002c2638
 void fog_scissor_reset2() {
     put4(0x8001u, 0x10000000u, 0xeu, 0u);
     put_ad(scissor_bits(g_video.render_w, g_video.render_h), 0x41);
 }
 
-// @gow2 002c2f70  a textured strip from (x0, y0) to (x1, y1) at depth z: 32-pixel (0x200) columns, each a pair of
-// vertices (STQ, XYZ2) top and bottom; s runs from s[0] / s[1] (top / bottom) to s[2] / s[3] across, t likewise
-// from t[]. The last pair sits at x1 (or past the columns' end, whichever is less).
+// @gow2 002c2f70
 void fog_strip_textured2(s32 x0, s32 y0, s32 x1, s32 y1, u32 z, const be<f32>* s, const be<f32>* t) {
     const s32 n = game::gsp::strips_of(x1 - x0);
     put4(u32(n + 1) | 0x8000u, 0x412a4000u, 0x5252u, 0u);
@@ -326,17 +291,13 @@ void fog_strip_textured2(s32 x0, s32 y0, s32 x1, s32 y1, u32 z, const be<f32>* s
     put4(u32(last), u32(y1), z, 0u);
 }
 
-// @gow2 002c2a10  the fog's gradient as a textured strip over (x0, y0)..(x1, y1) at depth z: the sky bands of
-// `color` / `key` (sky_bands2) give the rows, 32-pixel columns the columns; per column and band a pair of vertices
-// (RGBAQ x255 / alpha x128, STQ, XYZ2) whose s / t are lerped down the bands between the column's top and bottom
-// values (s[] and t[] as fog_strip_textured2's). The first row's pairs do not draw (0xf000); the first column's
-// right edge is x0 + 0x1ff (not clipped to x1).
+// @gow2 002c2a10
 void fog_gradient_textured2(View* view, s32 x0, s32 y0, s32 x1, s32 y1, u32 z, const be<f32>* color,
                             const be<f32>* key, const be<f32>* s, const be<f32>* t) {
-    be<f32> band_color[20];   // sp+0xe8
-    be<f32> band_at[5];       // sp+0xd4
+    be<f32> band_color[20];
+    be<f32> band_at[5];
     const s32 n = sky_bands2(view, color, band_color, key, band_at);
-    s32 y[5];                 // sp+0xc0
+    s32 y[5];
     y[0] = y0;
     y[n - 1] = y1;
     for (s32 i = 1; i < n - 1; ++i) y[i] = s32(fmadd(f32(s32(u32(y[n - 1]) - u32(y[0]))), band_at[i], f32(y[0])));
@@ -389,17 +350,14 @@ void fog_gradient_textured2(View* view, s32 x0, s32 y0, s32 x1, s32 y1, u32 z, c
     }
 }
 
-// @gow2 002c3178  the frame copied at half height into buffer `fbp` (16-bit, alpha masked): a DMA CNT with a NOP and a
-// DIRECT list: FRAME_2, ZBUF_2 (no writes), TEST_2 always, XYOFFSET_2 0, SCISSOR_2 (w x 2h), ALPHA_2 0, RGBAQ grey,
-// TEXA (TA1 0x80), TEXFLUSH, TEX1_2 0, TEX0_2 (the depth buffer as a texture); then 16-pixel columns of sprites
-// (UV, XYZ2 pairs) over the view's rectangle, and the scissor reset
+// @gow2 002c3178
 void fog_half_copy2(View* view, u32 fbp) {
     vif::begin_dma(0x10000000u);
     vif::put_word(0u);
     vif::begin_direct();
     const u32 w = g_video.render_w;
     put4(0xbu, 0x10000000u, 0xeu, 0u);
-    put_ad(u64(fbp) | (u64(w >> 6) << 16 | 0x3fff02000000ull), 0x4d);   // FRAME_2: FBW w / 64, PSM 2, FBMSK 0x3fff
+    put_ad(u64(fbp) | (u64(w >> 6) << 16 | 0x3fff02000000ull), 0x4d);
     put_ad(game::gsp::zbuf_masked(), 0x4f);
     put_ad(0x30000u, 0x48);
     put_ad(0u, 0x19);
@@ -435,9 +393,7 @@ void fog_half_copy2(View* view, u32 fbp) {
     vif::end_dma();
 }
 
-// @gow2 002c3700  the fog colour over the frame into buffer `fbp`: a DMA CNT with a NOP and a DIRECT list (FRAME_2 in
-// the display format, ZBUF_2 without writes, TEST_2 greater-equal, ALPHA_2 `alpha`, RGBAQ the colour x255 / alpha
-// x128), then a flat sprite over the frame at depth 0x80ffff, or the sky gradient of `color` by `key` when given
+// @gow2 002c3700
 void fog_flat_packet2(View* view, const be<f32>* color, u32 fbp, u64 alpha, const be<f32>* key) {
     vif::begin_dma(0x10000000u);
     vif::put_word(0u);
@@ -460,4 +416,4 @@ void fog_flat_packet2(View* view, const be<f32>* color, u32 fbp, u64 alpha, cons
     vif::end_dma();
 }
 
-}  // namespace gowc::render
+}

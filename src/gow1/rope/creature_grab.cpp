@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the creature's grab search (0x90310-0x92efc):
-// a sphere around the creature's chest asks the level for an object it can grab (a ledge, a handle, another
-// creature's grab joint; the report 0x91e64 keeps the best one in g_grab_search) and the creature takes hold
-// of it by the object's kind (its instance's +0xec flags). Also the hold of a creature tied to another
-// (0x90764 / 0x90984), the move of one holding on (0x90ec0) and of one hanging on a rope (0x925b4-0x92de8).
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -17,20 +12,19 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-// not decompiled yet
-extern gowc::be<gowc::u32> g_00563984;          // the default level
-extern gowc::bep<void> g_0053a6b4;              // the object handle table
-extern gowc::be<gowc::f32> g_00539c34;          // the steepest ground a landing keeps its feet on
-extern gowc::be<gowc::u32> g_00539c3c;          // the ground material flags' base
-extern gowc::be<gowc::f32> g_0052b750;          // the frame's scaled step
-extern gowc::be<gowc::f32> g_00539bf8;          // the gravity scale
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::f32> g_00539c34;
+extern gowc::be<gowc::u32> g_00539c3c;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_00539bf8;
 }
 
 namespace gowc::engine {
-void actor_untie(Actor* a);                     // 0x5faac actor.cpp
+void actor_untie(Actor* a);
 }
 namespace gowc::game {
-void creature_ai_state_rename_all(u8* ai, u32 id, const char* name);   // 0x12798 creature_ai_b.cpp
+void creature_ai_state_rename_all(u8* ai, u32 id, const char* name);
 }
 
 namespace gowc::rope {
@@ -44,7 +38,6 @@ namespace {
 template <class T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the object of a handle (null: stale or not an object handle)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     const u32 e = addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12;
@@ -52,14 +45,11 @@ u8* handle_obj(u32 h) {
     return ptr<u8>(u32(*ptr<be<u32>>(e + 8)));
 }
 
-// the creature's rope (vtable slot 6; null: none)
 SkinnedRope* held_rope(Creature* c) { return engine::vcall<SkinnedRope*>(c, 6); }
 
-// the template entry's data
 u8* tdata(const Creature* c) { return ptr<u8>(u32(fld<be<u32>>(c->tmpl.get(), 8))); }
 f32 tfloat(const Creature* c, u32 off) { return fld<be<f32>>(tdata(c), off); }
 
-// how far the stance's clip has played (time / length; the length 0 without a clip)
 f32 clip_progress(const Creature* c) {
     u8* clip = fld<bep<u8>>(c->stance.get(), 0xc4).get();
     f32 len = 0.0f;
@@ -67,14 +57,10 @@ f32 clip_progress(const Creature* c) {
     return f32(fld<be<f32>>(clip, 0xc)) / len;
 }
 
-// the stance's move code (+0xd6)
 u16 stance_move(const Creature* c) { return fld<be<u16>>(c->stance.get(), 0xd6); }
-}  // namespace
+}
 
-// @gow1 00060318  the creature `c` ties itself to `obj` (state bit 0x4000, the tie's kind at +0x180; obj gets
-// bit 0x8000, the kind, the joint and c as its second link). For the player (state bit 31) the scripts hear
-// event 0x418 with what was taken hold of (by the kind's low byte), and a hold that has a button gets its
-// HUD icon in slot 2: a ledge whose data says so (kind 2) 13, a handle with its bit 2 (kind 0x10) 11.
+// @gow1 00060318
 void actor_tie(void* c, void* obj, s32 joint, u32 kind) {
     fld<bep<void>>(c, 0x174) = obj;
     fld<be<u32>>(c, 0x180) = kind;
@@ -114,15 +100,12 @@ void actor_tie(void* c, void* obj, s32 joint, u32 kind) {
     if (icon != -1) game::prompt_set(2, icon);
 }
 
-// @gow1 00090310  (empty)
+// @gow1 00090310
 void creature_grab_nop_a() {}
 
-// @gow1 0009075c  (empty)
+// @gow1 0009075c
 void creature_grab_nop_b() {}
 
-// The search: the centre is the transform's position raised by half the height (size.y along row 1) and
-// moved half the depth (size.z) forward; a sphere of 32 there, the report keeping the best grab. Returns the
-// object found (0: none).
 // @gow1 00090314
 u32 creature_grab_search(Creature* c) {
     GrabSearch& g = g_grab_search;
@@ -150,11 +133,6 @@ u32 creature_grab_search(Creature* c) {
     return g.found;
 }
 
-// Takes hold of `obj` (flags bit 17 off): by its instance's +0xec kind 0x800 (1), 0x1000 (2, or 0x80000002
-// with `alt`), 0x200000 (0x10, the clip slots 0x5f..0x61 from the object's +0x1ac data, g_grab_search._28
-// cleared), 0x400000 (0x20, or 0x40 with state bit 9; slots 0x62 / 0x63), 0x10000 (4), 0x20000 (8, +0x2a4
-// cleared); then the hold (+0x310) gets the normal (`n` flattened onto x / z, unit, w kept) and the point
-// `p`.
 // @gow1 0009048c
 void creature_grab_take(Creature* c, u8* obj, Vec4 n, Vec4 p, s32 joint, s32 alt) {
     const u32 kind = fld<be<u32>>(fld<bep<u8>>(obj, 4).get(), 0xec);
@@ -193,14 +171,6 @@ void creature_grab_take(Creature* c, u8* obj, Vec4 n, Vec4 p, s32 joint, s32 alt
     *reinterpret_cast<Vec4*>(c->_310.get() + 0x14) = p;
 }
 
-// The grab search's report (0x91e64): the shape's owner (the hit instance) holds the object through its first
-// object handle child; an object standing or landed (state bit 0 / 1) offers its grab joints (vtable slot
-// 14: a count at +0x24, up to 8 joints from +4, the reach's height +0x28, radius +0x2c, facing +0x30 and
-// depth +0x34, all but the facing * 16) or, with none, the four sides of its box (size x / z, 16 up). A
-// joint (visible; its world matrix) within the height of the centre, the centre in front of the joint moved
-// `depth` back along its row 2, the joint within the radius across, its row 2 against the creature's facing
-// (below -facing) and the creature on the side the moved joint faces; a side within 20 of the centre, its
-// normal against the facing (below -0.5). The first that fits stops the query.
 // @gow1 00091e64
 s32 creature_grab_report() {
     GrabSearch& g = g_grab_search;
@@ -264,7 +234,6 @@ s32 creature_grab_report() {
         }
         return engine::kCollContinue;
     }
-    // the box's four sides: their points (local) and outward normals
     const be<f32>* m = a->xf.m;
     const f32 sx = a->size.x, sz = a->size.z;
     const Vec4 pts[4] = {{0.0f, 16.0f, sz * -0.5f, 1.0f},
@@ -297,25 +266,6 @@ s32 creature_grab_report() {
 }
 
 namespace {
-// The checks of a creature holding on (state bit 14) that end the hold (true: untie). The other actor must
-// stand or have landed (state bit 0 / 1), the creature stand or be on a ledge (bit 0 / 9) with no clip
-// playing and bit 19 clear. Then by the tie (+0x180):
-//   bit 1 on an object of kind 0x1000: with flags bit 17 the hold waits for move 0x54 (then the bit goes
-//     and the other's +0x282 gets bit 1); without it, and +0x2f8 bit 8, the creature is pulled along: +0x248
-//     z = its speed since +0x108 (0 below 1.6 a frame or with +0x2f8 bit 7; capped at the template's +0xec
-//     * 16, negative going forward), the other checks skipped (a speed of 160 or more falls through);
-//   bit 0: with +0x2f8 bit 8 and bit 10 the throw is wound up (the timer, flags bit 17); with flags bit 17
-//     the other is thrown: event 0x41d, its motion state 2, its velocity pushed back along the creature's
-//     row 2 by the template's +0x194 .. +0x1a0 (by its slot 28) mixed by timer / +0x1ac, times 16; +0x2f8
-//     bit 0 and flags bit 17 cleared;
-//   bit 4: g_grab_search._28 counts; move 0x60 with +0x2f8 bit 12 resets it and keeps the hold; move 0x61
-//     ends it when its clip is done (the other's kind bit 21 cleared); else (+0x2f8 bit 8 keeps it) the
-//     hold is kept while the creature faces away from the other's joint (dot with `d` at most 0.5) on
-//     kind 0x200000;
-//   bits 5 / 6: move 0x62 waits for the other's +0x1ac data +0xb4 bit 0 (and +0x2f8 bit 8 clear); other
-//     moves for the clip to end (the other's kind bit 22 cleared);
-//   bit 2: move 0x5d with its clip done; bit 3: move 0x5e with its clip done ends it (otherwise kept).
-// `ox` / `oy` / `oz` are the point the creature is put at this frame.
 bool hold_ends(Creature* c, f32 dt, Vec4 d, f32 ox, f32 oy, f32 oz) {
     engine::Actor* l = c->link.get();
     if (!l) return true;
@@ -403,7 +353,6 @@ bool hold_ends(Creature* c, f32 dt, Vec4 d, f32 ox, f32 oy, f32 oz) {
                 g_grab_search._28 = 0.0f;
                 return false;
             }
-            // NB move 0x60 goes straight to the facing test (+0x2f8 bit 8 is not looked at)
         } else if (mv == 0x61) {
             if (clip_progress(c) < 1.0f) return false;
             u8* in = reinterpret_cast<u8*>(c->link->instance.get());
@@ -444,18 +393,8 @@ bool hold_ends(Creature* c, f32 dt, Vec4 d, f32 ox, f32 oy, f32 oz) {
     if (stance_move(c) != 0x5e) return false;
     return clip_progress(c) >= 1.0f;
 }
-}  // namespace
+}
 
-// The move of a creature holding on to another actor (state bit 14; `d` the wanted direction scaled by .w,
-// `push` an extra offset): the creature faces the hold, its row 2 the other's joint (link +0x17c, flattened)
-// or the hold's normal against the other's transform (-1: the hold +4, point +0x14 through link +0x48), row
-// 1 straight up, and is put at the hold point down half its height and back half its depth (with the tie
-// not 0x48, at its own height: a standing tie more than 32 off unties), point.y up (g_tied_point). Tie bit
-// 0 / 1 (not flags bit 17): +0x248 x / z = `d` across / along the creature, times the template's +0x188
-// (by the other's slot 28) * 16, kept between +0x17c * 16 and that. The velocity is +0x248 through the
-// rows (* +0x1fc.y when +0x220 is set; y keeps the old velocity and falls), and with no tie bit 1..6 the
-// point moves by it and `push`. Then hold_ends may untie, and the point goes through 0x98674 (flags2 bit 4)
-// and creature_step.
 // @gow1 00090ec0
 Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
     const f32 dx = d.x, dy = d.y, dz = d.z, dw = d.w;
@@ -511,7 +450,6 @@ Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
     m[5] = 1.0f;
     m[6] = 0.0f;
     {
-        // row 0 = row 1 x row 2, unit
         const f32 cy = std::fmaf(m[6], m[8], -(f32(m[4]) * f32(m[10])));
         const f32 cx = std::fmaf(m[5], m[10], -(f32(m[6]) * f32(m[9])));
         const f32 cz = std::fmaf(m[4], m[9], -(f32(m[5]) * f32(m[8])));
@@ -541,7 +479,6 @@ Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
             ax = across * hi;
             az = along * hi;
             const f32 len = std::sqrt(std::fmaf(az, az, std::fmaf(ax, ax, 0.0f)));
-            // the length kept between lo * 16 and hi
             bool scale;
             f32 to;
             if (!(hi >= len)) {
@@ -566,8 +503,6 @@ Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
         c->_248.z = az;
         tie = c->_180;
     }
-    // the hold point down half the height (row 1) and back half the depth (row 2); the original keeps the
-    // rows read before a possible untie for these, and reads row 1 again after it for the point.y step
     const f32 sy = c->size.y, sz = c->size.z;
     const f32 r2x = m[8], r2y = m[9], r2z = m[10], r2w = m[11];
     const f32 s1x = m[4], s1z = m[6], s1w = m[7];
@@ -591,7 +526,6 @@ Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
     const f32 oz = std::fmaf(h, r1z, pz - std::fmaf(sy * s1z, 0.5f, -((sz * r2z) * 0.5f)));
     g_tied_point = Vec4{ox, oy, oz, ow};
     *out = Vec4{ox, oy, oz, ow};
-    // the velocity: +0x248 through the rows (x along row 0, y row 1, z against row 2)
     f32 k = 1.0f;
     const f32 vy0 = c->vel.y;
     if (u32(c->_220) != 0) k = c->_1fc.y;
@@ -606,7 +540,7 @@ Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
     f32 vw = std::fmaf(k, -f32(m[11]) * az, tw);
     c->vel.y = vy;
     c->vel.z = vz;
-    vz = vz + 0.0f;   // (the original adds a zero offset twice; -0 becomes +0)
+    vz = vz + 0.0f;
     c->vel.x = vx;
     vx = vx + 0.0f;
     c->vel.w = vw;
@@ -633,10 +567,6 @@ Vec4* creature_hold_move(Vec4* out, Creature* c, Vec4 d, Vec4 push) {
     return out;
 }
 
-// The step of a creature tied to another (link2) with state bit 15: while the other's tie holds (+0x180
-// bit 0) the point `point.y` up its row 1, moved by the other's +0xf8 offset (x / z / w; y + 0), through
-// 0x98674 (flags2 bit 4) and creature_step; else the tie is undone, the velocity cleared, the creature
-// stands (2) and +0x290 = 1 (the result is zero then).
 // @gow1 00090764
 Vec4* creature_tied_step(Vec4* out, Creature* c, Vec4 d) {
     (void)d;
@@ -670,12 +600,6 @@ Vec4* creature_tied_step(Vec4* out, Creature* c, Vec4 d) {
     return out;
 }
 
-// The tie's stance move (+0xd8 of the stance) by the tie (+0x180) and the lean (+0x248 x / z):
-// bit 0: 0x53 when flags bit 17, else 0x4e still, 0x4f / 0x50 sideways (by the sign of x), 0x51 / 0x52
-// along (by z); bit 1: 0x53 when flags bit 17, else 0x56 still, forward / back by the tied one's +0x248
-// +0x108 kind (0, 1, 2; the tie's bit 31 swaps 1 and 2): 0x57 / 0x59 / 0x5b and 0x58 / 0x5a / 0x5c (other
-// kinds 0); bit 4: 0x5f, or 0x61 with the sprite flash off once the tied one's +0x1d0 reaches 1; bit 5 0x62,
-// bit 2 0x5d, else 2 moving, 0 still.
 // @gow1 00090984
 void creature_tie_move(Creature* c) {
     const u32 tie = c->_180;
@@ -731,11 +655,6 @@ void creature_tie_move(Creature* c) {
     fld<be<u16>>(c->stance.get(), 0xd8) = code;
 }
 
-// The grab try (each update): a creature not grabbing (state bit 14 clear), able to (+0x2f8 bit 7),
-// standing or on a ledge (state bit 0 / 9), with no clip playing and state bit 19 clear searches; a grab
-// found with a clear line from its chest (half the height up row 1) to 3.2 out along the grab's normal (on
-// a ledge only objects of kind 0x420000) is taken: against the normal, at the search's +0x4c, its joint,
-// alt = the joint's index is even; +0x13c = (0.1, 1.11111, 0.1, 1.11111), state bits 29 / 30, the timer 0.
 // @gow1 00090bc0
 void creature_try_grab(Creature* c, Vec4 d) {
     (void)d;
@@ -780,13 +699,6 @@ void creature_try_grab(Creature* c, Vec4 d) {
     c->timer = 0.0f;
 }
 
-// Moves a creature on a rope (state bit 10) towards `p`: the body against the world (0x482ec; mask
-// 0x8020000, or 0x8000000 with flags bits 8 / 9); with no contact, rising (+0xdc > 0) 0x48d90, else 0x49370:
-// a landing knocks it down on ground too steep (or material bit 5), else it lands. A contact (or a 0x48d90
-// stop) catches it: +0x13c z / w = 0.1 / 1, +0x14c 0, the velocity cleared, state bit 30; its rope, when not
-// pinned / held / frozen, gets the hold pinned (at the point +0x138 up row 1) and is simulated; else it
-// stands (2). Then a segment test from +0x108 to the point: a hit keeps it at +0x108, the velocity cleared,
-// and stands it (2).
 // @gow1 000925b4
 Vec4* creature_rope_move_to(Vec4* out, Creature* c, Vec4 p) {
     const u32 mask = (u32(c->flags) & 0x300) ? 0x08000000u : 0x08020000u;
@@ -847,13 +759,6 @@ Vec4* creature_rope_move_to(Vec4* out, Creature* c, Vec4 p) {
     return out;
 }
 
-// The rope stance move: flags bits 8 / 9 cleared, state 0x400 (bits 0..10 and 12 cleared), +0x150 = the
-// template's +0x138. Grabbing (state bit 17): unless the clip playing holds (its +0 bit 7) the control's
-// move ends and the move is 0x45 still / 0x46 moving. Else the move ends and: 0x47 (state bit 18); swinging
-// (state bit 16): 0x44 (flags bit 15), 0x3d forward, 0x3c back (flags bit 14 cleared), 0x3b still; else
-// 0x44 (flags bit 15), forward 0x3d / back 0x3c (both clearing flags bit 14) or, still, by the climb's step
-// g_rope_climb.step: 0x3f + n (n >= 0), 0x3b (-1), 0x43 (-2), else 0x3e; the step is set to -3 (0x3e) while the
-// 0x3e clip is short of its end.
 // @gow1 00092a40
 void creature_rope_move(Creature* c) {
     c->flags = u32(c->flags) & ~0x300u;
@@ -916,8 +821,7 @@ void creature_rope_move(Creature* c) {
     fld<be<u16>>(c->stance.get(), 0xd8) = code;
 }
 
-// @gow1 00092c74  the hold kept on the rope: its anchor moved to the hold's distance (the distance it got
-// kept), the rope updated (its slot 2)
+// @gow1 00092c74
 void creature_rope_update(Creature* c) {
     SkinnedRope* r = held_rope(c);
     if (!r) return;
@@ -925,8 +829,7 @@ void creature_rope_update(Creature* c) {
     engine::vcall<void>(r, 2);
 }
 
-// @gow1 00092d10  the rope let go: its anchor removed; +0x290 = 1, +0x280 / the distance 0, no anchor;
-// event 0x41c; `fall` sets state 8
+// @gow1 00092d10
 void creature_rope_let_go(Creature* c, u32 fall) {
     if (SkinnedRope* r = held_rope(c)) {
         if (s32(c->rope_anchor) != -1) rope_anchor_remove(r, c->rope_anchor);
@@ -939,11 +842,7 @@ void creature_rope_let_go(Creature* c, u32 fall) {
     if (fall) c->state = (u32(c->state) & 0xfffff800u) | 8;
 }
 
-// @gow1 00092de8  takes hold of the rope `h` (a handle of kind 1) at `dist`: an anchor added the first time
-// (its width the creature's width * 0.5 * 1.75 / 16), moved there; event 0x41b. NB the rope is not checked.
-// The width is size.x (+0x118), not the height: with the height every creature on a rope took about twice
-// its room, so Kratos stopped short of the enemies hanging there and they stayed out of reach of their own
-// attacks (issue #21).
+// @gow1 00092de8
 u32 creature_rope_grab(Creature* c, u32 h, f32 dist) {
     c->_278 = h;
     SkinnedRope* r = nullptr;
@@ -958,7 +857,7 @@ u32 creature_rope_grab(Creature* c, u32 h, f32 dist) {
     return 1;
 }
 
-// @gow1 00092ef4 @gow2-twin 00135258 @gow2-twin 0013525c @gow2-twin 00135260 @gow2-twin 00135264  (empty)
+// @gow1 00092ef4 @gow2-twin 00135258 @gow2-twin 0013525c @gow2-twin 00135260 @gow2-twin 00135264
 void creature_grab_nop_c() {}
 
-}  // namespace gowc::rope
+}

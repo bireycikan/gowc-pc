@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: small functions below 0x80000 that were
-// still open: the hero swap that keeps the hero's frame, the game object's three flash objects shown / hidden, the
-// follow camera's kept volumes, the follow list's find / attach and a straight-segment search. All checked against
-// the asm.
 #include <cstring>
 
 #include "engine/game/obj_handles.h"
@@ -11,37 +7,30 @@
 #include "gowc/types.h"
 
 extern "C" {
-extern gowc::u8 g_00543448[0x58];        // +0x48 the hero number asked for last (level_queue2.cpp)
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table
+extern gowc::u8 g_00543448[0x58];
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577518;
 }
 
 namespace gowc::engine {
-void sprite_hidden2(u32 s);   // 0x269388 (flash_actions2.cpp)
+void sprite_hidden2(u32 s);
 }
 
 namespace gowc::game {
 
-void* cam_def_find2(const char* name);           // 0x57028 (follow_cam2.cpp)
-void follow_entry_position2(engine::Vec4* out, u8* e);   // 0x61444 (follow_list2.cpp)
-void player_state_snapshot2(u8* dst);             // 0x94f34 (save_snapshot2.cpp)
+void* cam_def_find2(const char* name);
+void follow_entry_position2(engine::Vec4* out, u8* e);
+void player_state_snapshot2(u8* dst);
 engine::Vec4* curve_near_segment_c16(engine::Vec4* out, const u8* seg, f32 t0, f32 total, f32 v, f32 eps,
-                                     u32 looped);   // 0x3a0ad8 (follow_cam2.cpp)
+                                     u32 looped);
 
 namespace {
 be<u32>& w32(u8* p, u32 off) { return *reinterpret_cast<be<u32>*>(p + off); }
 be<f32>& f32_at(u8* p, u32 off) { return *reinterpret_cast<be<f32>*>(p + off); }
-// a volume of the follow camera's list by index, as the PS3 addresses it (+8 + i * 0x1c; no bound)
 CamVol2* vol_at(FollowVols2& g, s32 i) { return reinterpret_cast<CamVol2*>(reinterpret_cast<u8*>(&g) + 8 + i * 0x1c); }
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------------------------
-// the hero
-
-// @gow2 000406f8  hero `n` swapped in (R_Hero<n>) with the hero kept where he is: unless it is the one asked for
-// last, the player's creature (+4) gets its instance's world matrix (the local one when it follows no joint) in its
-// rows +0x10..+0x4c, the hero state is saved (+0x498), the hero unloaded, `n` loaded and 0x40548 queued with 1
-// (the saved state put back)
+// @gow2 000406f8
 void hero_swap_keep_c17(s32 n) {
     be<s32>& last = *reinterpret_cast<be<s32>*>(g_00543448 + 0x48);
     if (s32(last) == n) return;
@@ -64,11 +53,7 @@ void hero_swap_keep_c17(s32 n) {
     last = n;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the game object's three flash objects (+0x1fcc)
-
-// @gow2 00038200  the game object's three flash objects shown (each inactive one activated by its class) or hidden
-// (each active one deactivated, then its movie's (+0xdc) root sprite (+0xc54) told it is hidden)
+// @gow2 00038200
 void game_flash_objects_show_c17(u8* game, s32 show) {
     for (u32 i = 0; i < 3; ++i) {
         const u32 x = w32(game, 0x1fcc + 4 * i);
@@ -89,10 +74,7 @@ void game_flash_objects_show_c17(u8* game, s32 show) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the follow camera's kept volumes (the first next_count entries stay from frame to frame)
-
-// @gow2 000570c4  the kept volume of the definition `name` (0x57028) given weight w
+// @gow2 000570c4
 void follow_volume_kept_weight_c17(const char* name, f32 w) {
     const u32 def = addr_of(cam_def_find2(name));
     FollowVols2& g = g_follow_vols2;
@@ -105,8 +87,7 @@ void follow_volume_kept_weight_c17(const char* name, f32 w) {
     }
 }
 
-// @gow2 00057168  the kept volume of the definition `name` dropped: both counts one less, the volumes after it
-// moved down
+// @gow2 00057168
 void follow_volume_kept_drop_c17(const char* name) {
     const u32 def = addr_of(cam_def_find2(name));
     FollowVols2& g = g_follow_vols2;
@@ -121,8 +102,7 @@ void follow_volume_kept_drop_c17(const char* name) {
     }
 }
 
-// @gow2 00057274  the definition `name` kept as a volume (unless it is already): the volumes asked for this frame
-// moved up one, the new one (no mode, weight 0) put at the end of the kept ones, both counts one more
+// @gow2 00057274
 void follow_volume_keep_c17(const char* name) {
     const u32 def = addr_of(cam_def_find2(name));
     FollowVols2& g = g_follow_vols2;
@@ -139,12 +119,7 @@ void follow_volume_keep_c17(const char* name) {
     v->weight = 0.0f;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the follow list (0x5774f0)
-
-// @gow2 00061224  the list's entry (from its first, +0) that follows `obj` at `joint`: one that is not gone or
-// fading out (+0x48 not 0 / 3), not from a template (+0x44 0), whose handle (+0x18) names `obj` in the handle
-// table (a stale handle names 0) and whose joint (+0x1c) is `joint`; null when none
+// @gow2 00061224
 u8* follow_list_find_c17(u8* list, u32 obj, s32 joint) {
     const u32 table = g_00577518;
     for (u32 n = w32(list, 0); n; n = w32(ptr<u8>(n), 0)) {
@@ -161,9 +136,7 @@ u8* follow_list_find_c17(u8* list, u32 obj, s32 joint) {
     return nullptr;
 }
 
-// @gow2 00061b40  an entry tied to an instance: a new handle (kind 3) for the entry on `in` (+0x18), the offset
-// (+8..+0x14), the joint (+0x1c), +0x20 t, +0x24's top bit (the handle is let go with the entry), then its
-// position now (+0x64..+0x70)
+// @gow2 00061b40
 void follow_entry_attach_c17(u8* e, engine::Instance* in, s32 joint, f32 t, engine::Vec4 off) {
     be<u32> h;
     engine::obj_handle_create(&h, ptr<engine::HandleTable>(u32(g_00577518)), in, e, 3);
@@ -183,18 +156,14 @@ void follow_entry_attach_c17(u8* e, engine::Instance* in, s32 joint, f32 t, engi
     f32_at(e, 0x70) = f32(at.w);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// curves
-
-// @gow2 0005e0e8  the nearest point's parameter on the straight segment a -> b (the local search 0x3a0ad8 from 0 over
-// 1, step 0.05, to 0.0015, not looped); its result's w. The first argument is not used.
-f32 segment_near_t_c17(u8* /*unused*/, engine::Vec4 a, engine::Vec4 b) {
+// @gow2 0005e0e8
+f32 segment_near_t_c17(u8*, engine::Vec4 a, engine::Vec4 b) {
     u8 seg[0x20];
     std::memcpy(seg, &a, 0x10);
     std::memcpy(seg + 0x10, &b, 0x10);
     engine::Vec4 out;
-    curve_near_segment_c16(&out, seg, 0.0f, 1.0f, 0.05f, 0.0015f, 0u);   // TOC 0x53a06c / 0x53a084 / 0x53a08c / 0x53a0bc
+    curve_near_segment_c16(&out, seg, 0.0f, 1.0f, 0.05f, 0.0015f, 0u);
     return f32(out.w);
 }
 
-}  // namespace gowc::game
+}

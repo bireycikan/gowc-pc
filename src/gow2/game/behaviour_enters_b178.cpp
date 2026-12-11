@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: behaviour enter slots: the beam totter's
-// (table 0x512320) and the Pegasus's (table 0x512700). Checked against the asm.
 #include "gowc/types.h"
 #include <cstdio>
 #include <cstdlib>
@@ -9,30 +7,28 @@
 #include "gow1/game/hfsm.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;    // the player
-extern gowc::u8 g_005775b8[0x3b4];        // the hero state (+0x87 the magic level kept)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_005775b8[0x3b4];
 }
 
 namespace gowc::engine {
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);    // 0xf99b4 (listener_base.cpp)
+PushPullData* push_pull_data(Hfsm* h);
 }
 
 namespace gowc::game {
-u8* actor_make_body2(engine::Instance* in, u8* src);                 // 0x64574 (creature2.cpp)
-void hero_magic_level_set2(u8* player, u32 level);                   // 0x89b34 (hero_stats2.cpp)
-void peg_mount_c12(u8* so, u32 arg, s16 mode, s16 v, u32 hash);     // 0x12bcd0 (peg_screen_c12.cpp)
+u8* actor_make_body2(engine::Instance* in, u8* src);
+void hero_magic_level_set2(u8* player, u32 level);
+void peg_mount_c12(u8* so, u32 arg, s16 mode, s16 v, u32 hash);
 
 namespace {
 template <class T>
 T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
-}  // namespace
+}
 
-// @gow2 000f7be8  the beam totter behaviour's enter: the owner's (the HFSM's +0x1c) level frame entry
-// "SND_BEAM_TOTTER_LP" (+0x14); when there is one, a default class 26 body (8, 30, kind 1, on the owner) made on the
-// owner (+0x10; 0 otherwise); +0x18 byte 0. The first state is at +0xc.
+// @gow2 000f7be8
 engine::HfsmState* beam_totter_enter_b178(engine::Behaviour* self, engine::Hfsm* h, engine::HfsmMsg*) {
     u8* b = reinterpret_cast<u8*>(self);
     u8* owner = p8(u32(w(h, 0x1c)));
@@ -49,11 +45,7 @@ engine::HfsmState* beam_totter_enter_b178(engine::Behaviour* self, engine::Hfsm*
     return reinterpret_cast<engine::HfsmState*>(b + 0xc);
 }
 
-// @gow2 000f9cf8  the Pegasus behaviour's enter (its actor at +4): the flight path state (the actor's +0x30c) cleared
-// (+0x1fc 1, the rest 0), the screen object mounted from the definition's data (+4 the path, +8 the hit set, +0xc the
-// mode); a riding mount (mode 0) keeps the magic byte (+0x6cc: taken when unset, 0xff, or when the data's +0x18 is
-// 0xff), sets the hero's magic to the level kept (+0x87, at least 1) and the hero's creature +0x168 low half to
-// 0x4000; another mode unsets +0x6cc. The first state is at +0x6e0.
+// @gow2 000f9cf8
 engine::HfsmState* pegasus_enter_b178(engine::Behaviour* self, engine::Hfsm* h, engine::HfsmMsg*) {
     u8* b = reinterpret_cast<u8*>(self);
     u8* d = reinterpret_cast<u8*>(engine::push_pull_data(h));
@@ -80,4 +72,4 @@ engine::HfsmState* pegasus_enter_b178(engine::Behaviour* self, engine::Hfsm* h, 
     return reinterpret_cast<engine::HfsmState*>(b + 0x6e0);
 }
 
-}  // namespace gowc::game
+}

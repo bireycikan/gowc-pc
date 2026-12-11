@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: snd_stream start-up, memory and the service threads'
-// loop (see stream.h).
 #include "gow1/scream/stream.h"
 
 #include <cstdarg>
@@ -17,23 +15,22 @@
 #include "gow1/scream/volume.h"
 
 namespace gowc::ps3std {
-f64 pow_d(f64 base, f64 exp);   // 0x319844 (sdk/ps3std/math_lib.cpp)
+f64 pow_d(f64 base, f64 exp);
 }
 
 namespace gowc::snd::stream {
 
 using namespace gowc::ps3;
 
-void service_stream(Stream* s);      // 0x3f8588 (below)
-void shared_service_thread(u64);     // 0x3f8990
-void stop_threads();                 // 0x3f8b10
-s32 timer_usleep(u64 us);            // 0x3fa5f8
+void service_stream(Stream* s);
+void shared_service_thread(u64);
+void stop_threads();
+s32 timer_usleep(u64 us);
 
 Globals g_stream;   // @gow1 00924620 @gow2 0094dba0
 
 namespace {
 
-// the PS3's lwz / stw (big-endian), so the header code's byte swaps of little-endian file fields stay right
 u32 load_u32(const u8* p) { return u32(p[0]) << 24 | u32(p[1]) << 16 | u32(p[2]) << 8 | u32(p[3]); }
 void store_u32(u8* p, u32 v) {
     p[0] = u8(v >> 24);
@@ -41,14 +38,14 @@ void store_u32(u8* p, u32 v) {
     p[2] = u8(v >> 8);
     p[3] = u8(v);
 }
-u16 load_u16(const u8* p) { return u16(u32(p[0]) << 8 | u32(p[1])); }   // (lhz)
+u16 load_u16(const u8* p) { return u16(u32(p[0]) << 8 | u32(p[1])); }
 
 using AnyFn = void (*)();
 template <class F>
 u32 fn_addr(F* f) { return fnp<F>::to_addr(f); }
 
 be<s32> g_log_level = 3;      // @gow1 005345c0 @gow2 0056f870
-be<u64> g_tick_us;            // @gow1 005345c8 @gow2 0056f878 microseconds between services
+be<u64> g_tick_us;            // @gow1 005345c8 @gow2 0056f878
 char g_log_buffer[0x200];     // @gow1 00924668 @gow2 0094dbe8
 
 FileIo g_default_file_io;     // @gow1 00949198 @gow2 00972718
@@ -56,7 +53,6 @@ FileIo g_user_file_io;        // @gow1 009491bc @gow2 0097273c
 u8 g_9491e0[0x200];           // @gow1 009491e0 @gow2 00972760
 FileIo g_decoders;            // @gow1 009493e0 @gow2 00972960
 
-// the VAG stream handler type
 HandlerType g_handler_type = [] {   // @gow1 005345d0 @gow2 0056f880
     HandlerType t{};
     t.id = 0;
@@ -89,7 +85,7 @@ void thread_quit(Stream* s) {
     sys_ppu_thread_exit(1);
 }
 
-// @gow1 003f87b8 @gow2 00462a88  "snd_stream_service_thread" (one per stream): waits for work, a quarter second at a time
+// @gow1 003f87b8 @gow2 00462a88
 void service_thread(u64 arg) {
     Stream* s = g_stream.streams.get() + u32(arg);
     s->prev_format = 0;
@@ -104,7 +100,7 @@ void service_thread(u64 arg) {
             if (u32(s->pending) == 0) wait = sys_lwcond_wait(&s->wake, 250000);
             if (s32 r = mutex_unlock(&s->lock)) log(2, "release mutex: %d, %d\n", r, wait);
             if (s->quit) thread_quit(s);
-            if (wait == s32(0x8001000b)) break;   // timed out: take the lock again
+            if (wait == s32(0x8001000b)) break;
             if (wait != 0) {
                 log(2, "sys_lwcond_wait: %d\n", wait);
                 thread_quit(s);
@@ -118,7 +114,7 @@ void service_thread(u64 arg) {
     }
 }
 
-// @gow1 003f3ad8 @gow2 0045dda8  one block for the streams and every optional buffer
+// @gow1 003f3ad8 @gow2 0045dda8
 s32 allocate(s32 count, u32 buffer_size, const Params* p) {
     const u32 read_size = (buffer_size + 0x7f) & ~0x7fu;
     const u32 reads = u32(count) * read_size;
@@ -155,7 +151,6 @@ s32 allocate(s32 count, u32 buffer_size, const Params* p) {
     g_stream.streams = reinterpret_cast<Stream*>(block);
     if (block == nullptr) return 0;
 
-    // the optional buffers follow the streams and the read buffers, in this order
     u8* at = block + streams_size + reads;
     if (u32(g_stream.multichannel_count) != 0) g_stream.multichannel_buffers = at;
     at += u32(g_stream.multichannel_count) * u32(g_stream.multichannel_size);
@@ -182,7 +177,6 @@ s32 allocate(s32 count, u32 buffer_size, const Params* p) {
             f.sample_rate_f = 44100.0f;
         }
     }
-    // the extra slots: a 5-byte header at the start of each slot's buffer
     for (u32 i = 0; i < u32(g_stream.extra_count); ++i) {
         u8* slot = g_stream.extra_slots.get() + i * 0x68;
         slot[4] = 0;
@@ -199,16 +193,12 @@ s32 allocate(s32 count, u32 buffer_size, const Params* p) {
     return 1;
 }
 
-// ---- the default file functions (cellFs; slots 0, 1, 3, 6 are not supported)
-
 // @gow1 003f4ed8 @gow2 0045f1a8 @gow1 003f4ee0 @gow2 0045f1b0 @gow1 003f4ee8 @gow2 0045f1b8 @gow1 003f4ef0 @gow2 0045f1c0
 s32 file_unsupported() { return -1; }
 
 // @gow1 003f4ef8 @gow2 0045f1c8
 s32 file_ok() { return 0; }
 
-// slot 2: opens `path` read-only (-2, *fd -1: failed). The four slots take the same arguments as the game's
-// own table (media::stream_file_*, FileOpenFn etc. below): native out-parameters, extra words ignored.
 // @gow1 003f9260 @gow2 00463530
 s32 file_open(const char* path, s32* fd, s32, s32, u32) {
     be<s32> h;
@@ -220,7 +210,6 @@ s32 file_open(const char* path, s32* fd, s32, s32, u32) {
     return 0;
 }
 
-// slot 4: seeks (whence 0 / 1 / 2: set / current / end); the new position, -3 on failure
 // @gow1 003f91a8 @gow2 00463478
 s64 file_seek(u32 fd, s64 offset, s32 whence, u32) {
     be<u64> pos = u64(-1);
@@ -229,7 +218,6 @@ s64 file_seek(u32 fd, s64 offset, s32 whence, u32) {
     return s64(u64(pos));
 }
 
-// slot 5: reads `n` bytes (-4 on failure); `got` (if any) gets the count read
 // @gow1 003f9130 @gow2 00463400
 s32 file_read(u32 fd, void* buf, s32 n, s32* got, s32, s32, u32) {
     be<u64> nread;
@@ -241,11 +229,10 @@ s32 file_read(u32 fd, void* buf, s32 n, s32* got, s32, s32, u32) {
     return 0;
 }
 
-// slot 7: closes (-5 on failure)
 // @gow1 003f90e8 @gow2 004633b8
 s32 file_close(u32 fd, u32) { return cellFsClose(s32(fd)) != 0 ? -5 : 0; }
 
-// @gow1 003f8e40 @gow2 00463110  the function tables, then each stream's locks and service thread
+// @gow1 003f8e40 @gow2 00463110
 s32 start_threads(s32 count, const Params* p) {
     const u32 file_io[9] = {fn_addr(file_unsupported), fn_addr(file_unsupported), fn_addr(file_open),
                             fn_addr(file_unsupported), fn_addr(file_seek), fn_addr(file_read),
@@ -283,16 +270,15 @@ s32 start_threads(s32 count, const Params* p) {
                 return 0;
             }
         } else {
-            s->thread = g_stream.streams->thread;   // they share the first stream's thread
+            s->thread = g_stream.streams->thread;
         }
     }
     return 1;
 }
 
-}  // namespace
+}
 
-// @gow1 003efdb8 @gow2 0045a088  aligned to the power of two >= align (at least 4; 1 for 1 and 2), the block's address kept
-// in the word before
+// @gow1 003efdb8 @gow2 0045a088
 void* alloc_aligned(u32 size, u32 align, u32 use) {
     u32 mask = align;
     if (align != 0) {
@@ -315,7 +301,7 @@ void* alloc_aligned(u32 size, u32 align, u32 use) {
 // @gow1 003efe78 @gow2 0045a148
 void free_aligned(void* p) { g_mem_free(reinterpret_cast<bep<u8>*>(static_cast<u8*>(p) - 4)->get()); }
 
-// @gow1 003efec0 @gow2 0045a190  first free multichannel slot; 0 if none
+// @gow1 003efec0 @gow2 0045a190
 u8* alloc_multichannel() {
     const u32 n = g_stream.multichannel_count;
     if (n == 0) return nullptr;
@@ -354,7 +340,7 @@ void free_multichannel(u8* p) {
     g_stream.multichannel_mask = u32(g_stream.multichannel_mask) & bit;
 }
 
-// @gow1 003effd8 @gow2 0045a2a8  first free mp3 slot (0x2000 each); 0 if none
+// @gow1 003effd8 @gow2 0045a2a8
 u8* alloc_mp3() {
     const u32 n = g_stream.mp3_count;
     if (n == 0) return nullptr;
@@ -402,7 +388,7 @@ void release_memory() {
     g_stream.stream_count = 0;
 }
 
-// @gow1 003f0140 @gow2 0045a410  1 when _1c0==0 and state is not 2 or 3
+// @gow1 003f0140 @gow2 0045a410
 s32 stream_index_ready(s32 index) {
     Stream* s = g_stream.streams.get() + index;
     if (u32(s->_1c0) != 0) return 0;
@@ -410,7 +396,7 @@ s32 stream_index_ready(s32 index) {
 }
 
 // @gow1 003f0190 @gow2 0045a460
-void volume_changed_nop(Handler* /*h*/) {}
+void volume_changed_nop(Handler*) {}
 
 // @gow1 003f0198 @gow2 0045a468
 be<u32>* handler_type_version() { return &g_handler_type._7c; }
@@ -450,7 +436,7 @@ s32 copy_gains(u32 handle, s32 count, be<f32>* out) {
     return 0;
 }
 
-// @gow1 003f0320 @gow2 0045a5f0  ring-buffer fill: remain/avail as fractions and byte counts
+// @gow1 003f0320 @gow2 0045a5f0
 s32 buffer_progress(u32 handle, f32* remain_frac, f32* avail_frac, s32* remain, s32* avail) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     f32 af = 0.0f, rf = 0.0f;
@@ -485,7 +471,7 @@ s32 file_field_150(u32 handle) {
     return s32(s->files[u32(s->file_count)].loop_accum);
 }
 
-// @gow1 003f0488 @gow2 0045a758  0 if the handle resolves, -1 if not
+// @gow1 003f0488 @gow2 0045a758
 s32 handle_ok(u32 handle) { return get_handler(handle) != nullptr ? 0 : -1; }
 
 // @gow1 003f04c8 @gow2 0045a798
@@ -506,7 +492,6 @@ s32 handle_stream_ready(u32 handle) {
 
 namespace {
 
-// VAG ADPCM: each 16-byte frame holds 28 samples → (bytes >> 4) * 28
 u32 vag_bytes_to_samples(u32 bytes) {
     const u32 frames = bytes >> 4;
     return (frames << 5) - (frames << 2);
@@ -528,9 +513,9 @@ void update_stream_voices(Stream* s, QueuedFile* qf) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 003f0588 @gow2 0045a858  copies 11 words from files[file_sel].info (+0x10..); out[8] cleared on fail
+// @gow1 003f0588 @gow2 0045a858
 s32 query_file_info(u32 handle, be<u32>* out) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr || out == nullptr) {
@@ -560,7 +545,7 @@ s32 query_file_info(u32 handle, be<u32>* out) {
     return 1;
 }
 
-// @gow1 003f07f8 @gow2 0045aac8  align pos down to (block_bytes * channels) and store at seek_aligned
+// @gow1 003f07f8 @gow2 0045aac8
 s32 align_seek(u32 handle, u32 pos) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     s32 out = -1;
@@ -574,7 +559,7 @@ s32 align_seek(u32 handle, u32 pos) {
     return out;
 }
 
-// @gow1 003f08b8 @gow2 0045ab88  queued files between file_sel and current_file (wrap 0x11); 0x10 when equal
+// @gow1 003f08b8 @gow2 0045ab88
 s32 queue_depth(u32 handle) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr) return 0;
@@ -593,7 +578,7 @@ s32 queue_depth(u32 handle) {
     return diff > 0 ? diff - 1 : 0;
 }
 
-// @gow1 003f09a0 @gow2 0045ac70  playhead time in seconds (VAG-scaled byte_pos / rate + time_base)
+// @gow1 003f09a0 @gow2 0045ac70
 f32 play_time_sec(u32 handle) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     f32 t = 0.0f;
@@ -611,7 +596,7 @@ f32 play_time_sec(u32 handle) {
 // @gow1 003f0ac8 @gow2 0045ad98
 u32 play_time_1024(u32 handle) { return u32(s64(play_time_sec(handle) * 1024.0f)); }
 
-// @gow1 003f0b00 @gow2 0045add0  remaining time in seconds (14400 if byte_length==0)
+// @gow1 003f0b00 @gow2 0045add0
 f32 remain_time_sec(u32 handle) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     f32 t = 0.0f;
@@ -640,7 +625,7 @@ f32 remain_time_sec(u32 handle) {
 // @gow1 003f0ca0 @gow2 0045af70
 u32 remain_time_1024(u32 handle) { return u32(s64(remain_time_sec(handle) * 1024.0f)); }
 
-// @gow1 003f0cd8 @gow2 0045afa8  full duration in seconds (14400 if byte_length==0)
+// @gow1 003f0cd8 @gow2 0045afa8
 f32 duration_sec(u32 handle) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     f32 t = 0.0f;
@@ -672,7 +657,7 @@ void set_rate(u32 handle, f32 rate) {
     mutex_unlock(&s->lock2);
 }
 
-// @gow1 003f0ed8 @gow2 0045b1a8  update_streams hook: flag_300 1 starts (root handle), 2 continues
+// @gow1 003f0ed8 @gow2 0045b1a8
 s32 service_update(u32 handle, s32 mode) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr) return 0;
@@ -695,7 +680,7 @@ s32 service_update(u32 handle, s32 mode) {
     return 1;
 }
 
-// @gow1 003f1060 @gow2 0045b330  PlayParams fx_send / fx_gains[8] / vol_scale (-1 clear, -2 leave)
+// @gow1 003f1060 @gow2 0045b330
 void set_fx(u32 handle, const be<f32>* fx) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr) return;
@@ -732,8 +717,8 @@ void set_fx(u32 handle, const be<f32>* fx) {
     h->vol = vol_save;
 }
 
-// @gow1 003f1250 @gow2 0045b520  vol < 0 → abs; 0x7fffffff → keep; pan -1 sound_pan, -2 keep
-void set_vol_pan(u32 handle, s32 vol, s32 pan, s32 /*x*/) {
+// @gow1 003f1250 @gow2 0045b520
+void set_vol_pan(u32 handle, s32 vol, s32 pan, s32) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr) return;
     Handler* h = as_handler(s);
@@ -759,7 +744,6 @@ void set_vol_pan(u32 handle, s32 vol, s32 pan, s32 /*x*/) {
 
 namespace {
 
-// stream handler pad past Handler (0xd8): SoundHandler-like fields in handler[0xe0]
 be<u16>& stream_u16(Stream* s, u32 off) {
     return *reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(s) + off);
 }
@@ -779,7 +763,6 @@ void copy_vec3(Handler::Vec3Param& dst, const Handler::Vec3Param& src) {
     dst.z = f32(src.z);
 }
 
-// QueuedFile defaults shared by buffer_looping / setup_stream_file (rates, loops, timing)
 void init_queued_file_common(QueuedFile& qf, StreamParams* p) {
     qf.fd = -1;
     qf.byte_length = 0;
@@ -801,7 +784,6 @@ void init_queued_file_common(QueuedFile& qf, StreamParams* p) {
     qf.timing_ready = 1;
 }
 
-// body of detach_from_parent without the tick lock
 void detach_from_parent_core(Handler* h) {
     Handler* parent = h->parent;
     if (parent == nullptr) return;
@@ -844,9 +826,9 @@ void detach_from_parent_core(Handler* h) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 003f1448 @gow2 0045b718  g_8126b4: copy track gains and push them to the stream voices
+// @gow1 003f1448 @gow2 0045b718
 s32 set_track_gains(u32 handle, s32 count, be<f32>* gains_in) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr) return -1;
@@ -890,7 +872,7 @@ s32 set_track_gains(u32 handle, s32 count, be<f32>* gains_in) {
     return 0;
 }
 
-// @gow1 003f1768 @gow2 0045ba38  g_8126b0
+// @gow1 003f1768 @gow2 0045ba38
 void default_stream_params(StreamParams* p) {
     std::memset(p, 0, sizeof(StreamParams));
     p->vol_scale = 1.0f;
@@ -901,15 +883,15 @@ void default_stream_params(StreamParams* p) {
     for (s32 i = 0; i < 8; ++i) p->levels[i] = 1.0f;
 }
 
-// @gow1 003f1870 @gow2 0045bb40  unlink from parent; children move onto the parent; may free a finished Block parent
+// @gow1 003f1870 @gow2 0045bb40
 void detach_from_parent(Handler* h) {
     tick_lock();
     detach_from_parent_core(h);
     tick_unlock();
 }
 
-// @gow1 003f1a18 @gow2 0045bce8  under the stream lock; skip when parentless with children still attached
-void detach_from_parent_locked(u32 /*unused*/, Handler* h) {
+// @gow1 003f1a18 @gow2 0045bce8
+void detach_from_parent_locked(u32, Handler* h) {
     auto* s = reinterpret_cast<Stream*>(h);
     mutex_lock(&s->lock);
     tick_lock();
@@ -923,7 +905,7 @@ void detach_from_parent_locked(u32 /*unused*/, Handler* h) {
     mutex_unlock(&s->lock);
 }
 
-// @gow1 003f1ac8 @gow2 0045bd98  free when ready / stale; else watch sync_handle markers from query_file_info
+// @gow1 003f1ac8 @gow2 0045bd98
 s32 update(Handler* h) {
     auto* s = reinterpret_cast<Stream*>(h);
     if (!(h->flags & 2)) {
@@ -1022,7 +1004,7 @@ Handler* lookup(u32 handle) {
     return as_handler(s);
 }
 
-// @gow1 003f1e60 @gow2 0045c130  wait until the slot is ready and its handle is no longer active
+// @gow1 003f1e60 @gow2 0045c130
 void wait_index_idle(s32 index) {
     while (!stream_index_ready(index)) sys_timer_usleep(100000);
     Stream* s = g_stream.streams.get() + index;
@@ -1046,7 +1028,7 @@ void stop_all_streams() {
     for (s32 i = 0; i < n2; ++i) wait_index_idle(i);
 }
 
-// @gow1 003f2008 @gow2 0045c2d8  0, or -1 if stream_count is already 0
+// @gow1 003f2008 @gow2 0045c2d8
 s32 shutdown() {
     if (s32(g_stream.stream_count) == 0) return -1;
     stop_all_streams();
@@ -1065,7 +1047,7 @@ void wait_handle_idle(u32 handle) {
     wait_index_idle(s32(handle_slot(handle)));
 }
 
-// @gow1 003f21e8 @gow2 0045c4b8  files[file_count]: loop_count = count; loop_accum = count (<0) or count+loop_base
+// @gow1 003f21e8 @gow2 0045c4b8
 void set_loop_count(u32 handle, s32 count) {
     auto* s = reinterpret_cast<Stream*>(get_handler(handle));
     if (s == nullptr) return;
@@ -1084,7 +1066,6 @@ void set_loop_count(u32 handle, s32 count) {
 
 namespace {
 
-// stream lock already held
 void pause_refresh_voices(Stream* s, Handler* h) {
     if (s32(s->voices[0]) <= -1) return;
     QueuedFile& qf = s->files[u32(s->file_sel)];
@@ -1102,9 +1083,9 @@ void pause_refresh_voices(Stream* s, Handler* h) {
     tick_unlock();
 }
 
-}  // namespace
+}
 
-// @gow1 003f2328 @gow2 0045c5f8  pause=1 only runs when state==1 (stop in progress): clear pause bits; else refresh voices
+// @gow1 003f2328 @gow2 0045c5f8
 void pause(Handler* h, s32 paused) {
     auto* s = reinterpret_cast<Stream*>(h);
     if (paused) {
@@ -1153,7 +1134,7 @@ void stop(Handler* h, s32 immediate) {
     mutex_unlock(&s->lock);
 }
 
-// @gow1 003f26f8 @gow2 0045c9c8  snd_BufferLoopingStream: queue one StreamParams file onto an existing stream
+// @gow1 003f26f8 @gow2 0045c9c8
 s32 buffer_looping(Stream* s, StreamParams* p) {
     if (u32(s->current_file) == u32(s->file_count) && (u32(p->flags) & 0x70) == 0) return 0;
     const s32 lr = sys_lwmutex_lock(&s->lock, 10000000);
@@ -1218,7 +1199,7 @@ s32 buffer_looping(Stream* s, StreamParams* p) {
     return 1;
 }
 
-// @gow1 003f2b10 @gow2 0045cde0  fill files[current_file] from StreamParams and the handler head
+// @gow1 003f2b10 @gow2 0045cde0
 void setup_stream_file(Stream* s, StreamParams* p) {
     Handler* h = as_handler(s);
     QueuedFile& qf = s->files[u32(s->current_file)];
@@ -1397,11 +1378,11 @@ void setup_stream_file(Stream* s, StreamParams* p) {
     s->_1c0 = 1;
 }
 
-// @gow1 003f3450 @gow2 0045d720  g_8126ac snd_StartStreamEx: buffer onto sync stream, or alloc a free slot
+// @gow1 003f3450 @gow2 0045d720
 u32 start_stream(StreamParams* p) {
     const bool has_name = p->filename.get() != nullptr;
     const bool has_bin = u32(p->bin_off) != 0;
-    if (has_name == has_bin) return 0;   // exactly one of path / binary
+    if (has_name == has_bin) return 0;
     if (u32(p->queue_handle) != 0) {
         Handler* qh = get_handler(u32(p->queue_handle));
         if (u32(p->sync_handle) == u32(p->queue_handle)) return 0;
@@ -1484,9 +1465,9 @@ void fill_start_source(StreamParams* p, u32 a, u32 b, u32 flags) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 003f3828 @gow2 0045daf8  default_stream_params + vol/pan/group/e4/flags/sync; a/b path or binary
+// @gow1 003f3828 @gow2 0045daf8
 u32 start_args(u32 a, u32 b, s32 vol, s32 pan, s32 vol_group, u32 e4, u32 flags, u32 sync) {
     StreamParams p{};
     default_stream_params(&p);
@@ -1529,7 +1510,7 @@ u32 start_args_nosync_e0(u32 a, u32 b, s32 vol, s32 pan, s32 vol_group, u32 flag
     return start_args_nosync(a, b, vol, pan, vol_group, 0, flags);
 }
 
-// @gow1 003f39e8 @gow2 0045dcb8  like nosync but queue_mark=1 and sets _ec
+// @gow1 003f39e8 @gow2 0045dcb8
 u32 start_args_marked(u32 a, u32 b, s32 ec, s32 vol, s32 pan, s32 vol_group, u32 e4, u32 flags) {
     StreamParams p{};
     default_stream_params(&p);
@@ -1549,7 +1530,7 @@ u32 start_args_marked_e0(u32 a, u32 b, s32 ec, s32 vol, s32 pan, s32 vol_group, 
     return start_args_marked(a, b, ec, vol, pan, vol_group, 0, flags);
 }
 
-// @gow1 003f4278 @gow2 0045e548  copy n bytes from src[n-1]..src[0] into dst[0..]
+// @gow1 003f4278 @gow2 0045e548
 void copy_bytes_rev(const void* src, void* dst, s32 n) {
     if (n < 1) return;
     const u8* s = static_cast<const u8*>(src) + n;
@@ -1593,10 +1574,10 @@ s32 fourcc_eq(const void* a, const void* b) {
     return 1;
 }
 
-// @gow1 003f4430 @gow2 0045e700  scan RIFF chunks via FileIo fn[5]=read, fn[4]=seek until fourcc matches
+// @gow1 003f4430 @gow2 0045e700
 s32 find_riff_chunk(const char* fourcc, u32 fd, FileIo* io, u32 user) {
     using ReadFn = s32(u32, void*, s32, s32*, s32, s32, u32);
-    using SeekFn = s64(u32, s64, s32, u32);   // (offset: a 64-bit register on the PS3)
+    using SeekFn = s64(u32, s64, s32, u32);
     auto* read_fn = reinterpret_cast<ReadFn*>(static_cast<std::uintptr_t>(u32(io->fn[5])));
     auto* seek_fn = reinterpret_cast<SeekFn*>(static_cast<std::uintptr_t>(u32(io->fn[4])));
     for (;;) {
@@ -1608,7 +1589,7 @@ s32 find_riff_chunk(const char* fourcc, u32 fd, FileIo* io, u32 user) {
             const s64 sr = seek_fn(fd, -8, 1, user);
             return sr < 0 ? 0 : 1;
         }
-        u32 size = load_u32(reinterpret_cast<const u8*>(hdr) + 4);   // (lwz)
+        u32 size = load_u32(reinterpret_cast<const u8*>(hdr) + 4);
         size = bswap_u32(size);
         if (size & 1) size += 1;
         const s64 sr = seek_fn(fd, s32(size), 1, user);
@@ -1626,9 +1607,9 @@ void fill_channel_bases(u8** dest, u8* base, u32 pos, u32 span, u32 channels) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 003f45c0 @gow2 0045e890  deinterleave PCM16 into planar ring with endian swap; wraps at buf_span
+// @gow1 003f45c0 @gow2 0045e890
 void decode_pcm16(Stream* s, QueuedFile* qf, u32 nbytes) {
     const u32 channels = u32(qf->channels);
     const u32 span = u32(s->buf_span);
@@ -1669,7 +1650,7 @@ void decode_pcm16(Stream* s, QueuedFile* qf, u32 nbytes) {
     }
 }
 
-// @gow1 003f4860 @gow2 0045eb30  deinterleave raw bytes (block_bytes per sample group) into the planar ring
+// @gow1 003f4860 @gow2 0045eb30
 void decode_bytes(Stream* s, QueuedFile* qf, u32 nbytes) {
     const u32 channels = u32(qf->channels);
     const u32 span = u32(s->buf_span);
@@ -1710,7 +1691,7 @@ void decode_bytes(Stream* s, QueuedFile* qf, u32 nbytes) {
     }
 }
 
-// @gow1 003f4ac0 @gow2 0045ed90  seek a PCM16 file to `sec` (clamped / loop-aware)
+// @gow1 003f4ac0 @gow2 0045ed90
 void seek_pcm(f32 sec, QueuedFile* qf) {
     if (sec < 0.0f) sec = 0.0f;
     const f32 rate = f32(qf->sample_rate_f);
@@ -1737,13 +1718,12 @@ void seek_pcm(f32 sec, QueuedFile* qf) {
     qf->file_pos = bytes;
 }
 
-// @gow1 003f4bf0 @gow2 0045eec0  seek a VAG file to `sec` (28 samples / 16 bytes, aligned to block_bytes)
+// @gow1 003f4bf0 @gow2 0045eec0
 void seek_vag(f32 sec, QueuedFile* qf) {
     if (sec < 0.0f) sec = 0.0f;
     const f32 rate = f32(qf->sample_rate_f);
     const u32 block = u32(qf->block_bytes);
     u32 samples = u32(s32(sec * rate));
-    // samples → VAG frames (28) → bytes (16), then align down to block_bytes
     u32 frames = samples / 28;
     u32 bytes = (frames * 16 / block) * block;
     f32 tb_samples = f32((bytes >> 4) * 28);
@@ -1780,7 +1760,7 @@ s32 dec_read_nop() { return -1; }
 // @gow1 003f4ea0 @gow2 0045f170
 s32 dec_tell_nop() { return -1; }
 
-// @gow1 003f4d70 @gow2 0045f040  allocate a 0x10-byte mem-range slot from g_9491e0 (32 slots)
+// @gow1 003f4d70 @gow2 0045f040
 s32 dec_open_mem(u32 base, u32** out) {
     for (s32 i = 0; i < 0x20; ++i) {
         u32* slot = reinterpret_cast<u32*>(g_9491e0 + i * 0x10);
@@ -1796,7 +1776,7 @@ s32 dec_open_mem(u32 base, u32** out) {
     return -2;
 }
 
-// @gow1 003f4df8 @gow2 0045f0c8  seek within a mem-range slot; returns offset from base, or -3
+// @gow1 003f4df8 @gow2 0045f0c8
 s32 dec_seek_mem(u32* slot, s64 off, s32 whence) {
     const u32 base = slot[0];
     if (base == 0) return -3;
@@ -1833,7 +1813,7 @@ s32 dec_close_mem(u32* slot) {
 // @gow1 003f4ed0 @gow2 0045f1a0
 s32 dec_ok() { return 0; }
 
-// @gow1 003f6c48 @gow2 00460f18  mem-decoder read: memcpy from [pos, base+size), advance pos; -4 if closed
+// @gow1 003f6c48 @gow2 00460f18
 s32 dec_read_mem(u32* slot, void* dst, u32 nbytes, s32* got) {
     if (slot[0] == 0) return -4;
     const u32 pos = slot[1];
@@ -1873,7 +1853,6 @@ u32 bswap_inplace_u32(u8* p) {
     return v;
 }
 
-// skip leftover chunk bytes, 4-aligned (shared by open_xvag_chunks)
 s32 skip_chunk_rest(FileIo* io, u32 fd, u32 user, s32 remain) {
     while (remain & 3) ++remain;
     if (remain == 0) return 0;
@@ -1881,13 +1860,13 @@ s32 skip_chunk_rest(FileIo* io, u32 fd, u32 user, s32 remain) {
     return sr < 0 ? -1 : 0;
 }
 
-be<u32> g_xvag_chunk_plugin;   // @gow1 00924a68 @gow2 0094dfe8 fnp*
+be<u32> g_xvag_chunk_plugin;   // @gow1 00924a68 @gow2 0094dfe8
 be<u32> g_xvag_chunk_plugin_arg;  // @gow1 00924a6c @gow2 0094dfec
 char g_xvag_plugin_fourcc[4]{};   // @gow1 005346b8 @gow2 0056f968
 
-}  // namespace
+}
 
-// @gow1 003f4f00 @gow2 0045f1d0  read XVAG header into qf+0x160, set format=3
+// @gow1 003f4f00 @gow2 0045f1d0
 s32 open_xvag(Stream* s, QueuedFile* qf) {
     FileIo* io = qf->io.get();
     s32 got = 0;
@@ -1897,15 +1876,15 @@ s32 open_xvag(Stream* s, QueuedFile* qf) {
         return 0;
     }
 
-    bswap_inplace_u32(qf->_160 + 4);   // size → byte_length
-    bswap_inplace_u32(qf->_160 + 8);   // data offset
-    bswap_inplace_u32(qf->_160 + 0xc); // interleave
-    bswap_inplace_u32(qf->_160 + 0x10); // sample rate
+    bswap_inplace_u32(qf->_160 + 4);
+    bswap_inplace_u32(qf->_160 + 8);
+    bswap_inplace_u32(qf->_160 + 0xc);
+    bswap_inplace_u32(qf->_160 + 0x10);
     const u32 channels = bswap_inplace_u32(qf->_160 + 0x14);
     if (channels != 0) {
-        u8* p = qf->_160 + 0x1a;  // 0x17a
+        u8* p = qf->_160 + 0x1a;
         for (u32 i = 0; i < channels && i < 0x40; ++i) {
-            const u16 v = bswap_u16(load_u16(p));   // (lhz / sth)
+            const u16 v = bswap_u16(load_u16(p));
             p[0] = u8(v >> 8);
             p[1] = u8(v);
             p += 4;
@@ -1929,7 +1908,6 @@ s32 open_xvag(Stream* s, QueuedFile* qf) {
     qf->channels = channels;
     qf->sample_bytes = 1;
     qf->sample_rate_f = f32(rate);
-    // ceil(byte_length / half_i) * half_i * channels
     qf->_134 = ((byte_length + half_i - 1) / half_i) * half_i * channels;
 
     u32 buf = u32(s->buffer_size);
@@ -1957,7 +1935,7 @@ s32 open_xvag(Stream* s, QueuedFile* qf) {
     return 1;
 }
 
-// @gow1 003f5200 @gow2 0045f4d0  VAGp 0x30 header → format=2, mono, block_bytes=1
+// @gow1 003f5200 @gow2 0045f4d0
 s32 open_vag(Stream* s, QueuedFile* qf) {
     FileIo* io = qf->io.get();
     u8 hdr[0x30];
@@ -1970,7 +1948,6 @@ s32 open_vag(Stream* s, QueuedFile* qf) {
 
     u32 size = load_u32(hdr + 0xc);
     u32 rate = load_u32(hdr + 0x10);
-    // LE on disk reads as 'pGAV' under a BE lwz
     if (load_u32(hdr) == 0x70474156u) {
         size = bswap_u32_alt(size);
         rate = bswap_u32_alt(rate);
@@ -1995,7 +1972,7 @@ s32 open_vag(Stream* s, QueuedFile* qf) {
     return 1;
 }
 
-// @gow1 003f53c8 @gow2 0045f698  RIFF/WAVE PCM16 → format=1, block_bytes=2
+// @gow1 003f53c8 @gow2 0045f698
 s32 open_wav(Stream* s, QueuedFile* qf) {
     FileIo* io = qf->io.get();
     if (!find_riff_chunk("fmt ", u32(qf->fd), io, u32(qf->_304))) {
@@ -2084,7 +2061,7 @@ s32 open_wav(Stream* s, QueuedFile* qf) {
     return 1;
 }
 
-// @gow1 003f5780 @gow2 0045fa50  format1: in-place bswap16 of playback samples; else bump _118
+// @gow1 003f5780 @gow2 0045fa50
 void decode_playback_buf(Stream* s, QueuedFile* qf, u32 buf_off, u32 nbytes) {
     const u32 format = u32(qf->format);
     if (format == 1) {
@@ -2107,7 +2084,7 @@ void decode_playback_buf(Stream* s, QueuedFile* qf, u32 buf_off, u32 nbytes) {
     log(2, "snd_DecodePlaybackBufferData: unknown file type ID %d\n", format);
 }
 
-// @gow1 003f5840 @gow2 0045fb10  claim a free 0x68-byte extra slot (byte[4]==0 → 1); nullptr if none
+// @gow1 003f5840 @gow2 0045fb10
 u8* alloc_extra_slot(Stream* s) {
     mutex_lock(&s->lock);
     const u32 count = u32(g_stream.extra_count);
@@ -2128,7 +2105,7 @@ u8* alloc_extra_slot(Stream* s) {
     return nullptr;
 }
 
-// @gow1 003f5948 @gow2 0045fc18  on loop: bump loop_base, maybe dec loop_count, seek to file_base
+// @gow1 003f5948 @gow2 0045fc18
 s32 loop_seek(Stream* s, QueuedFile* qf) {
     if (mutex_lock(&s->lock2) != 0) return 0;
     const s32 loops = s32(qf->loop_count);
@@ -2153,7 +2130,7 @@ s32 loop_seek(Stream* s, QueuedFile* qf) {
     return 1;
 }
 
-// @gow1 003f5a78 @gow2 0045fd48  open sibling "%s.mid" into an extra slot; sets info + flag_300
+// @gow1 003f5a78 @gow2 0045fd48
 s32 open_mid(Stream* s, QueuedFile* qf) {
     qf->flag_300 = 0;
     u8* slot = alloc_extra_slot(s);
@@ -2192,7 +2169,7 @@ s32 open_mid(Stream* s, QueuedFile* qf) {
     return 1;
 }
 
-// @gow1 003f5c78 @gow2 0045ff48  chunked XVAG (endian bit, fmat/pmod/cpan/0000) → format=4
+// @gow1 003f5c78 @gow2 0045ff48
 s32 open_xvag_chunks(Stream* s, QueuedFile* qf) {
     FileIo* io = qf->io.get();
     const u32 fd = u32(qf->fd);
@@ -2345,7 +2322,7 @@ s32 open_xvag_chunks(Stream* s, QueuedFile* qf) {
                 log(2, "snd_stream: read error\n");
                 return 0;
             }
-            qf->_160[0x198] = 1;  // 0x2f8
+            qf->_160[0x198] = 1;
             s->skip_mc_vol_atten = 1;
             if (ch != 0) {
                 for (u32 i = 0; i < ch; ++i) {
@@ -2364,7 +2341,6 @@ s32 open_xvag_chunks(Stream* s, QueuedFile* qf) {
             continue;
         }
 
-        // optional plugin chunk, else skip
         if (u32(g_xvag_chunk_plugin) != 0 && fourcc_eq(chunk, g_xvag_plugin_fourcc)) {
             using PluginFn = void(u32, u32, u32, void*, u32, u32);
             auto* desc = reinterpret_cast<u32*>(static_cast<std::uintptr_t>(u32(g_xvag_chunk_plugin)));
@@ -2394,7 +2370,7 @@ s32 open_xvag_chunks(Stream* s, QueuedFile* qf) {
     }
 }
 
-// @gow1 003f6498 @gow2 00460768  sniff 12-byte header → open_wav / open_xvag / open_xvag_chunks / open_vag
+// @gow1 003f6498 @gow2 00460768
 s32 open_by_magic(Stream* s, QueuedFile* qf) {
     if (u32(s->state) == 1) return 0;
 
@@ -2418,7 +2394,6 @@ s32 open_by_magic(Stream* s, QueuedFile* qf) {
         return open_fn(s, qf);
     };
 
-    // binary stores the VPK fourcc as bytes ' ','K','P','V'
     if (fourcc_eq(hdr, " KPV")) return rewind_and(open_xvag);
     if (fourcc_eq(hdr, "XVAG")) return rewind_and(open_xvag_chunks);
     if (fourcc_eq(hdr, "VAGp") || fourcc_eq(hdr, "pGAV")) return rewind_and(open_vag);
@@ -2427,7 +2402,7 @@ s32 open_by_magic(Stream* s, QueuedFile* qf) {
     return 0;
 }
 
-// @gow1 003f6740 @gow2 00460a10  zero `nbytes` in each channel plane from read_pos (wraps); advance read_pos
+// @gow1 003f6740 @gow2 00460a10
 void zero_ring(Stream* s, QueuedFile* qf, u32 nbytes) {
     const u32 channels = u32(qf->channels);
     const u32 span = u32(s->buf_span);
@@ -2451,13 +2426,12 @@ void zero_ring(Stream* s, QueuedFile* qf, u32 nbytes) {
     s->read_pos = span != 0 ? advanced % span : 0;
 }
 
-// @gow1 003f6878 @gow2 00460b48  open files[file_count] (path or binary), sniff, set ring layout; 0 / -1
+// @gow1 003f6878 @gow2 00460b48
 s32 open_queued_file(Stream* s) {
     QueuedFile* qf = &s->files[u32(s->file_count)];
     qf->file_pos = 0;
     qf->_118 = 0;
 
-    // open mode: -2 on the first file (prev_format==0), else -3
     const s32 open_flags = u32(s->prev_format) == 0 ? -2 : -3;
     s32 fd_out = -1;
 
@@ -2479,7 +2453,6 @@ s32 open_queued_file(Stream* s) {
     } else {
         qf->io = &g_decoders;
         FileIo* io = qf->io.get();
-        // decoder open: first arg is the binary base (fn[2] == dec_open_mem)
         if (file_open(io)(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(u32(qf->_108))),
                           &fd_out, 0, open_flags, u32(qf->_304)) < 0) {
             log(2, "snd_stream: couldn't open file %s\n", qf->name);
@@ -2507,7 +2480,7 @@ s32 open_queued_file(Stream* s) {
     if (u32(s->prev_format) == 0) {
         const u32 ch = u32(qf->channels);
         u32 span = ch != 0 ? u32(s->buffer_size) / ch : 0;
-        span &= ~0x7fu;  // align down to 0x80
+        span &= ~0x7fu;
         s->buf_span = span;
 
         const u32 format = u32(qf->format);
@@ -2554,7 +2527,7 @@ s32 open_queued_file(Stream* s) {
     return 0;
 }
 
-// @gow1 003f6d10 @gow2 00460fe0  copy block_bytes×channels from decode_src into the planar ring (wrap-aware)
+// @gow1 003f6d10 @gow2 00460fe0
 void copy_blocks_to_ring(Stream* s, QueuedFile* qf, u32 nbytes) {
     const u32 channels = u32(qf->channels);
     if (nbytes == 0) {
@@ -2567,7 +2540,7 @@ void copy_blocks_to_ring(Stream* s, QueuedFile* qf, u32 nbytes) {
     while (done < nbytes) {
         const u32 block = u32(qf->block_bytes);
         const u32 span = u32(s->buf_span);
-        const u32 limit = load_u32(qf->_160 + 4);  // XVAG size @qf+0x164
+        const u32 limit = load_u32(qf->_160 + 4);
         const u32 dpos0 = u32(s->decode_pos);
         u32 n = block;
         if (dpos0 + block > limit) n = limit - dpos0;
@@ -2601,7 +2574,7 @@ void copy_blocks_to_ring(Stream* s, QueuedFile* qf, u32 nbytes) {
     if (channels != 0) qf->_118 = u32(qf->_118) + nbytes / channels;
 }
 
-// @gow1 003f6f18 @gow2 004611e8  install optional XVAG chunk plugin (fourcc + fnp + arg)
+// @gow1 003f6f18 @gow2 004611e8
 void set_xvag_chunk_plugin(const char* fourcc, u32 fnp, u32 arg) {
     g_xvag_chunk_plugin = fnp;
     g_xvag_chunk_plugin_arg = arg;
@@ -2612,17 +2585,15 @@ void set_xvag_chunk_plugin(const char* fourcc, u32 fnp, u32 arg) {
     g_xvag_plugin_fourcc[3] = fourcc[3];
 }
 
-// @gow1 003f6f58 @gow2 00461228  unreserve voices[0..7] and clear their handler occupancy bits
+// @gow1 003f6f58 @gow2 00461228
 void release_stream_voices(Stream* s) {
     tick_lock();
     for (s32 i = 0; i < 8; ++i) {
         const s32 v = s32(s->voices[i]);
         if (v != -1) {
             unreserve_voice(v);
-            const s32 word = v >> 5;  // toward -∞ for negatives
+            const s32 word = v >> 5;
             s->voices[i] = -1;
-            // handler voice mask at +0x24 + word*4 (Handler::voices: big-endian words; a host-order clear took
-            // off the wrong bit and left the voice in the set, then the volume update read its null owner)
             auto* mask = reinterpret_cast<be<u32>*>(s->handler + 0x24 + word * 4);
             *mask = u32(*mask) & ~(1u << (u32(v) & 31));
         }
@@ -2630,7 +2601,7 @@ void release_stream_voices(Stream* s) {
     tick_unlock();
 }
 
-// @gow1 003f7028 @gow2 004612f8  close current queued file; if pending, advance queue, else full reset
+// @gow1 003f7028 @gow2 004612f8
 void close_or_advance_file(Stream* s) {
     QueuedFile* qf = &s->files[u32(s->file_count)];
     if (u32(s->state) == 1) release_stream_voices(s);
@@ -2664,7 +2635,7 @@ void close_or_advance_file(Stream* s) {
 
     s->_1c0 = 0;
     s->current_file = 0;
-    s->handler[0x22] = u8(s->handler[0x22] & ~0x04);  // clear bit 2
+    s->handler[0x22] = u8(s->handler[0x22] & ~0x04);
     s->file_count = 0;
     s->file_sel = 0;
     s->pending = 0;
@@ -2701,7 +2672,7 @@ void log(s32 level, const char* fmt, ...) {
     print("%s", g_log_buffer);
 }
 
-// @gow1 003f3fd8 @gow2 0045e2a8  0, or -7 (bad arguments), -5 (started already), -3 (no memory), -4 (no threads)
+// @gow1 003f3fd8 @gow2 0045e2a8
 s32 init(s32 handle_count, u32 buffer_size, Params* p) {
     if (handle_count <= 0) {
         log(2, "Can't initialize; handleCount must be > 0\n");
@@ -2745,34 +2716,25 @@ s32 init(s32 handle_count, u32 buffer_size, Params* p) {
     return 0;
 }
 
-// @gow1 003fa5f8 @gow2 004648c8  the sys_timer_usleep stub
+// @gow1 003fa5f8 @gow2 004648c8
 s32 timer_usleep(u64 us) { return sys_timer_usleep(us); }
 // @gow1 003fa718 @gow2 004649e8
 s32 mutex_destroy(sys_lwmutex_t* m) { return sys_lwmutex_destroy(m); }
 
-// the lwcond wrappers of snd_stream's OS layer; nothing calls them in this build (the service code calls
-// sys_lwcond_* itself)
 // @gow1 003fa618 @gow2 004648e8
 s32 cond_wait(sys_lwcond_t* c, u64 timeout_us) { return sys_lwcond_wait(c, timeout_us); }
 // @gow1 003fa640 @gow2 00464910
 s32 cond_signal(sys_lwcond_t* c) { return sys_lwcond_signal(c); }
 // @gow1 003fa668 @gow2 00464938
 s32 cond_destroy(sys_lwcond_t* c) { return sys_lwcond_destroy(c); }
-// @gow1 003fa690 @gow2 00464960  unnamed
+// @gow1 003fa690 @gow2 00464960
 s32 cond_create(sys_lwcond_t* c, sys_lwmutex_t* m) {
     sys_lwcond_attribute_t attr{};
     attr.name[0] = 0;
     return sys_lwcond_create(c, m, &attr);
 }
 
-// @gow1 003f7208 @gow2 004614d8  one fill pass of the ring. A pending seek (rate != 0) first seeks the file and resets the
-// ring and the voices. While the voices play, their playhead (write_pos) is followed: what they consumed
-// moves byte_pos on and retires the files they finished (file_end). Then as much of the file as fits in the
-// free part of the ring is read (whole blocks; a short burst waits unless the stream is between files or
-// flag_2 is 2) with a deadline of the buffered play time in ms, decoded into the planar ring; at the file's
-// end loop_seek rewinds (looped: the rest is filled at once) or the stream is done (1). Free space left
-// once the file has ended is zeroed (counted in pad_accum; done when the whole ring is padding). Returns
-// thread_running (1 = between files), 1 when done, or the reader's negative error.
+// @gow1 003f7208 @gow2 004614d8
 s32 fill_stream(Stream* s) {
     s32 ret = s32(u32(s->thread_running));
     if (u32(s->_1b8) != 0 && (s->handler[0x22] & 2) != 0) return ret;
@@ -2801,7 +2763,6 @@ s32 fill_stream(Stream* s) {
     mutex_unlock(&s->lock2);
 
     if (u32(s->_1b8) != 0) {
-        // follow the voices' playhead
         const u32 played = synth_voice_position(u32(s32(s->voices[0])));
         s->write_pos = played;
         if (u32(qf->format) == 1) s->write_pos = played * u32(qf->sample_bytes);
@@ -2816,7 +2777,6 @@ s32 fill_stream(Stream* s) {
             u32 sel = s->file_sel;
             u32 end = s->file_end[sel];
             if (end == 0) {
-                // NB: checks the decoding file (files[file_count]), not files[file_sel]
                 const u32 left = u32(qf->byte_length) - u32(qf->_11c);
                 if (pos >= left) {
                     s->byte_pos = pos - left;
@@ -2824,7 +2784,6 @@ s32 fill_stream(Stream* s) {
                     qf->_11c = 0;
                 }
             } else {
-                // retire every file the playhead has passed
                 while (end <= pos) {
                     s->file_end[sel] = 0;
                     s->byte_pos = pos - end;
@@ -2833,7 +2792,7 @@ s32 fill_stream(Stream* s) {
                     if (done.flag_300 != 0) {
                         done.flag_300 = 0;
                         if (auto* seq = reinterpret_cast<Sequence*>(done.info.get())) {
-                            seq->in_use = 0;   // the .mid slot is free again
+                            seq->in_use = 0;
                             seq->flags = 0;
                             seq->quantize = 0;
                             done.info = nullptr;
@@ -2852,10 +2811,10 @@ s32 fill_stream(Stream* s) {
 
     const u32 wp = s->write_pos;
     const u32 rp = s->read_pos;
-    const u32 free_bytes = rp < wp ? wp - rp : wp + (u32(s->buf_span) - rp);   // per channel plane
+    const u32 free_bytes = rp < wp ? wp - rp : wp + (u32(s->buf_span) - rp);
     if (u32(s->_1b8) != 0 && rp == wp) return ret;
     const u32 buffered = u32(s->buf_span) - free_bytes;
-    u32 frames;   // buffered samples
+    u32 frames;
     if (u32(qf->format) - 2u <= 2u) {
         frames = u32((s32(buffered) / 16) * 28);
     } else {
@@ -2865,20 +2824,19 @@ s32 fill_stream(Stream* s) {
     const u32 block = qf->block_bytes;
     if (u32(qf->file_pos) >= u32(qf->_134)) {
         qf->file_pos = u32(qf->_134);
-        if (u32(s->pending) != 0 && s32(qf->loop_count) == 0) return 1;   // done: the next file waits
+        if (u32(s->pending) != 0 && s32(qf->loop_count) == 0) return 1;
     }
 
     const u32 channels = qf->channels;
-    u32 pad = block * (free_bytes / block);   // what is still to fill (per plane)
-    u32 plane = pad;                          // per plane bytes this burst reads
-    u32 total = pad * channels;               // bytes this burst reads
+    u32 pad = block * (free_bytes / block);
+    u32 plane = pad;
+    u32 total = pad * channels;
     bool do_read = false;
     if (total != 0) {
         const u32 left = u32(qf->_134) - u32(qf->file_pos);
         if (total < left) {
             do_read = u32(s->burst_bytes) <= total;
         } else {
-            // the file's last burst
             plane = block * (left / channels / block);
             if (s32(channels * plane) != s32(left)) {
                 log(2, "snd_stream: Error file data size is not a multiple of the interleave size.\n");
@@ -2895,11 +2853,11 @@ s32 fill_stream(Stream* s) {
         if (u32(g_stream.flag_2) == 2 && total != 0) {
             do_read = true;
         } else if (ret == 0 && total != 0) {
-            return ret;   // wait for a whole burst
+            return ret;
         }
     }
 
-    s32 rr = 0;   // the reader's result
+    s32 rr = 0;
     if (do_read) {
         s32 deadline_ms = s32(f32(s32(frames)) / rate * 1000.0f);
         const s32 prio = u32(s->_1b8) == 0 ? -5 : -6;
@@ -2912,7 +2870,6 @@ s32 fill_stream(Stream* s) {
             log(3, "snd_stream: Error returned from ReadFile\n");
         };
         if (u8* src = s->decode_src.get()) {
-            // interleaved source: decode into the planes
             rr = file_read(io)(u32(qf->fd), src, s32(total), &got, deadline_ms, prio, u32(qf->_304));
             if (rr == 0 && s32(total) == got) {
                 const u32 fmt = qf->format;
@@ -2932,7 +2889,6 @@ s32 fill_stream(Stream* s) {
                 read_error();
             }
         } else {
-            // planar data straight into the ring: up to its end first, then on from read_pos
             u32 at = s->read_pos;
             bool failed = false;
             if (total + at > u32(s->buf_span)) {
@@ -2987,13 +2943,12 @@ s32 fill_stream(Stream* s) {
             }
         }
         if (rr >= 0 && u32(qf->file_pos) >= u32(qf->_134)) {
-            // the file's end: loop or finish
             qf->file_pos = u32(qf->_134);
             const s32 looped = loop_seek(s, qf);
             if (looped < 0) {
                 ret = 1;
             } else if (looped != 0) {
-                if (pad != 0) fill_stream(s);   // fill the rest from the loop start (result not used)
+                if (pad != 0) fill_stream(s);
                 return ret;
             } else if (u32(s->pending) != 0) {
                 ret = 1;
@@ -3002,7 +2957,6 @@ s32 fill_stream(Stream* s) {
     }
 
     if (pad != 0 && ret == 0) {
-        // nothing more to read: silence (the PS3 also passes read_pos, which zero_ring does not use)
         zero_ring(s, qf, pad);
         s->pad_accum = pad + u32(s->pad_accum);
         if (u32(s->pad_accum) >= u32(s->buf_span)) ret = 1;
@@ -3013,9 +2967,6 @@ s32 fill_stream(Stream* s) {
 
 namespace {
 
-// output positions of the channels when the file gives none (low halves of the words): PCM16 / VAG files
-// (formats 1, 2) and format 4 without a "cpan" chunk. -20000 - n are the fixed speaker positions of
-// compute_volume_pan (see volume.cpp).
 const be<s32> g_channel_pan_default[8] = {   // @gow1 00534658 @gow2 0056f908
     s32(0xffffb1e0), s32(0xffffb1df), s32(0xffffb1dc), s32(0xffffb1db),
     s32(0xffffb1dd), s32(0xffffb1de), s32(0xffffb1da), s32(0xffffb1d9),
@@ -3025,8 +2976,6 @@ const be<s32> g_channel_pan_format4[8] = {   // @gow1 00534678 @gow2 0056f928
     s32(0xffffb1dc), s32(0xffffb1db), s32(0xffffb1da), s32(0xffffb1d9),
 };
 
-// format 3: a channel's angle in the file header (degrees) to a speaker position; 0 is -20004, other angles
-// stay as they are
 s32 angle_to_speaker(s16 angle) {
     switch (angle) {
     case 0: return -20004;
@@ -3040,8 +2989,6 @@ s32 angle_to_speaker(s16 angle) {
     }
 }
 
-// format 4 "cpan" entry: bit 31 set = a speaker mask (one bit) to a speaker position, else an angle
-// (reduced below 360)
 s32 cpan_to_speaker(s32 v) {
     if (v < 0) {
         switch (u32(v) & 0x7fffffffu) {
@@ -3059,16 +3006,9 @@ s32 cpan_to_speaker(s32 v) {
     return v;
 }
 
-}  // namespace
+}
 
-// @gow1 003f7c90 @gow2 00461f60  starts one voice per channel of the decoding file (under the tick lock): reserved
-// (allocated when the stream's flags have bit 31) in the handler's range, owned by the stream (state 4,
-// callback detach_from_parent_locked), playing its channel's plane of the ring looped (PCM16 for format 1,
-// else ADPCM) at sample_rate/48000; volume from gains[] (times the header's channel volume for format 3),
-// position by format; neutral filter bands / gain, the handler's ADSR (default 0x80ff / 0xdfe0), pitch
-// modifier, filters and gain; multi-channel files are attenuated by 0.73 for the volume update unless the
-// file says otherwise. Then keys them on together and gives a .mid sequence its start tick. 0, or -1
-// (format 0 or > 4, no voice).
+// @gow1 003f7c90 @gow2 00461f60
 s32 start_stream_voices(Stream* s) {
     QueuedFile* qf = &s->files[u32(s->file_count)];
     Handler* h = as_handler(s);
@@ -3112,7 +3052,6 @@ s32 start_stream_voices(Stream* s) {
             s32 pan = 0;
             f32 vol;
             if (fmt == 3) {
-                // per channel: s8 volume at +0x178, s16 angle at +0x17a (4 bytes each)
                 if (u32(qf->channels) > 1) {
                     pan = angle_to_speaker(s16(*reinterpret_cast<const be<u16>*>(hdr + 0x17a + i * 4)));
                 }
@@ -3122,7 +3061,6 @@ s32 start_stream_voices(Stream* s) {
                     if (hdr[0x2f8] == 0) {
                         if (u32(qf->channels) > 1) pan = u16(u32(g_channel_pan_format4[i]));
                     } else {
-                        // the "cpan" entries (0x10 bytes each, first word) at +0x278
                         pan = cpan_to_speaker(s32(*reinterpret_cast<const be<u32>*>(hdr + 0x278 + i * 0x10)));
                     }
                 } else if (u32(qf->channels) > 1) {
@@ -3187,18 +3125,14 @@ s32 start_stream_voices(Stream* s) {
     return 0;
 }
 
-// @gow1 003f7c40 @gow2 00461f10  keys off the handler's voices (under the tick lock)
+// @gow1 003f7c40 @gow2 00461f10
 void key_off_stream_voices(Stream* s) {
     tick_lock();
     key_off_voices(reinterpret_cast<const VoiceFlags*>(s->handler + 0x24), 0);
     tick_unlock();
 }
 
-// @gow1 003f8588 @gow2 00462858  one service pass. A stream between files (thread_running set) takes the next queued file
-// (pending - 1) and opens it; then it reads / decodes until the ring is full: quit or state 1 closes the file,
-// state 2 waits for the first voice to stop, state 3 keys the voices off first (then 2). The voices start
-// with the first full ring. The single service thread does one pass; a stream's own thread sleeps the tick
-// and goes on.
+// @gow1 003f8588 @gow2 00462858
 void service_stream(Stream* s) {
     if (u32(s->thread_running) != 0) {
         if (mutex_lock(&s->lock) == 0) {
@@ -3266,8 +3200,7 @@ void service_stream(Stream* s) {
     }
 }
 
-// @gow1 003f8990 @gow2 00462c60  the shared service thread (start-up flag 1): every stream in turn, one tick apart, until
-// the first stream's quit
+// @gow1 003f8990 @gow2 00462c60
 void shared_service_thread(u64) {
     Stream* ss = g_stream.streams.get();
     for (s32 i = 0; i < s32(g_stream.stream_count); ++i) {
@@ -3286,8 +3219,7 @@ void shared_service_thread(u64) {
     sys_ppu_thread_exit(1);
 }
 
-// @gow1 003f8b10 @gow2 00462de0  stops the service threads (each stream waits until idle; the shared thread stops by the
-// first stream), joins them, closes every queued file and destroys the locks (retrying while busy)
+// @gow1 003f8b10 @gow2 00462de0
 void stop_threads() {
     for (s32 i = 0; i < s32(g_stream.stream_count); ++i) {
         if (s64(u64(g_stream.streams.get()[i].thread)) == -1) continue;
@@ -3323,4 +3255,4 @@ void stop_threads() {
     }
 }
 
-}  // namespace gowc::snd::stream
+}

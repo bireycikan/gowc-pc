@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (same code): the post office's (GOW1 class 21, GOW2
-// class 19) message delivery and the listeners' calls. Moved from gow1/engine/system_class.cpp
-// so gow2 builds them. GOW2's System21 has its own layout (system21.h); its listeners are class 20 (GOW1 23).
 #include <cstdio>
 #include <cstdlib>
 #include "gowc/types.h"
@@ -14,11 +11,9 @@
 
 namespace gowc::engine {
 
-// the HFSMs' class, whose objects listen to the post office's messages
 static constexpr u32 kListenerClass = GOWC_PICK(23, 20);
 
-// @gow1 00141a90 @gow2 00234944  the queued messages: each to its instance's class-23 listeners (inside the instance's
-// level; consecutive ones in the same level share the enter) and to the instance's callback
+// @gow1 00141a90 @gow2 00234944
 void system21_deliver(System21* s) {
     ObjClass* wc = world_class();
     u32 cur = wc->vt->slot_48(wc);
@@ -41,7 +36,6 @@ void system21_deliver(System21* s) {
                 }
                 cur = parent;
                 for (auto* l = static_cast<bep<u8>*>(in->children[child_slot(kListenerClass)].get()); l;) {
-                    // the listener's link is its +0x14 base's +4: null for a link of 0x14, else link - 0x18
                     u8* node = reinterpret_cast<u8*>(l) != reinterpret_cast<u8*>(0x14) ? reinterpret_cast<u8*>(l) - 0x18 : nullptr;
                     l = reinterpret_cast<bep<u8>*>(l->get());
                     vcall<void>(node, 2, q.msg);
@@ -54,12 +48,11 @@ void system21_deliver(System21* s) {
     s->queued = 0;
 }
 
-// @gow1 0013bb50 @gow2 0022e000  a level's listeners (links at +0xc) get the message, each as the current listener
-// (0x563774, put back after each)
+// @gow1 0013bb50 @gow2 0022e000
 void level_listeners_call(ObjClass* lvl, void* msg) {
     auto* l = lvl->active.get();
     if (!l || addr_of(l) == 8) return;
-    auto& current = game::current_hfsm_word();   // GOW1 0x563774, GOW2 0x6b9ad8: the listener being called
+    auto& current = game::current_hfsm_word();
     const u32 saved = current;
     // PC: test aid, GOWC_LISTENLOG
     static const bool ll = std::getenv("GOWC_LISTENLOG") != nullptr;
@@ -87,8 +80,7 @@ void level_listeners_call(ObjClass* lvl, void* msg) {
     }
 }
 
-// @gow1 0013c2c4 @gow2 0022ee6c  every level of a manager that has objects: its listeners get the message, inside the
-// level's parent unless that is the current one
+// @gow1 0013c2c4 @gow2 0022ee6c
 s32 g_listen_dbg = 0;   // PC: test aid
 void levels_listeners_call(ObjClass* c, void* msg) {
     ObjClass* wc = world_class();
@@ -114,10 +106,10 @@ void levels_listeners_call(ObjClass* c, void* msg) {
     if (dbg) std::fprintf(stderr, "\n");
 }
 
-// @gow1 0013c408 @gow2 0022efb0  the message to the listeners of the set's default level (in the bank in use)
+// @gow1 0013c408 @gow2 0022efb0
 void set_listeners_call(LevelSet* set, void* msg) {
     ObjHdr* h = set->banks[u32(set->bank)].items[u32(set->base_slot)].get();
     levels_listeners_call(h ? reinterpret_cast<ObjClass*>(reinterpret_cast<u8*>(h) - 4) : nullptr, msg);
 }
 
-}  // namespace gowc::engine
+}

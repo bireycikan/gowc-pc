@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a shader's draw (the draw slot every shader class
-// shares), the base class's parameter records and the shader-constant ring.
-//
-// A draw writes its parameter records ({hash, bytes, data}, see ConstWriter) into a 512 KB ring in main
-// memory: one block per pass (kind 0) and one per item (kind 1). The Renderer_SPU job of each item reads
-// them from there (technique_submit). The draw ends with a type-1 job: once the SPU is past every job
-// before it, it writes the ring position back, and a draw that finds less than 64 KB free waits for that.
 #include <atomic>
 #include <cmath>
 #include <cstring>
@@ -21,49 +14,45 @@
 #include "platform/time.h"
 #include "sdk/ps3_api.h"
 
-// the timebase frequency engine/stopwatch.cpp reads on the first stopwatch_construct (guard byte at +0,
-// the u64 at +8)
 extern "C" gowc::u8 g_00810360[0x10];
-extern gowc::u8 g_007d7298[];   // the default shader's tables (shader_hashes.cpp)
+extern gowc::u8 g_007d7298[];
 
 namespace gowc::render {
 
 namespace {
 constexpr u32 kConstRingSize = 0x80000;
-constexpr u32 kConstRingReserve = 0x10000;   // what one draw may write
-}  // namespace
+constexpr u32 kConstRingReserve = 0x10000;
+}
 
-u8 g_const_ring_writing;                          // @gow1 007531f8 @gow2 00636488 a writer is open
-be<u32> g_const_ring_draw_start;                  // @gow1 007531fc the draw's first byte (0 between draws)
+u8 g_const_ring_writing;                          // @gow1 007531f8 @gow2 00636488
+be<u32> g_const_ring_draw_start;                  // @gow1 007531fc
 alignas(128) u8 g_const_ring[kConstRingSize];     // @gow1 00753200
-bep<u8> g_const_ring_pos = g_const_ring;          // @gow1 005318e0 @gow2 0056c630 where the next records go
-be<u32> g_const_ring_spu_pos = addr_of(g_const_ring);   // @gow1 005318f0 @gow2 0056c640 how far the SPU has read (it writes it)
+bep<u8> g_const_ring_pos = g_const_ring;          // @gow1 005318e0 @gow2 0056c630
+be<u32> g_const_ring_spu_pos = addr_of(g_const_ring);   // @gow1 005318f0 @gow2 0056c640
 
 namespace {
 
 u32 ring_pos() { return addr_of(g_const_ring_pos.get()); }
 
-// @gow1 00272f24 @gow2 0019439c  a stopwatch's elapsed time in microseconds (an engine stopwatch method; only this file
-// calls it). 64-bit signed divide, the product wraps like the PS3's mulli chain; the result is cut to 32 bits.
+// @gow1 00272f24 @gow2 0019439c
 u32 stopwatch_elapsed_us(const engine::Stopwatch* w) {
     u64 now;
-    do now = platform::timebase();   // engine read_timebase 0x274e90: until the low word is non-zero
+    do now = platform::timebase();
     while (u32(now) == 0);
     const u64 ticks = now - u64(w->start);
     const s64 freq = s64(u64(*reinterpret_cast<const be<u64>*>(g_00810360 + 8)));
     return u32(s64(ticks * 1000000u) / freq);
 }
 
-// the SPU's word (the PS3 reads it with a reservation: an atomic load)
 u32 spu_pos() {
     be<u32> v;
     v.raw = std::atomic_ref<u32>(g_const_ring_spu_pos.raw).load(std::memory_order_acquire);
     return v;
 }
 
-}  // namespace
+}
 
-// @gow1 0020e5bc @gow2 0017e8a4  a writer at the ring position (16-aligned)
+// @gow1 0020e5bc @gow2 0017e8a4
 void const_writer_open(ConstWriter* w) {
     g_const_ring_writing = 1;
     u8* p = ptr<u8>((ring_pos() + 15) & ~15u);
@@ -71,15 +60,13 @@ void const_writer_open(ConstWriter* w) {
     w->start = p;
 }
 
-// @gow1 0020e218 @gow2 0017e500  the records stay in the ring
+// @gow1 0020e218 @gow2 0017e500
 void const_writer_close(const ConstWriter* w) {
     g_const_ring_writing = 0;
     g_const_ring_pos = w->cur.get();
 }
 
-// @gow1 0020e388 @gow2 0017e670  a draw starts: back to the ring's start when less than 64 KB are left before its end, then
-// wait until the SPU has read far enough that more than 64 KB are free (the peak use and the time waited go
-// to the frame's statistics)
+// @gow1 0020e388 @gow2 0017e670
 void const_ring_begin_draw() {
     if (ring_pos() + kConstRingReserve > addr_of(g_const_ring) + kConstRingSize) g_const_ring_pos = g_const_ring;
     engine::Stopwatch sw;
@@ -99,14 +86,14 @@ void const_ring_begin_draw() {
     g_const_ring_draw_start = ring_pos();
 }
 
-// @gow1 0020e330 @gow2 0017e618  the draw is queued: the SPU writes the ring position back once it gets here
+// @gow1 0020e330 @gow2 0017e618
 void const_ring_end_draw() {
     g_const_ring_draw_start = 0;
     struct WriteJob {
-        be<u32> type;    // 0x00 1
+        be<u32> type;    // 0x00
         be<u32> ea;      // 0x04
         be<u32> value;   // 0x08
-        u8 _0c[0xd4];    // (stack garbage on the PS3)
+        u8 _0c[0xd4];
     };
     static_assert(sizeof(WriteJob) == 0xe0);
     WriteJob job{};
@@ -116,9 +103,7 @@ void const_ring_end_draw() {
     gfx_push_fragment_job(g_gfx, &job);
 }
 
-// @gow1 0020f894 @gow2 00165314  (slot 0x14) one pass of the output state's technique: both kinds of records in one
-// writer (there is no draw-list item; its node slot holds the device's default transform), then the SPU
-// job and the ring write-back. Used by 2D text and filled boxes.
+// @gow1 0020f894 @gow2 00165314
 void shader_begin_draw(Shader* self) {
     const u32 mode = g_gfx->_0ac;
     auto* out = reinterpret_cast<OutputState*>(g_gfx->_0bc.get());
@@ -139,8 +124,8 @@ void shader_begin_draw(Shader* self) {
     const_ring_end_draw();
 }
 
-// @gow1 0020f83c @gow2 001652bc  (slot 0x18) the technique's after-draw, then the pass and the technique
-void shader_end_draw(Shader* /*self*/) {
+// @gow1 0020f83c @gow2 001652bc
+void shader_end_draw(Shader*) {
     auto* out = reinterpret_cast<OutputState*>(g_gfx->_0bc.get());
     CompiledTechnique* t = out->technique.get();
     technique_after_draw(t);
@@ -148,10 +133,7 @@ void shader_end_draw(Shader* /*self*/) {
     technique_end(t);
 }
 
-// @gow1 0020fa30 @gow2 001654b0  Each of the shader's passes runs the output state's current technique (its first pass):
-// the pass's records, then per item its records, the SPU job filling the item's command hole, the node's
-// vertex arrays and draw call, and the label releasing its fragment program. Without a technique only the
-// shader's begin/end slots run.
+// @gow1 0020fa30 @gow2 001654b0
 void shader_draw(Shader* self, const DrawEntry* items, s32 count) {
     const u32 mode = g_gfx->_0ac;
     auto* out = reinterpret_cast<OutputState*>(g_gfx->_0bc.get());
@@ -163,7 +145,7 @@ void shader_draw(Shader* self, const DrawEntry* items, s32 count) {
             self->vt->end_pass(self, pass, items);
             continue;
         }
-        technique_pass_count(t);   // (the result is not used)
+        technique_pass_count(t);
         technique_begin_pass(t, 0);
         ConstWriter pass_consts;
         const_writer_open(&pass_consts);
@@ -192,8 +174,6 @@ void shader_draw(Shader* self, const DrawEntry* items, s32 count) {
 
 namespace {
 
-// A colour constant in the linear mode: green and blue squared (red is not: the PS3 code skips it), then
-// through the 8-bit ARGB format and back (x255 clamped above, rounded, and the byte of each).
 void quantize_linear(f32 c[4]) {
     c[1] = c[1] * c[1];
     c[2] = c[2] * c[2];
@@ -217,12 +197,9 @@ void put_color(ConstWriter* w, u32 hash, f32 r, f32 g, f32 b, f32 a, bool linear
     const_writer_put16(w, hash, v);
 }
 
-}  // namespace
+}
 
-// @gow1 0021152c @gow2 00166fac  kind 0: the camera and projection matrices, the eye position, the bound surface's size and,
-// while a view is drawn, its target texture, near/far planes and depth range. Kind 1: the item's world matrix
-// (its node's 3x4) and world-view-projection (also kept in the shader), the additive (black) and modulate
-// (white) colours and a zero external parameter.
+// @gow1 0021152c @gow2 00166fac
 void shader_set_constants(Shader* self, s32, const DrawEntry* item, u32 kind, u32 mode, ConstWriter* w) {
     const CommonParamHashes& h = g_007d3200;
     if (kind == 0) {
@@ -255,7 +232,6 @@ void shader_set_constants(Shader* self, s32, const DrawEntry* item, u32 kind, u3
     const be<f32> world[16] = {m[0], m[1], m[2],  0.0f, m[3],  m[4],  m[5],  0.0f,
                                m[6], m[7], m[8],  0.0f, m[9], m[10], m[11], 1.0f};
     const_writer_put64(w, h.world, world);
-    // world * view-projection, each element summed as the PS3 code's fused multiply-adds
     const be<f32>* vp = g_gfx->matrix_2d0;
     for (int r = 0; r < 4; ++r) {
         for (int c = 0; c < 4; ++c) {
@@ -285,12 +261,10 @@ const ShaderParamHashes& params_c() {
     return *reinterpret_cast<const ShaderParamHashes*>(g_007d7298 + 0x2160);
 }
 
-}  // namespace
+}
 
-// @gow1 00213988 @gow2 0017ff54  (the same code; checked it) ModelShader set_constants (vt 0x4d80f4). Kind != 1 writes nothing; kind 1 the item's
-// material record (0x60 bytes, indexed by pass / unk_34), skin transforms, lights, and the mesh matrix
-// as g_Projection.
-void model_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u32 kind, u32 /*mode*/,
+// @gow1 00213988 @gow2 0017ff54
+void model_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u32 kind, u32,
                                ConstWriter* w) {
     if (kind != 1) return;
     auto* node = static_cast<StreamNode*>(item->node.get());
@@ -344,7 +318,6 @@ void model_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u
     Texture* tex = ptr<Texture>(u32(*reinterpret_cast<be<u32>*>(slice + 4)));
     if (!tex) tex = gfx_default_texture(g_gfx);
     const u32 flags = u32(*reinterpret_cast<be<u32>*>(slice));
-    // the clamp bits 20 (s) and 22 (t), as the BasicShader (0x213c04 / 0x213c0c rldicl 42 / 44: was 19 / 21)
     const_writer_put_texture(w, p.texture, tex, (flags >> 20) & 1, (flags >> 22) & 1, 0);
 
     put_xyz1(w, p.uv_transform[0], reinterpret_cast<const be<f32>*>(slice + 0x3c));
@@ -352,4 +325,4 @@ void model_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u
     const_writer_put64(w, g_007d3200.projection, mesh->matrix);
 }
 
-}  // namespace gowc::render
+}

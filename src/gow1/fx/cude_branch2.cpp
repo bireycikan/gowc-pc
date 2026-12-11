@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CUDEBranch2_userData (vt 0x4d8790).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -14,9 +13,9 @@ namespace gowc::fx {
 
 struct CudeBranch2 {
     bep<const void> vt;         // +0x00
-    game::StdString name;       // +0x04  property 0x387380ba
-    SharedPtr<EvalBase> a;      // +0x20  property 0x6c062cb8
-    SharedPtr<EvalBase> b;      // +0x28  property 0xf50f7d02
+    game::StdString name;       // +0x04
+    SharedPtr<EvalBase> a;      // +0x20
+    SharedPtr<EvalBase> b;      // +0x28
 };
 GOWC_OFFSET(CudeBranch2, name, 0x04);
 GOWC_OFFSET(CudeBranch2, a, 0x20);
@@ -162,4 +161,4 @@ u32 cude_branch2_serialize(CudeBranch2* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

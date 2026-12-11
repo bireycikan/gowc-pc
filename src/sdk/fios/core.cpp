@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - FIOS replacement: initialisation, the allocator glue, path
-// canonicalisation, cellFs error mapping and the media base class (see fios.h).
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -14,18 +12,16 @@ namespace {
 constexpr u32 kParamsSize = 0x40, kVersion = 0x01324000;
 constexpr const char* kVersionString = "1.3.2";
 
-fios_parameters_t g_params;   // the PS3 copy lived at 0x52b8bc
-bool g_initialized;           // 0x7fda04
+fios_parameters_t g_params;
+bool g_initialized;
 
 inline bool is_sep(u8 c) { return c == '/' || c == '\\'; }
 inline bool ends_component(u8 c) { return c == 0 || is_sep(c); }
 
-}  // namespace
+}
 
 bool initialized() { return g_initialized; }
 const fios_parameters_t& params() { return g_params; }
-// Every op and filehandle carries its own path buffer. (With shared_paths set the PS3 kept paths in a
-// shared pool instead; GOW1 does not set it, and the PC version always uses per-object buffers.)
 u32 path_buffer_size() { return u32(g_params.max_path); }
 
 void debug_print(const char* fmt, ...) {
@@ -46,14 +42,12 @@ void free_with(allocator* a, void* p, u32 flags) {
     if (a && p) a->vt->deallocate(a, p, flags, nullptr, 0);
 }
 
-// The allocation helpers FIOS objects use (the game calls the first one to allocate the media objects it
-// constructs). align_log2 below 2 means 4-byte alignment.
-// @lib gow1 0023fc20 fios @lib gow2 002fa5f0 fios::allocate
+// @lib gow1 0023fc20 fios @lib gow2 002fa5f0 fios
 void* allocate(u32 size, u32 flags, u32 align_log2) {
     return alloc_with(g_params.alloc, size, flags | 0x100 | (align_log2 > 1 ? align_log2 : 2));
 }
 
-// @lib gow1 0023fb18 fios @lib gow2 002fa4e8 fios::deallocate
+// @lib gow1 0023fb18 fios @lib gow2 002fa4e8 fios
 void deallocate(void* p, u32 flags, u32 align_log2) {
     free_with(g_params.alloc, p, flags | 0x100 | (align_log2 > 1 ? align_log2 : 2));
 }
@@ -83,8 +77,6 @@ void FIOSTerminate() {
     g_initialized = false;
 }
 
-// Canonical form of a path: '\' becomes '/', one leading '/', no repeated or trailing separators, "."
-// components dropped, ".." resolved (failing above the root), DOS drive letters rejected, < 256 bytes.
 bool canonical_path(const char* in_path, char out[0x100]) {
     const u8* src = reinterpret_cast<const u8*>(in_path);
     u8* const begin = reinterpret_cast<u8*>(out);
@@ -98,10 +90,10 @@ bool canonical_path(const char* in_path, char out[0x100]) {
             if (!ends_component(c)) {
                 bool normal = true;
                 if (c == '.') {
-                    if (ends_component(src[1])) {          // "." component
+                    if (ends_component(src[1])) {
                         normal = false;
                         next = src + 1;
-                    } else if (src[1] == '.' && ends_component(src[2])) {   // ".." component
+                    } else if (src[1] == '.' && ends_component(src[2])) {
                         normal = false;
                         next = src + 2;
                         if (dst == begin) return false;
@@ -126,7 +118,6 @@ bool canonical_path(const char* in_path, char out[0x100]) {
     }
 }
 
-// cellFs error -> FIOS error (ps3media); other errors pass through unchanged
 s32 map_cellfs_error(s32 e) {
     if (e >= 0) return kErrOk;
     switch (u32(e)) {
@@ -155,10 +146,6 @@ void media_base_destruct(media* m) {
     m->magic[1] = 0;
 }
 
-// FIOS's static constructors and destructors (the _GLOBAL__I / _GLOBAL__D entries of its five units in
-// .ctors/.dtors). They built FIOS's global objects: named locks, the media list, the default platform
-// table. The PC version's globals are native statics, so there is nothing left to do; the boot sequence
-// may call these in place of the PS3 entries.
 // @lib gow1 00248e4c @lib gow1 0024ac70 @lib gow1 0024da64 @lib gow1 002559c0 @lib gow1 0025903c
 // @lib gow2 0030381c @lib gow2 00305640 @lib gow2 00308434 @lib gow2 00310390 @lib gow2 00313a0c
 void static_init() {}
@@ -169,4 +156,4 @@ bool media_valid(const media* m) {
     return m && u32(m->magic[0]) == kMagicFios && u32(m->magic[1]) == kMagicMedia;
 }
 
-}  // namespace gowc::fios
+}

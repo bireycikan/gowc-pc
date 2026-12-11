@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level base's (0x4d1680) object slots, shared by
-// the default levels of the level sets. A default level's objects are levels (LevelObj): each takes a slot
-// in its level set's banks, links itself into its parent level's ring and brings the objects its definition
-// lists; it is freed when the last definition using it lets go.
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/mem/heap.h"
@@ -10,7 +6,6 @@ namespace gowc::engine {
 
 namespace {
 
-// a definition's list of the objects it brings
 struct DefRing {
     bep<DefRing> next, prev;
     bep<const ObjDef> def;
@@ -21,7 +16,6 @@ ClassSet* world_of(ObjClass* c) { return ptr<ClassSet>(lclass(c)->world); }
 LevelObj* level_of(ObjHdr* o) { return static_cast<LevelObj*>(sub_of_hdr(o)); }
 LevelLinkRing* ring_head(LevelObj* l) { return reinterpret_cast<LevelLinkRing*>(&l->ring_next); }
 
-// a new node at the front of a level's ring
 void ring_add(LevelObj* l, ObjClass* object) {
     LevelLinkRing* head = ring_head(l);
     auto* n = static_cast<LevelLinkRing*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
@@ -36,10 +30,10 @@ void ring_add(LevelObj* l, ObjClass* object) {
 
 ObjHdr* ring_hdr(LevelLinkRing* r) { return hdr_of_sub(r->object.get()); }
 
-}  // namespace
+}
 
-// @gow1 0035051c @gow1 00391dd8 @gow2 0039d61c @gow2 0041b9b4 @gow2 0041e504 @gow2 00429a80 @gow2 0042e010  slot 0x38: a class definition for a new level of this class, with the set's limits
-// (identical copies: @gow1 00383978  @gow1 00385e58  @gow1 0039e794)
+// @gow1 0035051c @gow1 00391dd8 @gow2 0039d61c @gow2 0041b9b4 @gow2 0041e504 @gow2 00429a80 @gow2 0042e010
+// @gow1 00383978 @gow1 00385e58 @gow1 0039e794
 u32 level_base_slot_38(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     auto* d = static_cast<LevelObjDef*>(mem::alloc(sizeof(LevelObjDef)));
@@ -58,10 +52,9 @@ u32 level_base_slot_38(ObjClass* c) {
     return addr_of(d);
 }
 
-// @gow1 00351a28 @gow2 0039ee10  slot 0x58: a new level takes a slot in the set's bank, hangs under its parent level and
-// makes the objects its definition lists (inside it)
+// @gow1 00351a28 @gow2 0039ee10
 bool level_base_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
-    LevelObj* l = level_of(o);   // (the PS3 calls through a null level; it never gets one)
+    LevelObj* l = level_of(o);
     auto* d = reinterpret_cast<LevelObjDef*>(const_cast<ObjDef*>(def));
     l->vt->register_class(l);
     ClassSet* w = world_of(c);
@@ -93,7 +86,6 @@ bool level_base_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
                 auto* pd = static_cast<LevelObjDef*>(find_named(d->parent));
                 parent = pd && pd->level ? level_of(pd->level.get()) : nullptr;
             }
-            // (an unknown name: the PS3 links into address 0x3c; it never gets one)
             if (parent) ring_add(parent, l);
         }
     }
@@ -108,7 +100,6 @@ bool level_base_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
                 ObjClass* hm = obj_class_of(h);
                 hm->vt->activate(hm, h);
             } else {
-                // a level of another class: one of this level's, entered now
                 ring_add(l, sub_of_hdr(h));
                 if (obj_class(h->id) != obj_type(c->hdr.id)) {
                     ObjClass* hm = obj_class_of(h);
@@ -121,8 +112,7 @@ bool level_base_construct_obj(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     return true;
 }
 
-// @gow1 003512c0 @gow2 0039da94  @gow1 001b5e94 (the sound levels' identical copy)  slot 0x5c (gets the object too): the last reference gone, the level shuts down, destroys
-// what it brought, leaves the set's stack if current and gives its slot back
+// @gow1 003512c0 @gow2 0039da94 @gow1 001b5e94
 bool level_base_can_free(ObjClass* c, ObjHdr* o) {
     LevelObj* l = level_of(o);
     l->refs = u32(l->refs) - 1;
@@ -153,7 +143,7 @@ bool level_base_can_free(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow1 00351570 @gow2 0039ed14  slot 0x64: the first activation activates what the level brought
+// @gow1 00351570 @gow2 0039ed14
 bool level_base_can_activate(ObjClass*, ObjHdr* o) {
     LevelObj* l = level_of(o);
     l->active_refs = u32(l->active_refs) + 1;
@@ -168,7 +158,7 @@ bool level_base_can_activate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow1 0035166c @gow2 0039e79c  slot 0x60: the last one deactivates them; otherwise a level being destroyed drops a reference
+// @gow1 0035166c @gow2 0039e79c
 bool level_base_can_deactivate(ObjClass*, ObjHdr* o) {
     LevelObj* l = level_of(o);
     l->active_refs = u32(l->active_refs) - 1;
@@ -188,4 +178,4 @@ bool level_base_can_deactivate(ObjClass*, ObjHdr* o) {
     return false;
 }
 
-}  // namespace gowc::engine
+}

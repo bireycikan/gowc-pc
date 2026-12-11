@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - PS3 lightweight synchronization, threads and clocks on Windows.
-//
-// sys_lwmutex_t / sys_lwcond_t live in game memory with their PS3 sizes; the port keeps a native object
-// per primitive in a table and stores its index in the PS3 structure.
 #include <windows.h>
 
 #include <condition_variable>
@@ -17,7 +13,6 @@
 #include "platform/time.h"
 #include "sdk/ps3_api.h"
 
-// fn(arg) called with the stack pointer moved to `top` (rounded down to 16 bytes); back on the old stack after
 extern "C" void gowc_call_on_stack(void (*fn)(void*), void* arg, void* top);
 __asm__(
     ".text\n"
@@ -46,7 +41,6 @@ namespace {
 
 u64 self_id();
 
-// A mutex with an owner, a recursion count and timeouts, so lwcond can release and re-take it fully.
 struct LwMutex {
     std::mutex m;
     std::condition_variable cv;
@@ -58,11 +52,11 @@ struct LwMutex {
 struct LwCond {
     std::condition_variable_any cv;
     u32 mutex_index = 0;
-    u64 signals = 0;   // generation counter; waiters leave when it moves past their ticket
+    u64 signals = 0;
 };
 
 std::mutex g_table_lock;
-std::deque<LwMutex> g_mutexes;   // deque: stable addresses
+std::deque<LwMutex> g_mutexes;
 std::deque<LwCond> g_conds;
 std::deque<u32> g_free_mutex, g_free_cond;
 
@@ -78,7 +72,6 @@ LwCond* cond_of(sys_lwcond_t* c) {
     return &g_conds[i - 1];
 }
 
-// lock with optional timeout (0 = wait forever, like the PS3)
 s32 lock(LwMutex* mx, u64 timeout_us) {
     u64 me = self_id();
     std::unique_lock lk(mx->m);
@@ -109,19 +102,16 @@ s32 unlock(LwMutex* mx) {
     return CELL_OK;
 }
 
-// ---- threads: PS3 thread ids are 64-bit numbers handed out from 0x01000000
 struct ThreadExit {
     u64 value;
 };
 std::mutex g_thread_lock;
 std::unordered_map<DWORD, u64> g_thread_ids;
-// joinable threads: PS3 id -> handle, and the exit value once the thread ended
 std::unordered_map<u64, HANDLE> g_thread_handles;
 std::unordered_map<u64, u64> g_thread_exit_values;
-std::unordered_map<u64, s32> g_thread_prios;   // creation priority (the main thread: 1001)
+std::unordered_map<u64, s32> g_thread_prios;
 u64 g_next_thread_id = 0x01000000;
 
-// what a new thread starts with
 struct ThreadStart {
     u64 tid;
     sys_ppu_thread_entry fn;
@@ -132,7 +122,6 @@ struct ThreadStart {
     u8* stack_hi = nullptr;
 };
 
-// the thread's body on its arena stack: the entry, its exit value kept
 void thread_body(void* p) {
     auto* a = static_cast<ThreadStart*>(p);
     u64 exit_value = 0;
@@ -150,13 +139,13 @@ u64 self_id() {
     std::lock_guard lk(g_thread_lock);
     auto it = g_thread_ids.find(tid);
     if (it != g_thread_ids.end()) return it->second;
-    u64 id = g_next_thread_id++;   // the main thread, or a thread the port created itself
+    u64 id = g_next_thread_id++;
     g_thread_ids[tid] = id;
     return id;
 }
 
-}  // namespace
-}  // namespace gowc::ps3
+}
+}
 
 using namespace gowc;
 using namespace gowc::ps3;
@@ -252,7 +241,6 @@ s32 sys_lwcond_destroy(sys_lwcond_t* c) {
     return CELL_OK;
 }
 
-// Waits with the mutex released completely (whatever its recursion depth), then re-takes it.
 // @sdk sys_lwcond_wait
 s32 sys_lwcond_wait(sys_lwcond_t* c, u64 timeout_us) {
     LwCond* cv = cond_of(c);
@@ -316,9 +304,6 @@ s32 sys_ppu_thread_create(be<u64>* thread_id, sys_ppu_thread_entry entry, u64 ar
     }
     if (thread_id) *thread_id = id;
     std::string nm = name ? name : "";
-    // the game stores addresses of stack variables in 32-bit fields (file reads into stack buffers, request
-    // blocks): a thread's stack must be below 4 GB. Windows puts thread stacks where it likes (above 4 GB
-    // once the little free space low down is used), so the thread's body runs on a stack from the arena.
     const u32 stack_bytes = stacksize < 0x100000 ? 0x100000 : (stacksize + 0xffff) & ~0xffffu;
     HANDLE h = CreateThread(
         nullptr, 0x40000,
@@ -331,7 +316,6 @@ s32 sys_ppu_thread_create(be<u64>* thread_id, sys_ppu_thread_entry entry, u64 ar
             u8* stack = static_cast<u8*>(gowc::arena::alloc_block(a->stack_bytes, 0x10000));
             a->stack_lo = stack;
             a->stack_hi = stack + a->stack_bytes;
-            // the TEB's stack limits follow the switch (the exception dispatcher checks frames against them)
             auto* tib = reinterpret_cast<NT_TIB*>(NtCurrentTeb());
             void* old_base = tib->StackBase;
             void* old_limit = tib->StackLimit;
@@ -389,7 +373,7 @@ s32 sys_ppu_thread_get_id(be<u64>* thread_id) {
     return CELL_OK;
 }
 
-// @sdk sys_ppu_thread_get_priority (syscall 0x30)
+// @sdk sys_ppu_thread_get_priority
 s32 sys_ppu_thread_get_priority(u64 thread_id, be<s32>* prio) {
     std::lock_guard lk(g_thread_lock);
     auto it = g_thread_prios.find(thread_id);
@@ -397,7 +381,7 @@ s32 sys_ppu_thread_get_priority(u64 thread_id, be<s32>* prio) {
     return CELL_OK;
 }
 
-// @sdk sys_spu_initialize (syscall 0xa9): SPU programs run as host threads, nothing to reserve
+// @sdk sys_spu_initialize
 s32 sys_spu_initialize(u32 max_usable_spu, u32 max_raw_spu) {
     (void)max_usable_spu; (void)max_raw_spu;
     return CELL_OK;
@@ -407,7 +391,7 @@ s32 sys_spu_initialize(u32 max_usable_spu, u32 max_raw_spu) {
 s32 sys_ppu_thread_once(be<s32>* once_ctrl, void (*init)()) {
     static std::mutex once_lock;
     std::lock_guard lk(once_lock);
-    if (s32(*once_ctrl) == 0) {   // SYS_PPU_THREAD_ONCE_INIT
+    if (s32(*once_ctrl) == 0) {
         *once_ctrl = 1;
         init();
     }
@@ -435,4 +419,4 @@ s32 sys_process_is_stack(const void* p) {
     return v >= lo && v < hi ? 1 : 0;
 }
 
-}  // extern "C"
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - SDK replacement: C heap in the arena.
-// The PS3 libc heap (malloc_lv2.c, a dlmalloc mspace over process memory) becomes one mspace in the
-// arena. Its size follows the PS3 setup: what the games' own heaps leave of the process memory.
 #include "sdk/libc.h"
 
 #include "gowc/arena.h"
@@ -11,7 +8,7 @@ namespace gowc::sdk {
 static u32 g_c_heap;
 
 void libc_init() {
-    constexpr u32 kSize = 320u << 20;   // the boot heaps alone take 124 MB of it
+    constexpr u32 kSize = 320u << 20;
     g_c_heap = mspace_create(arena::alloc_block(kSize), kSize);
 }
 
@@ -24,17 +21,16 @@ void* realloc(void* p, u32 size) { return mspace_realloc(g_c_heap, p, size); }
 // @lib gow1 0032ced8 free @lib gow2 0037bc90 free
 void free(void* p) { mspace_free(g_c_heap, p); }
 
-// ---- rand (thread-local state in the PS3 TLS block: seed, initialized flag, last value, table[32])
 namespace {
 struct RandState {
-    u32 seed = 1;   // the TLS image's initial value
+    u32 seed = 1;
     bool ready = false;
     u32 last = 0;
     u32 table[32] = {};
 };
 thread_local RandState t_rand;
 inline u32 lcg(u32 s) { return s * 1664525u + 1013904223u; }
-}  // namespace
+}
 
 // @lib gow1 0031e884 rand @lib gow2 0036d63c rand
 s32 rand() {
@@ -71,4 +67,4 @@ s32 strnicmp(const char* a, const char* b, u32 n) {
 // @lib gow1 003243d8 stricmp @lib gow2 00373190 stricmp
 s32 stricmp(const char* a, const char* b) { return strnicmp(a, b, 0xffffffffu); }
 
-}  // namespace gowc::sdk
+}

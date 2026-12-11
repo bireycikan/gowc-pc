@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the creature's wall and ground tests (0x48060-0x4e5f8,
-// ) and the body-against-world helpers they share (0x46c2c-0x46dd0, 0x4798c, 0x47b58). They test the
-// actor's body box against the level's collision shapes and return contact bits; the shape that was hit is
-// noted in the actor (PhysActor +0x1fc normal, +0x220 material, +0x22c group, +0x238 instance, +0x23c joint).
-//
-// The body box: size.x wide (row 0), size.y tall (row 1), size.z deep (row 2; the actor faces -row 2), its
-// base at the actor's position; point.y is the height of the point the tests treat as the actor's position.
-// Body test bits (creature_body_test): 0x02 front left, 0x04 back left, 0x08 back right, 0x10 front right,
-// 0x20 front, 0x40 left, 0x80 back (the upper ring), 0x100 right, 0x400 pushed out of another actor.
 #include <cmath>
 #include "gow1/rope/creature.h"
 #include "gow1/engine/collision.h"
@@ -15,21 +6,19 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-// not decompiled yet
-// the closest points of segments a0-a1 and b0-b1: their distance, the parameters and the points
-extern gowc::be<gowc::u32> g_00563984;   // the default level
-extern gowc::be<gowc::u32> g_00539c3c;   // offset of "bitfield0" in a collision material record
-extern gowc::be<gowc::u32> g_00539c40;   // offset of "bitfield1"
-extern gowc::be<gowc::u32> g_00539c54;   // offset of "Damage"
-extern gowc::be<gowc::u32> g_00539c58;   // offset of "AIDamage"
-extern gowc::be<gowc::u32> g_00539c60;   // offset of "SheetFX"
-extern gowc::bep<void> g_0053a6b4;        // the object handle table
-extern gowc::u8 g_0052bbc0[0x2c];         // +0x28: the default water height (PhysActor +0x21c)
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::be<gowc::u32> g_00539c3c;
+extern gowc::be<gowc::u32> g_00539c40;
+extern gowc::be<gowc::u32> g_00539c54;
+extern gowc::be<gowc::u32> g_00539c58;
+extern gowc::be<gowc::u32> g_00539c60;
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::u8 g_0052bbc0[0x2c];
 }
 
 namespace gowc::engine {
-extern CollQuery g_coll_query;   // 0x563988 collision.cpp
-extern CollHit g_coll_hit;       // 0x5639b0
+extern CollQuery g_coll_query;
+extern CollHit g_coll_hit;
 }
 
 namespace gowc::rope {
@@ -46,7 +35,6 @@ BodyPush g_body_push;   // @gow1 0053a070
 
 namespace {
 
-// native float vectors for the arithmetic (every operation stays single precision, as the PPU's)
 struct V4 {
     f32 x, y, z, w;
 };
@@ -62,7 +50,6 @@ V4 add(const V4& a, const V4& b) { return {a.x + b.x, a.y + b.y, a.z + b.z, a.w 
 V4 sub(const V4& a, const V4& b) { return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w}; }
 V4 neg(const V4& a) { return {-a.x, -a.y, -a.z, -a.w}; }
 V4 mul(const V4& a, f32 k) { return {a.x * k, a.y * k, a.z * k, a.w * k}; }
-// m * k + a, fused (fmadds)
 V4 madd(const V4& m, f32 k, const V4& a) {
     return {std::fmaf(m.x, k, a.x), std::fmaf(m.y, k, a.y), std::fmaf(m.z, k, a.z), std::fmaf(m.w, k, a.w)};
 }
@@ -74,12 +61,10 @@ void set_row(engine::Mat4* m, int r, const V4& v) {
     m->m[r * 4 + 2] = v.z;
     m->m[r * 4 + 3] = v.w;
 }
-// the body's half extents: right = (row 0 * -size.x) / 2, front = (-row 2 * size.z) / 2, back = -front
 V4 half_right(const Actor* a) { return mul(mul(row(a, 0), -f32(a->size.x)), 0.5f); }
 V4 half_front(const Actor* a) { return mul(mul(neg(row(a, 2)), f32(a->size.z)), 0.5f); }
 V4 half_back(const Actor* a) { return mul(mul(row(a, 2), f32(a->size.z)), 0.5f); }
 
-// the query filter of the body tests: the actor's own instance skipped, its +0x240 / +0x244 bits mixed in
 void body_query(Actor* c, u32 mask, u32 base, s32 (*report)()) {
     PhysActor* p = static_cast<PhysActor*>(c);
     CollQuery& q = g_coll_query;
@@ -99,10 +84,9 @@ void body_query_setup(Actor* c, u32 mask) { body_query(c, mask, 0x01010042u, nul
 u32 bitfield0(u32 material) { return *ptr<be<u32>>(material + u32(g_00539c3c)); }
 u32 bitfield1(u32 material) { return *ptr<be<u32>>(material + u32(g_00539c40)); }
 
-}  // namespace
+}
 
-// @gow1 00046c2c  the actor stands on / runs into the hit's material: a material with Damage (the player,
-// state bit 31) or AIDamage (others) hurts it through slot 21 (the amount, the hit normal, the SheetFX value)
+// @gow1 00046c2c
 void actor_note_hit(Actor* a, CollHit* hit) {
     const u32 mat = hit->material;
     if (mat == 0) return;
@@ -114,8 +98,7 @@ void actor_note_hit(Actor* a, CollHit* hit) {
                                                                             0);
 }
 
-// @gow1 00046d14  a segment test's report: a material with bitfield0 bit 6 sets g_body_push.flag and is
-// ignored; anything else counts
+// @gow1 00046d14
 s32 body_report_mark() {
     s32 r = 0;
     const u32 mat = g_coll_hit.material;
@@ -126,11 +109,10 @@ s32 body_report_mark() {
     return r & 0xb;
 }
 
-// @gow1 00046d64  an empty function (no callers)
+// @gow1 00046d64
 void walltest_nop() {}
 
-// @gow1 00046d6c  the body test's report: contacts facing up (normal.y >= 0.5) are floor, not wall, and are
-// ignored, unless the material has bitfield0 bit 5 (always a wall)
+// @gow1 00046d6c
 s32 body_report_wall() {
     s32 r = engine::kCollContinue;
     const u32 mat = g_coll_hit.material;
@@ -139,9 +121,7 @@ s32 body_report_wall() {
     return r & 0xb;
 }
 
-// @gow1 00046dd0  pushes p (the actor's position) out of the other actors' bodies (as capsules, see
-// body_push_report); the actor it is tied to (state bit 14: +0x174, bit 15: +0x178) is skipped.
-// 0x400: it was pushed.
+// @gow1 00046dd0
 u32 body_push_test(Actor* c, Vec4* p) {
     BodyPush& g = g_body_push;
     g.skip = nullptr;
@@ -180,9 +160,7 @@ u32 body_push_test(Actor* c, Vec4* p) {
     return res & 0x400;
 }
 
-// @gow1 0004798c  a segment from p to p + d against the collected shapes. A hit on the actor's tied actor's
-// instance does not count; otherwise p is pushed back along the hit normal by how far the end went past the
-// surface, the hit is noted (actor_note_hit) and the result is 1. The caller sets up the query.
+// @gow1 0004798c
 u32 body_ray(Actor* c, Vec4* p, Vec4 d) {
     const V4 end = add(ld(*p), ld(d));
     if (gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), *p, vec(end)) == 0) return 0;
@@ -199,9 +177,7 @@ u32 body_ray(Actor* c, Vec4* p, Vec4 d) {
     return 1;
 }
 
-// @gow1 00047b58  the body test of an actor on a wall (state bit 5 without bits 20 / 21): from a point
-// lifted to the box's middle (+0x138 - size.y / 2 up row 1), rays to the side corners and edges of the box
-// (half height, then a third of it); 0x40 the left side hit, 0x100 the right side. p moves with the pushes.
+// @gow1 00047b58
 u32 body_wall_test(Actor* c, Vec4* p, u32 mask) {
     const f32 sy = c->size.y;
     const f32 lift_k = std::fmaf(sy, -0.5f, f32(c->_138));
@@ -230,8 +206,7 @@ u32 body_wall_test(Actor* c, Vec4* p, u32 mask) {
     return bits;
 }
 
-// @gow1 00048060  (GOW2: body_ray_pair2 0x69354 in src/gow2/game/creature_body2.cpp) rays to two corners (a, b) and then to the middle of the edge between them, that edge
-// first clipped by the level from both ends; nonzero: one of the three hit
+// @gow1 00048060
 u32 body_ray_pair(Actor* c, Vec4* p, Vec4 a, Vec4 b) {
     const u32 r1 = body_ray(c, p, a);
     const u32 r2 = body_ray(c, p, b);
@@ -245,12 +220,7 @@ u32 body_ray_pair(Actor* c, Vec4* p, Vec4 a, Vec4 b) {
     return r2 | r1 | r3;
 }
 
-// @gow1 000482ec  the body against the world: rays from p (and, for most kinds, from p lifted by +0x138
-// along row 1) to the box's corners and sides, pushing p out of what they hit. Which rays depends on the
-// motion: on the ground (state & 0x30 clear) the front, its corners and the back corners (`woken`: the front
-// edge as one clipped pair, plus an upper ring of front corners and back); clinging (bit 4 or 5, bit 21
-// clear) the back corners and the sides; bit 21 (a flat wall) the front corners and the sides. An actor on a
-// wall (bit 5 without bits 20 / 21) uses body_wall_test instead. The bits are listed at the top of the file.
+// @gow1 000482ec
 u32 creature_body_test(Actor* c, Vec4* p, u32 mask, s32 woken) {
     const u32 st0 = c->state;
     if ((st0 & 0x20) && !(st0 & 0x00300000)) return body_wall_test(c, p, mask);
@@ -307,15 +277,11 @@ u32 creature_body_test(Actor* c, Vec4* p, u32 mask, s32 woken) {
         if (body_ray(c, &lifted, vec(neg(r)))) bits |= 0x40;
     }
     gowc::engine::level_query_end(gowc::ptr<gowc::engine::ObjClass>(level));
-    st(p, sub(ld(lifted), t));   // NB (p + t) - t: p may move by a rounding step even when nothing hit
+    st(p, sub(ld(lifted), t));
     return bits;
 }
 
-// @gow1 00048d90  the head against a ceiling: segments from below the head (as far down as the move from
-// `from` plus the point height, at most size.y - point.y - 1) up to above it, through the box's corners
-// (on the ground: the middle and the four corners; clinging: the back corners and the sides). The first
-// hit facing down (cos < -0.1 against row 1, written to *dot) that is below the head lowers p.y so the head
-// fits: 1.
+// @gow1 00048d90
 u32 creature_ceiling_test(Actor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) {
     const f32 pt = c->point.y;
     const f32 sy = c->size.y;
@@ -327,8 +293,8 @@ u32 creature_ceiling_test(Actor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) 
     const V4 r = half_right(c);
     const V4 g = half_back(c);
     const V4 gr_p = add(g, r), gr_m = add(g, neg(r));
-    const V4 s = madd(up, base_k, ld(*p));   // the segments' start
-    const V4 e = madd(up, down + reach, s);  // their ends' centre
+    const V4 s = madd(up, base_k, ld(*p));
+    const V4 e = madd(up, down + reach, s);
     V4 ends[5];
     int n;
     if (u32(c->state) & 0x30) {
@@ -368,12 +334,7 @@ u32 creature_ceiling_test(Actor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) 
     return ok;
 }
 
-// @gow1 00049370  the feet on the ground: segments from above p (by the move from `from`, at least 3.2, less
-// the point height) down to below it through the box's sole (on the ground: the middle, the front and back
-// quarter corners; clinging: the back's outer corners and the quarter sides). The first hit decides: facing
-// up (cos > 0.1 against row 1, written to *dot) it is the ground: noted in the actor, p.y set on it, the
-// velocity loses its part into the ground (and any upward speed): 1. Either way the hit is noted
-// (actor_note_hit).
+// @gow1 00049370
 u32 creature_ground_test(Actor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     const V4 p0 = ld(*p);
@@ -387,7 +348,7 @@ u32 creature_ground_test(Actor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) {
     if (k <= 0.0f) k = 0.0f;
     const V4 up = row(c, 1);
     const V4 g = half_back(c);
-    const V4 q = mul(half_right(c), 0.5f);   // a quarter of the width
+    const V4 q = mul(half_right(c), 0.5f);
     const V4 s = madd(up, k, p0);
     const V4 e = sub(p0, mul(up, len + pt));
     V4 ends[5];
@@ -447,13 +408,7 @@ u32 creature_ground_test(Actor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) {
     return ok;
 }
 
-// @gow1 0004b008  body_push_test's report: the shape's owner is an actor (the first live handle in its
-// instance's list) that is not the skipped one and whose animation flags have bit 1. Both bodies are taken
-// as capsules (radius size.x / 2, standing size.y tall; the other's base at its transformed point); when
-// they overlap the base is pushed apart by the overlap: straight apart (bodies on the ground, or the
-// pushing actor in states 0x4c), along row 1 (bit 22: only while below the other's base), along row 0
-// (bits 4 / 20 / 21) or both (bit 5). Another actor in states 0x4c is not pushed against. Returns 0 to go
-// on, kCollContinue to ignore the contact.
+// @gow1 0004b008
 s32 body_push_report() {
     constexpr s32 kIgnore = engine::kCollContinue & 0xb;
     const u32 inst = addr_of(g_coll_hit.instance.get());
@@ -483,7 +438,6 @@ s32 body_push_report() {
     }
     if (!(aflags & 2)) return kIgnore;
 
-    // the other actor's base: its position, or its point (x / z) in its frame
     V4 qb;
     const f32 opx = o->point.x, opz = o->point.z;
     if (opx == 0.0f && opz == 0.0f) {
@@ -510,7 +464,6 @@ s32 body_push_report() {
 
     const V4 ca = ld(on_a), cb = ld(on_b);
     const f32 ddx = ca.x - cb.x, ddy = ca.y - cb.y, ddz = ca.z - cb.z;
-    // the direction between the closest points, normalized when it has a length
     auto unit = [&](f32& x, f32& y, f32& z) {
         x = ddx, y = ddy, z = ddz;
         const f32 len = std::sqrt(std::fmaf(ddz, ddz, std::fmaf(ddx, ddx, ddy * ddy)));
@@ -570,7 +523,7 @@ s32 body_push_report() {
         a = std::fmaf(nx, m1.x, a);
         a = std::fmaf(nz, m1.z, a);
         const f32 a1 = a * k;
-        unit(nx, ny, nz);   // (the code normalizes the same vector a second time)
+        unit(nx, ny, nz);
         f32 b = ny * m0.y;
         b = std::fmaf(m0.x, nx, b);
         b = std::fmaf(nz, m0.z, b);
@@ -584,9 +537,7 @@ s32 body_push_report() {
     return 0;
 }
 
-// @gow1 00049ac4  fits a climber to a ladder: from p, two points step out sideways (left and right by row 0 *
-// 2) as long as a segment forward (3/4 of the body depth along -row 2) still hits a material with bitfield0
-// bit 4; p ends between the last left and right points that did.
+// @gow1 00049ac4
 void creature_ladder_fit(Actor* c, Vec4* p) {
     CollQuery& q = g_coll_query;
     q._10[5] = 0;
@@ -632,10 +583,7 @@ void creature_ladder_fit(Actor* c, Vec4* p) {
     gowc::engine::level_query_end(gowc::ptr<gowc::engine::ObjClass>(level));
 }
 
-// @gow1 00049eb4  the feet of a creature on a wall or ladder: five segments down through the sole (the
-// middle, then the front / back quarter corners), like creature_ground_test; every hit facing up (cos > 0.1
-// against row 1) sets its bit (1 << segment) and the first one sets the ground: the hit noted in the actor,
-// p.y on it, the vertical speed 0, *dot its cos.
+// @gow1 00049eb4
 u32 creature_feet_test(Actor* c, Vec4* p, Vec4 from, be<f32>* dot) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     const V4 p0 = ld(*p);
@@ -695,11 +643,7 @@ u32 creature_feet_test(Actor* c, Vec4* p, Vec4 from, be<f32>* dot) {
     return bits;
 }
 
-// @gow1 0004a3dc  water (bitfield0 0x02000002) at p: one segment from above p (by h, plus twice the move
-// from `from`, at least 6.4) down to below its feet. The surface height goes to +0x21c, the material / group
-// to +0x228 / +0x234 (no hit: the default +0x21c, 0, 0). With `keep` 0: 1 while p is at least `h` under the
-// surface (rising: at it or under; else: not above it). With `keep`: p.y goes to `h` under the surface
-// (unless state bit 7 is clear and p is not deeper) and the vertical speed stops: 1. `unused` (r7) is not read.
+// @gow1 0004a3dc
 u32 creature_water_test(Actor* c, Vec4* p, Vec4 from, f32 h, u32 unused, u32 keep) {
     (void)unused;
     PhysActor* pa = static_cast<PhysActor*>(c);
@@ -734,7 +678,6 @@ u32 creature_water_test(Actor* c, Vec4* p, Vec4 from, f32 h, u32 unused, u32 kee
         return 0;
     }
     const u32 mat = g_coll_hit.material;
-    // (the PS3 reads the flags before knowing there is a material; a hit always has one)
     if (mat == 0 || !(bitfield0(mat) & 0x02000002u)) return 0;
     const f32 surface = g_coll_hit.point.y;
     pa->_228 = mat;
@@ -751,10 +694,7 @@ u32 creature_water_test(Actor* c, Vec4* p, Vec4 from, f32 h, u32 unused, u32 kee
     return 1;
 }
 
-// @gow1 0004a6a8  a wall to climb onto: a segment from the body's top front edge (size.y above p, size.y
-// forward) forward by size.z / 2 + size.y must hit a material with bitfield0 bit 3 or 4, and the point half
-// the body depth out from that wall must be reachable from p. Then p moves there and the wall's group /
-// material / normal go to +0x230 / +0x224 / +0x20c: 9. Else 0.
+// @gow1 0004a6a8
 u32 creature_climb_test(Actor* c, Vec4* p) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     const f32 sy = c->size.y;
@@ -792,10 +732,7 @@ u32 creature_climb_test(Actor* c, Vec4* p) {
     return 9;
 }
 
-// @gow1 0004a984  a corner beside a climber: segments forward (0.6 of row 2 * 16) from p shifted 3/4 of the
-// width to one side (side bit 4: +row 0 * size.x, else -), and the same from p lifted by +0x138 - 1. A hit
-// nearly side-on (|cos| against row 2 below 0.25) on a material with bitfield0 bit 3 or 4 is the corner: its
-// group / material / normal go to +0x230 / +0x224 / +0x20c and the result is side | 8. Else 0.
+// @gow1 0004a984
 u32 creature_corner_test(Actor* c, Vec4* p, u32 side) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     const V4 p0 = ld(*p);
@@ -835,9 +772,7 @@ u32 creature_corner_test(Actor* c, Vec4* p, u32 side) {
     return 0;
 }
 
-// @gow1 0004ad0c  two segments from pts[2], to pts[0] and to pts[1] (the caller sets up the query): each hit
-// is copied to hits[i] and its material to mats[i]. Result: 1 / 2 the first hit without / with a material
-// matching `flags` (bitfield0); 4 / 8 the same for the second.
+// @gow1 0004ad0c
 u32 wall_ray_pair(const Vec4* pts, CollHit* hits, u32* mats, u32 flags) {
     const u32 level = g_00563984;
     u32 r = 0;
@@ -845,7 +780,6 @@ u32 wall_ray_pair(const Vec4* pts, CollHit* hits, u32* mats, u32 flags) {
         hits[0] = g_coll_hit;
         const u32 mat = g_coll_hit.material;
         mats[0] = mat;
-        // (the PS3 reads the flags of a hit without a material at address 0 + offset)
         r = (mat != 0 && (flags & bitfield0(mat)) != 0) ? 2 : 1;
     }
     if (gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(level), pts[2], pts[1]) != 0) {
@@ -858,7 +792,6 @@ u32 wall_ray_pair(const Vec4* pts, CollHit* hits, u32* mats, u32 flags) {
 }
 
 namespace {
-// the cling test's query: the actor's own instance skipped, its +0x244 bits 20 / 21 / 26 mixed in
 void cling_query(Actor* c) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     CollQuery& q = g_coll_query;
@@ -874,8 +807,6 @@ void cling_query(Actor* c) {
     q._10[4] = 0;
 }
 
-// the edge of a ledge goes to +0x1fc (normal) / +0x220 (material) / +0x22c (group); without a group the
-// ride (+0x238 / +0x23c) is cleared
 void cling_note(PhysActor* pa, const CollHit& h) {
     pa->_220 = u32(h.material);
     pa->_22c = u32(h.group);
@@ -885,21 +816,9 @@ void cling_note(PhysActor* pa, const CollHit& h) {
         pa->_238 = 0;
     }
 }
-}  // namespace
+}
 
-// @gow1 0004b770  a ledge to cling to: two segments down (2 * the move from `from`, at least 3.2, from that
-// plus +0x138 above) at a quarter width left and right of the point 3.2 in front of p, just past the body's
-// front. A material with bitfield0 bit 5 or bitfield1 bit 4 does not count.
-// One side only: if p (raised the same way) cannot see the hit point and a level segment from p out to that
-// side's lower end hits, that hit's flattened normal / material / group go to +0x20c / +0x224 / +0x230: 8 (a
-// wall beside the ledge). Both sides, both facing up (normal.y above 0.85), p not already below the edge
-// while dropping, and the edge's middle (M) hidden from raised p: the ledge. A ladder-like edge (bitfield0
-// 0x10000004) checks the wall just under M and puts p half the body depth out from it, size.y - point.y
-// under M (unless state bits 4 / 5). Else two pairs of side-by-side segments into the wall under M (or 2
-// lower) and one along the wall's face find the wall, and p goes half the body depth out from it, onto the
-// plane through M, with the velocity into the wall removed (a move under 0.001: the facing, row 2, is the
-// normal). The ledge: +0x1fc / +0x220 / +0x22c the edge, +0x20c / +0x224 / +0x230 / +0x238 / +0x23c the
-// wall: 1. Else 0.
+// @gow1 0004b770
 u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     const V4 f0 = ld(from);
@@ -934,12 +853,10 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         got[i] = gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), vec(s[i]), vec(e[i]));
         h[i] = g_coll_hit;
         const u32 mat = h[i].material;
-        // (the PS3 reads the flags of a hit without a material at address 0 + offset)
         if (got[i] != 0 && mat != 0 && ((bitfield0(mat) & 0x20) || (bitfield1(mat) & 0x10))) got[i] = 0;
     }
 
     if (got[0] == 0 || got[1] == 0) {
-        // one side: a wall beside the ledge
         if (got[0] == 0 && got[1] == 0) return 0;
         const int i = got[0] != 0 ? 0 : 1;
         pp = ld(*p);
@@ -960,13 +877,12 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         return 8;
     }
 
-    // both sides: the edge must face up
     if (!(f32(h[0].normal.y) > 0.85f)) return 0;
     if (!(f32(h[1].normal.y) > 0.85f)) return 0;
     const V4 h0 = ld(h[0].point), h1 = ld(h[1].point);
     const f32 my = std::fmaf(h1.y - h0.y, 0.5f, h0.y);
     const f32 py = p->y;
-    if (!(py >= f0.y) && my - f32(c->_138) < py) return 0;   // dropping, already below the edge
+    if (!(py >= f0.y) && my - f32(c->_138) < py) return 0;
     const V4 m = {std::fmaf(h1.x - h0.x, 0.5f, h0.x), my, std::fmaf(h1.z - h0.z, 0.5f, h0.z),
                   std::fmaf(h1.w - h0.w, 0.5f, h0.w)};
     pp = ld(*p);
@@ -976,7 +892,6 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
     const V4 m2hf = add(neg(hf), neg(hf));
     const u32 mat0 = h[0].material;
     if (mat0 != 0 && (bitfield0(mat0) & 0x10000004u)) {
-        // a ladder-like edge: the wall just under it
         const f32 k = f32(c->_138) - 2.0f;
         const V4 ma = sub(m, a);
         const V4 ws = {std::fmaf(k, r1.x, ma.x), std::fmaf(k, r1.y, ma.y), std::fmaf(k, r1.z, ma.z),
@@ -1008,7 +923,6 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         return 1;
     }
 
-    // the wall under the edge: side by side segments into it from under M (then from 2 lower)
     const V4 hr = mul(mul(r0, -f32(c->size.x)), 0.5f);
     const V4 hr2 = add(hr, hr);
     const V4 q0 = sub(m, a);
@@ -1039,11 +953,10 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         keep();
         if (gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), vec(q2), vec(sub(e2, hr2))) == 0) return 0;
     }
-    const V4 sp = ld(g_coll_hit.point);   // the second of the pair
+    const V4 sp = ld(g_coll_hit.point);
     const V4 sn = ld(g_coll_hit.normal);
     cling_note(pa, h[0]);
 
-    // along the wall's face: (the wall normal x up) x the normal
     V4 nn;
     if ((u32(c->state) & 0x30) == 0) {
         const f32 x = sn.x + first.normal.x, y = sn.y + first.normal.y, z = sn.z + first.normal.z;
@@ -1086,7 +999,6 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         pa->_230 = first.group;
         st(&pa->_20c, r2);
     } else {
-        // the wall's normal from the three hit points (flattened), p half the body depth out from it
         const V4 cp = ld(g_coll_hit.point);
         const V4 h1p = first.point, h2p = sp;
         const f32 ay = h1p.y - cp.y, cy = h2p.y - cp.y;
@@ -1110,7 +1022,6 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         p->z = std::fmaf(sz * wz, 0.5f, mid.z);
         p->x = std::fmaf(sz * wx, 0.5f, mid.x);
         p->w = std::fmaf(sz * 0.0f, 0.5f, mid.w);
-        // onto the plane through M across the wall (the wall's normal x row 0), +0x138 off it
         const V4 n = ld(pa->_20c);
         f32 ux = std::fmaf(n.y, r0.z, -(n.z * r0.y));
         f32 uy = std::fmaf(n.z, r0.x, -(n.x * r0.z));
@@ -1131,7 +1042,6 @@ u32 creature_cling_test(Actor* c, Vec4* p, Vec4 from) {
         p->x = std::fmaf(ux, t, pp.x);
         p->y = std::fmaf(uy, t, pp.y);
         p->z = std::fmaf(uz, t, pp.z);
-        // the velocity into the wall is removed
         const V4 v = ld(c->vel);
         f32 dot = v.y * n.y;
         dot = std::fmaf(v.x, n.x, dot);
@@ -1151,8 +1061,6 @@ f32 dot3(const V4& a, const V4& b) {
     return d;
 }
 
-// a segment into the wall along its face: from p moved +0x138 - 1 down the face ((n x up) x n), 0.75 of
-// the body depth along -n
 u32 face_ray(Actor* c, const Vec4* p, const V4& n) {
     const f32 z0 = 0.0f;
     const f32 t0 = n.y * z0, t1 = n.x * z0;
@@ -1177,33 +1085,15 @@ u32 face_ray(Actor* c, const Vec4* p, const V4& n) {
     return gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(u32(g_00563984)), vec(s), vec(e));
 }
 
-// the face segment's hit grips (a material with bitfield0 0x1008001c, facing within ~32 degrees of n)
 bool face_grips(const V4& n) {
     const u32 mat = g_coll_hit.material;
-    // (the PS3 reads the flags of a hit without a material at address 0 + offset)
     return mat != 0 && (bitfield0(mat) & 0x1008001cu) != 0 && dot3(n, ld(g_coll_hit.normal)) > 0.85f;
 }
 
 bool mat_ladder(u32 mat) { return mat != 0 && (bitfield0(mat) & 0x10080004u) != 0; }
-}  // namespace
+}
 
-// @gow1 0004cd64  the walls in front of a climber: segments from p to both front corners (half of row 0 * 16
-// to each side, 0.75 of the body depth forward; `back`: turned around), against materials with bitfield0
-// 0x1008001c (r = wall_ray_pair's bits).
-// Both corners on one grippable wall (normals within ~26 degrees): its material / group to +0x224 / +0x230;
-// the wall (the two normals, or +0x20c in state bits 4 / 5) upright enough (|row 1 . n| below 0.5) and a
-// segment along its face hitting it again (0x20, else 0x10): the wall's normal from the three hits goes to
-// +0x20c, p (when it moved) half the body depth out from between the corners, and a ladder-like material
-// (0x10080004) also drops p onto the ground below (its normal against row 1 above 0.1): p.y at the hit +
-// point.y unless already above (state bits 0 / 5 always). Then 1, else the ride is the first corner's: 1.
-// One corner on a grippable wall: 0x18 (the first) / 0x28 (the second) with its material / group / normal in
-// +0x224 / +0x230 / +0x20c; in state bits 4 / 5 the face segment against +0x20c adds 0x20 / 0x10.
-// `ledge`: the same from p raised by +0x138 - 1 against bitfield0 bit 3; one wall there with an upright
-// facing is the ledge's face: +0x20c its inward normal, p (when it moved) half the body depth out from it and
-// +0x138 - 1 lower, the ride the first corner's: 0x41.
-// `stop` (state bit 5, a hit on the wall's face or a gripped corner, a non ladder-like +0x224, not rising in
-// state bit 22): p goes back to `from`, and the result is 0 (both corners), 5 / 3 (the first / second corner
-// with 0x20, the ride from it), else 1.
+// @gow1 0004cd64
 u32 creature_side_test(Actor* c, Vec4* p, Vec4 from, u32 ledge, u32 back, u32 stop) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     const V4 f0 = ld(from);
@@ -1241,7 +1131,6 @@ u32 creature_side_test(Actor* c, Vec4* p, Vec4 from, u32 ledge, u32 back, u32 st
     u32 ret = 0;
 
     if ((r & 0xa) == 0xa) {
-        // both corners on one wall
         const V4 n0 = ld(h[0].normal), n1 = ld(h[1].normal);
         if (!(dot3(n1, n0) > 0.9f)) goto tail;
         pa->_230 = u32(h[0].group);
@@ -1265,7 +1154,6 @@ u32 creature_side_test(Actor* c, Vec4* p, Vec4 from, u32 ledge, u32 back, u32 st
         if (face_ray(c, p, n) != 0) r |= face_grips(n) ? 0x20u : 0x10u;
         if (!(r & 0x20)) goto tail;
         {
-            // the wall's normal from the corners and the face hit
             const V4 cp = ld(g_coll_hit.point);
             const V4 h0 = ld(h[0].point), h1 = ld(h[1].point);
             const V4 a = sub(h0, cp), b = sub(h1, cp);
@@ -1297,7 +1185,6 @@ u32 creature_side_test(Actor* c, Vec4* p, Vec4 from, u32 ledge, u32 back, u32 st
             return 1;
         }
         {
-            // a ladder-like wall: the ground under p
             const V4 pp = ld(*p);
             const f32 dy = pp.y - f0.y, dx = pp.x - f0.x, dz = pp.z - f0.z;
             f32 d = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
@@ -1338,7 +1225,6 @@ u32 creature_side_test(Actor* c, Vec4* p, Vec4 from, u32 ledge, u32 back, u32 st
 
 tail:
     if (ledge != 0) {
-        // the ledge's face, from p raised by +0x138 - 1
         const f32 k = f32(c->_138) - 1.0f;
         const V4 pp = ld(*p);
         const V4 lp = {std::fmaf(k, r1.x, pp.x), std::fmaf(k, r1.y, pp.y), std::fmaf(k, r1.z, pp.z),
@@ -1412,11 +1298,7 @@ tail:
     }
 }
 
-// @gow1 0004ddb4  rides what the actor stands on (+0x238 the instance, +0x23c its joint): tells the instance
-// (message 0x408 with the actor's instance), then turns the actor by how the joint turned since +0x1ac (kept
-// upright: only the turn about the world's up is applied, to both transforms) and moves it by how far the
-// joint carried the point +0x1ec. A direction `v` (w 0) is turned along with the joint; a point (w != 0) is
-// returned as is. Nothing stood on: v.
+// @gow1 0004ddb4
 Vec4* creature_ride(Vec4* out, Actor* c, Vec4 v) {
     PhysActor* pa = static_cast<PhysActor*>(c);
     V4 rv = ld(v);
@@ -1440,7 +1322,6 @@ Vec4* creature_ride(Vec4* out, Actor* c, Vec4 v) {
     engine::Mat4 jm = model->world_joints.get()[joint];
     const V4 jpos = row_of(jm, 3);
     set_row(&jm, 3, {0.0f, 0.0f, 0.0f, 1.0f});
-    // the joint's turn since the last frame: the stored joint frame transposed (its inverse rotation) * now
     engine::Mat4 inv;
     for (int i = 0; i < 4; ++i)
         for (int j = 0; j < 4; ++j) inv.m[i * 4 + j] = pa->xform.m[j * 4 + i];
@@ -1458,7 +1339,6 @@ Vec4* creature_ride(Vec4* out, Actor* c, Vec4 v) {
     };
     const V4 t0 = row_of(turn, 0), t1 = row_of(turn, 1), t2 = row_of(turn, 2), t3 = row_of(turn, 3);
     const V4 u0 = unit3(t0), u1 = unit3(t1), u2 = unit3(t2);
-    // the upright turn: row 2 = unit(u0 x up), row 0 = unit(up x row 2), row 1 = up, row 3 the turn's
     V4 b2 = unit3({u0.y * 0.0f - u0.z, std::fmaf(u0.z, 0.0f, -(u0.x * 0.0f)), u0.x - u0.y * 0.0f, 0.0f});
     V4 b0 = unit3({b2.z - b2.y * 0.0f, std::fmaf(b2.x, 0.0f, -(b2.z * 0.0f)), b2.y * 0.0f - b2.x, 0.0f});
     engine::Mat4 upright;
@@ -1466,7 +1346,6 @@ Vec4* creature_ride(Vec4* out, Actor* c, Vec4 v) {
     set_row(&upright, 1, {0.0f, 1.0f, 0.0f, 0.0f});
     set_row(&upright, 2, b2);
     set_row(&upright, 3, t3);
-    // a point / direction through the turn (rows u0 u1 u2 with the turn's w column, row 3 the turn's)
     auto through = [&](const V4& a) {
         V4 o;
         o.x = std::fmaf(t3.x, a.w, std::fmaf(u2.x, a.z, std::fmaf(u0.x, a.x, u1.x * a.y)));
@@ -1496,10 +1375,7 @@ Vec4* creature_ride(Vec4* out, Actor* c, Vec4 v) {
     return out;
 }
 
-// @gow1 0004c90c @gow1-inline 0004ca00  a landing test: three segments from p down to the body's front corners
-// and its middle (as deep as the move from `from`, at least 3.2, plus the body's point height). Each must hit
-// ground facing up along the actor's up row (cos > 0.1, written to *dot); p.y rises to the highest hit plus the
-// point height, and the last hit is noted in the actor. 0: one of them missed (p untouched).
+// @gow1 0004c90c @gow1-inline 0004ca00
 u32 creature_land_test(PhysActor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) {
     f32 py = p->y;
     const f32 px = p->x, pz = p->z;
@@ -1509,7 +1385,6 @@ u32 creature_land_test(PhysActor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot)
     f32 depth = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
     if (!(depth > 3.2f)) depth = 3.2f;
 
-    // the forward row flattened
     const engine::Mat4& xf = c->xf;
     const f32 f_x = xf.m[8], f_z = xf.m[10], f_w = xf.m[11];
     f32 fz = f_z, fx = f_x, fy = 0.0f;
@@ -1523,13 +1398,12 @@ u32 creature_land_test(PhysActor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot)
     const f32 point_y = c->point.y;
     depth = depth + point_y;
     const f32 sx = -f32(c->size.x), sz = c->size.z;
-    // half the body's depth forward, half its width sideways (row 0)
     const f32 hw = (sz * f_w) * 0.5f, hx = (sz * fx) * 0.5f, hy = (sz * fy) * 0.5f, hz = (sz * fz) * 0.5f;
     f32 s_w = (sx * f32(xf.m[3])) * 0.5f * 0.5f, s_x = (sx * f32(xf.m[0])) * 0.5f * 0.5f;
     f32 s_y = (sx * f32(xf.m[1])) * 0.5f * 0.5f, s_z = (sx * f32(xf.m[2])) * 0.5f * 0.5f;
     s_w = s_w + s_w, s_x = s_x + s_x, s_y = s_y + s_y, s_z = s_z + s_z;
     const f32 pw = p->w;
-    const f32 zero = depth * 0.0f;   // the down vector's x / z / w parts
+    const f32 zero = depth * 0.0f;
     Vec4 ends[3];
     ends[2].x = px - zero;
     ends[2].y = py - depth;
@@ -1565,7 +1439,6 @@ u32 creature_land_test(PhysActor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot)
     c->_1fc = g_coll_hit.normal;
     c->_220 = u32(g_coll_hit.material);
     c->_22c = u32(g_coll_hit.group);
-    // (with no group the code clears +0x238 / +0x23c first; both are then set from the hit either way)
     c->_23c = s32(u16(g_coll_hit.joint));
     c->_238 = addr_of(g_coll_hit.instance.get());
     actor_note_hit(c, &g_coll_hit);
@@ -1575,4 +1448,4 @@ done:
     return ok;
 }
 
-}  // namespace gowc::rope
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the cone particle emitters' frame (type list vtable
-// 0x4d7c78, see emitter.h) and the emitter helpers the other emitter shapes share.
 #include "gow1/particle/emitter.h"
 
 #include <bit>
@@ -12,8 +10,7 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step (1/60 s = 1)
-// the other emitter shapes' matrix and emit functions, not decompiled yet
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::particle {
@@ -22,16 +19,8 @@ using engine::C13Part;
 using engine::Mat4;
 using engine::Vec4;
 
-// The particle system's format says which orientation field the particles have (a field code & 3 below 2 is
-// in a stream; 2 means the field is not there): field 7 -> row 5, 8 -> row 4, 6 and 4 -> row 3, 6 -> row 1,
-// 4 -> row 2, none -> row 0 (no writer).
-// emitter_bind (0x1ed07c) moved to src/engine/particle/emitter_bind.cpp (GOW2 0x2ce0d4 is the same code with the GOW2 Emitter layout)
 void emitter_bind(Emitter* o, C13Part* system);
 
-// emitter_camera_fade (0x1ed280) moved to src/engine/particle/camera_fade.cpp (GOW2 0x2ce300)
-
-// How many particles this frame: rate * step * scale (times the camera fade), plus last frame's fraction.
-// An emitter whose owner animates (or is flagged 2) gets a motion record the first time.
 // @gow1 001ed954
 s32 emitter_count(Emitter* o) {
     engine::Instance* owner = emitter_owner(o);
@@ -62,36 +51,17 @@ s32 emitter_count(Emitter* o) {
     return count;
 }
 
-// emitter_system_matrix (0x1ee05c) and emitter_mesh_matrix (0x1e9328) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2cf138 / 0x2e8008 are the same code with the GOW2 layouts)
-
-// emitter_scaled_matrix (0x1e97cc) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2e86c8)
-
-// emitter_cone_matrix (0x1e9548) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2e8444)
-
-// emitter_box_emit (0x1ea9ac), emitter_cylinder_emit (0x1ea06c), emitter_cone_solid_emit (0x1ecbec),
-// emitter_ball_emit (0x1ea4e0) and emitter_torus_emit (0x1ec700) moved to src/engine/particle/emitter_shapes.cpp
-// (GOW2 0x2ea308 / 0x2e99d8 / 0x2e9568 / 0x2e9e44 / 0x2e9084)
-
-// emitter_cone_emit (0x1eadf0) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2ea744)
-
 namespace {
 
 void call_xform(void* xf, be<f32>* vel, Mat4* basis, be<f32>* dst) {
     reinterpret_cast<EmitterXform>(xf)(*reinterpret_cast<const Vec4*>(vel), basis, dst);
 }
 
-}  // namespace
-
-// emitter_sphere_emit (0x1e9e50) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2e8228)
-
-// emitter_mesh_emit (0x1eb13c) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2eb5b8)
-
-// emitter_curve_matrix (0x1ec3a4) and emitter_curve_emit (0x1eb87c) moved to src/engine/particle/emitter_shapes.cpp (GOW2 0x2e8d28 / 0x2eaa90)
+}
 
 namespace {
 
 void shape_matrix_97cc(Emitter* o) { emitter_scaled_matrix(o); }
-// the shapes whose emit ignores the basis argument
 template <void (*E)(Emitter*, be<f32>*, be<f32>*)>
 void emit3(Emitter* o, be<f32>* p, be<f32>* v, be<f32>*) { E(o, p, v); }
 void emit_c700(Emitter* o, be<f32>* p, be<f32>* v, be<f32>*) { emitter_torus_emit(o, p, v); }
@@ -100,12 +70,6 @@ void emit_a06c(Emitter* o, be<f32>* p, be<f32>* v, be<f32>*) { emitter_cylinder_
 void emit_a4e0(Emitter* o, be<f32>* p, be<f32>* v, be<f32>*) { emitter_ball_emit(o, p, v); }
 void emit_a9ac(Emitter* o, be<f32>* p, be<f32>* v, be<f32>*) { emitter_box_emit(o, p, v); }
 
-// The type lists' frame (one per emitter shape, the same code with the shape's matrix and emit): deactivate the killed emitters; for each live one bound to a particle system with
-// a positive rate and a visible joint, emit this frame's particles into the system (spread along the
-// frame's motion when the emitter moved), then restore the parameters from the definition.
-// Emit gets the orientation it may write (the field itself without an orientation writer, else the basis
-// the writer reads). Quirk: the cone / sphere emits never fill it, so their writers read a stack area the
-// PS3 leaves as it is; here it is zeroed.
 template <void (*Matrix)(Emitter*), void (*Emit)(Emitter*, be<f32>*, be<f32>*, be<f32>*)>
 void list_update(EmitterList* l, engine::ObjClass* c) {
     ParticleScratch& s = g_particle_scratch;
@@ -135,7 +99,6 @@ void list_update(EmitterList* l, engine::ObjClass* c) {
             ParticleWriter w;
             const u8* fmt;
             if (m && (motion_push(m, &s.cur), n > 1) && motion_moved(m)) {
-                // spread over the motion: steps+1 positions along the curve this frame
                 const f32 fn = f32(n);
                 const f32 dtime = f32(g_0052b750) / fn;
                 const s32 xfield0 = o->xform_field;
@@ -225,25 +188,24 @@ void list_update(EmitterList* l, engine::ObjClass* c) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 003a8be8  the cone emitters
+// @gow1 003a8be8
 // @lib gow1 0031c028 memcpy
 void emitter_list_update(EmitterList* l, engine::ObjClass* c) {
     list_update<emitter_cone_matrix, emit3<emitter_cone_emit>>(l, c);
 }
 
-// @gow1 003a8270  the mesh surface emitters
+// @gow1 003a8270
 void emitter_mesh_list_update(EmitterList* l, engine::ObjClass* c) {
     list_update<emitter_mesh_matrix, emitter_mesh_emit>(l, c);
 }
 
-// @gow1 003a9560  the sphere emitters
+// @gow1 003a9560
 void emitter_sphere_list_update(EmitterList* l, engine::ObjClass* c) {
     list_update<emitter_system_matrix, emit3<emitter_sphere_emit>>(l, c);
 }
 
-// the other shapes, their matrix (0x1e97cc) and emit functions not decompiled yet
 // @gow1 003a6f80
 void emitter_list_update_6f80(EmitterList* l, engine::ObjClass* c) { list_update<shape_matrix_97cc, emit_c700>(l, c); }
 // @gow1 003abb44
@@ -255,14 +217,14 @@ void emitter_list_update_a854(EmitterList* l, engine::ObjClass* c) { list_update
 // @gow1 003a9edc
 void emitter_list_update_9edc(EmitterList* l, engine::ObjClass* c) { list_update<shape_matrix_97cc, emit_a9ac>(l, c); }
 
-// @gow1 003a78f8  the curve emitters
+// @gow1 003a78f8
 void emitter_curve_list_update(EmitterList* l, engine::ObjClass* c) {
     list_update<emitter_curve_matrix, emit3<emitter_curve_emit>>(l, c);
 }
 
-// @gow1 003a5dc8  the bone emitters (r54; their emit is in emitter_bones_b.cpp)
+// @gow1 003a5dc8
 void emitter_bone_list_update(EmitterList* l, engine::ObjClass* c) {
     list_update<emitter_system_matrix, emitter_bone_emit>(l, c);
 }
 
-}  // namespace gowc::particle
+}

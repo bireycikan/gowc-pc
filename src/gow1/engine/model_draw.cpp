@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 15's model draw. For each part (model data) of a
-// model object the view sees: the part's joint matrix into the camera's space, its sphere tested against the
-// view (whole, or through the part's own sphere tree), then a draw record for the model (skinning matrices,
-// lights, projection) and the part's meshes at the level of detail its depth picks.
 #include "gow1/engine/model_obj.h"
 
 #include <bit>
@@ -29,19 +25,19 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::bep<gowc::render::View> g_006a0fe0;   // the view being drawn (server_class.cpp)
-extern gowc::be<gowc::u32> g_006a0ff4;              // the view's packet (server_class.cpp)
-extern gowc::be<gowc::u32> g_006a0ffc;              // 1: the view has none of the bits 0x800000aa
-extern gowc::be<gowc::u32> g_006a0fd8;              // the render server's frame scratch ...
-extern gowc::be<gowc::u32> g_006a0fdc;              // ... and the bytes of it used this frame
-extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;   // the lights' default level (level_sets.cpp)
-extern gowc::be<gowc::u32> g_006d03ec;              // the "everything paused" flag (class table +0x41c)
-extern gowc::be<gowc::u32> g_006d0a24;              // which stream-1 copy this frame writes
+extern gowc::bep<gowc::render::View> g_006a0fe0;
+extern gowc::be<gowc::u32> g_006a0ff4;
+extern gowc::be<gowc::u32> g_006a0ffc;
+extern gowc::be<gowc::u32> g_006a0fd8;
+extern gowc::be<gowc::u32> g_006a0fdc;
+extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;
+extern gowc::be<gowc::u32> g_006d03ec;
+extern gowc::be<gowc::u32> g_006d0a24;
 }
 
 namespace gowc::render {
-extern u8 g_renderer_state[0x134980];   // 0x563a78 (renderer_state.cpp)
-extern DrawList& g_gs_draw_list;         // 0x6583c0 the opaque mesh sort list (gs_packet.cpp)
+extern u8 g_renderer_state[0x134980];
+extern DrawList& g_gs_draw_list;
 }
 
 namespace gowc::engine {
@@ -50,14 +46,12 @@ namespace {
 
 be<u32>& word(void* p, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(p) + off); }
 
-// (inlined) a node's world matrix
 const Mat4* node_world(WorldNode* n) {
     if (s16(n->joint) == kJointNone) return &n->local;
     if (u64(n->stamp) != u64(g_xform_stamp)) node_update_world(n, g_xform_stamp);
     return &n->world;
 }
 
-// fctiwz: to an integer toward zero, saturating (NaN gives the most negative)
 s32 fctiwz(f32 v) {
     if (!(v > -2147483648.0f)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
@@ -67,7 +61,6 @@ s32 fctiwz(f32 v) {
 struct Vec3f {
     f32 x, y, z;
 };
-// a point through a matrix's rows 0..2 and translation
 Vec3f xform(const Mat4& m, f32 x, f32 y, f32 z) {
     auto M = [&](u32 i) { return f32(m.m[i]); };
     return {std::fmaf(z, M(8), std::fmaf(x, M(0), y * M(4))) + M(12),
@@ -75,15 +68,12 @@ Vec3f xform(const Mat4& m, f32 x, f32 y, f32 z) {
             std::fmaf(z, M(10), std::fmaf(x, M(2), y * M(6))) + M(14)};
 }
 
-// (inlined) an animation player listed for the late update when its model is drawn
 void anim_late(Obj* anim) {
     if (anim && (u32(word(anim, 0x34)) & 2) && (u16(anim->state) & 4)) class3_late_push(anim);
 }
 
 Model* model_of(ModelObj* o) { return o->owner.get()->model.get(); }
 
-// A group of a part: u16 entries, u16 levels, the levels' offsets (from the group), then per entry its joint.
-// A level starts with the depth it is used to.
 u8* part_group(u8* part, u32 k) { return part + u32(word(part, 0x50 + 4 * k)); }
 u32 group_entries(const u8* g) { return *reinterpret_cast<const be<u16>*>(g); }
 u32 group_levels(const u8* g) { return *reinterpret_cast<const be<u16>*>(g + 2); }
@@ -96,9 +86,6 @@ struct Lod {
     u8* data;
 };
 
-// (inlined in 0x193da4 and 0x19413c) the level of detail of a group: the object's fixed one, the last one
-// (a single level, or the view without the depth levels), or the first one nearer than the depth; with depth
-// levels the alpha fades over the description's near / far fade depths (+0x70 / +0x74)
 Lod pick_lod(ModelObj* o, u8* g) {
     const u32 levels = group_levels(g);
     const s32 fixed = o->lod;
@@ -137,7 +124,6 @@ Lod pick_lod(ModelObj* o, u8* g) {
     return r;
 }
 
-// an item of the render server's mesh sort lists: the sort key, the draw slot and the stream node
 struct SortItem {
     be<u64> key;                      // 0x00
     bep<render::ModelDrawSlot> slot;  // 0x08
@@ -145,32 +131,27 @@ struct SortItem {
 };
 GOWC_SIZE(SortItem, 0x10);
 
-}  // namespace
+}
 
-// @gow1 0018db10  (returns the copy) the render-node handle of a mesh cell of the object's draw state; the
-// grid index from the description's model instance (dims[1], dims[2], per cell)
+// @gow1 0018db10
 u32 mesh_handle(ModelObj* o, s32 part, s32 group, s32 level, s32 entry) {
     const auto* inst = reinterpret_cast<const render::GameModelInstance*>(
         ptr<u8>(u32(word(const_cast<ObjDef*>(o->def.get()), 0xa0))));
     const u32 d1 = inst->dims[1], d2 = inst->dims[2], per = inst->per_cell;
     const u32 idx = d2 * per * u32(part) + per * u32(group) + per * (d2 * d1) * u32(entry) + u32(level);
     auto* st = reinterpret_cast<render::ModelDrawState*>(o->draw_state.get());
-    return st->handles[idx];   // (copied out with memmove)
+    return st->handles[idx];
 }
 
 namespace {
 
-// @gow1 0018d8a0  a draw slot of the object's draw state
+// @gow1 0018d8a0
 render::ModelDrawSlot* draw_slot(ModelObj* o, s32 n) {
     auto* st = reinterpret_cast<render::ModelDrawState*>(o->draw_state.get());
     return st->slots.first.get() + n;
 }
 
-// ---- part 1's meshes read back from their PS2-era VIF packets: vif_entry_vertices (src/engine/engine/mesh_vif_read.cpp)
-
-// @gow1 001d91d8  part `part`'s mesh entries at a level of detail turned into the mesh node's vertex list
-// (when the object has no _120 and the mesh asks for it, +0x40): stride 0x1c, the format's vertex count; each
-// entry with its material's target count (+0x40) of target bytes (after the entry offsets, 4 per entry)
+// @gow1 001d91d8
 void part_mesh_vertices(ModelObj* o, u32 part, u32 group, u32 level, u32 entry, u8* mesh) {
     auto* node = reinterpret_cast<render::MeshNode*>(mesh);
     if (u32(o->_120) != 0) return;
@@ -193,10 +174,7 @@ void part_mesh_vertices(ModelObj* o, u32 part, u32 group, u32 level, u32 entry, 
     }
 }
 
-// @gow1 0019008c  a mesh of a part drawn: the mesh node gets the alpha, the record's lights and projection
-// (part 1 its own pass first); then each stream node of the level of detail's meshes gets the frame and its
-// skinning matrices for this pass and goes into a sort list (blended: the material's first layer has bits
-// 0x1400000000000000) under a key of the slot's kind / layer bits, the mesh's flags and the pass bits
+// @gow1 0019008c
 void mesh_draw(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level, u32 entry) {
     if (u32(word(lod, 4)) == 0) return;
     const u32 h = mesh_handle(o, s32(part), s32(group), s32(level), s32(entry));
@@ -243,7 +221,6 @@ void mesh_draw(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level, 
         }
         u64 b = (u64(*reinterpret_cast<const be<u16>*>(mat + 0x3c)) << 37) | bits;
         const u64 layer_bits = *reinterpret_cast<const be<u64>*>(ptr<u8>(u32(word(mat, 0x64))));
-        // the render server's two sort lists: the blended ones (R+0x348b0, 0x598328) and the opaque ones
         render::DrawList& list = (layer_bits & 0x1400000000000000ull)
                                      ? *reinterpret_cast<render::DrawList*>(render::g_renderer_state + 0x348b0)
                                      : render::g_gs_draw_list;
@@ -269,12 +246,9 @@ void mesh_draw(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level, 
 }
 
 
-void part_setup(ModelObj* o, u8* part);   // 0x193224
+void part_setup(ModelObj* o, u8* part);
 
-// @gow1 001905e0  the model's materials made into its draw state's slots (one per class 8 material): per
-// layer the colours (layer_params_make with the object's tint, from the frame arena), the mask bits it draws
-// with, the blend mode, the texture transform (scroll +0x48/+0x4c in 1/4096, rotation +0x28, scale
-// +0x2c/+0x30 about the centre), and the state bits
+// @gow1 001905e0
 void model_obj_materials(ModelObj* o) {
     f32 depth = 0.0f;
     if (u8* t = ptr<u8>(u32(o->_108)); t && s32(u32(word(t, 0x20))) >= 0) depth = std::bit_cast<f32>(u32(o->_11c));
@@ -393,17 +367,14 @@ void model_obj_materials(ModelObj* o) {
     }
 }
 
-// @gow1 0018f5c4  a material's animation player (+0x44) runs late when it plays
+// @gow1 0018f5c4
 void material_anim_late(Obj* mat) {
     Obj* anim = ptr<Obj>(u32(word(mat, 0x44)));
     if (!anim || !(u16(anim->state) & 4)) return;
     class3_late_push(anim);
 }
 
-// @gow1 00193224  the model's draw record (0x54 bytes of the frame scratch): the model matrix in the camera's
-// space (or the object's own world matrix), the visible joints reset to the root, the skinning matrices from
-// the frame arena (a single joint: the model matrix and the camera's rows scaled by it; else skinned, blended
-// for parts flagged 0x10 nearer than the fade depth), the lights, and the projection
+// @gow1 00193224
 void part_setup(ModelObj* o, u8* part) {
     Camera* cam = view_camera(g_006a0fe0.get());
     const Mat4 cview = *camera_view(cam);
@@ -447,7 +418,6 @@ void part_setup(ModelObj* o, u8* part) {
     if (joints <= 1) {
         mats[0] = mv;
         if (!(bits & kModelMaskAtCamera)) {
-            // the camera's rows scaled by the model's scale, its translation as is
             auto M = [&](u32 i) { return f32(mv.m[i]); };
             const f32 s = std::sqrt(std::fmaf(M(2), M(2), std::fmaf(M(0), M(0), M(1) * M(1))));
             for (u32 i = 0; i < 12; ++i) mats[1].m[i] = s * f32(cview.m[i]);
@@ -457,7 +427,6 @@ void part_setup(ModelObj* o, u8* part) {
         }
     } else {
         if (u32(g_model_pass._00) == 0) {
-            // the scratch moves on by the joints, back to its start when 16 KB would be passed
             u8* base = static_cast<u8*>(mem::g_mem.scratch.get());
             const u32 next = addr_of(g_model_pass.scratch.get()) + 0x10 + joints * 0x40;
             g_model_pass.scratch = addr_of(base) + 0x3fef > next ? ptr<u8>(next) : base;
@@ -470,7 +439,6 @@ void part_setup(ModelObj* o, u8* part) {
             rec->blended = blend;
             if (!model->joint_flags) model_draw_joints_blend(g_model_pass.depth, model, rec->joints.get(), blend, &mv);
             else model_draw_joints_blend_flagged(g_model_pass.depth, model, rec->joints.get(), blend, &mv);
-            // the blended matrices: each a weighted sum of the listed ones ({count, (matrix, weight) x count})
             const u32 first = word(part, 0x28);
             const u8* list = part + 0x50 + ((u32(word(part, 0x18)) + 1) * 5 + u32(word(part, 8))) * 4 - 0x14;
             u32 at = 0;
@@ -514,9 +482,7 @@ void part_setup(ModelObj* o, u8* part) {
     render::gs_draw_projection(ptr<u8>(u32(*rec->packet.get())), 0, &rec->projection);
 }
 
-// @gow1 00193da4  a part drawn whole: the draw record, the materials for the model's first part, then every
-// visible entry of every group at its level of detail. (The PS3 also passes the radius, the part matrix and
-// the clip result through; nothing reads them.)
+// @gow1 00193da4
 void part_draw(ModelObj* o, u32 i, u8* part) {
     ModelDrawRec* before = g_model_pass.rec.get();
     const u32 groups = word(part, 8);
@@ -537,9 +503,7 @@ void part_draw(ModelObj* o, u32 i, u8* part) {
     }
 }
 
-// @gow1 0019413c  a part drawn through its sphere tree (from node `node`, testing the view's planes in
-// `planes`; the bits of a node's planes it is inside are kept for its children): each leaf in view is a
-// group's entry, drawn at its level of detail once the record and materials are made
+// @gow1 0019413c
 void part_tree_draw(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u32 node, u32 planes,
                     BoundSphere* tree) {
     render::View* view = g_006a0fe0.get();
@@ -606,23 +570,13 @@ void part_tree_draw(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u32
     }
 }
 
-}  // namespace
-// (material_anim_late for render/draw_passes_b.cpp, it being file-local here)
+}
 void material_anim_late_ext(Obj* mat) { material_anim_late(mat); }
-
-// sphere_in_view (GOW1 0x1a21e8 / GOW2 0x298e44) moved to src/engine/engine/model_matrix.cpp
-
-// mat4_orthonormalize 0x1cc4f0 moved to src/engine/engine/object.cpp (GOW2 shares it)
-
-// model_matrix_fix (GOW1 0x192fb0 / GOW2 0x288f5c) moved to src/engine/engine/model_matrix.cpp
 
 // PC: a circle marker's part is shown as the PC's circle icon
 bool pc_marker_part(const void* owner, f32 x, f32 y, f32 z, f32 r, render::View* v);
 
-// @gow1 001946f8  a model object drawn: with its root joint hidden only its animation player runs late; else
-// each visible part (instance mesh bits +0xf8) gets its joint's matrix in the camera's space, its sphere in the
-// world (g_model_pass), the model's depth, and is drawn whole (tested once against the view, or not at all
-// when `inside`) or through its sphere tree
+// @gow1 001946f8
 void model_obj_draw(ObjClass* c, ModelObj* o, u32 inside) {
     g_model_pass._28 = 0;
     g_model_pass.rec = nullptr;
@@ -644,7 +598,7 @@ void model_obj_draw(ObjClass* c, ModelObj* o, u32 inside) {
         else model_joint_world(&jw, model, joint);
         auto J = [&](u32 k) { return f32(jw.m[k]); };
         g_model_pass.scale = std::sqrt(std::fmaf(J(2), J(2), std::fmaf(J(0), J(0), J(1) * J(1))));
-        static const bool scale_log = std::getenv("GOWC_SCALELOG") != nullptr;   // port debug aid
+        static const bool scale_log = std::getenv("GOWC_SCALELOG") != nullptr;
         if (scale_log && f32(g_model_pass.scale) > 1e4f) {
             auto row0 = [](const Mat4& m) {
                 return std::sqrt(f32(m.m[0]) * f32(m.m[0]) + f32(m.m[1]) * f32(m.m[1]) + f32(m.m[2]) * f32(m.m[2]));
@@ -711,4 +665,4 @@ void model_obj_draw(ObjClass* c, ModelObj* o, u32 inside) {
     }
 }
 
-}  // namespace gowc::engine
+}

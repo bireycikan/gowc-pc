@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the size of the model servers'
-// sphere trees (moved from src/gow1/engine/pooled_server.cpp).
 #include <cmath>
 #include <cstring>
 #include <utility>
@@ -8,11 +6,11 @@
 #include "gow1/engine/model_obj.h"
 #include "sdk/libc.h"
 
-extern "C" gowc::u8 g_0052bbc0[0x2c];   // +0x28: the float max (far)
+extern "C" gowc::u8 g_0052bbc0[0x2c];
 
 namespace gowc::engine {
 
-// @gow1 0018f8c0 @gow2 00285c08  the nodes of a tree over n spheres: twice the power of two at or above n, less one
+// @gow1 0018f8c0 @gow2 00285c08
 u32 sphere_tree_size(u32 n) {
     if (n <= 1) return 1;
     u32 p = 1;
@@ -22,9 +20,7 @@ u32 sphere_tree_size(u32 n) {
 }
 
 
-// (moved from src/gow1/engine/pooled_server.cpp)
-// @gow1 0018f610 @gow2 00285958  a model's frame begin: its depth the far one, bit 0x0040000000000000 moved from the mask
-// at +0xc8 to the one at +0xc0
+// @gow1 0018f610 @gow2 00285958
 void c0f_model_frame_begin(ObjClass*, ObjHdr* h) {
     u8* o = reinterpret_cast<u8*>(h);
     *reinterpret_cast<be<f32>*>(o + 0x110) = -f32(*reinterpret_cast<const be<f32>*>(g_0052bbc0 + 0x28));
@@ -35,7 +31,7 @@ void c0f_model_frame_begin(ObjClass*, ObjHdr* h) {
     b = u64(b) & ~kBit;
 }
 
-// @gow1 0018f6d0 @gow2 00285a18  the smallest sphere holding a and b (one of them when it holds the other)
+// @gow1 0018f6d0 @gow2 00285a18
 BoundSphere* sphere_merge(BoundSphere* out, const BoundSphere* a, const BoundSphere* b) {
     const f32 ax = a->x, ay = a->y, az = a->z, ar = a->r;
     const f32 dy = f32(b->y) - ay, dx = f32(b->x) - ax, dz = f32(b->z) - az, dr = f32(b->r) - ar;
@@ -60,7 +56,7 @@ BoundSphere* sphere_merge(BoundSphere* out, const BoundSphere* a, const BoundSph
     return out;
 }
 
-// @gow1 0018f650 @gow2 00285998  tree node `node` (from 1) set to s; s copied to out
+// @gow1 0018f650 @gow2 00285998
 BoundSphere* sphere_tree_set(BoundSphere* out, BoundSphere* tree, s32 node, const BoundSphere* s) {
     tree[node - 1] = *s;
     std::memmove(out, s, sizeof(BoundSphere));
@@ -77,11 +73,9 @@ namespace {
 f32 sphere_axis(const BoundSphere& s, s32 axis) {
     return axis == 1 ? f32(s.y) : axis == 2 ? f32(s.z) : f32(s.x);
 }
-}  // namespace
+}
 
-// @gow1 0018f8f0 @gow2 00285c38  node `node` over e[lo, hi): split at the median along the longest side of the centres'
-// box (a random-pivot select), the halves built as nodes 2n and 2n+1 and merged. (Above the median the
-// select narrows to [l, store - 1), as the PS3 does.)
+// @gow1 0018f8f0 @gow2 00285c38
 BoundSphere* sphere_tree_build(BoundSphere* out, BoundSphere* e, BoundSphere* tree, s32 node, s32 lo, s32 hi,
                                s32 cap) {
     if (hi - 1 == lo) return sphere_tree_set(out, tree, node, &e[lo]);
@@ -124,4 +118,4 @@ BoundSphere* sphere_tree_build(BoundSphere* out, BoundSphere* e, BoundSphere* tr
     return sphere_tree_set(out, tree, node, &both);
 }
 
-}  // namespace gowc::engine
+}

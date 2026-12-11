@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the instance cache's teardown (moved from
-// src/gow1/engine/instance.cpp). GOW2's copy calls its own instance_deactivate_children2.
 #include "gow1/engine/instance.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
@@ -7,7 +5,7 @@
 namespace gowc::engine {
 
 #if GOWC_GAME == 2
-void instance_deactivate_children2(Instance* in);   // 0x24d7e0 (src/gow2/engine/instance2.cpp)
+void instance_deactivate_children2(Instance* in);
 #endif
 
 namespace {
@@ -18,9 +16,8 @@ void deactivate_children(Instance* in) {
     instance_deactivate_children(in);
 #endif
 }
-}  // namespace
+}
 
-// a list's first node taken off (inlined where it is used)
 DList* list_pop_front(DList* head) {
     DList* n = head->next;
     DList* prev = n->prev;
@@ -32,7 +29,6 @@ DList* list_pop_front(DList* head) {
     return n;
 }
 
-// Destroys every cached instance and the cache entries.
 // @gow1 00159ff4 @gow2 0024e324
 void instance_cache_destroy(SkipMap* cache) {
     if (cache->head) {
@@ -65,4 +61,4 @@ void instance_cache_destroy(SkipMap* cache) {
     skipmap_free(cache);
 }
 
-}  // namespace gowc::engine
+}

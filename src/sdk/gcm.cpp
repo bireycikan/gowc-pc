@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - libgcm (cellGcmSys): the PS3 system side of the RSX library.
-//
-// RSX local memory (256 MB) and the io mapping of main memory, the default command buffer and its callback,
-// display buffers, flips, labels, reports, tiles and zcull regions. The command writers the games linked
-// into themselves are in gcm_inline.h; the RSX (FIFO thread, renderer) is src/platform/rsx/.
-//
-// PS3 addresses are host addresses, so "offsets" are what the RSX uses: local memory offsets from the local
-// base, io offsets from the io page tables (1 MB pages), exactly like the PS3.
 #include <windows.h>
 
 #include <atomic>
@@ -24,26 +16,25 @@ namespace rsx = gowc::rsx;
 using namespace gowc;
 using namespace gowc::ps3;
 
-// libgcm's current context pointer (cellGcmInit stores the default context here)
 extern "C" {
 bep<CellGcmContextData> gCellGcmCurrentContext;   // @gow1 007fd500 @gow2 00826d5c
-CellGcmContextData g_gcm_user_context;   // @gow1 007fd4f0 @gow2 00826d4c (cellGcmSetCurrentBuffer)
+CellGcmContextData g_gcm_user_context;   // @gow1 007fd4f0 @gow2 00826d4c
 }
 
 namespace gowc::gcm {
-void wait_briefly() {   // libgcm's wait loops sleep 30 us; Windows sleeps 1 ms at least, so yield first
+void wait_briefly() {
     static thread_local u32 n = 0;
     if (++n & 31) SwitchToThread();
     else Sleep(1);
 }
-}  // namespace gowc::gcm
+}
 
 namespace {
 
-constexpr u32 PAGE = 0x100000;   // io page: 1 MB
+constexpr u32 PAGE = 0x100000;
 
 struct IoMapping { u32 io, size; };
-std::map<u32, IoMapping> g_io_maps;   // ea -> mapping (under rsx::g.io_mx)
+std::map<u32, IoMapping> g_io_maps;
 
 struct TileInfo { u8 location, comp, bank, bound; u32 offset, size, pitch; u16 base; };
 struct ZcullInfo { u32 offset, width, height, cull_start, z_format, aa_format, dir, format, sfunc, sref, smask; bool bound; };
@@ -86,9 +77,6 @@ u32 offset_of(u32 ea, bool* ok) {
     return (u32(io) << 20) | (ea & (PAGE - 1));
 }
 
-// The default command buffer is a ring of 32 KB segments over [ioAddress, ioAddress + cmdSize); the first
-// 4 KB belong to libgcm. When a segment is full: jump to the next one, let the RSX run up to here, and wait
-// until the RSX is out of the next segment before the game writes into it.
 s32 default_callback(CellGcmContextData* ctx, u32 count) {
     const u32 seg = rsx::g.segment, base = rsx::g.io_address, nseg = std::max(1u, rsx::g.cmd_size / seg);
     u32 cur = addr_of(ctx->current.get());
@@ -104,13 +92,13 @@ s32 default_callback(CellGcmContextData* ctx, u32 count) {
     u32 begin = base + next * seg + (next == 0 ? 0x1000 : 0), end = base + (next + 1) * seg - 4;
     bool ok;
     u32 begin_off = offset_of(begin, &ok), begin_off_end = offset_of(end, &ok), cur_off = offset_of(cur, &ok);
-    rsx::wr32(cur, CELL_GCM_JUMP(begin_off));                    // runs once put moves past it (the next flush)
-    rsx::st32_rel(rsx::ctrl_addr(), cur_off);                    // the RSX may run up to the jump
+    rsx::wr32(cur, CELL_GCM_JUMP(begin_off));
+    rsx::st32_rel(rsx::ctrl_addr(), cur_off);
     ctx->begin = ptr<be<u32>>(begin);
     ctx->current = ptr<be<u32>>(begin);
     ctx->end = ptr<be<u32>>(end);
     for (;;) {
-        u32 get = rsx::ring_get();   // (not the bare get: it may be in a CALLed block, see rsx::ring_get)
+        u32 get = rsx::ring_get();
         if (get < begin_off || get > begin_off_end) break;
         gowc::gcm::wait_briefly();
     }
@@ -120,11 +108,11 @@ s32 default_callback(CellGcmContextData* ctx, u32 count) {
 void write_flip(CellGcmContextData* ctx, u32 id) {
     cellGcmReserveMethodSize(ctx, 6);
     be<u32>* p = ctx->current.get();
-    p[0] = CELL_GCM_METHOD(CELL_GCM_NV406E_SEMAPHORE_OFFSET, 1);   // label 1 = 1: a flip is queued
+    p[0] = CELL_GCM_METHOD(CELL_GCM_NV406E_SEMAPHORE_OFFSET, 1);
     p[1] = rsx::FLIP_LABEL << 4;
     p[2] = CELL_GCM_METHOD(CELL_GCM_NV406E_SEMAPHORE_RELEASE, 1);
     p[3] = 1u;
-    p[4] = CELL_GCM_METHOD(CELL_GCM_FLIP_COMMAND, 1);              // the RSX shows it and sets label 1 = 0
+    p[4] = CELL_GCM_METHOD(CELL_GCM_FLIP_COMMAND, 1);
     p[5] = id;
     ctx->current = p + 6;
     gowc::platform::overlay::frame_done();
@@ -135,7 +123,7 @@ const u32 kTiledPitches[] = {0x0000, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600, 0x0
                              0x0e00, 0x1000, 0x1400, 0x1800, 0x1a00, 0x1c00, 0x2000, 0x2800, 0x3000, 0x3400, 0x3800,
                              0x4000, 0x5000, 0x6000, 0x6800, 0x7000, 0x8000, 0xa000, 0xc000, 0xd000, 0xe000, 0x10000};
 
-}  // namespace
+}
 
 extern "C" {
 
@@ -174,11 +162,11 @@ s32 _cellGcmInitBody(bep<CellGcmContextData>* context, u32 cmdSize, u32 ioSize, 
     ctx->current = ptr<be<u32>>(io + 0x1000);
     ctx->end = ptr<be<u32>>(io + rsx::g.segment - 4);
     ctx->callback = default_callback;
-    rsx::wr32(io, CELL_GCM_JUMP(0x1000));   // the RSX starts at io offset 0x1000; this is for a restart at 0
+    rsx::wr32(io, CELL_GCM_JUMP(0x1000));
     CellGcmControl* c = control();
     c->ref = 0xFFFFFFFFu;
-    rsx::st32_rel(rsx::ctrl_addr() + 4, 0x1000);   // get
-    rsx::st32_rel(rsx::ctrl_addr(), 0x1000);       // put
+    rsx::st32_rel(rsx::ctrl_addr() + 4, 0x1000);
+    rsx::st32_rel(rsx::ctrl_addr(), 0x1000);
     *context = ctx;
     gowc::log("[gcm] init: local memory %08x (%u MB), io %08x size %x at offset 0, command buffer %x, system area %08x\n",
               rsx::g_mem.local, rsx::LOCAL_REPORTED >> 20, io, ioSize, cmdSize, rsx::g_mem.sys);
@@ -186,7 +174,6 @@ s32 _cellGcmInitBody(bep<CellGcmContextData>* context, u32 cmdSize, u32 ioSize, 
     return 0;
 }
 
-// cellGcmSetDefaultCommandBuffer
 // @sdk _cellGcmFunc15
 void _cellGcmFunc15(bep<CellGcmContextData>* context) { *context = default_ctx(); }
 
@@ -314,7 +301,6 @@ u32 cellGcmGetDefaultCommandWordSize() { return rsx::g.default_command_words; }
 // @sdk cellGcmGetDefaultSegmentWordSize
 u32 cellGcmGetDefaultSegmentWordSize() { return rsx::g.default_segment_words; }
 
-// (only recorded: the default command buffer here always uses 32 KB segments)
 // @sdk cellGcmSetDefaultFifoSize
 s32 cellGcmSetDefaultFifoSize(u32 bufferSize, u32 segmentSize) {
     rsx::g.default_command_words = bufferSize;
@@ -359,7 +345,6 @@ void cellGcmSetFlipMode(u32 mode) {
     gowc::log("[gcm] flip mode %u (%s)\n", mode, mode == CELL_GCM_DISPLAY_VSYNC ? "vsync" : "hsync");
 }
 
-// The handlers run on the gcm callback thread (the PS3 ran them on an interrupt thread), one at a time
 // @sdk cellGcmSetFlipHandler
 void cellGcmSetFlipHandler(void (*handler)(u32 head)) { rsx::g.flip_handler = handler; }
 
@@ -373,7 +358,7 @@ void cellGcmSetUserHandler(void (*handler)(u32 cause)) { rsx::g.user_handler = h
 u32 cellGcmGetFlipStatus() { return rsx::g.flip_status.load(); }
 
 // @sdk cellGcmResetFlipStatus
-void cellGcmResetFlipStatus() { rsx::g.flip_status = 1; }   // CELL_GCM_DISPLAY_FLIP_STATUS_WAITING; the next flip sets 0
+void cellGcmResetFlipStatus() { rsx::g.flip_status = 1; }
 
 // @sdk cellGcmGetVBlankCount
 u64 cellGcmGetVBlankCount() { return rsx::g.vblank_count.load(); }
@@ -381,8 +366,6 @@ u64 cellGcmGetVBlankCount() { return rsx::g.vblank_count.load(); }
 // @sdk cellGcmGetLastFlipTime
 u64 cellGcmGetLastFlipTime() { return rsx::g.last_flip_time.load(); }
 
-// Tiles and zcull: the RSX's memory compression / early depth reject. Rendering here does not depend on
-// them; the regions are recorded (and checked like libgcm checks them).
 // @sdk cellGcmSetTileInfo
 s32 cellGcmSetTileInfo(u8 index, u8 location, u32 offset, u32 size, u32 pitch, u8 comp, u16 base, u8 bank) {
     if (index >= 15) return s32(CELL_GCM_ERROR_INVALID_VALUE);
@@ -417,7 +400,6 @@ s32 cellGcmBindZcull(u8 index, u32 offset, u32 width, u32 height, u32 cullStart,
     return 0;
 }
 
-// GOW1 unbinds indices 0-14 at start: 8 and up are not zcull regions (an error, as on the PS3)
 // @sdk cellGcmUnbindZcull
 s32 cellGcmUnbindZcull(u8 index) {
     if (index >= 8) return s32(CELL_GCM_ERROR_INVALID_VALUE);
@@ -425,4 +407,4 @@ s32 cellGcmUnbindZcull(u8 index) {
     return 0;
 }
 
-}  // extern "C"
+}

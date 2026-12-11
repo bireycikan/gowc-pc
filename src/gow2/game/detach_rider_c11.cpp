@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_DetachRider (registered in tmove2.cpp). Checked against the asm. The mount / rider links are the ones seek_mount2.cpp makes: the rider's +0x1b4 the
-// mount's handle, the mount's +0x1b8 the rider's, the rider's +0x168 bit 0x2000 while it sits on the mount.
 #include "gowc/types.h"
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/model.h"
@@ -7,23 +5,23 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries from +8: handle, instance, object)
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default collision level
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_006b9ce8;
 }
 
 namespace gowc::engine {
 ObjClass* obj_class_by_index(u32 i);
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-void* find_named_hash2(u32 hash, u8* level);                          // 0x232f44 (named_find.cpp)
-}  // namespace gowc::engine
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+void* find_named_hash2(u32 hash, u8* level);
+}
 
 namespace gowc::game {
 using engine::Vec4;
-void creature_listener_check2(u8* c);                            // 0x1363b4 (shield_c8.cpp)
-void anim_ctl_forget2(u8* ctl, u32 anim);                        // 0xcf2c0 (blades2.cpp)
-void hit_volumes_reset2(u8* hv);                                 // 0xe5704 (creature2.cpp)
-void hit_volumes_frame2(u8* hv);                                 // 0xef69c (hit_volume2.cpp)
-void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);        // 0xec2e0 (reactive2.cpp)
+void creature_listener_check2(u8* c);
+void anim_ctl_forget2(u8* ctl, u32 anim);
+void hit_volumes_reset2(u8* hv);
+void hit_volumes_frame2(u8* hv);
+void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -52,16 +50,9 @@ struct Msg {
     u8 _pad[2];
     be<u32> a, b, c, d;
 };
-}  // namespace
+}
 
-// @gow2 00130688  SCR_DetachRider's run (one shot: +0x2a -1). The mount (+0x64) lets its rider go when the rider's
-// mount is this one: both links cleared. A rider not sitting on it is sent messages 0x3f4 (the mount's first handle)
-// and 0x404 through the post office. A sitting one is put down: at the mount's controller's joint (+0xea) the line
-// to the rider's place is tested (category 0x80000000, mask 0x49a20000, the mount's node left out) and the rider
-// placed at the first wall or at its own place (slot 5), its listener checked, its +0x168 low half cleared, its
-// velocity zeroed (slot 11, 1), its animation player taken off the mount's controller, its hit volumes reset and run
-// once, and the script data's (+0x6c) set (+0x14, a name hash) started at once (-1). (A stale mount handle: the PS3
-// reads its rider at address 0x1b8; left out here.)
+// @gow2 00130688
 void scr_detach_rider_c11(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* data = p8(w(o, 0x6c));
@@ -124,4 +115,4 @@ void scr_detach_rider_c11(engine::C4Obj* co) {
     *reinterpret_cast<be<s16>*>(o + 0x2a) = s16(-1);
 }
 
-}  // namespace gowc::game
+}

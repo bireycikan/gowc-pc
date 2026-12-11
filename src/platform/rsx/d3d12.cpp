@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - RSX: Direct3D 12 renderer (from SuperMedo's God of War: Ascension port).
-// Surfaces (render targets) live on the GPU keyed by PS3 address; textures are decoded from PS3 memory and
-// checked for changes by content hash (once per frame, and again after RSX memory copies); RSX shaders are
-// translated to HLSL and compiled once (cached on disk next to the exe); vertex attributes are pulled in the
-// vertex shader from the raw big-endian bytes.
 #define WIDL_EXPLICIT_AGGREGATE_RETURNS
 #include <windows.h>
 #include <d3d12.h>
@@ -46,8 +41,6 @@ namespace gowc::rsx {
 namespace {
 
 #define HR(x) do { HRESULT hr_ = (x); if (FAILED(hr_)) { gowc::log("[d3d12] %s failed: %08lx (%s:%d)\n", #x, (unsigned long)hr_, __FILE__, __LINE__); die(); } } while (0)
-// (PC: a removed device's cause into gowc.log. DRED page-fault data is always on; GOWC_DRED=1 also records the
-// command breadcrumbs, which cost a little, so the unfinished list's next operation can be named.)
 ID3D12Device* g_dred_dev = nullptr;
 void log_removed() {
     if (!g_dred_dev) return;
@@ -70,7 +63,7 @@ void log_removed() {
     if (SUCCEEDED(dred->GetAutoBreadcrumbsOutput(&bc))) {
         for (auto* n = bc.pHeadAutoBreadcrumbNode; n; n = n->pNext) {
             const UINT done = n->pLastBreadcrumbValue ? *n->pLastBreadcrumbValue : 0;
-            if (done >= n->BreadcrumbCount) continue;   // (a finished list)
+            if (done >= n->BreadcrumbCount) continue;
             gowc::log("[d3d12] unfinished command list: %u of %u operations done, next operation %d\n", done, n->BreadcrumbCount,
                       n->pCommandHistory ? int(n->pCommandHistory[done]) : -1);
         }
@@ -79,12 +72,11 @@ void log_removed() {
 [[noreturn]] void die() { log_removed(); gowc::fatal("[d3d12] Direct3D 12 error (details in gowc.log)"); }
 
 constexpr int FRAMES = 3;
-constexpr uint64_t ARENA = 96ull << 20;           // upload bytes per frame
-constexpr uint64_t GEO_SIZE = 256ull << 20;       // converted index buffers kept across frames (see idx_cache)
+constexpr uint64_t ARENA = 96ull << 20;
+constexpr uint64_t GEO_SIZE = 256ull << 20;
 constexpr uint32_t SRV_PER_FRAME = 60000;
-constexpr uint32_t NTEX = 20;                     // t0-15 fragment, t16-19 vertex
+constexpr uint32_t NTEX = 20;
 
-// register helpers (method byte offset -> value)
 inline uint32_t reg(uint32_t m) { return regs[m >> 2]; }
 inline float regf(uint32_t m) { float f; uint32_t v = regs[m >> 2]; memcpy(&f, &v, 4); return f; }
 
@@ -118,11 +110,9 @@ enum : uint32_t {
     M_FREQUENCY_DIVIDER = 0x1FC0, M_VERTEX_ATTRIB_INPUT_MASK = 0x1FF0, M_TRANSFORM_BRANCH_BITS = 0x1FF8,
 };
 
-// ---------------------------------------------------------------- window (platform/window.cpp)
 HWND game_hwnd() { return static_cast<HWND>(platform::window::hwnd()); }
 void window_size(uint32_t& w, uint32_t& h) { platform::window::client_size(w, h); }
 
-// ---------------------------------------------------------------- descriptor allocators
 struct CpuHeap {
     ComPtr<ID3D12DescriptorHeap> heap;
     uint32_t inc = 0, next = 0, cap = 0;
@@ -144,40 +134,31 @@ struct CpuHeap {
     D3D12_CPU_DESCRIPTOR_HANDLE at(uint32_t i) const { return {base.ptr + SIZE_T(i) * inc}; }
 };
 
-// ---------------------------------------------------------------- resources
 struct Surface {
     ComPtr<ID3D12Resource> res;
     uint32_t addr = 0, pitch = 0, w = 0, h = 0;
-    uint32_t rsx_fmt = 0;        // color: 1..16, depth: 0x100 | 1 (Z16) / 2 (Z24S8)
+    uint32_t rsx_fmt = 0;
     DXGI_FORMAT fmt = DXGI_FORMAT_UNKNOWN, srv_fmt = DXGI_FORMAT_UNKNOWN;
     bool depth = false;
     D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_COMMON;
-    uint32_t view = ~0u, srv = ~0u;   // RTV/DSV index, SRV index
-    uint64_t last_write = 0;          // draw serial of the last write
-    uint64_t last_fp = 0;             // fragment program of the last draw into it (diagnostics)
-    // Z24S8 sampled with a 32-bit color format: the packed words as texels (A,R,G = depth bits 23-0, B = stencil)
+    uint32_t view = ~0u, srv = ~0u;
+    uint64_t last_write = 0;
+    uint64_t last_fp = 0;
     ComPtr<ID3D12Resource> as_color;
     D3D12_RESOURCE_STATES as_color_state = D3D12_RESOURCE_STATE_COMMON;
     uint32_t as_color_rtv = ~0u, as_color_srv = ~0u, stencil_srv = ~0u;
-    uint64_t as_color_serial = ~0ull;  // last_write it was converted from
-    // sampled while bound as a render target (feedback loop): a copy taken before the draw
+    uint64_t as_color_serial = ~0ull;
     ComPtr<ID3D12Resource> fb_copy;
     D3D12_RESOURCE_STATES fb_state = D3D12_RESOURCE_STATE_COMMON;
     uint32_t fb_srv = ~0u;
-    uint64_t rb_serial = 0;            // last_write already copied back to guest memory
-    float scale = 1;                   // PC render resolution: the resource is this many times the game's size
-    uint32_t made_at = 1;              // the RenderScale setting it was made under (a change remakes the targets; with
-                                       // PC upscaling on: the upscaler's configuration, ups::scale_gen)
-    // (PC, upscaling) gw x gh: the game's size it was made for (samples); content: the scale its picture was
-    // last drawn at (the upscaler's scene, at the render size, in a target made at the output size: the top-left
-    // part); aa: last drawn with the antialias mode (aa_depth: the depth buffer then); stencil_clear: its last stencil
-    // clear value
+    uint64_t rb_serial = 0;
+    float scale = 1;
+    uint32_t made_at = 1;
     uint32_t gw = 0, gh = 0;
     float content = 1;
     bool aa = false;
     uint32_t aa_depth = 0;
     uint8_t stencil_clear = 0;
-    // an A8R8G8B8 target sampled with a format of another bit layout: its words reinterpreted (see reinterpret)
     struct Reinterp {
         ComPtr<ID3D12Resource> res;
         D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_COMMON;
@@ -191,31 +172,23 @@ struct Texture {
     uint32_t srv = ~0u;
     TexDesc desc;
     uint32_t mem_size = 0;
-    uint64_t content = 0;        // hash of the PS3 bytes it was decoded from
-    uint64_t checked_frame = ~0ull, checked_copy = 0;   // when content was last compared with memory
+    uint64_t content = 0;
+    uint64_t checked_frame = ~0ull, checked_copy = 0;
     uint64_t last_use = 0;
 };
 
 struct ShaderBlob { std::vector<uint8_t> code; };
 
-// draw log frame (diagnostics): GOWC_DRAWLOG=frame, or GOWC_DRAWLOG=auto[:draws[:after]] = from the frame after the first frame
-// past `after` (1000) with that many draws (default 300) until a logged frame is that heavy (see flip)
 static uint64_t g_drawlog_frame = [] {
     const char* e = std::getenv("GOWC_DRAWLOG");
     return e && strncmp(e, "auto", 4) ? strtoull(e, nullptr, 10) : 0ull;
 }();
 static bool drawlog_now() { return g_drawlog_frame && g.flip_count.load() + 1 == g_drawlog_frame; }
-// GOWC_CAPTURE=frame:first:last[:step] draw (diagnostics: render targets after each draw; frame 0 = the draw-log
-// frame); GOWC_DRAWLOG_FILE's "k first last step" sets the draws too
 static uint32_t g_cap[4] = {0, 0, 0, 1};
 static bool g_cap_on = [] { if (const char* e = std::getenv("GOWC_CAPTURE")) { if (sscanf(e, "%u:%u:%u:%u", &g_cap[0], &g_cap[1], &g_cap[2], &g_cap[3]) < 4) g_cap[3] = 1; return true; } return false; }();
 
 struct DrawRange { uint32_t first, count; };
 
-// Texture change detection. The Ascension renderer used the guest reservation's write watch; here PS3 memory is
-// the game's own arena (no MEM_WRITE_WATCH), so a texture's bytes are hashed when it is first used in a frame and
-// again whenever the RSX itself wrote PS3 memory since (NV0039 copies, 2D blits: g_copy_serial).
-// GOWC_TEX_HASH=0 trusts uploaded textures forever (diagnostics / measuring the hashing cost).
 uint64_t g_copy_serial = 1;
 const bool g_tex_hash = [] { const char* e = std::getenv("GOWC_TEX_HASH"); return !e || *e != '0'; }();
 
@@ -223,10 +196,9 @@ class D3D12Backend final : public Backend {
 public:
     const char* name() override { return "d3d12"; }
 
-    bool ok = false;   // device and swap chain created (else the null backend is used)
+    bool ok = false;
     D3D12Backend() { ok = init(); }
 
-    // ---------------------------------------------------------------- methods
     void reset() override {
         memset(vp_ucode, 0, sizeof vp_ucode);
         memset(vconst, 0, sizeof vconst);
@@ -262,9 +234,6 @@ public:
         case M_BEGIN_END:
             if (arg) { prim = arg; ranges.clear(); inline_words.clear(); inline_indices.clear(); indexed = false; }
             else {
-                // ZPASS pixel count: a running count of samples since CLEAR_REPORT_VALUE, read by GET_REPORT. The game
-                // brackets occlusion tests with two reports and uses the difference (0 = hidden), so every draw while
-                // counting is enabled adds to it (each counts as visible; occlusion culling is only an optimization)
                 if (reg(M_ZPASS_ENABLE) & 1) {
                     uint64_t n = inline_indices.size() + inline_words.size();
                     for (auto& r : ranges) n += r.count;
@@ -284,17 +253,15 @@ public:
 
     void sync() override {}
 
-    uint32_t zpass = 0;   // ZPASS_PIXEL_CNT counter (see M_BEGIN_END)
+    uint32_t zpass = 0;
     uint32_t report_value(uint32_t type) override { return type == 1 ? zpass : 0x00100000; }
     void clear_report(uint32_t type) override { if (type == 1) zpass = 0; }
 
     void after_cpu_copy(uint32_t dst, uint32_t len, uint32_t lines, int32_t pout) override {
         (void)dst; (void)len; (void)lines; (void)pout;
-        g_copy_serial++;   // textures are compared with memory again before their next use
+        g_copy_serial++;
     }
 
-    // NV3089 with a render target as the source: copy on the GPU into the surface at the destination
-    // (created on demand, one row of the destination pitch wide) so later texture reads find it
     static uint32_t surface_bpp(uint32_t f) { return f <= 3 ? 2 : f == 9 ? 1 : f == 10 ? 2 : f == 11 ? 8 : f == 12 ? 16 : 4; }
     Surface* containing_surface(uint32_t a, uint32_t* x, uint32_t* y) {
         for (auto& [k, s] : surfaces) {
@@ -318,14 +285,14 @@ public:
         }
         int64_t u = int64_t(std::floor(b.u0 + 1e-6)), v = int64_t(std::floor(b.v0 + 1e-6));
         int64_t l = sx + u, t = sy + v;
-        const float k = src->content;   // PC render resolution: the copy in the surfaces' scaled pixels (its picture's)
+        const float k = src->content;
         if (l < 0 || t < 0 || l + b.w > src->gw || t + b.h > src->gh) return false;
         begin_list();
         uint32_t dx, dy;
         Surface* dst = containing_surface(b.dst, &dx, &dy);
         if (!dst) {
             uint32_t w = std::min(b.dst_pitch / b.dst_bpp, 4096u);
-            auto old = surfaces.find({b.dst, false});   // too small: get_surface replaces it
+            auto old = surfaces.find({b.dst, false});
             if (old != surfaces.end()) {
                 if (bound_color_has(&old->second)) return false;
                 if (old->second.addr == src->addr) return false;
@@ -349,7 +316,6 @@ public:
     void flip(uint32_t id) override;
 
 private:
-    // ---------------------------------------------------------------- D3D12 core
     ComPtr<IDXGIFactory4> factory;
     ComPtr<ID3D12Device> dev;
     ComPtr<ID3D12CommandQueue> queue;
@@ -365,8 +331,6 @@ private:
     int frame = 0;
     ComPtr<ID3D12Resource> upload;
     uint8_t* upload_ptr = nullptr;
-    // Index buffers converted once and reused while the guest bytes are unchanged (checked by hash every
-    // draw, so changed data is never missed). Kept in an upload heap the GPU reads like the frame arena.
     ComPtr<ID3D12Resource> geo;
     uint8_t* geo_ptr = nullptr;
     uint64_t geo_pos = 0;
@@ -375,9 +339,8 @@ private:
     uint64_t upload_pos = 0;
     ComPtr<ID3D12DescriptorHeap> srv_gpu, smp_gpu;
     uint32_t srv_inc = 0, smp_inc = 0, srv_pos = 0;
-    uint32_t srv_gen = 0;                 // bumped whenever srv_pos restarts (tables of earlier draws are gone)
-    uint32_t last_srcs[NTEX]{}, last_table = 0, last_table_gen = ~0u;   // the previous draw's texture table
-    // command-list state set by the last draw (see draw's record step); other passes clear rec_valid
+    uint32_t srv_gen = 0;
+    uint32_t last_srcs[NTEX]{}, last_table = 0, last_table_gen = ~0u;
     struct RecState {
         ID3D12PipelineState* pso = nullptr;
         D3D12_GPU_VIRTUAL_ADDRESS vconst = 0;
@@ -390,12 +353,11 @@ private:
     bool rec_valid = false;
     ComPtr<ID3D12RootSignature> root, blit_root, z2c_root, reint_root;
     ComPtr<ID3D12PipelineState> blit_pso, fxaa_pso, ov_pso, z2c_pso, reint_pso[2];
-    uint32_t null_srv[5]{};      // 1D, 2D, 3D, cube, buffer
-    uint32_t null_rtv = ~0u;     // fills MRT slots below the first enabled surface (e.g. surface B only)
+    uint32_t null_srv[5]{};
+    uint32_t null_rtv = ~0u;
     uint32_t win_w = 0, win_h = 0;
     bool tearing = false;
 
-    // ---------------------------------------------------------------- RSX state
     uint32_t vp_ucode[512 * 4]{};
     uint32_t vp_load = 0, vp_word = 0, const_load = 0;
     float vconst[468][4]{};
@@ -409,19 +371,13 @@ private:
     uint64_t draw_serial = 0, frame_serial = 0;
     uint32_t st_draws = 0, st_clears = 0, st_tex = 0, st_compiles = 0, st_skipped = 0;
 
-    std::map<std::pair<uint32_t, bool>, Surface> surfaces;   // (addr, is_depth)
+    std::map<std::pair<uint32_t, bool>, Surface> surfaces;
     Surface* bound_color[4]{};
     Surface* bound_depth = nullptr;
     uint32_t bound_count = 0, bound_w = 0, bound_h = 0;
-    // bound_w / bound_h: the targets' size in samples; bound_lw / bound_lh: in pixels (the clip); bound_sx / sy the
-    // antialias mode's samples per pixel across / down
     uint32_t bound_lw = 0, bound_lh = 0;
     float bound_sx = 1, bound_sy = 1;
-    float bound_rs = 1;      // PC render resolution: the bound targets' scale (in bound_sx / sy too)
-    // (PC, upscaling) bound_aa: the antialias mode's samples per pixel; bound_large: a pass of at least
-    // 600x300 (drawn at bound_rs); mv_bound: the motion-vector target is bound as the fifth (mv_rtv: its RTV);
-    // tex_surf / tex_fx / fy: the draw's sampled surfaces and their texture coordinate factors (content / scale);
-    // frame_start: draw_serial when the frame began; vp_var / fp_var: program -> motion-vector variant text hash
+    float bound_rs = 1;
     uint32_t bound_aa = 1;
     bool bound_large = false, mv_bound = false, vconst_kept = false;
     uint64_t mv_rtv = 0, frame_start = 0;
@@ -431,12 +387,9 @@ private:
     std::unordered_map<uint64_t, Texture> textures;
     std::unordered_map<uint64_t, ShaderBlob> vs_cache, ps_cache;
     std::unordered_map<uint64_t, FpProgram> fp_meta;
-    std::unordered_map<uint64_t, uint64_t> vp_text_hash, fp_text_hash;   // program hash -> HLSL text hash
+    std::unordered_map<uint64_t, uint64_t> vp_text_hash, fp_text_hash;
     std::unordered_map<uint64_t, ComPtr<ID3D12PipelineState>> psos;
     std::set<uint64_t> failed_shaders;
-    // (PC: programs are compiled on worker threads. FXC takes 0.1-1.3 s for one of the games' big vertex programs, so
-    // compiling inside the draw stopped the frame on every new area. A draw whose program is still compiling is
-    // skipped; it shows once the program is ready, a few frames later. GOWC_SYNC_SHADERS=1 compiles in place.)
     struct CompileJob { uint64_t hash; std::string hlsl, target, name; fs::path path; };
     struct CompileDone { uint64_t hash; bool vertex, ok; ShaderBlob blob; std::string err, hlsl, target; };
     std::mutex cj_mx;
@@ -444,11 +397,9 @@ private:
     std::deque<CompileJob> cj_queue;
     std::vector<CompileDone> cj_done;
     std::atomic<bool> cj_has_done{false};
-    std::set<uint64_t> cj_pending;   // (RSX thread only) queued or compiling
+    std::set<uint64_t> cj_pending;
     bool cj_async = true;
     uint32_t st_waiting = 0;
-    // (PC: pipeline states are made on their own thread too. A draw waits a little for its new PSO (one the driver
-    // has cached takes well under a millisecond), within a per-frame budget; past that it is skipped until ready.)
     struct PsoJob { uint64_t key; D3D12_GRAPHICS_PIPELINE_STATE_DESC d; };
     struct PsoDone { uint64_t key; ComPtr<ID3D12PipelineState> p; HRESULT hr; double ms; };
     std::mutex pso_mx;
@@ -456,18 +407,17 @@ private:
     std::deque<PsoJob> pso_queue;
     std::vector<PsoDone> pso_done;
     std::atomic<bool> pso_has_done{false};
-    std::set<uint64_t> pso_pending, pso_failed;   // (RSX thread only)
-    double pso_wait_ms = 0;                       // (RSX thread) waited for PSOs this frame
-    std::unordered_map<uint64_t, uint32_t> sampler_tables;              // key -> first index in smp_gpu
+    std::set<uint64_t> pso_pending, pso_failed;
+    double pso_wait_ms = 0;
+    std::unordered_map<uint64_t, uint32_t> sampler_tables;
     uint32_t smp_next = 0;
-    std::unordered_map<uint64_t, uint32_t> sampler_cpu;                 // sampler desc hash -> cpu index
+    std::unordered_map<uint64_t, uint32_t> sampler_cpu;
     fs::path cache_dir;
-    uint64_t shot_at = 0, shot_n = 1;   // GOWC_SHOT=frame[:count]
+    uint64_t shot_at = 0, shot_n = 1;
 
-    // ---------------------------------------------------------------- init
     bool init() {
         if (std::getenv("GOWC_D3DDEBUG")) { ComPtr<ID3D12Debug> dbg; if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&dbg)))) dbg->EnableDebugLayer(); }
-        {   // (PC: DRED, set before the device is made; see log_removed)
+        {
             ComPtr<ID3D12DeviceRemovedExtendedDataSettings> ds;
             if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&ds)))) {
                 ds->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
@@ -500,7 +450,7 @@ private:
             gowc::log("[d3d12] swap chain creation failed\n");
             return false;
         }
-        factory->MakeWindowAssociation(game_hwnd(), DXGI_MWA_NO_ALT_ENTER);   // Alt+Enter belongs to the window (borderless)
+        factory->MakeWindowAssociation(game_hwnd(), DXGI_MWA_NO_ALT_ENTER);
         HR(sc1.As(&swap));
         rtv_heap.init(dev.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 4096);
         dsv_heap.init(dev.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1024);
@@ -515,7 +465,6 @@ private:
         HR(dev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, alloc[0].Get(), nullptr, IID_PPV_ARGS(&cl)));
         HR(dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)));
         fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-        // upload ring (FRAMES arenas)
         D3D12_HEAP_PROPERTIES hp{D3D12_HEAP_TYPE_UPLOAD};
         D3D12_RESOURCE_DESC bd = buffer_desc(ARENA * FRAMES);
         HR(dev->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&upload)));
@@ -525,7 +474,6 @@ private:
             HR(dev->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &gd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&geo)));
             HR(geo->Map(0, nullptr, reinterpret_cast<void**>(&geo_ptr)));
         }
-        // shader-visible heaps
         D3D12_DESCRIPTOR_HEAP_DESC sh{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, SRV_PER_FRAME * FRAMES, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0};
         HR(dev->CreateDescriptorHeap(&sh, IID_PPV_ARGS(&srv_gpu)));
         D3D12_DESCRIPTOR_HEAP_DESC sm{D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, 2048, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0};
@@ -587,7 +535,7 @@ private:
         D3D12_DESCRIPTOR_RANGE smp_cmp{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 16, 20, 0, 0};
         D3D12_ROOT_PARAMETER p[9]{};
         for (int i = 0; i < 3; i++) { p[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV; p[i].Descriptor = {UINT(i), 0}; }
-        p[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV; p[8].Descriptor = {3, 0};   // (PC upscaling) last frame's vertex constants
+        p[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV; p[8].Descriptor = {3, 0};
         p[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV; p[3].Descriptor = {0, 1};
         p[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[4].DescriptorTable = {1, &srv_range};
         p[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[5].DescriptorTable = {1, &smp_frag};
@@ -663,7 +611,6 @@ float4 ps_fxaa(V v) : SV_Target {
         HR(dev->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&blit_pso)));
         d.PS = {fxb->GetBufferPointer(), fxb->GetBufferSize()};
         HR(dev->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&fxaa_pso)));
-        // PC overlay (button icons, the controls screen): premultiplied alpha over the picture
         d.PS = {ovb->GetBufferPointer(), ovb->GetBufferSize()};
         auto& bt = d.BlendState.RenderTarget[0];
         bt.BlendEnable = TRUE;
@@ -705,10 +652,8 @@ float4 ps(float4 p : SV_Position) : SV_Target {
         HR(dev->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&z2c_pso)));
     }
 
-    // Games pack values into A8R8G8B8 targets (pk2h / up4ub) and read the words back with another layout; the
-    // RSX samples the bits as they are. Modes: 0 = Y16_X16_FLOAT (X = low half), 1 = X32_FLOAT.
     static constexpr DXGI_FORMAT REINT_FMT[2] = {DXGI_FORMAT_R16G16_FLOAT, DXGI_FORMAT_R32_FLOAT};
-    static constexpr uint32_t REINT_MAP[2] = {0 | 1u << 3 | 0u << 6 | 1u << 9 | 1u << 12, 1u << 12};   // as decoded from memory
+    static constexpr uint32_t REINT_MAP[2] = {0 | 1u << 3 | 0u << 6 | 1u << 9 | 1u << 12, 1u << 12};
     void make_reinterpret() {
         static const char* src = R"(
 Texture2D<float4> t : register(t0);
@@ -785,7 +730,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return r.srv;
     }
 
-    // SRV of a Z24S8 surface as a 32-bit color texture, converted again whenever the depth changed
     uint32_t depth_as_color(Surface& s) {
         if (!s.as_color) {
             D3D12_RESOURCE_DESC d{};
@@ -822,15 +766,13 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             cl->RSSetScissorRects(1, &sc);
             cl->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             cl->DrawInstanced(3, 1, 0, 0);
-            rebind_targets();   // the draw being set up records its own pipeline state
+            rebind_targets();
             s.as_color_serial = s.last_write;
         }
         barrier(s.as_color.Get(), s.as_color_state, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         return s.as_color_srv;
     }
 
-    // A draw that samples its own color target reads what the target held before the draw (the RSX samples
-    // memory; games use this to update a target in place). D3D12 cannot sample a bound target: copy it first.
     uint32_t feedback_copy(Surface& s) {
         if (!s.fb_copy) {
             D3D12_RESOURCE_DESC d = s.res->GetDesc();
@@ -853,9 +795,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return s.fb_srv;
     }
 
-    // Render targets in main memory are read by the CPU/SPUs (e.g. a 1x1 average-luminance target feeding
-    // auto exposure): after each frame their new contents are copied back to guest memory, in the RSX byte
-    // order, once the GPU has finished them (a frame later). Large ones are left alone.
     struct Readback { ComPtr<ID3D12Resource> buf; uint64_t fence; uint32_t addr, pitch, w, h, bpp, unit; UINT row_pitch; };
     std::vector<Readback> readbacks;
     void queue_readbacks() {
@@ -882,7 +821,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             D3D12_TEXTURE_COPY_LOCATION dst{r.buf.Get(), D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT}; dst.PlacedFootprint = fp;
             cl->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
             barrier(sf.res.Get(), sf.state, back);
-            r.fence = fence_value + 1;   // the next signal comes after this list
+            r.fence = fence_value + 1;
             r.addr = sf.addr; r.pitch = sf.pitch ? sf.pitch : sf.w * bpp; r.w = sf.w; r.h = sf.h; r.bpp = bpp; r.unit = unit;
             r.row_pitch = fp.Footprint.RowPitch;
             readbacks.push_back(std::move(r));
@@ -909,7 +848,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
     }
 
-    // ---------------------------------------------------------------- frame / upload management
     struct Alloc { uint8_t* cpu; D3D12_GPU_VIRTUAL_ADDRESS gpu; uint64_t offset; };
     Alloc upload_alloc(uint64_t size, uint64_t align = 256) {
         upload_pos = (upload_pos + align - 1) & ~(align - 1);
@@ -943,7 +881,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         ID3D12DescriptorHeap* h[2] = {srv_gpu.Get(), smp_gpu.Get()};
         cl->SetDescriptorHeaps(2, h);
     }
-    // submit everything recorded so far, wait for the GPU, and restart in the same frame slot
     void flush_and_wait() {
         if (list_open) { HR(cl->Close()); ID3D12CommandList* l[1] = {cl.Get()}; queue->ExecuteCommandLists(1, l); list_open = false; }
         wait_gpu();
@@ -986,7 +923,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cur = to;
     }
 
-    // ---------------------------------------------------------------- texture change detection (see g_copy_serial)
     bool texture_unchanged(Texture& tx, uint32_t size) {
         if (!g_tex_hash) return true;
         if (tx.checked_frame == frame_serial && tx.checked_copy == g_copy_serial) return true;
@@ -995,7 +931,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return fnv(mem(tx.desc.addr), size) == tx.content;
     }
 
-    // ---------------------------------------------------------------- surfaces
     static DXGI_FORMAT color_format(uint32_t f, DXGI_FORMAT* srv) {
         DXGI_FORMAT r;
         switch (f) {
@@ -1007,17 +942,12 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         case 12: r = DXGI_FORMAT_R32G32B32A32_FLOAT; break;
         case 13: r = DXGI_FORMAT_R32_FLOAT; break;
         case 14: case 15: case 16: r = DXGI_FORMAT_R8G8B8A8_UNORM; break;
-        default: r = DXGI_FORMAT_B8G8R8A8_UNORM; break;   // 4, 5, 8
+        default: r = DXGI_FORMAT_B8G8R8A8_UNORM; break;
         }
         if (srv) *srv = r;
         return r;
     }
 
-    // (w, h: the resource's size, so the game's size times `scale`. A surface made at a larger scale serves a pass
-    // of a smaller one, as a larger surface serves a smaller pass: a game's depth buffer is bound for its scene and
-    // its small passes alike, and D3D12 addresses both targets by the same pixel. A change of the setting remakes
-    // them all, so a target is never drawn at another scale than the rest of the frame)
-    // (gw, gh: the game's size; PC: scales need not be whole numbers, the resource is scaled(gw, scale) wide)
     static uint32_t scaled(uint32_t n, float s) { return s == 1.0f ? n : uint32_t(std::ceil(double(n) * s - 0.01)); }
     Surface* get_surface(uint32_t addr, uint32_t pitch, uint32_t fmt, bool depth, uint32_t gw, uint32_t gh, float scale = 1) {
         const uint32_t setting = ups::scale_gen(platform::settings::get(platform::settings::kRenderScale));
@@ -1029,8 +959,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (it != surfaces.end()) {
             Surface& s = it->second;
             if (s.rsx_fmt == fmt && s.scale >= scale && s.made_at == setting && s.w >= w && s.h >= h) { s.pitch = pitch; return &s; }
-            // remade for a new RenderScale (or upscaler setting, or a larger scale): an A8R8G8B8 target keeps its
-            // picture, stretched (a paused game flips display buffers it does not draw again)
             keep = (s.made_at != setting || s.scale < scale) && !depth && s.rsx_fmt == fmt && s.fmt == DXGI_FORMAT_B8G8R8A8_UNORM && s.last_write;
             for (auto& b : bound_color) if (b == &s) b = nullptr;
             if (bound_depth == &s) bound_depth = nullptr;
@@ -1068,7 +996,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         sv.Format = s.srv_fmt; sv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D; sv.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         sv.Texture2D.MipLevels = 1;
         dev->CreateShaderResourceView(s.res.Get(), &sv, srv_cpu.at(s.srv));
-        // start from the current memory contents for color targets the CPU may have drawn into
         if (!depth) {
             if (depth) cl->ClearDepthStencilView(dsv_heap.at(s.view), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
             else { float z[4] = {0, 0, 0, 0}; cl->ClearRenderTargetView(rtv_heap.at(s.view), z, 0, nullptr); }
@@ -1080,7 +1007,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return &r.first->second;
     }
 
-    // (PC render resolution) `from`'s picture drawn into `to` at `to`'s scale, over the game pixels both cover
     void stretch_copy(Surface& from, Surface& to) {
         barrier(from.res.Get(), from.state, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         barrier(to.res.Get(), to.state, D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -1108,7 +1034,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
     void release_surface(Surface& s) {
         for (auto& b : bound_color) if (b == &s) b = nullptr;
         if (bound_depth == &s) bound_depth = nullptr;
-        // keep the resource alive until the GPU is done with it
         wait_gpu_lazy(s.res);
         if (s.depth) dsv_heap.release(s.view); else rtv_heap.release(s.view);
         srv_cpu.release(s.srv);
@@ -1127,9 +1052,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         graveyard.erase(std::remove_if(graveyard.begin(), graveyard.end(), [&](auto& e) { return e.first <= done; }), graveyard.end());
     }
 
-    // window origin: SHADER_WINDOW bit 12 is set for a bottom-left origin (CELL_GCM_WINDOW_ORIGIN_BOTTOM, y up from the
-    // last row) and clear for top-left (ORIGIN_TOP, row 0 at the top); games pair the top origin with a negative
-    // viewport Y scale
     bool origin_bottom() const { return (reg(M_SHADER_WINDOW) >> 12) & 1; }
 
     bool bind_targets() {
@@ -1139,17 +1061,8 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         uint32_t cw = reg(M_SURFACE_CLIP_H), ch = reg(M_SURFACE_CLIP_V);
         uint32_t w = (cw & 0xffff) + (cw >> 16), h = (ch & 0xffff) + (ch >> 16);
         if (w == 0 || h == 0) return false;
-        // SURFACE_FORMAT bits 12..15, the antialias mode: 3 DIAGONAL_CENTERED_2 (two samples side by side: the
-        // surface in memory is 2w x h), 4 SQUARE_CENTERED_4 / 5 SQUARE_ROTATED_4 (2w x 2h). The clip and the
-        // viewport, scissor and clear rectangles stay in pixels; the targets are made at the samples' size and
-        // the rectangles scaled to it (the game's resolve then samples the whole 2w-wide surface)
         uint32_t aa = (fmtw >> 12) & 0xf;
         uint32_t sx = (aa == 3 || aa == 4 || aa == 5) ? 2 : 1, sy = (aa == 4 || aa == 5) ? 2 : 1;
-        // PC render resolution (settings RenderScale): targets of at least 600x300 (the scene, its half-size passes,
-        // the display) are made that many times larger, the same way as the samples above; the fragment position
-        // is scaled back (pc_scale), so the game's passes address them in its own pixels
-        // (PC: with an upscaler on, ups::target_scale: the render size's scale for the 3D scene, the
-        // output's after it)
         const bool large = w >= 600 && h >= 300;
         const float rs = large ? ups::target_scale(platform::settings::get(platform::settings::kRenderScale)) : 1.0f;
         bound_lw = w; bound_lh = h; bound_sx = float(sx) * rs; bound_sy = float(sy) * rs; bound_rs = rs;
@@ -1192,7 +1105,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         D3D12_CPU_DESCRIPTOR_HANDLE rt[5];
         uint32_t n = 0;
         for (uint32_t i = 0; i < bound_count; i++) rt[n++] = rtv_heap.at(bound_color[i] ? bound_color[i]->view : null_rtv);
-        if (mv_bound) {   // (PC upscaling) the motion vectors as the fifth target
+        if (mv_bound) {
             while (n < 4) rt[n++] = rtv_heap.at(null_rtv);
             rt[n++] = {SIZE_T(mv_rtv)};
         }
@@ -1201,7 +1114,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cl->OMSetRenderTargets(n, n ? rt : nullptr, FALSE, bound_depth ? &ds : nullptr);
     }
 
-    // ---------------------------------------------------------------- clear
     void clear(uint32_t mask) {
         if (!bind_targets()) return;
         st_clears++;
@@ -1231,8 +1143,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
     }
 
-    // ---------------------------------------------------------------- shaders
-    // key hash for the in-memory caches (PSOs, samplers, textures): 8 bytes per step, multiply / xor-shift mixing
     static uint64_t fnv(const void* p, size_t n, uint64_t h = 0xcbf29ce484222325ull) {
         const uint8_t* b = static_cast<const uint8_t*>(p);
         size_t i = 0;
@@ -1246,9 +1156,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return h ^ (h >> 32);
     }
 
-    // one FXC compile (any thread): the bytecode, or false with FXC's message
     static bool fxc(const std::string& hlsl, const char* target, const char* name, ShaderBlob& out, std::string& err_out) {
-        // (test aid: GOWC_FXC_OPT=skip|0..3 picks the optimization, GOWC_FXCLOG=1 logs each compile's time)
         static const UINT fxc_flags = [] {
             const char* e = std::getenv("GOWC_FXC_OPT");
             if (!e) return UINT(D3DCOMPILE_OPTIMIZATION_LEVEL2);
@@ -1287,7 +1195,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
     }
     void pso_worker() {
-        static const bool pso_log = std::getenv("GOWC_FXCLOG") != nullptr;   // (test aid: slow PSO creations too)
+        static const bool pso_log = std::getenv("GOWC_FXCLOG") != nullptr;
         for (;;) {
             PsoJob j;
             {
@@ -1321,7 +1229,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         std::thread([this] { pso_worker(); }).detach();
         gowc::log("[d3d12] %u shader compile threads, 1 pipeline thread\n", n);
     }
-    // (RSX thread) PSOs finished by the pipeline thread into the cache
     void pso_drain() {
         if (!pso_has_done.load(std::memory_order_acquire)) return;
         std::vector<PsoDone> done;
@@ -1336,7 +1243,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             else { gowc::log("[d3d12] PSO creation failed %08lx\n", (unsigned long)d.hr); pso_failed.insert(d.key); }
         }
     }
-    // (RSX thread) programs finished by the workers into the caches
     void compile_drain() {
         if (!cj_has_done.load(std::memory_order_acquire)) return;
         std::vector<CompileDone> done;
@@ -1353,8 +1259,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
     }
 
-    // a program's bytecode: from memory, the disk cache or FXC. With `pending` given and the workers on, a program that
-    // needs FXC is queued and nullptr comes back with *pending set (also while it is still queued or compiling).
     const ShaderBlob* compile(std::unordered_map<uint64_t, ShaderBlob>& cache, const std::string& hlsl, const char* target, uint64_t& text_hash,
                               bool* pending = nullptr) {
         text_hash = fnv(hlsl.data(), hlsl.size(), fnv(target, strlen(target)));
@@ -1390,7 +1294,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return &cache.emplace(text_hash, std::move(b)).first->second;
     }
 
-    // ---------------------------------------------------------------- fixed-function state translation
     static D3D12_BLEND blend_factor(uint32_t f, bool alpha) {
         switch (f) {
         case 0: return D3D12_BLEND_ZERO; case 1: return D3D12_BLEND_ONE;
@@ -1430,12 +1333,11 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return D3D12_STENCIL_OP_KEEP;
     }
 
-    // ---------------------------------------------------------------- textures & samplers
     uint32_t texture_srv(uint32_t unit, uint32_t& dim_out) {
         uint32_t b = M_TEXTURE + 0x20 * unit;
         uint32_t off = reg(b), fmt = reg(b + 4), rect = reg(b + 0x18), c3 = reg(M_TEXTURE_CONTROL3 + 4 * unit);
         TexDesc t;
-        memset(&t, 0, sizeof t);   // hashed as a key: no stray padding bytes
+        memset(&t, 0, sizeof t);
         uint32_t loc = (fmt & 3) - 1;
         t.addr = offset_to_ea(off, loc);
         t.cube = (fmt >> 2) & 1;
@@ -1448,13 +1350,12 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (t.dim == 1) t.h = 1;
         dim_out = t.cube ? 4 : t.dim;
         if (!t.addr) return null_srv[1];
-        static const int null_fmt = [] { const char* e = std::getenv("GOWC_NULL_TEXFMT"); return e ? int(strtol(e, nullptr, 16)) : -1; }();   // diagnostics: sample zero for one format
+        static const int null_fmt = [] { const char* e = std::getenv("GOWC_NULL_TEXFMT"); return e ? int(strtol(e, nullptr, 16)) : -1; }();
         if (int(t.format) == null_fmt) return null_srv[1];
-        if (static const char* na = std::getenv("GOWC_NULL_TEX"); na) {   // diagnostics: sample zero for these addresses (hex, comma separated)
+        if (static const char* na = std::getenv("GOWC_NULL_TEX"); na) {
             char hex[16]; snprintf(hex, sizeof hex, "%08x", t.addr);
             if (strstr(na, hex)) return null_srv[1];
         }
-        // render-to-texture: a surface at this address
         bool depth_tex = is_depth_format(t.format);
         auto it = surfaces.find({t.addr, depth_tex});
         if (it == surfaces.end()) it = surfaces.find({t.addr, !depth_tex});
@@ -1462,7 +1363,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             gowc::log("[tex] unit %u addr %08x fmt %02x %ux%u dim %u pitch %x mips %u remap %x ctl %08x wrap %08x filt %08x border %08x%s\n", unit, t.addr, t.format, t.w, t.h, t.dim, t.pitch, t.mips,
                 reg(b + 0x10), reg(b + 0x0C), reg(b + 8), reg(b + 0x14), reg(b + 0x1C),
                 it != surfaces.end() ? " (surface)" : "");
-            // diagnostics: GOWC_TEXDUMP=1 saves the top level of compressed and A8R8G8B8 textures (texdump/<addr>_<fmt>_<w>x<h>.bin)
             static const bool texdump = std::getenv("GOWC_TEXDUMP") != nullptr;
             uint32_t f = t.format & ~0x60u;
             if (texdump && it == surfaces.end() && t.dim == 2 && (f == 0x86 || f == 0x87 || f == 0x88 || f == 0x85 || f == 0x9e)) {
@@ -1473,7 +1373,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
         if (it != surfaces.end() && !t.cube && t.dim == 2) {
             Surface& s = it->second;
-            // (PC upscaling) a picture drawn at another scale than the target's: in its top-left part
             tex_surf[unit] = &s;
             if (std::fabs(s.content - s.scale) > 1e-4f) { tex_fx[unit] = s.content * float(s.gw) / float(s.w); tex_fy[unit] = s.content * float(s.gh) / float(s.h); }
             bool bound = false;
@@ -1498,7 +1397,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         bool recreate = !tx.res;
         if (tx.res) {
             D3D12_RESOURCE_DESC od = tx.res->GetDesc();
-            recreate = od.Format != dt.fmt;   // (the component mapping follows the format code, part of the key)
+            recreate = od.Format != dt.fmt;
         }
         if (recreate) {
             if (tx.res) wait_gpu_lazy(tx.res);
@@ -1517,7 +1416,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             else if (t.dim == 1) { sv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE1D; sv.Texture1D.MipLevels = dt.mips; }
             else { sv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D; sv.Texture2D.MipLevels = dt.mips; }
             dev->CreateShaderResourceView(tx.res.Get(), &sv, srv_cpu.at(tx.srv));
-            last_table_gen = ~0u;   // a view slot changed: the reusable table may hold the old one
+            last_table_gen = ~0u;
         } else {
             D3D12_RESOURCE_BARRIER br{};
             br.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -1525,7 +1424,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                              D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST};
             cl->ResourceBarrier(1, &br);
         }
-        // upload all subresources
         D3D12_RESOURCE_DESC rd = tx.res->GetDesc();
         uint32_t nsub = uint32_t(dt.sub.size());
         std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> fp(nsub);
@@ -1575,7 +1473,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         bool mip = minf >= 3 && minf <= 6, mip_lin = minf == 5 || minf == 6;
         uint32_t aniso_code = (c0 >> 4) & 7;
         static const UINT aniso[8] = {1, 2, 4, 6, 8, 10, 12, 16};
-        // PC setting (Options > Texture Filter): anisotropic 8x / 16x on the game's linear, mipmapped textures
         static const UINT pc_aniso[3] = {0, 8, 16};
         const UINT pc = pc_aniso[platform::settings::get(platform::settings::kTextureFilter)];
         if (pc && min_lin && mag_lin && mip && aniso[aniso_code] < pc) aniso_code = pc == 16 ? 7 : 4;
@@ -1597,7 +1494,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
     }
 
     D3D12_GPU_DESCRIPTOR_HANDLE sampler_table(const D3D12_SAMPLER_DESC* d, uint32_t n) {
-        // most draws repeat one of the last few tables: their keys are checked before the map
         struct Recent { uint64_t key = 0; D3D12_GPU_DESCRIPTOR_HANDLE h{}; uint32_t epoch = ~0u; };
         static Recent recent[8];
         static uint32_t next_slot = 0;
@@ -1609,13 +1505,13 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         r.key = key; r.h = h; r.epoch = smp_epoch;
         return h;
     }
-    uint32_t smp_epoch = 0;   // bumped when the sampler heap is recycled
+    uint32_t smp_epoch = 0;
     D3D12_GPU_DESCRIPTOR_HANDLE sampler_table_lookup(const D3D12_SAMPLER_DESC* d, uint32_t n, uint64_t key) {
         auto it = sampler_tables.find(key);
         uint32_t first;
         if (it != sampler_tables.end()) first = it->second;
         else {
-            if (smp_next + n > 2048) {   // table space exhausted: start over once the GPU is idle
+            if (smp_next + n > 2048) {
                 flush_and_wait();
                 sampler_tables.clear(); smp_next = 0; smp_epoch++;
             }
@@ -1627,7 +1523,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return {smp_gpu->GetGPUDescriptorHandleForHeapStart().ptr + UINT64(first) * smp_inc};
     }
 
-    // ---------------------------------------------------------------- draw
     struct DrawCB {
         uint32_t attr[16][4];
         float attr_default[16][4];
@@ -1639,7 +1534,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         float pc_scale[4];
     };
 
-    // draw() time per step (diagnostics, in the [perf] line): phase_mark(k) closes step k-1
     uint64_t phase_t = 0; int phase_k = -1;
     void phase_mark(int k) { uint64_t t = rsx_ticks(); if (phase_k >= 0) g_rsx_times.phase[phase_k] += t - phase_t; phase_t = t; phase_k = k; }
     struct PhaseEnd { D3D12Backend* b; ~PhaseEnd() { b->phase_mark(-1); b->phase_k = -1; } };
@@ -1647,15 +1541,14 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         RsxTimer timer_(g_rsx_times.draw);
         PhaseEnd phase_end_{this};
         if (ranges.empty() && inline_words.empty() && inline_indices.empty()) { if (drawlog_now()) gowc::log("[skip] %s\n", "empty"); return; }
-        if (!(reg(0x1E94) & 1) && false) return;   // render enable handled by game
+        if (!(reg(0x1E94) & 1) && false) return;
         if (!bind_targets()) { st_skipped++; { if (drawlog_now()) gowc::log("[skip] %s\n", "targets"); return; } }
         draw_serial++;
         st_draws++;
         phase_mark(0);
-        // ---- programs
         compile_drain();
         pso_drain();
-        bool waiting = false;   // (a program still compiling on the workers: the draw is skipped after both are queued)
+        bool waiting = false;
         uint32_t start = reg(M_TRANSFORM_PROGRAM_START);
         uint64_t vph = hash_vp(vp_ucode, start);
         const ShaderBlob* vsb;
@@ -1690,7 +1583,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         uint32_t fp_size = 0;
         std::vector<uint32_t> consts;
         uint64_t fph = hash_fp(mem(fp_addr), key, &fp_size, &consts);
-        if (static const char* skip = std::getenv("GOWC_SKIP_FP"); skip) {   // debugging: drop draws using these programs
+        if (static const char* skip = std::getenv("GOWC_SKIP_FP"); skip) {
             char hx[20]; snprintf(hx, sizeof hx, "%016llx", (unsigned long long)fph);
             if (strstr(skip, hx)) return;
         }
@@ -1700,7 +1593,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (ft != fp_text_hash.end() && ps_cache.count(ft->second)) { ps_text = ft->second; psb = &ps_cache[ps_text]; }
         else if (ft != fp_text_hash.end() && cj_pending.count(ft->second)) { ps_text = ft->second; psb = nullptr; waiting = true; }
         else {
-            if (static const char* only = std::getenv("GOWC_FP_DEBUG_ONLY"); only) {   // diagnostics: GOWC_FP_DEBUG for these programs only
+            if (static const char* only = std::getenv("GOWC_FP_DEBUG_ONLY"); only) {
                 char hx[20]; snprintf(hx, sizeof hx, "%016llx", (unsigned long long)fph);
                 g_fp_debug_enable = strstr(only, hx) != nullptr;
             }
@@ -1721,8 +1614,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
         if (waiting) { st_waiting++; if (drawlog_now()) gowc::log("[skip] %s\n", "compiling"); return; }
         const FpProgram& fpm = fp_meta[fph];
-        // (PC, upscaling) a draw into the 3D scene's depth buffer: its programs' variants that also write
-        // the motion vector (fifth target) and take the jitter
         bool mv = bound_depth && ups::mv_draw(bound_depth->addr);
         if (mv) {
             auto variant = [&](bool vertex, uint64_t prog, uint64_t& text) -> const ShaderBlob* {
@@ -1733,7 +1624,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                     auto c = it->second ? cache.find(it->second) : cache.end();
                     if (c != cache.end()) { text = it->second; return &c->second; }
                     if (!it->second) return nullptr;
-                    if (cj_pending.count(it->second)) return nullptr;   // (still compiling: drawn without motion vectors meanwhile)
+                    if (cj_pending.count(it->second)) return nullptr;
                 }
                 const std::string s = vertex ? ups::vs_variant(translate_vp(vp_ucode, start).hlsl) : ups::ps_variant(translate_fp(mem(fp_addr), key).hlsl);
                 uint64_t h = 0;
@@ -1745,7 +1636,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             };
             uint64_t vt2 = 0, pt2 = 0;
             const ShaderBlob* v2 = variant(true, vph, vt2);
-            const ShaderBlob* p2 = variant(false, fph, pt2);   // (both queued at once when they need compiling)
+            const ShaderBlob* p2 = variant(false, fph, pt2);
             const uint64_t h = v2 && p2 ? ups::mv_rtv(cl.Get(), bound_w, bound_h, bound_w, bound_h) : 0;
             mv = h != 0;
             if (mv) {
@@ -1756,10 +1647,9 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (!mv && mv_bound) { mv_bound = false; rebind_targets(); }
 
         phase_mark(1);
-        // ---- topology & indices
         D3D12_PRIMITIVE_TOPOLOGY topo;
         D3D12_PRIMITIVE_TOPOLOGY_TYPE ttype;
-        bool convert = false;   // generate a triangle/line list
+        bool convert = false;
         switch (prim) {
         case 1: topo = D3D_PRIMITIVE_TOPOLOGY_POINTLIST; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT; break;
         case 2: topo = D3D_PRIMITIVE_TOPOLOGY_LINELIST; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE; break;
@@ -1767,21 +1657,19 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         case 4: topo = D3D_PRIMITIVE_TOPOLOGY_LINESTRIP; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE; break;
         case 5: topo = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE; break;
         case 6: topo = D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE; break;
-        default: topo = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE; convert = true; break;   // fan, quads, quad strip, polygon
+        default: topo = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST; ttype = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE; convert = true; break;
         }
-        // gather vertex indices (RSX index values, before the base index)
         idx.clear();
         bool use_index = indexed || !inline_indices.empty() || convert;
         bool restart_on = reg(M_RESTART_INDEX_ENABLE) & 1;
         uint32_t restart = reg(M_RESTART_INDEX);
-        D3D12_GPU_VIRTUAL_ADDRESS idx_gpu = 0;   // set when the converted indices come from idx_cache
+        D3D12_GPU_VIRTUAL_ADDRESS idx_gpu = 0;
         uint32_t idx_count = 0;
         uint32_t vmin = ~0u, vmax = 0, vcount = 0;
         if (indexed && !convert) {
             uint32_t dma = reg(M_INDEX_DMA);
             uint32_t ia = offset_to_ea(reg(M_INDEX_ADDRESS), dma & 0xf);
             uint32_t elem = ((dma >> 4) & 0xf) == 1 ? 2 : 4;
-            // keyed by content: Edge writes the same indices into a ring, at a new address every frame
             uint64_t hash = (uint64_t(elem) << 32) | (restart_on ? restart : 0xFFFFFFFFu);
             uint32_t total = 0;
             for (auto& r : ranges) {
@@ -1789,7 +1677,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 total += r.count;
             }
             uint64_t key = hash ^ (uint64_t(total) * 0x9E3779B97F4A7C15ull);
-            static const bool no_cache = std::getenv("GOWC_NO_IDXCACHE") != nullptr;   // diagnostics
+            static const bool no_cache = std::getenv("GOWC_NO_IDXCACHE") != nullptr;
             auto it = no_cache ? idx_cache.end() : idx_cache.find(key);
             if (it != idx_cache.end() && it->second.hash == hash && it->second.count == total) {
                 idx_gpu = geo->GetGPUVirtualAddress() + it->second.off;
@@ -1802,7 +1690,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 for (uint32_t v : idx) if (v != 0xFFFFFFFFu) { vmin = std::min(vmin, v); vmax = std::max(vmax, v); }
                 uint64_t bytes = uint64_t(idx.size()) * 4;
                 if (bytes && bytes <= (16u << 20)) {
-                    if (geo_pos + bytes > GEO_SIZE) { flush_and_wait(); idx_cache.clear(); geo_pos = 0; }   // GPU idle: reuse it all
+                    if (geo_pos + bytes > GEO_SIZE) { flush_and_wait(); idx_cache.clear(); geo_pos = 0; }
                     memcpy(geo_ptr + geo_pos, idx.data(), size_t(bytes));
                     idx_cache[key] = IdxEntry{hash, geo_pos, total, vmin, vmax};
                     idx_gpu = geo->GetGPUVirtualAddress() + geo_pos;
@@ -1825,12 +1713,9 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
 
         phase_mark(2);
-        // ---- vertex data (raw guest bytes)
         DrawCB cb{};
         uint32_t base_off = reg(M_VERTEX_BASE_OFFSET), base_idx = reg(M_VERTEX_BASE_INDEX);
         uint32_t freq_ops = reg(M_FREQUENCY_DIVIDER);
-        // vertex data: inline arrays are converted into inline_vbytes; arrays in memory are copied straight from
-        // guest memory into the upload heap when the draw is recorded (vcopies: one per attribute)
         static std::vector<uint8_t> inline_vbytes;
         struct VCopy { uint32_t src; uint32_t at; uint32_t bytes; };
         static std::vector<VCopy> vcopies;
@@ -1839,7 +1724,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         inline_vbytes.clear(); vcopies.clear(); asrc.clear();
         size_t vsize = 0;
         if (!inline_words.empty()) {
-            // inline array: attributes interleaved in the FIFO in attribute order
             uint32_t stride = 0, offs[16]{};
             for (int i = 0; i < 16; i++) {
                 uint32_t f = reg(M_VERTEX_ARRAY_FORMAT + 4 * i), size = (f >> 4) & 0xf, type = f & 0xf;
@@ -1880,35 +1764,26 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 cb.attr[i][2] = type | (size << 4) | (1u << 8);
                 cb.attr[i][3] = (freq & 0xffff) | ((modulo ? 1u : 0u) << 16);
             }
-            // interleaved attributes read one buffer: each overlapping source range is copied once
             std::sort(asrc.begin(), asrc.end(), [](const AttrSrc& x, const AttrSrc& y) { return x.src < y.src; });
             for (size_t k = 0; k < asrc.size();) {
                 uint64_t start = asrc[k].src, end = uint64_t(asrc[k].src) + asrc[k].bytes;
                 size_t e = k + 1;
                 while (e < asrc.size() && asrc[e].src <= end) { end = std::max(end, uint64_t(asrc[e].src) + asrc[e].bytes); e++; }
                 size_t at = (vsize + 3) & ~size_t(3);
-                size_t dest = at + (start & 3);   // same alignment as in guest memory
+                size_t dest = at + (start & 3);
                 vsize = dest + size_t(end - start) + 4;
                 vcopies.push_back({uint32_t(start), uint32_t(dest), uint32_t(end - start)});
-                for (; k < e; k++)   // shader address = attr.x + index * stride, where index includes the base index
+                for (; k < e; k++)
                     cb.attr[asrc[k].attr][0] = uint32_t(int64_t(dest + (asrc[k].src - start)) - int64_t(asrc[k].lo) * asrc[k].stride);
             }
             if (!vsize) vsize = 16;
         }
         memcpy(cb.attr_default, attr_default, sizeof attr_default);
         for (int k = 0; k < 4; k++) { cb.vp_scale[k] = regf(M_VIEWPORT_SCALE + 4 * k); cb.vp_offset[k] = regf(M_VIEWPORT_OFFSET + 4 * k); }
-        // (the vertex program's window position is in pixels: 1 / the clip size; the fragment position is the
-        // sample's: the targets' height for the origin flip)
         cb.surf[0] = float(bound_w); cb.surf[1] = float(bound_h); cb.surf[2] = 1.0f / bound_lw; cb.surf[3] = 1.0f / bound_lh;
         cb.pc_scale[0] = 1.0f / bound_rs; cb.pc_scale[1] = cb.pc_scale[2] = cb.pc_scale[3] = 0;
         if (mv) ups::draw_constants(cb.pc_scale, (reg(M_DEPTH_TEST) & 1) != 0, (reg(M_BLEND_ENABLE) & 1) && (reg(M_BLEND_SF) & 0xffff) == 0x302);
         uint32_t win = reg(M_SHADER_WINDOW);
-        // SHADER_WINDOW bit 16 is the pixel center: 0 = CELL_GCM_WINDOW_PIXEL_CENTER_HALF (the default: the fragment
-        // position register holds x + 0.5, as SV_Position does), 1 = INTEGER. Read the other way round, every pass
-        // that addresses its sources by the fragment position samples half a texel off (post chains drift by a
-        // pixel per pass; the same bug in the GoW Ascension port put the half-res motion blur 2 pixels off)
-        // the origin bit of SHADER_WINDOW sets which way the fragment position register counts (set: up from the
-        // bottom, as the 2D passes expect); rasterization into the surface is top-down either way
         cb.misc[0] = (origin_bottom() ? 1u : 0u) | ((reg(M_TWO_SIDE_LIGHT) & 1) << 1) | (((win >> 16) & 1) ? 0 : 4) | (((win >> 12) & 1) ? 8 : 0) |
                      ((reg(M_SHADER_PACKER) & 1) && bound_color[0] &&
                       (bound_color[0]->fmt == DXGI_FORMAT_B8G8R8A8_UNORM || bound_color[0]->fmt == DXGI_FORMAT_R8G8B8A8_UNORM) ? 16 : 0);
@@ -1921,10 +1796,8 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cb.misc_f[1] = regf(M_FOG_PARAMS); cb.misc_f[2] = regf(M_FOG_PARAMS + 4); cb.misc_f[3] = float(reg(M_FOG_MODE));
 
         phase_mark(3);
-        // ---- textures (may upload and even flush: done before this draw allocates anything)
         uint32_t srcs[NTEX];
         D3D12_SAMPLER_DESC smp[16], smp_cmp[16], smp_v[4];
-        // (PC, upscaling) the jittered scene draws sample mipmapped textures with the upscaler's mip bias
         const float mip_bias = mv && (reg(M_DEPTH_TEST) & 1) ? ups::mip_bias() : 0.0f;
         for (uint32_t i = 0; i < 16; i++) {
             uint32_t b = M_TEXTURE + 0x20 * i;
@@ -1941,14 +1814,14 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             if ((fpm.tex_used >> i) & 1 && (reg(b + 0xC) >> 31)) {
                 src = texture_srv(i, dim);
                 smp[i] = sampler_desc(i);
-                if (mip_bias != 0.0f && !tex_surf[i]) {   // (PC: game textures with mipmaps)
+                if (mip_bias != 0.0f && !tex_surf[i]) {
                     const bool mips = smp[i].MaxLOD > smp[i].MinLOD;
                     if (mips) smp[i].MipLODBias = std::clamp(smp[i].MipLODBias + mip_bias, -15.99f, 15.99f);
                     ups::count_mip(mips);
                 }
                 uint32_t f = reg(b + 4), rect = reg(b + 0x18), addr = reg(b + 8);
                 if ((f >> 8) & 0x40) { cb.tex_scale[i][0] = 1.0f / std::max(1u, rect >> 16); cb.tex_scale[i][1] = 1.0f / std::max(1u, rect & 0xffff); }
-                cb.tex_scale[i][0] *= tex_fx[i]; cb.tex_scale[i][1] *= tex_fy[i];   // (PC upscaling; 1 otherwise)
+                cb.tex_scale[i][0] *= tex_fx[i]; cb.tex_scale[i][1] *= tex_fy[i];
                 cb.tex_info[i][0] = reg(b + 0x10) & 0xffff;
                 cb.tex_info[i][1] = (addr >> 20) & 0xf;
                 cb.tex_info[i][2] = addr >> 28;
@@ -1962,7 +1835,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         D3D12_GPU_DESCRIPTOR_HANDLE st_frag = sampler_table(smp, 16), st_vtx = sampler_table(smp_v, 4), st_cmp = sampler_table(smp_cmp, 16);
 
         phase_mark(4);
-        // ---- PSO
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pd{};
         pd.pRootSignature = root.Get();
         pd.VS = {vsb->code.data(), vsb->code.size()};
@@ -1986,9 +1858,9 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             pd.RTVFormats[i] = bound_color[i]->fmt;
             if (pd.RTVFormats[i] == DXGI_FORMAT_B5G5R5A1_UNORM || pd.RTVFormats[i] == DXGI_FORMAT_B5G6R5_UNORM ||
                 pd.RTVFormats[i] == DXGI_FORMAT_R32G32B32A32_FLOAT || pd.RTVFormats[i] == DXGI_FORMAT_R32_FLOAT)
-                b.BlendEnable = FALSE;   // not blendable on every GPU / not on the RSX either for fp32
+                b.BlendEnable = FALSE;
         }
-        if (mv) {   // (PC upscaling) the motion-vector target: written by depth-writing draws, reactive (blue) by blended ones
+        if (mv) {
             for (uint32_t i = nrt; i < 4; i++) { pd.RTVFormats[i] = DXGI_FORMAT_R8G8B8A8_UNORM; pd.BlendState.RenderTarget[i].RenderTargetWriteMask = 0; }
             auto& b = pd.BlendState.RenderTarget[4];
             pd.RTVFormats[4] = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -2005,7 +1877,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         auto& rs = pd.RasterizerState;
         rs.FillMode = D3D12_FILL_MODE_SOLID;
         uint32_t cull = reg(M_CULL_FACE);
-        static const bool no_cull = std::getenv("GOWC_NO_CULL") != nullptr;   // diagnostics: face culling off
+        static const bool no_cull = std::getenv("GOWC_NO_CULL") != nullptr;
         rs.CullMode = no_cull || !(reg(M_CULL_ENABLE) & 1) ? D3D12_CULL_MODE_NONE : cull == 0x404 ? D3D12_CULL_MODE_FRONT : cull == 0x405 ? D3D12_CULL_MODE_BACK : D3D12_CULL_MODE_NONE;
         bool origin_bottom = this->origin_bottom();
         rs.FrontCounterClockwise = ((reg(M_FRONT_FACE) == 0x901) != origin_bottom) ? TRUE : FALSE;
@@ -2014,7 +1886,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         auto& ds = pd.DepthStencilState;
         if (bound_depth) {
             pd.DSVFormat = bound_depth->fmt;
-            static const bool no_depth = std::getenv("GOWC_NO_DEPTH") != nullptr;   // diagnostics
+            static const bool no_depth = std::getenv("GOWC_NO_DEPTH") != nullptr;
             ds.DepthEnable = (reg(M_DEPTH_TEST) & 1) && !no_depth;
             ds.DepthWriteMask = (reg(M_DEPTH_MASK) & 1) ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
             ds.DepthFunc = cmp(reg(M_DEPTH_FUNC));
@@ -2051,7 +1923,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 }
                 pso_cv.notify_one();
             }
-            // a short wait within the frame's budget (2 ms per PSO, 6 ms per frame)
             if (pso_wait_ms < 6.0) {
                 const auto t0 = std::chrono::steady_clock::now();
                 std::unique_lock lk(pso_mx);
@@ -2068,7 +1939,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             pso = pit->second.Get();
         } else {
             ComPtr<ID3D12PipelineState> p;
-            static const bool pso_log = std::getenv("GOWC_FXCLOG") != nullptr;   // (test aid: slow PSO creations too)
+            static const bool pso_log = std::getenv("GOWC_FXCLOG") != nullptr;
             const auto t0 = std::chrono::steady_clock::now();
             HRESULT hr = dev->CreateGraphicsPipelineState(&pd, IID_PPV_ARGS(&p));
             if (pso_log) {
@@ -2081,13 +1952,11 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
 
         phase_mark(5);
-        // ---- upload constants & data (reserve everything first so no flush happens in between)
         uint64_t need = sizeof vconst + sizeof cb + 4096 + fpm.const_offsets.size() * 16 + vsize + idx.size() * 4 + 8 * 512;
         if (upload_pos + need > ARENA || srv_pos + NTEX > SRV_PER_FRAME) {
             flush_and_wait();
             st_frag = sampler_table(smp, 16); st_vtx = sampler_table(smp_v, 4); st_cmp = sampler_table(smp_cmp, 16);
         }
-        // texture table: the previous draw's when it holds the same views, else all slots in one copy call
         uint32_t table;
         if (last_table_gen == srv_gen && !memcmp(last_srcs, srcs, sizeof srcs)) table = last_table;
         else {
@@ -2103,7 +1972,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         phase_mark(7);
         if (vconst_dirty || (mv && !vconst_kept)) {
             uint64_t kept = 0;
-            if (mv && ups::snapshot(vconst, sizeof vconst, &kept)) { vconst_gpu = kept; vconst_kept = true; }   // (PC upscaling: kept a frame)
+            if (mv && ups::snapshot(vconst, sizeof vconst, &kept)) { vconst_gpu = kept; vconst_kept = true; }
             else {
                 Alloc a = upload_alloc(sizeof vconst);
                 memcpy(a.cpu, vconst, sizeof vconst);
@@ -2130,15 +1999,13 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         for (auto& c : vcopies) memcpy(vba.cpu + c.at, mem(c.src), c.bytes);
 
         phase_mark(6);
-        // ---- record
-        // state the previous draw already set is not set again (rec_valid: nothing else touched the list since)
         if (!rec_valid) { cl->SetGraphicsRootSignature(root.Get()); rec = RecState{}; rec_valid = true; }
         if (rec.pso != pso) { cl->SetPipelineState(pso); rec.pso = pso; }
         if (rec.vconst != vconst_gpu) { cl->SetGraphicsRootConstantBufferView(0, vconst_gpu); rec.vconst = vconst_gpu; }
         cl->SetGraphicsRootConstantBufferView(1, cba.gpu);
         cl->SetGraphicsRootConstantBufferView(2, fca.gpu);
         cl->SetGraphicsRootShaderResourceView(3, vba.gpu);
-        if (mv) {   // (PC upscaling) the same draw's vertex constants last frame (by programs, geometry and order)
+        if (mv) {
             uint64_t dk[5] = {vph, fph, idx_gpu ? uint64_t(idx_gpu) : fnv(ranges.data(), ranges.size() * sizeof(DrawRange)), (uint64_t(vmin) << 32) | vmax,
                               uint64_t(use_index ? (idx_gpu ? idx_count : uint32_t(idx.size())) : vcount)};
             const bool zwrite = (reg(M_DEPTH_TEST) & 1) && (reg(M_DEPTH_MASK) & 1);
@@ -2160,7 +2027,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         uint32_t sref = reg(M_STENCIL_REF) & 0xff;
         if (rec.stencil_ref != sref) { cl->OMSetStencilRef(sref); rec.stencil_ref = sref; }
         if (rec.topo != topo) { cl->IASetPrimitiveTopology(topo); rec.topo = topo; }
-        static const char* capture_clear = std::getenv("GOWC_CAPTURE_CLEAR");   // diagnostics: clear the targets before draw N of the capture frame
+        static const char* capture_clear = std::getenv("GOWC_CAPTURE_CLEAR");
         if (capture_clear) {
             static uint32_t cf = 0, cd = 0;
             if (!cf) sscanf(capture_clear, "%u:%u", &cf, &cd);
@@ -2196,7 +2063,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 char tag[48]; snprintf(tag, sizeof tag, "cap_d%03u_rt%u_%08x", st_draws, i, s->addr);
                 save_shot(s->res.Get(), tag);
             }
-            bound_count = 0;   // force a full rebind on the next draw
+            bound_count = 0;
         }
         if (drawlog_now()) {
             uint32_t vcnt = use_index ? (idx_gpu ? idx_count : uint32_t(idx.size())) : inline_words.empty() ? 0 : vcount;
@@ -2212,7 +2079,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 char hex[200] = "";
                 for (int k = 0; k < 96 && at >= 0 && size_t(at + k) < vsize; k++) snprintf(hex + 2 * k, 3, "%02x", vba.cpu[size_t(at + k)]);
                 gowc::log("[attr] %2d type %u size %u stride %u freq %x v%u: %s\n", i, cb.attr[i][2] & 0xf, (cb.attr[i][2] >> 4) & 0xf, cb.attr[i][1], cb.attr[i][3], v0, hex);
-                if ((cb.attr[i][2] & 0xf) == 3 && cb.attr[i][1]) {   // half floats (big-endian): each component's range over the draw's vertices
+                if ((cb.attr[i][2] & 0xf) == 3 && cb.attr[i][1]) {
                     auto h2f = [](uint16_t h) { uint32_t s = (h >> 15) & 1, e = (h >> 10) & 31, m = h & 1023; float f = e == 0 ? std::ldexp(float(m), -24) : e == 31 ? 65504.0f : std::ldexp(float(m | 1024), int(e) - 25); return s ? -f : f; };
                     const uint32_t n = (cb.attr[i][2] >> 4) & 0xf;
                     float lo[4] = {1e30f, 1e30f, 1e30f, 1e30f}, hi[4] = {-1e30f, -1e30f, -1e30f, -1e30f};
@@ -2229,7 +2096,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 char b[80]; snprintf(b, sizeof b, " [%zu]%g,%g,%g,%g", k, fc[4 * k], fc[4 * k + 1], fc[4 * k + 2], fc[4 * k + 3]); cs += b;
             }
             if (!cs.empty()) gowc::log("[fc]%s\n", cs.c_str());
-            static float vc_prev[468][4];   // GOWC_VCDELTA: every vertex constant row changed since the last logged draw
+            static float vc_prev[468][4];
             static const bool vc_delta = std::getenv("GOWC_VCDELTA") != nullptr;
             if (vc_delta)
                 for (int r = 0; r < 468; r++)
@@ -2248,16 +2115,12 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                     reg(M_BSTENCIL_FUNC), reg(M_BSTENCIL_REF), reg(M_BSTENCIL_FMASK), reg(M_BSTENCIL_MASK), reg(M_BSTENCIL_FAIL), reg(M_BSTENCIL_ZFAIL), reg(M_BSTENCIL_ZPASS),
                     reg(0x1830), reg(0x183C));
         }
-        // (PC, upscaling) the scale the targets' pictures are now at, the antialiased scene, the resolve
         for (uint32_t i = 0; i < nrt && i < 4; i++)
             if (Surface* s = bound_color[i]) { if (bound_large) s->content = bound_rs; s->aa = bound_aa > 1; if (s->aa) s->aa_depth = bound_depth ? bound_depth->addr : 0; }
         if (bound_depth && bound_large) bound_depth->content = bound_rs;
         if (ups::active()) ups_after_draw();
     }
 
-    // (PC) the insertion point: the first draw of the frame into a large non-antialiased target that samples
-    // an antialiased target drawn this frame (both games' scene resolve). Once seen, the next frames draw the scene at
-    // the render size; there, right after the resolve, the picture goes through DLSS / FSR (see upscale.h)
     void ups_after_draw() {
         if (!bound_large || bound_aa != 1 || !bound_color[0] || !bound_depth) return;
         const Surface* src = nullptr;
@@ -2274,13 +2137,12 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         Surface* d = bound_depth;
         const uint32_t caddr = c->addr, cpitch = c->pitch, cfmt = c->rsx_fmt, daddr = d->addr, dpitch = d->pitch, dfmt = d->rsx_fmt;
         const uint8_t stencil = d->stencil_clear;
-        const uint32_t gw = bound_lw, gh = bound_lh;   // (not antialiased: samples = pixels)
+        const uint32_t gw = bound_lw, gh = bound_lh;
         const float out = ups::output_scale();
         const uint32_t ow = scaled(gw, out), oh = scaled(gh, out);
         const bool ok = ups::upscale(cl.Get(), {c->res.Get(), &c->state, uint32_t(c->srv_fmt)}, {d->res.Get(), &d->state, uint32_t(d->srv_fmt)}, bound_w, bound_h, ow, oh);
-        set_heaps();   // (the upscaler binds its own; get_surface may draw a kept picture with ours)
+        set_heaps();
         if (ok) {
-            // the game's targets at the output size: the upscaled picture and the scene's depth (nearest) into them
             Surface* c2 = get_surface(caddr, cpitch, cfmt, false, gw, gh, out);
             Surface* d2 = get_surface(daddr, dpitch, dfmt, true, gw, gh, out);
             ups::composite(cl.Get(), {c2->res.Get(), &c2->state, uint32_t(c2->srv_fmt)}, rtv_heap.at(c2->view).ptr, uint32_t(c2->fmt),
@@ -2292,7 +2154,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         set_heaps();
         for (auto& b : bound_color) b = nullptr;
         bound_depth = nullptr;
-        bound_count = 0;   // the next draw binds its targets again
+        bound_count = 0;
     }
 
     const D3D12_RECT& scissor_rect() {
@@ -2310,15 +2172,13 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return r;
     }
 
-    // fans, quads, quad strips, polygons and line loops to lists
-    // RSX index buffer (big-endian 16/32-bit) -> idx as 32-bit D3D indices, the restart index as the strip cut
     std::vector<uint32_t> idx;
     void gather_indices(uint32_t ia, bool i16, bool restart_on, uint32_t restart) {
         size_t total = 0;
         for (auto& r : ranges) total += r.count;
         idx.resize(total);
         uint32_t* o = idx.data();
-        uint32_t rs = restart_on ? restart : 0xFFFFFFFFu;   // 0xFFFFFFFF is already the D3D strip cut
+        uint32_t rs = restart_on ? restart : 0xFFFFFFFFu;
         for (auto& r : ranges) {
             if (i16) {
                 const uint16_t* p = reinterpret_cast<const uint16_t*>(mem(ia + 2 * r.first));
@@ -2332,7 +2192,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
 
     static std::vector<uint32_t> to_list(const std::vector<uint32_t>& in, uint32_t p) {
         std::vector<uint32_t> out;
-        // split at restart indices
         size_t s = 0;
         for (size_t e = 0; e <= in.size(); e++) {
             if (e < in.size() && in[e] != 0xFFFFFFFFu) continue;
@@ -2350,7 +2209,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return out;
     }
 
-    // ---------------------------------------------------------------- presentation
     void present_surface(ID3D12Resource* bb, uint32_t bbi, uint32_t srv, uint32_t sw, uint32_t sh_) {
         uint32_t ww, wh;
         window_size(ww, wh);
@@ -2360,20 +2218,17 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cl->OMSetRenderTargets(1, &rt, FALSE, nullptr);
         cl->ClearRenderTargetView(rt, black, 0, nullptr);
         if (srv != ~0u) {
-            // letterbox to the video output's aspect ratio: the PS3 scaled display buffers to the output mode
-            // (GOW1 renders 960x1080 for 1080p), so the buffer's own size does not give the shape
             (void)sw; (void)sh_;
             float sa = g.display_aspect.load(), wa = float(ww) / float(wh);
             float w = 2, h = 2;
             if (wa > sa) w = 2 * sa / wa; else h = 2 * wa / sa;
-            float rect[4] = {-w / 2, h / 2, w, h};   // uv 0..1 spans the letterboxed rectangle
-            // (PC: a display buffer whose picture is smaller than the target, the top-left part: uv 0..ux)
+            float rect[4] = {-w / 2, h / 2, w, h};
             const bool part = present_ux != 1.0f || present_uy != 1.0f;
             if (part) { rect[2] = w / present_ux; rect[3] = h / present_uy; }
             uint32_t t = srv_table_alloc(1);
             dev->CopyDescriptorsSimple(1, srv_gpu_cpu(t), srv_cpu.at(srv), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             rec_valid = false; cl->SetGraphicsRootSignature(blit_root.Get());
-            const bool fxaa = platform::settings::get(platform::settings::kAntiAliasing) != 0 && !ups::active();   // PC (not with DLSS / FSR)
+            const bool fxaa = platform::settings::get(platform::settings::kAntiAliasing) != 0 && !ups::active();
             cl->SetPipelineState(fxaa ? fxaa_pso.Get() : blit_pso.Get());
             cl->SetGraphicsRoot32BitConstants(0, 4, rect, 0);
             cl->SetGraphicsRootDescriptorTable(1, srv_gpu_gpu(t));
@@ -2388,7 +2243,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
     }
     float present_ux = 1, present_uy = 1;
 
-    // sub: the subresource (1: a depth target's stencil plane, one byte a pixel, saved as gray; PC diagnostics)
     void save_shot(ID3D12Resource* bb, const char* tag = "shot", UINT sub = 0) {
         D3D12_RESOURCE_DESC d = bb->GetDesc();
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp; UINT rows; UINT64 rs, total;
@@ -2420,15 +2274,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         gowc::log("[d3d12] saved %s\n", name);
     }
 
-    // (PC test aid GOWC_RECORD=<out base>, for the trailer: every shown frame, PC overlay included, goes to ffmpeg
-    // as raw BGRA and is encoded with NVENC into <base>_<segment>.mkv. Each frame is copied into its frame slot's
-    // readback buffer and read when the slot comes round again (next_frame waited for its fence), so the GPU is not
-    // waited on; a writer thread feeds ffmpeg, and a full queue holds the game back: with GOWC_FIXED_STEP=1 every
-    // frame is one 1/60 s step, so the video is smooth at any speed. Frames GOWC_RECORD_AT (1) .. + GOWC_RECORD_N
-    // (all), and only while the file GOWC_RECORD_FILE exists when that is given (then GOWC_RECORD_N counts the
-    // frames recorded); each stretch is a new segment.
-    // GOWC_RECORD_EXIT=1: the game exits once the GOWC_RECORD_N frames are written. GOWC_RECORD_FFMPEG: the ffmpeg
-    // command (ffmpeg), GOWC_RECORD_QP: the constant quantizer (16))
     struct RecFrame { std::vector<uint8_t> px; uint32_t w = 0, h = 0, seg = 0; };
     ComPtr<ID3D12Resource> rec_rb[FRAMES];
     uint64_t rec_rb_size[FRAMES] = {};
@@ -2447,7 +2292,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         static const char* ff = [] { const char* e = std::getenv("GOWC_RECORD_FFMPEG"); return e && *e ? e : "ffmpeg"; }();
         static const int qp = [] { const char* e = std::getenv("GOWC_RECORD_QP"); return e ? atoi(e) : 16; }();
         HANDLE pipe = nullptr, proc = nullptr;
-        uint32_t pseg = ~0u, pw = 0, ph = 0, part = 0;   // (part: a new file when the size changes in a segment)
+        uint32_t pseg = ~0u, pw = 0, ph = 0, part = 0;
         auto close = [&] {
             if (!pipe) return;
             CloseHandle(pipe); pipe = nullptr;
@@ -2463,7 +2308,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 f = std::move(rec_q.front()); rec_q.pop_front();
             }
             rec_cv.notify_all();
-            if (f.px.empty()) { close(); continue; }   // the segment's end
+            if (f.px.empty()) { close(); continue; }
             if (!pipe || f.seg != pseg || f.w != pw || f.h != ph) {
                 close();
                 char out[512], cmd[1024];
@@ -2502,12 +2347,11 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
     }
     void rec_push(RecFrame&& f) {
         std::unique_lock<std::mutex> lk(rec_mx);
-        rec_cv.wait(lk, [&] { return rec_q.size() < 8; });   // (the game waits for ffmpeg)
+        rec_cv.wait(lk, [&] { return rec_q.size() < 8; });
         rec_q.push_back(std::move(f));
         lk.unlock();
         rec_cv.notify_all();
     }
-    // the slot's copy is done (its fence passed): its pixels to the writer
     void rec_collect(uint32_t slot) {
         if (!rec_pending[slot]) return;
         rec_pending[slot] = false;
@@ -2528,15 +2372,15 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         static const char* file = [] { const char* e = std::getenv("GOWC_RECORD_FILE"); return e && *e ? e : nullptr; }();
         static const bool exit_after = [] { const char* e = std::getenv("GOWC_RECORD_EXIT"); return e && e[0] == '1'; }();
         if (!rec_thread.joinable()) rec_thread = std::thread([this] { rec_writer(base); });
-        rec_collect(frame);   // (copied FRAMES flips ago; next_frame waited for that slot's fence)
-        bool on = fn >= at && (file ? rec_count < n : fn - at < n);   // (with a file: n frames recorded)
+        rec_collect(frame);
+        bool on = fn >= at && (file ? rec_count < n : fn - at < n);
         if (on && file) {
             static bool there = false;
             if (fn % 10 == 0 || !rec_active) there = GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES;
             on = there;
         }
         if (on && !rec_active) { rec_active = true; rec_seg++; }
-        if (!on && rec_active) {   // the stretch ends: the frames still in flight, then the segment's end
+        if (!on && rec_active) {
             rec_active = false;
             wait_gpu();
             for (int k = 1; k < FRAMES; k++) rec_collect((frame + k) % FRAMES);
@@ -2569,16 +2413,11 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         rec_count++;
     }
 
-    // PC overlay (platform/pc_overlay.h). The button icons are quads drawn from the icon atlas (pages the
-    // baked icons are copied into once); only the controls screen and the launcher's texts are still drawn on the
-    // CPU at the letterboxed picture's size, uploaded and blended over (below)
     ComPtr<ID3D12RootSignature> icon_root;
     ComPtr<ID3D12PipelineState> icon_pso;
     ComPtr<ID3D12Resource> icon_page[platform::overlay::kAtlasPages];
     uint32_t icon_page_srv[platform::overlay::kAtlasPages] = {};
     bool icon_page_copying[platform::overlay::kAtlasPages] = {};
-    // the pages are made ahead on a helper thread (a 16 MB texture takes ~2 ms to make, too long for a frame): one
-    // more than the highest page in use, so the first icon baked on request finds its page made
     std::atomic<ID3D12Resource*> icon_made[platform::overlay::kAtlasPages] = {};
     std::atomic<int> icon_want{2};
     std::mutex icon_make_lock;
@@ -2601,13 +2440,11 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                     std::unique_lock lk(icon_make_lock);
                     icon_make_cv.wait(lk, [&] { return p < icon_want.load(); });
                 }
-                icon_made[p].store(make_icon_page());   // (made on the frame meanwhile: let go in draw_icons)
+                icon_made[p].store(make_icon_page());
             }
         }).detach();
     }
     void make_icon_pso() {
-        // an icon quad: 1:1 texels when drawn at its own size; else a box filter over each pixel's footprint
-        // (drawn smaller) or bilinear (larger); premultiplied colour times the tint, all four times alpha
         static const char* src = R"(
 Texture2D t0 : register(t0); SamplerState s0 : register(s0);
 cbuffer Q : register(b0) { float4 dst; float4 src; float4 col; float4 misc; };   // dst NDC x0 y0 x1 y1, src texels, tint + alpha, x texels a pixel, y solid
@@ -2665,7 +2502,6 @@ float4 ps(V v) : SV_Target {
         d.NumRenderTargets = 1; d.RTVFormats[0] = DXGI_FORMAT_B8G8R8A8_UNORM; d.SampleDesc.Count = 1;
         HR(dev->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&icon_pso)));
     }
-    // (atlas_uploads) one baked icon into its page: w x h texels at (x, y), copied once
     static void icon_upload(void* self, int page, int x, int y, int w, int h, const uint32_t* px) {
         static_cast<D3D12Backend*>(self)->icon_upload_one(page, x, y, w, h, px);
     }
@@ -2673,7 +2509,7 @@ float4 ps(V v) : SV_Target {
         if (page < 0 || page >= platform::overlay::kAtlasPages) return;
         if (!icon_page[page]) {
             ID3D12Resource* made = icon_made[page].exchange(nullptr);
-            if (!made) {   // (not made ahead yet: made here, once)
+            if (!made) {
                 made = make_icon_page();
                 gowc::log("[d3d12] icon atlas page %d made on the frame\n", page);
             }
@@ -2701,10 +2537,9 @@ float4 ps(V v) : SV_Target {
         D3D12_TEXTURE_COPY_LOCATION srcl{upload.Get(), D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT}; srcl.PlacedFootprint = fp;
         cl->CopyTextureRegion(&dst, UINT(x), UINT(y), 0, &srcl, nullptr);
     }
-    // the icons: the atlas pages brought up to date, then one quad each
     void draw_icons(uint32_t ww, uint32_t wh, uint32_t pw, uint32_t ph) {
         if (!icon_maker) start_icon_maker();
-        for (int i = 0; i < platform::overlay::kAtlasPages; i++)   // (a page made twice: the helper's let go)
+        for (int i = 0; i < platform::overlay::kAtlasPages; i++)
             if (icon_page[i])
                 if (ID3D12Resource* r = icon_made[i].exchange(nullptr)) r->Release();
         for (bool& c : icon_page_copying) c = false;
@@ -2727,7 +2562,6 @@ float4 ps(V v) : SV_Target {
         cl->RSSetViewports(1, &vp);
         cl->RSSetScissorRects(1, &sc);
         cl->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
-        // the picture's top left on whole pixels of the window
         const float ox = std::floor((float(ww) - float(pw)) * 0.5f + 0.5f), oy = std::floor((float(wh) - float(ph)) * 0.5f + 0.5f);
         int bound = -1;
         for (int i = 0; i < n; i++) {
@@ -2804,7 +2638,7 @@ float4 ps(V v) : SV_Target {
         cl->DrawInstanced(3, 1, 0, 0);
     }
 
-    ComPtr<ID3D12Resource> mem_display;   // display buffer uploaded from guest memory
+    ComPtr<ID3D12Resource> mem_display;
     uint32_t mem_display_srv = ~0u;
 };
 
@@ -2820,7 +2654,6 @@ void D3D12Backend::flip(uint32_t id) {
             const char* e = std::getenv("GOWC_DRAWLOG");
             return e && !strncmp(e, "auto", 4) ? (e[4] == ':' ? uint32_t(atoi(e + 5)) : 300u) : 0u;
         }();
-        // auto: once a heavy frame is seen, log every frame until a logged one is heavy too (its shot is taken)
         static bool auto_done = false;
         static const uint64_t auto_from = [] { const char* e = std::getenv("GOWC_DRAWLOG"); const char* c = e && !strncmp(e, "auto:", 5) ? strchr(e + 5, 0x3a) : nullptr; return c ? strtoull(c + 1, nullptr, 10) : 1000ull; }();
         if (auto_draws && !auto_done && n > auto_from) {
@@ -2832,8 +2665,6 @@ void D3D12Backend::flip(uint32_t id) {
                 gowc::log("[d3d12] draw log from frame %llu\n", (unsigned long long)g_drawlog_frame);
             }
         }
-        // diagnostics (live runs): GOWC_DRAWLOG_FILE=<file>: when the file's text changes to a number k > 0, the frame
-        // k flips later is draw-logged (and shot, like GOWC_DRAWLOG); checked every 30 flips
         static const char* dl_file = std::getenv("GOWC_DRAWLOG_FILE");
         if (dl_file && n % 30 == 0) {
             static char dl_last[32] = {};
@@ -2849,10 +2680,8 @@ void D3D12Backend::flip(uint32_t id) {
                 }
             }
         }
-        // frame rate: window title, and the log every 2 s
         static uint64_t t_prev = GetTickCount64(), f_prev = 0, draws_sum = 0;
         draws_sum += st_draws;
-        // (PC: the longest gap between two flips in the window, so a stall shows in the [perf] line)
         static auto flip_prev = std::chrono::steady_clock::now();
         static double gap_max = 0;
         {
@@ -2866,10 +2695,9 @@ void D3D12Backend::flip(uint32_t id) {
             uint64_t dpf = n > f_prev ? draws_sum / (n - f_prev) : 0;
             wchar_t status[96];
             std::swprintf(status, 96, L"%.1f fps | %llu draws", fps, (unsigned long long)dpf);
-            platform::window::set_status(status);   // posted to the window thread (never blocks here)
+            platform::window::set_status(status);
             LARGE_INTEGER qf; QueryPerformanceFrequency(&qf);
-            double per = 1000.0 / double(qf.QuadPart) / double(std::max<uint64_t>(1, n - f_prev));   // ms per frame
-            // the shown-frame number leads the line, so a smoke log shows how far a run got
+            double per = 1000.0 / double(qf.QuadPart) / double(std::max<uint64_t>(1, n - f_prev));
             gowc::log("[perf] frame %llu: %.1f fps, %llu draws/frame, longest frame %.1f ms | rsx ms/frame: draw %.1f, sem wait %.1f, hole wait %.1f, flip %.1f\n",
                 (unsigned long long)n, fps, (unsigned long long)dpf, gap_max, g_rsx_times.draw * per, g_rsx_times.sem * per, g_rsx_times.jts * per, g_rsx_times.flip * per);
             gap_max = 0;
@@ -2887,7 +2715,7 @@ void D3D12Backend::flip(uint32_t id) {
         pso_wait_ms = 0;
     }
     DisplayBuffer db = g.display[id & 7];
-    uint32_t addr = g_mem.local + db.offset;   // display buffers are in local memory
+    uint32_t addr = g_mem.local + db.offset;
     uint32_t srv = ~0u, sw = db.width, sh_ = db.height;
     auto it = surfaces.find({addr, false});
     bool from_gpu = false;
@@ -2897,13 +2725,12 @@ void D3D12Backend::flip(uint32_t id) {
         srv = s.srv;
         from_gpu = true;
     }
-    present_ux = present_uy = 1;   // (PC upscaling: a picture drawn at another scale than its target's)
+    present_ux = present_uy = 1;
     if (from_gpu && std::fabs(it->second.content - it->second.scale) > 1e-4f) {
         present_ux = it->second.content * float(it->second.gw) / float(it->second.w);
         present_uy = it->second.content * float(it->second.gh) / float(it->second.h);
     }
     if (!from_gpu && db.width && db.height) {
-        // nothing rendered there: show the guest memory (ARGB8, linear)
         TexDesc t; t.addr = addr; t.format = 0x85; t.linear = true; t.w = db.width; t.h = db.height; t.pitch = db.pitch; t.mips = 1;
         DecodedTex dt;
         if (decode_texture(t, dt)) {
@@ -2935,7 +2762,6 @@ void D3D12Backend::flip(uint32_t id) {
             srv = mem_display_srv;
         }
     }
-    // resize the swap chain with the window
     uint32_t ww, wh;
     window_size(ww, wh);
     if (ww != win_w || wh != win_h) {
@@ -2957,14 +2783,13 @@ void D3D12Backend::flip(uint32_t id) {
     present_surface(backbuf[bbi].Get(), bbi, srv, sw, sh_);
     {
         const uint64_t t0 = rsx_ticks();
-        draw_overlay();   // PC overlay: button icons, the controls screen
+        draw_overlay();
         static const double tick_ms = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return 1000.0 / double(f.QuadPart); }();
-        platform::overlay::frame_timing(double(rsx_ticks() - t0) * tick_ms);   // (test aid GOWC_FRAMETIME)
+        platform::overlay::frame_timing(double(rsx_ticks() - t0) * tick_ms);
     }
     static const uint64_t shot_every = [] { const char* e = std::getenv("GOWC_SHOT_EVERY"); return e ? strtoull(e, nullptr, 10) : 0ull; }();
     uint64_t fn = g.flip_count.load() + 1;
-    bool shot = (shot_at && fn >= shot_at && fn < shot_at + shot_n) || (shot_every && fn % shot_every == 0) || (g_drawlog_frame && fn == g_drawlog_frame) || ups::cut_shot(fn - 1);   // (test aid GOWC_UPS_CUTTEST)
-    // (test aid GOWC_SHOT_MS=n: a shot every n ms of wall time, named shot_t<ms>_<frame>, to compare frame rates)
+    bool shot = (shot_at && fn >= shot_at && fn < shot_at + shot_n) || (shot_every && fn % shot_every == 0) || (g_drawlog_frame && fn == g_drawlog_frame) || ups::cut_shot(fn - 1);
     static const uint64_t shot_ms = [] { const char* e = std::getenv("GOWC_SHOT_MS"); return e ? strtoull(e, nullptr, 10) : 0ull; }();
     char shot_tag[32] = "shot";
     if (shot_ms) {
@@ -2973,7 +2798,6 @@ void D3D12Backend::flip(uint32_t id) {
         const uint64_t ms = GetTickCount64() - t0;
         if (ms / shot_ms > slot) { slot = ms / shot_ms; shot = true; snprintf(shot_tag, sizeof shot_tag, "shot_t%llu", (unsigned long long)(slot * shot_ms)); }
     }
-    // (test aid GOWC_SHOT_FILE=<file>: while that file exists, a shot every 100 ms, named shot_f<frame>)
     static const char* shot_file = [] { const char* e = std::getenv("GOWC_SHOT_FILE"); return e && *e ? e : nullptr; }();
     if (shot_file && !shot) {
         static ULONGLONG last = 0;
@@ -2984,7 +2808,7 @@ void D3D12Backend::flip(uint32_t id) {
     }
     if (shot) {
         barrier(backbuf[bbi].Get(), st, D3D12_RESOURCE_STATE_COPY_SOURCE); save_shot(backbuf[bbi].Get(), shot_tag);
-        if (std::getenv("GOWC_SHOT_SURF"))   // every 32-bit color render target, for pipeline debugging
+        if (std::getenv("GOWC_SHOT_SURF"))
             for (auto& [k, sf] : surfaces) {
                 if ((sf.depth && sf.fmt != DXGI_FORMAT_D24_UNORM_S8_UINT) || (!sf.depth && sf.fmt != DXGI_FORMAT_B8G8R8A8_UNORM && sf.fmt != DXGI_FORMAT_R8G8B8A8_UNORM)) continue;
                 barrier(sf.res.Get(), sf.state, D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -2993,11 +2817,9 @@ void D3D12Backend::flip(uint32_t id) {
                 if (sf.depth) { snprintf(tag, sizeof tag, "surf_%08x_s", sf.addr); save_shot(sf.res.Get(), tag, 1); }
             }
     }
-    rec_frame(backbuf[bbi].Get(), st, fn);   // (PC test aid GOWC_RECORD)
+    rec_frame(backbuf[bbi].Get(), st, fn);
     barrier(backbuf[bbi].Get(), st, D3D12_RESOURCE_STATE_PRESENT);
     end_frame();
-    // PC VSync: on, the frame waits for the monitor's refresh (Present blocks only when frames queue up); off, it
-    // is shown at once (in borderless fullscreen it may tear; a window's compositor still shows whole frames)
     const bool vsync = platform::settings::get(platform::settings::kVSync) != 0;
     HRESULT hr = vsync ? swap->Present(1, 0) : swap->Present(0, tearing ? DXGI_PRESENT_ALLOW_TEARING : 0);
     if (FAILED(hr)) { gowc::log("[d3d12] Present failed %08lx\n", (unsigned long)hr); die(); }
@@ -3008,9 +2830,8 @@ void D3D12Backend::flip(uint32_t id) {
     collect_graveyard();
 }
 
-}  // namespace
+}
 
-// The window must exist (platform::window::create); without a Direct3D 12 device the null backend is used.
 Backend* create_d3d12_backend() {
     if (!platform::window::create(1280, 720)) {
         gowc::log("[d3d12] no window: null backend\n");
@@ -3019,7 +2840,7 @@ Backend* create_d3d12_backend() {
     auto* b = new D3D12Backend;
     if (b->ok) return b;
     gowc::log("[d3d12] Direct3D 12 unavailable: null backend\n");
-    return create_null_backend();   // (the half-initialized backend is leaked on purpose: COM objects may be in use)
+    return create_null_backend();
 }
 
-}  // namespace gowc::rsx
+}

@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the effect evaluators' per-particle functions and the
-// out-of-line constructors of the evaluator classes (0x27ef78-0x284618). The class files (fx/c*.cpp)
-// hold each class's layout, vtable, loader and serializer; this file holds what runs per particle: the
-// evaluate slot (+0x20: a float in f1, or a vector / colour written through an out pointer), the birth stamp
-// (+0x1c: initial values written into the particle's state block) and a few small helper slots.
-//
-// Conventions (shared with sound/param_eval.cpp, whose functions fill the other slots of the same
-// vtables): out vectors / colours are native f32[3] / f32[4] buffers; the particle's state block (ctx->base +
-// the offset an evaluator reserved when it was made) holds native floats, except the time stamps
-// param_eval_stamp copies raw (big-endian) from ctx->time. The context's words are big-endian.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -20,9 +10,9 @@
 #include "gow1/render/color.h"
 
 namespace gowc::component {
-f32* catmull_eval4(f32 t, f32* out, f32* p0, f32* p1, f32* p2, f32* p3);   // 0x2eef84
-f32 eval_input_slot_evaluate(f32 x, fx::EvalInputSlot* slot, void* unused, struct EvalCache* cache);   // 0x2ec60c
-void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);                   // 0x2ed3fc
+f32* catmull_eval4(f32 t, f32* out, f32* p0, f32* p1, f32* p2, f32* p3);
+f32 eval_input_slot_evaluate(f32 x, fx::EvalInputSlot* slot, void* unused, struct EvalCache* cache);
+void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);
 }
 
 namespace gowc::fx {
@@ -34,10 +24,8 @@ T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base
 
 f32 ff(void* self, u32 off) { return fld<be<f32>>(self, off); }
 
-// the evaluator held by the SharedPtr at self+off
 EvalBase* child(void* self, u32 off) { return ptr<EvalBase>(u32(fld<be<u32>>(self, off))); }
 
-// a child's evaluate (slot +0x20) as a float / vector / colour
 f32 eval_f(void* self, u32 off, EvalRunCtx* c) {
     using Fn = f32 (*)(EvalBase*, EvalRunCtx*);
     EvalBase* e = child(self, off);
@@ -48,7 +36,6 @@ void eval_v(f32* out, void* self, u32 off, EvalRunCtx* c) {
     EvalBase* e = child(self, off);
     reinterpret_cast<Fn>(e->vt->slot_20)(out, e, c);
 }
-// a child's birth stamp (slot +0x1c) / its slot +0x0c, when the SharedPtr holds one
 void stamp_if(void* self, u32 off, EvalRunCtx* c) {
     using Fn = void (*)(EvalBase*, EvalRunCtx*);
     if (EvalBase* e = child(self, off)) reinterpret_cast<Fn>(e->vt->slot_1c)(e, c);
@@ -58,46 +45,40 @@ void slot0c_if(void* self, u32 off) {
     if (EvalBase* e = child(self, off)) reinterpret_cast<Fn>(e->vt->slot_0c)(e);
 }
 
-// the particle's state block at the evaluator's offset (+off holds the offset)
 f32* state_at(void* self, u32 off, EvalRunCtx* c) {
     return ptr<f32>(u32(c->base) + u32(fld<be<u32>>(self, off)));
 }
 
-// the particle random generator: an LCG on the seed ctx->rng points at; 28 random bits
 u32 rng_bits(EvalRunCtx* c) {
     be<u32>* seed = c->rng.get();
     const u32 u = u32(*seed) * 0x41c64e6du + 0x3039u;
     *seed = u;
     return u & 0xfffffffu;
 }
-constexpr f32 kRngScale = std::bit_cast<f32>(0x31800000u);   // 2^-28
-constexpr f32 kDegToRad = std::bit_cast<f32>(0x3c8efa35u);   // pi / 180
-constexpr f32 kEpsilon = std::bit_cast<f32>(0x34000000u);    // FLT_EPSILON
-// lo + (hi - lo) * a random 0..1 (fmuls, then fmadds)
+constexpr f32 kRngScale = std::bit_cast<f32>(0x31800000u);
+constexpr f32 kDegToRad = std::bit_cast<f32>(0x3c8efa35u);
+constexpr f32 kEpsilon = std::bit_cast<f32>(0x34000000u);
 f32 rng_range(EvalRunCtx* c, f32 lo, f32 hi) {
     const f32 r = f32(s32(rng_bits(c))) * kRngScale;
     return std::fmaf(r, hi - lo, lo);
 }
-// mid + range * a random -1..1 (fmsubs, fadds, fmadds)
 f32 rng_spread(EvalRunCtx* c, f32 mid, f32 range) {
     f32 r = std::fmaf(f32(s32(rng_bits(c))), kRngScale, -0.5f);
     r = r + r;
     return std::fmaf(r, range, mid);
 }
 
-// the state-block reservation of the constructors (the factories' eval_reserve)
 u32 reserve(be<u32>* cursor, u32 size) {
     const u32 at = (u32(*cursor) + 3) & ~3u;
     *cursor = at + size;
     return at;
 }
 
-// a spline evaluation's fresh cache (only the words the PS3 code sets)
 struct SplineCache {
-    be<s32> index, cached_ix;   // 0x00 -1
-    u8 linear, time_linear;     // 0x08 0
+    be<s32> index, cached_ix;   // 0x00
+    u8 linear, time_linear;     // 0x08
     u8 _0a[2];
-    be<f32> t0, t1;             // 0x0c 0
+    be<f32> t0, t1;             // 0x0c
     u8 _14[0x20];
 };
 static_assert(sizeof(SplineCache) == 0x34);
@@ -118,10 +99,7 @@ void zero_words(void* self, u32 from, u32 to) {
     for (u32 o = from; o < to; o += 4) fld<be<u32>>(self, o) = 0;
 }
 
-}  // namespace
-
-// =========================================================================================================
-// out-of-line constructors (the factories inline the same code; these copies have no callers)
+}
 
 // @gow1 0027ef78 @gow2 0019f7c8
 void cve_gaussian_random_construct(void* self) { set_vt(self, g_cve_gaussian_random_vt); zero_words(self, 4, 0x14); }
@@ -155,7 +133,7 @@ void cve_circle_tangent_construct(void* self) { set_vt(self, g_cve_circle_tangen
 // @gow1 0027f0bc @gow2 0019f90c
 void cve_circle_construct(void* self) { set_vt(self, g_cve_circle_vt); zero_words(self, 4, 0x24); }
 
-// @gow1 0027f0fc @gow2 0019f94c  (12 bytes of state: the initial vector)
+// @gow1 0027f0fc @gow2 0019f94c
 void cve_initial_random_construct(void* self, be<u32>* cursor) {
     set_vt(self, g_cve_initial_random_vt);
     fld<be<u32>>(self, 0x04) = 0;
@@ -355,11 +333,7 @@ void cve_sample_and_hold_construct(void* self, be<u32>* cursor) {
     fld<be<u32>>(self, 0x20) = reserve(cursor, 4);
 }
 
-// =========================================================================================================
-// float evaluators
-
-// @gow1 0027f17c @gow2 0019f9cc  CFEFollowValue: the state value (+0x14) moves toward the target (child +4) by at most
-// rate (child +0xc, negatives as 0) per second of particle time since the last step (stamped at +0x18)
+// @gow1 0027f17c @gow2 0019f9cc
 f32 cfe_follow_value_eval(void* self, EvalRunCtx* c) {
     const f32 target = eval_f(self, 0x04, c);
     f32 rate = eval_f(self, 0x0c, c);
@@ -383,8 +357,7 @@ f32 cfe_follow_value_eval(void* self, EvalRunCtx* c) {
     return *value;
 }
 
-// @gow1 0027f2d0 @gow2 0019fb20  CFERangeScale: child +4 mapped from [+0xc, +0x14] onto [+0x1c, +0x24]; clamped to 0..1
-// first when +0x2c is set
+// @gow1 0027f2d0 @gow2 0019fb20
 f32 cfe_range_scale_eval(void* self, EvalRunCtx* c) {
     const f32 v = eval_f(self, 0x04, c);
     const f32 lo = eval_f(self, 0x0c, c);
@@ -402,7 +375,7 @@ f32 cfe_range_scale_eval(void* self, EvalRunCtx* c) {
     return std::fmaf(out_hi - out_lo, t, out_lo);
 }
 
-// @gow1 002804c0 @gow2 001a0d10  CFERandom: a random value between child +4 and child +0xc
+// @gow1 002804c0 @gow2 001a0d10
 f32 cfe_random_eval(void* self, EvalRunCtx* c) {
     be<u32>* seed = c->rng.get();
     const f32 lo = eval_f(self, 0x04, c);
@@ -412,27 +385,27 @@ f32 cfe_random_eval(void* self, EvalRunCtx* c) {
     return std::fmaf(f32(s32(u & 0xfffffffu)) * kRngScale, hi - lo, lo);
 }
 
-// @gow1 00280414 @gow2 001a0c64  CFERandom_s: a random value between +4 and +8
+// @gow1 00280414 @gow2 001a0c64
 f32 cfe_random_s_eval(void* self, EvalRunCtx* c) { return rng_range(c, ff(self, 4), ff(self, 8)); }
 
-// @gow1 00280460 @gow2 001a0cb0  CFEInitialRandom_s: its birth stamp, the random value into the state (+0xc)
+// @gow1 00280460 @gow2 001a0cb0
 void cfe_initial_random_s_stamp(void* self, EvalRunCtx* c) {
     const f32 lo = ff(self, 4), hi = ff(self, 8);
     f32* dst = state_at(self, 0xc, c);
     *dst = rng_range(c, lo, hi);
 }
 
-// @gow1 00280db0 @gow2 001a1600  CFERandom_vs: +4 plus or minus up to +8
+// @gow1 00280db0 @gow2 001a1600
 f32 cfe_random_vs_eval(void* self, EvalRunCtx* c) { return rng_spread(c, ff(self, 4), ff(self, 8)); }
 
-// @gow1 00280e00 @gow2 001a1650  CFEInitialRandom_vs: its birth stamp (+0xc)
+// @gow1 00280e00 @gow2 001a1650
 void cfe_initial_random_vs_stamp(void* self, EvalRunCtx* c) {
     const f32 mid = ff(self, 4), range = ff(self, 8);
     f32* dst = state_at(self, 0xc, c);
     *dst = rng_spread(c, mid, range);
 }
 
-// @gow1 00281ba4 @gow2 001a23f4  CFERandomBinary: child +4 or child +0xc by a coin flip (the LCG's bit 31)
+// @gow1 00281ba4 @gow2 001a23f4
 f32 cfe_random_binary_eval(void* self, EvalRunCtx* c) {
     be<u32>* seed = c->rng.get();
     const u32 u = u32(*seed) * 0x41c64e6du + 0x3039u;
@@ -440,18 +413,14 @@ f32 cfe_random_binary_eval(void* self, EvalRunCtx* c) {
     return eval_f(self, (u >> 31) == 0 ? 0x04 : 0x0c, c);
 }
 
-// @gow1 00280e64 @gow2 001a16b4  CFERandom_v: child +4 plus or minus up to child +0xc
+// @gow1 00280e64 @gow2 001a16b4
 f32 cfe_random_v_eval(void* self, EvalRunCtx* c) {
     const f32 mid = eval_f(self, 0x04, c);
     const f32 range = eval_f(self, 0x0c, c);
     return rng_spread(c, mid, range);
 }
 
-// =========================================================================================================
-// colour evaluators
-
-// @gow1 0027f71c @gow2 0019ff6c  CCEBuildColor_hsva: hue child +4 (degrees), saturation +0xc, value +0x14, alpha +0x1c; a grey
-// (the hue not evaluated) when the saturation is below FLT_EPSILON
+// @gow1 0027f71c @gow2 0019ff6c
 f32* cce_build_color_hsva_eval(f32* out, void* self, EvalRunCtx* c) {
     const f32 s = eval_f(self, 0x0c, c);
     const f32 v = eval_f(self, 0x14, c);
@@ -470,7 +439,7 @@ f32* cce_build_color_hsva_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// @gow1 0027f894 @gow2 001a00e4  CCEScale_rgba: colour child +4 times float child +0xc
+// @gow1 0027f894 @gow2 001a00e4
 f32* cce_scale_rgba_eval(f32* out, void* self, EvalRunCtx* c) {
     f32 col[4];
     eval_v(col, self, 0x04, c);
@@ -479,7 +448,7 @@ f32* cce_scale_rgba_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// @gow1 0027f960 @gow2 001a01b0  CCEBuildColor_rgba: four float children
+// @gow1 0027f960 @gow2 001a01b0
 f32* cce_build_color_rgba_eval(f32* out, void* self, EvalRunCtx* c) {
     const f32 r = eval_f(self, 0x04, c);
     const f32 g = eval_f(self, 0x0c, c);
@@ -492,7 +461,7 @@ f32* cce_build_color_rgba_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// @gow1 0027fe24 @gow2 001a0674  CCESplineColor: four splines (+4, +0x24, +0x44, +0x64) at child +0x84
+// @gow1 0027fe24 @gow2 001a0674
 f32* cce_spline_color_eval(f32* out, void* self, EvalRunCtx* c) {
     const f32 x = eval_f(self, 0x84, c);
     const f32 r = spline_at(x, &fld<u8>(self, 0x04));
@@ -506,9 +475,7 @@ f32* cce_spline_color_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// @gow1 00280210 @gow2 001a0a60  CCEInitialRandomHSVs: its birth stamp: saturation, value and alpha random in their ranges
-// (+0xc/+0x10, +0x14/+0x18, +0x1c/+0x20); with a saturation of FLT_EPSILON or more a random hue around +4
-// (+-+8 degrees, wrapped into 0..360) and the HSV colour, else a grey; into the state (+0x24, 16 bytes)
+// @gow1 00280210 @gow2 001a0a60
 void cce_initial_random_hsvs_stamp(void* self, EvalRunCtx* c) {
     const f32 s = rng_range(c, ff(self, 0x0c), ff(self, 0x10));
     const f32 v = rng_range(c, ff(self, 0x14), ff(self, 0x18));
@@ -532,7 +499,7 @@ void cce_initial_random_hsvs_stamp(void* self, EvalRunCtx* c) {
     for (int i = 0; i < 4; ++i) dst[i] = rgba[i];
 }
 
-// @gow1 002807b8 @gow2 001a1008  CCEScale_ia: colour child +4, its rgb times child +0xc and its alpha times child +0x14
+// @gow1 002807b8 @gow2 001a1008
 f32* cce_scale_ia_eval(f32* out, void* self, EvalRunCtx* c) {
     f32 col[4];
     eval_v(col, self, 0x04, c);
@@ -545,8 +512,7 @@ f32* cce_scale_ia_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// @gow1 002805b8 @gow2 001a0e08  CCEMathOperator: colour children +8 and +0x10 combined by the operator +4 (0 add, 1 subtract,
-// 2 multiply, else black)
+// @gow1 002805b8 @gow2 001a0e08
 f32* cce_math_operator_eval(f32* out, void* self, EvalRunCtx* c) {
     f32 a[4], b[4];
     eval_v(a, self, 0x08, c);
@@ -570,10 +536,7 @@ f32* cce_math_operator_eval(f32* out, void* self, EvalRunCtx* c) {
     }
 }
 
-// =========================================================================================================
-// vector evaluators
-
-// @gow1 0027ffac @gow2 001a07fc  CVESplineVector: three splines (+4, +0x24, +0x44) at child +0x64
+// @gow1 0027ffac @gow2 001a07fc
 f32* cve_spline_vector_eval(f32* out, void* self, EvalRunCtx* c) {
     const f32 x = eval_f(self, 0x64, c);
     const f32 vx = spline_at(x, &fld<u8>(self, 0x04));
@@ -585,10 +548,7 @@ f32* cve_spline_vector_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// =========================================================================================================
-// user-data evaluators (CUDE*)
-
-// @gow1 0027fd64 @gow2 001a05b4  CUDEBranch2 slot +0x28: {2, its two children}
+// @gow1 0027fd64 @gow2 001a05b4
 void cude_branch2_children(void* self, void*, be<u32>* out) {
     const u32 a = fld<be<u32>>(self, 0x20);
     out[0] = 2;
@@ -596,42 +556,40 @@ void cude_branch2_children(void* self, void*, be<u32>* out) {
     out[2] = u32(fld<be<u32>>(self, 0x28));
 }
 
-// @gow1 0027fd80 @gow2 001a05d0  CUDEBranch2 birth stamp: both children's
+// @gow1 0027fd80 @gow2 001a05d0
 void cude_branch2_stamp(void* self, EvalRunCtx* c) {
     stamp_if(self, 0x20, c);
     stamp_if(self, 0x28, c);
 }
 
-// @gow1 00280be0 @gow2 001a1430  CUDEBranch2 slot +0x0c: both children's
+// @gow1 00280be0 @gow2 001a1430
 void cude_branch2_slot0c(void* self) {
     slot0c_if(self, 0x20);
     slot0c_if(self, 0x28);
 }
 
-// @gow1 00280d50 @gow2 001a15a0  CUDEBranch2 evaluate: its name's characters (the std::string at +4: in place up to 15)
+// @gow1 00280d50 @gow2 001a15a0
 const char* cude_branch2_eval(void* self) {
     u8* p = &fld<u8>(self, 8);
     if (u32(fld<be<u32>>(self, 0x1c)) > 0xf) p = ptr<u8>(u32(fld<be<u32>>(self, 8)));
     return reinterpret_cast<const char*>(p);
 }
 
-// @gow1 00280d70 @gow2 001a15c0  CUDEString slot +0x28: its value's characters (the std::string at +0x20) through out
+// @gow1 00280d70 @gow2 001a15c0
 void cude_string_value(void* self, void*, be<u32>* out) {
     u8* p = &fld<u8>(self, 0x24);
     if (u32(fld<be<u32>>(self, 0x38)) > 0xf) p = ptr<u8>(u32(fld<be<u32>>(self, 0x24)));
     *out = addr_of(p);
 }
 
-// @gow1 00280d90 @gow2 001a15e0  CUDEString evaluate: its name's characters (the std::string at +4)
+// @gow1 00280d90 @gow2 001a15e0
 const char* cude_string_eval(void* self) {
     u8* p = &fld<u8>(self, 8);
     if (u32(fld<be<u32>>(self, 0x1c)) > 0xf) p = ptr<u8>(u32(fld<be<u32>>(self, 8)));
     return reinterpret_cast<const char*>(p);
 }
 
-// @gow1 002808bc @gow2 001a110c  CCEInterpolateSpeed: the state colour (+0x1c, 16 bytes) moves toward colour child +0xc, each
-// component by at most rate (child +0x14, negatives as 0) per second of particle time since the last step
-// (stamped at +0x20); the state colour is the result
+// @gow1 002808bc @gow2 001a110c
 f32* cce_interpolate_speed_eval(f32* out, void* self, EvalRunCtx* c) {
     auto* last = reinterpret_cast<be<f32>*>(state_at(self, 0x20, c));
     f32* cur = state_at(self, 0x1c, c);
@@ -656,12 +614,7 @@ f32* cce_interpolate_speed_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// =========================================================================================================
-// particle velocity modifiers (vt slot +0x20: dt in f1; the velocity is the sixth word argument)
-
-// @gow1 0027f4a8 @gow2 0019fcf8  CMPVEVelocityDamp: the speed loses speed * child +4 * dt and speed^2 * child +0xc * dt (the
-// drag at most 99% of what is left), then is kept at least child +0x18 (flag +0x14) and at most child +0x20
-// (flag +0x15); nothing below FLT_EPSILON
+// @gow1 0027f4a8 @gow2 0019fcf8
 s32 cmpve_velocity_damp_apply(f32 dt, void* self, EvalRunCtx* c, void*, void*, void*, f32* vel) {
     const f32 sq = std::fmaf(vel[2], vel[2], std::fmaf(vel[0], vel[0], vel[1] * vel[1]));
     f32 len = std::sqrt(sq);
@@ -670,7 +623,7 @@ s32 cmpve_velocity_damp_apply(f32 dt, void* self, EvalRunCtx* c, void*, void*, v
     const f32 lin = len * eval_f(self, 0x04, c) * dt;
     const f32 quad = dt * (sq * eval_f(self, 0x0c, c));
     const f32 rest = len - lin;
-    const f32 cap = rest * std::bit_cast<f32>(0x3f7d70a4u);   // 0.99
+    const f32 cap = rest * std::bit_cast<f32>(0x3f7d70a4u);
     f32 speed = rest - (quad > cap ? cap : quad);
     if (fld<u8>(self, 0x14)) {
         const f32 lo = eval_f(self, 0x18, c);
@@ -687,17 +640,14 @@ s32 cmpve_velocity_damp_apply(f32 dt, void* self, EvalRunCtx* c, void*, void*, v
     return 0;
 }
 
-// @gow1 002834c0 @gow2 001a3d10  CFESine_float: +4 * (+8 * sin(child +0x18 * +0x14 degrees + +0x10) + +0xc) (amplitude, wave
-// height, offset, phase, frequency)
+// @gow1 002834c0 @gow2 001a3d10
 f32 cfe_sine_eval(void* self, EvalRunCtx* c) {
     const f32 t = eval_f(self, 0x18, c);
     const f32 s = math::sin_cos(std::fmaf(t * ff(self, 0x14), kDegToRad, ff(self, 0x10)), 0);
     return ff(self, 0x04) * std::fmaf(ff(self, 0x08), s, ff(self, 0x0c));
 }
 
-// @gow1 00283554 @gow2 001a3da4  CFEMathOperator_float: child +8 (a) and child +0x10 (b) combined by the operator at +4:
-// 0 a+b, 1 a-b, 2 a*b, 3 a/b, 4 fmodf(a, b), 5 max (NaN: b), 6 min (NaN: a), 7 b*sin(a deg), 8 b*cos(a deg),
-// 9 b*|a|, 10 b*ceil(a), 11 b*floor(a), 12 b*round(a) (floor(a + 0.5)); others 0
+// @gow1 00283554 @gow2 001a3da4
 f32 cfe_math_operator_eval(void* self, EvalRunCtx* c) {
     const f32 a = eval_f(self, 0x08, c);
     const f32 b = eval_f(self, 0x10, c);
@@ -719,23 +669,16 @@ f32 cfe_math_operator_eval(void* self, EvalRunCtx* c) {
     }
 }
 
-// =========================================================================================================
-// Catmull-Rom colour splines with explicit keys (CCESplineCR3_color / CCESplineCR4_color)
-
 namespace {
-// an end point mirrored past its neighbour: 2 * at - beyond
 void mirror4(f32* out, const f32* at, const f32* beyond) {
     for (int i = 0; i < 4; ++i) out[i] = (at[i] + at[i]) - beyond[i];
 }
 void copy4(f32* out, const f32* in) {
     for (int i = 0; i < 4; ++i) out[i] = in[i];
 }
-}  // namespace
+}
 
-// @gow1 00280f40 @gow2 001a1790  CCESplineCR4_color: four (time, colour) keys (+4/+0xc, +0x14/+0x1c, +0x24/+0x2c,
-// +0x34/+0x3c) at the input child +0x44. Before the first key / after the last one: that key's colour;
-// between keys a Catmull-Rom segment, the missing outer points mirrored. The children are evaluated lazily,
-// in the PS3 order (input, key 0, key 1 + colours 1 and 2, key 2 + colour 3, key 3): it matters for random ones.
+// @gow1 00280f40 @gow2 001a1790
 f32* cce_spline_cr4_eval(f32* out, void* self, EvalRunCtx* c) {
     const f32 x = eval_f(self, 0x44, c);
     const f32 t0 = eval_f(self, 0x04, c);
@@ -772,8 +715,7 @@ f32* cce_spline_cr4_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// @gow1 002813a0 @gow2 001a1bf0  CCESplineCR3_color: the same with three keys (+4/+0xc, +0x14/+0x1c, +0x24/+0x2c) at the
-// input child +0x34
+// @gow1 002813a0 @gow2 001a1bf0
 f32* cce_spline_cr3_eval(f32* out, void* self, EvalRunCtx* c) {
     const f32 x = eval_f(self, 0x34, c);
     const f32 t0 = eval_f(self, 0x04, c);
@@ -803,9 +745,6 @@ f32* cce_spline_cr3_eval(f32* out, void* self, EvalRunCtx* c) {
     return out;
 }
 
-// =========================================================================================================
-// input ranges of the spline evaluators (vt slot +0x18)
-
 namespace {
 struct RangeOut {
     be<f32> lo, hi;   // 0x00
@@ -814,23 +753,21 @@ struct RangeOut {
 };
 constexpr f32 kFltMax = std::bit_cast<f32>(0x7f7fffffu);
 constexpr f32 kFltMin = std::bit_cast<f32>(0x00800000u);
-constexpr f32 kRangeWiden = std::bit_cast<f32>(0x3f80000au);   // 1.0000012
-// a spline input slot's key vector (24-byte keys, the time first): widen [lo, hi] to its first and last key
+constexpr f32 kRangeWiden = std::bit_cast<f32>(0x3f80000au);
 void range_add_keys(RangeOut* out, const EvalInputSlot& slot) {
     const u32 first = u32(slot._14);
     if (first == 0) return;
     const u32 bytes = u32(slot._18) - first;
-    if (!(bytes + 0x17 > 0x2e)) return;   // no key (the PS3's unsigned size test)
+    if (!(bytes + 0x17 > 0x2e)) return;
     const f32 k0 = *ptr<be<f32>>(first);
     out->lo = f32(out->lo) < k0 ? f32(out->lo) : k0;
-    const u32 n = u32(s32(bytes) >> 3) * 0xaaaaaaabu;   // bytes / 24
+    const u32 n = u32(s32(bytes) >> 3) * 0xaaaaaaabu;
     const f32 kn = *ptr<be<f32>>(first + (n - 1) * 24);
     out->hi = kn < f32(out->hi) ? f32(out->hi) : kn;
 }
-}  // namespace
+}
 
-// @gow1 00281770 @gow2 001a1fc0  CVESpline_vector: the vector range, then [lo, hi] over the keys of its three input slots
-// (+4, +0x24, +0x44); no keys at all: [0, FLT_EPSILON]; an empty range is widened by one part in 2^20
+// @gow1 00281770 @gow2 001a1fc0
 void cve_spline_vector_range(void* self, void* out_v) {
     auto* out = static_cast<RangeOut*>(out_v);
     eval_range_vector(static_cast<EvalBase*>(self), static_cast<EvalRangeOut*>(out_v));
@@ -848,8 +785,7 @@ void cve_spline_vector_range(void* self, void* out_v) {
     if (f32(out->hi) == lo) out->hi = lo * kRangeWiden;
 }
 
-// @gow1 002819e0 @gow2 001a2230  CFESpline_float: the float range, then [first key, last key] of its input slot (+4); no
-// keys: [0, FLT_EPSILON]; an empty range is widened by one part in 2^20
+// @gow1 002819e0 @gow2 001a2230
 void cfe_spline_float_range(void* self, void* out_v) {
     auto* out = static_cast<RangeOut*>(out_v);
     eval_range_float(static_cast<EvalBase*>(self), static_cast<EvalRangeOut*>(out_v));
@@ -857,7 +793,7 @@ void cfe_spline_float_range(void* self, void* out_v) {
     out->hi = kFltMin;
     const EvalInputSlot& slot = fld<EvalInputSlot>(self, 0x04);
     const u32 first = u32(slot._14);
-    const u32 n = first ? u32(s32(u32(slot._18) - first) >> 3) * 0xaaaaaaabu : 0;   // keys (24 bytes)
+    const u32 n = first ? u32(s32(u32(slot._18) - first) >> 3) * 0xaaaaaaabu : 0;
     f32 hi;
     if (n != 0) {
         const f32 k0 = *ptr<be<f32>>(first);
@@ -874,12 +810,8 @@ void cfe_spline_float_range(void* self, void* out_v) {
     if (hi == lo) out->hi = lo * kRangeWiden;
 }
 
-// =========================================================================================================
-// directions around an axis (CEPVEDisc_emitterPV, CVECircle_vector, CVECircleTangent)
-
 namespace {
-constexpr f32 kAxisPickX = std::bit_cast<f32>(0x3f4ccccdu);   // 0.8
-// the unit axis of a vector child
+constexpr f32 kAxisPickX = std::bit_cast<f32>(0x3f4ccccdu);
 void unit_axis(f32* n, void* self, u32 off, EvalRunCtx* c) {
     f32 v[3];
     eval_v(v, self, off, c);
@@ -888,8 +820,6 @@ void unit_axis(f32* n, void* self, u32 off, EvalRunCtx* c) {
     n[1] = v[1] * inv;
     n[2] = v[2] * inv;
 }
-// a vector at right angles to the unit axis: n x (0,1,0) when n.x > 0.8, else n x (1,0,0) (the PS3's
-// multiplications by zero are kept: they matter for infinities and NaNs)
 void axis_side(f32* u, const f32* n) {
     if (n[0] > kAxisPickX) {
         const f32 a = n[1] * 0.0f, b = n[0] * 0.0f;
@@ -903,18 +833,14 @@ void axis_side(f32* u, const f32* n) {
         u[2] = a - n[1];
     }
 }
-// n x u
 void axis_cross(f32* w, const f32* n, const f32* u) {
     w[0] = std::fmaf(u[2], n[1], -(u[1] * n[2]));
     w[1] = std::fmaf(n[2], u[0], -(u[2] * n[0]));
     w[2] = std::fmaf(u[1], n[0], -(n[1] * u[0]));
 }
-}  // namespace
+}
 
-// @gow1 00282a8c @gow2 001a32dc  CEPVEDisc_emitterPV (args: self, ctx, the position out, the velocity out): a direction on
-// the cone around the axis child +0x24 (angle child +0x14 degrees: -cos * side + sin * (axis x side)), tilted
-// towards the axis by child +0x1c and renormalised when there is one; position = direction * child +4 (+ the
-// offset vector child +0x2c), velocity = direction * child +0xc
+// @gow1 00282a8c @gow2 001a32dc
 void cepve_disc_eval(void* self, EvalRunCtx* c, f32* pos, f32* vel) {
     f32 n[3];
     unit_axis(n, self, 0x24, c);
@@ -953,9 +879,6 @@ void cepve_disc_eval(void* self, EvalRunCtx* c, f32* pos, f32* vel) {
 }
 
 namespace {
-// a point on the circle of radius child +0xc around the axis child +0x14 at child +4 degrees:
-// -r * side * first + r * (axis x side) * second, (first, second) = (sin, cos) for the tangent and (cos, sin)
-// for the point; + the offset vector child +0x1c
 f32* circle_eval(f32* out, void* self, EvalRunCtx* c, u32 first_which) {
     f32 n[3];
     unit_axis(n, self, 0x14, c);
@@ -980,19 +903,15 @@ f32* circle_eval(f32* out, void* self, EvalRunCtx* c, u32 first_which) {
     }
     return out;
 }
-}  // namespace
+}
 
-// @gow1 00282fe0 @gow2 001a3830  CVECircleTangent: the circle's direction of travel (scaled by the radius)
+// @gow1 00282fe0 @gow2 001a3830
 f32* cve_circle_tangent_eval(f32* out, void* self, EvalRunCtx* c) { return circle_eval(out, self, c, 0); }
 
-// @gow1 00283250 @gow2 001a3aa0  CVECircle_vector: the point on the circle
+// @gow1 00283250 @gow2 001a3aa0
 f32* cve_circle_eval(f32* out, void* self, EvalRunCtx* c) { return circle_eval(out, self, c, 1); }
 
-// @gow1 002837fc @gow2 001a404c  CMPVESwirl: the velocity moves towards (its part along the axis child +4 + child +0xc *
-// axis x (the particle's offset from the axis line through the origin)) at the rate child +0x14 * dt.
-// Mode +0x1c 1 / 2 with a radius child +0x24 above 0: a falloff clamp(1 - |pos| / radius, 0, 1) (mode 2
-// squared) scales the rate (flag +0x21) and the swirl strength (flag +0x20). The position (fifth word
-// argument) and the velocity (sixth) are native floats.
+// @gow1 002837fc @gow2 001a404c
 s32 cmpve_swirl_apply(f32 dt, void* self, EvalRunCtx* c, void*, void*, const f32* pos, f32* vel) {
     f32 k = eval_f(self, 0x14, c) * dt;
     f32 a[3];
@@ -1029,4 +948,4 @@ s32 cmpve_swirl_apply(f32 dt, void* self, EvalRunCtx* c, void*, void*, const f32
     return 0;
 }
 
-}  // namespace gowc::fx
+}

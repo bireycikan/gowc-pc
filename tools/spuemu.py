@@ -1,17 +1,3 @@
-"""SuperMedo GoW Collection decomp: a small Cell SPU interpreter for checking decompiled SPU code (reading aid).
-
-    from spuemu import Spu
-    s = Spu('work/gow1/spu/spu_004bd580.elf')
-    s.ls[0x30000:0x30010] = ...          # set up local store
-    s.call(0x4200, [r3, r4, r5, ...])    # runs until the function returns; result in s.reg(3)
-
-Runs the computational instruction set (integer, shuffle, compare, float, branches) of one SPU program image.
-Channels are not emulated (rdch returns 0; wrch is ignored) except the MFC: with s.main = bytearray and s.main_base
-= its effective address, MFC_Cmd 0x40.. (get) / 0x20.. (put) copy MFC_Size bytes between LS and that window (other
-commands, and addresses outside the window, copy nothing). Double
-precision (fesd, frds, dfa/dfs/dfm, dfma/dfms/dfnms/dfnma) is IEEE double, fscrrd reads 0. Single precision follows IEEE round-to-nearest on float32 (the SPU truncates and has no
-denormals/Inf/NaN: results can differ in the last bit; frest/frsqest+fi give the exact quotient here).
-"""
 import os
 import struct
 import sys
@@ -21,10 +7,10 @@ import numpy as np
 np.seterr(all='ignore')
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spudis import SpuElf, decode, sx  # noqa: E402
+from spudis import SpuElf, decode, sx
 
 M32 = 0xffffffff
-RET = 0x3fff0   # the return address call() plants
+RET = 0x3fff0
 
 
 def f2u(x):
@@ -48,12 +34,11 @@ class Spu:
         self.r = [[0, 0, 0, 0] for _ in range(128)]
         self.count = 0
         self.trace = None
-        self.main = None          # optional main memory window for DMA
+        self.main = None
         self.main_base = 0
         self.mfc = {}
         self.dma_log = []
 
-    # ---- local store
     def lq(self, a):
         a &= 0x3fff0
         return list(struct.unpack('>4I', self.ls[a:a + 16]))
@@ -77,7 +62,6 @@ class Spu:
     def reg(self, n, slot=0):
         return self.r[n][slot]
 
-    # ---- helpers
     @staticmethod
     def tob(v):
         return struct.pack('>4I', *[x & M32 for x in v])
@@ -97,7 +81,6 @@ class Spu:
     def fop(self, a, b, fn):
         return [f2u(fn(u2f(x), u2f(y))) for x, y in zip(a, b)]
 
-    # ---- run
     def call(self, addr, args=(), sp=0x3ff00, limit=50_000_000):
         for i, a in enumerate(args):
             if isinstance(a, (list, tuple)):
@@ -118,7 +101,7 @@ class Spu:
 
     def wrch(self, ch, v):
         self.mfc[ch] = v & M32
-        if ch != 21 or self.main is None:   # MFC_Cmd
+        if ch != 21 or self.main is None:
             return
         lsa, ea, size = self.mfc.get(16, 0) & 0x3ffff, self.mfc.get(18, 0), self.mfc.get(19, 0)
         off = ea - self.main_base
@@ -126,9 +109,9 @@ class Spu:
             self.dma_log.append(('skip', v, lsa, ea, size))
             return
         cmd = v & 0xff
-        if cmd & 0x40:     # get
+        if cmd & 0x40:
             self.ls[lsa:lsa + size] = self.main[off:off + size]
-        elif cmd & 0x20:   # put
+        elif cmd & 0x20:
             self.main[off:off + size] = self.ls[lsa:lsa + size]
         self.dma_log.append((cmd, lsa, ea, size))
 
@@ -154,7 +137,6 @@ class Spu:
 
         if m in ('nop', 'lnop', 'hbr', 'hbra', 'hbrr', 'sync', 'dsync', 'fscrwr'):
             return nxt
-        # loads / stores
         if m == 'lqd':
             put(self.lq(A[0] + imm)); return nxt
         if m == 'lqx':
@@ -167,7 +149,6 @@ class Spu:
             self.sq(A[0] + B[0], R[rt]); return nxt
         if m in ('stqa', 'stqr'):
             self.sq(info['target'], R[rt]); return nxt
-        # immediates
         if m == 'il':
             put([sx(imm, 16)] * 4); return nxt
         if m == 'ilh':
@@ -181,7 +162,6 @@ class Spu:
         if m == 'fsmbi':
             i16 = imm & 0xffff
             put(self.fromb([0xff if i16 & (0x8000 >> k) else 0 for k in range(16)])); return nxt
-        # word integer
         if m == 'a':
             put([x + y for x, y in zip(A, B)]); return nxt
         if m == 'ai':
@@ -270,7 +250,6 @@ class Spu:
                 else:
                     out.append(xl * (imm & 0xffff))
             put(out); return nxt
-        # compares
         if m in ('ceq', 'ceqi', 'cgt', 'cgti', 'clgt', 'clgti'):
             ys = B if m in ('ceq', 'cgt', 'clgt') else [imm & M32] * 4
             out = []
@@ -312,7 +291,6 @@ class Spu:
                 c = fx == fy if m.endswith('eq') else fx > fy
                 out.append(M32 if c else 0)
             put(out); return nxt
-        # shifts / rotates (word)
         if m in ('shl', 'shli', 'rot', 'roti', 'rotm', 'rotmi', 'rotma', 'rotmai'):
             out = []
             for i, x in enumerate(A):
@@ -350,7 +328,6 @@ class Spu:
                     sxv = x - 0x10000 if x & 0x8000 else x
                     out.append(sxv >> min(c, 15))
             put(self.fromhw(out)); return nxt
-        # quadword shifts / rotates
         if m in ('shlqbi', 'shlqbii', 'rotqbi', 'rotqbii', 'rotqmbi', 'rotqmbii'):
             q = int.from_bytes(self.tob(A), 'big')
             c = (B[0] if not m.endswith('ii') else imm)
@@ -437,7 +414,6 @@ class Spu:
             put([32 - (x & M32).bit_length() for x in A]); return nxt
         if m == 'cntb':
             put(self.fromb([bin(x).count('1') for x in self.tob(A)])); return nxt
-        # float
         if m == 'fa':
             put(self.fop(A, B, lambda x, y: x + y)); return nxt
         if m == 'fs':
@@ -453,7 +429,6 @@ class Spu:
                 v = p + c if m == 'fma' else (p - c if m == 'fms' else c - p)
                 out.append(f2u(np.float32(v)))
             R[info['rt']] = out; return nxt
-        # double precision (two doubles per register, IEEE round-to-nearest)
         if m in ('fesd', 'frds', 'dfa', 'dfs', 'dfm', 'dfma', 'dfms', 'dfnms', 'dfnma', 'fscrrd'):
             import math as _m
 
@@ -480,7 +455,7 @@ class Spu:
                     elif m == 'dfs': v = a - b
                     elif m == 'dfm': v = a * b
                     else:
-                        t = dd(T, k)   # the target is the addend
+                        t = dd(T, k)
                         if m == 'dfma': v = _m.fma(a, b, t)
                         elif m == 'dfms': v = _m.fma(a, b, -t)
                         elif m == 'dfnms': v = -_m.fma(a, b, -t)
@@ -492,7 +467,7 @@ class Spu:
         if m == 'frsqest':
             put([f2u(np.float32(1.0) / np.sqrt(abs(u2f(x)))) if u2f(x) != 0 else 0x7f7fffff for x in A]); return nxt
         if m == 'fi':
-            put(list(B)); return nxt   # the estimate is exact already
+            put(list(B)); return nxt
         if m in ('cflts', 'cfltu', 'csflt', 'cuflt'):
             i8 = (wd >> 14) & 0xff
             out = []
@@ -510,7 +485,6 @@ class Spu:
                     v = s32(x) if m == 'csflt' else (x & M32)
                     out.append(f2u(np.float32(v / (2.0 ** sc))))
             R[info['rt']] = out; return nxt
-        # branches
         if m == 'br' or m == 'bra':
             return info['target']
         if m in ('brsl', 'brasl'):
@@ -540,7 +514,7 @@ class Spu:
             else:
                 self.wrch(ra, R[rt][0])
             return nxt
-        if m in ('heq', 'heqi', 'hgt', 'hgti', 'hlgt', 'hlgti'):   # halts: an assertion failed
+        if m in ('heq', 'heqi', 'hgt', 'hgti', 'hlgt', 'hlgti'):
             a = A[0]
             b = imm if m.endswith('i') else B[0]
             if m.startswith('hl'):

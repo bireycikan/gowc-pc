@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the hero's recent hit counts,
-// next to A's effects_misc.cpp (player_move_used 0x71b60, player_stats_timers_tick 0x71d64). In the stats
-// state (0x53ad70): four context slots (+0x00 timers, +0x10 counts, +0x18 contexts) and six move slots
-// (+0x20 timers, +0x38 moves, +0x44 counts); the timers run down in player_stats_timers_tick.
 #include "gowc/types.h"
 
 namespace gowc::game {
@@ -9,12 +5,8 @@ namespace gowc::game {
 namespace {
 be<u32>& w32(u8* s, u32 off) { return *reinterpret_cast<be<u32>*>(s + off); }
 be<u16>& w16(u8* s, u32 off) { return *reinterpret_cast<be<u16>*>(s + off); }
-}  // namespace
+}
 
-// A context hit: its slot, else the one picked as in player_move_used, gets the context, a fresh 60000 ms
-// timer and one more count. Quirk kept from the PS3: the pick compares the six-slot timers (+0x20 + 4i)
-// against the smallest *context* timer seen so far (+0x00 + 4i); each slot picked on the way gets its
-// count cleared (none picked: slot 255).
 // @gow1 00071c10
 void player_context_hit(void* stats, s16 ctx) {
     u8* s = static_cast<u8*>(stats);
@@ -40,7 +32,6 @@ void player_context_hit(void* stats, s16 ctx) {
     w32(s, 4 * slot) = 60000u;
 }
 
-// The count of a move among the six move slots (0: not there).
 // @gow1 00071cd0
 u32 player_move_hits(void* stats, s16 move) {
     u8* s = static_cast<u8*>(stats);
@@ -49,7 +40,6 @@ u32 player_move_hits(void* stats, s16 move) {
     return 0;
 }
 
-// The count of a context among the four context slots (0: not there).
 // @gow1 00071d18
 u32 player_context_hits(void* stats, s16 ctx) {
     u8* s = static_cast<u8*>(stats);
@@ -58,4 +48,4 @@ u32 player_context_hits(void* stats, s16 ctx) {
     return 0;
 }
 
-}  // namespace gowc::game
+}

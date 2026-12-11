@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the bone emitter's emit.
-// The emitter (the type list 0x4d77b8, frame 0x3a5dc8 in emitter.cpp) emits along the owner's bones: a bone
-// is picked at random by weight, the particle starts at a random point between the bone's joint and its
-// parent's (world matrices, so no emitter matrix applies) and flies along the parameters' direction at
-// +0x54 speed plus a random spread of +0x50 on each axis.
 #include <cmath>
 
 #include "gow1/particle/emitter.h"
@@ -13,7 +8,6 @@ namespace gowc::particle {
 
 namespace {
 
-// the table at the emitter's +0xcc: a weight per bone slot, then the slots' joint numbers
 struct BoneWeights {
     be<f32> weight[32];   // 0x00
     u8 joint[32];         // 0x80
@@ -24,20 +18,19 @@ const BoneWeights* bone_weights(Emitter* o) {
     return ptr<const BoneWeights>(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0xcc)));
 }
 
-// rand() as a fraction (x 2^-30)
 f32 rand_unit() { return f32(sdk::rand()) * 9.31322575e-10f; }
 
 const engine::Vec4& joint_pos(const engine::Model* m, u32 j) {
     return *reinterpret_cast<const engine::Vec4*>(&m->world_joints.get()[j].m[12]);
 }
 
-}  // namespace
+}
 
-// @gow1 001d80d4  one particle off a bone (the basis argument is not used)
+// @gow1 001d80d4
 void emitter_bone_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>*) {
     const BoneWeights* w = bone_weights(o);
     f32 r = rand_unit();
-    u32 joint = 0;   // no slot under the draw: joint 0
+    u32 joint = 0;
     for (u32 i = 0; i < 32; ++i) {
         const f32 wi = w->weight[i];
         if (r < wi) {
@@ -83,7 +76,7 @@ void emitter_bone_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>*) {
     vel[2] = vz;
 }
 
-// @gow1 001d8434 @gow2 002d1308  (an empty function next to it; nothing refers to it)
+// @gow1 001d8434 @gow2 002d1308
 void emitter_bone_nothing() {}
 
-}  // namespace gowc::particle
+}

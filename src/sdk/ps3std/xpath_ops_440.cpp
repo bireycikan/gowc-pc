@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - TinyXPath helpers that live at 0x443bf8+ (ps3std range).
 #include <cstring>
 
 #include "gow1/assets/std_error.h"
@@ -10,7 +9,7 @@
 extern "C" {
 void fn_0033972c(const gowc::xml::StdString* s);
 void fn_00339e04(const gowc::xml::StdString* s);
-void* fn_0031c028(void* dst, const void* src, gowc::u32 n);  // memcpy
+void* fn_0031c028(void* dst, const void* src, gowc::u32 n);
 }
 
 namespace gowc::ps3std {
@@ -40,7 +39,6 @@ bool name_is_star(const StdString* name) {
     return n == 1 && p[0] == '*';
 }
 
-// Grow helper mirroring Dinkumware _Grow for append.
 bool string_grow(StdString* s, u32 newsize) {
     if (newsize >= 0xffffffffu) {
         fn_0033972c(s);
@@ -61,9 +59,8 @@ bool string_grow(StdString* s, u32 newsize) {
     return true;
 }
 
-}  // namespace
+}
 
-// Add node when name is "*" or equals node->value.
 // @gow1 00443bf8 @gow2 00488f90
 void node_set_add_if_named(NodeSet* ns, TiXmlNode* node, StdString* name) {
     if (!ns || !node) return;
@@ -76,13 +73,11 @@ void node_set_add_if_named(NodeSet* ns, TiXmlNode* node, StdString* name) {
         const char* have = node->value.c_str();
         if (std::strcmp(have, want) != 0) return;
     } else if (name && name->length() == 0) {
-        // empty name: still strcmp against node value (only empty matches)
         if (std::strcmp(node->value.c_str(), "") != 0) return;
     }
     xpath::node_set_add(ns, node, 0);
 }
 
-// Expression copy (content_type switch).
 // @gow1 00443d40 @gow2 004890d8
 void expression_copy(Expression* dst, Expression* src) {
     assets::string_tidy(reinterpret_cast<ps3std::string*>(&dst->string_value), false, 0);
@@ -114,13 +109,11 @@ void expression_copy(Expression* dst, Expression* src) {
     }
 }
 
-// basic_string::operator+=(const char*) / append(cstr).
 // @gow1 00443eb8 @gow2 00489250
 StdString* string_append_cstr(StdString* s, const char* p) {
     if (!s) return s;
     if (!p) p = "";
     u32 add = u32(std::strlen(p));
-    // Self-overlap: if p points into s, convert to offset and re-resolve after grow.
     const char* base = s->myptr();
     u32 size = s->size;
     if (p >= base && p < base + size) {
@@ -146,7 +139,6 @@ StdString* string_append_cstr(StdString* s, const char* p) {
     return s;
 }
 
-// Push a StdString copy onto the processor expression stack.
 // @gow1 00444400 @gow1 00444550 @gow2 00489798
 void processor_push_string_copy(XPathProcessor* self, const StdString* src) {
     StdString tmp;
@@ -156,7 +148,6 @@ void processor_push_string_copy(XPathProcessor* self, const StdString* src) {
     str_destruct(&tmp);
 }
 
-// Expression destructor (no free of the Expression itself).
 // @gow1 004446c0 @gow2 00489a58
 void expression_destruct(Expression* e) {
     if (!e) return;
@@ -170,14 +161,11 @@ void expression_destruct(Expression* e) {
     assets::string_tidy(reinterpret_cast<ps3std::string*>(&e->string_value), true, 0);
 }
 
-// ---- xpath_stream (vtable 0x4d9978): its destructors delete the token tree (through the tree's vtable
-// slot 1) and free the copy of the expression text
-
 struct XPathStreamVt {
     void (*dtor)(XPathStream* s);       // 0x00
     void (*destroy)(XPathStream* s);    // 0x04
-    void (*_08)(XPathStream* s);        // 0x08 pure
-    void (*_0c)(XPathStream* s);        // 0x0c pure
+    void (*_08)(XPathStream* s);        // 0x08
+    void (*_0c)(XPathStream* s);        // 0x0c
 };
 static void stream_destruct(XPathStream* s);
 static void stream_destroy(XPathStream* s);
@@ -203,13 +191,11 @@ static void stream_destroy(XPathStream* s) {
     mem::free_checked(s);
 }
 
-// XPathProcessor deleting / non-deleting destructors.
 static void processor_tear_down(XPathProcessor* self) {
-    // vt at 0x4da0c0 during dtor body
     expression_destruct(&self->result);
     xml::action_store_destruct(&self->actions);
     xpath::expression_stack_clear(&self->stack);
-    stream_destruct_body(&self->stream);   // (the base destructor, inlined)
+    stream_destruct_body(&self->stream);
 }
 
 // @gow1 00444768 @gow2 00489b00
@@ -221,7 +207,7 @@ void processor_destroy(XPathProcessor* self) {
 // @gow1 00444838 @gow2 00489bd0
 void processor_destruct(XPathProcessor* self) { processor_tear_down(self); }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 
@@ -237,14 +223,12 @@ gowc::xml::StdString* fn_00443eb8(gowc::xml::StdString* s, const char* p) {
 void fn_00444400(gowc::xpath::XPathProcessor* self, gowc::xml::StdString* src) {
     gowc::ps3std::processor_push_string_copy(self, src);
 }
-// Mid-body label of 0x444400 (functions.tsv split); real entry is tagged above.
 // @gow1 00444550
 void fn_00444550() {}
 void fn_004446c0(gowc::xpath::Expression* e) { gowc::ps3std::expression_destruct(e); }
 void fn_00444768(gowc::xpath::XPathProcessor* self) { gowc::ps3std::processor_destroy(self); }
 void fn_00444838(gowc::xpath::XPathProcessor* self) { gowc::ps3std::processor_destruct(self); }
 
-// Token-tree node vt slots (lock/unlock style); call through child at +0x14.
 // @gow1 004448f0 @gow2 00489c88
 void fn_004448f0(void* self) {
     using gowc::u32;

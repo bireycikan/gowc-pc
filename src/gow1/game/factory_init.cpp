@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the engine init ("CGameObjectFactoryGame recreated"),
-// called once by app_setup with the game's per-frame callback. It makes, in the renderer state R (0x563a78):
-// the system-utility manager, the trophy thread, the data root, the asset manager with its five factories,
-// the package loader and its asset directory, the renderer (with the screen layouts of the four output
-// modes) and the object at R+0x34664.
 #include <cstdio>
 #include <cstring>
 
@@ -22,13 +17,11 @@
 
 namespace gowc::render {
 extern u8 g_renderer_state[GOWC_PICK(0x134980, 0x1349cc)];
-// R+0x134950: the GS packet handles (render/gs_packet.cpp: a reference into the state block; its words
-// R+0x134954.. are that vector's first/last/end)
-extern ps3std::vector<be<u32>>& g_gs_packet_handles;   // 0x6983c8
+extern ps3std::vector<be<u32>>& g_gs_packet_handles;
 }
 
 extern "C" {
-extern gowc::u8 g_007fd4e0[];    // the forced reference the log line prints
+extern gowc::u8 g_007fd4e0[];
 }
 
 namespace gowc::game {
@@ -36,14 +29,13 @@ namespace gowc::game {
 namespace {
 
 u8* R(u32 off) { return render::g_renderer_state + off; }
-// the renderer state's slots this init fills (GOW2 0x24a3d8: the same fields at other offsets)
-constexpr u32 kFrameFn = GOWC_PICK(0x34624, 0x3460c);        // the game's per-frame callback
-constexpr u32 kAssets = GOWC_PICK(0x34628, 0x34610);         // the asset manager
-constexpr u32 kDrawContext = GOWC_PICK(0x34664, 0x34658);    // the draw context
-constexpr u32 kPacketHandles = GOWC_PICK(0x134954, 0x13495c);   // the GS packet handles' {first, last, end}
-constexpr u32 kSysutil = GOWC_PICK(0x13496c, 0x134974);      // the system-utility manager
-constexpr u32 kLoader = GOWC_PICK(0x134974, 0x13497c);       // the package loader
-constexpr u32 kGfx = GOWC_PICK(0x134978, 0x134980);          // the renderer (Gfx)
+constexpr u32 kFrameFn = GOWC_PICK(0x34624, 0x3460c);
+constexpr u32 kAssets = GOWC_PICK(0x34628, 0x34610);
+constexpr u32 kDrawContext = GOWC_PICK(0x34664, 0x34658);
+constexpr u32 kPacketHandles = GOWC_PICK(0x134954, 0x13495c);
+constexpr u32 kSysutil = GOWC_PICK(0x13496c, 0x134974);
+constexpr u32 kLoader = GOWC_PICK(0x134974, 0x13497c);
+constexpr u32 kGfx = GOWC_PICK(0x134978, 0x134980);
 template <class T>
 bep<T>& slot(u32 off) { return *reinterpret_cast<bep<T>*>(R(off)); }
 
@@ -54,7 +46,6 @@ struct Deletable { bep<const DeletableVt> vt; };
 using render::ScreenLayout;
 using render::ScreenLayouts;
 
-// a {begin, end, capacity} buffer of words (the GS packet handles at R+0x134954), given room for 0x1000 entries
 struct WordBuffer {
     bep<be<u32>> begin, end, capacity;
 };
@@ -85,14 +76,14 @@ constexpr u32 fourcc(const char (&s)[5]) {
     return (u32(u8(s[0])) << 24) | (u32(u8(s[1])) << 16) | (u32(u8(s[2])) << 8) | u32(u8(s[3]));
 }
 
-}  // namespace
+}
 
-// @gow1 00156480 @gow2 0024a3d8  (GOW1 calls the draw context constructor through its clone 0x1fd8b4, the same C++)
+// @gow1 00156480 @gow2 0024a3d8
 void engine_init(void (*frame)()) {
     *reinterpret_cast<bfn<void()>*>(R(kFrameFn)) = frame;
     mem::heap_push(mem::g_heaps.bp);
     core::log_printf("CGameObjectFactoryGame recreated. Forceref: %x\n", addr_of(g_007fd4e0));
-    reserve_words(*reinterpret_cast<WordBuffer*>(R(kPacketHandles)));   // the GS packet handles' words (R+0x134954)
+    reserve_words(*reinterpret_cast<WordBuffer*>(R(kPacketHandles)));
 
     auto* sys = static_cast<platform::SysutilManager*>(mem::alloc(sizeof(platform::SysutilManager)));
     platform::sysutil_manager_construct(sys);
@@ -160,4 +151,4 @@ void engine_init(void (*frame)()) {
     mem::heap_pop();
 }
 
-}  // namespace gowc::game
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVEBuildVector (vt 0x4d8e98).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,9 +11,9 @@ namespace gowc::fx {
 
 struct CveBuildVector {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xb7b2364b float
-    SharedPtr<EvalBase> b;           // +0x0c  0xc0b506dd float
-    SharedPtr<EvalBase> c;           // +0x14  0x59bc5767 float
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
 };
 GOWC_OFFSET(CveBuildVector, a, 0x04);
 GOWC_OFFSET(CveBuildVector, c, 0x14);
@@ -112,4 +111,4 @@ u32 cve_build_vector_serialize(CveBuildVector* self, EvalBinWriter* w, void* hel
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the visibility zones of a level's sheet (0x1a8da0):
-// boxes in the world, each with a list of records; type-2 records list the levels seen from inside the box.
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 
@@ -9,13 +7,12 @@ namespace {
 struct ZoneBox {
     be<f32> min[3];   // 0x00
     be<f32> max[3];   // 0x0c
-    be<s32> list;     // 0x18 index of its record list (in u16s) in the zone words
+    be<s32> list;     // 0x18
 };
 GOWC_SIZE(ZoneBox, 0x1c);
-}  // namespace
+}
 
-// @gow1 001a8da0  nonzero when a box holding `pos` (x, y, z) lists `level` among its seen levels.
-// zones: +0x08 the header (+0x5c the box count), +0x10 the record words, +0x30 the boxes, +0x4c the levels
+// @gow1 001a8da0
 u32 vis_zones_see_level(u8* zones, Vec4 pos, const void* level) {
     const f32 x = pos.x, y = pos.y, z = pos.z;
     const u32 n = *reinterpret_cast<be<u16>*>(ptr<u8>(*reinterpret_cast<be<u32>*>(zones + 8)) + 0x5c);
@@ -61,4 +58,4 @@ u32 vis_zones_see_level(u8* zones, Vec4 pos, const void* level) {
     return 0;
 }
 
-}  // namespace gowc::engine
+}

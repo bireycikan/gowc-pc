@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level-set managers built on the 0x4d17c8
-// template (level_set.h), one section per class, and their default levels.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -38,17 +36,16 @@
 #include "gow1/scream/volume.h"
 
 namespace gowc::render {
-engine::ObjHdr* texture_server_make(engine::ObjClass*, const engine::ObjDef* def);   // texture_server.cpp
+engine::ObjHdr* texture_server_make(engine::ObjClass*, const engine::ObjDef* def);
 }
 namespace gowc::engine {
-ObjHdr* collision_record_load(ObjClass*, void* rec, void* payload);   // 0x140624 coll_record.cpp
-ObjHdr* c4_server_make(ObjClass*, const ObjDef* def);   // pooled_server.cpp
+ObjHdr* collision_record_load(ObjClass*, void* rec, void* payload);
+ObjHdr* c4_server_make(ObjClass*, const ObjDef* def);
 ObjHdr* c8_server_make(ObjClass*, const ObjDef* def);
 ObjHdr* line_server_make(ObjClass*, const ObjDef*); ObjHdr* c21_server_make(ObjClass*, const ObjDef*); ObjHdr* c0f_server_make(ObjClass*, const ObjDef*); ObjHdr* c1c_server_make(ObjClass*, const ObjDef*); ObjHdr* c27_server_make(ObjClass*, const ObjDef*); ObjHdr* c13_server_make(ObjClass*, const ObjDef*); ObjHdr* lights_server_make(ObjClass*, const ObjDef*); ObjHdr* sound_server_make(ObjClass*, const ObjDef* def);
 }
 namespace gowc::engine {
 
-// a definition built on the stack for a default level: the set's own limits
 struct LevelDef {
     be<u32> id, _04, _08, max_active, _10, _14, _18;
 };
@@ -66,20 +63,16 @@ LevelDef default_level_def(ObjClass* c) {
     return d;
 }
 
-}  // namespace gowc::engine
+}
 
-// ==== class 17, the levels (0x4d46a8 over 0x4d17c8); the default level is a Level (0x4d4710)
 extern "C" {
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;   // the default level
-extern gowc::be<gowc::u32> g_00563a00;                  // the same value as Level+0x1064
-extern const gowc::be<gowc::u16> g_0052b210[];          // the default level's table sizes (from [1])
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
+extern gowc::be<gowc::u32> g_00563a00;
+extern const gowc::be<gowc::u16> g_0052b210[];
 }
 namespace {
-// the default level's sphere table names ([0] "None", then the four tables). The PS3 table holds string
-// addresses (0x483168..); here host pointers.
 // @gow1 0052d038
 const char* const k_level_table_names[5] = {"None", "Collision", "Camera", "Entity", "Sound"};
-// a class slot that makes nothing (the PS3 shares one "return 0" body)
 void* obj_class_alloc_none(gowc::engine::ObjClass*, gowc::engine::ObjHdr*) { return nullptr; }
 }
 
@@ -87,13 +80,12 @@ void* obj_class_alloc_none(gowc::engine::ObjClass*, gowc::engine::ObjHdr*) { ret
 namespace gowc::engine {
 
 struct Level : LevelClass {
-    // LevelClass::_3c and this array are one array: bep<CollisionObj>[0x400] at 0x3c (coll_objs())
     u8 _40[0x103c - 0x40];
-    bep<SphereTable> tables[4];   // 0x103c the collision objects' spheres, one table per shape type
-    be<s32> coll_count;     // 0x104c entries of coll_objs
+    bep<SphereTable> tables[4];   // 0x103c
+    be<s32> coll_count;     // 0x104c
     be<u32> _1050;          // 0x1050
-    bep<SphereTable> table; // 0x1054 the first (the one searched for pairs)
-    be<u32> pairs_dirty;    // 0x1058 the tables are rebuilt before the next pair search
+    bep<SphereTable> table; // 0x1054
+    be<u32> pairs_dirty;    // 0x1058
     be<u32> _105c;          // 0x105c
     be<s32> _1060;          // 0x1060
     be<u32> _1064;          // 0x1064
@@ -104,35 +96,29 @@ struct Level : LevelClass {
 GOWC_SIZE(Level, 0x1074);
 inline bep<CollisionObj>* coll_objs(Level* l) { return reinterpret_cast<bep<CollisionObj>*>(reinterpret_cast<u8*>(l) + 0x3c); }
 
-// @gow1 001402a4 @gow1 0013f560  @gow1 00140204 (with the free)
+// @gow1 001402a4 @gow1 0013f560 @gow1 00140204
 void level_dtor(ObjClass* c) { level_base_dtor(c); }
 
-// ---- a Level's objects (vtable 0x4d4788, over the pooled manager 0x4d4380): its collision objects
-
 namespace {
-// level_server_dtor (0x381004) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
-}  // namespace
+}
 void level_server_dtor(ObjClass* c);
 namespace {
 
-// level_server_destroy (0x381128) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
-}  // namespace
+}
 void level_server_destroy(ObjClass* c);
 namespace {
 
-// level_server_slot_1c (0x380f88) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
-}  // namespace
+}
 void level_server_slot_1c(ObjClass*, ObjHdr*);
 namespace {
 
-// @gow1 0013e190 @gow2-open 002301f0  slot 0x54: a collision object, only for a definition without a parent joint/sub word
+// @gow1 0013e190 @gow2-open 002301f0
 ObjHdr* level_coll_alloc(ObjClass*, const ObjDef* def) {
-    // (the PS3 reads joint and sub as one word)
     if (s16(def->joint) != 0 || s16(def->sub) != 0) return nullptr;
     return collision_obj_create(def);
 }
 
-// @gow1 0013e11c  slot 0x5c: the shape, then the object
+// @gow1 0013e11c
 void level_coll_free(ObjClass*, ObjHdr* o) {
     auto* co = static_cast<CollisionObj*>(o);
     if (CollShape* sh = co->shape.get()) sh->vt->destroy(sh);
@@ -140,9 +126,9 @@ void level_coll_free(ObjClass*, ObjHdr* o) {
     mem::free(co);
 }
 
-// @gow1 0013e918  @gow1 0013e930  slots 0x6c / 0x68: the default level must re-sort (pairs_dirty)
+// @gow1 0013e918 @gow1 0013e930
 bool level_server_mark_dirty(ObjClass*, ObjHdr*);
-}  // namespace
+}
 
 const ObjClassVt g_level_server_vt = {   // @gow1 004d4788 @gow2-twin 00515490
     level_server_dtor, level_server_destroy, pooled_register, obj_class_update_all, obj_class_shutdown, obj_class_create,
@@ -153,10 +139,10 @@ const ObjClassVt g_level_server_vt = {   // @gow1 004d4788 @gow2-twin 00515490
     obj_class_can_free, level_server_mark_dirty, level_server_mark_dirty, obj_class_find_existing,
 };
 
-// @gow1 0013eca0 @gow2-open 002312a4  slot 0x4c: a Level's object, a pooled manager without a pool (0x48 bytes)
-// (@gow1 0013eba0 @gow1 0013f1c8 the constructor)
+// @gow1 0013eca0 @gow2-open 002312a4
+// @gow1 0013eba0 @gow1 0013f1c8
 ObjHdr* level_server_make(ObjClass*, const ObjDef* def) {
-    auto* s = static_cast<PooledServer*>(mem::alloc(0x48));   // (PooledServer::pool is not there)
+    auto* s = static_cast<PooledServer*>(mem::alloc(0x48));
     pooled_server_init(s, def, &g_level_server_vt, 0);
     return &s->hdr;
 }
@@ -166,26 +152,25 @@ bool level_server_mark_dirty(ObjClass*, ObjHdr*) {
     static_cast<Level*>(g_00563984.get())->pairs_dirty = 1;
     return true;
 }
-}  // namespace
+}
 
-// @gow1 0013f3d8  the base's deactivate (inlined), then Level+0x1058
+// @gow1 0013f3d8
 bool level_can_deactivate(ObjClass* c, ObjHdr* o) {
     if (!level_base_can_deactivate(c, o)) return false;
     static_cast<Level*>(c)->pairs_dirty = 1;
     return true;
 }
 
-// @gow1 0013f2c8  the base's activate, then Level+0x1058
+// @gow1 0013f2c8
 bool level_can_activate(ObjClass* c, ObjHdr* o) {
     if (!level_base_can_activate(c, o)) return false;
     static_cast<Level*>(c)->pairs_dirty = 1;
     return true;
 }
 
-void levels_update_all(ObjClass* c, u32 has_off, u32 parent_off);   // world_class.cpp
+void levels_update_all(ObjClass* c, u32 has_off, u32 parent_off);
 
-// @gow1 00140338  the default level's update_all: each sub-level's objects (inside its parent), then the
-// re-sort flag (pairs_dirty) is set
+// @gow1 00140338
 void default_level_update_all(ObjClass* c) {
     levels_update_all(c, 0x2c, 0x44);
     static_cast<Level*>(c)->pairs_dirty = 1;
@@ -200,7 +185,7 @@ const ObjClassVt g_level_vt = {   // @gow1 004d4710
     level_base_find_existing,
 };
 
-// @gow1 0013d98c  takes the lowest free id of the level's mask (0 when none is left)
+// @gow1 0013d98c
 u32 level_take_id(void* level) {
     auto* l = static_cast<Level*>(level);
     const u32 m = u32(l->_1060);
@@ -212,7 +197,6 @@ u32 level_take_id(void* level) {
     return i;
 }
 
-// the level base's constructor (0x4d16f8, then 0x4d1680; inlined in each level's)
 void level_base_construct(LevelClass* l, const LevelDef* d) {
     l->hdr.state = kObjStateNew;
     l->hdr.id = (u32(d->id) & 0x0fffffff) | 0x40000000;
@@ -254,7 +238,7 @@ void level_construct(Level* l, const LevelDef* d) {
     l->_1070 = 0;
 }
 
-// @gow1 0013eeb8 @gow2-open 00230c60  slot 0x58: the default level, a Level kept in 0x563984
+// @gow1 0013eeb8 @gow2-open 00230c60
 ObjClass* levels_make_default(ObjClass* c) {
     const LevelDef d = default_level_def(c);
     auto* l = static_cast<Level*>(mem::alloc(sizeof(Level)));
@@ -262,7 +246,7 @@ ObjClass* levels_make_default(ObjClass* c) {
     g_00563984 = l;
     return l;
 }
-// @gow1 00380f8c @gow2-twin 0041272c  @gow1 003810a4 @gow2-twin 00412608 (the class set's)
+// @gow1 00380f8c @gow2-twin 0041272c @gow1 003810a4 @gow2-twin 00412608
 void levels_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
@@ -270,7 +254,7 @@ void levels_set_destroy_self(ObjClass* c) {
 const ObjClassVt g_levels_set_vt = GOWC_LEVEL_SET_VT(set_dtor, levels_set_destroy_self, world_update_all,
                                                      levels_make_default);   // @gow1 004d46a8 @gow2-twin 005153b0
 
-// @gow1 0013ef58 @gow1 0013daa4  (class 17 in 0x1bbf84; two identical C1/C2 copies)
+// @gow1 0013ef58 @gow1 0013daa4
 void levels_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_levels_set_vt);
@@ -278,11 +262,7 @@ void levels_set_construct(void* obj, const ObjDef* def) {
     g_00563984 = nullptr;
 }
 
-// ---- the default level's collision pairs: every frame the time-scale hook (game_start.cpp) asks for the
-// pairs of collision objects whose bounding spheres touch and lets the shapes collide
-
-// @gow1 0013dd14  a level server's collision objects with a bounding sphere: into coll_objs and into the
-// table of their shape's type (their owner's +0xec mask, 0x80000000 when it is 0, is what they look for)
+// @gow1 0013dd14
 void level_server_gather(ObjClass* server, bep<SphereTable>* tables, bep<CollisionObj>* objs, be<s32>* count) {
     for (ObjLink* l = server->active.get(); l; l = l->next.get()) {
         auto* o = static_cast<CollisionObj*>(obj_from_active_link(l));
@@ -291,14 +271,13 @@ void level_server_gather(ObjClass* server, bep<SphereTable>* tables, bep<Collisi
         const u32 type = o->shape->vt->type(o->shape.get());
         objs[s32(*count)] = o;
         *count = s32(*count) + 1;
-        // (Instance+0xec, the word after the child lists)
         u32 wants = *reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o->owner.get()) + 0xec);
         if (wants == 0) wants = 0x80000000u;
         sphere_table_add(tables[type].get(), sphere, addr_of(o), wants);
     }
 }
 
-// @gow1 0013de94  the tables are filled again from every server of the level
+// @gow1 0013de94
 void level_rebuild_pairs(Level* l) {
     l->_105c = 0;
     l->pairs_dirty = 0;
@@ -310,8 +289,7 @@ void level_rebuild_pairs(Level* l) {
     }
 }
 
-// @gow1 0013e4e8  (from the second frame on) the touching pairs of the first table collide (shape slot 0x24,
-// with both objects' queries)
+// @gow1 0013e4e8
 void level_collide_pairs(ObjClass* level) {
     if (u32(render::g_video.frame) <= 1) return;
     auto* l = static_cast<Level*>(level);
@@ -326,9 +304,7 @@ void level_collide_pairs(ObjClass* level) {
     }
 }
 
-// @gow1 0013df5c  the collision objects whose spheres touch `sphere` (a null-terminated list after the
-// level's first _1050 query slots). The table in use is searched; when it is the first one, only for the
-// entries that look for *mask (and with no mask the query's result is written but counts as none).
+// @gow1 0013df5c
 bep<CollisionObj>* level_candidates(Level* l, Vec4 sphere, const be<u32>* mask) {
     if (u32(l->pairs_dirty) != 0) level_rebuild_pairs(l);
     bep<CollisionObj>* list = coll_objs(l) + 0x200;
@@ -347,8 +323,6 @@ bep<CollisionObj>* level_candidates(Level* l, Vec4 sphere, const be<u32>* mask) 
     return s32(u32(*mask)) > 0 ? list + pre : list;
 }
 
-// The render frame tells the shapes the level always lists (the first _1050 candidate slots) about the
-// frame and each view (the sheet shapes do their visibility there).
 namespace {
 template <class F> void each_listed_shape(Level* l, F f) {
     bep<CollisionObj>* list = coll_objs(l) + 0x200;
@@ -357,7 +331,7 @@ template <class F> void each_listed_shape(Level* l, F f) {
         f(sh);
     }
 }
-}  // namespace
+}
 
 // @gow1 0013d6dc
 void level_view_begin(ObjClass* level) {
@@ -376,13 +350,11 @@ void level_view_at(ObjClass* level, Vec4 eye, u32 view_bits) {
     each_listed_shape(static_cast<Level*>(level), [&](CollShape* sh) { sh->vt->view_at(sh, eye, view_bits); });
 }
 
-// @gow1 0013f940  the level's collision objects at a point (radius 0.5 for the candidates): each one's
-// shape hit_point, skipping g_coll_query._10[1]'s instance. With query flag 2 the nearest contact (by
-// CollHit::t) is left in g_coll_hit. Returns the or of the shapes' results (12 when one stopped).
+// @gow1 0013f940
 s32 level_hit_point(ObjClass* level, Vec4 p) {
     CollHit& h = g_coll_hit;
     CollQuery& q = g_coll_query;
-    f32 best = 3.40282347e38f;   // (the float at 0x52bbe8)
+    f32 best = 3.40282347e38f;
     h.group = 0;
     h.t = best;
     const bool nearest = (u32(q.flags) & 2) != 0;
@@ -399,7 +371,7 @@ s32 level_hit_point(ObjClass* level, Vec4 p) {
     bep<CollisionObj>* list = level_candidates(static_cast<Level*>(level), sphere, &q._00);
     const u32 skip = q._10[1];
     s32 r = 0;
-    CollHit kept = h;   // (PS3: registers, unset until the first nearer contact)
+    CollHit kept = h;
     for (; CollisionObj* o = list->get(); ++list) {
         const u32 inst = addr_of(o->owner.get());
         if (skip != 0 && skip == inst) continue;
@@ -430,25 +402,21 @@ s32 level_hit_point(ObjClass* level, Vec4 p) {
     return r;
 }
 
-}  // namespace gowc::engine
+}
 
-// ==== class 4, c4 (0x4d63d8 over 0x4d17c8)
-namespace gowc::engine { void c4_obj_pause_all(ObjClass* c); }   // level_sets_b.cpp
-namespace gowc::engine { void c4_obj_resume_all(ObjClass* c); }   // level_sets_b.cpp
+namespace gowc::engine { void c4_obj_pause_all(ObjClass* c); }
+namespace gowc::engine { void c4_obj_resume_all(ObjClass* c); }
 extern "C" {
-// class 4's levels (vtable 0x4d4ab8, over 0x4d4b30)
-extern gowc::u8 g_00698640[];   // the class-4 object being run (just after the script type registry 0x69843c)
+extern gowc::u8 g_00698640[];
 }
 namespace gowc::engine {
-// a class 4 level (0x90 bytes)
 struct C4Level : NodeLevel {
-    bep<mem::Pool> pool;   // 0x8c class-4 objects (0x70)
+    bep<mem::Pool> pool;   // 0x8c
 };
 GOWC_SIZE(C4Level, 0x90);
 
-// a class 4 level's root node definition (0x30 bytes): class 4, the rest zero
 struct C4RootDef {
-    be<u32> id;            // 0x00 4
+    be<u32> id;            // 0x00
     be<u32> _04;           // 0x04
     be<u16> _08, _0a;      // 0x08
     be<u32> _0c[5];        // 0x0c
@@ -471,17 +439,16 @@ void c4_root_def_init(C4RootDef* d) {
     d->_28 = 0;
 }
 
-// @gow1 00383860  slot 0x38: a definition for its root node
+// @gow1 00383860
 u32 c4_level_root_def(ObjClass*) {
     auto* d = static_cast<C4RootDef*>(mem::alloc(sizeof(C4RootDef)));
     c4_root_def_init(d);
     return addr_of(d);
 }
 
-// a class 4 level's node (0x28 bytes): a bare object header, its definition and a ring of children
 struct C4NodeRing {
     bep<C4NodeRing> next, prev;
-    bep<void> node;   // (the head: itself)
+    bep<void> node;
 };
 struct C4Node {
     ObjHdr hdr;                     // 0x00
@@ -493,10 +460,10 @@ struct C4Node {
 };
 GOWC_SIZE(C4Node, 0x28);
 
-// @gow1 00384c74  slot 8: the root node, pushed on the node stack
+// @gow1 00384c74
 void c4_level_register(ObjClass* c) {
     auto* l = reinterpret_cast<C4Level*>(c);
-    l->root_def = ptr<const ObjDef>(l->vt->slot_38(c));   // (the PS3 passes a second argument, 0)
+    l->root_def = ptr<const ObjDef>(l->vt->slot_38(c));
     auto* n = static_cast<C4Node*>(mem::alloc(sizeof(C4Node)));
     const ObjDef* d = l->root_def;
     n->hdr.id = (u32(d->id) & 0x0fffffff) | 0x40000000;
@@ -518,10 +485,9 @@ void c4_level_register(ObjClass* c) {
     l->nodes[s32(l->node_top)] = l->root.get();
 }
 
-bep<C4Obj>& c4_current();   // below (0x698640)
+bep<C4Obj>& c4_current();
 
-// @gow1 0015b5c4 @gow1 0015af98  a 0x70-byte class-4 object from its 0x30-byte definition (the named-def path is not
-// taken from BloodSpots' synthetic handle)
+// @gow1 0015b5c4 @gow1 0015af98
 void c4_obj_init(u8* o, const ObjDef* def) {
     auto* d = reinterpret_cast<const u8*>(def);
     const u16 joint = *reinterpret_cast<const be<u16>*>(d + 8);
@@ -565,10 +531,6 @@ void c4_obj_init(u8* o, const ObjDef* def) {
         *reinterpret_cast<be<u32>*>(o + 0x50) = *reinterpret_cast<const be<u32>*>(d + 0x24);
     }
     *reinterpret_cast<be<u32>*>(o + 0x48) = u32(((u32(flags) ^ 4) >> 2) & 1);
-    // (0x15b86c) an enabled object whose flags ask for it (0x10) runs once now, inside its construction:
-    // owned meanwhile by the instance being built (class 1's +0xd8), as the current object, flags +0x8000.
-    // SCR_Entities relies on it: its handlers, enter callback and 0x78 instance callback exist before its
-    // instance is activated and placed, so the class-4 level's enter walk reaches it (level-in, message 1).
     auto* co = reinterpret_cast<C4Obj*>(o);
     if (u32(co->enabled) == 0 || !(u16(co->flags) & 0x10)) return;
     co->owner = ptr<Instance>(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(g_006cffd0[1].get()) + 0xd8)));
@@ -583,23 +545,21 @@ void c4_obj_init(u8* o, const ObjDef* def) {
     co->owner = nullptr;
 }
 
-// a class-4 object's definition, made by the level from its record (0x30 bytes; c4_obj_init reads it)
 struct C4ObjDef {
-    be<u32> id;            // 0x00 4
+    be<u32> id;            // 0x00
     be<u32> _04;           // 0x04
     be<u16> joint;         // 0x08
     be<u16> sub;           // 0x0a
     u8 _0c[0x10];          // 0x0c
-    be<u32> run;           // 0x1c the script type's run function (OPD), else c4_no_run's
+    be<u32> run;           // 0x1c
     be<u16> _20;           // 0x20
     be<u16> flags;         // 0x22
-    bep<u8> data;          // 0x24 the record's data after its header (heap)
+    bep<u8> data;          // 0x24
     be<u32> data_size;     // 0x28
-    be<u32> _2c;           // 0x2c flags & 8: 4 + 4 * the data's first word
+    be<u32> _2c;           // 0x2c
 };
 GOWC_SIZE(C4ObjDef, 0x30);
 
-// a class-4 object's record payload: its script type's name, then its words (little-endian halves)
 struct C4ObjRecord {
     be<u32> _00;
     char type_name[0x18];  // 0x04
@@ -607,16 +567,15 @@ struct C4ObjRecord {
     be<u16> joint;         // 0x1e
     be<u16> flags;         // 0x20
     be<u16> _22;           // 0x22
-    u8 data[4];            // 0x24 ...
+    u8 data[4];            // 0x24
 };
 
 struct C4Obj;
 
-// @gow1 001d93d0 @gow2-twin 002d22a4 @gow2-twin 002d22a8  the run of an object whose script type is not registered
+// @gow1 001d93d0 @gow2-twin 002d22a4 @gow2-twin 002d22a8
 void c4_no_run(C4Obj*) {}
 
-// @gow1 0015c538 @gow1 0015c054  a class-4 object's definition from its record: the script type found by name, its data
-// copied to the heap and handed to the type
+// @gow1 0015c538 @gow1 0015c054
 void c4_obj_def_init(C4ObjDef* d, ObjHdr* record, C4ObjRecord* p) {
     d->id = 4;
     d->_04 = 0;
@@ -638,7 +597,7 @@ void c4_obj_def_init(C4ObjDef* d, ObjHdr* record, C4ObjRecord* p) {
     script_type_setup(p->type_name, d->data.get(), u16(d->flags));
 }
 
-// @gow1 0015c6b0  slot 0x28: a class-4 object's record made into its definition (its halves byte-swapped)
+// @gow1 0015c6b0
 void* c4_level_record_load(ObjClass*, ObjHdr* record, void* payload) {
     auto* p = static_cast<C4ObjRecord*>(payload);
     for (be<u16>* h : {&p->sub, &p->joint, &p->flags, &p->_22}) {
@@ -649,7 +608,7 @@ void* c4_level_record_load(ObjClass*, ObjHdr* record, void* payload) {
     return d;
 }
 
-// @gow1 003835d0 @gow2-twin 0041b338  slot 0x2c: nothing after a record
+// @gow1 003835d0 @gow2-twin 0041b338
 void c4_level_record_done(ObjClass*) {}
 
 // @gow1 0015c218
@@ -675,13 +634,13 @@ ObjHdr* c4_obj_alloc(ObjClass* c, const ObjDef* def) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// @gow1 00383bb8 @gow1 003857e4 @gow2-twin 0041dd94  @gow1 0039e8d0
+// @gow1 00383bb8 @gow1 003857e4 @gow2-twin 0041dd94 @gow1 0039e8d0
 bool c4_obj_construct(ObjClass* c, ObjHdr* o, const ObjDef*) {
     o->slot = u16(s32(c->_20));
     return true;
 }
 
-// @gow1 0015c1cc  +0x34 is a PS3 OPD; native: a function pointer
+// @gow1 0015c1cc
 bool c4_obj_can_activate(ObjClass*, ObjHdr* o) {
     if (void* p = *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(o) + 0x34)) {
         reinterpret_cast<void (*)(ObjHdr*)>(p)(o);
@@ -689,13 +648,12 @@ bool c4_obj_can_activate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// sort key at object+0x10 (ObjHdr::guard / the definition's joint); a null link reads 0x10
 static u32 c4_ring_key(ObjLink* link) {
     auto* p = link ? reinterpret_cast<u8*>(obj_from_active_link(link)) : nullptr;
     return u32(*reinterpret_cast<be<u32>*>(p + 0x10));
 }
 
-// @gow1 00383bc8  sorted insert onto the current node's child ring (descending by +0x10)
+// @gow1 00383bc8
 bool c4_obj_activate(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<C4Level*>(c);
     if (u32(l->_70) >= u32(l->max_active)) return false;
@@ -741,13 +699,11 @@ bool c4_obj_activate(ObjClass* c, ObjHdr* o) {
 }
 
 
-// c4_obj_shutdown (0x3850e0) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 void c4_obj_shutdown(ObjClass* c);
 
 bep<C4Obj>& c4_current();
 
-// @gow1 0015aeb8 @gow1 0015add8  a class 4 object taken down: its release run (as the current one), its +0x5c object
-// destroyed by its class, its child ring freed, and it detached
+// @gow1 0015aeb8 @gow1 0015add8
 void c4_obj_destruct(C4Obj* o) {
     if (o->release) {
         c4_current() = o;
@@ -760,20 +716,18 @@ void c4_obj_destruct(C4Obj* o) {
     if (o->children) mem::free_checked(o->children.get());
     obj_detach(o);
 }
-// @gow1 0015bdcc @gow2-open 00250384  slot 0x54: taken down and given back to its level's pool
+// @gow1 0015bdcc @gow2-open 00250384
 void c4_obj_free(ObjClass* c, ObjHdr* o) {
     c4_obj_destruct(static_cast<C4Obj*>(static_cast<Obj*>(o)));
     mem::pool_free(reinterpret_cast<C4Level*>(c)->pool.get(), o);
 }
 
-// @gow1 003831d4 @gow2-twin 0041af3c  slot 0x24: freed when the class allows it
+// @gow1 003831d4 @gow2-twin 0041af3c
 void c4_obj_destroy(ObjClass* c, ObjHdr* o) {
     if (c->vt->can_free(c)) c->vt->free(c, o);
 }
 
-// @gow1 0015c88c  slot 0x60: an object being destroyed first takes its children down with it (those whose
-// class's current bank still has a level at their slot: marked active | destroy and deactivated); its +0x5c
-// object is marked (active, plus destroy when this one is destroyed); then its +0x38 callback (an OPD)
+// @gow1 0015c88c
 bool c4_obj_can_deactivate(ObjClass* c, ObjHdr* o) {
     auto* co = static_cast<C4Obj*>(static_cast<Obj*>(o));
     if ((u16(o->state) & kObjStateDestroy) && co->children) {
@@ -792,14 +746,12 @@ bool c4_obj_can_deactivate(ObjClass* c, ObjHdr* o) {
     }
     if (ObjHdr* other = reinterpret_cast<bep<ObjHdr>*>(reinterpret_cast<u8*>(o) + 0x5c)->get())
         other->state = u16(u16(other->state) | ((u16(o->state) & kObjStateDestroy) ? 3 : 1));
-    if (void* p = *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(o) + 0x38))   // a PS3 OPD; native: a function pointer
+    if (void* p = *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(o) + 0x38))
         reinterpret_cast<void (*)(ObjHdr*)>(p)(o);
     return true;
 }
 
-// @gow1 00383a08 @gow2-twin 0041ba58  (when it may) taken off its node's child ring (the ring's cursor moved off it first: to the
-// next one, or back when it was the last), the active count lowered, active and kill cleared, and destroyed
-// when it was to be
+// @gow1 00383a08 @gow2-twin 0041ba58
 bool c4_obj_deactivate(ObjClass* c, ObjHdr* o) {
     if (!c->vt->can_deactivate(c, o)) return false;
     auto* l = reinterpret_cast<C4Level*>(c);
@@ -825,9 +777,9 @@ bool c4_obj_deactivate(ObjClass* c, ObjHdr* o) {
 }
 
 
-bep<C4Obj>& c4_current() { return reinterpret_cast<bep<C4Obj>&>(g_00698640); }   // 0x698640 (s74: was g_0069843c + 0x204, past that stub's 0x204 bytes; grow_timer / medusa_gaze read g_00698640)
+bep<C4Obj>& c4_current() { return reinterpret_cast<bep<C4Obj>&>(g_00698640); }
 
-// @gow1 0015d57c  the instance becomes the top of its level's node stack
+// @gow1 0015d57c
 void instance_node_push(ObjClass* instances, Instance* in) {
     auto* lvl = static_cast<NodeLevel*>(instances->vt->slot_50(instances, in));
     const s32 top = s32(lvl->node_top) + 1;
@@ -840,16 +792,14 @@ void instance_node_pop(ObjClass* instances, Instance* in) {
     lvl->node_top = s32(lvl->node_top) - 1;
 }
 
-// @gow1 0015ca28  class 4's update_all: the objects in tree order (depth first from the root node's
-// children, an explicit stack of {ring head, position}); each not paused and enabled runs once its delay
-// is over, with its instance on top of the instance's node stack while it runs
+// @gow1 0015ca28
 void c4_update_all(ObjClass* c) {
     struct Frame {
         bep<C4NodeRing> head, pos;
     };
     Frame stack[16];
     s32 top = -1;
-    const bool skip_children = false;   // (a local the PS3 code clears and never sets)
+    const bool skip_children = false;
     C4NodeRing* root = static_cast<C4Node*>(reinterpret_cast<NodeLevel*>(c)->root.get())->children.get();
     if (root && root->next.get() != root) {
         top = 0;
@@ -904,7 +854,7 @@ const ObjClassVt g_c4_obj_vt = {   // @gow1 004d4ab8 @gow2-twin 005157e8
     obj_class_can_free, c4_obj_can_deactivate, c4_obj_can_activate, obj_class_find_existing,
 };
 
-// @gow1 00383734  slot 0x4c: a class 4 level
+// @gow1 00383734
 ObjHdr* c4_level_alloc(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<C4Level*>(mem::alloc(sizeof(C4Level)));
     node_level_init(l, def, &g_c4_obj_vt);
@@ -912,7 +862,6 @@ ObjHdr* c4_level_alloc(ObjClass*, const ObjDef* def) {
     return &l->hdr;
 }
 
-// pre-order walk of the class-4 tree, each node's handler at `at` (a PS3 OPD) called
 static void c4_level_walk(C4Level* l, u32 at) {
     auto* root = static_cast<C4Node*>(l->root.get());
     if (!root) return;
@@ -944,10 +893,10 @@ static void c4_level_walk(C4Level* l, u32 at) {
     }
 }
 
-// @gow1 0015c360  the walk calling each node's enter handler (+0x34)
+// @gow1 0015c360
 void c4_level_enter(C4Level* l) { c4_level_walk(l, 0x34); }
 
-// @gow1 0015cd38  the same walk calling each node's leave handler (+0x38)
+// @gow1 0015cd38
 void c4_level_leave(C4Level* l) { c4_level_walk(l, 0x38); }
 
 // @gow1 0015c760 @gow2-open 00251fa8
@@ -963,17 +912,15 @@ bool c4_level_can_activate(ObjClass*, ObjHdr* o) {
             m->vt->activate(m, h);
         }
     }
-    static const bool evlog = std::getenv("GOWC_EVLOG") != nullptr;   // port debug aid
+    static const bool evlog = std::getenv("GOWC_EVLOG") != nullptr;
     if (evlog) std::fprintf(stderr, "c4enter level %08x users %u\n", addr_of(l), u32(l->_78));
     c4_level_enter(l);
     return true;
 }
 
-// c4_level_can_free (0x38465c) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 bool c4_level_can_free(ObjClass* c, ObjHdr* o);
 
-// @gow1 0015cf10 @gow2-open 00251c08  slot 0x60: let go only by its last user (_78): its active objects deactivated and the
-// tree's leave handlers run; while others use it: false (a level marked for destruction: _74 one less)
+// @gow1 0015cf10 @gow2-open 00251c08
 bool c4_level_can_deactivate(ObjClass*, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<C4Level*>(sub_of_hdr(o)) : nullptr;
     l->_78 = u32(l->_78) - 1;
@@ -986,7 +933,7 @@ bool c4_level_can_deactivate(ObjClass*, ObjHdr* o) {
         LevelLinkRing* next = n->next;
         ObjClass* child = n->object.get();
         ObjHdr* h = child ? &child->hdr : nullptr;
-        if (h && (u16(h->state) & kObjStateActive)) {   // (the PS3 reads a null one at 4)
+        if (h && (u16(h->state) & kObjStateActive)) {
             ObjClass* m = obj_class_of(h);
             m->vt->deactivate(m, h);
         }
@@ -998,87 +945,80 @@ bool c4_level_can_deactivate(ObjClass*, ObjHdr* o) {
 
 // @gow1 003834d8 @gow2-twin 0041b240
 void slot_003834d8(ObjClass*) {}
-// c4_levels_update_all (0x15d0bc) moved to src/engine/engine/levels_update.cpp
 
 const ObjClassVt g_c4_level_vt = {   // @gow1 004d4a40 @gow2-twin 00515770
     level_base_dtor, level_base_destroy_self, slot_003834d8, c4_levels_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c4_level_alloc, obj_class_slot_50, level_server_free, node_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(c4_level_can_free), c4_level_can_deactivate, c4_level_can_activate, instance_level_find_existing,
 };
-// @gow1 00384a58 @gow2-twin 0041cca0  @gow1 0038490c @gow2-twin 0041cffc  @gow1 00391748 @gow2-twin 0024fdb4 (the destructors are the level base's)
+// @gow1 00384a58 @gow2-twin 0041cca0 @gow1 0038490c @gow2-twin 0041cffc @gow1 00391748 @gow2-twin 0024fdb4
 ObjClass* c4_make_default(ObjClass* c) {
     return make_default_level(c, 0x40040004, &g_c4_level_vt);
 }
-// @gow1 00392f14 @gow2-twin 0041da18  @gow1 003931b8 @gow2-twin 0041cbe0 (the class set's)
+// @gow1 00392f14 @gow2-twin 0041da18 @gow1 003931b8 @gow2-twin 0041cbe0
 void c4_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c4_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c4_set_destroy_self, world_update_all, c4_make_default);   // @gow1 004d63d8 @gow2-twin 00515708
-// (class 4, inlined in 0x1bbf84)
 ObjHdr* c4_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c4_set_vt);
     child_slot_assign(4);
     return &w->hdr;
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 7, c7 (0x4d6510 over 0x4d17c8)
 extern "C" {
 }
 namespace gowc::engine {
 const ObjClassVt g_c7_level_vt = {   // @gow1 004d7ab8 @gow2-twin 005180c0
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c4_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 003a6e60 @gow2-twin 004360a4  @gow1 003a6e18 @gow2-twin 004360c4  @gow1 003912d4 @gow2-twin 00428e98 (the destructors are the level base's)
+// @gow1 003a6e60 @gow2-twin 004360a4 @gow1 003a6e18 @gow2-twin 004360c4 @gow1 003912d4 @gow2-twin 00428e98
 ObjClass* c7_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c7_level_vt);
 }
-// @gow1 00392da4 @gow2-twin 0042a7e8  @gow1 00393338 @gow2-twin 0042ab88 (the class set's)
+// @gow1 00392da4 @gow2-twin 0042a7e8 @gow1 00393338 @gow2-twin 0042ab88
 void c7_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c7_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c7_set_destroy_self, world_update_all, c7_make_default);   // @gow1 004d6510 @gow2-twin 00517058
-// (class 7, inlined in 0x1bbf84)
 ObjHdr* c7_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c7_set_vt);
     return &w->hdr;
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 9, c9 (0x4d15a0 over 0x4d17c8)
 extern "C" {
 }
 namespace gowc::engine {
 const ObjClassVt g_c9_level_vt = {   // @gow1 004d1608 @gow2-twin 005114c8
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, camera_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 00352268 @gow2-twin 0039f2e4  @gow1 0035195c @gow2-twin 0039f464  @gow1 003505ac @gow2-twin 0039d6b0 (the destructors are the level base's)
+// @gow1 00352268 @gow2-twin 0039f2e4 @gow1 0035195c @gow2-twin 0039f464 @gow1 003505ac @gow2-twin 0039d6b0
 ObjClass* c9_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c9_level_vt);
 }
-// @gow1 003523d0 @gow2-twin 0039f5a4  @gow1 003519a4 @gow2-twin 0039f304 (the class set's)
+// @gow1 003523d0 @gow2-twin 0039f5a4 @gow1 003519a4 @gow2-twin 0039f304
 void c9_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c9_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c9_set_destroy_self, world_update_all, c9_make_default);   // @gow1 004d15a0 @gow2-twin 00511460
-// (class 9, inlined in 0x1bbf84)
 ObjHdr* c9_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c9_set_vt);
     child_slot_assign(9);
     return &w->hdr;
 }
-}  // namespace gowc::engine
+}
 
 
-// ==== class 20, c20 (0x4d7020 over 0x4d17c8)
 namespace gowc::engine {
-// @gow1 001d0f40  a waypoint (class 20 object) by its name: "CLI_WYP_<name>" in the current frame
+// @gow1 001d0f40
 void* waypoint_find(const char* name) {
     char full[40];
     std::snprintf(full, sizeof full, "CLI_WYP_%s", name);
@@ -1086,80 +1026,67 @@ void* waypoint_find(const char* name) {
 }
 
 
-// waypoint_point 0x1d14e4 (@gow2 0x2bd934): moved to src/engine/engine/waypoint_point.cpp
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
-// class 20's server (C20Def, C20Obj, c20_server_load .. c20_server_free, g_c20_server_vt, c20_server_make):
-// src/engine/engine/c20_server.cpp
 ObjHdr* c20_server_make(ObjClass*, const ObjDef* def);
 const ObjClassVt g_c20_level_vt = {   // @gow1 004d7088
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c20_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 00397ecc  @gow1 00397f8c  @gow1 001d1ba0 @gow2-twin 002be01c (the destructors are the level base's)
+// @gow1 00397ecc @gow1 00397f8c @gow1 001d1ba0 @gow2-twin 002be01c
 ObjClass* c20_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c20_level_vt);
 }
-// @gow1 001d2124 @gow2-twin 002be5b4 @gow2-twin 002be62c @gow1 001d219c  @gow1 001d2214 @gow2-twin 002be6a4 (the class set's)
+// @gow1 001d2124 @gow2-twin 002be5b4 @gow2-twin 002be62c @gow1 001d219c @gow1 001d2214 @gow2-twin 002be6a4
 void c20_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c20_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c20_set_destroy_self, world_update_all, c20_make_default);   // @gow1 004d7020 @gow2-twin 00517628
-// @gow1 001d1ebc @gow1 001d179c  (class 20 in 0x1bbf84)
+// @gow1 001d1ebc @gow1 001d179c
 void c20_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c20_set_vt);
     child_slot_assign(0x14);
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 30, c30 (0x4d71b8 over 0x4d17c8)
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;   // the class being updated
+extern gowc::be<gowc::u32> g_006a2508;
 }
 namespace gowc::engine {
 // @gow1 0039e31c
 void slot_0039e31c(ObjClass*) {}
-// moved to src/engine/engine/levels_update.cpp: c30_level_update_all (0x39f9a8)
 const ObjClassVt g_c30_level_vt = {   // @gow1 004d7220 @gow2-twin 00517930
     level_base_dtor, level_base_destroy_self, slot_0039e31c, c30_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c30_level_alloc, obj_class_slot_50, level_server_free, c30_level_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(c30_level_can_free), c30_level_can_deactivate, c30_level_can_activate, c30_level_find_existing,
 };
-// @gow1 003a0808 @gow2-twin 0043004c  @gow1 003a07c0 @gow2-twin 0042fff0  @gow1 001d70e0 @gow2-twin 002d029c (the destructors are the level base's)
+// @gow1 003a0808 @gow2-twin 0043004c @gow1 003a07c0 @gow2-twin 0042fff0 @gow1 001d70e0 @gow2-twin 002d029c
 ObjClass* c30_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c30_level_vt);
 }
-// @gow1 001d7b74 @gow2-twin 002d0da0 @gow1 001d7e20 @gow2-twin 002d104c  @gow1 001d7e98 @gow2-twin 002d10c4 (the class set's)
+// @gow1 001d7b74 @gow2-twin 002d0da0 @gow1 001d7e20 @gow2-twin 002d104c @gow1 001d7e98 @gow2-twin 002d10c4
 void c30_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-ObjClass* base_level(ObjClass* c);   // world_class.cpp
-// c30_set_update_all (0x1d7adc) moved to src/engine/engine/class_updates.cpp (GOW2 shares it)
+ObjClass* base_level(ObjClass* c);
 void c30_set_update_all(ObjClass* c);
 const ObjClassVt g_c30_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c30_set_destroy_self, c30_set_update_all, c30_make_default);   // @gow1 004d71b8 @gow2-twin 005178c8
-// @gow1 001d7630 @gow1 001d6e78  (class 30 in 0x1bbf84)
+// @gow1 001d7630 @gow1 001d6e78
 void c30_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c30_set_vt);
     child_slot_assign(0x1e);
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 6, the lights (0x4d64a8 over 0x4d17c8); the default level holds the "Lights" table (0x4d5740)
 extern "C" {
-extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;   // the lights' default level
+extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;
 }
 namespace gowc::engine {
 
-
-// lights_can_activate: src/engine/engine/lights_level.cpp
-
-// lights_level_can_activate: src/engine/engine/lights_level.cpp
-
-// lights_level_destroy_self: src/engine/engine/lights_level.cpp
 
 const ObjClassVt g_lights_level_vt = {   // @gow1 004d5740 @gow2-twin 005164b8
     lights_level_dtor, lights_level_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown,
@@ -1188,31 +1115,27 @@ ObjClass* lights_make_default(ObjClass* c) {
     g_006a0fc8 = l;
     return l;
 }
-// lights_set_destroy_self: src/engine/engine/lights_level.cpp
 const ObjClassVt g_lights_set_vt = GOWC_LEVEL_SET_VT(set_dtor, lights_set_destroy_self, world_update_all,
                                                      lights_make_default);   // @gow1 004d64a8 @gow2-twin 00516ff0
-// (class 6, inlined in 0x1bbf84)
 ObjHdr* lights_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_lights_set_vt);
     return &w->hdr;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
 
-// a packet built once and copied where it is needed: 16-byte rows of data at +0x18
 struct PacketTemplate {
     be<u32> _00;
     be<u32> rows;        // 0x04
     be<u32> gif_loops;   // 0x08
-    be<u32> off_0c;      // 0x0c a patched word, from the data's start
-    be<u32> off_10;      // 0x10 the VIF STCYCL code
-    be<u32> off_14;      // 0x14 the end of the GIF data
+    be<u32> off_0c;      // 0x0c
+    be<u32> off_10;      // 0x10
+    be<u32> off_14;      // 0x14
 };
 
-// builds a packet in a 4 KB scratch arena (on the PS3 stack) and copies it out
 template <class Build>
 PacketTemplate* build_template(Build build) {
     alignas(16) static u8 scratch[0x1000];
@@ -1245,12 +1168,11 @@ PacketTemplate* build_template(Build build) {
     return t;
 }
 
-// a DMA tag and VIF codes, then UNPACK V4-32 of a GIF tag with A+D register writes
 void gs_setup_head(u8* start, u32& off_10) {
     using render::vif::put32;
     put32(0x30000000);
     for (int i = 0; i < 4; ++i) put32(0);
-    put32(0x01000101);   // STCYCL 1,1
+    put32(0x01000101);
     off_10 = addr_of(g_0069e1d0.get()) - addr_of(start);
     g_0069e1d0 = g_0069e1d0.get() + 1;
     render::vif::begin_unpack(0, 0x6c000000, 0);
@@ -1258,16 +1180,16 @@ void gs_setup_head(u8* start, u32& off_10) {
     g_0069e1e4 = 0x10;
     g_0069e1e0 = tag;
     tag[3] = 0u;
-    tag[1] = 0x10000000u;   // NREG 1
-    tag[2] = 0xeu;          // A+D
-    tag[0] = 0x8000u;       // EOP
+    tag[1] = 0x10000000u;
+    tag[2] = 0xeu;
+    tag[0] = 0x8000u;
 }
 
-// @gow1 0018beac  the GS state packet: the A+D pairs below
+// @gow1 0018beac
 u32 gs_state_template() {
     return addr_of(build_template([](u8* start, u32& off_0c, u32& off_10, u32& off_14, u32& loops) {
         gs_setup_head(start, off_10);
-        auto* p = reinterpret_cast<be<u64>*>(g_0069e1d0.get()) + 1;   // after the tag's 16 bytes
+        auto* p = reinterpret_cast<be<u64>*>(g_0069e1d0.get()) + 1;
         static const u64 k_pairs[] = {0x1234, 0x18, 0x4567, 0x40, 0x3f80000080808080ull, 1, 0x8000008080ull,
                                       0x3b, 0x5360b, 0x47, 0, 0x42, 0, 0x4e};
         for (u64 v : k_pairs) *++p = v;
@@ -1283,10 +1205,10 @@ u32 gs_state_template() {
     }));
 }
 
-// @gow1 0018ca24  the same state without the DMA tag, and with 0x50000 for register 0x3b
+// @gow1 0018ca24
 u32 gs_state_template_bare() {
     return addr_of(build_template([](u8* start, u32& off_0c, u32&, u32& off_14, u32& loops) {
-        *g_0069e1d0.get() = 0x01000101u;   // STCYCL 1,1
+        *g_0069e1d0.get() = 0x01000101u;
         g_0069e1d0 = g_0069e1d0.get() + 1;
         render::vif::begin_unpack(0, 0x6c000000, 0);
         auto* tag = g_0069e1d0.get();
@@ -1308,9 +1230,8 @@ u32 gs_state_template_bare() {
         render::vif::end_unpack();
     }));
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 8, c8 (0x4d5a80 over 0x4d17c8)
 extern "C" {
 extern gowc::be<gowc::u32> g_006a20c8, g_006a20cc, g_006a20d0, g_006a20d4, g_006a20d8, g_006a20dc, g_006a20e0, g_006a20e4;
 }
@@ -1318,25 +1239,24 @@ namespace gowc::engine {
 const ObjClassVt g_c8_level_vt = {   // @gow1 004d5990 @gow2-twin 00516698
     level_base_dtor, level_base_destroy_self, level_base_register, c8_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c8_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0038c48c @gow2-twin 004248a0  @gow1 0038c524 @gow2-twin 004247e0  @gow1 0038bef8 @gow2-twin 00423da0 (the destructors are the level base's)
+// @gow1 0038c48c @gow2-twin 004248a0 @gow1 0038c524 @gow2-twin 004247e0 @gow1 0038bef8 @gow2-twin 00423da0
 ObjClass* c8_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c8_level_vt);
 }
-// @gow1 0038c4ac @gow2-twin 00424828  @gow1 0038c048 @gow2-twin 0042439c (the class set's)
+// @gow1 0038c4ac @gow2-twin 00424828 @gow1 0038c048 @gow2-twin 0042439c
 void c8_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c8_set_vt = GOWC_LEVEL_SET_VT(set_dtor, c8_set_destroy_self, c8_set_update_all, c8_make_default);   // @gow1 004d5a80 @gow2-twin 00516788
-// @gow1 0018d4fc @gow1 0018d088  (class 8 in 0x1bbf84)
+// @gow1 0018d4fc @gow1 0018d088
 void c8_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c8_set_vt);
     gs_state_template();
     g_006a20c8 = gs_state_template();
     g_006a20cc = gs_state_template_bare();
-    // 128 copies of each template's data, one after another
     struct Copies { be<u32>& src; be<u32>& stride; be<u32>& buf; };
     for (Copies c : {Copies{g_006a20c8, g_006a20d0, g_006a20d4}, Copies{g_006a20cc, g_006a20d8, g_006a20dc}}) {
         const u32 n = *ptr<be<u32>>(u32(c.src) + 4);
@@ -1348,14 +1268,13 @@ void c8_set_construct(void* obj, const ObjDef* def) {
     g_006a20e4 = 0;
     g_006a20e0 = 0;
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 12, c12 (0x4d55e0 over 0x4d17c8)
-namespace gowc::render { void c12_set_textures_relayout(gowc::engine::ObjClass* c); }   // 0x389c78 render_misc_b.cpp
+namespace gowc::render { void c12_set_textures_relayout(gowc::engine::ObjClass* c); }
 extern "C" {
 }
 namespace gowc::engine {
-// @gow1 0018462c  (GOW2 0x279dcc: src/gow2/render/texture_vram2.cpp)  each active texture of the texture server gives up its VRAM slot
+// @gow1 0018462c
 void texture_server_release_all(ObjClass* srv, s32 force, s32 all) {
     for (ObjLink* n = srv->active.get(); n;) {
         render::gs_texture_release(reinterpret_cast<render::GsTexture*>(obj_from_active_link(n)), force, all);
@@ -1363,7 +1282,7 @@ void texture_server_release_all(ObjClass* srv, s32 force, s32 all) {
     }
 }
 
-// @gow1 001846a4  (GOW2 0x279e44: texture_vram2.cpp)  slot 0x60: the level's textures leave VRAM (all of them, forced)
+// @gow1 001846a4
 bool texture_level_can_deactivate(ObjClass*, ObjHdr* o) {
     texture_server_release_all(o ? sub_of_hdr(o) : nullptr, 1, 1);
     return true;
@@ -1372,25 +1291,23 @@ bool texture_level_can_deactivate(ObjClass*, ObjHdr* o) {
 const ObjClassVt g_c12_level_vt = {   // @gow1 004d5568 @gow2-twin 005162e0
     level_base_dtor, level_base_destroy_self, level_base_register, obj_class_deactivate_pending, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, render::texture_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), texture_level_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0038a180 @gow2-twin 00422878  @gow1 0038a0c0 @gow2-twin 00422910  @gow1 00389ad0 @gow2-twin 004224a0 (the destructors are the level base's)
+// @gow1 0038a180 @gow2-twin 00422878 @gow1 0038a0c0 @gow2-twin 00422910 @gow1 00389ad0 @gow2-twin 004224a0
 ObjClass* c12_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c12_level_vt);
 }
-// @gow1 0038a108 @gow2-twin 00422898  @gow1 00389e38 @gow2-twin 004225f0 (the class set's)
+// @gow1 0038a108 @gow2-twin 00422898 @gow1 00389e38 @gow2-twin 004225f0
 void c12_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-// slot 0x3c is class 12's own (0x389c78, render_misc_b.cpp): after a level's records, the textures are laid
-// out in VRAM again
 static ObjClassVt c12_set_vt_make() {
     ObjClassVt v = GOWC_LEVEL_SET_VT(set_dtor, c12_set_destroy_self, world_update_all, c12_make_default);
     v.slot_3c = render::c12_set_textures_relayout;
     return v;
 }
 const ObjClassVt g_c12_set_vt = c12_set_vt_make();   // @gow1 004d55e0 @gow2-twin 00516358
-// @gow1 00186888 @gow1 00186bb0  (class 12 in 0x1bbf84)
+// @gow1 00186888 @gow1 00186bb0
 void c12_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c12_set_vt);
@@ -1412,15 +1329,13 @@ void c12_set_construct(void* obj, const ObjDef* def) {
     render::g_gs_vram.ring_oldest = 0;
     render::g_gs_vram.ring_newest = 0;
 }
-}  // namespace gowc::engine
-// ==== class 35, c35 (0x4d5920 over 0x4d17c8)
+}
 extern "C" {
 }
 namespace gowc::engine {
 const ObjClassVt g_render_level_vt = {   // @gow1 004d5648 @gow2-twin 005163c0
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, obj_class_alloc, obj_class_slot_50, obj_class_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// class 35's default level ends up a line level (0x4d79c0 over 0x4d5648): its objects are line servers
 const ObjClassVt g_line_level_vt = {   // @gow1 004d79c0
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
@@ -1430,55 +1345,52 @@ const ObjClassVt g_line_level_vt = {   // @gow1 004d79c0
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0 @gow2-twin 00422af8  @gow1 0038a510 @gow2-twin 00422ab0  @gow1 0038b29c  @gow1 003a6cf8  @gow1 003a6d18 (the destructors are the level base's)
+// @gow1 0038a4f0 @gow2-twin 00422af8 @gow1 0038a510 @gow2-twin 00422ab0 @gow1 0038b29c @gow1 003a6cf8 @gow1 003a6d18
 ObjClass* c35_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_line_level_vt);
 }
-// @gow1 0038b934  @gow1 0038b8b0 (the class set's)
+// @gow1 0038b934 @gow1 0038b8b0
 void c35_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c35_set_vt = GOWC_RENDER_SET_VT(set_dtor, c35_set_destroy_self, world_update_all, c35_make_default);   // @gow1 004d5920
-// (class 0x23, inlined in 0x189ff8, the render server's alloc)
 ObjHdr* c35_set_alloc(const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));
     level_set_construct(w, def, &g_c35_set_vt);
     return &w->hdr;
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 24, sound (0x4d6208 over 0x4d17c8)
 extern "C" {
 extern gowc::u8 g_006cfe0c[0x194];
-extern gowc::u8 g_0052b5c0[0x64];        // the sound mode: +0 force volumes, +4 / +8 the playback mode, +0x28 group categories
-extern gowc::u8 g_006d0754[0xac];        // the pad: +0xa4 buttons down, +0xa8 held before
+extern gowc::u8 g_0052b5c0[0x64];
+extern gowc::u8 g_006d0754[0xac];
 }
 namespace gowc::engine {
-// the sound settings at 0x6cfe0c (the parts class 24's constructor sets)
 struct SoundSettings {
     u8 _00[8];
-    be<u32> tick_result;      // 0x08 SMPD 0x1a's answer at the frame's start (0 again at its end)
-    be<u32> tick_result_end;  // 0x0c ... at its end
-    be<u32> category_volume[3];   // 0x10 0x400 each (0 music, 1 sound effects)
+    be<u32> tick_result;      // 0x08
+    be<u32> tick_result_end;  // 0x0c
+    be<u32> category_volume[3];   // 0x10
     u8 _1c[0x14];
-    be<u32> faded_out;        // 0x30 the groups whose fade-in finished (SMPD 0x10); keeps the reverb
-    be<u32> manager;          // 0x34 the class 24 manager
-    be<s32> reverb_target;    // 0x38 8000 (class 26's listeners set it each frame)
+    be<u32> faded_out;        // 0x30
+    be<u32> manager;          // 0x34
+    be<s32> reverb_target;    // 0x38
     be<s32> reverb_current;   // 0x3c
-    be<f32> group_volume[15]; // 0x40 the SCREAM groups' volumes (at start: SCREAM's own)
-    be<f32> reverb_base;      // 0x7c 8000.0
-    be<f32> group_applied[16];   // 0x80 the volume last handed to SCREAM
-    struct { be<u32> state; be<f32> t, duration; } fades[15];   // 0xc0 state 1 fading in, 2 done, 3 out
+    be<f32> group_volume[15]; // 0x40
+    be<f32> reverb_base;      // 0x7c
+    be<f32> group_applied[16];   // 0x80
+    struct { be<u32> state; be<f32> t, duration; } fades[15];   // 0xc0
     u8 _174[0x14];
-    be<u32> tick_done;        // 0x188 the tick of the last finished frame
+    be<u32> tick_done;        // 0x188
     be<u32> _18c;             // 0x18c
-    be<u32> tick;             // 0x190 1..255
+    be<u32> tick;             // 0x190
 };
 GOWC_SIZE(SoundSettings, 0x194);
 inline SoundSettings* sound_settings() { return reinterpret_cast<SoundSettings*>(g_006cfe0c); }
-// @gow1 001b28d0  each active sound object let go through the level's own slot 0x60
+// @gow1 001b28d0
 void sound_level_release_active(ObjClass* l) {
     for (ObjLink* n = l->active.get(); n;) {
         l->vt->can_deactivate(l, obj_from_active_link(n));
@@ -1486,7 +1398,7 @@ void sound_level_release_active(ObjClass* l) {
     }
 }
 
-// @gow1 001b5534  slot 0x60: the level's objects let go, then the base's deactivate (inlined)
+// @gow1 001b5534
 bool sound_level_can_deactivate(ObjClass* c, ObjHdr* o) {
     sound_level_release_active(o ? sub_of_hdr(o) : nullptr);
     return level_base_can_deactivate(c, o);
@@ -1494,7 +1406,7 @@ bool sound_level_can_deactivate(ObjClass* c, ObjHdr* o) {
 const ObjClassVt g_sound_level_vt = {   // @gow1 004d6270
     level_base_dtor, level_base_destroy_self, level_base_register, level_base_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, sound_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), sound_level_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0039061c @gow2-twin 0042c8f0 @gow2-twin 00428cd0  @gow1 0039063c @gow2-twin 0042c910 @gow2-twin 00428c88  @gow1 001b3830 @gow2-twin 002a78a0 (the destructors are the level base's)
+// @gow1 0039061c @gow2-twin 0042c8f0 @gow2-twin 00428cd0 @gow1 0039063c @gow2-twin 0042c910 @gow2-twin 00428c88 @gow1 001b3830 @gow2-twin 002a78a0
 ObjClass* sound_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_sound_level_vt);
@@ -1508,12 +1420,10 @@ void sound_tick_end(u32 r, u32) {
     g->tick_result_end = r;
 }
 
-// each sound group's fade time (seconds; 0x4781b0)
 constexpr f32 kGroupFadeTime[15] = {0.5f, 0.5f, 0.03f, 0.5f, 0.5f, 0.5f, 0.5f, 0.03f,
                                     0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
 
-// @gow1 001b40fc  the groups of `mask` fade in (in != 0), or every other group fades out (in == 0); groups
-// whose fade-in had finished start over at once (SMPD 0x10 told, their "faded" bits cleared)
+// @gow1 001b40fc
 void sound_groups_fade(s32 in, u32 mask) {
     if (in == 0) mask = ~mask;
     SoundSettings* g = sound_settings();
@@ -1523,7 +1433,7 @@ void sound_groups_fade(s32 in, u32 mask) {
         const f32 t = kGroupFadeTime[i];
         auto& f = g->fades[i];
         if (mask & bit) {
-            if (u32(f.state) - 1 > 1) {   // not fading in or done
+            if (u32(f.state) - 1 > 1) {
                 f.duration = t;
                 f.state = 1;
             }
@@ -1541,7 +1451,7 @@ void sound_groups_fade(s32 in, u32 mask) {
     g->faded_out = u32(g->faded_out) & ~restarted;
 }
 
-// @gow1 001b3054  SCREAM's playback mode, when it changes
+// @gow1 001b3054
 void sound_set_playback_mode(s32 mode) {
     if (s32(*reinterpret_cast<be<s32>*>(g_0052b5c0 + 4)) == mode) return;
     snd::set_playback_mode(mode);
@@ -1549,11 +1459,10 @@ void sound_set_playback_mode(s32 mode) {
     *reinterpret_cast<be<s32>*>(g_0052b5c0 + 4) = mode;
 }
 
-// @gow1 001b5124  class 24's update_all: the banks, SMPD's frame, the groups' fades and volumes, the reverb,
-// the default level, the playback mode
+// @gow1 001b5124
 void sound_set_update_all(ObjClass* c) {
     SoundSettings* g = sound_settings();
-    constexpr u32 kSmpd = 0x534d5044;   // 'SMPD'
+    constexpr u32 kSmpd = 0x534d5044;
     g->_18c = 0;
     sound_banks_service();
     u32 tick = u32(g->tick) + 1;
@@ -1566,7 +1475,7 @@ void sound_set_update_all(ObjClass* c) {
     snd::plugin_call5(kSmpd, 2, u32(render::g_video.frame), 0, 0, 0, 0);
     auto& force = *reinterpret_cast<be<u32>*>(g_0052b5c0);
     const auto* category = reinterpret_cast<const be<u32>*>(g_0052b5c0 + 0x28);
-    const f32 step = 1.0f / 60.0f;   // (0x3c888889)
+    const f32 step = 1.0f / 60.0f;
     u32 done = 0;
     for (s32 i = 0; i < 15; ++i) {
         auto& f = g->fades[i];
@@ -1612,29 +1521,23 @@ void sound_set_update_all(ObjClass* c) {
     if ((pressed & 0x100) || (pressed & 0x800)) snd::plugin_call5(kSmpd, 0x12, 0, 0, 0, 0, 0);
 }
 
-// @gow1 001b56d0 @gow1 001b5e08 @gow2-twin 002a9a44 @gow2-twin 002aa0b0  the sound set's destructor: its own table
-// stored, the SCREAM system stopped, then the class set's (the 0x34 / 0x28 frees and the base table)
+// @gow1 001b56d0 @gow1 001b5e08 @gow2-twin 002a9a44 @gow2-twin 002aa0b0
 void sound_set_dtor(ObjClass* c) {
     snd::stop_sound_system();
     set_dtor(c);
 }
-// @gow1 001b634c @gow2-twin 002a9f60  the same, then freed
+// @gow1 001b634c @gow2-twin 002a9f60
 void sound_set_destroy_self(ObjClass* c) {
     sound_set_dtor(c);
     mem::free_checked(c);
 }
-// The two sound sets (this one and class 26's below) do not pause with the world: their pause_all / resume_all
-// slots are empty functions on the PS3 (0x1b2a18 / 0x1b2a1c; class 26: 0x1aef48 / 0x1aef4c), not the other
-// sets' world_pause_all. With those, class 26's servers (still "new") were paused with the game, no emitter was
-// updated while a menu was up, and the sounds the menus ask for on the game's own emitter (Power Up cursor and
-// power-up sounds, the pop-ups) never got a volume and never started (issue #15)
 const ObjClassVt g_sound_set_vt = [] {   // @gow1 004d6208 @gow2-twin 00516d78
     ObjClassVt vt = GOWC_LEVEL_SET_VT(sound_set_dtor, sound_set_destroy_self, sound_set_update_all, sound_make_default);
-    vt.pause_all = obj_class_slot_2c;    // 0x30 0x1b2a18 (empty)
-    vt.resume_all = obj_class_slot_2c;   // 0x34 0x1b2a1c (empty)
+    vt.pause_all = obj_class_slot_2c;
+    vt.resume_all = obj_class_slot_2c;
     return vt;
 }();
-// @gow1 001b2cc0 @gow1 001b3d68  (class 24 in 0x1bbf84)
+// @gow1 001b2cc0 @gow1 001b3d68
 void sound_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_sound_set_vt);
@@ -1655,49 +1558,45 @@ void sound_set_construct(void* obj, const ObjDef* def) {
     g->reverb_base = 8000.0f;
     for (auto& f : g->group_applied) f = 0.0f;
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 26, c26 (0x4d60b0 over 0x4d17c8)
-namespace gowc::engine { void c26_levels_follow(void* level, void* node); }  // engine/c26_follow_b.cpp
+namespace gowc::engine { void c26_levels_follow(void* level, void* node); }
 extern "C" {
 extern gowc::u8 g_006cfd4c[0xc0];
-// class 26's level objects (vtable 0x4d6190, over the pooled manager 0x4d4380)
-extern gowc::be<gowc::u32> g_006d03ec;              // sound changes held (nonzero)
-extern gowc::be<gowc::f32> g_0052b750;              // the frame's scaled step
-extern gowc::u8 g_0052b59c[0xc8];                   // the sound tuning values (reverb presets)
-extern gowc::be<gowc::f32> g_0052b74c;   // the frame time (seconds)
-extern gowc::be<gowc::f32> g_0052b754;   // a second time scale (1)
-extern gowc::be<gowc::f32> g_0052b758;   // the game's time scale
+extern gowc::be<gowc::u32> g_006d03ec;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::u8 g_0052b59c[0xc8];
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::be<gowc::f32> g_0052b754;
+extern gowc::be<gowc::f32> g_0052b758;
 }
 namespace gowc::engine {
-// the class 26 state at 0x6cfd4c
 struct C26State {
     struct { be<u32> a, b; } pairs[16];   // 0x00
-    be<f32> reverb_sum;                   // 0x80 the reverb zones' weighted levels this frame
-    be<f32> reverb_weight;                // 0x84 ... and their weights
-    ObjLink nodes;                        // 0x88 a ring of C26Node
-    be<u32> override_reverb;              // 0x90 /System/Sound: keep the base reverb
+    be<f32> reverb_sum;                   // 0x80
+    be<f32> reverb_weight;                // 0x84
+    ObjLink nodes;                        // 0x88
+    be<u32> override_reverb;              // 0x90
     be<f32> doppler;                      // 0x94
     be<f32> directionality;               // 0x98
-    be<f32> slowmo_scale;                 // 0x9c pitch units per octave of time scale (1)
-    be<f32> slowmo_max_slew;              // 0xa0 pitch change per second at most
-    be<s32> slowmo_pitch;                 // 0xa4 the current pitch offset (truncated)
+    be<f32> slowmo_scale;                 // 0x9c
+    be<f32> slowmo_max_slew;              // 0xa0
+    be<s32> slowmo_pitch;                 // 0xa4
     be<u32> node_count;                   // 0xa8
     be<f32> slowmo_pitch_f;               // 0xac
     be<u32> default_node;                 // 0xb0
 };
 struct C26Node {
     ObjLink link;      // 0x00
-    be<u32> _08;       // 0x08 0x400
+    be<u32> _08;       // 0x08
     be<u32> owner;     // 0x0c
-    Mat4 m[3];         // 0x10 identity
+    Mat4 m[3];         // 0x10
 };
 GOWC_SIZE(C26Node, 0xd0);
 
-// c26_node_construct (0x1b1e50) moved to src/engine/engine/c26_node.cpp (GOW2's game_init makes its root node)
 void c26_node_construct(C26Node* n, u32 owner);
 
-// @gow1 001b1f64  a node in the ring; with an owner, also handed to the owner's current level (0x1aedc4)
+// @gow1 001b1f64
 C26Node* c26_node_make(LevelSet* set, u32 owner) {
     auto* n = static_cast<C26Node*>(mem::heap_alloc(mem::heap_current(), 0xd0, 0x10));
     c26_node_construct(n, owner);
@@ -1707,7 +1606,7 @@ C26Node* c26_node_make(LevelSet* set, u32 owner) {
     g->nodes.prev = &n->link;
     n->link.prev = last;
     last->next = &n->link;
-    if (owner) {   // the set's current level in its current bank
+    if (owner) {
         const u8* s = reinterpret_cast<const u8*>(set);
         const u32 bank = *reinterpret_cast<const be<u32>*>(s + 0x44);
         const u32 slots = *ptr<be<u32>>(u32(*reinterpret_cast<const be<u32>*>(s + 0x24)) + bank * 0xc);
@@ -1719,25 +1618,24 @@ C26Node* c26_node_make(LevelSet* set, u32 owner) {
 }
 void c26_obj_wake_ring(ObjHdr* o);
 
-// ---- class 26's objects (0xd8 bytes, from the server's pool): a Node with a ring of attached objects
 struct C26Obj : Node {
     bep<ObjClass> server;   // 0x70
-    ObjLink ring;           // 0x74 attached objects (their link at +0x10)
-    bep<void> node;         // 0x7c the C26Node it follows (null: none)
+    ObjLink ring;           // 0x74
+    bep<void> node;         // 0x7c
     be<u32> _80;            // 0x80
     be<u32> _84;            // 0x84
     be<u32> _88;            // 0x88
-    be<u32> d_10[4];        // 0x8c def +0x10..+0x1c
-    be<u32> d_20[8];        // 0x9c def +0x20..+0x3c
+    be<u32> d_10[4];        // 0x8c
+    be<u32> d_20[8];        // 0x9c
     be<u32> d_40;           // 0xbc
-    u8 all_nodes;           // 0xc0 def +0x44: follow every node of the ring (else none)
+    u8 all_nodes;           // 0xc0
     u8 d_45;                // 0xc1
-    be<u16> flags;          // 0xc2 def +0x46; bit 1: register the name in the current frame
+    be<u16> flags;          // 0xc2
     be<u32> d_48;           // 0xc4
     be<u32> d_4c;           // 0xc8
     be<u16> _cc;            // 0xcc
     u8 _ce, _cf;            // 0xce
-    be<u32> name_hash;      // 0xd0 the frame registration (0: none)
+    be<u32> name_hash;      // 0xd0
     u8 _d4[4];
 };
 #pragma clang diagnostic push
@@ -1753,7 +1651,7 @@ namespace {
 ObjHdr* hdr_of_ring_link(ObjLink* l) { return reinterpret_cast<ObjHdr*>(reinterpret_cast<u8*>(l) - 0x10); }
 }
 
-// @gow1 001af580 @gow1 001afbbc  (the definition's name at +0x50)
+// @gow1 001af580 @gow1 001afbbc
 void c26_obj_construct(C26Obj* o, const ObjDef* def, ObjClass* server) {
     node_init(o, def);
     o->server = server;
@@ -1778,7 +1676,7 @@ void c26_obj_construct(C26Obj* o, const ObjDef* def, ObjClass* server) {
         o->name_hash = frame_register(current_frame(), name, addr_of(o));
 }
 
-// @gow1 001af700  slot 0x4c
+// @gow1 001af700
 ObjHdr* c26_obj_alloc(ObjClass* c, const ObjDef* def) {
     auto* o = static_cast<C26Obj*>(mem::pool_alloc(static_cast<PooledServer*>(c)->pool.get()));
     c26_obj_construct(o, def, c);
@@ -1792,7 +1690,7 @@ void c26_obj_follow(C26Obj* o, void* node) {
     o->_84 = 0;
 }
 
-// @gow1 001aeeb0  no node, or (all_nodes) each node of the ring in turn: the last one stays
+// @gow1 001aeeb0
 void c26_obj_bind(C26Obj* o) {
     if (!o->all_nodes) {
         c26_obj_follow(o, nullptr);
@@ -1802,14 +1700,14 @@ void c26_obj_bind(C26Obj* o) {
     for (ObjLink* n = head->next.get(); n != head; n = n->next.get()) c26_obj_follow(o, n);
 }
 
-// @gow1 001b07ec  slot 0x58
+// @gow1 001b07ec
 bool c26_obj_construct_slot(ObjClass* c, ObjHdr* o, const ObjDef*) {
     c26_obj_bind(static_cast<C26Obj*>(o));
     o->slot = u16(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(c) + 0x20)));
     return true;
 }
 
-// @gow1 001ae8d4  deactivates each active object of the ring
+// @gow1 001ae8d4
 void c26_obj_sleep_ring(C26Obj* o) {
     ObjLink* head = &o->ring;
     for (ObjLink* n = head->next.get(); n != head; n = n->next.get()) {
@@ -1821,19 +1719,19 @@ void c26_obj_sleep_ring(C26Obj* o) {
     }
 }
 
-// @gow1 001aecd0  slot 0x60
+// @gow1 001aecd0
 bool c26_obj_can_deactivate(ObjClass*, ObjHdr* o) {
     c26_obj_sleep_ring(static_cast<C26Obj*>(o));
     return true;
 }
 
-// @gow1 001aeca8  slot 0x64
+// @gow1 001aeca8
 bool c26_obj_can_activate(ObjClass*, ObjHdr* o) {
     c26_obj_wake_ring(o);
     return true;
 }
 
-// @gow1 001b0bb4  unlinks every attached object and marks it for destruction (an inactive one is destroyed now)
+// @gow1 001b0bb4
 void c26_obj_drop_ring(C26Obj* o) {
     ObjLink* head = &o->ring;
     while (head->next.get() != head) {
@@ -1852,8 +1750,6 @@ void c26_obj_drop_ring(C26Obj* o) {
     }
 }
 
-// Sets the follow mode (+0xc0, the actors use 3). Going from or to 0 drops the ring and rebinds;
-// one nonzero value to another only stores it.
 // @gow1 001b0c94
 void c26_obj_set_follow(Obj* obj, u32 mode) {
     auto* o = static_cast<C26Obj*>(obj);
@@ -1868,7 +1764,7 @@ void c26_obj_set_follow(Obj* obj, u32 mode) {
     c26_obj_bind(o);
 }
 
-// @gow1 001b0f00  an instance going back to the cache: its attached objects dropped, +0xcc..+0xcf cleared
+// @gow1 001b0f00
 void c26_obj_release(Obj* obj) {
     auto* o = static_cast<C26Obj*>(obj);
     c26_obj_drop_ring(o);
@@ -1883,8 +1779,7 @@ void c26_obj_destruct(C26Obj* o) {
     obj_detach(o);
 }
 
-// @gow1 001af4f0  instance_reset: the first time, the animation channel of the object's node gets its
-// values (+0x9c, type 9)
+// @gow1 001af4f0
 void c26_obj_bind_channel(Obj* obj) {
     auto* o = static_cast<C26Obj*>(obj);
     if (u16(o->flags) & 0x800) return;
@@ -1895,18 +1790,16 @@ void c26_obj_bind_channel(Obj* obj) {
     **reinterpret_cast<bep<be<u32>>*>(ch + 0x64) = 9;
 }
 
-// @gow1 001b0fd0  slot 0x54
+// @gow1 001b0fd0
 void c26_obj_free(ObjClass* c, ObjHdr* o) {
     c26_obj_destruct(static_cast<C26Obj*>(o));
     mem::pool_free(static_cast<PooledServer*>(c)->pool.get(), o);
 }
 
-ObjHdr* c26_record_load(ObjClass*, void* rec, void* payload);   // 0x1af908 c26_record.cpp
+ObjHdr* c26_record_load(ObjClass*, void* rec, void* payload);
 
-void c26_server_update_all(ObjClass* c);   // 0x1b0af4 (below)
-// c26_server_dtor (0x1b1b68) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
+void c26_server_update_all(ObjClass* c);
 void c26_server_dtor(ObjClass* c);
-// c26_server_destroy_self (0x1b1d20) moved to src/engine/engine/level_slots.cpp (GOW2 shares it)
 void c26_server_destroy_self(ObjClass* c);
 const ObjClassVt g_c26_server_vt = {   // @gow1 004d6190 @gow2-twin 00516ed0
     c26_server_dtor, c26_server_destroy_self, pooled_register, c26_server_update_all, obj_class_shutdown, obj_class_create, obj_class_activate,
@@ -1918,16 +1811,15 @@ const ObjClassVt g_c26_server_vt = {   // @gow1 004d6190 @gow2-twin 00516ed0
     obj_class_find_existing,
 };
 
-// class 26's level object (0x50 bytes): its 0xd8-byte objects from the world's shared class 26 pool
 struct C26Server : PooledServer {
-    bep<ObjClass> level;   // 0x4c class 24's current level when it was made
+    bep<ObjClass> level;   // 0x4c
 };
 GOWC_SIZE(C26Server, 0x50);
 
 LevelLinkRing* c26_servers(ObjClass* l) { return reinterpret_cast<LevelLinkRing*>(reinterpret_cast<u8*>(l) + 0x3c); }
 
-// @gow1 001b1284  slot 0x4c: added at the end of the default level's ring of its servers
-// (@gow1 001b10b4 @gow1 001b0924 the constructor)
+// @gow1 001b1284
+// @gow1 001b10b4 @gow1 001b0924
 ObjHdr* c26_server_make(ObjClass* c, const ObjDef* def) {
     auto* s = static_cast<C26Server*>(mem::alloc(sizeof(C26Server)));
     pooled_server_init(s, def, &g_c26_server_vt, 0);
@@ -1946,7 +1838,7 @@ ObjHdr* c26_server_make(ObjClass* c, const ObjDef* def) {
     return &s->hdr;
 }
 
-// @gow1 001ae804  each object on a class-26 object's ring at +0x74 (link at +0x10 of the child)
+// @gow1 001ae804
 void c26_obj_wake_ring(ObjHdr* o) {
     auto* head = reinterpret_cast<ObjLink*>(reinterpret_cast<u8*>(o) + 0x74);
     for (ObjLink* n = head->next.get(); n && n != head; n = n->next.get()) {
@@ -1958,34 +1850,33 @@ void c26_obj_wake_ring(ObjHdr* o) {
     }
 }
 
-// a sound on a class 26 object's ring (its ObjHdr; 0x18 the play state, 0x1a flags, 0x20 SCREAM's handle)
 namespace {
 u8* ring_sound(ObjLink* n) { return n ? reinterpret_cast<u8*>(n) - 0x10 : nullptr; }
 be<u16>& ring_sound_flags(u8* h) { return *reinterpret_cast<be<u16>*>(h + 0x1a); }
 }
 
-// @gow1 001b2b60  SMPD 0x18 (handle, 1): the sound paused (flag 0x1000 on)
+// @gow1 001b2b60
 void c26_sound_pause(u8* h) {
     ring_sound_flags(h) = u16(u16(ring_sound_flags(h)) | 0x1000);
     snd::plugin_call5(0x534d5044, 0x18, u32(s32(*reinterpret_cast<be<s32>*>(h + 0x20))), 1, 0, 0, 0);
 }
 
-// @gow1 001b2b00  SMPD 0x18 (handle, 0): the sound goes on (flag 0x1000 off)
+// @gow1 001b2b00
 void c26_sound_resume(u8* h) {
     ring_sound_flags(h) = u16(u16(ring_sound_flags(h)) & 0xefffu);
     snd::plugin_call5(0x534d5044, 0x18, u32(s32(*reinterpret_cast<be<s32>*>(h + 0x20))), 0, 0, 0, 0);
 }
 
-// @gow1 001aeaec @gow2-twin 002a3648  1: the object's sounds are paused (its pause count +0xcf above 0)
+// @gow1 001aeaec @gow2-twin 002a3648
 u8 c26_obj_paused(C26Obj* o) { return s8(o->_cf) > 0 ? 1 : 0; }
 
-// @gow1 001aebf8  send 0 / 1's volume (0..0x400) in the halves of +0xa0
+// @gow1 001aebf8
 void c26_obj_set_send(C26Obj* o, s32 volume, u32 send) {
     const u32 shift = send << 4;
     o->d_20[1] = (u32(o->d_20[1]) & (0xffff0000u >> shift)) | (u32(volume) << shift);
 }
 
-// @gow1 001b063c  one more pause: the first pauses every sound of the ring
+// @gow1 001b063c
 void c26_obj_pause(C26Obj* o) {
     o->_cf = u8(o->_cf + 1);
     if (s8(o->_cf) != 1) return;
@@ -1993,7 +1884,7 @@ void c26_obj_pause(C26Obj* o) {
     for (ObjLink* n = head->next.get(); n != head; n = n->next.get()) c26_sound_pause(ring_sound(n));
 }
 
-// @gow1 001b05b4  one pause fewer: the last lets every sound of the ring go on
+// @gow1 001b05b4
 void c26_obj_resume(C26Obj* o) {
     o->_cf = u8(o->_cf - 1);
     if (s8(o->_cf) != 0) return;
@@ -2001,7 +1892,7 @@ void c26_obj_resume(C26Obj* o) {
     for (ObjLink* n = head->next.get(); n != head; n = n->next.get()) c26_sound_resume(ring_sound(n));
 }
 
-// @gow1 001b04a0  every sound of the ring told to stop (play state 3 unless idle 0 / 4), flag 0x2000 off
+// @gow1 001b04a0
 void c26_obj_stop(C26Obj* o) {
     ObjLink* head = &o->ring;
     for (ObjLink* n = head->next.get(); n != head; n = n->next.get()) {
@@ -2023,9 +1914,9 @@ bool c26_level_can_activate(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-void c26_obj_kill_all(C26Obj* o);   // 0x1af178 (below)
+void c26_obj_kill_all(C26Obj* o);
 
-// @gow1 001af258  each active object's voices killed and its ring deactivated
+// @gow1 001af258
 void c26_level_sleep_active(ObjClass* l) {
     for (ObjLink* n = l->active.get(); n;) {
         auto* o = static_cast<C26Obj*>(obj_from_active_link(n));
@@ -2035,20 +1926,19 @@ void c26_level_sleep_active(ObjClass* l) {
     }
 }
 
-// @gow1 001af2b8 @gow2-open 002a6f00 @gow2-open 002a6fb4  slot 0x60
+// @gow1 001af2b8 @gow2-open 002a6f00 @gow2-open 002a6fb4
 bool c26_level_can_deactivate(ObjClass*, ObjHdr* o) {
     c26_level_sleep_active(o ? sub_of_hdr(o) : nullptr);
     return true;
 }
 
-// @gow1 001b0834  slot 0x54: the object's node taken off the class's ring (+0x3c) and given back to
-// pool_12, then the object destroys itself
+// @gow1 001b0834
 void c26_level_free(ObjClass* c, ObjHdr* o) {
     ObjClass* obj = o ? sub_of_hdr(o) : nullptr;
     auto* head = reinterpret_cast<LevelLinkRing*>(reinterpret_cast<u8*>(c) + 0x3c);
     LevelLinkRing* n = head->next;
     while (n != head && n->object.get() != obj) n = n->next;
-    if (n != head) {   // (the PS3 unlinks a null node when it is not there)
+    if (n != head) {
         LevelLinkRing* prev = n->prev;
         prev->next = n->next;
         n->next->prev = prev;
@@ -2062,25 +1952,21 @@ void c26_level_free(ObjClass* c, ObjHdr* o) {
 const ObjClassVt g_c26_level_vt = {   // @gow1 004d6118
     level_base_dtor, level_base_destroy_self, level_base_register, level_base_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c26_server_make, obj_class_slot_50, c26_level_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), c26_level_can_deactivate, c26_level_can_activate, level_base_find_existing,
 };
-// @gow1 003904d8  @gow1 00390574  @gow1 001aff98 (the destructors are the level base's)
+// @gow1 003904d8 @gow1 00390574 @gow1 001aff98
 ObjClass* c26_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
-    // (0x44 bytes: +0x3c the ring of its servers)
     ObjClass* l = make_default_level(c, (type << 16) | type | 0x40000000, &g_c26_level_vt, 0x44);
     LevelLinkRing* head = c26_servers(l);
     head->prev = head;
     head->next = head;
     return l;
 }
-// ---- class 26's emitters' frame: the sound to play, its volume / pan by the listener node, and the
-// voices (class 24's 0x38-byte objects on the emitter's ring) brought up to date
 
 
 namespace {
 SoundVoice* voice_of(ObjLink* l) {
     return l ? reinterpret_cast<SoundVoice*>(reinterpret_cast<u8*>(l) - 0x10) : nullptr;
 }
-// the emitter's sound defs: 1-based, over d_10 / d_20 (+0x88 + 4 i)
 u32 c26_sound(C26Obj* o, s32 i) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x88 + i * 4); }
 be<f32>& c26_weight(C26Obj* o) { return *reinterpret_cast<be<f32>*>(&o->_80); }
 void set_field(be<s16>& f, s32 v, be<u32>& dirty, u32 bit) {
@@ -2088,9 +1974,9 @@ void set_field(be<s16>& f, s32 v, be<u32>& dirty, u32 bit) {
     f = s16(v);
     dirty = u32(dirty) | bit;
 }
-}  // namespace
+}
 
-// @gow1 001aee60  a reverb zone's level (relative to the base) into the frame's weighted sum
+// @gow1 001aee60
 void c26_reverb_add(s32 level, f32 weight) {
     auto* g = reinterpret_cast<C26State*>(g_006cfd4c);
     const s32 base = s32(f32(sound_settings()->reverb_base));
@@ -2098,17 +1984,14 @@ void c26_reverb_add(s32 level, f32 weight) {
     g->reverb_sum = std::fmaf(f32(level - base), weight, f32(g->reverb_sum));
 }
 
-// sound_handle_alive (0x1b2754), SoundRef, sound_is_ref (0x1b2804) and sound_ref_resolve
-// (0x1b328c) moved to src/engine/engine/sound_ref.h/.cpp
-
-// @gow1 001b3424  a voice takes its sound's handle (a reference resolved first; none found: left alone)
+// @gow1 001b3424
 void sound_voice_start(SoundVoice* v, const ObjDef* sound) {
     auto* s = const_cast<SoundRef*>(reinterpret_cast<const SoundRef*>(sound));
     if (sound_is_ref(s) && !sound_ref_resolve(s)) return;
     sound_voice_set_handle(v, u32(s->handle));
 }
 
-// @gow1 001b2c08  the voice's SMPD voice stopped at once (SMPD 0xc) and forgotten
+// @gow1 001b2c08
 void sound_voice_kill(SoundVoice* v) {
     if (u32(v->voice) == 0) return;
     snd::plugin_call5(0x534d5044, 0xc, u32(v->voice), 1, 0, 0, 0);
@@ -2116,8 +1999,7 @@ void sound_voice_kill(SoundVoice* v) {
     v->voice = 0;
 }
 
-// @gow1 001af178  every voice of the ring killed; a busy one, or one whose voice is -1, first asks SMPD for
-// its tick (0x1a, 0x22b), and one still at -1 after that is left
+// @gow1 001af178
 void c26_obj_kill_all(C26Obj* o) {
     for (ObjLink* l = o->ring.next.get(); l != &o->ring; l = l->next.get()) {
         SoundVoice* v = voice_of(l);
@@ -2129,7 +2011,7 @@ void c26_obj_kill_all(C26Obj* o) {
     }
 }
 
-// @gow1 001ae9a4  every voice of the ring stops looping (one with handle bit 4 also goes to state 3)
+// @gow1 001ae9a4
 void c26_obj_stop_all(C26Obj* o) {
     for (ObjLink* l = o->ring.next.get(); l != &o->ring; l = l->next.get()) {
         SoundVoice* v = voice_of(l);
@@ -2142,7 +2024,7 @@ void c26_obj_stop_all(C26Obj* o) {
     }
 }
 
-// @gow1 001aeac0  the emitter's mode (+0x9c); setting the same nonzero mode again also clears +0xcc
+// @gow1 001aeac0
 void c26_obj_set_mode(C26Obj* o, s32 mode) {
     if (s32(u32(o->d_20[0])) == mode && mode != 0) {
         o->d_20[0] = u32(mode);
@@ -2152,8 +2034,7 @@ void c26_obj_set_mode(C26Obj* o, s32 mode) {
     o->d_20[0] = u32(mode);
 }
 
-// @gow1 001aea30  every voice of the ring playing `sound` (by its handle) stops looping (and goes to state 3
-// unless done)
+// @gow1 001aea30
 void c26_obj_stop_sound(C26Obj* o, const ObjDef* sound) {
     const u32 h = reinterpret_cast<const SoundRef*>(sound)->handle;
     for (ObjLink* l = o->ring.next.get(); l != &o->ring; l = l->next.get()) {
@@ -2165,14 +2046,12 @@ void c26_obj_stop_sound(C26Obj* o, const ObjDef* sound) {
     }
 }
 
-// @gow1 001aef8c  the same, by the sound's name
+// @gow1 001aef8c
 void c26_obj_stop_named(C26Obj* o, const char* name) {
     if (auto* s = static_cast<const ObjDef*>(find_named(name))) c26_obj_stop_sound(o, s);
 }
 
-// 0x1b34fc sound_loops moved to src/engine/engine/sound_ref.cpp (GOW2 calls it)
-
-// @gow1 001af2f0  a voice of `sound` from class 24's level, on the ring and started (0: stop them all)
+// @gow1 001af2f0
 void c26_obj_play(C26Obj* o, u32 sound) {
     if (sound == 0) {
         c26_obj_stop_all(o);
@@ -2196,27 +2075,26 @@ void c26_obj_play(C26Obj* o, u32 sound) {
     o->_ce = u8(o->_ce + 1);
 }
 
-// @gow1 001af494 @gow2-open 002a3bb0  the sound found by name (if any) played (c26_obj_play)
+// @gow1 001af494 @gow2-open 002a3bb0
 void c26_obj_play_named(C26Obj* o, const char* name) {
     if (void* s = find_named(name)) c26_obj_play(o, addr_of(s));
 }
 
-// @gow1 0011f738 @gow2-twin 00210758  a channel's rate: its first busy entry's (+0x10), else 1
+// @gow1 0011f738 @gow2-twin 00210758
 f32 anim_channel_rate(u8* channel) {
     if (u8* e = anim_first_busy(channel)) return f32(*reinterpret_cast<be<f32>*>(e + 0x10));
     return 1.0f;
 }
 
-// @gow1 00116e14  (the animation's current track: 0x11f738)
+// @gow1 00116e14
 f32 anim_track_rate(u8* anim) {
     const u32 t = *reinterpret_cast<be<u32>*>(anim + 0x20);
     return anim_channel_rate(t ? ptr<u8>(t - 4) : nullptr);
 }
 
-// anim_first_busy (@gow1 0011f638, GOW2 0x210658, same code) moved to src/engine/engine/object.cpp
+// @gow1 0011f638
 
-// @gow1 001aefe8  the owner's animation decides: flag 0x10 plays while it runs (fx = its rate), 0x4000 stops
-// it when going backwards, 0x8000 plays it only while going forwards
+// @gow1 001aefe8
 bool c26_obj_anim_says_stop(C26Obj* o) {
     Instance* owner = o->owner.get();
     if (!owner) return false;
@@ -2249,7 +2127,7 @@ bool c26_obj_anim_says_stop(C26Obj* o) {
     return false;
 }
 
-// @gow1 0038fbd0  an emitter's frame (class 26's update_all for each live object)
+// @gow1 0038fbd0
 void c26_obj_update(C26Obj* o) {
     if (!node_joint_visible(o)) return;
     u16 flags = o->flags;
@@ -2315,7 +2193,7 @@ void c26_obj_update(C26Obj* o) {
                                          std::fmaf(x, f32(inv.m[2]), y * f32(inv.m[6]))));
                 const f32 lx = std::fmaf(ww, f32(inv.m[12]), std::fmaf(z, f32(inv.m[8]),
                                          std::fmaf(x, f32(inv.m[0]), y * f32(inv.m[4]))));
-                const f32 a = math::atan2_xy(lx, -lz) / 0x1.921fbp+1f * 180.0f;   // (0x40490fd8)
+                const f32 a = math::atan2_xy(lx, -lz) / 0x1.921fbp+1f * 180.0f;
                 if (mode == 3) {
                     pan_b = s32(a * (1.0f - fade));
                     pan_a = pan_b;
@@ -2392,7 +2270,7 @@ void c26_obj_update(C26Obj* o) {
     }
 }
 
-// @gow1 001b0af4  class 26's server update_all: each live emitter's frame
+// @gow1 001b0af4
 void c26_server_update_all(ObjClass* c) {
     for (ObjLink* l = c->active.get(); l;) {
         ObjHdr* h = obj_from_active_link(l);
@@ -2407,9 +2285,7 @@ void c26_server_update_all(ObjClass* c) {
     }
 }
 
-// ---- the listeners' frame: each node's world matrix, the reverb zones around it, the slow-motion pitch
-
-// @gow1 001aeb04  a zone this node is in: its weight and level kept at their largest
+// @gow1 001aeb04
 void c26_zone_note(C26Obj* z, C26Node* n, f32 weight, s32 level) {
     if (z->node.get() != n) return;
     auto& w = *reinterpret_cast<be<f32>*>(&z->_80);
@@ -2417,7 +2293,7 @@ void c26_zone_note(C26Obj* z, C26Node* n, f32 weight, s32 level) {
     if (s32(u32(z->_84)) < level) z->_84 = u32(level);
 }
 
-// @gow1 001aeb5c  a directional zone: full weight; mode 1 keeps the largest level, mode 2 scales _88 (/1024)
+// @gow1 001aeb5c
 void c26_zone_set(C26Obj* z, C26Node* n, s32 v, s32 mode) {
     if (z->node.get() != n) return;
     *reinterpret_cast<be<f32>*>(&z->_80) = 1.0f;
@@ -2429,18 +2305,16 @@ void c26_zone_set(C26Obj* z, C26Node* n, s32 v, s32 mode) {
     }
 }
 
-// @gow1 001aec48  a to b (bytes, x 4.0157 = 1024 / 255) at t
+// @gow1 001aec48
 s32 c26_lerp_level(f32 t, s32 a, s32 b) {
     if (a == b) return a;
-    const f32 k = 4.01568604f;   // (0x40808081 at 0x500530)
+    const f32 k = 4.01568604f;
     const f32 fa = f32(a) * k;
     const f32 d = std::fmaf(f32(b), k, -fa);
     return s32(std::fmaf(d, t, fa));
 }
 
-// @gow1 001b132c  the point query's report for a listener node (g_coll_query._10[4]): a reverb material's
-// zone (named by the material, inside the hit object's level) by the depth, or a directional material's
-// two zones; always goes on
+// @gow1 001b132c
 s32 c26_node_report() {
     CollHit& h = g_coll_hit;
     const u32 lvl = h.group;
@@ -2474,8 +2348,7 @@ s32 c26_node_report() {
     return kCollContinue;
 }
 
-// @gow1 001b163c  a node's world matrix (its local one in its owner's) and inverse, then the level's
-// collision at the node's local position (m[0]'s translation, as the PS3 passes it) with c26_node_report
+// @gow1 001b163c
 void c26_node_update(C26Node* n) {
     if (u32 owner = n->owner) {
         auto* o = ptr<WorldNode>(owner);
@@ -2512,8 +2385,7 @@ void c26_node_update(C26Node* n) {
     level->table = level->tables[0].get();
 }
 
-// @gow1 001b1938  class 26's update_all: the slow-motion pitch slews toward log2(time scale) octaves, the
-// nodes are updated, then the default level; the reverb level is the base one plus the zones' average
+// @gow1 001b1938
 void c26_set_update_all(ObjClass* c) {
     auto* g = reinterpret_cast<C26State*>(g_006cfd4c);
     f32 target = libm::log_base(f32(g_0052b758) * f32(g_0052b754), 0);
@@ -2542,18 +2414,18 @@ void c26_set_update_all(ObjClass* c) {
     sound_settings()->reverb_target = u32(g->override_reverb) != 0 ? base_reverb : reverb;
 }
 
-// @gow1 001b1ca8 @gow1 001b1dd8  @gow1 001b15b8 (the class set's)
+// @gow1 001b1ca8 @gow1 001b1dd8 @gow1 001b15b8
 void c26_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c26_set_vt = [] {   // @gow1 004d60b0
     ObjClassVt vt = GOWC_LEVEL_SET_VT(set_dtor, c26_set_destroy_self, c26_set_update_all, c26_make_default);
-    vt.pause_all = obj_class_slot_2c;    // 0x30 0x1aef48 (empty: see g_sound_set_vt)
-    vt.resume_all = obj_class_slot_2c;   // 0x34 0x1aef4c (empty)
+    vt.pause_all = obj_class_slot_2c;
+    vt.resume_all = obj_class_slot_2c;
     return vt;
 }();
-// @gow1 001b2068 @gow1 001b22f0  (class 26 in 0x1bbf84)
+// @gow1 001b2068 @gow1 001b22f0
 void c26_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c26_set_vt);
@@ -2563,7 +2435,7 @@ void c26_set_construct(void* obj, const ObjDef* def) {
     sound_pairs_set(u32(-1), 0x400, 0);
 }
 
-// @gow1 001ae7c0  the pairs whose bits are set in mask (bit i: pair i) set to (a, b)
+// @gow1 001ae7c0
 void sound_pairs_set(u32 mask, u32 a, u32 b) {
     if (!mask) return;
     auto* g = reinterpret_cast<C26State*>(g_006cfd4c);
@@ -2578,23 +2450,15 @@ void sound_pairs_set(u32 mask, u32 a, u32 b) {
         if (!m) return;
     }
 }
-}  // namespace gowc::engine
+}
 
-// ==== the render sets' frame begin/end (the render server's frame, render_frame.cpp)
 namespace gowc::engine {
-// moved to src/engine/engine/class_updates.cpp: render_level_frame_begin (0x18780c), render_level_frame_end (0x1878f4)
-// moved to src/engine/engine/class_updates.cpp: render_level_update_all (0x187aa0, GOW2 0x27cda0)
-// moved to src/engine/engine/class_updates.cpp: render_set_frame_begin (0x38946c), render_set_frame_end (0x38955c)
-}  // namespace gowc::engine
+}
 
-// ==== class 15, c0f (0x4d5b20 over 0x4d17c8)
 extern "C" {
 }
 namespace gowc::engine {
-// moved to src/engine/engine/class_updates.cpp: g_model_pass (0x6a20e8), c0f_set_update_all (0x191a2c)
-
-// class 15's default level: the render level with its own objects (@gow1 0038d18c @gow2-twin 00425558  @gow1 0038d230 @gow2-twin 004255fc: identical to the level base's destructors;
-// the free is level_server_free)
+// @gow1 0038d18c @gow2-twin 00425558 @gow1 0038d230 @gow2-twin 004255fc
 const ObjClassVt g_c0f_level_vt = {   // @gow1 004d5c48 @gow2-twin 00516950
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
@@ -2604,31 +2468,29 @@ const ObjClassVt g_c0f_level_vt = {   // @gow1 004d5c48 @gow2-twin 00516950
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0  @gow1 0038a510  @gow1 0038ca7c @gow2-twin 00425164 (the destructors are the level base's)
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 0038ca7c @gow2-twin 00425164
 ObjClass* c0f_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c0f_level_vt);
 }
-// @gow1 0038d278 @gow2-twin 004252f8  @gow1 0038d1ac @gow2-twin 00425578 (the class set's)
+// @gow1 0038d278 @gow2-twin 004252f8 @gow1 0038d1ac @gow2-twin 00425578
 void c0f_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c0f_set_vt = GOWC_RENDER_SET_VT(set_dtor, c0f_set_destroy_self, c0f_set_update_all, c0f_make_default);   // @gow1 004d5b20 @gow2-twin 00516860
-// @gow1 00190fe8 @gow1 00191350  (class 0xf, made by the render server)
+// @gow1 00190fe8 @gow1 00191350
 void c0f_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c0f_set_vt);
     child_slot_assign(0xf);
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 28, c1c (0x4d7858 over 0x4d17c8)
 extern "C" {
 }
 namespace gowc::engine {
-// class 28's default level: the render level with its own objects (@gow1 003a68f8 @gow2-twin 00435e24  @gow1 003a68b0 @gow2-twin 00435d1c: identical to the level base's destructors;
-// the free is level_server_free)
+// @gow1 003a68f8 @gow2-twin 00435e24 @gow1 003a68b0 @gow2-twin 00435d1c
 const ObjClassVt g_c1c_level_vt = {   // @gow1 004d78c8 @gow2-twin 00517fc8
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
@@ -2638,32 +2500,30 @@ const ObjClassVt g_c1c_level_vt = {   // @gow1 004d78c8 @gow2-twin 00517fc8
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0  @gow1 0038a510  @gow1 001de4a4 @gow2-twin 002d74a8 (the destructors are the level base's)
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 001de4a4 @gow2-twin 002d74a8
 ObjClass* c1c_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c1c_level_vt);
 }
-// @gow1 003a6b08 @gow2-twin 00435f74  @gow1 003a69c4 @gow2-twin 00435e44 (the class set's)
+// @gow1 003a6b08 @gow2-twin 00435f74 @gow1 003a69c4 @gow2-twin 00435e44
 void c1c_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c1c_set_vt = GOWC_RENDER_SET_VT(set_dtor, c1c_set_destroy_self, world_update_all, c1c_make_default);   // @gow1 004d7858 @gow2-twin 00517f58
-// @gow1 001de6a8 @gow1 001de928  (class 0x1c, made by the render server)
+// @gow1 001de6a8 @gow1 001de928
 void c1c_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c1c_set_vt);
     child_slot_assign(0x1c);
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 39, c27 (0x4d5ea0 over 0x4d17c8)
 extern "C" {
 extern gowc::be<gowc::f32> g_006a24d4[3];
 }
 namespace gowc::engine {
-// class 39's default level: the render level with its own objects (@gow1 0038d650 @gow2-twin 00426664  @gow1 0038d608 @gow2-twin 00426730: identical to the level base's destructors;
-// the free is level_server_free)
+// @gow1 0038d650 @gow2-twin 00426664 @gow1 0038d608 @gow2-twin 00426730
 const ObjClassVt g_c27_level_vt = {   // @gow1 004d5f90 @gow2-twin 00516c98
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create,
     obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy,
@@ -2673,18 +2533,18 @@ const ObjClassVt g_c27_level_vt = {   // @gow1 004d5f90 @gow2-twin 00516c98
     reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate,
     level_base_find_existing,
 };
-// @gow1 0038a4f0  @gow1 0038a510  @gow1 0019d92c @gow2-twin 00295068 (the destructors are the level base's)
+// @gow1 0038a4f0 @gow1 0038a510 @gow1 0019d92c @gow2-twin 00295068
 ObjClass* c27_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c27_level_vt);
 }
-// @gow1 0019eea0 @gow2-twin 002965f0 @gow1 0019f58c @gow2-twin 00296e28  @gow1 0019ef18 @gow2-twin 00296ea0 (the class set's)
+// @gow1 0019eea0 @gow2-twin 002965f0 @gow1 0019f58c @gow2-twin 00296e28 @gow1 0019ef18 @gow2-twin 00296ea0
 void c27_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c27_set_vt = GOWC_RENDER_SET_VT(set_dtor, c27_set_destroy_self, world_update_all, c27_make_default);   // @gow1 004d5ea0 @gow2-twin 00516ba8
-// @gow1 0019de34 @gow1 0019e0cc  (class 0x27, made by the render server)
+// @gow1 0019de34 @gow1 0019e0cc
 void c27_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c27_set_vt);
@@ -2693,84 +2553,78 @@ void c27_set_construct(void* obj, const ObjDef* def) {
     g_006a24d4[1] = 16.0f;
     g_006a24d4[2] = 30.0f;
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 19, c13 (0x4d5cc0 over 0x4d17c8)
 extern "C" {
 extern gowc::be<gowc::u32> g_0052b564, g_006d0a24;
 }
 namespace gowc::engine {
-// c13_level_release_active (0x197540) and c13_level_can_deactivate (0x199684) moved to
-// src/engine/engine/level_release.cpp
 void c13_level_release_active(ObjClass* l);
 bool c13_level_can_deactivate(ObjClass* c, ObjHdr* o);
 
-extern const ObjClassVt g_c13_level_vt;   // (external for level_ctors_b.cpp)
+extern const ObjClassVt g_c13_level_vt;
 const ObjClassVt g_c13_level_vt = {   // @gow1 004d5d30 @gow2-twin 00516a38
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c13_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), c13_level_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 0038d434 @gow2-twin 00425788  @gow1 0038d368 @gow2-twin 004256bc  @gow1 00197f44 @gow2-twin 0028ec04 (the destructors are the level base's)
+// @gow1 0038d434 @gow2-twin 00425788 @gow1 0038d368 @gow2-twin 004256bc @gow1 00197f44 @gow2-twin 0028ec04
 ObjClass* c13_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c13_level_vt);
 }
-// @gow1 0038d2f0 @gow2-twin 00425644  @gow1 0038d3b0 @gow2-twin 00425704 (the class set's)
+// @gow1 0038d2f0 @gow2-twin 00425644 @gow1 0038d3b0 @gow2-twin 00425704
 void c13_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
-// @gow1 00199448  the render frame's begin, then 0x52b564 takes 0x6d0a24
+// @gow1 00199448
 void c13_set_frame_begin(ObjClass* c) {
     render_level_frame_begin(sub_at(set(c), lset(c)->base_slot));
     g_0052b564 = u32(g_006d0a24);
 }
-void c13_set_pause_all(ObjClass* c);    // engine_slots_b.cpp
+void c13_set_pause_all(ObjClass* c);
 void c13_set_resume_all(ObjClass* c);
 const ObjClassVt g_c13_set_vt = [] {   // @gow1 004d5cc0 @gow2-twin 005169c8
     ObjClassVt vt = GOWC_RENDER_SET_VT(set_dtor, c13_set_destroy_self, world_update_all, c13_make_default);
     vt.can_free = reinterpret_cast<bool (*)(ObjClass*)>(c13_set_frame_begin);
-    vt.pause_all = c13_set_pause_all;     // 0x30 0x199554 engine_slots_b.cpp
-    vt.resume_all = c13_set_resume_all;   // 0x34 0x1995ec
+    vt.pause_all = c13_set_pause_all;
+    vt.resume_all = c13_set_resume_all;
     return vt;
 }();
-// @gow1 00197fd0 @gow1 00198250  (class 0x13, made by the render server)
+// @gow1 00197fd0 @gow1 00198250
 void c13_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c13_set_vt);
     child_slot_assign(0x13);
 }
-}  // namespace gowc::engine
+}
 
-// ==== class 33, c21 (0x4d5318 over 0x4d17c8)
 extern "C" {
 extern gowc::u8 g_0069e7e8[];
 }
 namespace gowc::engine {
-extern const ObjClassVt g_c21_level_vt;   // (external for level_ctors_b.cpp)
+extern const ObjClassVt g_c21_level_vt;
 const ObjClassVt g_c21_level_vt = {   // @gow1 004d5388 @gow2-twin 00516100
     level_base_dtor, level_base_destroy_self, level_base_register, render_level_update_all, obj_class_shutdown, obj_class_create, obj_class_activate, obj_class_update, obj_class_deactivate, obj_class_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(level_base_make_def), obj_class_slot_2c, obj_class_pause_all, obj_class_resume_all, level_base_slot_38, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c21_server_make, obj_class_slot_50, level_server_free, level_base_construct_obj, reinterpret_cast<bool (*)(ObjClass*)>(level_base_can_free), level_base_can_deactivate, level_base_can_activate, level_base_find_existing,
 };
-// @gow1 001830e0 @gow1 00182168 @gow2-twin 002781cc @gow2-twin 00277684  @gow1 00182d68 @gow2-twin 00278184  @gow1 00181bfc @gow2-twin 00276f08 (the destructors are the level base's)
+// @gow1 001830e0 @gow1 00182168 @gow2-twin 002781cc @gow2-twin 00277684 @gow1 00182d68 @gow2-twin 00278184 @gow1 00181bfc @gow2-twin 00276f08
 ObjClass* c21_make_default(ObjClass* c) {
     const u32 type = obj_type(c->hdr.id);
     return make_default_level(c, (type << 16) | type | 0x40000000, &g_c21_level_vt);
 }
-// @gow1 00389658 @gow2-twin 00421df8  @gow1 00389790 @gow2-twin 00421f1c (the class set's)
+// @gow1 00389658 @gow2-twin 00421df8 @gow1 00389790 @gow2-twin 00421f1c
 void c21_set_destroy_self(ObjClass* c) {
     set_dtor(c);
     mem::free_checked(c);
 }
 const ObjClassVt g_c21_set_vt = GOWC_RENDER_SET_VT(set_dtor, c21_set_destroy_self, world_update_all, c21_make_default);   // @gow1 004d5318 @gow2-twin 00516090
-// @gow1 00181620 @gow1 0018189c  (class 0x21, made by the render server; also class 33 in 0x1bbf84)
+// @gow1 00181620 @gow1 0018189c
 void c21_set_construct(void* obj, const ObjDef* def) {
     auto* w = static_cast<LevelSet*>(obj);
     level_set_construct(w, def, &g_c21_set_vt);
     *reinterpret_cast<be<u32>*>(g_0069e7e8 + 0x14) = 0u;
 }
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
 
-// small_arena_end: src/engine/engine/small_arena.cpp
-
-}  // namespace gowc::engine
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the hero's water effects' own
-// code not in player.cpp: the bubbles' particle frame (HeroBubbles' "gobubpart" system calls it instead of
-// its render frame's block work), the two effects' destructors and the player brain's destructors (table
-// 0x4d2a88 slots 0 / 4).
 #include <cmath>
 
 #include "gow1/engine/c13_part.h"
@@ -14,18 +10,17 @@
 #include "gow1/rope/creature.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame step (60ths)
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::game {
 
-extern const void* const g_player_brain_vt;        // player.cpp: 0x4d2a88
-extern const void* const g_player_brain_base_vt;   // player.cpp: 0x4d2aa8
-void player_brain_free(void* b);                   // player.cpp 0xd4e80
+extern const void* const g_player_brain_vt;
+extern const void* const g_player_brain_base_vt;
+void player_brain_free(void* b);
 
 namespace {
 
-// an effect instance put away (deactivated when active) and destroyed
 void fx_instance_drop(engine::Instance* in) {
     auto* h = reinterpret_cast<engine::ObjHdr*>(in);
     if (u16(h->state) & engine::kObjStateActive) {
@@ -36,7 +31,6 @@ void fx_instance_drop(engine::Instance* in) {
     c->vt->destroy(c, h);
 }
 
-// a joint's world position (the model's world joints brought up to date first)
 void joint_pos(engine::Model* m, s32 joint, f32 out[4]) {
     if (u64(m->stamp) != u64(engine::g_xform_stamp)) engine::model_update(m, engine::g_xform_stamp);
     const engine::Mat4& j = m->world_joints.get()[joint];
@@ -46,16 +40,15 @@ void joint_pos(engine::Model* m, s32 joint, f32 out[4]) {
     out[3] = j.m[15];
 }
 
-}  // namespace
+}
 
-// @gow1 000d54d4 @gow2-twin 000dec9c @gow2-twin 000df2f8 @gow2-twin 000df4bc  the bubbles' "gobubpart" instance put away and destroyed
+// @gow1 000d54d4 @gow2-twin 000dec9c @gow2-twin 000df2f8 @gow2-twin 000df4bc
 void hero_bubbles_destruct(HeroBubbles* b) { fx_instance_drop(b->fx.get()); }
 
-// @gow1 000d5728 @gow1 000d5b48  the ripples' "goRipples" instance put away and destroyed (two copies)
+// @gow1 000d5728 @gow1 000d5b48
 void hero_ripples_destruct(HeroRipples* r) { fx_instance_drop(r->fx.get()); }
 
-// @gow1 000d5910 @gow1 000d5a2c  slot 0 (two copies): the water effects freed, the class 26 node destroyed,
-// then the base table
+// @gow1 000d5910 @gow1 000d5a2c
 void player_brain_destruct(PlayerBrain* b) {
     HeroBubbles* bub = b->bubbles.get();
     b->vt = g_player_brain_vt;
@@ -79,24 +72,19 @@ void player_brain_destruct(PlayerBrain* b) {
     b->vt = g_player_brain_base_vt;
 }
 
-// @gow1 000d57e4  slot 4: destructed, back to the brain pool
+// @gow1 000d57e4
 void player_brain_destroy(PlayerBrain* b) {
     player_brain_destruct(b);
     player_brain_free(b);
 }
 
-// @gow1 000d5c04  the bubbles' particle frame (arg: the HeroBubbles). While the amount (+0x20) is at least 1,
-// a dead particle (age < 0) comes back at a random point of one of four body segments (a foot or a wrist
-// towards the pelvis or the neck; squared random, so near the limb's end), still, rising 8..16 units a
-// frame, and the amount drops by 1 each time. Live ones age by 0.01 and rise; they die at age 1 or above
-// the creature's water surface (+0x21c). +0x28 gets how many were born or moved; an amount still at 1 or
-// more after the walk is reset to 0.
+// @gow1 000d5c04
 void hero_bubbles_frame(f32 step, u32 arg, engine::C13Part* part) {
     auto* b = ptr<HeroBubbles>(arg);
     rope::Creature* cr = b->creature.get();
     engine::Model* model = cr->instance->model.get();
-    f32 limb[4][4];   // lMetatarsal, rMetatarsal, lwrist, rwrist
-    f32 base[2][4];   // pelvis (for the feet), neck (for the wrists)
+    f32 limb[4][4];
+    f32 base[2][4];
     if (f32(b->_20) >= 1.0f) {
         joint_pos(model, b->joints[0], limb[0]);
         joint_pos(model, b->joints[1], limb[1]);
@@ -114,7 +102,6 @@ void hero_bubbles_frame(f32 step, u32 arg, engine::C13Part* part) {
         const u8 f_age = it.format[0];
         f32 age = *ptr<be<f32>>(u32(it.base[2 + (f_age & 3)]) + (f_age & 0xf0) + 0xc);
         if (!(age >= 0.0f)) {
-            // dead: born again while the amount lasts
             if (f32(b->_20) >= 1.0f) {
                 moved += 1;
                 const s32 seg = engine::rng_below(&engine::g_rng, 4);
@@ -160,4 +147,4 @@ void hero_bubbles_frame(f32 step, u32 arg, engine::C13Part* part) {
     if (f32(b->_20) >= 1.0f) b->_20 = 0.0f;
 }
 
-}  // namespace gowc::game
+}

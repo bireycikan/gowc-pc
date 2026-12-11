@@ -1,13 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: next to camera_target.cpp, the
-// used camera target that follows a given object at a given joint (nothing in GOW1 calls it).
 #include "gow1/game/camera_target.h"
 
-extern "C" gowc::bep<void> g_0053a6b4;   // the object handle table (level_loader.cpp)
+extern "C" gowc::bep<void> g_0053a6b4;
 
 namespace gowc::game {
 
-// @gow1 0005d8f8  the first used target whose handle still names `obj` (a stale handle: object 0) and whose
-// joint is `joint`; null if none
+// @gow1 0005d8f8
 CamTarget* cam_target_find(u32 obj, s32 joint) {
     const u32 table = addr_of(g_0053a6b4.get());
     for (CamTarget& t : g_cam_targets.slots) {
@@ -21,4 +18,4 @@ CamTarget* cam_target_find(u32 obj, s32 joint) {
     return nullptr;
 }
 
-}  // namespace gowc::game
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a hero camera mode's frame (the unit 0x58514-0x5d2ac
-// of the hero camera): the angle helpers, the look worked out from the camera's matrix and back, the volume's
-// follow camera (pivot, distance, the right stick, the limits the definition sets) and the mode's frame.
 #include "gow1/engine/pc_frames.h"
 #include "gow1/game/hero_camera.h"
 #include "gow1/core/trig.h"
@@ -11,33 +8,31 @@
 #include <cstring>
 
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;   // the player controller (player.cpp)
-extern gowc::be<gowc::u32> g_hero_cam;   // the hero camera (hero_camera.cpp)
-extern gowc::be<gowc::f32> g_0052b74c;   // the frame time (seconds)
-extern gowc::be<gowc::f32> g_0052b750;   // the frame step (60ths)
-extern gowc::u8 g_006d0754[];            // the pad: +0x70 / +0x74 the right stick
-gowc::be<gowc::f32> g_cam_stick_yaw_speed = -1.0f;  // @gow1 00505078 the right stick's yaw speed (degrees a 60th)
-gowc::be<gowc::f32> g_cam_stick_pitch_speed = 1.0f;   // @gow1 0050507c its pitch speed
-gowc::be<gowc::f32> g_cam_stick_zoom_speed = -4.0f;  // @gow1 00505080 its zoom speed
-gowc::be<gowc::u32> g_cam_curves_drawn;          // @gow1 0053a1f0 the camera curves drawn (debug, off)
-// g_cam_up_pitch (0x505110) moved to src/engine/game/cam_look.cpp (GOW2 shares it)
-gowc::be<gowc::f32> g_cam_reach_cap = 100.0f; // @gow1 0052b5dc a mode's reach cap
-gowc::be<gowc::f32> g_cam_reach_blend = 0.75f;  // @gow1 0052b5e0 a mode's reach blend (without its own)
-// @gow1 0052bf00 the Ares camera: its name, the object and the joint it hangs from
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::u8 g_006d0754[];
+gowc::be<gowc::f32> g_cam_stick_yaw_speed = -1.0f;  // @gow1 00505078
+gowc::be<gowc::f32> g_cam_stick_pitch_speed = 1.0f;   // @gow1 0050507c
+gowc::be<gowc::f32> g_cam_stick_zoom_speed = -4.0f;  // @gow1 00505080
+gowc::be<gowc::u32> g_cam_curves_drawn;          // @gow1 0053a1f0
+gowc::be<gowc::f32> g_cam_reach_cap = 100.0f; // @gow1 0052b5dc
+gowc::be<gowc::f32> g_cam_reach_blend = 0.75f;  // @gow1 0052b5e0
+// @gow1 0052bf00
 gowc::bep<const char> g_ares_camera[3] = {"AresCamera1", "BAR01JOCVEC1", "vertebrae4"};
-// not decompiled yet
 }
 
 namespace gowc::engine {
-void camera_curve_nop();   // 0x16e01c camera.cpp (a debug draw, empty)
+void camera_curve_nop();
 }
 
 namespace gowc::game {
-void ares_cam_frame(CamMode* m);   // 0x5715c camera_b.cpp (B): the "AresCamera1" mode
+void ares_cam_frame(CamMode* m);
 
 namespace {
 
-constexpr f32 kPi = 3.14159202575683594f;   // 0x40490fd8
+constexpr f32 kPi = 3.14159202575683594f;
 
 f32 rad(f32 deg) { return deg / 180.0f * kPi; }
 f32 deg(f32 r) { return r / kPi * 180.0f; }
@@ -45,7 +40,6 @@ f32 cosd(f32 d) { return math::sin_cos(rad(d), 1); }
 
 f32 el(const engine::Mat4& m, int i) { return m.m[i]; }
 
-// d in the matrix's frame: its dot with each row (y first, then x, z, w as the PS3 code adds them)
 f32 dot_row(const V4& d, const engine::Mat4& m, int r) {
     return d.w * el(m, 4 * r + 3) + (d.z * el(m, 4 * r + 2) + (d.x * el(m, 4 * r) + d.y * el(m, 4 * r + 1)));
 }
@@ -53,19 +47,16 @@ f32 dot_row(const V4& d, const engine::Mat4& m, int r) {
 V4 row(const engine::Mat4& m, int r) { return {el(m, 4 * r), el(m, 4 * r + 1), el(m, 4 * r + 2), el(m, 4 * r + 3)}; }
 V4 neg(const V4& v) { return {-v.x, -v.y, -v.z, -v.w}; }
 
-// x kept between lo and hi the way the PS3 code tests it (lo wins a tie, then hi)
 f32 clamp_range(f32 x, f32 lo, f32 hi) {
     if (lo >= x) return lo < hi ? lo : hi;
     return x >= hi ? hi : x;
 }
 
-// x kept between a maximum and a minimum (the maximum tested first)
 f32 clamp_max_min(f32 x, f32 mx, f32 mn) {
     if (x >= mx) return mx > mn ? mx : mn;
     return x <= mn ? mn : x;
 }
 
-// the curve segment for the parameter t: the first whose end is at or past t (the last one otherwise)
 u32 curve_segment(const engine::CameraCurve* c, f32 t) {
     const s32 n = s32(u32(c->count));
     const be<f32>* knots = c->knots.get();
@@ -74,7 +65,6 @@ u32 curve_segment(const engine::CameraCurve* c, f32 t) {
     return i;
 }
 
-// the curve's point at t (the rational cubic of its segment)
 V4 curve_point(const engine::CameraCurve* c, f32 t) {
     const f32 t2 = t * t, t3 = t * t2;
     const engine::Mat4& s = c->segments.get()[curve_segment(c, t)];
@@ -86,7 +76,7 @@ V4 curve_point(const engine::CameraCurve* c, f32 t) {
     return {x * k, y * k, z * k, w * k};
 }
 
-}  // namespace
+}
 
 const engine::CameraParams& cam_params(const engine::Camera* vol) {
     return static_cast<const engine::CameraDef*>(vol->def.get())->params;
@@ -98,14 +88,7 @@ const engine::Mat4& cam_node_world(engine::WorldNode* n) {
     return n->world;
 }
 
-// cam_angle_clamp 0x58514 and cam_angle_excess 0x585f4 moved to src/engine/game/cam_look.cpp (// GOW2 shares them)
-
-// cam_mat_from_angles 0x586c0, cam_angles_dir 0x587a4, cam_dir_angles_up 0x58824 and cam_mat_angles 0x5891c moved to
-// src/engine/game/cam_look.cpp (GOW2 shares them, pi per game)
-
-// cam_dir_angles 0x589b8 moved to src/engine/game/cam_look.cpp (GOW2 shares it, pi per game)
-
-// @gow1 00058a64  the look direction (-z row) and the up axis (y row) for the angles
+// @gow1 00058a64
 void cam_angles_axes(f32 yaw, f32 pitch, V4* dir, V4* up) {
     engine::Mat4 m;
     engine::mat_from_angles(rad(pitch), rad(yaw), 0.0f, &m);
@@ -113,37 +96,24 @@ void cam_angles_axes(f32 yaw, f32 pitch, V4* dir, V4* up) {
     *up = row(m, 1);
 }
 
-// cam_look_from_mat 0x58b10 moved to src/engine/game/cam_look.cpp (GOW2 shares it; its angles
-// function differs per game)
-
-// cam_look_to_mat 0x58cd4 moved to src/engine/game/cam_look.cpp (GOW2 shares it)
-
-// ---------------------------------------------------------------------------------------------------------
-// the camera curve search: the parameter on a volume's curve whose point scores best for the pivot
-
-// @gow1 0053a33c  what the score functions read (set by curve_search_begin). On the PS3 +0x00 holds the OPD
-// of the score each camera target is scored with (several targets); here it is a native function pointer,
-// so this struct (used by these functions only) keeps the PS3 order but not its size.
+// @gow1 0053a33c
 struct CurveSearch {
-    CurveScore inner;                       // 0x00 the score each target's rest point gets (0x58e38)
-    const engine::CameraCurve* curve;       // 0x04 the curve searched
-    u32 tangent;                            // 0x08 nonzero: the angles are taken in the curve tangent's frame
-    f32 near_;                              // 0x0c range0_min x16: closer to the pivot costs the difference
-    f32 far_;                               // 0x10 range0_max x16: further away costs the difference
-    f32 pitch_lo, pitch_hi;                 // 0x14 the volume's pitch -+ its pitch range
-    f32 yaw_lo, yaw_hi;                     // 0x1c the volume's yaw -+ its yaw range
+    CurveScore inner;                       // 0x00
+    const engine::CameraCurve* curve;       // 0x04
+    u32 tangent;                            // 0x08
+    f32 near_;                              // 0x0c
+    f32 far_;                               // 0x10
+    f32 pitch_lo, pitch_hi;                 // 0x14
+    f32 yaw_lo, yaw_hi;                     // 0x1c
 };
 CurveSearch g_curve_search;
-// @gow1 00505114  the search's first step along the curve, and the squared distance it stops at
+// @gow1 00505114
 f32 g_curve_step[2] = {0.05f, 0.0015f};
 
 namespace {
 
-// -1, 0 or 1 (0 also for NaN), as the PS3 code compares
 int fsign(f32 v) { return v < 0.0f ? -1 : (v > 0.0f ? 1 : 0); }
 
-// the frame the angle scores measure in: with the tangent flag the curve's tangent at t (a, its w left
-// unnormalized), its side (up x a: b) and the up of the two (a x b: c); without it the world's z, x and y
 struct CurveFrame {
     V4 a, b, c;
 };
@@ -155,7 +125,7 @@ CurveFrame curve_score_frame(f32 t) {
     if (g_curve_search.tangent) {
         const engine::CameraCurve* c = g_curve_search.curve;
         const engine::Mat4& s = c->segments.get()[curve_segment(c, t)];
-        const f32 t3 = t * (t * 3.0f), t2 = t + t;   // the derivative's weights: 3t^2, 2t, 1, 0
+        const f32 t3 = t * (t * 3.0f), t2 = t + t;
         auto der = [&](int j) {
             return el(s, 12 + j) * 0.0f + ((t3 * el(s, j) + t2 * el(s, 4 + j)) + el(s, 8 + j));
         };
@@ -199,7 +169,6 @@ CurveFrame curve_score_frame(f32 t) {
     return f;
 }
 
-// the pitch and yaw (degrees) of d = the pivot - the curve's point, measured in the frame
 void curve_score_angles(const CurveFrame& f, const V4& d, f32& pitch, f32& yaw) {
     const f32 la = ((d.y * f.a.y + d.x * f.a.x) + d.z * f.a.z) + f.a.w * d.w;
     const f32 lb = ((d.y * f.b.y + d.x * f.b.x) + d.z * f.b.z) + d.w * 0.0f;
@@ -208,24 +177,22 @@ void curve_score_angles(const CurveFrame& f, const V4& d, f32& pitch, f32& yaw) 
     yaw = deg(math::atan2_xy(-lb, -la));
 }
 
-// the distance cost: how far d lies outside [near, far]
 f32 curve_range_cost(f32 d) {
     if (g_curve_search.near_ > d) return g_curve_search.near_ - d;
     const f32 r = d - g_curve_search.far_;
     return r >= 0.0f ? r : 0.0f;
 }
 
-}  // namespace
+}
 
-// @gow1 00058f8c  the score of a curve point: how far the pivot's distance from it lies outside the range
-f32 curve_score_range(f32 /*t*/, const V4& p, const V4& pt) {
+// @gow1 00058f8c
+f32 curve_score_range(f32, const V4& p, const V4& pt) {
     const f32 dy = p.y - pt.y, dx = p.x - pt.x, dz = p.z - pt.z;
     return curve_range_cost(std::sqrt(dz * dz + (dx * dx + dy * dy)));
 }
 
-// @gow1 00058e38  the score with several camera targets: each live target's (or one without flag 4) rest
-// point scored with the inner score, weighted by its +0x44 (the pivot itself is not used)
-f32 curve_score_targets(f32 t, const V4& /*p*/, const V4& pt) {
+// @gow1 00058e38
+f32 curve_score_targets(f32 t, const V4&, const V4& pt) {
     f32 total = 0.0f;
     for (CamTarget& tg : g_cam_targets.slots) {
         if (!cam_target_live(&tg) && (u32(tg._48) & 4)) continue;
@@ -238,9 +205,7 @@ f32 curve_score_targets(f32 t, const V4& /*p*/, const V4& pt) {
     return total;
 }
 
-// @gow1 00059004  the score of a curve point with view limits: the pivot's direction from the point is
-// clamped to the volume's pitch / yaw range (in the curve's frame), and the pivot's distance along the
-// clamped direction is scored against the range
+// @gow1 00059004
 f32 curve_score_clamped(f32 t, const V4& p, const V4& pt) {
     const CurveFrame f = curve_score_frame(t);
     const V4 d = {p.x - pt.x, p.y - pt.y, p.z - pt.z, p.w - pt.w};
@@ -261,8 +226,7 @@ f32 curve_score_clamped(f32 t, const V4& p, const V4& pt) {
     return r >= 0.0f ? r : 0.0f;
 }
 
-// @gow1 00059ce8  the score of a curve point with view limits (params flag 0x200): the larger of the
-// distance cost and 1000 x how far the pivot's direction lies outside the pitch / yaw range
+// @gow1 00059ce8
 f32 curve_score_limits(f32 t, const V4& p, const V4& pt) {
     const V4 d = {p.x - pt.x, p.y - pt.y, p.z - pt.z, p.w - pt.w};
     const f32 cost = curve_range_cost(std::sqrt(d.z * d.z + (d.x * d.x + d.y * d.y)));
@@ -281,10 +245,6 @@ f32 curve_score_limits(f32 t, const V4& p, const V4& pt) {
     return cost > s ? cost : s;
 }
 
-// the search's set-up (inlined at the start of 0x594c4 and 0x5a558; 0x5a558 stores the tangent flag's 1
-// before the rest, with the same result): the volume's look and ranges, and the score used when none is
-// given: the distance alone when the view is not limited (yaw range 180 and pitch range 90), else with the
-// limits (0x200: the excess form); with several targets (params 0x10000) through each target
 CurveScore curve_search_begin(engine::Camera* vol, const engine::CameraCurve* curve, CurveScore score) {
     const engine::CameraParams& p = cam_params(vol);
     const engine::Mat4& w = cam_node_world(vol);
@@ -298,7 +258,7 @@ CurveScore curve_search_begin(engine::Camera* vol, const engine::CameraCurve* cu
     s.pitch_hi = f32(p.pitch_range) + pitch;
     s.yaw_lo = yaw - f32(p.yaw_range);
     s.yaw_hi = f32(p.yaw_range) + yaw;
-    s.tangent = 1;   // a score given keeps the tangent frame on (as the PS3 code does)
+    s.tangent = 1;
     if (!score) {
         const u32 flags = p.flags;
         s.tangent = flags & 0x400;
@@ -315,10 +275,7 @@ CurveScore curve_search_begin(engine::Camera* vol, const engine::CameraCurve* cu
     return score;
 }
 
-// @gow1 000594c4  the curve parameter near t0 that scores best: steps of 0.05 from t0 (towards the end that
-// is in range; a looped curve wraps), a better point keeps the step, a worse one halves it and turns back,
-// until two points lie within sqrt(0.0015) or the step is 0; the result is wrapped / clamped to the curve.
-// A better candidate's parameter is kept as stepped (before the wrap / clamp), as the PS3 code does.
+// @gow1 000594c4
 f32 curve_search_near(f32 t0, engine::Camera* vol, const engine::CameraCurve* curve, const V4& p,
                       CurveScore score) {
     score = curve_search_begin(vol, curve, score);
@@ -378,10 +335,8 @@ f32 curve_search_near(f32 t0, engine::Camera* vol, const engine::CameraCurve* cu
     return r;
 }
 
-// @gow1 0005a558  the curve parameter to start from: the best scoring of 4 x count + 1 even steps over the
-// whole curve; when blending in, a point the camera would have to turn towards (against dir, the camera's
-// look) also costs 100 x the cosine. cam (the camera's position) is passed but not used.
-f32 curve_search_first(engine::Camera* vol, const engine::CameraCurve* curve, const V4& p, const V4& /*cam*/,
+// @gow1 0005a558
+f32 curve_search_first(engine::Camera* vol, const engine::CameraCurve* curve, const V4& p, const V4&,
                        const V4& dir, u32 blended, CurveScore score) {
     score = curve_search_begin(vol, curve, score);
     const s32 steps = s32(u32(curve->count)) * 4;
@@ -414,9 +369,7 @@ f32 curve_search_first(engine::Camera* vol, const engine::CameraCurve* curve, co
     return best_t;
 }
 
-// @gow1 0005ace0  the point's height while the hero jumps (the creature's +0x160 in 0x4c but not 0x40, and
-// the definition's 0x800, or 0x4000 with the creature's +0x2c0 bit 8): the height at the jump is kept and the
-// drop from it eases back (0.95 a frame) once in the air; on the ground the drop eases out (0.9 a frame)
+// @gow1 0005ace0
 V4 cam_jump_follow(CamMode* m, const V4& p, const V4& prev, u32 flags) {
     u8* creature = ptr<u8>(u32(*ptr<be<u32>>(u32(g_player_obj) + 4)));
     const u32 cf = *reinterpret_cast<be<u32>*>(creature + 0x160);
@@ -457,10 +410,8 @@ V4 cam_jump_follow(CamMode* m, const V4& p, const V4& prev, u32 flags) {
     return {p.x, p.y - f32(m->drop), p.z, p.w};
 }
 
-// @gow1 0005b218  the point the camera follows: the hero's camera target; while the focus is on, blended
-// towards the focus point by its blend; with the definition's 0x10000 the weighted mean of the live camera
-// targets (flag 1) instead
-V4 cam_targets_point(CamMode* /*m*/, u32 flags) {
+// @gow1 0005b218
+V4 cam_targets_point(CamMode*, u32 flags) {
     const CamTarget* hero = g_player_cam_target.get();
     const f32 hx = hero->pos[0], hz = hero->pos[2], hy = hero->pos[1];
     V4 out = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -495,19 +446,14 @@ V4 cam_targets_point(CamMode* /*m*/, u32 flags) {
     return out;
 }
 
-// @gow1 0005b4d8  the follow camera of a volume: the point kept on screen (the definition's view limits,
-// as fractions of the half view), the pivot ahead of the camera at its old horizontal distance, the angles
-// each axis takes (0: as turned, 1: the volume's, 2/3: from the target to the pivot, 4 and 0: the right
-// stick), the distance (from the pivot's follow factor, capped), and the camera kept within the volume's
-// pitch / yaw range; along the definition's curve (mode 3) the target is the curve's point and with 0x400
-// the camera turns with the curve's tangent
+// @gow1 0005b4d8
 void cam_mode_follow(CamMode* m) {
     engine::Camera* vol = m->volume.get();
     const engine::CameraParams& p = cam_params(vol);
     CamLook& L = m->look;
     const engine::Mat4& X = m->xform;
 
-    f32 hd = f32(L.dist) * (cosd(L.tyaw) * cosd(L.tpitch));   // the old horizontal distance
+    f32 hd = f32(L.dist) * (cosd(L.tyaw) * cosd(L.tpitch));
     L.roll = 0.0f;
     {
         const V4 d = {f32(L.point[0]) - el(X, 12), f32(L.point[1]) - el(X, 13), f32(L.point[2]) - el(X, 14),
@@ -520,7 +466,6 @@ void cam_mode_follow(CamMode* m) {
         L.tpitch = tp;
     }
 
-    // the point's limits on screen as angles
     const f32 half = f32(L.fov) * 0.5f;
     const f32 cs = math::sin_cos(half, 1);
     const f32 tn = math::sin_cos(half, 0) / cs;
@@ -553,7 +498,6 @@ void cam_mode_follow(CamMode* m) {
     const bool any1 = pm == 1 || ym == 1;
     const bool any0 = pm == 0 || ym == 0;
 
-    // the pivot: ahead of the camera at its horizontal distance
     const V4 r3 = row(X, 3);
     const f32 hd2 = f32(L.dist) * (cosd(L.tyaw) * cosd(L.tpitch));
     const V4 r1 = row(X, 1);
@@ -574,7 +518,6 @@ void cam_mode_follow(CamMode* m) {
             const f32 ad = std::fabs(delta);
             const f32 total = curve->knots.get()[u32(curve->count) - 1];
             if ((u32(curve->_04) & 1) && !(total * 0.5f >= ad)) {
-                // a looped curve the short way round
                 const f32 step = (total - ad) * (1.0f - f32(p.damping));
                 t = delta <= 0.0f ? t0 + step : t0 - step;
                 if (t < 0.0f) t += total;
@@ -592,11 +535,11 @@ void cam_mode_follow(CamMode* m) {
     const bool reset = ptr<u8>(u32(g_hero_cam))[0] != 0;
     const V4 Dn = f32(p.follow) < 0.0f ? neg(D) : D;
     f32 yaw_a = 0, pitch_a = 0, yaw_b = 0, pitch_b = 0, yaw_c = 0, pitch_c = 0;
-    if (any2 || any3) cam_dir_angles_up(Dn, r1, yaw_a, pitch_a);   // from the target to the pivot
-    if (any1 || limited || reset) cam_dir_angles_up(neg(row(Vw, 2)), row(Vw, 1), yaw_b, pitch_b);   // the volume
+    if (any2 || any3) cam_dir_angles_up(Dn, r1, yaw_a, pitch_a);
+    if (any1 || limited || reset) cam_dir_angles_up(neg(row(Vw, 2)), row(Vw, 1), yaw_b, pitch_b);
     if (any0) {
         if (!reset) {
-            cam_dir_angles_up({P.x - r3.x, P.y - r3.y, P.z - r3.z, P.w - r3.w}, r1, yaw_c, pitch_c);   // as turned
+            cam_dir_angles_up({P.x - r3.x, P.y - r3.y, P.z - r3.z, P.w - r3.w}, r1, yaw_c, pitch_c);
         } else {
             yaw_c = yaw_b;
             pitch_c = pitch_b;
@@ -616,7 +559,6 @@ void cam_mode_follow(CamMode* m) {
     else if (ys == 2 || ys == 3)
         L.yaw = yaw_a;
 
-    // the right stick on the free axes (the camera's +4 input mode: 0 zoom, 1 pitch, 2 both, 3 none)
     const bool pfree = pm == 0 || pm == 4;
     const bool yfree = ys == 0 || ys == 4;
     if (pfree || yfree) {
@@ -645,7 +587,6 @@ void cam_mode_follow(CamMode* m) {
         L.yaw = dy + f32(L.yaw);
     }
 
-    // the distance
     f32 dist = hd;
     if (any2) {
         const f32 len = std::sqrt(D.z * D.z + (D.x * D.x + D.y * D.y));
@@ -674,7 +615,6 @@ void cam_mode_follow(CamMode* m) {
     L.dist = dist;
     engine::Mat4 tmp;
     if (!(curve && any3 && (u32(p.flags) & 0x400))) {
-        // within the volume's pitch / yaw range
         cam_look_to_mat(&tmp, &L);
         const f32 lo = pitch_b - f32(p.pitch_range), hi = pitch_b + f32(p.pitch_range);
         const f32 pc = clamp_range(L.pitch, lo, hi);
@@ -690,7 +630,6 @@ void cam_mode_follow(CamMode* m) {
         return;
     }
 
-    // along the curve: the range is taken in the frame of the curve's tangent
     const f32 t = m->curve_t;
     const f32 t2 = t + t;
     const f32 t3 = t * (t * 3.0f);
@@ -701,7 +640,6 @@ void cam_mode_follow(CamMode* m) {
     const f32 gz = el(S, 14) * zero + ((t3 * el(S, 2) + t2 * el(S, 6)) + el(S, 10));
     const f32 gw = el(S, 15) * zero + ((t3 * el(S, 3) + t2 * el(S, 7)) + el(S, 11));
     cam_look_to_mat(&tmp, &L);
-    // n: the tangent, s: up x tangent, u: n x s (all normalized when not zero)
     f32 nx = gx, ny = gy, nz = gz;
     if (const f32 len = std::sqrt(gz * gz + (gx * gx + gy * gy)); len != zero) {
         const f32 k = 1.0f / len;
@@ -736,7 +674,6 @@ void cam_mode_follow(CamMode* m) {
     V4 dir;
     cam_angles_dir(yc, pc, &dir);
     const f32 bx = -dir.x, by = -dir.y, bz = -dir.z, bw = -dir.w;
-    // back to the world: the camera's new z row, then x = up x z, y = z x x
     const f32 wx = (bz * nx + (bx * sx + by * ux)) + bw * zero;
     const f32 wy = bw * zero + (bz * ny + (bx * sy + by * uy));
     const f32 wz = bw * zero + (bz * nz + (bx * sz + by * uz));
@@ -764,17 +701,12 @@ void cam_mode_follow(CamMode* m) {
     cam_look_to_mat(&m->xform, &L);
 }
 
-// @gow1 0005c914  a camera mode's frame: the point looked at (the volume's fixed point, or the hero's
-// target point with the jump follow), then the camera itself ("AresCamera1"'s own mode, the follow camera,
-// or a fixed volume's matrix looking at the point; with `keep` and the definition's 0x2000 the camera is not
-// moved), its reach (the distance to the point / 16 by the blend factor, capped at 100), and the look kept
-// as the frame's last
+// @gow1 0005c914
 void cam_mode_frame(CamMode* m, u32 keep) {
     if (engine::Camera* vol = m->volume.get()) {
         const engine::CameraParams* p = &cam_params(vol);
         const u32 flags = p->flags;
         if (!(flags & 0x100) && (flags & 0x40000)) {
-            // a fixed point in the volume's space
             const engine::Mat4& w = cam_node_world(vol);
             const f32 ox = f32(p->offset[0]) * 16.0f, oy = f32(p->offset[1]) * 16.0f, oz = f32(p->offset[2]) * 16.0f;
             for (int c = 0; c < 4; ++c)
@@ -817,24 +749,22 @@ void cam_mode_frame(CamMode* m, u32 keep) {
     std::memcpy(&m->last, &m->look, sizeof m->last);
 }
 
-// @gow1 0005ae70  the cubic Hermite from (a, da) to (b, db) at t: the value and its derivative
+// @gow1 0005ae70
 void cam_hermite(f32 a, f32 da, f32 b, f32 db, f32 t, be<f32>* value, be<f32>* slope) {
     const f32 t2 = t * t, t3 = t * t2;
-    const f32 h_a = std::fmaf(t2, -3.0f, t3 + t3);                    // 2t3 - 3t2
-    const f32 h_b = std::fmaf(t3, -2.0f, t2 * 3.0f);                  // -2t3 + 3t2
-    const f32 h_da = t + std::fmaf(t2, -2.0f, t3);                    // t3 - 2t2 + t
+    const f32 h_a = std::fmaf(t2, -3.0f, t3 + t3);
+    const f32 h_b = std::fmaf(t3, -2.0f, t2 * 3.0f);
+    const f32 h_da = t + std::fmaf(t2, -2.0f, t3);
     const f32 h_db = t3 - t2;
     const f32 d_ab = std::fmaf(a, std::fmaf(t2, 6.0f, t * -6.0f), b * std::fmaf(t2, -6.0f, t * 6.0f));
-    const f32 d_da = std::fmaf(t, -4.0f, t2 * 3.0f) + 1.0f;           // 3t2 - 4t + 1
-    const f32 d_db = std::fmaf(t, -2.0f, t2 * 3.0f);                  // 3t2 - 2t
+    const f32 d_da = std::fmaf(t, -4.0f, t2 * 3.0f) + 1.0f;
+    const f32 d_db = std::fmaf(t, -2.0f, t2 * 3.0f);
     const f32 v = std::fmaf(h_db, db, std::fmaf(h_da, da, std::fmaf(h_b, b, std::fmaf(h_a, a, a))));
     *value = v;
     *slope = std::fmaf(db, d_db, std::fmaf(da, d_da, d_ab));
 }
 
-// @gow1 0005af10  out = the blend at t from mode a to mode b: every float of the look follows a Hermite
-// from a's to b's (each one's slope its last-frame change over the frame step), out's last frame put one
-// step back along the slope; the yaw again, wrapped to +-180 (its slopes unscaled, as on the PS3)
+// @gow1 0005af10
 void cam_mode_blend(f32 t, CamMode* a, CamMode* b, CamMode* out) {
     const f32 step = g_0052b750;
     const f32 inv = 1.0f / step;
@@ -867,4 +797,4 @@ void cam_mode_blend(f32 t, CamMode* a, CamMode* b, CamMode* out) {
     out->last.yaw = y - step * f32(dv);
 }
 
-}  // namespace gowc::game
+}

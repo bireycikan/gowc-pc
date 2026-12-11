@@ -1,21 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the enemy AI's path search (GOW1: the
-// end of the "Patrol" unit, 0x45b90-0x46830; GOW2 0x528b8-0x5386c). Moved here from
-// src/gow1/foe/enemy_path.cpp. An A* over the points of a patrol path ("Site%d", foe/enemy_ai.h): the
-// path object's +0x24 holds 0x18-byte points (x, y, z; +0x0c / +0x0e two link counts, +0x12 the first link)
-// and its +0x2c the links (4 bytes each, the first s16 the point linked to). A point narrower than the
-// creature (the site's per-point "Radius" field) is never entered.
-//
-// The search keeps its state in the unit's statics (GOW1 game/hero_viewport.cpp, g_viewport_arrays 0x53a018;
-// GOW2 0x576c10 = g_00576b08 + 0x108, built by unit_inits.cpp buffers_00053914; the same layout):
-//   +0x00 the node pool (256 nodes of 0x10 bytes, rebuilt for each search)
-//   +0x04 the closed list (a word HeapArray of node pointers)
-//   +0x1c the open list: {node, f32 cost} pairs kept sorted by cost from the top (+0x20) to the end (+0x24),
-//         the cheapest at the top; a push goes in just above the top and sinks towards the end
-//   +0x28 the path read back (a word HeapArray of nodes, goal first)
-//   +0x40 the found path (a halfword HeapArray of point numbers, start first)
-// A node: +0 the distance left to the goal (straight), +4 the distance walked, +8 the point, +0xc its parent.
-// GOW2's code is GOW1's with the statics' base, the level heap (+0x9c, GOW1 +0x74) and register allocation
-// changed (search 0x52eac is 8 bytes longer; compared instruction by instruction).
 #include <cmath>
 
 #include "gow1/foe/enemy_ai.h"
@@ -27,13 +9,13 @@
 #if GOWC_GAME == 1
 namespace gowc::game {
 struct ViewportArrays;
-extern ViewportArrays g_viewport_arrays;   // 0x53a018 hero_viewport.cpp
-u8* level_perm_or_innermost();             // 0x36de8 level_loader.cpp
+extern ViewportArrays g_viewport_arrays;
+u8* level_perm_or_innermost();
 }
 #else
 namespace gowc::game {
-u8* level_perm_or_innermost2();            // 0x40cbc (level_system.cpp)
-u8* path_search_statics2();                // 0x576c10 (unit_inits.cpp)
+u8* level_perm_or_innermost2();
+u8* path_search_statics2();
 }
 #endif
 
@@ -60,8 +42,8 @@ engine::HeapArray* trail() { return reinterpret_cast<engine::HeapArray*>(sv() + 
 engine::HeapArray* found() { return reinterpret_cast<engine::HeapArray*>(sv() + 0x40); }
 
 struct PathNode {
-    be<f32> h;              // 0x00 straight distance to the goal
-    be<f32> g;              // 0x04 distance walked from the start
+    be<f32> h;              // 0x00
+    be<f32> g;              // 0x04
     be<u16> point;          // 0x08
     u8 _0a[2];
     bep<PathNode> parent;   // 0x0c
@@ -74,8 +56,6 @@ struct OpenEntry {
 };
 OpenEntry* open_at(s32 i) { return reinterpret_cast<OpenEntry*>(open_data() + u32(i) * 8); }
 
-// the open list push: the new pair goes just above the top, then sinks while it costs more than the pair
-// below it. (The first compare is "new > next", the later ones "!(next >= new)": they differ on NaN.)
 void open_push(PathNode* n) {
     const s32 top = open_top();
     open_top() = top - 1;
@@ -97,14 +77,12 @@ void open_push(PathNode* n) {
     }
 }
 
-// a word HeapArray push through the shared grow (0x34f324 is called directly, not through the vtable)
 void push_word(engine::HeapArray* a, u32 v) {
     if (u32(a->count) >= u32(a->capacity) && u32(a->grow_by)) engine::heap_array_grow_words(a, a->grow_by);
     reinterpret_cast<be<u32>*>(a->data.get())[u32(a->count)] = v;
     a->count = u32(a->count) + 1;
 }
 
-// a halfword HeapArray push through its vtable's grow
 void push_half(engine::HeapArray* a, u16 v) {
     if (u32(a->count) >= u32(a->capacity) && u32(a->grow_by)) a->vt->grow(a, a->grow_by);
     reinterpret_cast<be<u16>*>(a->data.get())[u32(a->count)] = v;
@@ -113,17 +91,16 @@ void push_half(engine::HeapArray* a, u16 v) {
 
 const be<f32>* point_xyz(u8* path, u32 i) { return ptr<be<f32>>(u32(fld<be<u32>>(path, 0x24)) + i * 0x18); }
 
-}  // namespace
+}
 
 // @gow1 00045b90
 void enemy_path_nop_45b90() {}
 // @gow1 00045b98
 void enemy_path_nop_45b98() {}
-// @gow1 00045b94  a patrol site's destructor (nothing; the cache frees it after)
+// @gow1 00045b94
 void patrol_site_destruct(PatrolSite*) {}
 
-// @gow1 00045b9c @gow2 000528b8  the node pool rebuilt for a search (the argument, the path's point count, is not used):
-// 0x1018 bytes on the level heap the first time, then a fixed pool of 256 nodes laid out in place
+// @gow1 00045b9c @gow2 000528b8
 void enemy_path_reset(u16) {
     if (!node_pool()) node_pool() = static_cast<mem::Pool*>(mem::heap_alloc(
         fld<bep<mem::Heap>>(level_heap_owner(), GOWC_PICK(0x74, 0x9c)).get(), 0x1018, 8));
@@ -140,9 +117,7 @@ void enemy_path_reset(u16) {
     fld<be<u32>>(first, 0xff0) = 0u;
 }
 
-// @gow1 00045e78 @gow2 00052eac  the A* search from point `from` to point `to` over the points at least `width` wide: the
-// points of the path found go to `out` (from first); 0: no path. A point already in the open list is opened
-// again (a second node) when the new way there is shorter.
+// @gow1 00045e78 @gow2 00052eac
 s32 enemy_path_search(f32 width, PatrolSite* s, u32 from, u16 to, engine::HeapArray* out) {
     const be<f32>* tp = point_xyz(s->path.get(), to);
     const f32 tz = tp[2], tx = tp[0], ty = tp[1];
@@ -187,7 +162,6 @@ s32 enemy_path_search(f32 width, PatrolSite* s, u32 from, u16 to, engine::HeapAr
             if (w < width) continue;
             const f32 hy = ty - f32(np[1]), hx = tx - f32(np[0]), hz = tz - f32(np[2]);
             const f32 h = std::sqrt(std::fmaf(hz, hz, std::fmaf(hx, hx, hy * hy)));
-            // closed already?
             bool skip = false;
             const u32 nc = closed()->count;
             for (u32 j = 0; j < nc; j++) {
@@ -199,7 +173,6 @@ s32 enemy_path_search(f32 width, PatrolSite* s, u32 from, u16 to, engine::HeapAr
             }
             if (skip) continue;
             const f32 g = f32(cur->g) + step;
-            // open already? (only a shorter way opens it again)
             const s32 nopen = s32(open_end()) - s32(open_top());
             if (nopen != 0) {
                 for (s32 j = 0; j < nopen; j++) {
@@ -218,7 +191,6 @@ s32 enemy_path_search(f32 width, PatrolSite* s, u32 from, u16 to, engine::HeapAr
             open_push(n);
         }
     }
-    // the way back from the goal, then the points in walking order
     trail()->count = 0;
     for (PathNode* n = cur; n; n = n->parent.get()) push_word(trail(), addr_of(n));
     out->count = 0;
@@ -226,8 +198,6 @@ s32 enemy_path_search(f32 width, PatrolSite* s, u32 from, u16 to, engine::HeapAr
         auto* n = ptr<PathNode>(u32(reinterpret_cast<be<u32>*>(trail()->data.get())[i]));
         push_half(out, n->point);
     }
-    // the closed and the still open nodes go back to the pool (the goal's node is not in either list; the
-    // pool is rebuilt for the next search anyway)
     for (s32 i = 0; s32(u32(closed()->count)) > i; i++)
         mem::pool_free(node_pool().get(), ptr<void>(u32(reinterpret_cast<be<u32>*>(closed()->data.get())[i])));
     while (s32(open_end()) != s32(open_top())) {
@@ -237,8 +207,7 @@ s32 enemy_path_search(f32 width, PatrolSite* s, u32 from, u16 to, engine::HeapAr
     return 1;
 }
 
-// @gow1 000466f8 @gow2 00053734  the path from `from` to `to` into a 10-point list (0xffff ends a shorter one; a search
-// that fails leaves just the end mark)
+// @gow1 000466f8 @gow2 00053734
 void enemy_path_find(f32 width, PatrolSite* s, u16 from, u16 to, be<u16>* out) {
     found()->count = 0;
     enemy_path_reset(fld<be<u16>>(fld<bep<u8>>(s->path.get(), 0x20).get(), 0x2e));
@@ -255,7 +224,7 @@ void enemy_path_find(f32 width, PatrolSite* s, u16 from, u16 to, be<u16>* out) {
     out[i] = 0xffff;
 }
 
-// @gow1 00046830 @gow2 0005386c  the point after `from` on the way to `to` (`from` itself when there is none)
+// @gow1 00046830 @gow2 0005386c
 u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to) {
     found()->count = 0;
     enemy_path_reset(fld<be<u16>>(fld<bep<u8>>(s->path.get(), 0x20).get(), 0x2e));
@@ -264,4 +233,4 @@ u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to) {
     return from;
 }
 
-}  // namespace gowc::foe
+}

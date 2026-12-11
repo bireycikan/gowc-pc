@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: HFSM states near GOW1 ones. HeroBreak follow (GOW1
-// src/gow1/game/hero_break_b.cpp hero_break_follow_handle 0x366c20). The same code but the GOW2 HFSM (current state
-// at +0x30), the post office from the class table (+0x4c), and a null player checked: no 0x405 post, no frame.
-// Checked against the asm.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -9,33 +5,29 @@
 #include "gow1/game/hfsm.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;   // the player (+4 its creature)
-extern gowc::u8 g_00821fc8[0x414];       // the engine's class table (+0x4c the post office)
-extern gowc::u8 g_00822544[];            // (no size: at 0x82253c + 8, not 16-byte aligned) the pads (+0x20 / +0x21
-                                         // the first pad's left stick)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_00821fc8[0x414];
+extern gowc::u8 g_00822544[];
 }
 
 namespace gowc::engine {
 struct Actor;
-void actor_set_xform(Actor* a, const Mat4* m);                       // 0x65558 (actor_fields.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);  // 0x2347b4 (post_office.cpp)
+void actor_set_xform(Actor* a, const Mat4* m);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
 
 namespace {
-// the Hfsm's owner (its Obj's +0x18): the node the hero stands on
 WorldNode* follow_node(Hfsm* h) {
     return ptr<WorldNode>(u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0x1c)));
 }
-// the node's world matrix (brought up to date) when it follows a joint, else its local one
 const Mat4* node_matrix(WorldNode* n) {
     if (s16(n->joint) == kJointNone) return &n->local;
     if (u64(n->stamp) != u64(g_xform_stamp)) node_update_world(n, g_xform_stamp);
     return &n->world;
 }
 HfsmState* cur_state(Hfsm* h) { return ptr<HfsmState>(u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0x30))); }
-}  // namespace
+}
 
-// @gow2 003ad8b8  HeroBreak follow: 0x40c / 0x3f7 / 0x3f1 to `broken` (the parent's +0xc; 0x3f1 also posts 0x405 to
-// the hero's instance); every frame (0x64) the node's up axis follows the first pad's left stick, the hero placed on it
+// @gow2 003ad8b8
 HfsmState* hero_break_follow_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     const u16 type = msg->type;
     auto parent = [&] { return static_cast<HfsmChildState*>(self)->parent.get(); };
@@ -73,7 +65,6 @@ HfsmState* hero_break_follow_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     const f32 m0 = m->m[0], m1 = m->m[1], m2 = m->m[2];
     const f32 t0 = m->m[12], t1 = m->m[13], t2 = m->m[14], t3 = m->m[15];
 
-    // the up axis: (tilt x, 1, tilt z), the stick's bytes around 128 over 2000
     const f32 a = (128.0f - f32(g_00822544[0x20])) / 2000.0f;
     const f32 c = (128.0f - f32(g_00822544[0x21])) / 2000.0f;
     f32 ux = a, uy = 1.0f, uz = c;
@@ -83,7 +74,6 @@ HfsmState* hero_break_follow_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         ux = a * uy;
         uz = c * uy;
     }
-    // the side axis: up x the node's first row
     f32 sz = std::fmaf(uy, m0, -(ux * m1));
     f32 sx = std::fmaf(uz, m1, -(uy * m2));
     f32 sy = std::fmaf(ux, m2, -(uz * m0));
@@ -94,7 +84,6 @@ HfsmState* hero_break_follow_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         sx = sx * k;
         sy = sy * k;
     }
-    // the first row again: side x up
     f32 fz = std::fmaf(sy, ux, -(sx * uy));
     f32 fx = std::fmaf(sz, uy, -(sy * uz));
     f32 fy = std::fmaf(sx, uz, -(sz * ux));
@@ -115,8 +104,7 @@ HfsmState* hero_break_follow_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return nullptr;
 }
 
-// @gow2 003ad7d8  (GOW1 hero_break_broken_handle 0x366ac8; the GOW2 HFSM) broken: 0x3f7 / 0x7c leave the current
-// state for `follow` (the parent's +4), the rest goes to the parent
+// @gow2 003ad7d8
 HfsmState* hero_break_broken_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     const u16 type = msg->type;
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -128,8 +116,7 @@ HfsmState* hero_break_broken_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return parent->vt->handle(parent, h, msg);
 }
 
-// @gow2 003a75e8  (GOW1 balance_tilt_exit 0x361c10; GOW2's state keeps its parent at +0x10) the state's exit: the
-// sound body (+4) taken off the owner and destroyed (deactivated first); unless re-entered, the parent exits too
+// @gow2 003a75e8
 void balance_tilt_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     auto body = [&] { return ptr<Node>(u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(self) + 4))); };
     if (Node* b = body()) {
@@ -148,4 +135,4 @@ void balance_tilt_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg)
     parent->vt->exit(parent, next, h, msg);
 }
 
-}  // namespace gowc::engine
+}

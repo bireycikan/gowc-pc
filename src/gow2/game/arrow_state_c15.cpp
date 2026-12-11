@@ -1,23 +1,21 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the ArrowEmitter behaviour's state handle
-// (table in behaviour_creators_b179.cpp). Checked against the asm.
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 #include "gow1/game/hfsm.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00821fc8[2];   // the frame registry; +4 the level list (slot 20: a level by its id)
+extern gowc::be<gowc::u32> g_00821fc8[2];
 }
 
 namespace gowc::engine {
-void* find_named_hash2(u32 hash, u8* level);   // 0x232f44 (named_find.cpp)
+void* find_named_hash2(u32 hash, u8* level);
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);         // 0xf76c0 (listener_base.cpp)
-bool node_update_world(WorldNode* n, u64 stamp);   // 0x24b408
-extern be<u64> g_xform_stamp;                  // 0x56b8b0
+PushPullData* push_pull_data(Hfsm* h);
+bool node_update_world(WorldNode* n, u64 stamp);
+extern be<u64> g_xform_stamp;
 }
 
 namespace gowc::game {
-void arrow_emitter_fire2(u8* em, u8* level, u8* from, u8* target, engine::Vec4 aim, engine::Vec4 lead, s32 joint);   // 0xbeb7c (arrow_fire_b179.cpp)
+void arrow_emitter_fire2(u8* em, u8* level, u8* from, u8* target, engine::Vec4 aim, engine::Vec4 lead, s32 joint);
 
 using engine::Hfsm;
 using engine::HfsmMsg;
@@ -25,12 +23,9 @@ using engine::HfsmState;
 
 namespace {
 u32 word(const void* p, u32 off) { return *reinterpret_cast<const be<u32>*>(static_cast<const u8*>(p) + off); }
-}  // namespace
+}
 
-// @gow2 003a7400  message 0x3fc fires the emitter: the object named by the behaviour's data (+0) shoots from its
-// node's place (the world matrix brought up to date when the node follows a joint, else its local one; row 2, +0x20), no
-// target, no lead, any joint, in the WAD level of the HFSM's level id (+0x1c's level, +0x88); every other message
-// goes to the parent state
+// @gow2 003a7400
 HfsmState* arrow_state_handle_c15(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(*reinterpret_cast<const be<u16>*>(msg)) != 0x3fc) {
         HfsmState* p = ptr<HfsmState>(word(self, 4));
@@ -52,4 +47,4 @@ HfsmState* arrow_state_handle_c15(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return nullptr;
 }
 
-}  // namespace gowc::game
+}

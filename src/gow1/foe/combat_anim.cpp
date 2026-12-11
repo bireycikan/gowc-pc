@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: an animation player's directional blends (0x117318) and
-// the class3 channel's blend tracks behind it (0x122bc0 and its four track kinds).
-//
-// A channel (the player's ring at +0x20, nodes linked at +4) holds tracks in a ring at +0x18 (sentinel +0x14).
-// A track has its evals in a ring at +0xc, its flags at +0x14 and the eval count at +0x18. An eval keeps its
-// time at +0xc, +0x10, its weight at +0x1c, +0x24 and its clip at +0x3c (clip +0x14 the distance a loop covers,
-// +0x1c its length). The channel keeps a shared phase at +0x50 (0..1) and a smoothed speed at +0x54; its +0x14
-// is the owning animation (+0x3c its rate).
 #include <cmath>
 
 #include "gow1/engine/pc_frames.h"
@@ -13,7 +5,7 @@
 #include "gow1/engine/object.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::foe {
@@ -30,11 +22,9 @@ f32 getf(u8* o, u32 off) { return fld<be<f32>>(o, off); }
 void setf(u8* o, u32 off, f32 v) { fld<be<f32>>(o, off) = v; }
 u8* clip_of(u8* e) { return ptr<u8>(u32(fld<be<u32>>(e, 0x3c))); }
 f32 clip_len(u8* e) { u8* c = clip_of(e); return c ? getf(c, 0x1c) : 0.0f; }
-// the original reads the null clip's +0x14 here; a missing clip counts as covering nothing
 f32 clip_dist(u8* e) { u8* c = clip_of(e); return c ? getf(c, 0x14) : 0.0f; }
 f32 anim_step(u8* ch) { return getf(ptr<u8>(u32(fld<be<u32>>(ch, 0x14))), 0x3c) * f32(g_0052b750); }
 
-// the phase past 1 wraps back by its whole part
 void wrap_phase(u8* ch, f32 p) {
     if (p > 1.0f) setf(ch, 0x50, p - f32(s32(p)));
 }
@@ -44,7 +34,6 @@ f32 clamp01(f32 w) {
     return w < 1.0f ? w : 1.0f;
 }
 
-// the eval's time: the phase of its length, held under the length plus a frame
 void eval_time(u8* e, f32 t) {
     const f32 len = clip_len(e);
     const f32 end = len + engine::class3_eval_dt(e);
@@ -54,13 +43,12 @@ void eval_time(u8* e, f32 t) {
 struct Slot {
     be<u32> e;
     be<f32> len;
-    be<f32> speed;   // the clip's speed (distance * g / length); 0 for the fixed directions
+    be<f32> speed;
 };
 
-}  // namespace
+}
 
-// @gow1 001224c0  a 2-axis blend: x (-1..1) sets every eval's time to that part of its length, y (-1..1)
-// picks the two neighbouring evals and splits the weight between them
+// @gow1 001224c0
 void anim_track_blend_xy(u8* ch, u8* track, f32 x, f32 y) {
     (void)ch;
     const f32 pos = std::fmaf(x, 0.5f, 0.5f);
@@ -76,7 +64,7 @@ void anim_track_blend_xy(u8* ch, u8* track, f32 x, f32 y) {
         setf(e, 0xc, t < end ? t : end);
         e = next_eval(e);
     }
-    if (n <= 0) return;   // the original goes on to weigh an unset list entry
+    if (n <= 0) return;
     f32 f = ((y + 1.0f) * 0.5f) * f32(u32(n - 1));
     const s32 idx = s32(s64(f));
     const f32 frac = f - f32(idx);
@@ -84,8 +72,7 @@ void anim_track_blend_xy(u8* ch, u8* track, f32 x, f32 y) {
     if (n - 1 > idx) setf(list[idx + 1], 0x1c, 1.0f - (1.0f - frac));
 }
 
-// @gow1 00122970  a speed blend: the first track of a frame advances the channel's phase by the first clip's
-// speed; every eval is weighed by how near `a` (-1..1) is to its place on the evenly spaced line
+// @gow1 00122970
 s32 anim_track_blend_line(u8* ch, u8* track, f32 a, f32 f, f32 g, s32 advanced) {
     u8* e = first_eval(track);
     const s32 n = fld<be<s32>>(track, 0x18);
@@ -110,8 +97,7 @@ s32 anim_track_blend_line(u8* ch, u8* track, f32 a, f32 f, f32 g, s32 advanced) 
     return advanced;
 }
 
-// @gow1 00122668  a 4-way blend: |a| goes to the side eval (2 when a > 0, else 0), |b| to the front/back one
-// (3 when b > 0, else 1, or 0 when b <= -1); only when the stick is pushed (|a| + |b| > 0.99) and `on`
+// @gow1 00122668
 s32 anim_track_blend_4way(u8* ch, u8* track, f32 a, f32 b, f32 f, f32 g, s32 advanced, s32 on) {
     if (!on) return advanced;
     const f32 wa = std::fabs(a), wb = std::fabs(b);
@@ -158,10 +144,7 @@ s32 anim_track_blend_4way(u8* ch, u8* track, f32 a, f32 b, f32 f, f32 g, s32 adv
     return advanced;
 }
 
-// @gow1 00121eb4  a walk/run blend: the evals are clips ordered by speed; the channel's smoothed speed (+0x54)
-// picks the pair it falls between and splits the weight; the phase advances by the blended speed. A track with
-// 4 evals keeps the first two as turn clips (side by a), one with more keeps three (side by a, or c when set);
-// *picked = the slower clip of the pair
+// @gow1 00121eb4
 s32 anim_track_blend_speed(u8* ch, u8* track, f32 a, f32 c, f32 f, f32 g, s32 advanced, be<s32>* picked) {
     const f32 step = anim_step(ch);
     u8* e = first_eval(track);
@@ -199,7 +182,6 @@ s32 anim_track_blend_speed(u8* ch, u8* track, f32 a, f32 c, f32 f, f32 g, s32 ad
         setf(ch, 0x50, p);
         return p;
     };
-    // the weight `w` left for the fixed turn clips: split by |a| (or c) between `x` and the side clip
     auto split_fixed = [&](s32 x, f32 w) {
         if (four) {
             const f32 s = clamp01(w * std::fabs(a));
@@ -218,11 +200,9 @@ s32 anim_track_blend_speed(u8* ch, u8* track, f32 a, f32 c, f32 f, f32 g, s32 ad
     const f32 speed = list[cur].speed;
     const f32 want = getf(ch, 0x54);
     if (want < speed || (!fixed && cur == n - 1)) {
-        // slower than the slowest clip (or past the fastest): that clip alone
         setf(ev(cur), 0x1c, 1.0f);
         if (!advanced) advance(speed, list[cur].len);
     } else if (cur == n - 1) {
-        // the fastest walk clip with the turn clips after it
         if (!advanced) advance(speed, list[cur].len);
         split_fixed(cur, 1.0f);
     } else {
@@ -252,8 +232,7 @@ s32 anim_track_blend_speed(u8* ch, u8* track, f32 a, f32 c, f32 f, f32 g, s32 ad
     return advanced;
 }
 
-// @gow1 00122bc0  a channel's blend tracks: smooth the wanted speed f into +0x54 (flags 0xe00), then run every
-// enabled track (+0x14 bit 0x20, not 0x10) whose kind the flags ask for. Returns the speed blend's pick or -1
+// @gow1 00122bc0
 s32 anim_channel_blend(u8* ch, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 g, u32 flags) {
     be<s32> result = -1;
     const bool speeds = (flags & 0xe00) != 0;
@@ -289,8 +268,7 @@ s32 anim_channel_blend(u8* ch, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 g, 
     return result;
 }
 
-// @gow1 00117318  blend every channel of an animation player that takes blends (channel slot 9); returns the
-// last speed pick that was not -1
+// @gow1 00117318
 s32 anim_player_blend(u8* player, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 g, u32 flags) {
     s32 result = -1;
     u8* head = player + 0x20;
@@ -303,4 +281,4 @@ s32 anim_player_blend(u8* player, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 
     return result;
 }
 
-}  // namespace gowc::foe
+}

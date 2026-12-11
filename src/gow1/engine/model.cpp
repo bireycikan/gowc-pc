@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: model joints (see model.h).
 #include "gow1/render/view.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/model_obj.h"
@@ -9,18 +8,17 @@
 
 #include "gow1/mem/heap.h"
 
-// not decompiled yet
 extern "C" {
 }
 
 namespace gowc::engine {
 
 namespace {
-inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }   // PPU fmadds: one rounding
-inline f32 fmsub(f32 a, f32 b, f32 c) { return std::fma(a, b, -c); }  // fmsubs
+inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
+inline f32 fmsub(f32 a, f32 b, f32 c) { return std::fma(a, b, -c); }
 inline Vec4& row(Mat4& m, int r) { return reinterpret_cast<Vec4*>(m.m)[r]; }
 inline const Vec4& row(const Mat4& m, int r) { return reinterpret_cast<const Vec4*>(m.m)[r]; }
-}  // namespace
+}
 
 // @gow1 001622bc @gow1 001624dc
 void model_construct(Model* m, Instance* owner, const ModelDef* def) {
@@ -59,7 +57,6 @@ void model_construct(Model* m, Instance* owner, const ModelDef* def) {
     m->world_joints = nullptr;
 }
 
-// Per-joint flags (all 1) from the owner's level heap.
 // @gow1 001621dc
 void model_alloc_joint_flags(Model* m) {
     ObjClass* c = g_006cffd0[kClassInstance];
@@ -71,9 +68,6 @@ void model_alloc_joint_flags(Model* m) {
     for (u32 i = 0; i < u16(m->num_joints); i++) m->joint_flags.get()[i] = 1;
 }
 
-// instance_joint_matrix 0x159708: moved to src/engine/engine/object.cpp (GOW2 0x24d900 is the same
-// code with Model's GOW2 layout)
-
 // @gow1 00161580 @gow1 001615f0
 void model_free(Model* m) {
     if (m->world_joints) mem::free(m->world_joints);
@@ -81,7 +75,6 @@ void model_free(Model* m) {
     if (m->local_joints) mem::free(m->local_joints);
 }
 
-// index of the joint with this id, -1 if none
 // @gow1 00161660
 s32 model_find_joint(Model* m, u32 id) {
     const be<u32>* ids = m->def->joint_ids;
@@ -91,16 +84,11 @@ s32 model_find_joint(Model* m, u32 id) {
     return -1;
 }
 
-// Back to the bind pose: from the skeleton, or for a single-joint model from its angles/pos/scale.
-// model_reset_pose (0x1616c0) moved to src/engine/engine/model_pose.cpp (GOW2 0x2570fc is the same code with Model's GOW2 layout)
 void model_reset_pose(Model* m);
 
 // @gow1 00161ab0
 void model_set_joint_flag(Model* m, u32 joint, u32 value) { m->joint_flags.get()[joint] = value; }
 
-// The data of the first non-empty segment of an animation resource (frame 0); null for compressed ones.
-// The resource lists its segments by offset (+0x18 ...); a segment holds `frames` frames (+0xc), its flags
-// (+8) and per-frame data offsets (+0x30).
 u8* anim_first_frame(u8* res) {
     u32 n = *reinterpret_cast<be<u16>*>(res + 0x12);
     const be<u32>* offsets = reinterpret_cast<be<u32>*>(res + 0x18);
@@ -117,17 +105,9 @@ u8* anim_first_frame(u8* res) {
     return nullptr;
 }
 
-using C3Fn = void (*)();   // a class-3 channel/track vtable slot
+using C3Fn = void (*)();
 
-// The pose channel (kind 0, vtable 0x4d4180) drives a Model's local joint matrices:
-//   +0x60 the model's local joints   +0x64 joint count   +0x68 joint defs   +0x70 skeleton
-//   +0x74 its own track, +0x78 that track's evaluator (slot 12)   +0x80 the model
-//   +0x84 three u16[0x40] arrays (0x80 apart)   +0x204 joints / 4, rounded up
-//   +0x208/+0x20c/+0x210 the model's angles / position / scale (single-joint models)
-//   +0x220 three flags of the clip set (bits 12..14)   +0x224 the owner's class-15 model object
-//   +0x228 per draw slot of that object (flag 0x20): its 0x14-byte entry   +0x230 0
-
-// @gow1 00126c18  the model's slot 0 binding (model_bind_anim)
+// @gow1 00126c18
 void class3_pose_channel_bind(u8* ch, Model* m) {
     auto w = [ch](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(ch + off); };
     w(0x80) = addr_of(m);
@@ -162,11 +142,9 @@ void class3_pose_channel_bind(u8* ch, Model* m) {
         reinterpret_cast<void (*)(u8*, u32)>((*reinterpret_cast<bep<const C3Fn>*>(ch)).get()[12])(ch, 1);
 }
 
-// class3_pose_channel_apply (0x127ba0) moved to src/engine/engine/class3_track.cpp (GOW2 shares it)
 void class3_pose_channel_apply(u8* ch);
 
-// @gow1 0037da44  slot 12: on (1) opens the channel's own track (slot 4) at frame 0 of its animation; off
-// (0) destroys it
+// @gow1 0037da44
 void class3_pose_channel_hold(u8* ch, u32 on) {
     auto& own_eval = *reinterpret_cast<be<u32>*>(ch + 0x78);
     if (!on) {
@@ -184,8 +162,6 @@ void class3_pose_channel_hold(u8* ch, u32 on) {
     own_eval = addr_of(class3_track_bind_frame(track, data, 0));
 }
 
-// Binds the animation player's channels to this model. Channels of kind 0 bind to the joints; kind 6
-// channels (joint flags) get the flag array and start at frame 0.
 // @gow1 00161ac8
 void model_bind_anim(Model* m, Obj* anim) {
     m->anim = anim;
@@ -222,12 +198,6 @@ void model_bind_anim(Model* m, Obj* anim) {
     if (drives_pose) m->flags = f | 3;
 }
 
-// model_joint_world (0x161d3c): moved to src/engine/engine/model_pose.cpp
-
-// joint_fix_scale (0x161f58 / GOW2 0x2577c0) moved to src/engine/engine/model_joints.cpp
-
-// World joint matrices from the local ones, parents before children, starting below the root (out[0]).
-// A joint is visible when there are no joint flags, or its parent is visible and its flag is set.
 // @gow1 0016376c
 void model_skin(Model* m, Mat4* out, const Mat4* root) {
     JointDef* joints = m->joints;
@@ -258,14 +228,6 @@ void model_skin(Model* m, Mat4* out, const Mat4* root) {
             m->joint_visible[j >> 5] = u32(m->joint_visible[j >> 5]) | (1u << (j & 31));
     }
 }
-
-// joint_mul, SkinBits and draw_joints (the four joint draws below) moved to src/engine/engine/model_joints.cpp
-// (joint_mul is declared in model.h)
-
-// model_world_joints_from (0x162cd4, GOW2 0x25ac38) moved to src/engine/engine/model_joints.cpp
-
-// model_draw_joints / _flagged / _blend / _blend_flagged (0x1631bc / 0x1626fc / 0x164e40 / 0x164010; GOW2 0x25b120 /
-// 0x25a660 / 0x259888 / 0x258a58) moved to src/engine/engine/model_joints.cpp
 
 // @gow1 00163d48
 void model_update(Model* m, u64 stamp) {
@@ -299,7 +261,4 @@ void model_update(Model* m, u64 stamp) {
     }
 }
 
-// model_bone_closest (GOW1 0x161230 / GOW2 0x256ccc), model_bones_closest_down (0x1613e0 / 0x256e7c) and
-// model_bones_closest (0x1618f0 / 0x257344) moved to src/engine/engine/model_bones.cpp
-
-}  // namespace gowc::engine
+}

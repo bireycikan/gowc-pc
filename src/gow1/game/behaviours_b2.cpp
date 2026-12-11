@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the music player's script calls and its restore from
-// a save (0xb8280, 0xb9d18-0xba024, 0xba338-0xba4ec, 0xba8b0; the rest of the music player is behaviours.cpp)
 #include <cstring>
 
 #include "gow1/engine/frame_registry.h"
@@ -10,44 +8,42 @@
 
 namespace gowc::engine {
 struct C26Obj;
-u8 c26_obj_paused(C26Obj* o);              // 0x1aeaec
-void c26_obj_pause(C26Obj* o);             // 0x1b063c
-void c26_obj_play(C26Obj* o, u32 sound);   // 0x1af2f0
-s32 sound_groups_faded(u32 mask);          // 0x1b2a04
-}  // namespace gowc::engine
+u8 c26_obj_paused(C26Obj* o);
+void c26_obj_pause(C26Obj* o);
+void c26_obj_play(C26Obj* o, u32 sound);
+s32 sound_groups_faded(u32 mask);
+}
 
 namespace gowc::game {
 
-// behaviours.cpp
 struct MusicChannel;
 struct MusicPlayer;
 struct Tu000b71f8Statics;
 extern Tu000b71f8Statics g_tu_000b71f8;
 MusicPlayer* music_player();
-void music_channel_set_state(f32 fade, MusicChannel* c, u32 state);   // 0xb9218
-void music_mode_set(MusicPlayer* p, u32 mode);                        // 0xb8404
-void music_track_start(f32 fade, MusicChannel* c, const char* track);  // 0xb9ae0
-void music_player_stop(MusicPlayer* p, f32 fade);                     // 0xb9464
-void music_play(f32 fade, MusicPlayer* p, const char* track, u32 cross);   // 0xba1dc
-void music_master_reset(f32 fade, MusicChannel* c);                   // 0xb843c
-void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);         // 0xb86b4
+void music_channel_set_state(f32 fade, MusicChannel* c, u32 state);
+void music_mode_set(MusicPlayer* p, u32 mode);
+void music_track_start(f32 fade, MusicChannel* c, const char* track);
+void music_player_stop(MusicPlayer* p, f32 fade);
+void music_play(f32 fade, MusicPlayer* p, const char* track, u32 cross);
+void music_master_reset(f32 fade, MusicChannel* c);
+void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);
 
 namespace {
 
-// views of behaviours.cpp's MusicChannel / MusicPlayer (the same layouts)
 struct Fade {
     be<f32> target, time, value;
 };
 struct Channel {
     be<u32> mode;          // 0x00
     be<u32> state;         // 0x04
-    be<u32> body;          // 0x08 the class 26 sound object
+    be<u32> body;          // 0x08
     Fade fades[4];         // 0x0c
     char track[0x18];      // 0x3c
     u8 special;            // 0x54
     u8 _55[3];
-    be<u32> sound;         // 0x58 the sound found
-    be<u32> level;         // 0x5c the level it was found in
+    be<u32> sound;         // 0x58
+    be<u32> level;         // 0x5c
 };
 GOWC_SIZE(Channel, 0x60);
 struct Player {
@@ -61,19 +57,18 @@ struct Player {
     be<f32> fade_in;       // 0x0ec
     be<f32> fade_out;      // 0x0f0
     be<u32> out_state;     // 0x0f4
-    be<u32> list;          // 0x0f8 the PlayList instance
+    be<u32> list;          // 0x0f8
     be<u32> list_num;      // 0x0fc
     be<f32> list_wait;     // 0x100
     be<u32> mix;           // 0x104
 };
 GOWC_OFFSET(Player, mix, 0x104);
 
-// the statics' fields used here (behaviours.cpp's Tu000b71f8Statics)
 struct Statics {
     u8 _00[0x0c];
-    u8 pending[0xec];      // +0x0c a music snapshot waiting for the music group to come back
+    u8 pending[0xec];      // +0x0c
     be<u32> mix;           // +0xf8
-    be<u32> playlist;      // +0xfc the PlayList template
+    be<u32> playlist;      // +0xfc
     u8 restore_pending;    // +0x100
 };
 GOWC_OFFSET(Statics, restore_pending, 0x100);
@@ -83,7 +78,6 @@ MusicChannel* channel(Player* p, u32 i) { return reinterpret_cast<MusicChannel*>
 Statics& statics() { return reinterpret_cast<Statics&>(g_tu_000b71f8); }
 engine::C26Obj* sound(Channel* c) { return ptr<engine::C26Obj>(u32(c->body)); }
 
-// the save's snapshot of a channel (music_channel_snapshot 0xb847c)
 struct ChannelSnap {
     char track[0x18];      // 0x00
     Fade fades[4];         // 0x18
@@ -93,7 +87,6 @@ struct ChannelSnap {
     u8 _51[3];
 };
 GOWC_SIZE(ChannelSnap, 0x54);
-// the save's snapshot of the player (music_player_snapshot 0xb850c, 0xec bytes)
 struct PlayerSnap {
     ChannelSnap channels[2];   // 0x00
     be<u32> cur;               // 0xa8
@@ -111,8 +104,7 @@ struct PlayerSnap {
 };
 GOWC_SIZE(PlayerSnap, 0xec);
 
-// @gow1 000b9d18  a channel back from its snapshot: its track restarted (at once), the fades, mode, state and
-// special flag copied; paused again when it was paused (state 1) or special and silenced
+// @gow1 000b9d18
 void music_channel_restore(Channel* c, const ChannelSnap* s) {
     if (s->track[0] != 0) music_track_start(0.0f, reinterpret_cast<MusicChannel*>(c), s->track);
     for (int i = 0; i < 4; ++i) {
@@ -129,9 +121,9 @@ void music_channel_restore(Channel* c, const ChannelSnap* s) {
     engine::c26_obj_pause(sound(c));
 }
 
-}  // namespace
+}
 
-// @gow1 000b8280 @gow2-twin 000cb588  a channel fading (state 4) to `target` over `time`
+// @gow1 000b8280 @gow2-twin 000cb588
 void music_channel_fade_out(f32 target, f32 time, MusicChannel* mc) {
     auto* c = reinterpret_cast<Channel*>(mc);
     c->state = 4;
@@ -139,8 +131,7 @@ void music_channel_fade_out(f32 target, f32 time, MusicChannel* mc) {
     c->fades[0].time = time;
 }
 
-// @gow1 000b9e5c  the music player back from a save's snapshot (0xec bytes). While the music sound group is
-// faded out the snapshot is kept (the statics' pending copy, the music frame restoring it later) instead.
+// @gow1 000b9e5c
 void music_player_restore(MusicPlayer* mp, const u8* snap) {
     Statics& g = statics();
     if (engine::sound_groups_faded(2) != 0) {
@@ -175,12 +166,10 @@ void music_player_restore(MusicPlayer* mp, const u8* snap) {
     music_player_set_mix(0.0f, mp, u32(s->mix));
 }
 
-// @gow1 000ba014 @gow2-open 000cd57c  the music player back from a snapshot
+// @gow1 000ba014 @gow2-open 000cd57c
 void music_restore(const u8* snap) { music_player_restore(music_player(), snap); }
 
-// @gow1 000ba024  playlist `n` (its first track at +0x1f4) started over `fade`: kept on the channel that
-// plays it already (the other one fading out to stop), else started on the other channel; an empty track
-// stops the music. The player then runs the playlist (state 1).
+// @gow1 000ba024
 void music_play_playlist(f32 fade, MusicPlayer* mp, s32 n) {
     Player* p = view(mp);
     auto* inst = reinterpret_cast<u8*>(
@@ -196,7 +185,7 @@ void music_play_playlist(f32 fade, MusicPlayer* mp, s32 n) {
             music_channel_set_state(fade, channel(p, cur), 3);
             const u32 next = u32(p->cur) ^ 1;
             p->cur = next;
-            music_channel_set_state(fade, channel(p, next), 5);   // (the PS3 makes the other channel current here)
+            music_channel_set_state(fade, channel(p, next), 5);
         } else if (std::strcmp(p->channels[other].track, track) != 0) {
             music_track_start(fade, channel(p, other), track);
         } else {
@@ -210,9 +199,7 @@ void music_play_playlist(f32 fade, MusicPlayer* mp, s32 n) {
     p->list_wait = 0.0f;
 }
 
-// @gow1 000ba338  a track (name kept as the player's playlist name, at most 0x17 characters) with fades in /
-// out: modes 0..2 play it at once (crossfading) in that channel mode; modes 3 / 4 / 5 hand it to the track
-// state (3) with the channel to go to state 5 / 6 / 7 when the player is no longer engaged
+// @gow1 000ba338
 void music_play_track(f32 fade_in, f32 fade_out, MusicPlayer* mp, const char* track, s32 mode) {
     Player* p = view(mp);
     char name[0x18];
@@ -237,10 +224,7 @@ void music_play_track(f32 fade_in, f32 fade_out, MusicPlayer* mp, const char* tr
         p->out_state = 7;
 }
 
-// @gow1 000ba4ec  a switch to `track` (unless one is under way): a playing current channel fades out over
-// `fade` (n > 0: to n/1024 and state 4, else to state 6), the other one stopped first; the track starts on the
-// channel then current; after `wait` (or once the current channel goes quiet) the player goes back to its
-// state, the other channel faded in over `switch_fade` (music_frame's kMusicSwitch)
+// @gow1 000ba4ec
 void music_switch(f32 fade, f32 wait, f32 switch_fade, MusicPlayer* mp, const char* track, s32 n) {
     Player* p = view(mp);
     if (u32(p->state) == 2) return;
@@ -265,8 +249,7 @@ void music_switch(f32 fade, f32 wait, f32 switch_fade, MusicPlayer* mp, const ch
     p->next_state = state;
 }
 
-// @gow1 000ba8b0  a special channel's frame: its track looked for in the world's levels (first found) and
-// played there, the master fade back to 1 over 3 seconds
+// @gow1 000ba8b0
 void music_channel_special_frame(MusicChannel* mc) {
     auto* c = reinterpret_cast<Channel*>(mc);
     auto worlds = [] {
@@ -286,5 +269,5 @@ void music_channel_special_frame(MusicChannel* mc) {
     }
 }
 
-}  // namespace gowc::game
+}
 

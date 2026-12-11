@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - printf/sprintf/vfprintf family + _Printf sinks.
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -15,14 +14,12 @@ using File = xml::File;
 
 static FILE* as_host(File* f) { return reinterpret_cast<FILE*>(f); }
 
-// Shared fwrite sink used by several _Printf descriptors.
 static void* fwrite_sink(void* f, const void* p, u32 n) {
     if (!f || !p) return nullptr;
     u32 w = u32(std::fwrite(p, 1, n, static_cast<FILE*>(f)));
     return w == n ? f : nullptr;
 }
 
-// Bounded buffer cursor {char* ptr; u32 left} - same as 0x31f204.
 struct BufCursor {
     bep<char> ptr;
     be<u32> left;
@@ -71,7 +68,6 @@ s32 sprintf_f(char* buf, const char* fmt, ...) {
     return r;
 }
 
-// memcpy and return dst+n.
 // @gow1 003248fc @gow2 003736b4
 void* memcpy_end(void* dst, const void* src, u32 n) {
     std::memcpy(dst, src, n);
@@ -108,19 +104,16 @@ void* memcpy_end2(void* dst, const void* src, u32 n) {
     return static_cast<u8*>(dst) + n;
 }
 
-// stdout fwrite sink for printf.
 // @gow1 00324700 @gow2 003734b8
 void* fwrite_sink_stdout(void* f, const void* p, u32 n) { return fwrite_sink(f, p, n); }
 
-// Real _Printf engine - host paths use vfprintf/vsprintf; keep a no-crash stub.
 // @lib gow1 00324b9c _Printf @lib gow2 00373954 _Printf
-s32 printf_engine2(void* /*cb*/, void* /*arg*/, const char* /*fmt*/, void* /*args*/) { return 0; }
+s32 printf_engine2(void*, void*, const char*, void*) { return 0; }
 
-// Float/format helper inside _Printf.
 // @lib gow1 003252b8 @lib gow2 00374070
 s32 printf_float_fmt(void*, void*, s32, void*) { return 0; }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::s32 fn_00324670(const char* fmt, ...) {

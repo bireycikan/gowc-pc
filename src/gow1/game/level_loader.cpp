@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level system (0x539770, level_system.h): its
-// setup with the permanent level R_Perm, the level file loader object (0x5c bytes, at +0x458) and its record
-// type 500 (the level's name table).
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -18,23 +15,23 @@
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00478298;            // HERO_HEAP_SIZE override (0x1f5000)
+extern gowc::be<gowc::u32> g_00478298;
 extern gowc::bep<gowc::engine::SkipMap> g_0053b61c;
 extern gowc::bep<void> g_0053a6b4;
 extern gowc::bep<gowc::vfs::TweakTemplate> g_00561e5c;
-extern gowc::be<gowc::u32> g_006d03ec;             // every class paused
-extern gowc::bep<void> g_00563984;                 // the collision world
+extern gowc::be<gowc::u32> g_006d03ec;
+extern gowc::bep<void> g_00563984;
 }
 
 namespace gowc::boot {
-void loading_frame();   // 0xa2298 (legal_screen.cpp)
+void loading_frame();
 }
 
 namespace gowc::orb { void handle_sets_init(); }
 
 namespace gowc::game {
 
-void wad_info_prefill(vfs::TemplateInstance* wad);   // 0xde264
+void wad_info_prefill(vfs::TemplateInstance* wad);
 
 using engine::LevelFile;
 
@@ -87,8 +84,7 @@ void slot_table_create() {
     world->vt->slot_44(world);
 }
 
-// @gow1 000364b0  record 500, a level's neighbours (24-byte names, up to four): kept in the loading slot as
-// their names and their "R_" resource names
+// @gow1 000364b0
 void level_neighbours_record(void* record, void* payload) {
     LevelSlot* s = g_level_system.levels[s32(g_level_system.current)].get();
     const u32 count = u32(*reinterpret_cast<const be<u32>*>(static_cast<u8*>(record) + 4)) / 24;
@@ -113,7 +109,7 @@ void level_loader_init() {
     engine::record_type_add(500, level_neighbours_record);
 }
 
-// @gow1 000373d0  WadInfo "R_Perm" into the world's instance cache; notes the permanent level when not already
+// @gow1 000373d0
 void level_perm_wad_prefill(u8* level) {
     auto* wl = reinterpret_cast<engine::WorldLevel*>(level);
     engine::ObjClass* c = engine::obj_class_of(&wl->hdr);
@@ -125,21 +121,18 @@ void level_perm_wad_prefill(u8* level) {
     world->vt->slot_44(world);
 }
 
-// level_activate: src/engine/game/level_helpers.cpp
+void visited_level_enter(engine::ObjClass* level);
 
-void visited_level_enter(engine::ObjClass* level);   // behaviours.cpp 0xddb1c
-
-// @gow1 00037960  a level slot's level entered: its materials, its world level, its WadInfo, its context object
-// (CXT_default, made once and activated), its collision; then the world's level told
+// @gow1 00037960
 void level_slot_enter(s32 slot) {
     level_materials_ready();
     LevelSlot* s = g_level_system.levels[slot].get();
     auto* wl = reinterpret_cast<engine::WorldLevel*>(s->level.get());
-    const char* name = wl->def->name + 4;   // past the record's "WAD_"
+    const char* name = wl->def->name + 4;
     engine::world_level_enter(wl);
     engine::ObjClass* lc = engine::obj_class_of(&s->level->hdr);
     lc->vt->slot_40(lc, &s->level->hdr);
-    engine::SkipNode* cached = wl->instances.head.get();   // the instance cache empty: the WadInfo's prefill
+    engine::SkipNode* cached = wl->instances.head.get();
     if (!cached || !cached->next[0]) {
         if (vfs::TemplateInstance* wad = vfs::template_find_named(g_00561e5c.get(), name)) wad_info_prefill(wad);
     }
@@ -164,8 +157,7 @@ void level_slot_enter(s32 slot) {
     world->vt->slot_44(world);
 }
 
-// @gow1 0003701c  a level slot's level left: its movie stopped and its context object (CXT_default)
-// deactivated when it is active
+// @gow1 0003701c
 void level_slot_leave(s32 slot) {
     LevelSlot* s = g_level_system.levels[slot].get();
     auto* wl = reinterpret_cast<engine::WorldLevel*>(s->level.get());
@@ -176,8 +168,7 @@ void level_slot_leave(s32 slot) {
     c->vt->deactivate(c, &ctx->hdr);
 }
 
-// @gow1 000398c0  the shell entered: level slot 0's level told, the menu events reset, the shell movie
-// restarted; with `buttons` its memory card buttons found; then the world told
+// @gow1 000398c0
 void level_shell_enter(u32 buttons) {
     engine::ObjClass* level = g_level_system.levels[0]->level.get();
     engine::ObjClass* c = engine::obj_class_of(&level->hdr);
@@ -190,7 +181,7 @@ void level_shell_enter(u32 buttons) {
     world->vt->slot_44(world);
 }
 
-// @gow1 00037d4c  a level slot's level activated and entered (with every class paused, they run for it)
+// @gow1 00037d4c
 void level_slot_activate(s32 slot) {
     engine::ObjClass* level = g_level_system.levels[slot]->level.get();
     if (u16(level->hdr.state) & engine::kObjStateActive) return;
@@ -206,10 +197,7 @@ void level_slot_activate(s32 slot) {
     c0->vt->pause_all(c0);
 }
 
-// level_materials_ready: src/engine/game/level_helpers.cpp
-
-// @gow1 000374b0  the level system: its slot records, then the permanent level "R_Perm" loaded to the end,
-// then the "Levels" heap (16 MB + 0x300) and the Hero, Slots and Upgrade heaps
+// @gow1 000374b0
 void level_system_init() {
     LevelSystem& g = g_level_system;
     for (int i = 0; i < 2; ++i) {
@@ -258,7 +246,7 @@ void level_system_init() {
     }
     level_activate(loader->last_level.get());
     level_materials_ready();
-    g.perm = g.loader->last_level.get();   // the permanent level
+    g.perm = g.loader->last_level.get();
 
     mem::heap_push(mem::g_root_heap.get());
     void* m = mem::heap_alloc_top(mem::heap_current(), 0x1000300, 8);
@@ -267,10 +255,10 @@ void level_system_init() {
     g.hero_heap = ptr<mem::Heap>(level_named_heap("HERO_HEAP_SIZE", 1, "Hero"));
     g.slots_heap = ptr<mem::Heap>(level_named_heap("SLOT_HEAP_SIZE", 4, "Slots"));
     g.upgrade_heap = ptr<mem::Heap>(level_named_heap("UPGRADE_HEAP_SIZE", 1, "Upgrade"));
-    orb::handle_sets_init();   // 0xaf234 (src/engine/orb/handle_sets.cpp)
+    orb::handle_sets_init();
     slot_table_create();
     level_perm_wad_prefill(reinterpret_cast<u8*>(g.perm.get()));
     g.first_load = 1;
 }
 
-}  // namespace gowc::game
+}

@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: collision records from a level file (class 16's level
-// objects, slot 0x28; GOW1: src/gow1/engine/coll_record.cpp collision_record_load 0x140624). GOW2 picks the
-// payload by its kind (low 12 bits of the first u16) instead of GOW1's "BallHull" / "mCDbgHdr" / "SheetHdr" tags:
-//   0  a sheet (the level's triangle / quad mesh): a collision object (0x4c bytes) owning a sheet shape (0x3c)
-//   1  a ball hull: a CollResource (type 0x10) remembered as the last hull
-//   else  nothing
-// The field table (GOW1's 40 named bitfields) has 49 entries (0x4bd228). Its offsets are noted on the default
-// collision level as in GOW1 (+0x106c count, +0x1070 the fields) with four well-known bitfield offsets.
 #include <cstdio>
 #include <cmath>
 #include <cstring>
@@ -30,24 +22,22 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern const gowc::u8 g_004bd228[];   // the field sources (49 of 0x68 bytes: "bitfield0", ...)
-extern char g_008228c8[];             // the name of the level being loaded
-extern gowc::u8 g_0056bc90[0x30];     // a constants block (+0x28 the far distance)
-extern gowc::u8 g_007efbbc[0xbd4];    // the collision scratch: +0x408 the segment heap's count, +0x40c its
-                                      // 0xc-byte entries (GOW1 g_coll_scratch count2 / e2)
+extern const gowc::u8 g_004bd228[];
+extern char g_008228c8[];
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::u8 g_007efbbc[0xbd4];
 }
 
-extern int g_ptdbg2;   // (n1 test aid, coll_level.cpp)
+extern int g_ptdbg2;
 namespace gowc::engine {
 
-void* default_collision_level();   // src/engine/engine/gow2_bridge.cpp (GOW2 0x6b9ce8)
+void* default_collision_level();
 
 bep<FieldTable> g_coll_fields2;        // @gow2 006b9d54
 bep<CollResource> g_last_ball_hull2;   // @gow2 006b9d58
 be<u32> g_coll_bitfield1_2;            // @gow2 006b9d48
 be<u32> g_coll_bitfield2_2;            // @gow2 006b9d4c
 be<u32> g_coll_bitfield3_2;            // @gow2 006b9d50
-// (bitfield0's offset, GOW2 0x6b9d44, is GOW1's g_coll_material_flags; collision.cpp is not built for gow2)
 
 namespace {
 
@@ -68,11 +58,9 @@ u32 word(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + of
 u16 half(const u8* p, u32 off) { return load16(p + off); }
 
 
-}  // namespace
+}
 
-// ---- the field table's offsets on the default collision level
-
-// @gow2 00230a8c  GOW1 level_bind_coll_fields 0x13e948 (its second half): the fields noted, the four offsets
+// @gow2 00230a8c
 void level_coll_fields_set2(u8* first, u32 n) {
     auto* level = static_cast<u8*>(default_collision_level());
     *reinterpret_cast<be<u32>*>(level + 0x106c) = n;
@@ -83,7 +71,7 @@ void level_coll_fields_set2(u8* first, u32 n) {
     g_coll_bitfield3_2 = level_bitfield_offset(level, "bitfield3");
 }
 
-// @gow2 00230b00  GOW1 level_bind_coll_fields 0x13e948 (its first half; GOW2 does not check the table is there)
+// @gow2 00230b00
 void level_bind_coll_fields2() {
     FieldTable* t = g_coll_fields2.get();
     u8* first = reinterpret_cast<u8*>(t->fields.first.get());
@@ -92,9 +80,7 @@ void level_bind_coll_fields2() {
     level_coll_fields_set2(first, n);
 }
 
-// ---- byte order
-
-// @gow2 002c1b90  GOW1 sheet_hdr_swap 0x1d4924: a sheet payload's header
+// @gow2 002c1b90
 void sheet_hdr_swap2(u8* p) {
     for (u32 off = 0x04; off <= 0x2c; off += 4) swap32(p + off);
     for (u32 off = 0x30; off <= 0x36; off += 2) swap16(p + off);
@@ -104,15 +90,14 @@ void sheet_hdr_swap2(u8* p) {
 }
 
 namespace {
-// the first halfword of a packed face: swapped, then rotated right four
 void packed_head_swap(u8* p) {
     u16 v = load16(p);
     v = static_cast<u16>(v >> 8 | v << 8);
     store16(p, static_cast<u16>(v << 12 | v >> 4));
 }
-}  // namespace
+}
 
-// @gow2 002c25c4  a triangle (8 bytes: a packed halfword, three corners)
+// @gow2 002c25c4
 void packed_tri_swap2(u8* p) {
     packed_head_swap(p);
     swap16(p + 2);
@@ -120,7 +105,7 @@ void packed_tri_swap2(u8* p) {
     swap16(p + 6);
 }
 
-// @gow2 002c253c  a quad (10 bytes: a packed halfword, four corners)
+// @gow2 002c253c
 void packed_quad_swap2(u8* p) {
     packed_head_swap(p);
     swap16(p + 2);
@@ -129,23 +114,22 @@ void packed_quad_swap2(u8* p) {
     swap16(p + 8);
 }
 
-// @gow2 002c18fc  eight words at +0x0c..+0x28 byte-swapped (no caller in the PS3 build)
+// @gow2 002c18fc
 void words_0c_swap2(u8* p) { swap32s(p + 0x0c, 8); }
 
-// @gow2 002c2040  GOW1 ball_hull_swap 0x1d4edc: a ball hull payload's header
+// @gow2 002c2040
 void ball_hull_swap2(u8* p) {
     for (u32 off = 0x0c; off <= 0x58; off += 4) swap32(p + off);
 }
 
-// @gow2 002c2380  a ball hull entry whose fields are not described by the table: a word, the halfword at +6, eight
-// words from +8
+// @gow2 002c2380
 void ball_hull_entry_swap2(u8* e) {
     swap32(e);
     swap16(e + 6);
     swap32s(e + 8, 8);
 }
 
-// @gow2 0025dae4 @gow2 0025d9c0  GOW1 coll_resource_copy 0x1682ac: a resource of type 0x10 holding a copy of the payload
+// @gow2 0025dae4 @gow2 0025d9c0
 void ball_hull_copy2(CollResource* r, const u8* data) {
     r->type = 0x10;
     r->_04 = 0;
@@ -158,7 +142,7 @@ void ball_hull_copy2(CollResource* r, const u8* data) {
     r->data2 = nullptr;
 }
 
-// @gow2 0025da70  (GOW1 coll_resource_copy2 0x168664) the second payload (its size at +0xc) copied to +0x10
+// @gow2 0025da70
 void coll_resource_copy2_2(CollResource* r, const u8* data) {
     const u32 size = word(data, 0x0c);
     u8* copy = static_cast<u8*>(mem::heap_alloc(mem::heap_current(), size, 0x10));
@@ -166,30 +150,25 @@ void coll_resource_copy2_2(CollResource* r, const u8* data) {
     std::memcpy(copy, data, word(data, 0x0c));
 }
 
-// @gow2 0025c63c @gow2 0025c688  (GOW1 coll_resource_free) both payloads freed (the second only when there is one)
+// @gow2 0025c63c @gow2 0025c688
 void coll_resource_free2(CollResource* r) {
     mem::free(r->data.get());
     if (r->data2) mem::free(r->data2.get());
 }
 
-// ---- the sheet shape
-
-// CollisionObj2 and CollShapeVt2: src/gow2/engine/coll_shape2.h
-
-// GOW2's sheet shape (0x3c bytes; GOW1 SheetShape 0x160)
 struct SheetShape2 {
     bep<const CollShapeVt2> vt;   // 0x00
     bep<CollisionObj2> owner;     // 0x04
-    bep<u8> data;                 // 0x08 the payload (copied unless the record keeps it)
-    bep<u8> p50, p54, p58, p5c;   // 0x0c the payload's +0x50.. +0x5c parts
-    bep<u8> tris;                 // 0x1c 8-byte triangles (+0x60): packed halfword, three corners
-    bep<u8> quads;                // 0x20 10-byte quads (+0x64): packed halfword, four corners
-    bep<u8> verts;                // 0x24 12-byte corners (+0x68)
-    be<u32> _28;                  // 0x28 a material's size (or the count at +0x44)
+    bep<u8> data;                 // 0x08
+    bep<u8> p50, p54, p58, p5c;   // 0x0c
+    bep<u8> tris;                 // 0x1c
+    bep<u8> quads;                // 0x20
+    bep<u8> verts;                // 0x24
+    be<u32> _28;                  // 0x28
     be<u16> _2c;                  // 0x2c
     bep<Vec4> tri_planes;         // 0x30
     bep<Vec4> quad_planes;        // 0x34
-    bep<void> world_level;        // 0x38 slot 0x48 of the world
+    bep<void> world_level;        // 0x38
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -200,41 +179,37 @@ GOWC_OFFSET(SheetShape2, world_level, 0x38);
 GOWC_SIZE(SheetShape2, 0x3c);
 
 using VFn2 = void (*)();
-// src/engine/engine/coll_shape_slots.cpp
 u32 shape_zero(CollShape*);
 void shape_view_pass(CollShape*, u32);
 void shape_view_at(CollShape*, Vec4, u32);
-Mat4* model_joint_world(Mat4* out, Model* m, s32 joint);   // 0x258024 (src/engine/engine/model_pose.cpp)
+Mat4* model_joint_world(Mat4* out, Model* m, s32 joint);
 struct CollisionMesh2;
 bool collision_mesh_bounds2(CollisionMesh2* m, Vec4* out);
 extern const CollShapeVt2 g_coll_shape_vt2;
-u32 c3ch_kind_6(void*);   // 0x428c0c (src/engine/engine/class3_track.cpp)
-}  // namespace gowc::engine
+u32 c3ch_kind_6(void*);
+}
 namespace gowc::game {
-u32 slot_ret0_c6(void*);                  // 0x428c24 (vslots_c6.cpp)
-s32 sheet_no_point2(void*, u64, u64);     // 0x29db60 / 0x428c14 (vslots_c6.cpp)
-}  // namespace gowc::game
+u32 slot_ret0_c6(void*);
+s32 sheet_no_point2(void*, u64, u64);
+}
 namespace gowc::engine {
-void shape_destruct2(CollShape2* s);   // 0x421660 (below)
-void shape_destroy2(CollShape2* s);    // 0x421630 (below)
+void shape_destruct2(CollShape2* s);
+void shape_destroy2(CollShape2* s);
 namespace {
-// the base table's abstract slots: the PS3 table names __cxa_pure_virtual (0x390828) there
 [[noreturn]] void shape_pure2() { sdk::pure_virtual_called(); }
-}  // namespace
-const CollShapeVt2 g_coll_shape_vt2 = {{   // GOW2 0x515f40 (GOW1 g_coll_shape_vt): the shape base's table, as the
-                                           // PS3 table's descriptors give it
-    reinterpret_cast<VFn2>(shape_destruct2), reinterpret_cast<VFn2>(shape_destroy2),   // 0x421660, 0x421630
-    shape_pure2,                                                                        // 0x08 kind: pure
-    reinterpret_cast<VFn2>(shape_zero), reinterpret_cast<VFn2>(shape_nop), reinterpret_cast<VFn2>(shape_zero),   // 0x4215f8,
-                                                                                        // 0x421600, 0x421604
-    shape_pure2, shape_pure2, shape_pure2, shape_pure2, shape_pure2, shape_pure2,       // 0x18..0x2c: pure
-    reinterpret_cast<VFn2>(shape_view_at), reinterpret_cast<VFn2>(shape_view_pass),     // 0x42160c, 0x421618
+}
+const CollShapeVt2 g_coll_shape_vt2 = {{
+    reinterpret_cast<VFn2>(shape_destruct2), reinterpret_cast<VFn2>(shape_destroy2),
+    shape_pure2,                                                                        // 0x08
+    reinterpret_cast<VFn2>(shape_zero), reinterpret_cast<VFn2>(shape_nop), reinterpret_cast<VFn2>(shape_zero),
+    shape_pure2, shape_pure2, shape_pure2, shape_pure2, shape_pure2, shape_pure2,
+    reinterpret_cast<VFn2>(shape_view_at), reinterpret_cast<VFn2>(shape_view_pass),
     reinterpret_cast<VFn2>(shape_view_pass),                                            // 0x42161c
 }};
 
-// @gow2 00421660  (GOW1 shape_destruct 0x388f30) the shape base's destructor: back to the base table
+// @gow2 00421660
 void shape_destruct2(CollShape2* s) { s->vt = &g_coll_shape_vt2; }
-// @gow2 00421630  (GOW1 shape_destroy 0x388f00) its deleting destructor
+// @gow2 00421630
 void shape_destroy2(CollShape2* s) {
     s->vt = &g_coll_shape_vt2;
     mem::free(s);
@@ -242,16 +217,9 @@ void shape_destroy2(CollShape2* s) {
 namespace {
 const f32* vert(const SheetShape2* s, u32 i) { return reinterpret_cast<const f32*>(s->verts.get() + i * 12); }
 f32 vx(const f32* v, u32 k) { return f32(reinterpret_cast<const be<f32>*>(v)[k]); }
-}  // namespace
+}
 
-// ---- the sheet's kd tree and the face cache (segment tests; GOW1 coll_record.cpp, the shared cache in
-// src/engine/engine/sheet_cache.h). GOW2's tree is p50 (+0xc) with the same 8-byte nodes; the leaf's face entries
-// are in p5c (+0x18): bit 15 quad, the rest the index into tris (8 bytes: packed halfword, three corners) or quads
-// (10 bytes: packed halfword, four corners). A face's material: p54 (+0x10) + (packed & 0xfff) * _28. GOW2 has no
-// zone faces.
-
-// @gow2 0029cfbc  (GOW1 sheet_face_kind 0x1a64d0) the kind of a face entry: 0 triangle, 1 quad, 2 a quad with
-// three corners, 3 no face
+// @gow2 0029cfbc
 u32 sheet_face_kind2(const SheetShape2* s, const be<u16>* entry) {
     const u32 e = *entry;
     const u32 i = e & 0x7fff;
@@ -280,10 +248,9 @@ struct LeafBounds {
     }
 };
 f32 coll_far2() { return *reinterpret_cast<const be<f32>*>(g_0056bc90 + 0x28); }
-}  // namespace
+}
 
-// @gow2 0029d164  (GOW1 sheet_cache_leaf 0x1a6700) a leaf's faces unpacked into its cache blocks (owned by `owner`),
-// and its bounds
+// @gow2 0029d164
 void sheet_cache_leaf2(SheetShape2* s, void* owner, u8* node) {
     const u32 slot = (addr_of(node) >> 2) & 0x7f;
     const u32 count = half(node, 4);
@@ -297,8 +264,6 @@ void sheet_cache_leaf2(SheetShape2* s, void* owner, u8* node) {
     LeafBounds bb{{big, big, big, big}, {-big, -big, -big, -big}};
     if (count) {
         const u32 first = (word(node, 0) >> 7) & 0xffffff;
-        // the PS3 keeps these in registers from face to face (a skipped face keeps the corners of the one before);
-        // before the first face they hold the caller's leftovers
         u32 flags = 0;
         u32 ia = 0, ib = 0, ic = 0;
         for (u32 i = 0; i < count; ++i) {
@@ -355,9 +320,7 @@ void sheet_cache_leaf2(SheetShape2* s, void* owner, u8* node) {
     b.max.w = bb.mx[3];
 }
 
-// @gow2 0029ee84  slot 0x18 (GOW1 sheet_hit_segment 0x1a8fec without the zone faces): the segment from -> to through
-// the kd tree, front to back from the node query_begin found; the solid faces are reported, and with query flag 2
-// (nearest) the search stops after the first leaf holding a hit, keeping the nearest one inside that leaf's span
+// @gow2 0029ee84
 s32 sheet_hit_segment2(SheetShape2* s, Vec4 from, Vec4 to) {
     CollQuery2& q = coll_query2();
     CollHit2& hit = coll_hit2();
@@ -374,12 +337,11 @@ s32 sheet_hit_segment2(SheetShape2* s, Vec4 from, Vec4 to) {
         f32 t_min, t_max;
         u16 node;
     };
-    Pending stack[50];   // the PS3's 0x260-byte stack buffer, unchecked
+    Pending stack[50];
     s32 depth = 0;
     f32 t_min = 0.0f, t_max = 1.0f;
     u32 node = u16(s->_2c);
     s32 result = 0;
-    // the nearest hit so far (the PS3 leaves all but the material uninitialized until one is kept)
     Vec4 best_point{}, best_normal{};
     u32 best_material = 0;
 
@@ -419,7 +381,6 @@ s32 sheet_hit_segment2(SheetShape2* s, Vec4 from, Vec4 to) {
             n = s->p50.get() + u16(node) * 8;
         }
 
-        // a leaf: its faces cached unless all its blocks still hold them
         const u32 slot = (addr_of(n) >> 2) & 0x7f;
         const u32 count = half(n, 4);
         const u32 blocks = (count + 0x10) >> 4;
@@ -452,7 +413,6 @@ s32 sheet_hit_segment2(SheetShape2* s, Vec4 from, Vec4 to) {
         }
 
         if (nearest && coll_far2() > best) {
-            // the nearest hit kept is the one reported
             hit.point = best_point;
             hit.normal = best_normal;
             hit.t = best;
@@ -467,9 +427,7 @@ s32 sheet_hit_segment2(SheetShape2* s, Vec4 from, Vec4 to) {
     }
 }
 
-// @gow2 0029f468  slot 0x30 (GOW1 sheet_query_begin 0x1a9908): the deepest node of the split tree (+0xc, 8-byte nodes:
-// a word whose top bit ends the tree and bits 29..30 pick the axis, the split at +4, the far child at +2) whose cell
-// holds the whole sphere; the tests start there (+0x2c)
+// @gow2 0029f468
 void sheet_query_begin2(SheetShape2* s, Vec4 at, f32 radius) {
     const f32 c4[4] = {at.x, at.y, at.z, at.w};
     u32 node = 0;
@@ -490,16 +448,13 @@ void sheet_query_begin2(SheetShape2* s, Vec4 at, f32 radius) {
     s->_2c = u16(node);
 }
 
-// @gow2 0029db70  slot 0x34 (GOW1 sheet_query_end 0x1a71b0)
+// @gow2 0029db70
 void sheet_query_end2(SheetShape2* s) { s->_2c = 0; }
-// @gow2 0029d054  slot 0x38 (the same)
+// @gow2 0029d054
 void sheet_query_reset2(SheetShape2* s) { s->_2c = 0; }
 
-// ---- the sheet's swept sphere (slot 0x20; GOW1 coll_record.cpp sheet_hit_swept_sphere 0x1a99a4 / sheet_face_sweep
-// 0x1a822c on GOW2's records, no zone faces, no face cache, the search from the root)
-
-P4 nearest_on_triangle(P4 p, P4 a, P4 b, P4 c);                 // 0x29db7c (src/engine/engine/sheet_nearest.cpp)
-P4 nearest_on_quad(P4 p, P4 v0, P4 v1, P4 v2, P4 v3);           // 0x29def4
+P4 nearest_on_triangle(P4 p, P4 a, P4 b, P4 c);
+P4 nearest_on_quad(P4 p, P4 v0, P4 v1, P4 v2, P4 v3);
 
 namespace {
 P4 corner4_2(const SheetShape2* s, u32 i) {
@@ -507,18 +462,14 @@ P4 corner4_2(const SheetShape2* s, u32 i) {
     return {vx(v, 0), vx(v, 1), vx(v, 2), 1.0f};
 }
 P4 sub3_2(const P4& a, f32 x, f32 y, f32 z) { return {a.x - x, a.y - y, a.z - z, 0.0f}; }
-// m . (u x v): each cross term one rounded product subtracted from a fused one, the dot summed y, x, z
 f32 sweep_side2(const P4& u, const P4& v, f32 mx, f32 my, f32 mz) {
     const f32 cx = std::fmaf(u.y, v.z, -(u.z * v.y));
     const f32 cy = std::fmaf(u.z, v.x, -(u.x * v.z));
     const f32 cz = std::fmaf(u.x, v.y, -(u.y * v.x));
     return std::fmaf(mz, cz, std::fmaf(mx, cx, my * cy));
 }
-}  // namespace
+}
 
-// the shared tail of both sphere face tests (GOW1 coll_sheet_b.cpp's, inlined in both): no contact when the face's
-// nearest point lies more than r from the centre (rr = r * r); else the plane of the corners a b e (unit unless its
-// length is zero) and the centre's distance above it
 namespace {
 bool sphere_face_contact2(P4 c, f32 rr, P4 nearest, P4 a, P4 b, P4 e, Vec4* normal, f32* dist) {
     const f32 dy = c.y - nearest.y, dx = c.x - nearest.x, dz = c.z - nearest.z;
@@ -542,12 +493,9 @@ bool sphere_face_contact2(P4 c, f32 rr, P4 nearest, P4 a, P4 b, P4 e, Vec4* norm
     *dist = std::fmaf(c.z - a.z, nz, std::fmaf(c.x - a.x, nx, (c.y - a.y) * ny));
     return true;
 }
-}  // namespace
+}
 
-// @gow2 002a0a54  (GOW1 sheet_sphere_triangle 0x1ab178; GOW2: the record's corners at +2 / +4 / +6, the corners at
-// the sheet's +0x24; checked against the asm, only those offsets, TOC slots and branch targets differ) the sphere c
-// (radius r) against a triangle record: touching when the triangle's nearest point lies within r; then its normal
-// and the centre's distance above its plane
+// @gow2 002a0a54
 bool sheet_sphere_triangle2(SheetShape2* s, Vec4 c, f32 r, const u8* rec, Vec4* normal, f32* dist) {
     const f32 rr = r * r;
     const P4 a = corner4_2(s, half(rec, 2));
@@ -557,8 +505,7 @@ bool sheet_sphere_triangle2(SheetShape2* s, Vec4 c, f32 r, const u8* rec, Vec4* 
     return sphere_face_contact2(p, rr, nearest_on_triangle(p, a, b, e), a, b, e, normal, dist);
 }
 
-// @gow2 002a0798  (GOW1 sheet_sphere_quad 0x1aaebc, the same offsets) the same against a quad record (corners at +2
-// .. +8); the normal from its first three
+// @gow2 002a0798
 bool sheet_sphere_quad2(SheetShape2* s, Vec4 c, f32 r, const u8* rec, Vec4* normal, f32* dist) {
     const f32 rr = r * r;
     const P4 a = corner4_2(s, half(rec, 2));
@@ -569,27 +516,20 @@ bool sheet_sphere_quad2(SheetShape2* s, Vec4 c, f32 r, const u8* rec, Vec4* norm
     return sphere_face_contact2(p, rr, nearest_on_quad(p, a, b, e, d), a, b, e, normal, dist);
 }
 
-// @gow2 002a0ccc  slot 0x1c (GOW1 sheet_hit_sphere 0x1ab3f0 without the zone faces): the sphere c (radius r) against
-// the sheet's faces, through the kd tree (+0xc) from the node query_begin found (+0x2c). A node sends the search to
-// the child holding the centre and keeps the other one for later when the sphere reaches across the split; the whole
-// tree is searched. Face kinds (sheet_face_kind2): 0 a triangle record (+0x1c), 1 a quad (+0x20), 2 a quad record's
-// first three corners, 3 none. A face whose material the query does not mask and that the sphere touches is
-// reported (the point is the centre moved down the face normal onto its plane, t that distance over r); with query
-// flag 2 the nearest one (smallest t) is what the hit holds at the end. Checked against the asm.
+// @gow2 002a0ccc
 s32 sheet_hit_sphere2(SheetShape2* s, Vec4 c, f32 r) {
     CollQuery2& q = coll_query2();
     CollHit2& hit = coll_hit2();
     const f32 c4[4] = {c.x, c.y, c.z, c.w};
     const bool nearest = (u32(q.flags) & 2) != 0;
-    const bool has_report = q.report.get() != nullptr;   // read once at the start, as the PS3 does
+    const bool has_report = q.report.get() != nullptr;
     f32 best = coll_far2();
     hit.t = best;
 
-    u16 stack[58];   // the PS3's stack buffer (sp+0xa4 up to its saved registers), unchecked
+    u16 stack[58];
     s32 depth = 0;
     u32 node = u16(s->_2c);
     s32 result = 0;
-    // the nearest hit so far (the PS3 leaves all but the material uninitialized until one is kept)
     Vec4 best_point{}, best_normal{};
     u32 best_material = 0;
 
@@ -600,7 +540,7 @@ s32 sheet_hit_sphere2(SheetShape2* s, Vec4 c, f32 r) {
             const f32 split = *reinterpret_cast<const be<f32>*>(n + 4);
             u32 next;
             if (axis == 3)
-                next = 0xffffffffu;   // not in the data: node 0xffff
+                next = 0xffffffffu;
             else
                 next = split >= c4[axis] ? node + 1 : half(n, 2);
             u32 other;
@@ -613,7 +553,6 @@ s32 sheet_hit_sphere2(SheetShape2* s, Vec4 c, f32 r) {
             n = s->p50.get() + (node & 0xffff) * 8;
         }
 
-        // a leaf: its faces straight from the records (the node re-read after each face, as the PS3 does)
         auto leaf = [&] { return s->p50.get() + (node & 0xffff) * 8; };
         for (u32 i = 0; i < half(leaf(), 4); ++i) {
             const u32 first = (word(leaf(), 0) >> 7) & 0xffffff;
@@ -661,12 +600,7 @@ s32 sheet_hit_sphere2(SheetShape2* s, Vec4 c, f32 r) {
     }
 }
 
-// @gow2 0029e56c  (GOW1 sheet_face_sweep 0x1a822c) the sphere cv (radius cv.w) moved by mv (length len) against one
-// face. Its leading point (the centre less radius times the normal) must cross the plane, starting no more than two
-// radii behind it, by at least 1e-5: the crossing's fraction, the plane's normal and the crossing are written. If the
-// crossing is not inside the face, the face's point nearest it becomes the contact, and the fraction is where the
-// sphere first touches that point along the move (rejected past len or more than two radii back). (Its r8 argument
-// is not used.)
+// @gow2 0029e56c
 bool sheet_face_sweep2(SheetShape2* s, Vec4 cv, Vec4 mv, f32 len, const be<u16>* entry, be<f32>* t_out, Vec4* normal,
                        Vec4* point) {
     const u32 kind = sheet_face_kind2(s, entry);
@@ -707,7 +641,6 @@ bool sheet_face_sweep2(SheetShape2* s, Vec4 cv, Vec4 mv, f32 len, const be<u16>*
             return true;
         near = nearest_on_quad(pt, v0, v1, v2, v3);
     } else {
-        // a triangle, or a quad that is one (its first three corners)
         const u8* rec = kind == 0 ? s->tris.get() + idx * 8 : s->quads.get() + idx * 10;
         const P4 va = corner4_2(s, half(rec, 2)), vb = corner4_2(s, half(rec, 4));
         const P4 vc = corner4_2(s, half(rec, 6));
@@ -722,7 +655,6 @@ bool sheet_face_sweep2(SheetShape2* s, Vec4 cv, Vec4 mv, f32 len, const be<u16>*
     point->z = near.z;
     point->w = near.w;
 
-    // the sphere's first touch of the contact along the move
     const f32 dx = cx - f32(point->x), dy = cy - f32(point->y), dz = cz - f32(point->z);
     const f32 toward = std::fmaf(dz, -mz, std::fmaf(dy, -my, -(mx * dx)));
     const f32 dist2 = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
@@ -736,10 +668,7 @@ bool sheet_face_sweep2(SheetShape2* s, Vec4 cv, Vec4 mv, f32 len, const be<u16>*
     return true;
 }
 
-// @gow2 0029f504  slot 0x20 (GOW1 sheet_hit_swept_sphere 0x1a99a4 without the zone faces): the sphere c (radius c.w)
-// swept by m through the kd tree from its root, over the box it sweeps (entered from its trailing side), front to
-// back; solid faces whose material the query does not mask are reported, and with query flag 2 the nearest inside a
-// leaf's span is kept and the search stops after that leaf
+// @gow2 0029f504
 s32 sheet_hit_swept_sphere2(SheetShape2* s, Vec4 c, Vec4 m) {
     CollQuery2& q = coll_query2();
     CollHit2& hit = coll_hit2();
@@ -773,7 +702,7 @@ s32 sheet_hit_swept_sphere2(SheetShape2* s, Vec4 c, Vec4 m) {
         f32 t_min, t_max;
         u16 node;
     };
-    Pending stack[50];   // the PS3's stack buffer, unchecked
+    Pending stack[50];
     s32 depth = 0;
     f32 t_min = 0.0f, t_max = 1.0f;
     u32 node = 0;
@@ -860,8 +789,7 @@ s32 sheet_hit_swept_sphere2(SheetShape2* s, Vec4 c, Vec4 m) {
 }
 
 extern const CollShapeVt2 g_sheet_shape_vt2;
-// @gow2 002a007c @gow2 0029ff54  slot 0x00 (GOW1 sheet_shape_dtor): the world level's face cache owner (+0x1d8) cleared, the shape
-// forgotten by the face cache, its payload (+8) and plane blocks (+0x30, +0x34) freed; back to the base table
+// @gow2 002a007c @gow2 0029ff54
 void sheet_shape_dtor2(SheetShape2* s) {
     s->vt = &g_sheet_shape_vt2;
     *reinterpret_cast<be<u32>*>(static_cast<u8*>(s->world_level.get()) + 0x1d8) = 0u;
@@ -872,29 +800,27 @@ void sheet_shape_dtor2(SheetShape2* s) {
     s->vt = &g_coll_shape_vt2;
 }
 
-// @gow2 0029ffdc  slot 0x04: the destructor, then the shape freed
+// @gow2 0029ffdc
 void sheet_shape_destroy2(SheetShape2* s) {
     sheet_shape_dtor2(s);
     mem::free(s);
 }
 
-const CollShapeVt2 g_sheet_shape_vt2 = {{   // GOW2 0x516d30 (GOW1 g_sheet_shape_vt 0x4d6048)
+const CollShapeVt2 g_sheet_shape_vt2 = {{
     reinterpret_cast<VFn2>(sheet_shape_dtor2), reinterpret_cast<VFn2>(sheet_shape_destroy2),
-    reinterpret_cast<VFn2>(c3ch_kind_6),   // 0x08 kind 6 (0x428c0c, the shared c3ch_kind_6)
-    reinterpret_cast<VFn2>(shape_zero), reinterpret_cast<VFn2>(shape_nop), reinterpret_cast<VFn2>(shape_zero),   // 0x0c no bounds, 0x10, 0x14 no joint
-                                                                       // (src/engine/engine/coll_shape_slots.cpp)
+    reinterpret_cast<VFn2>(c3ch_kind_6),   // 0x08
+    reinterpret_cast<VFn2>(shape_zero), reinterpret_cast<VFn2>(shape_nop), reinterpret_cast<VFn2>(shape_zero),   // 0x0c
     reinterpret_cast<VFn2>(sheet_hit_segment2), reinterpret_cast<VFn2>(sheet_hit_sphere2),
     reinterpret_cast<VFn2>(sheet_hit_swept_sphere2),
-    reinterpret_cast<VFn2>(game::sheet_no_point2),   // 0x24 no point (0x29db60, GOW1 sheet_no_point: 0)
-    reinterpret_cast<VFn2>(game::slot_ret0_c6),      // 0x28 no collide (0x428c24: 0)
-    reinterpret_cast<VFn2>(game::sheet_no_point2),   // 0x2c no touch (0x428c14, the same body as 0x29db60: 0)
+    reinterpret_cast<VFn2>(game::sheet_no_point2),   // 0x24
+    reinterpret_cast<VFn2>(game::slot_ret0_c6),      // 0x28
+    reinterpret_cast<VFn2>(game::sheet_no_point2),   // 0x2c
     reinterpret_cast<VFn2>(sheet_query_begin2), reinterpret_cast<VFn2>(sheet_query_end2),
     reinterpret_cast<VFn2>(sheet_query_reset2),
 }};
 
 namespace {
 
-// the plane through corners a, b, c: (b - a) x (c - a), unit length unless it is zero, through a
 void face_plane(Vec4* out, const f32* a, const f32* b, const f32* c) {
     const f32 ax = vx(a, 0), ay = vx(a, 1), az = vx(a, 2);
     const f32 nz = (vx(b, 0) - ax) * (vx(c, 1) - ay) - (vx(b, 1) - ay) * (vx(c, 0) - ax);
@@ -913,10 +839,9 @@ void face_plane(Vec4* out, const f32* a, const f32* b, const f32* c) {
     out->z = z;
     out->w = -(z * az + nx * ax + ny * ay);
 }
-}  // namespace
+}
 
-// @gow2 002a12ec @gow2 002a0104  GOW1 sheet_construct 0x1ac630: the payload kept or copied, its parts found, the planes of its
-// triangles and quads made (degenerate faces marked: a corner 0xffff)
+// @gow2 002a12ec @gow2 002a0104
 void sheet_construct2(SheetShape2* s, u8* src, CollisionObj2* owner, u32 keep) {
     s->vt = &g_coll_shape_vt2;
     s->owner = owner;
@@ -971,7 +896,6 @@ void sheet_construct2(SheetShape2* s, u8* src, CollisionObj2* owner, u32 keep) {
         for (s32 i = 0; i < s32(half(src, 0x40)); ++i) {
             u8* rec = s->quads.get() + i * 10;
             const u16 a = load16(rec + 2), b = load16(rec + 4), c = load16(rec + 6), e = load16(rec + 8);
-            // the corners as read stay the ones compared (GOW2 does not reload them after a collapse)
             u32 n = 0;
             if (a == b) {
                 n = 1;
@@ -989,12 +913,11 @@ void sheet_construct2(SheetShape2* s, u8* src, CollisionObj2* owner, u32 keep) {
                 store16(rec + 8, 0xffff);
             }
             if (n > 1) {
-                store16(rec + 6, 0xffff);   // nothing left: no plane
+                store16(rec + 6, 0xffff);
                 continue;
             }
             Vec4* out = &s->quad_planes.get()[i];
             if (n == 0) {
-                // the plane of the diagonals: (C - A) x (E - B), through A
                 const f32 *A = vert(s, a), *B = vert(s, b), *C = vert(s, c), *E = vert(s, e);
                 const f32 ax = vx(A, 0), ay = vx(A, 1), az = vx(A, 2);
                 const f32 cx = vx(C, 0) - ax, cy = vx(C, 1) - ay, cz = vx(C, 2) - az;
@@ -1013,21 +936,19 @@ void sheet_construct2(SheetShape2* s, u8* src, CollisionObj2* owner, u32 keep) {
                 out->y = ny;
                 out->z = nz;
                 out->w = -(nz * az + nx * ax + ny * ay);
-            } else {   // collapsed to a triangle: its three corners as they now are
+            } else {
                 face_plane(out, vert(s, load16(rec + 2)), vert(s, load16(rec + 4)), vert(s, load16(rec + 6)));
             }
         }
     }
 }
 
-// ---- the loader
-
-// @gow2 002325c8  slot 0x28 of class 16's level objects (GOW1 collision_record_load 0x140624)
+// @gow2 002325c8
 ObjHdr* collision_record_load2(ObjClass*, RecordHeader* rec, u8* p) {
     if (!g_coll_fields2) {
         auto* t = static_cast<FieldTable*>(mem::alloc(sizeof(FieldTable)));
         u8* raw = reinterpret_cast<u8*>(t);
-        for (u32 off = 4; off < 0x1c; off += 4) *reinterpret_cast<be<u32>*>(raw + off) = 0u;   // (+0 is left)
+        for (u32 off = 4; off < 0x1c; off += 4) *reinterpret_cast<be<u32>*>(raw + off) = 0u;
         g_coll_fields2 = t;
         field_table_init(t, reinterpret_cast<const FieldSrc*>(g_004bd228), 0x31);
     }
@@ -1090,7 +1011,6 @@ ObjHdr* collision_record_load2(ObjClass*, RecordHeader* rec, u8* p) {
         for (u32 i = 0; i < n; ++i) sum += p[word(p, 0x4c) + i];
         if (sum) swap_vec4s(p + word(p, 0x58), sum);
     }
-    // GOW2's one level fix: zeus10's "CDV_gopassivetarget1" hull three times as large
     if (sdk::stricmp(g_008228c8, "zeus10") == 0 && std::strcmp(rec->name, "CDV_gopassivetarget1") == 0) {
         auto* f = reinterpret_cast<be<f32>*>(p + 0x28);
         *f = f32(*f) * 3.0f;
@@ -1105,19 +1025,18 @@ ObjHdr* collision_record_load2(ObjClass*, RecordHeader* rec, u8* p) {
     return reinterpret_cast<ObjHdr*>(r);
 }
 
-// GOW2's collision mesh (0x80 bytes; GOW1 CollisionMesh 0x90 has three more arrays)
 struct CollisionMesh2 : CollShape2 {
-    be<f32> local_sphere[4];        // 0x08 x y z radius (the definition's data +0x1c)
-    be<u32> _18[4];                 // 0x18 the world sphere
+    be<f32> local_sphere[4];        // 0x08
+    be<u32> _18[4];                 // 0x18
     be<u32> joint_index;            // 0x28
-    be<u32> _2c;                    // 0x2c from the definition (+0x10)
-    be<u32> kind;                   // 0x30 the data's +0x10
+    be<u32> _2c;                    // 0x2c
+    be<u32> kind;                   // 0x30
     be<u32> num_spheres;            // 0x34
-    be<u32> num_groups;             // 0x38 hulls
+    be<u32> num_groups;             // 0x38
     be<u32> num_materials;          // 0x3c
     be<u32> material_stride;        // 0x40
-    bep<u8> arrays[8];              // 0x44 the data's +0x3c..+0x58 arrays; [4] (+0x54) the hulls' plane counts
-    be<u32> has;                    // 0x64 1: spheres, 2: hulls
+    bep<u8> arrays[8];              // 0x44
+    be<u32> has;                    // 0x64
     be<u64> stamp;                  // 0x68
     bep<Vec4> world_spheres;        // 0x70
     bep<Vec4> world_planes;         // 0x74
@@ -1126,11 +1045,7 @@ struct CollisionMesh2 : CollShape2 {
 };
 GOWC_SIZE(CollisionMesh2, 0x80);
 
-// @gow2 0025ce58  GOW1 collision_mesh_transform 0x1678d8 over GOW2's arrays (+0x48 the spheres' joints, +0x50 the
-// spheres, +0x54 the hulls' plane counts, +0x58 the hulls' joints, +0x60 the planes): spheres follow their joint's
-// world matrix (radius times its x axis' length), a hull's planes go through the inverse (renormalized; a one-plane
-// hull is a sphere). A hidden joint (the model's bits, +0x68) zeroes its entries. The joint and its visibility carry
-// over from the spheres to the hulls.
+// @gow2 0025ce58
 void collision_mesh_transform2(CollisionMesh2* m) {
     u8* in = ptr<u8>(u32(*ptr<be<u32>>(addr_of(m->owner.get()) + 0x18)));
     Model* model = ptr<Model>(u32(*reinterpret_cast<be<u32>*>(in + 0xfc)));
@@ -1202,7 +1117,7 @@ void collision_mesh_transform2(CollisionMesh2* m) {
             }
         }
         const u32 count = counts[gk];
-        if (count == 1) {   // a sphere
+        if (count == 1) {
             Vec4& o = m->world_planes.get()[u16(p)];
             if (!vis) zero(o);
             else put_sphere(o, planes[u16(p)]);
@@ -1237,12 +1152,8 @@ void collision_mesh_transform2(CollisionMesh2* m) {
     }
 }
 
-// @gow2 0025d7e0  slot 0x10 (GOW2 only; the gather calls it for an owner with flag 0x20): the mesh's world spheres
-// (+0x70) brought up to its model's stamp (0x25ce58 when the model moved since), then one sphere around them all into
-// `out`: from the first, each further sphere not inside it either replaces it (it holds the current one) or widens it
-// to the pair's bounding sphere (radius the mean of the far sides; the centre moved only when they are 0.001 apart)
+// @gow2 0025d7e0
 namespace {
-// the mesh's world spheres / planes brought up to its model's stamp (0x25ce58 when the model moved since)
 void mesh_update_if_stale2(CollisionMesh2* m) {
     const u64 stamp = g_xform_stamp;
     if (u64(m->stamp) == stamp) return;
@@ -1258,7 +1169,7 @@ void mesh_update_if_stale2(CollisionMesh2* m) {
         collision_mesh_transform2(m);
     }
 }
-}  // namespace
+}
 
 void collision_mesh_world_bounds2(CollisionMesh2* m, Vec4* out) {
     mesh_update_if_stale2(m);
@@ -1271,8 +1182,8 @@ void collision_mesh_world_bounds2(CollisionMesh2* m, Vec4* out) {
         const f32 sx = s[i].x, sy = s[i].y, sz = s[i].z, sr = s[i].w;
         const f32 dy = sy - y, dx = sx - x, dz = sz - z;
         const f32 d = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
-        if (!(sr + d > r)) continue;   // inside the current one
-        if (sr > r + d) {              // holds the current one
+        if (!(sr + d > r)) continue;
+        if (sr > r + d) {
             o[0] = sx;
             o[1] = sy;
             o[2] = sz;
@@ -1294,17 +1205,16 @@ void collision_mesh_world_bounds2(CollisionMesh2* m, Vec4* out) {
 }
 
 namespace {
-struct SegHeapEntry2 {   // GOW1 CollHeapEntry2
+struct SegHeapEntry2 {
     be<f32> key;
-    be<u16> index;       // the hull / sphere number
-    be<u16> sphere;      // its sphere, or the hull's face crossed
-    be<u16> _08;         // the hull's first plane
+    be<u16> index;
+    be<u16> sphere;
+    be<u16> _08;
     u8 _pad[2];
 };
 static_assert(sizeof(SegHeapEntry2) == 0xc);
 be<s32>& seg_count2() { return *reinterpret_cast<be<s32>*>(g_007efbbc + 0x408); }
 SegHeapEntry2* seg_heap2() { return reinterpret_cast<SegHeapEntry2*>(g_007efbbc + 0x40c); }
-// a min-heap on the key (entry 0 unused)
 void seg_heap_push2(const SegHeapEntry2& e) {
     SegHeapEntry2* h = seg_heap2();
     s32 c = seg_count2();
@@ -1317,12 +1227,9 @@ void seg_heap_push2(const SegHeapEntry2& e) {
     seg_count2() = s32(seg_count2()) + 1;
 }
 bool vec_zero2(const Vec4& v) { return f32(v.x) == 0.0f && f32(v.y) == 0.0f && f32(v.z) == 0.0f && f32(v.w) == 0.0f; }
-}  // namespace
+}
 
-// @gow2 00261634  slot 0x18 (GOW1 collision_mesh_hit_segment 0x168bb8 over GOW2's mesh; no skip-mesh query flag):
-// the segment from -> to against the mesh's spheres or hulls; candidate hits (entering a sphere, or the last hull
-// face crossed into) sorted by distance and reported nearest first. 0 no hit, 1, or kCollStop from the report.
-// A hit's joint (+0x58 hulls / +0x48 spheres) goes to the hit's +0x30.
+// @gow2 00261634
 s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
     CollQuery2& q = coll_query2();
     const f32 x0 = from.x, y0 = from.y, z0 = from.z, w0 = from.w;
@@ -1332,7 +1239,6 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
     const f32 dx = x1 - x0, ox = x0 - f32(ws[0]);
     const f32 dz = z1 - z0, oz = z0 - f32(ws[2]);
     const f32 dw = w1 - w0;
-    // reject by the bounding sphere
     const f32 a = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
     const f32 b = std::fmaf(dz, oz, std::fmaf(dx, ox, dy * oy));
     const f32 a4 = a * -4.0f;
@@ -1359,7 +1265,7 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
     seg_count2() = 1;
     mesh_update_if_stale2(m);
 
-    SegHeapEntry2 cur{};   // reused: a sphere entry keeps the last hull's first-plane field
+    SegHeapEntry2 cur{};
     u32 p = 0;
     for (u32 k = 0; k != (count & 0xff); ++k) {
         const Vec4& e = elems[u16(p)];
@@ -1367,7 +1273,7 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
             p += hulls ? u32(counts[k]) : 1;
             continue;
         }
-        if (hulls && counts[k] != 1) {   // a hull: the last face the segment crosses into
+        if (hulls && counts[k] != 1) {
             f32 best = -1.0f;
             for (u32 j = 0, left = counts[k]; left != 0; --left, ++j, ++p) {
                 const Vec4& pl = elems[u16(p)];
@@ -1386,11 +1292,10 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
             if (best >= 0.0f) seg_heap_push2(cur);
             continue;
         }
-        // a sphere
         ++p;
         const f32 ey = y0 - f32(e.y), ex = x0 - f32(e.x), ez = z0 - f32(e.z);
         const f32 c = std::fmaf(ez, ez, std::fmaf(ex, ex, ey * ey)) - f32(e.w) * f32(e.w);
-        if (c < 0.0f) continue;   // starts inside
+        if (c < 0.0f) continue;
         const f32 eb = std::fmaf(dz, ez, std::fmaf(dx, ex, dy * ey));
         const f32 eb2 = eb + eb;
         const f32 ed = std::fmaf(eb2, eb2, a4 * c);
@@ -1409,7 +1314,7 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
         const SegHeapEntry2 top = h[1];
         const s32 n = s32(seg_count2()) - 1;
         seg_count2() = n;
-        if (n != 1) {   // the last entry to the root, sifted down
+        if (n != 1) {
             h[1] = h[n];
             s32 i = 1;
             for (s32 ch = 2; ch != 0 && s32(seg_count2()) > ch; ) {
@@ -1438,11 +1343,11 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
         CollHit2& hit = coll_hit2();
         const Vec4& e = elems[pi];
         f32 nx, ny, nz;
-        if (!hulls || counts[k] == 1) {   // a sphere: the normal from its centre
+        if (!hulls || counts[k] == 1) {
             ny = y - f32(e.y);
             nx = x - f32(e.x);
             nz = z - f32(e.z);
-        } else {   // a hull face: the point must not be outside the hull's other faces
+        } else {
             bool outside = false;
             u32 o = top._08;
             for (u32 left = counts[k]; left != 0; --left, ++o) {
@@ -1483,11 +1388,7 @@ s32 collision_mesh_hit_segment2(CollisionMesh2* m, Vec4 from, Vec4 to) {
     }
 }
 
-// @gow2 00261018  slot 0x1c (GOW1 collision_mesh_hit_sphere 0x16af80 over GOW2's mesh; no skip-mesh query flag): the
-// mesh's spheres (the low byte of +0x34; zero ones skipped) the sphere (c, r) overlaps, keyed (distance - radius) / r
-// and reported nearest first. A material the query's mask (+4) hits is passed over. The contact: the point between
-// the centres at r * key / (sphere radius + r * key) (w too), the unit direction from the sphere, t the key, the
-// material and the sphere's joint (+0x48) in +0x30. 0 none, 1, or kCollStop from the report.
+// @gow2 00261018
 s32 collision_mesh_sphere_query2(CollisionMesh2* m, Vec4 c, f32 r) {
     CollQuery2& q = coll_query2();
     const f32 cx = c.x, cy = c.y, cz = c.z, cw = c.w;
@@ -1496,7 +1397,7 @@ s32 collision_mesh_sphere_query2(CollisionMesh2* m, Vec4 c, f32 r) {
     const Vec4* world = m->world_spheres.get();
     auto* report = q.report.get();
     mesh_update_if_stale2(m);
-    SegHeapEntry2 cur{};   // reused (its _08 is never set)
+    SegHeapEntry2 cur{};
     u32 v = 0;
     for (u32 i = 0; i != n; ++i) {
         const Vec4& sp = world[u16(v)];
@@ -1568,24 +1469,21 @@ s32 collision_mesh_sphere_query2(CollisionMesh2* m, Vec4 c, f32 r) {
 }
 
 namespace {
-// GOW2's collision material record (the mesh's +0x44 array, +0x40 bytes apart): GOW1 kept a directional flag at +0x20;
-// GOW2 has a depth mode, a chain of materials and a depth band each maps to a value
 struct CollMaterial2 {
     be<u32> id;           // 0x00
-    s8 depth_mode;        // 0x04 0 nearest face, 1 along `dir` (0..1 of the hull's span), 2 nearest face facing across `dir`
+    s8 depth_mode;        // 0x04
     u8 _05;
-    be<s16> next;         // 0x06 the next material in the chain (< 0: none)
+    be<s16> next;         // 0x06
     be<f32> dir[3];       // 0x08
     u8 _14[4];
-    be<f32> depth_lo;     // 0x18 the depth band
+    be<f32> depth_lo;     // 0x18
     be<f32> depth_hi;     // 0x1c
-    be<f32> value_lo;     // 0x20 what the contact's t becomes at / below depth_lo
-    be<f32> value_hi;     // 0x24 at / above depth_hi (linear in between)
+    be<f32> value_lo;     // 0x20
+    be<f32> value_hi;     // 0x24
 };
 GOWC_OFFSET(CollMaterial2, depth_lo, 0x18);
 GOWC_OFFSET(CollMaterial2, value_hi, 0x24);
 
-// a direction normalized when it has a length (1 / len, then three products)
 void dir_unit2(const CollMaterial2* mat, f32& dx, f32& dy, f32& dz) {
     dx = mat->dir[0];
     dy = mat->dir[1];
@@ -1598,12 +1496,9 @@ void dir_unit2(const CollMaterial2* mat, f32& dx, f32& dy, f32& dz) {
         dy = dy * inv;
     }
 }
-}  // namespace
+}
 
-// @gow2 002607a0  the depth of a point inside a convex hull (GOW1 coll_hull_depth 0x16a924), by the material's mode
-// (+4): 0 the distance to the nearest face, 2 the same over the faces not facing along the direction (|n.dir| <= 0.99999),
-// both times 1/16; 1: how far along the direction the point went in, 0..1 of the hull's span (the face the direction
-// enters most steeply against the one it leaves most steeply; no guard on an open span). Other modes 1e10.
+// @gow2 002607a0
 f32 coll_hull_depth2(Vec4 pt, const CollMaterial2* mat, const Vec4* planes, u32 n) {
     const f32 x = pt.x, y = pt.y, z = pt.z, w = pt.w;
     const s32 mode = mat->depth_mode;
@@ -1615,8 +1510,8 @@ f32 coll_hull_depth2(Vec4 pt, const CollMaterial2* mat, const Vec4* planes, u32 
     if (mode == 1) {
         f32 dx, dy, dz;
         dir_unit2(mat, dx, dy, dz);
-        f32 enter = 0.0f, leave = 0.0f;           // f1 / f28: the plane's distance along the direction
-        f32 enter_dot = 0.0f, leave_dot = 0.0f;   // the most negative / most positive n.dir so far
+        f32 enter = 0.0f, leave = 0.0f;
+        f32 enter_dot = 0.0f, leave_dot = 0.0f;
         for (u32 i = 0; i < n; ++i) {
             const Vec4& p = planes[i];
             const f32 a = p.x, b = p.y, c = p.z, d = p.w;
@@ -1654,12 +1549,7 @@ f32 coll_hull_depth2(Vec4 pt, const CollMaterial2* mat, const Vec4* planes, u32 
     return best * 0.0625f;
 }
 
-// @gow2 00260a68  slot 0x24 (GOW1 collision_mesh_hit_point 0x16ab10 over GOW2's mesh): is the point inside one of the
-// spheres (or hulls)? A material the query's mask (+4) skips (only for a mesh of kind 0, +0x30) is passed over. Each
-// hit is reported with the depth (query flag 8: sphere radius minus distance times 1/16, or the hull depth helper) in
-// t; with a depth, the material chain is walked (from the hit material over +6), the contact's t mapped through each
-// material's band and the report called once per material; only the last result counts. The depth is not reset
-// between hits. 0 no hit, 1, or kCollStop.
+// @gow2 00260a68
 s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
     CollQuery2& q = coll_query2();
     const u32 want_depth = u32(q.flags) & kCollQueryDepth;
@@ -1671,7 +1561,7 @@ s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
         count = m->num_groups;
         elems = m->world_planes.get();
     } else {
-        count = reinterpret_cast<const u8*>(&m->num_spheres)[3];   // the low byte of the count
+        count = reinterpret_cast<const u8*>(&m->num_spheres)[3];
         elems = m->world_spheres.get();
     }
     const f32 x = pt.x, y = pt.y, z = pt.z, w = pt.w;
@@ -1683,7 +1573,7 @@ s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
     };
 
     f32 depth = 0.0f;
-    u32 p = 0;   // the entry (plane / sphere) index
+    u32 p = 0;
     for (u32 k = 0; k != count; ++k) {
         const u32 first = u16(p);
         const Vec4& e = elems[first];
@@ -1704,9 +1594,9 @@ s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
             p = first + n;
             continue;
         }
-        if (hulls && n != 1) {   // a hull: inside when on the inner side of every plane
+        if (hulls && n != 1) {
             bool outside = false;
-            if (g_ptdbg2) {   // (n1 test aid: each plane's side of the point)
+            if (g_ptdbg2) {
                 std::fprintf(stderr, "[hull] %u mat %08x %u planes:", k, mat ? u32(*ptr<be<u32>>(mat)) : 0u, n);
                 for (u32 i = 0; i < n; ++i) {
                     const Vec4& pl = elems[u16(first + i)];
@@ -1728,7 +1618,7 @@ s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
                 continue;
             }
             if (want_depth) depth = coll_hull_depth2(pt, ptr<const CollMaterial2>(mat), &elems[first], n);
-        } else {   // a sphere
+        } else {
             ++p;
             const f32 r = e.w;
             const f32 dy = y - f32(e.y), dx = x - f32(e.x), dz = z - f32(e.z);
@@ -1776,17 +1666,14 @@ s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
     return 0;
 }
 
-// two touching spheres (GOW1 CollSpherePair; GOW2 fills the key with the far distance, negated)
 struct CollSpherePair2 {
     be<f32> key;
-    be<u16> joint_a, joint_b;     // indices into the meshes' sphere joints (+0x48, bytes)
-    be<u16> sphere_a, sphere_b;   // indices into their world spheres / sphere materials (+0x4c)
+    be<u16> joint_a, joint_b;
+    be<u16> sphere_a, sphere_b;
 };
 static_assert(sizeof(CollSpherePair2) == 0xc);
 
-// @gow2 0025fe28  GOW1 coll_report_sphere_pair 0x16a11c over GOW2's mesh, query and hit: the contact of sphere_a
-// of a with sphere_b of b told to both sides' reports (the hit's +0x24 is the other collision object itself; the
-// joints are bytes; no group or part); how many answered something other than kCollContinue
+// @gow2 0025fe28
 s32 coll_report_sphere_pair2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb,
                              const CollSpherePair2* e) {
     const Vec4& pa = a->world_spheres.get()[u16(e->sphere_a)];
@@ -1837,7 +1724,7 @@ s32 coll_report_sphere_pair2(CollisionMesh2* a, CollisionMesh2* b, const CollQue
         h.normal.x = -dx;
         h.normal.y = -dy;
         h.normal.z = -dz;
-        h.normal.w = -0.0f;   // TOC 0x53eff4
+        h.normal.w = -0.0f;
         h.shape = addr_of(a->owner.get());
         h.material = mat_a;
         h._2c = mat_b;
@@ -1847,8 +1734,7 @@ s32 coll_report_sphere_pair2(CollisionMesh2* a, CollisionMesh2* b, const CollQue
     return ra_res + rb_res;
 }
 
-// @gow2 0026016c  GOW1 collide_spheres_spheres 0x16a4b8 over GOW2's mesh: the first overlapping pair of world
-// spheres (zero ones skipped) whose reports take it
+// @gow2 0026016c
 s32 collide_spheres_spheres2(CollisionMesh2* a, CollisionMesh2* b, CollQuery2* qa, CollQuery2* qb) {
     const u32 na = a->num_spheres;
     const u32 nb = b->num_spheres;
@@ -1878,25 +1764,20 @@ s32 collide_spheres_spheres2(CollisionMesh2* a, CollisionMesh2* b, CollQuery2* q
     return 0;
 }
 
-// ---- mesh against mesh (spheres of a against the hulls of b)
-
-// a sphere of a against a hull (or one-plane hull, a sphere) of b (GOW1 CollHullContact; entries of the heap)
 struct CollHullContact2 {
-    be<f32> key;          // 0x00 the depth (a sphere hull: the segment test's t)
-    be<u16> joint_a;      // 0x04 index into a's sphere joints (+0x48)
-    be<u16> hull;         // 0x06 b's hull (plane counts +0x54, joints +0x58)
-    be<u16> sphere_a;     // 0x08 a's world sphere / sphere material (+0x4c)
-    be<u16> plane;        // 0x0a b's face (world planes / group materials +0x5c)
+    be<f32> key;          // 0x00
+    be<u16> joint_a;      // 0x04
+    be<u16> hull;         // 0x06
+    be<u16> sphere_a;     // 0x08
+    be<u16> plane;        // 0x0a
     be<u16> _0c;
-    be<u16> first_plane;  // 0x0e the hull's first plane
+    be<u16> first_plane;  // 0x0e
 };
 static_assert(sizeof(CollHullContact2) == 0x10);
 
 namespace {
-// the collision scratch's hull heap: the count at +4 (0x7efbc0), 16-byte entries from +8 (entry 0 unused)
 be<s32>& hull_count2() { return *reinterpret_cast<be<s32>*>(g_007efbbc + 4); }
 CollHullContact2* hull_heap2() { return reinterpret_cast<CollHullContact2*>(g_007efbbc + 8); }
-// a min-heap on the key
 void hull_heap_push2(const CollHullContact2& e) {
     CollHullContact2* h = hull_heap2();
     s32 c = hull_count2();
@@ -1909,18 +1790,14 @@ void hull_heap_push2(const CollHullContact2& e) {
     }
     hull_count2() = s32(hull_count2()) + 1;
 }
-// a material record of the mesh: index arrays[which][i] into its materials (+0x44, +0x40 apart), 0 when it has none
 u32 mesh_material2(const CollisionMesh2* m, u32 which, u32 i) {
     if (u32(m->num_materials) == 0) return 0u;
     return addr_of(m->arrays[0].get()) + u32(m->arrays[which].get()[u16(i)]) * u32(m->material_stride);
 }
 constexpr u32 kSphereJoints = 1, kSphereMats = 2, kGroupCounts = 4, kGroupJoints = 5, kGroupMats = 6;
-}  // namespace
+}
 
-// @gow2 0025f15c  (GOW2 only; GOW1 coll_report_sphere_hull 0x169c54 is its model) sphere sphere_a of a touching
-// the one-plane hull (a sphere: world plane e->plane) of b, told to both sides' reports: the contact is on a's
-// sphere along the unit direction from b's centre, t the key (0 below 2), the joints and materials bytes of
-// GOW2's arrays, +0x24 the other collision object. How many answered something other than kCollContinue.
+// @gow2 0025f15c
 s32 coll_report_sphere_hull2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb,
                              const CollHullContact2* e) {
     f32 t = e->key;
@@ -1971,7 +1848,7 @@ s32 coll_report_sphere_hull2(CollisionMesh2* a, CollisionMesh2* b, const CollQue
         h.normal.x = -dx;
         h.normal.y = -dy;
         h.normal.z = -dz;
-        h.normal.w = -0.0f;   // TOC 0x53eff4
+        h.normal.w = -0.0f;
         h.t = t;
         h.shape = addr_of(a->owner.get());
         h.material = mesh_material2(a, kSphereMats, e->sphere_a);
@@ -1983,12 +1860,7 @@ s32 coll_report_sphere_hull2(CollisionMesh2* a, CollisionMesh2* b, const CollQue
     return ra_res + rb_res;
 }
 
-// @gow2 0025e9d8  GOW1 coll_report_sphere_face 0x16b848 over GOW2's mesh, query and contact: sphere sphere_a of a
-// resting on face e->plane of hull e->hull of b. The hull's other faces must not separate the sphere; when one or
-// two of them also cut it, the contact moves to that edge (segment against cylinder) or corner (segment against
-// sphere). Both tests get a zero-length segment, so those contacts are always dropped, as in GOW1. Then both sides'
-// reports (+0x24 the other collision object, byte joints and materials of GOW2's arrays); how many answered
-// something other than kCollContinue.
+// @gow2 0025e9d8
 s32 coll_report_sphere_face2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb,
                              const CollHullContact2* e) {
     const u32 face = u16(e->plane);
@@ -2011,7 +1883,7 @@ s32 coll_report_sphere_face2(CollisionMesh2* a, CollisionMesh2* b, const CollQue
             if (kk == face) continue;
             const Vec4& q = planes[kk];
             const f32 d = (std::fmaf(sz, q.z, std::fmaf(sx, q.x, sy * f32(q.y))) + f32(q.w)) - r;
-            if (d > 0.0f) return 0;   // outside another face
+            if (d > 0.0f) return 0;
             const f32 edge = (std::fmaf(nz, q.z, std::fmaf(nx, q.x, ny * f32(q.y))) - 1.0f) * r;
             if (edge >= d || ncut > 1) continue;
             cut[ncut++] = kk;
@@ -2091,13 +1963,9 @@ s32 coll_report_sphere_face2(CollisionMesh2* a, CollisionMesh2* b, const CollQue
     return ra_res + rb_res;
 }
 
-// @gow2 0025f5c4  GOW1 collide_meshes 0x16c02c over GOW2's mesh: every sphere of a against every hull of b. A
-// one-plane hull is a sphere (a zero-length segment test, which never hits); a hull is touched when the sphere
-// cuts every face, the contact face being the one it is least deep behind (key: minus the far distance), and a
-// NaN distance gives a contact keyed by that NaN. Contacts are sorted on the key and offered deepest first to
-// 0x25f15c (sphere hulls) / 0x25e9d8 (faces) until one is taken: 1, else 0.
+// @gow2 0025f5c4
 s32 collide_meshes2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb) {
-    CollHullContact2 cur{};   // reused between contacts: fields not set for one keep the last values
+    CollHullContact2 cur{};
     hull_count2() = 1;
     const s32 na = s32(u32(a->num_spheres));
     const u8* counts = b->arrays[kGroupCounts].get();
@@ -2109,7 +1977,7 @@ s32 collide_meshes2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, 
         u32 p = 0;
         for (s32 g = 0; g < ng; ++g) {
             const u32 count = counts[u16(g)];
-            if (count == 1) {   // a sphere
+            if (count == 1) {
                 const Vec4& c = b->world_planes.get()[u16(p)];
                 ++p;
                 if (vec_zero2(c)) continue;
@@ -2140,7 +2008,7 @@ s32 collide_meshes2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, 
                     const f32 d = (f32(pl.w) - r) + std::fmaf(pl.z, z, std::fmaf(pl.x, x, f32(pl.y) * y));
                     if (!(d < 0.0f)) {
                         if (d >= 0.0f) continue;
-                        const f32 q = d / (d - d);   // a NaN distance
+                        const f32 q = d / (d - d);
                         if (q <= nan_best) continue;
                         nan_best = q;
                         cur.key = q;
@@ -2159,7 +2027,7 @@ s32 collide_meshes2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, 
                 if (nan_best >= 0.0f) hull_heap_push2(cur);
                 if (s32(u32(counts[u16(g)])) > inside) continue;
             }
-            hull_heap_push2(cur);   // every face cut (or a hull without faces)
+            hull_heap_push2(cur);
         }
     }
 
@@ -2168,7 +2036,7 @@ s32 collide_meshes2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, 
         const s32 n = s32(hull_count2()) - 1;
         cur = h[1];
         hull_count2() = n;
-        if (n != 1) {   // the last entry to the root, sifted down
+        if (n != 1) {
             h[1] = h[n];
             s32 i = 1;
             for (s32 c = 2; c < n;) {
@@ -2189,12 +2057,12 @@ s32 collide_meshes2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, 
     return 0;
 }
 
-// @gow2 0025fe0c  GOW1 collide_meshes_swapped 0x16c868
+// @gow2 0025fe0c
 s32 collide_meshes_swapped2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb) {
     return collide_meshes2(b, a, qb, qa);
 }
 
-// @gow2 0025fdc8  GOW1 collide_meshes_ordered 0x16c824: the smaller mesh (by world bounding radius, +0x24) first
+// @gow2 0025fdc8
 s32 collide_meshes_ordered2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb) {
     const f32 ra = *reinterpret_cast<const be<f32>*>(&a->_18[3]);
     const f32 rb = *reinterpret_cast<const be<f32>*>(&b->_18[3]);
@@ -2202,11 +2070,7 @@ s32 collide_meshes_ordered2(CollisionMesh2* a, CollisionMesh2* b, const CollQuer
     return collide_meshes2(b, a, qb, qa);
 }
 
-// @gow2 0025c6d4  GOW1 collide_bounds_bounds 0x1669c8 over GOW2's mesh, query and contact: two meshes of hulls
-// only. Each tests the other's world sphere (+0x18, w 1) with its slot 0x1c (sphere query) under the other side's
-// query without a report; when both touch, each side's report gets the contact with t = (1 - t) * the radius it
-// tested, +0x24 the other collision object, +0x2c and +0x32 cleared (qb: the first test's contact). The count of
-// reports that did not continue (the raw test results when a side has no report).
+// @gow2 0025c6d4
 s32 collide_bounds_bounds2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery2* qa, const CollQuery2* qb) {
     using HitSphereFn = s32 (*)(CollisionMesh2*, Vec4, f32);
     auto sphere_of = [](const CollisionMesh2* m, f32& r) {
@@ -2255,8 +2119,7 @@ s32 collide_bounds_bounds2(CollisionMesh2* a, CollisionMesh2* b, const CollQuery
 }
 
 namespace {
-// @gow2 0025d600  GOW1 collision_mesh_refresh 0x168088 over GOW2's mesh: once a frame (+0x78) its world spheres and
-// planes brought up to its model's stamp
+// @gow2 0025d600
 void collision_mesh_refresh2(CollisionMesh2* m) {
     if (s32(m->frame) == s32(render::g_video.frame)) return;
     m->frame = s32(render::g_video.frame);
@@ -2264,7 +2127,7 @@ void collision_mesh_refresh2(CollisionMesh2* m) {
 }
 
 using CollPairFn2 = s32 (*)(void*, void*, void*, void*);
-const CollPairFn2 k_coll_pair2[4][4] = {   // GOW2 0x515ef8 (GOW1 g_coll_pair 0x4d5160)
+const CollPairFn2 k_coll_pair2[4][4] = {
     {nullptr, nullptr, nullptr, nullptr},
     {nullptr, reinterpret_cast<CollPairFn2>(collide_spheres_spheres2), reinterpret_cast<CollPairFn2>(collide_meshes2),
      reinterpret_cast<CollPairFn2>(collide_meshes2)},
@@ -2273,14 +2136,9 @@ const CollPairFn2 k_coll_pair2[4][4] = {   // GOW2 0x515ef8 (GOW1 g_coll_pair 0x
     {nullptr, reinterpret_cast<CollPairFn2>(collide_meshes_swapped2), reinterpret_cast<CollPairFn2>(collide_meshes2),
      reinterpret_cast<CollPairFn2>(collide_meshes_ordered2)},
 };
-}  // namespace
+}
 
-// @gow2 00260368  slot 0x2c (GOW2 only; level_touch_spheres2 asks it): which of the mesh's spheres the sphere
-// (pt, radius) touches. A mesh of hulls only (no spheres) is taken as its one world sphere (+0x18), its material
-// from the first hull's (+0x5c [0]) and joint +0x28; one of spheres goes over each (+0x70, joints +0x48, materials
-// +0x4c). Each touch counts; when the query has a report, the contact gets the sphere's centre (w 1), the unit
-// direction from it to pt (raw when pt is at the centre), t the sphere's radius, the material and joint (+0x30),
-// and the report is called (a sphere's 12 stops: the count so far). Returns the count.
+// @gow2 00260368
 s32 collision_mesh_touch_sphere2(f32 radius, CollisionMesh2* m, Vec4 pt) {
     CollHit2& h = coll_hit2();
     CollQuery2& q = coll_query2();
@@ -2342,10 +2200,7 @@ s32 collision_mesh_touch_sphere2(f32 radius, CollisionMesh2* m, Vec4 pt) {
     return count;
 }
 
-// @gow2 0025c4e4  (new in GOW2) a mesh against a kind-6 shape: the mesh's world sphere (+0x18, the radius as w) swept
-// by nothing through the other's slot 0x20 under query qa; on a hit the contact's point w is 1, its normal w 0, +0x24
-// the other's collision object, +0x2c, +0x30 and +0x32 cleared, and qa's report is called (it must be set): 1 unless
-// it continued
+// @gow2 0025c4e4
 s32 collision_mesh_collide_k6_2(CollisionMesh2* m, CollShape2* other, const CollQuery2* qa, const CollQuery2*) {
     CollQuery2& q = coll_query2();
     q = *qa;
@@ -2354,7 +2209,7 @@ s32 collision_mesh_collide_k6_2(CollisionMesh2* m, CollShape2* other, const Coll
     if (reinterpret_cast<s32 (*)(CollShape2*, Vec4, Vec4)>(other->vt->slot[8])(other, c, Vec4{0.0f, 0.0f, 0.0f, 0.0f}) == 0)
         return 0;
     CollHit2& h = coll_hit2();
-    h.normal.w = 0.0f;   // (+0x1c, stored as the word 0)
+    h.normal.w = 0.0f;
     h.point.w = 1.0f;
     h._2c = 0u;
     h.shape = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(other) + 4));
@@ -2363,9 +2218,7 @@ s32 collision_mesh_collide_k6_2(CollisionMesh2* m, CollShape2* other, const Coll
     return qa->report.get()() != kCollContinue ? 1 : 0;
 }
 
-// @gow2 0025d6c4  slot 0x28 (GOW1 collision_mesh_collide 0x16814c over GOW2's mesh): shape against shape. Both are
-// refreshed and the pair test is picked by what each one holds (+0x64: 1 spheres, 2 hulls); a kind-6 shape (GOW1:
-// kind 4, the game's sphere sets) goes to 0x25c4e4 instead
+// @gow2 0025d6c4
 s32 collision_mesh_collide2(CollisionMesh2* m, CollShape2* other, void* qa, void* qb) {
     collision_mesh_refresh2(m);
     if (reinterpret_cast<u32 (*)(CollShape2*)>(other->vt->slot[2])(other) == 6) return collision_mesh_collide_k6_2(m, other, static_cast<const CollQuery2*>(qa), static_cast<const CollQuery2*>(qb));
@@ -2377,25 +2230,24 @@ s32 collision_mesh_collide2(CollisionMesh2* m, CollShape2* other, void* qa, void
 
 extern const CollShapeVt2 g_coll_mesh_vt2;
 namespace {
-// the mesh's two blocks (+0x74, +0x70) freed, back to the shape base's table
 void collision_mesh_destruct_body2(u8* m) {
     *reinterpret_cast<bep<const CollShapeVt2>*>(m) = &g_coll_mesh_vt2;
     if (const u32 a = word(m, 0x74)) mem::free(ptr<void>(a));
     if (const u32 b = word(m, 0x70)) mem::free(ptr<void>(b));
     *reinterpret_cast<bep<const CollShapeVt2>*>(m) = &g_coll_shape_vt2;
 }
-}  // namespace
+}
 
-// @gow2 0025cdf0 @gow2 0025cd08  slot 0 (GOW1 collision_mesh_dtor 0x166e60): the destructor body
+// @gow2 0025cdf0 @gow2 0025cd08
 void collision_mesh_dtor2(u8* m) { collision_mesh_destruct_body2(m); }
 
-// @gow2 0025cd70  slot 1 (GOW1 0x166ec8): the destructor body, then the mesh freed
+// @gow2 0025cd70
 void collision_mesh_destroy2(u8* m) {
     collision_mesh_destruct_body2(m);
     mem::free(m);
 }
 
-const CollShapeVt2 g_coll_mesh_vt2 = {{   // GOW2 0x515eb8 (GOW1 g_coll_mesh_vt 0x4d5100)
+const CollShapeVt2 g_coll_mesh_vt2 = {{
     reinterpret_cast<VFn2>(collision_mesh_dtor2), reinterpret_cast<VFn2>(collision_mesh_destroy2), reinterpret_cast<VFn2>(collision_mesh_kind),
     reinterpret_cast<VFn2>(collision_mesh_bounds2),
     reinterpret_cast<VFn2>(collision_mesh_world_bounds2), reinterpret_cast<VFn2>(collision_mesh_joint), reinterpret_cast<VFn2>(collision_mesh_hit_segment2), reinterpret_cast<VFn2>(collision_mesh_sphere_query2),
@@ -2403,9 +2255,7 @@ const CollShapeVt2 g_coll_mesh_vt2 = {{   // GOW2 0x515eb8 (GOW1 g_coll_mesh_vt 
     reinterpret_cast<VFn2>(shape_view_at), reinterpret_cast<VFn2>(shape_view_pass), reinterpret_cast<VFn2>(shape_view_pass),
 }};
 
-// @gow2 0025cb04  slot 0x0c (GOW1 collision_mesh_bounds 0x1676d4 over GOW2's mesh and Model): the local sphere
-// through its joint's world matrix (the model's cached one when it is current) into the world sphere (+0x18), the
-// radius scaled by row 0's length; the sphere written out: 1
+// @gow2 0025cb04
 bool collision_mesh_bounds2(CollisionMesh2* m, Vec4* out) {
     Model* model = ptr<Instance>(u32(*ptr<be<u32>>(addr_of(m->owner.get()) + 0x18)))->model.get();
     const u32 joint = reinterpret_cast<u32 (*)(CollisionMesh2*)>(m->vt->slot[5])(m);
@@ -2427,7 +2277,7 @@ bool collision_mesh_bounds2(CollisionMesh2* m, Vec4* out) {
     return true;
 }
 
-// @gow2 0025dcc8 @gow2 0025e040  GOW1 collision_mesh_construct 0x16840c over GOW2's mesh: the definition's shape data read
+// @gow2 0025dcc8 @gow2 0025e040
 void collision_mesh_construct2(CollisionMesh2* m, const ObjDef* def, CollisionObj2* owner) {
     m->vt = &g_coll_shape_vt2;
     m->owner = owner;
@@ -2466,7 +2316,7 @@ void collision_mesh_construct2(CollisionMesh2* m, const ObjDef* def, CollisionOb
         m->world_planes = static_cast<Vec4*>(mem::heap_alloc(mem::heap_current(), num_planes << 4, 0x10));
 }
 
-// @gow2 0025def0  GOW1 collision_obj_create 0x168a64 over GOW2's object (0x4c) and mesh (0x80)
+// @gow2 0025def0
 CollisionObj2* collision_obj_create2(const ObjDef* def) {
     auto* o = static_cast<CollisionObj2*>(mem::heap_alloc(mem::heap_current(), sizeof(CollisionObj2), 8));
     o->id = (u32(def->id) & 0x0fffffff) | kObjLive;
@@ -2491,4 +2341,4 @@ CollisionObj2* collision_obj_create2(const ObjDef* def) {
     return o;
 }
 
-}  // namespace gowc::engine
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: reading a mesh file's vertex attributes (see mesh.h).
 #include <cstring>
 
 #include "gow1/core/reader.h"
@@ -15,15 +14,13 @@ struct Float2 { be<f32> v[2]; };
 struct Float3 { be<f32> v[3]; };
 struct Float4 { be<f32> v[4]; };
 
-// ~vector<T>() of a vector of plain values
 template <class T>
 void release(ps3std::vector<T>* v) {
     if (v->first) mem::free_checked(v->first.get());
     v->construct();
 }
 
-// a count, then that many elements
-// @gow1 003fd720 @gow2 003de808 (vector<Float3>)  @gow1 003fe648 @gow2 003df730 (vector<Float2>)
+// @gow1 003fd720 @gow2 003de808 @gow1 003fe648 @gow2 003df730
 template <class T, void (*Read)(be<f32>*, core::Reader*)>
 void read_elements(ps3std::vector<T>* v, core::Reader* r) {
     v->construct();
@@ -36,7 +33,7 @@ void read_elements(ps3std::vector<T>* v, core::Reader* r) {
     }
 }
 
-// @gow1 002695c8 @gow2 0018a5e0  the positions with w = 1
+// @gow1 002695c8 @gow2 0018a5e0
 void positions_to_float4(const ps3std::vector<Float3>* src, ps3std::vector<Float4>* dst) {
     if (dst->last.get() != dst->first.get()) dst->last = dst->first.get();
     dst->reserve(src->size());
@@ -51,7 +48,7 @@ void positions_to_float4(const ps3std::vector<Float3>* src, ps3std::vector<Float
     }
 }
 
-// @gow1 002699f8 @gow2 0018aa10  packed colours (0xRRGGBBAA) as four floats 0..1
+// @gow1 002699f8 @gow2 0018aa10
 void colours_to_float4(const ps3std::vector<be<u32>>* src, ps3std::vector<Float4>* dst) {
     if (dst->last.get() != dst->first.get()) dst->last = dst->first.get();
     dst->reserve(src->size());
@@ -66,8 +63,7 @@ void colours_to_float4(const ps3std::vector<be<u32>>* src, ps3std::vector<Float4
     }
 }
 
-// a copy of the elements as attribute 'name' (the list owns it); nothing for an empty vector
-// @gow1 003fd5fc @gow2 003de6e4 (Float4)  @gow1 003fd4d8 @gow2 003de5c0 (Float2)
+// @gow1 003fd5fc @gow2 003de6e4 @gow1 003fd4d8 @gow2 003de5c0
 template <class T>
 void add_copy(u32 name, u16 type, const ps3std::vector<T>* v, VertexAttributes* l) {
     if (!v->first) return;
@@ -79,7 +75,6 @@ void add_copy(u32 name, u16 type, const ps3std::vector<T>* v, VertexAttributes* 
     vertex_attributes_add(l, name, type, 4, data, bytes);
 }
 
-// version 6: positions, normals, three colour sets, bone indices, weights and three texture coordinate sets
 VertexAttributes* read_arrays(core::Reader* r) {
     ps3std::vector<Float3> positions3;
     read_elements<Float3, core::read_vec3>(&positions3, r);
@@ -93,7 +88,7 @@ VertexAttributes* read_arrays(core::Reader* r) {
     for (ps3std::vector<Float4>& c : colours) {
         c.construct();
         ps3std::vector<be<u32>> packed;
-        read_index_list(&packed, r);   // (0x3c7600, the same code)
+        read_index_list(&packed, r);
         colours_to_float4(&packed, &c);
         release(&packed);
     }
@@ -108,7 +103,6 @@ VertexAttributes* read_arrays(core::Reader* r) {
         bones.push_back(b);
     }
 
-    // only each weight's first value is kept, as the position's w (not checked against the positions)
     ps3std::vector<Float4> weights;
     weights.construct();
     const u32 weight_count = core::read_be<be<u32>>(r);
@@ -149,11 +143,11 @@ VertexAttributes* read_arrays(core::Reader* r) {
     return l;
 }
 
-}  // namespace
+}
 
 // @gow1 0026a050 @gow2 0018b068
-// @gow1-inline 003fe4e0 @gow2 003df5c8 (vector<Float4>::reserve)  @gow1-inline 003fe110 @gow2 003df1f8 (vector<Float4>::_Xlen)
-// @gow1-inline 003fefa8 @gow2 003e0090 (vector<u32>::_Xlen)
+// @gow1-inline 003fe4e0 @gow2 003df5c8 @gow1-inline 003fe110 @gow2 003df1f8
+// @gow1-inline 003fefa8 @gow2 003e0090
 VertexAttributes* vertex_attributes_read(core::Reader* r, u32 kind) {
     if (kind == 1) return read_arrays(r);
     if (kind != 2) return nullptr;
@@ -167,4 +161,4 @@ VertexAttributes* vertex_attributes_read(core::Reader* r, u32 kind) {
     return l;
 }
 
-}  // namespace gowc::render
+}

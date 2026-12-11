@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: critically-damped spring step + clamp
-// helpers used by component motion evaluators (0x2ef45c / 0x2ef7e8).
 #include "gowc/types.h"
 
 #include <cmath>
@@ -7,10 +5,7 @@
 namespace gowc::component {
 
 // @gow1 002ef45c @gow2 00202e7c
-// Integrate a 3D critically-damped spring toward target (p1,v1) with stiffness-ish params
-// (a,b,max_speed,dt). Updates (*p0,*v0) in place when the step exceeds the speed cone.
 void spring_constrain3(f32 a, f32 b, f32 max_speed, f32 dt, f32* p0, f32* v0, f32* p1, f32* v1) {
-    // TOC: 9.0 and 36.0 scale the (a*b) / (a*a) terms of the analytic step.
     f64 k9 = f64(f32(a * b) * 9.0f);
     f64 k36 = f64(f32(a * a) * 36.0f);
     f32 dp0 = f32(f64(p1[1]) - f64(p0[1]));
@@ -57,7 +52,6 @@ void spring_constrain3(f32 a, f32 b, f32 max_speed, f32 dt, f32* p0, f32* v0, f3
         return;
     }
 
-    // Aim velocity at the target offset, clamp to max_speed, step position.
     v0[1] = dp0;
     v0[0] = dp1;
     v0[2] = dp2;
@@ -74,7 +68,6 @@ void spring_constrain3(f32 a, f32 b, f32 max_speed, f32 dt, f32* p0, f32* v0, f3
 }
 
 // @gow1 002ef7e8 @gow2 00203208
-// 1D critically-damped spring step (same formula as 0x2ef45c, scalar).
 void spring_constrain1(f32 target, f32 target_v, f32 a, f32 b, f32 max_speed, f32 dt, f32* p,
                        f32* v) {
     f64 k9 = f64(f32(a * b) * 9.0f);
@@ -107,30 +100,18 @@ void spring_constrain1(f32 target, f32 target_v, f32 a, f32 b, f32 max_speed, f3
     *v = nv;
 }
 
-// ---------------------------------------------------------------------------------------------- acceleration-limited move
-//
-// 0x43b0b0 moves a point toward a moving target as a cubic Bezier curve over a duration T: the control points are
-// p0 = pos, p1 = pos + vel*T/3, p2 = target - target_vel*T/3, p3 = target, so the curve leaves with the current
-// velocity and arrives with the target's. T starts as one frame (dt); when the curve's acceleration at either end
-// is over the limit, T is made longer (from the roots of a quartic, else by doubling and a bisection), and the
-// point is put where the curve is after dt.
-//
-// The PS3 code works in single precision with fused multiply-adds (fmadds / fmsubs); madd / msub below keep the
-// one-product-plus-addend form (the product of two floats is exact in a double).
-
-// 16-byte aligned vector the move works on (w is zeroed and ignored)
 struct alignas(16) SpringVec {
     be<f32> x, y, z, w;
 };
 GOWC_SIZE(SpringVec, 0x10);
 
-}  // namespace gowc::component
+}
 
 namespace gowc::ps3std {
-f64 atan2_d(f64 y, f64 x);          // sdk/ps3std/math_atan.cpp
-f64 pow_d(f64 base, f64 exp);       // sdk/ps3std/math_lib.cpp
-f64 sin_quadrant(f64 x, u32 qoff);  // Dinkumware _Sin: qoff 0 = sin, 1 = cos
-}  // namespace gowc::ps3std
+f64 atan2_d(f64 y, f64 x);
+f64 pow_d(f64 base, f64 exp);
+f64 sin_quadrant(f64 x, u32 qoff);
+}
 
 namespace gowc::component {
 
@@ -139,39 +120,31 @@ namespace {
 f32 madd(f32 a, f32 b, f32 c) { return f32(f64(a) * f64(b) + f64(c)); }
 f32 msub(f32 a, f32 b, f32 c) { return f32(f64(a) * f64(b) - f64(c)); }
 
-// std::complex<double> as the solver uses it (inlined Dinkumware code)
 struct Complex {
     f64 re, im;
 };
 
-// sqrt of a real as a complex number: a negative value gives a pure imaginary root
 Complex complex_sqrt_real(f64 x) {
     if (x >= 0.0) return {std::sqrt(x), 0.0};
     return {0.0, std::sqrt(-x)};
 }
 
-// std::pow(complex, double) = polar(pow(abs(z), e), arg(z) * e)
 Complex complex_pow(Complex z, f64 e) {
     f64 angle = ps3std::atan2_d(z.im, z.re) * e;
     f64 mag = ps3std::pow_d(std::sqrt(z.re * z.re + z.im * z.im), e);
     return {mag * ps3std::sin_quadrant(angle, 1), mag * ps3std::sin_quadrant(angle, 0)};
 }
 
-// the double constants of the solver (TOC 0x503a40 / 0x503a48 / 0x503a60)
 constexpr f64 k_third = 1.0 / 3.0;
-constexpr f64 k_half_sqrt3 = 0.86602540378443860;   // 0x3febb67ae8584caa
+constexpr f64 k_half_sqrt3 = 0.86602540378443860;
 constexpr f64 k_minus_5_6 = -5.0 / 6.0;
 
-}  // namespace
+}
 
-// The four complex roots of the depressed quartic a x^4 + b x^2 + c x + d. d == 0: x = 0 and Cardano on the cubic
-// a x^3 + b x + c; c == 0: the biquadratic (x^2 from the quadratic formula); else Ferrari. The PS3 code keeps the
-// cubic term's zero coefficient in the arithmetic (B*0.0 and 0.0/3a); those operations are kept here.
 // @gow1 0043a860 @gow2 00404040
 void solve_depressed_quartic(f64 a, f64 b, f64 c, f64 d, Complex* r0, Complex* r1, Complex* r2, Complex* r3) {
     if (d == 0.0) {
         *r3 = {0.0, 0.0};
-        // the cubic a x^3 + 0 x^2 + b x + c
         f64 q = (b * (a * 3.0)) / (a * (a * 9.0));
         f64 r = (b * ((a * 9.0) * 0.0) + c * (a * (a * -27.0))) / (a * (a * (a * 54.0)));
         Complex s = complex_sqrt_real(q * (q * q) + r * r);
@@ -186,7 +159,6 @@ void solve_depressed_quartic(f64 a, f64 b, f64 c, f64 d, Complex* r0, Complex* r
         r0->re = sum_re - shift;
         f64 mid_re = sum_re * -0.5 - shift;
         f64 mid_im = sum_im * -0.5;
-        // i * dif
         f64 rot_im = dif_im * 0.0 + dif_re;
         f64 rot_re = dif_re * 0.0 - dif_im;
         *r1 = {mid_re + rot_re, mid_im + rot_im};
@@ -195,7 +167,6 @@ void solve_depressed_quartic(f64 a, f64 b, f64 c, f64 d, Complex* r0, Complex* r
     }
 
     if (c == 0.0) {
-        // a y^2 + b y + d with y = x^2
         Complex s = complex_sqrt_real(b * b + d * (a * -4.0));
         f64 inv = 1.0 / (a + a);
         f64 s_re = s.re * inv;
@@ -208,7 +179,6 @@ void solve_depressed_quartic(f64 a, f64 b, f64 c, f64 d, Complex* r0, Complex* r
         return;
     }
 
-    // Ferrari on x^4 + bn x^2 + cn x + dn
     f64 dn = d / a;
     f64 cn = c / a;
     f64 bn = b / a;
@@ -217,11 +187,10 @@ void solve_depressed_quartic(f64 a, f64 b, f64 c, f64 d, Complex* r0, Complex* r
     Complex s = complex_sqrt_real((q * q) * 0.25 + (p * (p * p)) / 27.0);
     Complex u = complex_pow({q * 0.5 + s.re, s.im}, k_third);
     f64 y_re = bn * k_minus_5_6;
-    f64 y_im2;   // 2 * y.im
+    f64 y_im2;
     if (u.re == 0.0 && u.im == 0.0) {
         y_im2 = 0.0;
     } else {
-        // y = -5/6 bn + (p / (3u) - u)
         f64 u3_re = u.re * 3.0;
         f64 u3_im = u.im * 3.0;
         f64 inv = 1.0 / (u3_re * u3_re + u3_im * u3_im);
@@ -237,7 +206,6 @@ void solve_depressed_quartic(f64 a, f64 b, f64 c, f64 d, Complex* r0, Complex* r
     Complex w = complex_pow({bn + y_re2, y_im2}, 0.5);
     f64 v_re = bn * 3.0 + y_re2;
     f64 c2 = cn + cn;
-    // t = 2cn / w
     f64 winv = 1.0 / (w.re * w.re + w.im * w.im);
     f64 winv_re = w.re * winv;
     f64 winv_im = winv * -w.im;
@@ -257,9 +225,8 @@ struct Vec3f {
     f32 x, y, z;
 };
 
-// The Bezier control points of the move for one duration.
 struct MoveCurve {
-    Vec3f p0, v0, p3, v3;   // from, its velocity, to, its velocity
+    Vec3f p0, v0, p3, v3;
     Vec3f p1, p2;
 
     void set_duration(f32 t) {
@@ -269,9 +236,6 @@ struct MoveCurve {
     }
 };
 
-// |B''| / T^2 at both ends of the curve (t2 = T*T); B'' = 6A + 6uD with 6A = 6p0 - 12p1 + 6p2 and
-// D = p3 - p0 + 3(p1 - p2). The first checks fuse 6p2 into p0*6, the search fuses 6p0 into p2*6; the fused add
-// rounds once, so the two forms are kept apart.
 void end_accels(const MoveCurve& m, f32 t2, bool p2_fused, f32* at_start, f32* at_end) {
     auto axis = [&](f32 p0, f32 p1, f32 p2, f32 p3, f32* a0, f32* a1) {
         f32 a = p2_fused ? madd(p2, 6.0f, p0 * 6.0f) : madd(p0, 6.0f, p2 * 6.0f);
@@ -288,15 +252,12 @@ void end_accels(const MoveCurve& m, f32 t2, bool p2_fused, f32* at_start, f32* a
     *at_end = std::sqrt(madd(z1, z1, madd(x1, x1, y1 * y1))) / t2;
 }
 
-// the larger end acceleration over duration t (a NaN start value gives the end value, as the PS3 compare)
 f32 max_end_accel(const MoveCurve& m, f32 t) {
     f32 a0, a1;
     end_accels(m, t * t, true, &a0, &a1);
     return a0 > a1 ? a0 : a1;
 }
 
-// Smallest positive real root of the quartic, or false (*best = -1). A root counts as real when |im| <= 1e-6 or
-// |re / im| >= 1e6; 99999 is the "none" start value (a root of exactly 99999 also reads as none).
 bool smallest_positive_root(f64 a, f64 b, f64 c, f64 d, f64* best) {
     Complex roots[4];
     solve_depressed_quartic(a, b, c, d, &roots[0], &roots[1], &roots[2], &roots[3]);
@@ -319,10 +280,8 @@ bool smallest_positive_root(f64 a, f64 b, f64 c, f64 d, f64* best) {
     return false;
 }
 
-}  // namespace
+}
 
-// Move *pos_io / *vel_io toward target_pos / target_vel for one step of dt with the end accelerations of the
-// path limited to max_accel (w is not read or written).
 // @gow1 0043b0b0 @gow2 00404890
 void spring_move_step(SpringVec* pos_io, SpringVec* vel_io, const SpringVec* target_pos, const SpringVec* target_vel,
                       f32 max_accel, f32 dt) {
@@ -338,8 +297,6 @@ void spring_move_step(SpringVec* pos_io, SpringVec* vel_io, const SpringVec* tar
     f32 a0, a1;
     end_accels(m, dt2, false, &a0, &a1);
     if (a0 >= max_accel || a1 >= max_accel) {
-        // the durations T where an end acceleration equals the limit: |6(p3 - p0) - 2T(2v0 + v3)| = L T^2 at the
-        // start, the same with (v0 + 2v3) at the end; squared and divided by 36: a T^4 + b T^2 + c T + d = 0
         Vec3f dp = {m.p3.x - m.p0.x, m.p3.y - m.p0.y, m.p3.z - m.p0.z};
         Vec3f w_start = {(m.v0.x + m.v0.x) + m.v3.x, (m.v0.y + m.v0.y) + m.v3.y, (m.v0.z + m.v0.z) + m.v3.z};
         Vec3f w_end = {m.v0.x + (m.v3.x + m.v3.x), m.v0.y + (m.v3.y + m.v3.y), m.v0.z + (m.v3.z + m.v3.z)};
@@ -357,11 +314,9 @@ void spring_move_step(SpringVec* pos_io, SpringVec* vel_io, const SpringVec* tar
             duration = f32(best_start > best_end ? best_start : best_end);
             m.set_duration(duration);
         } else {
-            // no usable root: the first check again (same result), then double T until both ends are under the
-            // limit and bisect between the last two for the T whose larger end acceleration is nearest the limit
             m.set_duration(dt);
             end_accels(m, dt2, false, &a0, &a1);
-            if (a0 >= max_accel || !(a1 < max_accel)) {   // (this compare's NaN case differs from the first one)
+            if (a0 >= max_accel || !(a1 < max_accel)) {
                 f32 shorter = dt;
                 for (;;) {
                     f32 longer = shorter + shorter;
@@ -373,7 +328,7 @@ void spring_move_step(SpringVec* pos_io, SpringVec* vel_io, const SpringVec* tar
                 f32 center = shorter * 1.5f;
                 m.set_duration(center);
                 f32 err = max_end_accel(m, center) - max_accel;
-                const f32 center_err = err * err;   // (the PS3 code never updates it while the search moves)
+                const f32 center_err = err * err;
                 f32 step = shorter * 0.5f;
                 for (int i = 16;;) {
                     f32 up = step + center;
@@ -413,11 +368,10 @@ void spring_move_step(SpringVec* pos_io, SpringVec* vel_io, const SpringVec* tar
         return;
     }
 
-    // the curve and its derivative (divided by T) at u
     f32 s = 1.0f - u;
     f32 inv_t = 1.0f / duration;
-    f32 w1 = (u * (s * s)) * 3.0f;   // 3us^2
-    f32 w2 = (s * (u * u)) * 3.0f;   // 3su^2
+    f32 w1 = (u * (s * s)) * 3.0f;
+    f32 w2 = (s * (u * u)) * 3.0f;
     f32 s3 = s * (s * s);
     f32 u3 = u * (u * u);
     f32 d0 = s * (s * 3.0f);
@@ -435,7 +389,6 @@ void spring_move_step(SpringVec* pos_io, SpringVec* vel_io, const SpringVec* tar
     vel_io->y = vel_at(m.p0.y, m.p1.y, m.p2.y, m.p3.y);
 }
 
-// The scalar form: the four values go into the x of zeroed vectors.
 // @gow1 002f234c @gow2 00205d6c
 void damped_spring_1d_step(be<f32>* pos_io, be<f32>* vel_io, f32 target_pos, f32 target_vel, f32 max_accel,
                            f32 dt) {
@@ -454,5 +407,5 @@ void damped_spring_vec3_step(SpringVec* pos_io, SpringVec* vel_io, const SpringV
     spring_move_step(pos_io, vel_io, target_pos, target_vel, max_accel, dt);
 }
 
-}  // namespace gowc::component
+}
 

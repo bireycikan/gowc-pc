@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - the sound SPU programs' speaker panner (see pan_spu.h). Decompiled from
-// the effects DSP's copy (LS 0xd138..0xd820) and checked against it with tools/spuemu.py; the next-synth
-// program's copy (0x5e28..0x6510) is the same code.
 #include "gow1/spu/pan_spu.h"
 
 #include "gow1/spu/spu_math.h"
@@ -12,10 +9,8 @@ namespace gowc::spu::pan {
 
 namespace {
 
-const f32 kTwoPi = fbits(kTwoPiBits);   // 0x40c90fda
+const f32 kTwoPi = fbits(kTwoPiBits);
 
-// a quarter cosine in 16 steps: {cos(k pi / 32), cos(k pi / 32) - cos((k + 1) pi / 32)}, the effects DSP's
-// rodata 0xeea0 (next-synth 0xfeb0)
 constexpr u32 kQuarterCos[17][2] = {
     {0x3f800000, 0x3b9dc97f}, {0x3f7ec46d, 0x3c6bebc1}, {0x3f7b14bd, 0x3cc35661}, {0x3f74fa0a, 0x3d076ad0},
     {0x3f6c835d, 0x3d2bdc6f}, {0x3f61c596, 0x3d4ea660}, {0x3f54db31, 0x3d6f72df}, {0x3f45e402, 0x3d86f87f},
@@ -24,7 +19,7 @@ constexpr u32 kQuarterCos[17][2] = {
     {0x00000000, 0x00000000},
 };
 
-// @spu nsynth 05e28 @spu lr1 0d138  the arc from speaker `prev` to speaker `i` (+2pi when it wraps)
+// @spu nsynth 05e28 @spu lr1 0d138
 void arc(Panner& p, u32 i, u32 prev) {
     if (prev == 0xffffffffu) return;
     f32 d = f32(p.angle[i]) - f32(p.angle[prev]);
@@ -36,7 +31,6 @@ void arc(Panner& p, u32 i, u32 prev) {
     p.inv_before[i] = inv;
 }
 
-// [0, 16] in quarter-cosine steps, interpolated (the float -> int truncation keeps values of 2^23 and above)
 f32 quarter_cos(f32 x) {
     f32 whole = x;
     if (std::fabs(x) < 8388608.0f) whole = f32(s32(x));
@@ -45,7 +39,7 @@ f32 quarter_cos(f32 x) {
     return fnms(frac, fbits(kQuarterCos[k][1]), fbits(kQuarterCos[k][0]));
 }
 
-}  // namespace
+}
 
 // @spu nsynth 05ec8 @spu lr1 0d1d8
 void layout(Panner& p, u32 extra, u32 mode) {
@@ -68,7 +62,7 @@ void layout(Panner& p, u32 extra, u32 mode) {
     }
     if (count > 1) arc(p, first, prev);
     p.speakers = count;
-    p.outputs = (mask & 0x80u) ? count + 1 : count;   // the LFE (the SPU tests the low byte only)
+    p.outputs = (mask & 0x80u) ? count + 1 : count;
     p.mask = mask;
 }
 
@@ -80,14 +74,13 @@ void assign(Panner& p, const EffectPlacement& pl, s32 count, be<s32>* out) {
     const s32 half = (outputs & 1) ? (outputs >> 1) + 1 : outputs >> 1;
     const bool groups = s32(pl.mode) == 3;
     const s32 group = groups ? half : 0;
-    s32 step = groups ? 0 : 1;   // mode 2: the direction; mode 3: the place in the group
+    s32 step = groups ? 0 : 1;
     s32 ch = -1;
     for (u32 i = 0; i < 7; ++i) {
         out[i] = -1;
         if (!(u32(p.mask) & (1u << i))) continue;
         const s32 mode = pl.mode;
         if (mode == 2) {
-            // back and forth over 0..count-1, never twice in a row
             const s32 before = ch;
             do {
                 const s32 next = ch + step;
@@ -133,7 +126,6 @@ void gains(Panner& p, const EffectPlacement& pl, be<f32>* out, f32 level) {
             if (to_hi > kTwoPi) to_hi = to_hi - kTwoPi;
             if (from_lo > kTwoPi) from_lo = from_lo - kTwoPi;
             if ((from_lo + to_hi) - 1e-6f > spread) {
-                // outside the arc: the nearer edge over the arc to the neighbour on that side
                 f32 x_lo = (kTwoPi - from_lo) * f32(p.inv_after[i]);
                 f32 x_hi = (kTwoPi - to_hi) * f32(p.inv_before[i]);
                 if (x_lo > 16.0f) x_lo = 16.0f;
@@ -146,4 +138,4 @@ void gains(Panner& p, const EffectPlacement& pl, be<f32>* out, f32 level) {
     }
 }
 
-}  // namespace gowc::spu::pan
+}

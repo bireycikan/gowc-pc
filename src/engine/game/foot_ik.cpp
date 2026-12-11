@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a creature's foot planted on the ground
-// (GOW1 0x12445c, GOW2 0x2160f4) by a two-bone IK (GOW1 0x123d20, GOW2 0x2159c4) and its quaternion helpers (GOW1
-// 0x1238bc / 0x123a48 / 0x123b24, GOW2 0x215558 / 0x2156dc / 0x2157b8). Moved here from
-// src/gow1/foe/foot_ik.cpp. The leg is joints j (hip), j+1 (knee), j+2 (foot): the hip and knee get rotations that
-// bring the foot to the ground point (kept within 0.866 of the leg's length), with the knee bending towards the leg's
-// average forward axis; the foot is turned to the ground's normal. All three local matrices are blended in by `w`
-// (taken whole from 0.999).
-// GOW2's plant_joint is GOW1's instruction for instruction except the Model offsets (per-game Model in model.h). GOW2's
-// helpers take the vectors as whole Vec4s in register pairs (the IK's hip / knee outputs on the stack, the rotate's
-// result with w = 0) and its IK carries the w differences along, but every w is dropped by the helpers: the same
-// products and roundings as GOW1's (checked line by line).
 #include <cmath>
 
 #include "engine/game/foot_ik.h"
@@ -31,7 +20,7 @@ struct Quat {
 
 f32 at(const Mat4& m, int i) { return m.m[i]; }
 
-// @gow1 001238bc @gow2 00215558  v rotated by q (q v q*)
+// @gow1 001238bc @gow2 00215558
 V3 quat_rotate(V3 v, Quat q) {
     const f32 tx = std::fmaf(q.w, v.x, q.y * v.z) - q.z * v.y;
     const f32 ty = std::fmaf(q.w, v.y, q.z * v.x) - q.x * v.z;
@@ -45,7 +34,7 @@ V3 quat_rotate(V3 v, Quat q) {
     return r;
 }
 
-// @gow1 00123a48 @gow2 002156dc  nonzero: a and b point along the same line (|cos| within 1e-5 of 1)
+// @gow1 00123a48 @gow2 002156dc
 s32 vec_parallel(V3 a, V3 b) {
     f32 ax = a.x, ay = a.y, az = a.z;
     const f32 la = std::sqrt(std::fmaf(a.z, a.z, std::fmaf(a.x, a.x, a.y * a.y)));
@@ -67,7 +56,7 @@ s32 vec_parallel(V3 a, V3 b) {
     return std::fabs(std::fabs(d) - 1.0f) <= 1e-5f ? 1 : 0;
 }
 
-// @gow1 00123b24 @gow2 002157b8  the rotation taking direction a to direction b (identity when either is null)
+// @gow1 00123b24 @gow2 002157b8
 Quat quat_between(V3 a, V3 b) {
     const f32 la = std::sqrt(std::fmaf(a.z, a.z, std::fmaf(a.x, a.x, a.y * a.y)));
     const f32 lb = std::sqrt(std::fmaf(b.z, b.z, std::fmaf(b.x, b.x, b.y * b.y)));
@@ -99,9 +88,7 @@ Quat quat_between(V3 a, V3 b) {
     return q;
 }
 
-// @gow1 00123d20 @gow2 002159c4  two-bone IK: hip a, knee b, foot c, target d, pole e (all in the parent's rotation frame).
-// *knee bends the knee to the distance the target asks for; *hip turns the bent leg onto the target, then
-// about the hip-target line towards the pole
+// @gow1 00123d20 @gow2 002159c4
 void ik_two_bone(V3 a, V3 b, V3 c, V3 d, V3 e, Quat* hip, Quat* knee) {
     const f32 ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
     const f32 vx = c.x - b.x, vy = c.y - b.y, vz = c.z - b.z;
@@ -127,7 +114,6 @@ void ik_two_bone(V3 a, V3 b, V3 c, V3 d, V3 e, Quat* hip, Quat* knee) {
     f32 bend = 0.0f;
     if (!(cs >= 1.0f)) bend = cs <= -1.0f ? 0x1.921fbp+1f : math::acos_poly(cs);
 
-    // the bend axis
     f32 nx = std::fmaf(uy, vz, -(uz * vy));
     f32 ny = std::fmaf(uz, vx, -(ux * vz));
     f32 nz = std::fmaf(ux, vy, -(uy * vx));
@@ -155,7 +141,6 @@ void ik_two_bone(V3 a, V3 b, V3 c, V3 d, V3 e, Quat* hip, Quat* knee) {
     const Quat qr = quat_between({ux + v2.x, uy + v2.y, uz + v2.z}, t);
     V3 u2 = quat_rotate({ux, uy, uz}, qr);
     if (vec_parallel(u2, t)) {
-        // straight towards the target: the thigh taken off the hip-foot line instead
         const f32 sx = c.x - a.x, sy = c.y - a.y, sz = c.z - a.z;
         const f32 f = std::fmaf(uz, sz, std::fmaf(ux, sx, uy * sy)) / std::fmaf(sz, sz, std::fmaf(sx, sx, sy * sy));
         u2 = quat_rotate({ux - sx * f, uy - sy * f, uz - sz * f}, qr);
@@ -172,7 +157,6 @@ void ik_two_bone(V3 a, V3 b, V3 c, V3 d, V3 e, Quat* hip, Quat* knee) {
         if (!(std::fabs(cosang + 1.0f) < 1e-5f)) qp = quat_between(pu, pe);
     }
     *knee = qk;
-    // hip = qp * qr
     const f32 dot = std::fmaf(qp.z, qr.z, std::fmaf(qp.x, qr.x, qp.y * qr.y));
     hip->x = std::fmaf(qp.w, qr.x, qp.x * qr.w) + std::fmaf(qp.y, qr.z, -(qp.z * qr.y));
     hip->y = std::fmaf(qp.w, qr.y, qp.y * qr.w) + std::fmaf(qp.z, qr.x, -(qp.x * qr.z));
@@ -180,7 +164,6 @@ void ik_two_bone(V3 a, V3 b, V3 c, V3 d, V3 e, Quat* hip, Quat* knee) {
     hip->w = std::fmaf(qp.w, qr.w, -dot);
 }
 
-// a unit quaternion's rotation matrix (row 3 = 0,0,0,1)
 void quat_matrix(Mat4* m, Quat q) {
     const f32 x2 = q.x + q.x, y2 = q.y + q.y, z2 = q.z + q.z;
     const f32 xx = q.x * x2, yy = q.y * y2, zz = q.z * z2;
@@ -192,7 +175,6 @@ void quat_matrix(Mat4* m, Quat q) {
     for (int i = 0; i < 16; ++i) m->m[i] = r[i];
 }
 
-// a row vector's xyz times a matrix
 V3 xform(const Mat4& r, f32 x, f32 y, f32 z, f32 w) {
     V3 o;
     o.x = std::fmaf(at(r, 12), w, std::fmaf(at(r, 8), z, std::fmaf(at(r, 0), x, at(r, 4) * y)));
@@ -201,7 +183,6 @@ V3 xform(const Mat4& r, f32 x, f32 y, f32 z, f32 w) {
     return o;
 }
 
-// l blended towards a (rows 0..2 of a, translation t) by w
 void blend_local(Mat4* l, const Mat4& a, const be<f32>* t, f32 w) {
     if (w >= 0.999f) {
         for (int i = 0; i < 12; ++i) l->m[i] = a.m[i];
@@ -213,9 +194,9 @@ void blend_local(Mat4* l, const Mat4& a, const be<f32>* t, f32 w) {
     for (int i = 0; i < 4; ++i) l->m[12 + i] = std::fmaf(w, f32(t[i]), k * f32(l->m[12 + i]));
 }
 
-}  // namespace
+}
 
-// @gow1 0012445c @gow2 002160f4  joint j's leg (j, j+1, j+2) planted at `pos` on ground of normal `normal`, by `w` (0..1)
+// @gow1 0012445c @gow2 002160f4
 void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 normal) {
     if (w == 0.0f) return;
     const u64 stamp = engine::g_xform_stamp;
@@ -231,7 +212,6 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
     f32 px = pos.x, py = pos.y, pz = pos.z, pw = pos.w;
     const f32 nx = normal.x, ny = normal.y, nz = normal.z, nw = normal.w;
 
-    // the pole: the hip's and knee's forward rows, averaged
     f32 dx = at(W[1], 8) + at(W[0], 8), dy = at(W[1], 9) + at(W[0], 9), dz = at(W[1], 10) + at(W[0], 10);
     const f32 dw = at(W[1], 11) + at(W[0], 11);
     const f32 dl = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
@@ -242,7 +222,6 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
         dy = dy * inv;
     }
 
-    // the ground frame: the normal taken off the foot's side axis (row 1), its side (row 0) and forward (row 2)
     const Mat4& F = W[2];
     const f32 nd = std::fmaf(at(F, 2), nz, std::fmaf(at(F, 0), nx, at(F, 1) * ny));
     const f32 Px = nx - nd * at(F, 0), Py = ny - nd * at(F, 1), Pz = nz - nd * at(F, 2);
@@ -277,7 +256,6 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
         for (int i = 0; i < 16; ++i) N.m[i] = r[i];
     }
 
-    // the target kept within reach: past the leg's straight length (or 0.866 of the bones), a tenth of the way
     {
         const f32 h0x = at(W[0], 12), h0y = at(W[0], 13), h0z = at(W[0], 14);
         const f32 d01x = at(W[1], 12) - h0x, d01y = at(W[1], 13) - h0y, d01z = at(W[1], 14) - h0z;
@@ -287,7 +265,7 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
         const f32 dpx = px - h0x, dpy = py - h0y, dpz = pz - h0z;
         const f32 l01 = std::sqrt(std::fmaf(d01z, d01z, std::fmaf(d01x, d01x, d01y * d01y)));
         const f32 l12 = std::sqrt(std::fmaf(d12z, d12z, std::fmaf(d12x, d12x, d12y * d12y)));
-        const f32 reach = (l01 + l12) * 0x1.bb645ap-1f;   // 0.866
+        const f32 reach = (l01 + l12) * 0x1.bb645ap-1f;
         const f32 l02 = std::sqrt(std::fmaf(d02z, d02z, std::fmaf(d02x, d02x, d02y * d02y)));
         const f32 lp = std::sqrt(std::fmaf(dpz, dpz, std::fmaf(dpx, dpx, dpy * dpy)));
         f32 r;
@@ -309,7 +287,6 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
         }
     }
 
-    // the parent's world matrix (the owner's, for a root joint)
     Mat4 PW;
     const s16 parent = m->joints.get()[j].parent;
     if (parent >= 0) {
@@ -351,7 +328,6 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
     blend_local(&L[0], A0, &B[0].m[12], w);
     blend_local(&L[1], A1, &B[1].m[12], w);
 
-    // the hip and knee world matrices again; the foot turned onto the ground frame under the knee
     Mat4 t0, t1;
     render::mat4_mul(&t0, &L[0], &PW);
     W[0] = t0;
@@ -371,4 +347,4 @@ void plant_joint(f32 w, engine::Model* m, s32 j, engine::Vec4 pos, engine::Vec4 
     engine::model_world_joints_from(m, j + 2, -1);
 }
 
-}  // namespace gowc::foe
+}

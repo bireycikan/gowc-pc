@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: next-synth's effect registry, bus effect chains and
-// effect parameter helpers (see effects.h).
 #include "gow1/scream/effects.h"
 
 #include <bit>
@@ -13,12 +11,12 @@ Bus g_buses[9];           // @gow1 00924180 @gow2 0094d700
 EffectChain g_chains[9];  // @gow1 009241c8 @gow2 0094d748
 
 namespace {
-u8 g_registry_ready;          // @gow1 00924258 @gow2 0094d7d8 the static's guard
+u8 g_registry_ready;          // @gow1 00924258 @gow2 0094d7d8
 EffectRegistry g_registry;    // @gow1 00924260 @gow2 0094d7e0
 constexpr f32 kTwoPi = 6.2831855f;
-}  // namespace
+}
 
-// @gow1 003ecbbc @gow2 00456e8c  types 0..3 allow c up to 32, 4..8 up to 14.55; 9 keeps two gains
+// @gow1 003ecbbc @gow2 00456e8c
 void set_filter(FilterParams* f, f32 a, f32 b, f32 c, s32 type) {
     if (type == 9) {
         f->c = 0.0f;
@@ -38,7 +36,7 @@ void set_filter(FilterParams* f, f32 a, f32 b, f32 c, s32 type) {
     }
     f->type = t;
     f->a = clamp_min0(clamp_max(a, 32.0f));
-    f32 cc = 1.9209290e-08f;   // 0x32a501ad
+    f32 cc = 1.9209290e-08f;
     if (c >= cc) cc = (c - c_max >= 0.0f) ? c_max : c;
     f->b = b;
     f->c = cc;
@@ -65,9 +63,6 @@ void expand_filter(FilterBlock* out, f32 a, f32 b, f32 c, s32 type) {
     }
 }
 
-// Soft-knee shaper used by the voice gain stage: |x|<1/3 → 2x; 1/3..2/3 → cubic knee; else ±1;
-// then × gain[2] and clamp to [-1, 1]. gain[0]==0 skips. in_obj/out_obj keep the sample pointer at +0x30;
-// out_obj's first word is the sample count.
 // @gow1 003ecad4 @gow2 00456da4
 s32 apply_gain_shape(const be<s32>* gain, const void* in_obj, const void* out_obj) {
     if (s32(gain[0]) == 0) return 0;
@@ -77,8 +72,8 @@ s32 apply_gain_shape(const be<s32>* gain, const void* in_obj, const void* out_ob
     f32* out = reinterpret_cast<const bep<f32>*>(static_cast<const u8*>(out_obj) + 0x30)->get();
     const f32 scale = reinterpret_cast<const be<f32>*>(gain)[1];
     const f32 post = reinterpret_cast<const be<f32>*>(gain)[2];
-    constexpr f32 k1_3 = 0x1.555556p-2f;   // 1/3
-    constexpr f32 k2_3 = 0x1.555556p-1f;   // 2/3
+    constexpr f32 k1_3 = 0x1.555556p-2f;
+    constexpr f32 k2_3 = 0x1.555556p-1f;
     for (s32 i = 0; i < n; ++i) {
         f32 x = in[i] * scale;
         f32 ax = x < 0.0f ? -x : x;
@@ -104,7 +99,7 @@ s32 apply_gain_shape(const be<s32>* gain, const void* in_obj, const void* out_ob
     return 0;
 }
 
-// @gow1 003ecda0 @gow2 00457070  like expand_filter but keeps type 9 and caps a at 32 (or 1 when type is 9)
+// @gow1 003ecda0 @gow2 00457070
 void expand_filter_vsx(FilterBlock* out, f32 a, f32 b, f32 c, s32 type) {
     const f32 a_cap = type == 9 ? 1.0f : 32.0f;
     a = clamp_min0(clamp_max(a, a_cap));
@@ -161,7 +156,7 @@ void set_placement(EffectPlacement* p, f32 level_a, f32 level_b, f32 angle, f32 
     p->level_b = clamp_min0(clamp_max(level_b, 1.0f));
 }
 
-// @gow1 003ed064 @gow2 00457334  the angle wrapped into [0, 2pi), the spread clamped to [0, 2pi], modes above 3 become 3
+// @gow1 003ed064 @gow2 00457334
 void place(EffectPlacement* p, f32 angle, f32 spread, s32 mode, s32 extra) {
     while (angle < 0.0f) angle += kTwoPi;
     while (angle >= kTwoPi) angle -= kTwoPi;
@@ -172,7 +167,7 @@ void place(EffectPlacement* p, f32 angle, f32 spread, s32 mode, s32 extra) {
     p->mode = mode;
 }
 
-// @gow1 003ed558 @gow2 00457828  destroys the effects the chain created and empties it
+// @gow1 003ed558 @gow2 00457828
 void destroy_chain(EffectChain* c) {
     for (u32 i = 0; i < u32(c->count); ++i) {
         DspEffect* fx = c->fx[i];
@@ -209,7 +204,7 @@ s32 route_bus(s32 bus, s32 to) {
     return 1;
 }
 
-// @gow1 003ed764 @gow2 00457a34  one effect (not owned) on the bus
+// @gow1 003ed764 @gow2 00457a34
 s32 set_bus_effect(s32 bus, DspEffect* fx) {
     nsynth::voice_lock(-1, 1);
     Bus& b = g_buses[bus + 1];
@@ -237,7 +232,7 @@ void clear_bus_effects() {
     nsynth::voice_unlock(-1);
 }
 
-// @gow1 003ed890 @gow2 00457b60  creates the described effects (two at most) and routes the bus
+// @gow1 003ed890 @gow2 00457b60
 s32 set_bus_effects(s32 bus, const BusDesc* d) {
     nsynth::voice_lock(-1, 1);
     Bus& b = g_buses[bus + 1];
@@ -252,7 +247,7 @@ s32 set_bus_effects(s32 bus, const BusDesc* d) {
         chain = &g_chains[bus + 1];
         for (u32 i = 0; i < n; ++i) {
             const EffectDesc* e = list->items.get() + i;
-            if (e == nullptr) continue;   // (only when items is null and i is 0)
+            if (e == nullptr) continue;
             chain->fx[i] = create_effect(effect_registry(), e->type_id, e->preset, e->allocator);
             chain->owned[i] = 1;
         }
@@ -287,7 +282,7 @@ EffectRegistry* effect_registry() {
     return &g_registry;
 }
 
-// @gow1 003edac0 @gow2 00457d90  appended to the list
+// @gow1 003edac0 @gow2 00457d90
 void register_effect_type(EffectRegistry* r, EffectType* t, FxAllocator* a) {
     t->next = nullptr;
     t->allocator = a;
@@ -315,4 +310,4 @@ DspEffect* create_effect(EffectRegistry* r, u32 type_id, u32 preset, FxAllocator
     return fx;
 }
 
-}  // namespace gowc::snd
+}

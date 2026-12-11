@@ -1,12 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 + GOW2: the FLP record reader's stream and leaf readers
-// (see flp_io.h; moved out of src/gow1/engine/flash_movie.cpp).
 #include "engine/engine/flp_io.h"
 
 #include <utility>
 
 extern "C" {
-gowc::u32 fn_0031bb88(const void* p, gowc::u32 size, gowc::u32 n, void* f);   // fwrite
-gowc::u32 fn_0031b8b4(void* p, gowc::u32 size, gowc::u32 n, void* f);         // fread
+gowc::u32 fn_0031bb88(const void* p, gowc::u32 size, gowc::u32 n, void* f);
+gowc::u32 fn_0031b8b4(void* p, gowc::u32 size, gowc::u32 n, void* f);
 }
 
 namespace gowc::engine::flp {
@@ -20,9 +18,8 @@ void bswap_bytes(void* p, u32 n) {
         std::swap(b[1], b[2]);
     }
 }
-}  // namespace
+}
 
-// the shared tail of the io functions below (each PS3 copy has it inline; the byte swaps are inline in the callers)
 void xfer(FlpIo* s, void* dest, u32 n) {
     if (void* f = s->file.get()) {
         if (u32(s->load)) fn_0031b8b4(dest, n, 1, f);
@@ -134,4 +131,4 @@ void load_cb1c(FlpIo* s, int phase, u8* o) {
     io_u8(s, o + 0x1f);
 }
 
-}  // namespace gowc::engine::flp
+}

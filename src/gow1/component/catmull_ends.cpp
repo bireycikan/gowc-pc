@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Catmull-Rom evaluate / derivative /
-// arc-length helpers that synthesize missing endpoints (null a / null b) like 0x2ef264.
 #include "gowc/types.h"
 #include "gow1/component/quat_lib.h"
 
@@ -16,7 +14,6 @@ f32 catmull_arclen_newton(f32 target, f32 t0, f32* p0, f32* p1, f32* p2, f32* p3
 f32 catmull_arclen_sample(f32* p0, f32* p1, f32* p2, f32* p3, s32 n);
 f32 catmull_arclen_gauss(f32 lo, f32 hi, f32* p0, f32* p1, f32* p2, f32* p3);
 
-// Resolve optional endpoints into stack temps (as 0x2ef264: p0 - n / p1 - n, n the unit p0 -> p1).
 static void resolve_ends(f32* a, f32* p0, f32* p1, f32* b, f32* tmp_a, f32* tmp_b, f32** oa,
                          f32** ob) {
     *oa = a;
@@ -77,4 +74,4 @@ f32 catmull_arclen_gauss_ends(f32 lo, f32 hi, f32* a, f32* p0, f32* p1, f32* b) 
     return catmull_arclen_gauss(lo, hi, pa, p0, p1, pb);
 }
 
-}  // namespace gowc::component
+}

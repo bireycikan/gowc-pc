@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the graphics device constructor (see gfx.h).
 #include "gowc/game.h"
 #include "gow1/render/gfx.h"
 
@@ -23,14 +22,12 @@
 #include "sdk/cxxrt.h"
 #include "sdk/spurs.h"
 
-// not decompiled yet
 extern "C" {
-extern gowc::u8 g_00562688[];             // the 3x4 identity
-extern gowc::bep<void> g_00810340;        // the SPURS manager (+8 BP_RenFrag, +0xc the particle instance)
-// gzip files built into the executable, and their sizes
-extern gowc::u8 g_0050f988[0xef0], g_0050f980[4];      // console.ctxr
-extern gowc::u8 g_0050e920[0x5ef], g_0050e918[4];      // console.cfon
-extern gowc::u8 g_00524298[0x4ca2], g_00524290[4];     // legalscreen720.ctxr
+extern gowc::u8 g_00562688[];
+extern gowc::bep<void> g_00810340;
+extern gowc::u8 g_0050f988[0xef0], g_0050f980[4];
+extern gowc::u8 g_0050e920[0x5ef], g_0050e918[4];
+extern gowc::u8 g_00524298[0x4ca2], g_00524290[4];
 extern gowc::u8 g_0050ef18[0x2f6], g_0050ef10[4];
 extern gowc::u8 g_0050f218[0x1d7], g_0050f210[4];
 extern gowc::u8 g_0050f3f8[0x40a], g_0050f3f0[4];
@@ -49,11 +46,10 @@ extern gowc::u8 g_00529eb8[0x977], g_00529eb0[4];
 extern gowc::u8 g_0052a9f0[0x164], g_0052a9e8[4];
 extern gowc::u8 g_0052ab60[0x2a4], g_0052ab58[4];
 extern gowc::u8 g_0052a838[0x1ad], g_0052a830[4];
-extern gowc::u8 g_005626fc[];             // the null asset entry (0x30 bytes) that empty handles point at
+extern gowc::u8 g_005626fc[];
 
-// the effect-evaluator registry (fx/), what the chunk reader hands its handlers
 extern gowc::u8 g_00810380[];
-extern gowc::engine::LazyRegistry g_007fd4d0;   // the render chunk-handler registry (render_registry.cpp)
+extern gowc::engine::LazyRegistry g_007fd4d0;
 }
 
 namespace gowc::render {
@@ -65,26 +61,24 @@ bep<Gfx> g_gfx;   // @gow1 006d3150 @gow2 0058e378
 
 namespace {
 
-// the Gfx's chunk reader at +0xcc (4 bytes, vtable 0x4d8218; base vtable 0x4d7d28 is all pure)
 struct ChunkReader;
 struct ChunkReaderVt {
     void (*dtor)(ChunkReader* self);                       // 0x00
     void (*destroy)(ChunkReader* self);                    // 0x04
-    u32 (*read)(ChunkReader* self, core::Reader* r);       // 0x08 one chunk: u32 id, u16 size, body
+    u32 (*read)(ChunkReader* self, core::Reader* r);       // 0x08
     void* (*slot_0c)();                                    // 0x0c
     void* (*slot_10)();                                    // 0x10
     void* (*slot_14)();                                    // 0x14
-    void* (*context)(ChunkReader* self);                   // 0x18 what the handlers get
+    void* (*context)(ChunkReader* self);                   // 0x18
 };
 struct ChunkReader {
     bep<const ChunkReaderVt> vt;
 };
 
-// what a chunk handler is called with
 struct ChunkArgs {
     bep<core::Reader> reader;   // 0x00
     bep<void> context;          // 0x04
-    be<u32> _08;                // 0x08 0
+    be<u32> _08;                // 0x08
 };
 
 void chunk_reader_base_dtor(ChunkReader* self);
@@ -105,7 +99,7 @@ void chunk_reader_base_destroy(ChunkReader* self) {
     mem::free_checked(self);
 }
 
-// @gow1 0021f078 @gow2 00170d78  @gow1 0021f080 @gow2 00170d80  @gow1 0021f088 @gow2 00170d88
+// @gow1 0021f078 @gow2 00170d78 @gow1 0021f080 @gow2 00170d80 @gow1 0021f088 @gow2 00170d88
 void* gfx_vt_null() { return nullptr; }
 
 // @gow1 003c81d0 @gow2 003d1840
@@ -116,10 +110,10 @@ void gfx_chunk_reader_destroy(ChunkReader* self) {
     mem::free_checked(self);
 }
 
-// @gow1 0021f12c @gow2 00170e2c  the effect-evaluator registry
+// @gow1 0021f12c @gow2 00170e2c
 void* gfx_chunk_reader_context(ChunkReader*) { return g_00810380; }
 
-// @gow1 0021f154 @gow2 00170e54  the handler registered for the chunk's id reads it; an id nobody registered is skipped
+// @gow1 0021f154 @gow2 00170e54
 u32 gfx_chunk_reader_read(ChunkReader* self, core::Reader* r) {
     be<u32> id;
     be<u16> size;
@@ -138,7 +132,6 @@ const ChunkReaderVt g_vt_004d8218 = {gfx_chunk_reader_dtor, gfx_chunk_reader_des
                                      gfx_vt_null, gfx_vt_null, gfx_vt_null,
                                      gfx_chunk_reader_context};   // @gow1 004d8218 @gow2 005130c0
 
-// the transform's vtables: base 0x4d7f00, mid 0x4d7e28 (slots 2..4 pure), the Gfx's 0x4d7d50
 struct TransformBaseVt {
     void (*dtor)(GfxTransform* self);       // 0x00
     void (*destroy)(GfxTransform* self);    // 0x04
@@ -158,7 +151,7 @@ void transform_destruct(GfxTransform* t);
 void transform_destroy(GfxTransform* t);
 [[noreturn]] void transform_pure(GfxTransform*) { sdk::pure_virtual_called(); }
 [[noreturn]] be<f32>* transform_pure_matrix(GfxTransform*) { sdk::pure_virtual_called(); }
-// @gow1 003ac570 @gow2 003b6fb0 @gow2 003b6fc8  @gow1 003ac588
+// @gow1 003ac570 @gow2 003b6fb0 @gow2 003b6fc8 @gow1 003ac588
 void transform_nop(GfxTransform*) {}
 // @gow1 003ac57c @gow2 003b6fbc
 be<f32>* transform_matrix(GfxTransform* t) { return t->matrix; }
@@ -180,16 +173,16 @@ void set_identity(be<f32>* m) {
     for (u32 i = 0; i < 16; ++i) m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-}  // namespace
+}
 
-// @gow1 002024a8 @gow2 0015a4b8  @gow1 002024c0 @gow2 0015a4d0
+// @gow1 002024a8 @gow2 0015a4b8 @gow1 002024c0 @gow2 0015a4d0
 void transform_base_construct(GfxTransform* t, u32 kind) {
     t->kind = kind;
     t->_08 = 0;
     t->vt = &g_transform_base_vt;
 }
 
-// @gow1 00200148 @gow2 001597fc @gow2 00159840  @gow1 00200104
+// @gow1 00200148 @gow2 001597fc @gow2 00159840 @gow1 00200104
 void transform_mid_construct(GfxTransform* t, u32 kind) {
     transform_base_construct(t, kind);
     t->vt = &g_transform_mid_vt;
@@ -197,12 +190,12 @@ void transform_mid_construct(GfxTransform* t, u32 kind) {
     t->_0c = 0;
 }
 
-// @gow1 00202514 @gow2 0015a524  @gow1 00202508 @gow2 0015a518
+// @gow1 00202514 @gow2 0015a524 @gow1 00202508 @gow2 0015a518
 void transform_base_destruct(GfxTransform* t) {
     t->vt = &g_transform_base_vt;
 }
 
-// @gow1 002000d4  @gow1 002000a4
+// @gow1 002000d4 @gow1 002000a4
 void transform_mid_destruct(GfxTransform* t) {
     t->vt = &g_transform_mid_vt;
     transform_base_destruct(t);
@@ -236,15 +229,14 @@ void transform_destroy(GfxTransform* t) {
     mem::free_checked(t);
 }
 
-}  // namespace
+}
 
 namespace {
 
 void gfx_rebake_shaders(Gfx* g);
 
-// the base class constructor
 // @gow1 001f0d00 @gow2 0014a340
-// @gow1 001f08a4 @gow2 00149ee4  unused clone
+// @gow1 001f08a4 @gow2 00149ee4
 void gfx_base_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayouts* layouts) {
     g->layouts = layouts->modes.get();
     g->layout_count = u32(layouts->count);
@@ -261,22 +253,21 @@ void gfx_base_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayou
     g->_090 = 0.0f;
     g->_094 = 0.0f;
     g->_0a8 = 2;
-    g->_0b4.pn = nullptr;   // a shared_ptr reset of the fresh (null) one
+    g->_0b4.pn = nullptr;
     g->_0b4.px = nullptr;
     g->_0ac = 0;
     g->_0b0 = 0;
     for (auto& c : g->color_098) c = 1.0f;
     g->_0bc = nullptr;
 
-    // the map at +0xc0 (0x30-byte nodes; color and isnil at 0x28)
     u8* head = static_cast<u8*>(mem::alloc_aligned(0x30, 8));
     auto* links = reinterpret_cast<bep<u8>*>(head);
     links[0] = nullptr;
     links[1] = nullptr;
     links[2] = nullptr;
-    head[0x28] = 1;   // black
+    head[0x28] = 1;
     g->_0c0.head = head;
-    head[0x29] = 1;   // isnil
+    head[0x29] = 1;
     g->_0c0.size = 0;
     links[1] = head;
     links[0] = head;
@@ -314,7 +305,7 @@ void gfx_base_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayou
     }
 }
 
-// @gow1 003ac6d8 @gow2 003b7180  map<ShaderKey, weak_ptr<Shader>>::_Erase(subtree)
+// @gow1 003ac6d8 @gow2 003b7180
 void shader_cache_erase(ShaderCache::Node* n) {
     while (!n->isnil) {
         shader_cache_erase(n->right.get());
@@ -325,11 +316,7 @@ void shader_cache_erase(ShaderCache::Node* n) {
     }
 }
 
-// @gow1 001f115c @gow2 0014a79c  the asset-directory listener: every cached shader still alive rebakes its parameters.
-// weak_ptr::lock inlined: an expired entry is skipped; one that expires between the check and the lock
-// bakes a null shader; a failed add_ref_lock "throws" bad_weak_ptr through the game's no-op
-// boost::throw_exception (0x10aa8c, then the exception's destructor 0x333e7c), bakes anyway and releases
-// the reference it did not take.
+// @gow1 001f115c @gow2 0014a79c
 void gfx_rebake_shaders(Gfx* g) {
     ShaderCache* cache = gfx_shader_cache(g);
     ShaderCache::Node* n = cache->head->left.get();
@@ -348,10 +335,7 @@ void gfx_rebake_shaders(Gfx* g) {
     }
 }
 
-// @gow1 001f1524 @gow2 0014ab64  every cached shader of the effect 'key' reloads its effect from data (a memory reader
-// in an archive {reader, version, loading 1}: the effect's slot 2 loads into effect + 0x38, slot 3 finishes)
-// and rebakes its parameters; weak_ptr::lock as in gfx_rebake_shaders, minus the use-count pre-check. No
-// callers; returns 1
+// @gow1 001f1524 @gow2 0014ab64
 u32 gfx_reload_shaders(Gfx* g, const ShaderKey* key, u8* data, u32 size, u32 version) {
     struct LoadArchive {
         bep<core::Reader> reader;
@@ -387,9 +371,7 @@ u32 gfx_reload_shaders(Gfx* g, const ShaderKey* key, u8* data, u32 size, u32 ver
     return 1;
 }
 
-// the base class destructor (the shader-cache walk is Tree::_Erase with weak_ptr::~weak_ptr).
-// 0x1f28d0 inlines the right-subtree erase; 0x1f3324 calls 0x3ac6d8 for it - same function.
-// @gow1 001f28d0 @gow2 0014bf10  @gow1 001f3324 @gow2 0014c958
+// @gow1 001f28d0 @gow2 0014bf10 @gow1 001f3324 @gow2 0014c958
 void gfx_base_destruct(Gfx* g) {
     assets::PackageLoader* loader = assets::g_package_loader.get();
     if (loader) {
@@ -426,7 +408,6 @@ void gfx_base_destruct(Gfx* g) {
     if (SharedCount* pn = g->_0b4.pn.get()) shared_release(pn);
 }
 
-// one "Renderer" taskset with its job queue and a Renderer_SPU task reading it
 void create_renderer_task(ps3::CellSpurs* spurs, const u8* priority, bep<u8>& taskset, bep<u8>& context,
                           bep<u8>& queue, bep<u8>& buffer) {
     alignas(8) ps3::CellSpursTasksetAttribute attr;
@@ -459,12 +440,10 @@ void create_renderer_task(ps3::CellSpurs* spurs, const u8* priority, bep<u8>& ta
     be<u32> id;
     ps3::CellSpursTaskArgument arg = {};
     arg.u32v[1] = addr_of(queue.get());
-    // the binary passes the taskset as the context save area
     r = cellSpursCreateTask(ts, &id, &ps3::spu_renderer, ts, 0x3d400, &kRendererLsPattern, &arg);
     if (r != 0) log_printf("cellSpursCreateTask error: %d\n", r);
 }
 
-// the SPU side of the renderer: tasksets on the "BP_RenFrag" and particle SPURS instances
 // @gow1 001f62a4 @gow2 0014f8dc
 void gfx_create_spu_tasks(Gfx* g) {
     auto* manager = reinterpret_cast<bep<ps3::CellSpurs>*>(g_00810340.get());
@@ -474,7 +453,7 @@ void gfx_create_spu_tasks(Gfx* g) {
                          g->particle_queue, g->particle_buffer);
 }
 
-// @gow1 001f6750 @gow2 0014fd88  a type-2 (quit) job on each Renderer_SPU queue, then the taskset is joined
+// @gow1 001f6750 @gow2 0014fd88
 void gfx_shutdown_spu_tasks(Gfx* g) {
     alignas(16) u8 quit[0xe0]{};
     *reinterpret_cast<be<u32>*>(quit) = 2;
@@ -511,9 +490,9 @@ void replace_display(Gfx* g, u32 i) {
     cellGcmSetDisplayBuffer(u8(i), t->tex.offset, t->tex.pitch, t->tex.width, t->tex.height);
 }
 
-}  // namespace
+}
 
-// @gow1 001f7590 @gow2 00150bc8  a back-end label the CPU then waits for (the RSX is idle)
+// @gow1 001f7590 @gow2 00150bc8
 void gfx_wait_idle(Gfx* g) {
     const u8 index = u8(u32(g->_234));
     auto* ctx = gCellGcmCurrentContext.get();
@@ -529,9 +508,8 @@ void gfx_wait_idle(Gfx* g) {
 
 namespace {
 
-// the built-in effects, in the order they are registered
 struct BuiltinEffect {
-    const u8* size;   // the gzip file's size (a word)
+    const u8* size;
     const u8* data;
     const char* name;
 };
@@ -556,13 +534,12 @@ const BuiltinEffect kBuiltinEffects[18] = {
     {g_0052a830, g_0052a838, "$/enginesupport/shaders/ps3/shadowvolume.cfx"},
 };
 
-// the object at +0xbc (0x2c bytes): two maps and four flags (what it caches is not decoded yet)
 struct GfxStateCache {
     bep<const DeletableVt> vt;   // 0x00
-    assets::RawTree a;           // 0x04 (0x34-byte nodes)
+    assets::RawTree a;           // 0x04
     be<u32> _10;
-    assets::RawTree b;           // 0x14 (0x20-byte nodes)
-    u8 flags[4];                 // 0x20 1, 1, 1, 1
+    assets::RawTree b;           // 0x14
+    u8 flags[4];                 // 0x20
     u8 _24, _25, _26[2];
     be<u32> _28;
 };
@@ -575,13 +552,13 @@ void state_cache_base_destroy(Deletable* self);
 const DeletableVt g_state_cache_base_vt = {state_cache_base_dtor, state_cache_base_destroy};   // @gow1 004d7f10 @gow2 00512f20
 const DeletableVt g_state_cache_vt = {state_cache_destruct, state_cache_destroy};   // @gow1 004d7fc0 @gow2 00512fd0
 
-// @gow1 00202520 @gow2 0015a530  @gow1 002027f8 @gow2 0015a808
+// @gow1 00202520 @gow2 0015a530 @gow1 002027f8 @gow2 0015a808
 void state_cache_base_construct(GfxStateCache* c) {
     c->vt = &g_state_cache_base_vt;
     assets::raw_tree_construct(&c->a, 0x34, 0x30);
 }
 
-// @gow1 0020c8a0 @gow2 00162718  @gow1 0020c7d8 @gow2 00162650
+// @gow1 0020c8a0 @gow2 00162718 @gow1 0020c7d8 @gow2 00162650
 void state_cache_construct(GfxStateCache* c) {
     state_cache_base_construct(c);
     c->vt = &g_state_cache_vt;
@@ -609,7 +586,6 @@ assets::AssetEntry* new_entry(assets::AssetObject* obj) {
     return e;
 }
 
-// registers a built-in asset with the package loader (and, if `directory`, with its directory)
 void register_builtin(assets::AssetHandle* h, const assets::AssetHandleVt* vt, const u8* gz, u32 gz_size,
                       void (*fn)(), assets::PackageLoader* loader, game::StdString* name, bool directory) {
     assets::AssetObject* obj = assets::create_embedded_asset(gz, gz_size, factory(fn), loader, name);
@@ -622,8 +598,6 @@ void register_builtin(assets::AssetHandle* h, const assets::AssetHandleVt* vt, c
     dir->vt->add(dir, h, name);
 }
 
-// the device's built-in resources: default textures, the console font, the legal screen and the engine
-// effects, all from gzip files in the executable
 // @gow1 001f3804 @gow2 0014ce3c
 void gfx_init_resources(Gfx* g) {
     auto* cache = static_cast<GfxStateCache*>(mem::alloc(sizeof(GfxStateCache)));
@@ -661,7 +635,6 @@ void gfx_init_resources(Gfx* g) {
         assets::handle_destruct(&h);
     }
 
-    // the console font goes on the device's font list, locked
     assets::PackageLoader* l = assets::g_package_loader.get();
     assets::AssetHandle found, f;
     l->vt->find(&found, l, &font_name);
@@ -685,18 +658,15 @@ void gfx_init_resources(Gfx* g) {
     game::destruct(&font_name);
 }
 
-// map<string, Texture*> node on GfxStateCache.a (0x34 bytes, color at 0x30, isnil at 0x31)
 struct NamedTargetNode {
     bep<NamedTargetNode> left, parent, right;   // 0x00
     game::StdString name;                       // 0x0c
     bep<Texture> texture;                       // 0x28
     bep<SharedCount> pn;                        // 0x2c
-    u8 color, isnil;                            // 0x30, 0x31
+    u8 color, isnil;
 };
 static_assert(sizeof(NamedTargetNode) == 0x34);
 
-// GfxStateCache.b is the compiled-shader cache's ShaderMap (shader_maps.h: crc -> technique id ->
-// CompiledTechnique, 0x20-byte outer / 0x18-byte inner nodes)
 static_assert(sizeof(ShaderMap) == sizeof(assets::RawTree));
 
 s32 named_target_cmp(const game::StdString* a, const game::StdString* b) {
@@ -706,7 +676,6 @@ s32 named_target_cmp(const game::StdString* a, const game::StdString* b) {
     return na < nb ? -1 : (na != nb ? 1 : 0);
 }
 
-// the same map as a ps3std::Tree (for inserting): value pair<const string, shared_ptr<Texture>>
 struct NamedTarget {
     game::StdString name;          // 0x00
     SharedPtr<Texture> texture;    // 0x1c
@@ -745,7 +714,6 @@ NamedTargetNode* named_target_next(NamedTargetNode* n) {
     return p;
 }
 
-// (0x3b54f0 is the out-of-line _Erase with the recursion partly unrolled: the same order of releases)
 // @gow1 003b54f0 @gow2 003bfa10
 void named_target_erase(NamedTargetNode* n) {
     while (!n->isnil) {
@@ -758,7 +726,7 @@ void named_target_erase(NamedTargetNode* n) {
     }
 }
 
-// @gow1 003b5c18 @gow2 003c0138  the named-target map's _Tidy: every node, then the head
+// @gow1 003b5c18 @gow2 003c0138
 void named_target_tree_clear(assets::RawTree* t) {
     auto* head = reinterpret_cast<NamedTargetNode*>(t->head.get());
     named_target_erase(head->parent.get());
@@ -771,13 +739,13 @@ void named_target_tree_clear(assets::RawTree* t) {
     t->size = 0;
 }
 
-// @gow1 00203318 @gow2 0015b328  the named-target map (tree a): shared_ptr + string, then the head (0x3b5c18 inlined)
+// @gow1 00203318 @gow2 0015b328
 void state_cache_base_destruct(GfxStateCache* c) {
     c->vt = &g_state_cache_base_vt;
     named_target_tree_clear(&c->a);
 }
 
-// @gow1 00203d68 @gow2 0015bd78  (vtable slot 0) the same with 0x3b5c18 called
+// @gow1 00203d68 @gow2 0015bd78
 void state_cache_base_dtor(Deletable* self) {
     auto* c = reinterpret_cast<GfxStateCache*>(self);
     c->vt = &g_state_cache_base_vt;
@@ -792,7 +760,7 @@ void state_cache_base_destroy(Deletable* self) {
     mem::free_checked(c);
 }
 
-// @gow1 002271a4 @gow2 0017907c  @gow1 00226134 @gow2 0017800c  a heap vector of POD (no element dtors)
+// @gow1 002271a4 @gow2 0017907c @gow1 00226134 @gow2 0017800c
 void cache_vec_destruct(void* v) {
     auto* vec = static_cast<ps3std::vector<u8>*>(v);
     mem::free_checked(vec->first.get());
@@ -803,10 +771,8 @@ void cache_vec_destruct(void* v) {
 
 ShaderMap* shader_map_of(GfxStateCache* c) { return reinterpret_cast<ShaderMap*>(&c->b); }
 
-// @gow1 0020c968 @gow2 001627e0  the compiled-shader cache (tree b): every CompiledTechnique destroyed and freed, each inner
-// map cleared (erase(begin(), end()): 0x3c1888 on the root's right subtrees), then the outer nodes (0x3c2fc8)
-// and the current technique
-// @gow1 0020cc48 @gow2 00162ac0  tail branch to 0x20c968
+// @gow1 0020c968 @gow2 001627e0
+// @gow1 0020cc48 @gow2 00162ac0
 void state_cache_erase_b(GfxStateCache* c) {
     ShaderMap* m = shader_map_of(c);
     for (ShaderMap::Node* o = m->head->left.get(); o != m->head.get(); o = ShaderMap::next(o)) {
@@ -833,7 +799,7 @@ void state_cache_erase_b(GfxStateCache* c) {
     h->right = h;
 }
 
-// @gow1 0020cdd8 @gow2 00162c50  @gow1 0020cc4c @gow2 00162ac4  then the (now empty) map's destructor (0x3c3690; inlined in 0x20cc4c)
+// @gow1 0020cdd8 @gow2 00162c50 @gow1 0020cc4c @gow2 00162ac4
 void state_cache_destruct(Deletable* self) {
     auto* c = reinterpret_cast<GfxStateCache*>(self);
     c->vt = &g_state_cache_vt;
@@ -848,9 +814,9 @@ void state_cache_destroy(Deletable* self) {
     mem::free_checked(self);
 }
 
-}  // namespace
+}
 
-// @gow1 00203530 @gow2 0015b540  the named render target in the state cache's first map
+// @gow1 00203530 @gow2 0015b540
 Texture* gfx_named_target(OutputState* cache, const char* name) {
     game::StdString key;
     game::construct(&key, name);
@@ -870,8 +836,6 @@ Texture* gfx_named_target(OutputState* cache, const char* name) {
     return tex;
 }
 
-// the named target as a shared_ptr (a counted copy) when the state cache's map has `name` (the lookup the
-// effect compiler's fragment_sampler 0x227c44 inlines)
 bool gfx_named_target_share(Deletable* cache, const game::StdString* name, SharedPtr<Texture>* out) {
     auto* map = reinterpret_cast<NamedTargetMap*>(&reinterpret_cast<GfxStateCache*>(cache)->a);
     NamedTargetMap::Node* where = map->lower_bound(*name);
@@ -882,15 +846,14 @@ bool gfx_named_target_share(Deletable* cache, const game::StdString* name, Share
     return true;
 }
 
-// @gow1 003cd428 @gow2 003d6da8  (the map's out-of-line _Insert; insert(value) is inlined around it in 0x227c44)
-// a new named target in the state cache's map (nothing when the name is there already)
+// @gow1 003cd428 @gow2 003d6da8
 void gfx_named_target_add(Deletable* cache, const game::StdString* name, const SharedPtr<Texture>* texture) {
     auto* map = reinterpret_cast<NamedTargetMap*>(&reinterpret_cast<GfxStateCache*>(cache)->a);
     const NamedTarget value(name, *texture);
     map->insert_unique(value);
 }
 
-// @gow1 00202608 @gow2 0015a618  each named target bound and colour-cleared, then the previous targets restored
+// @gow1 00202608 @gow2 0015a618
 void state_cache_clear_targets(Deletable* cache) {
     RenderTargets saved = g_gfx->targets;
     auto* head = reinterpret_cast<bep<NamedTargetNode>*>(reinterpret_cast<u8*>(cache) + 8)->get();
@@ -930,7 +893,7 @@ GcmHeapBlock* gfx_vram_alloc(Gfx* g, u32 size, u32 align, u32 kind, s32 fallback
     return b;
 }
 
-// @gow1 001f7c68 @gow2 001512a0  @gow1 001f8618 @gow2 00151c50
+// @gow1 001f7c68 @gow2 001512a0 @gow1 001f8618 @gow2 00151c50
 void gfx_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayouts* layouts) {
     gfx_base_construct(g, loader, layouts);
     g->force_targets = 1;
@@ -976,7 +939,6 @@ void gfx_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayouts* l
 
     gfx_create_spu_tasks(g);
 
-    // 48 MB of main memory for the RSX: 3 MB of command buffer (GOW2: 2 MB), the rest a heap
     constexpr u32 kCommandBuffer = GOWC_PICK(0x300000, 0x200000);
     u8* mem = static_cast<u8*>(sdk::memalign(0x100000, 0x3000000));
     g->gcm_memory = mem;
@@ -998,7 +960,6 @@ void gfx_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayouts* l
     gcm_heap_construct(local_heap, config.localAddress.get(), config.localSize, 0x2000, 0);
     g->local_heap = local_heap;
 
-    // the report area: 4 MB of local memory and a label
     auto* report = static_cast<GfxReport*>(mem::alloc(sizeof(GfxReport)));
     gfx_report_construct(report);
     GfxReport* old = g->report.get();
@@ -1008,10 +969,9 @@ void gfx_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayouts* l
         mem::free_checked(old);
     }
 
-    // the video output
     ps3::CellVideoOutState state;
     cellVideoOutGetState(0, 0, &state);
-    if (state.displayMode.resolutionId == 1) state.displayMode.resolutionId = 0xd;   // 1080p: render 960x1080
+    if (state.displayMode.resolutionId == 1) state.displayMode.resolutionId = 0xd;
     ps3::CellVideoOutResolution res;
     cellVideoOutGetResolution(state.displayMode.resolutionId, &res);
     const u32 w = res.width, h = res.height;
@@ -1051,8 +1011,8 @@ void gfx_construct(Gfx* g, assets::PackageLoader* loader, const ScreenLayouts* l
     gfx_init_resources(g);
 }
 
-// @gow1 001f94f4 @gow2 00152b2c  SPU tasks, the flip handler, the display buffers, the report, then the base
-// @gow1 001f9204 @gow2 0015283c  unused clone
+// @gow1 001f94f4 @gow2 00152b2c
+// @gow1 001f9204 @gow2 0015283c
 void gfx_destruct(Gfx* g) {
     gfx_shutdown_spu_tasks(g);
     sys_semaphore_destroy(g->flip_semaphore);
@@ -1101,19 +1061,19 @@ Texture* gfx_default_texture_2(Gfx* g) { return g->default_textures[2]; }
 // @gow1 001f0014 @gow2 0008854c @gow2 00149654
 f32 gfx_refresh_rate(const Gfx* g) { return g->refresh_rate; }
 
-// @gow1 001f001c @gow2 0014965c  the current layout renders at most 1279 pixels wide
+// @gow1 001f001c @gow2 0014965c
 bool gfx_is_low_resolution(const Gfx* g) { return s32(u32(g->layout.width)) <= 0x4ff; }
 
-// @gow1 001f01a4 @gow2 001497e4  the current layout's aspect ratio is below 1.77 (not 16:9)
+// @gow1 001f01a4 @gow2 001497e4
 bool gfx_is_narrow(const Gfx* g) { return f32(g->layout.aspect) < 1.77f; }
 
 // @gow1 001f0038 @gow2 00149678
 u8 gfx_flag_048(const Gfx* g) { return g->_048; }
 
-// @gow1 001f0040 @gow2 00149680  the chunk-reader context object (vtable 0x4d8218)
+// @gow1 001f0040 @gow2 00149680
 void* gfx_chunk_context(const Gfx* g) { return g->_0cc.get(); }
 
-// @gow1 001f0050 @gow2 00149690  the default texture handle's asset (locked on first use)
+// @gow1 001f0050 @gow2 00149690
 void* gfx_default_texture_asset(Gfx* g) {
     assets::AssetHandle* h = &g->default_texture;
     if (!h->locked) {
@@ -1123,25 +1083,24 @@ void* gfx_default_texture_asset(Gfx* g) {
     return assets::entry_get(h->entry.get());
 }
 
-// @gow1 001f00a8 @gow2 001496e8  a depth target (format 3, kind 2); the device is not used
+// @gow1 001f00a8 @gow2 001496e8
 Texture* gfx_create_depth_target(Gfx*, s32 width, s32 height, u32 aa, u32 location) {
     return texture_create(width, height, 1, 3, 2, aa, location, nullptr);
 }
 
-// @gow1 001f0204 @gow2 00149844  a copy of font handle `index` (taking its lock when the original holds one)
+// @gow1 001f0204 @gow2 00149844
 void gfx_font_handle(assets::AssetHandle* out, const Gfx* g, s32 index) {
     assets::handle_copy(out, &assets::g_handle_cfon_vt, g->fonts[index]);
     out->vt = &assets::g_handle_font_vt;
 }
 
-// @gow1 001f4958 @gow2 0014df90  (cellGcmSetFlipHandler) a flip is on screen: one more display buffer may be drawn
-void gfx_flip_handler(u32 /*head*/) { sys_semaphore_post(g_gfx->flip_semaphore, 1); }
+// @gow1 001f4958 @gow2 0014df90
+void gfx_flip_handler(u32) { sys_semaphore_post(g_gfx->flip_semaphore, 1); }
 
-// @gow1 001f48b8 @gow2 0014def0  (nothing)  @gow1 001f48a8 @gow2 0014dee0  @gow1 001f48ac @gow2 0014dee4  @gow1 001f48b0 @gow2 0014dee8  @gow1 001f48b4 @gow2 0014deec  @gow1 001f491c @gow2 0014df54
+// @gow1 001f48b8 @gow2 0014def0 @gow1 001f48a8 @gow2 0014dee0 @gow1 001f48ac @gow2 0014dee4 @gow1 001f48b0 @gow2 0014dee8 @gow1 001f48b4 @gow2 0014deec @gow1 001f491c @gow2 0014df54
 void gfx_end_draw(Gfx*) {}
 
-// @gow1 001f1910 @gow2 0014af50  the frame's per-draw state back to its defaults: the shared pointer at +0xb4 released,
-// the parameter mode 0, the colour white
+// @gow1 001f1910 @gow2 0014af50
 void gfx_end_frame_state(Gfx* g) {
     SharedCount* pn = g->_0b4.pn.get();
     g->frame = u32(g->frame) + 1;
@@ -1157,8 +1116,7 @@ void gfx_end_frame_state(Gfx* g) {
     g->color_098[1] = 1.0f;
 }
 
-// @gow1 001f59b8 @gow2 0014eff0  the commands flushed, then wait for a free display buffer (the flip semaphore); the
-// wait goes to flip_wait (no callers)
+// @gow1 001f59b8 @gow2 0014eff0
 void gfx_wait_flip(Gfx* g) {
     cellGcmFlush(gCellGcmCurrentContext);
     engine::Stopwatch sw;
@@ -1167,9 +1125,7 @@ void gfx_wait_flip(Gfx* g) {
     g->flip_wait = engine::stopwatch_elapsed(&sw);
 }
 
-// @gow1 001f6838 @gow2 0014fe70  shows the display buffer drawn: the flip after the previous one is on screen, then wait
-// until a buffer is free (the flip semaphore, 3 buffers), release what the heaps freed this frame and move
-// to the next buffer with the cached RSX state forgotten
+// @gow1 001f6838 @gow2 0014fe70
 void gfx_flip(Gfx* g) {
     gfx_end_frame_state(g);
     cellGcmSetWaitFlip(gCellGcmCurrentContext);
@@ -1195,15 +1151,14 @@ void gfx_flip(Gfx* g) {
     g->display_index = (u32(g->display_index) + 1) % 3;
 }
 
-// @gow1 001f48cc @gow2 0014df04  the bound vertex arrays forgotten: the next gfx_bind_vertex_streams sets them all
+// @gow1 001f48cc @gow2 0014df04
 void gfx_forget_vertex_streams(Gfx* g) {
     g->_160 = 0xdeadbeefull;
     g->_170 = 0;
     g->_168 = 0xfee7c0deull;
 }
 
-// @gow1 001f6230 @gow2 0014f868  waits (10 us at a time) until the particle job queue is empty; returns 10 (the last
-// sleep's argument, left in r3)
+// @gow1 001f6230 @gow2 0014f868
 u32 gfx_wait_particle_queue(Gfx* g) {
     for (;;) {
         be<u32> size = 0;
@@ -1213,14 +1168,13 @@ u32 gfx_wait_particle_queue(Gfx* g) {
     }
 }
 
-// @gow1 001f74e4 @gow2 00150b1c  every pending video-memory free released (frames are ended until none is left)
+// @gow1 001f74e4 @gow2 00150b1c
 void gfx_release_pending_frees(Gfx* g) {
     GcmHeapStats main_stats, local_stats;
     s32 main_pending, local_pending;
     do {
         gcm_heap_end_frame(g->local_heap.get());
         gcm_heap_end_frame(g->main_heap.get());
-        // (the PS3 reads the stats of g_gfx's heaps into one buffer)
         gcm_heap_stats(g_gfx->main_heap.get(), &main_stats);
         main_pending = s32(u32(main_stats.pending_blocks));
         gcm_heap_stats(g_gfx->local_heap.get(), &local_stats);
@@ -1228,7 +1182,7 @@ void gfx_release_pending_frees(Gfx* g) {
     } while (local_pending > 0 || main_pending > 0);
 }
 
-// @gow1 001f5a40 @gow2 0014f078  no dither, counter-clockwise front faces, back faces culled, depth test LESS, no alpha test
+// @gow1 001f5a40 @gow2 0014f078
 void gfx_frame_state(Gfx* g) {
     gfx_reset_frame_stats(g);
     cellGcmSetDitherEnable(gCellGcmCurrentContext, 0);
@@ -1241,7 +1195,7 @@ void gfx_frame_state(Gfx* g) {
     cellGcmSetAlphaFunc(gCellGcmCurrentContext, 0x204, 0);
 }
 
-// @gow1 001f0530 @gow2 00149b70  the font at fonts[font], locked, then the string at (x, y)
+// @gow1 001f0530 @gow2 00149b70
 void gfx_draw_text(Gfx* g, const char* text, f32 x, f32 y, u32 font, const be<u32>* color, u32 flags) {
     assets::AssetHandle* h = &g->fonts[font];
     if (!h->locked) {
@@ -1281,7 +1235,7 @@ f32 gfx_font_size(Gfx* g, u32 font) {
 
 namespace {
 
-// @gow1 00271c88 @gow2 00190ca0  perspective from fov (radians): cot(fov/2) on the diagonal, w = z. The PS3's tan is 0x319fc4.
+// @gow1 00271c88 @gow2 00190ca0
 void mat4_perspective(engine::Mat4* out, f32 fov, f32 aspect, f32 znear, f32 zfar) {
     for (int i = 0; i < 16; ++i) out->m[i] = 0.0f;
     const f32 cot = 1.0f / std::tan(fov * 0.5f);
@@ -1293,8 +1247,7 @@ void mat4_perspective(engine::Mat4* out, f32 fov, f32 aspect, f32 znear, f32 zfa
     out->m[14] = -(znear * zfar) / d;
 }
 
-// @gow1 00271dc4 @gow2 00190ddc  a 2D projection: x in 0..width -> -1..1 with xoff, y in 0..height -> clip with yoff,
-// z in zmin..zmax -> 0..1. Row-vector, translation in row 3.
+// @gow1 00271dc4 @gow2 00190ddc
 void mat4_ortho(engine::Mat4* out, f32 width, f32 height, f32 xoff, f32 yoff, f32 zmin, f32 zmax) {
     for (int i = 0; i < 16; ++i) out->m[i] = 0.0f;
     out->m[0] = 2.0f / width;
@@ -1306,8 +1259,7 @@ void mat4_ortho(engine::Mat4* out, f32 width, f32 height, f32 xoff, f32 yoff, f3
     out->m[15] = 1.0f;
 }
 
-// the other projections of this math file (single precision throughout; stores in the PS3's order)
-// @gow1 00271d50 @gow2 00190d68  centred orthographic with a translation: depth znear..zfar -> 0..-1 (right-handed)
+// @gow1 00271d50 @gow2 00190d68
 void mat4_ortho_offset_rh(engine::Mat4* out, f32 width, f32 height, f32 x, f32 y, f32 znear, f32 zfar) {
     const f32 d = zfar - znear;
     out->m[11] = 0.0f;
@@ -1322,7 +1274,7 @@ void mat4_ortho_offset_rh(engine::Mat4* out, f32 width, f32 height, f32 x, f32 y
     out->m[5] = 2.0f / height;
 }
 
-// @gow1 00271e34 @gow2 00190e4c  centred orthographic, right-handed depth (no caller in this build)
+// @gow1 00271e34 @gow2 00190e4c
 void mat4_ortho_rh(engine::Mat4* out, f32 width, f32 height, f32 znear, f32 zfar) {
     const f32 d = zfar - znear;
     out->m[13] = 0.0f;
@@ -1336,7 +1288,7 @@ void mat4_ortho_rh(engine::Mat4* out, f32 width, f32 height, f32 znear, f32 zfar
     out->m[5] = 2.0f / height;
 }
 
-// @gow1 00271ea8 @gow2 00190ec0  centred orthographic, depth znear..zfar -> 0..1 (gfx_set_ortho)
+// @gow1 00271ea8 @gow2 00190ec0
 void mat4_ortho_lh(engine::Mat4* out, f32 width, f32 height, f32 znear, f32 zfar) {
     const f32 nd = znear - zfar;
     const f32 d = zfar - znear;
@@ -1351,7 +1303,7 @@ void mat4_ortho_lh(engine::Mat4* out, f32 width, f32 height, f32 znear, f32 zfar
     out->m[5] = 2.0f / height;
 }
 
-// @gow1 00271f18 @gow2 00190f30  right-handed perspective from *fov (radians), w = -z (no caller in this build)
+// @gow1 00271f18 @gow2 00190f30
 void mat4_perspective_rh(engine::Mat4* out, const f32* fov, f32 aspect, f32 znear, f32 zfar) {
     const f32 t = std::tan(*fov * 0.5f);
     const f32 d = zfar - znear;
@@ -1367,10 +1319,9 @@ void mat4_perspective_rh(engine::Mat4* out, const f32* fov, f32 aspect, f32 znea
     out->m[14] = (zfar * -znear) / d;
 }
 
-}  // namespace
+}
 
-// @gow1 001fa374 @gow2 001539ac  an axis-aligned quad in surface pixels, filled with color0 (ARGB). color1 and the two
-// extra words are unused. The 2D projection is written through matrix_050; the camera is the 3x4 identity.
+// @gow1 001fa374 @gow2 001539ac
 void gfx_fill_rect(Gfx* g, const be<f32>* corner0, const be<f32>* corner1, const be<u32>* color0, u32 a,
                    const be<u32>* color1, u32 b) {
     (void)a;
@@ -1411,7 +1362,7 @@ void gfx_fill_rect(Gfx* g, const be<f32>* corner0, const be<f32>* corner1, const
     font_shader_destruct(&shader);
 }
 
-// @gow1 001fb86c @gow2 00154ea4  a 2D line in surface pixels, the same font shader and 2D projection as gfx_fill_rect
+// @gow1 001fb86c @gow2 00154ea4
 void gfx_draw_line(Gfx* g, const be<f32>* a, const be<f32>* b, const be<u32>* color) {
     engine::Mat4 ortho{};
     mat4_ortho(&ortho, f32(s32(g->surface_width)), f32(-s32(g->surface_height)), -1.0f, 1.0f, -1.0f, 1.0f);
@@ -1447,13 +1398,13 @@ void gfx_draw_line(Gfx* g, const be<f32>* a, const be<f32>* b, const be<u32>* co
     font_shader_destruct(&shader);
 }
 
-// @gow1 001f4920 @gow2 0014df58  round two sizes up to 64
+// @gow1 001f4920 @gow2 0014df58
 void align64_pair(be<u32>* a, be<u32>* b) {
     *a = (u32(*a) + 0x3f) & ~0x3fu;
     *b = (u32(*b) + 0x3f) & ~0x3fu;
 }
 
-// @gow1 001f4c24 @gow2 0014e25c  the block's heap (local or main) frees it in 3 frames
+// @gow1 001f4c24 @gow2 0014e25c
 void gfx_vram_free(Gfx* g, GcmHeapBlock* b) {
     be<u32> offset;
     cellGcmAddressToOffset(b->address.get(), &offset);
@@ -1462,19 +1413,19 @@ void gfx_vram_free(Gfx* g, GcmHeapBlock* b) {
     else if (u32(b->location) == 1) gcm_heap_free_deferred(g->main_heap.get(), b, 3);
 }
 
-// @gow1 00216868 @gow2 00168564  a new main-memory buffer of stride * count (0x80 aligned); the old one is freed
+// @gow1 00216868 @gow2 00168564
 u8* vertex_buffer_alloc(VertexBuffer* vb, s32 stride, s32 count) {
     if (vb->block) gfx_vram_free(g_gfx.get(), vb->block.get());
     vb->block = gfx_vram_alloc(g_gfx.get(), u32(stride * count), 0x80, 1, 0);
     return vb->block->address.get();
 }
 
-// @gow1 0021682c @gow2 00168528  @gow1 002167f0 @gow2 001684ec
+// @gow1 0021682c @gow2 00168528 @gow1 002167f0 @gow2 001684ec
 void vertex_buffer_release(VertexBuffer* vb) {
     if (GcmHeapBlock* b = vb->block.get()) gfx_vram_free(g_gfx.get(), b);
 }
 
-// @gow1 001fab84 @gow2 001541bc  orthographic projection of the bound surface, then the identity camera
+// @gow1 001fab84 @gow2 001541bc
 void gfx_set_2d(Gfx* g) {
     engine::Mat4 ortho{};
     mat4_ortho(&ortho, f32(s32(g->surface_width)), f32(-s32(g->surface_height)), -1.0f, 1.0f, -1.0f, 1.0f);
@@ -1500,14 +1451,14 @@ void gfx_count_draw(Gfx* g) {
     g->_100 = u32(g->_100) + 1;
 }
 
-// @gow1 001f5af4 @gow2 0014f12c  already-bound vertex arrays
+// @gow1 001f5af4 @gow2 0014f12c
 void gfx_draw_bound_arrays(Gfx* g, s32 primitive, u32 first, u32 count) {
     output_state_apply(reinterpret_cast<OutputState*>(g->_0bc.get()));
     cellGcmSetDrawArrays(gCellGcmCurrentContext.get(), u8(u32(g_primitive_gcm[primitive])), first, count);
     g->_100 = u32(g->_100) + 1;
 }
 
-// @gow1 001f6118 @gow2 0014f750  CELL_GCM CALL into a main-memory command buffer
+// @gow1 001f6118 @gow2 0014f750
 void gfx_call_block(Gfx* g, GcmHeapBlock* b) {
     (void)g;
     be<u32> offset;
@@ -1515,7 +1466,7 @@ void gfx_call_block(Gfx* g, GcmHeapBlock* b) {
     cellGcmSetCallCommand(gCellGcmCurrentContext.get(), u32(offset));
 }
 
-// @gow1 001f5c48 @gow2 0014f280  copy 'count' interleaved vertices into RSX main memory and draw them
+// @gow1 001f5c48 @gow2 0014f280
 void gfx_draw_arrays(Gfx* g, u32 primitive, u64 streams, u16 attributes, const void* verts, u32 count) {
     output_state_apply(reinterpret_cast<OutputState*>(g->_0bc.get()));
     u32 stride = 0;
@@ -1573,14 +1524,13 @@ void gfx_set_matrix(Gfx* g, const be<f32>* m) {
              reinterpret_cast<const engine::Mat4*>(g->matrix_050));
 }
 
-// @gow1 001f8fc8 @gow2 00152600  matrix_2d0 = matrix_290 * matrix_050 (mat4_mul inlined; no callers)
+// @gow1 001f8fc8 @gow2 00152600
 void gfx_update_view_proj(Gfx* g) {
     mat4_mul(reinterpret_cast<engine::Mat4*>(g->matrix_2d0), reinterpret_cast<const engine::Mat4*>(g->matrix_290),
              reinterpret_cast<const engine::Mat4*>(g->matrix_050));
 }
 
-// @gow1 001fb2a0 @gow2 001548d8  an orthographic projection of width x height (a negative size: the bound surface's) into
-// matrix_050, then matrix_2d0 = matrix_290 * matrix_050 (inlined; no callers)
+// @gow1 001fb2a0 @gow2 001548d8
 void gfx_set_ortho(Gfx* g, f32 width, f32 height, f32 znear, f32 zfar) {
     g->persp_znear = znear;
     g->persp_zfar = zfar;
@@ -1592,7 +1542,7 @@ void gfx_set_ortho(Gfx* g, f32 width, f32 height, f32 znear, f32 zfar) {
     gfx_update_view_proj(g);
 }
 
-// @gow1 001fae8c @gow2 001544c4  perspective into matrix_050 (column 0/1 offset by _090/_094 * column 3), then view * proj
+// @gow1 001fae8c @gow2 001544c4
 void gfx_set_perspective(Gfx* g, const be<f32>* fov, f32 aspect, f32 znear, f32 zfar) {
     g->persp_znear = znear;
     g->persp_zfar = zfar;
@@ -1609,8 +1559,6 @@ void gfx_set_perspective(Gfx* g, const be<f32>* fov, f32 aspect, f32 znear, f32 
 
 namespace {
 
-// the general 4x4 inverse by cofactors (2x2 minors of rows 0-1 and 2-3; inlined in 0x1f97e4). A singular
-// matrix is left as it is.
 void mat4_inverse(engine::Mat4* out, const engine::Mat4* in) {
     f32 a[16];
     for (int i = 0; i < 16; ++i) a[i] = in->m[i];
@@ -1640,11 +1588,9 @@ void mat4_inverse(engine::Mat4* out, const engine::Mat4* in) {
 
 engine::Mat4* as_mat4(be<f32>* m) { return reinterpret_cast<engine::Mat4*>(m); }
 
-}  // namespace
+}
 
-// @gow1 001f97e4 @gow2 00152e1c  the camera: matrix_250 is the 4x3 affine transform (rows x, y, z, position) as a 4x4,
-// matrix_290 its inverse with z negated (the view matrix, right- to left-handed), matrix_2d0 = matrix_290 *
-// matrix_050. (The PS3's expanded arithmetic differs from this only in the sign of zero results.)
+// @gow1 001f97e4 @gow2 00152e1c
 void gfx_set_camera(Gfx* g, const be<f32>* affine) {
     engine::Mat4* cam = as_mat4(g->matrix_250);
     for (int r = 0; r < 4; ++r) {
@@ -1662,7 +1608,7 @@ void gfx_set_camera(Gfx* g, const be<f32>* affine) {
     mat4_mul(as_mat4(g->matrix_2d0), as_mat4(g->matrix_290), as_mat4(g->matrix_050));
 }
 
-// @gow1 001f5ee4 @gow2 0014f51c  waits (10 us at a time) until the fragment job queue is empty; returns 10 like 0x1f6230
+// @gow1 001f5ee4 @gow2 0014f51c
 u32 gfx_wait_fragment_queue(Gfx* g) {
     for (;;) {
         be<u32> size = 0;
@@ -1679,24 +1625,23 @@ void gfx_set_154(Gfx* g, u32 a, u32 b, u32 c) {
     g->_158 = b;
 }
 
-// @gow1 001f4908 @gow2 0014df40  the two bytes of a 16-bit value swapped
+// @gow1 001f4908 @gow2 0014df40
 u32 swap16(u32 v) { return ((v << 8) & 0xff00) | ((v & 0xffff) >> 8); }
 
-// @gow1 001f4984 @gow2 0014dfbc  a fresh label index
+// @gow1 001f4984 @gow2 0014dfbc
 u32 gfx_take_label(Gfx* g) {
     const u32 l = g->next_label;
     g->next_label = l + 1;
     return l;
 }
 
-// @gow1 001f499c @gow2 0014dfd4  the display buffer being drawn
+// @gow1 001f499c @gow2 0014dfd4
 Texture* gfx_current_display(Gfx* g) { return g->display[u32(g->display_index)].get(); }
 
-// @gow1 001f60dc @gow2 0014f714  the display buffer drawn before the current one
+// @gow1 001f60dc @gow2 0014f714
 Texture* gfx_previous_display(Gfx* g) { return g->display[(u32(g->display_index) + 2) % 3].get(); }
 
-// @gow1 001f49b8 @gow2 0014dff0  linear fog from 'start' to 'end' (mode: CELL_GCM_FOG_MODE_* from 0x478f54, the words
-// after the primitive table), its colour kept at +0x240
+// @gow1 001f49b8 @gow2 0014dff0
 void gfx_set_fog(Gfx* g, s32 mode, f32 start, f32 end, const be<f32>* color) {
     const f32 inv = 1.0f / (end - start);
     for (u32 i = 0; i < 4; ++i) g->clear_color[i] = color[i];
@@ -1704,7 +1649,7 @@ void gfx_set_fog(Gfx* g, s32 mode, f32 start, f32 end, const be<f32>* color) {
     cellGcmSetFogParams(gCellGcmCurrentContext.get(), std::fma(end, inv, 1.0f), -inv);
 }
 
-// @gow1 001f4a60 @gow2 0014e098  the CPU waits until the RSX back end passes a new label value; returns the sleep argument
+// @gow1 001f4a60 @gow2 0014e098
 u32 gfx_wait_back_end(Gfx* g) {
     const u8 index = u8(u32(g->_234));
     cellGcmSetWriteBackEndLabel(gCellGcmCurrentContext.get(), index, g->_238);
@@ -1714,14 +1659,13 @@ u32 gfx_wait_back_end(Gfx* g) {
     return 0x1e;
 }
 
-// @gow1 001f7650 @gow2 00150c88  the frame flipped, then wait for the RSX back end
+// @gow1 001f7650 @gow2 00150c88
 u32 gfx_flip_and_wait(Gfx* g) {
     gfx_flip(g);
     return gfx_wait_back_end(g);
 }
 
-// @gow1 001f4bb8 @gow2 0014e1f0  a JUMP to its own word written into the command buffer (to be patched later); returns
-// the word's address
+// @gow1 001f4bb8 @gow2 0014e1f0
 be<u32>* gfx_put_jump_hole() {
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     cellGcmReserveMethodSize(ctx, 1);
@@ -1732,13 +1676,13 @@ be<u32>* gfx_put_jump_hole() {
     return at;
 }
 
-// @gow1 001f4cd8 @gow2 0014e310  a heap's statistics by location (0 local, 1 main; others: nothing)
+// @gow1 001f4cd8 @gow2 0014e310
 void gfx_heap_stats(Gfx* g, u32 location, GcmHeapStats* s) {
     if (location == 0) gcm_heap_stats(g->local_heap.get(), s);
     else if (location == 1) gcm_heap_stats(g->main_heap.get(), s);
 }
 
-// @gow1 001f6988 @gow2 0014ffc0  a black frame: default states, no targets bound, the screen cleared, flipped
+// @gow1 001f6988 @gow2 0014ffc0
 void gfx_flip_black(Gfx* g) {
     gfx_frame_state(g);
     RenderTargets t;
@@ -1754,7 +1698,7 @@ void gfx_flip_black(Gfx* g) {
     gfx_flip(g);
 }
 
-// @gow1 001f737c @gow2 001509b4  @gow1 001f7430 @gow2 00150a68  4 MB of local memory (the last 0x200 bytes the report area) and a fresh label
+// @gow1 001f737c @gow2 001509b4 @gow1 001f7430 @gow2 00150a68
 void gfx_report_construct(GfxReport* r) {
     GcmHeapBlock* block = gfx_vram_alloc(g_gfx.get(), 0x400000, 0x80, 0, -1);
     r->block = block;
@@ -1769,7 +1713,7 @@ void gfx_report_construct(GfxReport* r) {
     cellGcmAddressToOffset(r->block->address.get(), &r->offset);
 }
 
-// @gow1 001f7ae8 @gow2 00151120  @gow1 001f7ba8 @gow2 001511e0  the block freed in 3 frames by its heap (its offset is looked up, unused)
+// @gow1 001f7ae8 @gow2 00151120 @gow1 001f7ba8 @gow2 001511e0
 void gfx_report_destruct(GfxReport* r) {
     Gfx* owner = g_gfx.get();
     GcmHeapBlock* b = r->block.get();
@@ -1779,4 +1723,4 @@ void gfx_report_destruct(GfxReport* r) {
     else if (u32(b->location) == 1) gcm_heap_free_deferred(owner->main_heap.get(), b, 3);
 }
 
-}  // namespace gowc::render
+}

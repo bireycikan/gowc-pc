@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the VFS data loader (0x1c681c) and the byte streams
-// it reads through (see vfs.h).
-//
-// The data is a run of tokens, each a tag byte whose high nibble says what follows:
-//   0x10 name    enter that child of the current directory. In a template directory a missing child
-//                named by a number is made (the template's "Create Instance" action); any other missing
-//                child is skipped with everything under it.
-//   0x20 id      a value for the variable with that name hash (little-endian u32) in the current
-//                directory; the tag's low nibble gives its size (4 .. 0x1000 bytes).
-//   0x40         leave the current directory: the parent drops it (the data built it to be consumed).
-//   0x80 path    from the root through each element ('/'-separated), making template instances as
-//                for 0x10; the directory reached is dropped too if the data ends inside it.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -23,20 +11,18 @@
 #include "gowc/arena.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;   // what the memory scratch block holds (8: VFS values)
-extern gowc::u8 g_006d08a0[0x80];        // the variables' change handlers
+extern gowc::be<gowc::u32> g_006a2508;
+extern gowc::u8 g_006d08a0[0x80];
 }
 
 namespace gowc::engine {
 struct FrameTreeNode;
 }
 namespace gowc::game {
-engine::FrameTreeNode* frame_tree_find_current(const char* name);   // 0x1bd954 creature_ai.cpp
+engine::FrameTreeNode* frame_tree_find_current(const char* name);
 }
 
 namespace gowc::vfs {
-
-// ---- streams
 
 namespace {
 
@@ -50,7 +36,6 @@ void stream_destroy(Stream* s) {
     mem::free_checked(s);
 }
 
-// the file streams' buffer: one stream at a time
 struct FileStreamBuffer {
     u8 busy;                // 0x00
     u8 _01[7];
@@ -58,7 +43,7 @@ struct FileStreamBuffer {
 };
 FileStreamBuffer g_file_stream_buffer;   // @gow1 006d2140
 
-// @gow1 001e7f18  past the first half: the second half moves down and the file refills it
+// @gow1 001e7f18
 void file_stream_refill(FileStream* s) {
     if (s32(s->pos) <= 0x800) return;
     u8* buf = s->buf;
@@ -85,7 +70,6 @@ void file_stream_destroy(FileStream* s) {
     mem::free_checked(s);
 }
 
-// the memory scratch block's bytes in use, and its base when last taken
 be<u32> g_scratch_used;      // @gow1 006d099c
 bep<u8> g_scratch_base;      // @gow1 006d09a0
 
@@ -104,7 +88,6 @@ void scratch_stream_destroy(ScratchStream* s) {
     mem::free_checked(s);
 }
 
-// a value of 'size' bytes read from 'in' into the scratch block (given back by scratch_stream_destruct)
 void scratch_stream_take(ScratchStream* s, FileStream* in, u16 size) {
     auto* base = static_cast<u8*>(mem::g_mem.scratch.get());
     g_006a2508 = 8;
@@ -118,7 +101,7 @@ void scratch_stream_take(ScratchStream* s, FileStream* in, u16 size) {
     g_scratch_used = u32(g_scratch_used) + size;
 }
 
-}  // namespace
+}
 
 const StreamVt g_stream_vt = {stream_destruct, stream_destroy, stream_pure_read, stream_pure_peek};   // @gow1 004d7bc0 @gow2-twin 00518318
 const StreamVt g_file_stream_vt = {
@@ -134,10 +117,10 @@ const StreamVt g_scratch_stream_vt = {
     reinterpret_cast<u8 (*)(Stream*)>(scratch_stream_peek),
 };   // @gow1 004d6da8
 
-// @gow1 001e7f00 @gow2-twin 003171d8  @gow1 001e7f0c @gow2-twin 003171e4
+// @gow1 001e7f00 @gow2-twin 003171d8 @gow1 001e7f0c @gow2-twin 003171e4
 void stream_destruct(Stream* s) { s->vt = &g_stream_vt; }
 
-// @gow1 001e8140 @gow1 001e8020  the first 0x1000 bytes are read at once
+// @gow1 001e8140 @gow1 001e8020
 void file_stream_construct(FileStream* s, media::File* f) {
     s->vt = &g_stream_vt;
     s->writing = 0;
@@ -160,14 +143,14 @@ void file_stream_construct(FileStream* s, media::File* f) {
     s->size = s32(bswap(u32(head[1])));
 }
 
-// @gow1 003a6e80  @gow1 001c68a0 (inlined)
+// @gow1 003a6e80 @gow1 001c68a0
 void file_stream_destruct(FileStream* s) {
     s->vt = &g_file_stream_vt;
     g_file_stream_buffer.busy = 0;
     stream_destruct(s);
 }
 
-// @gow1 001e7e88  everything read and the file had no more
+// @gow1 001e7e88
 bool file_stream_at_end(const FileStream* s) { return s32(s->pos) >= s32(s->count) && s32(s->count) <= 0x7ff; }
 
 // @gow1 0039680c
@@ -176,8 +159,6 @@ void scratch_stream_destruct(ScratchStream* s) {
     g_scratch_used = u32(g_scratch_used) - u16(s->size);
     stream_destruct(s);
 }
-
-// ---- lookups
 
 // @gow1 001c79c0
 Object* cursor_find_from(Cursor* c, const char* path, Object* from, s16 start, be<u16>* index) {
@@ -213,7 +194,7 @@ bool template_has_instance(TemplateDir* d, u16 ref_num) {
     return engine::rb_find(tree, ref_num) != nullptr;
 }
 
-// @gow1 001c86a4  an instance already there is taken again
+// @gow1 001c86a4
 void template_reuse(TemplateDir* d, u16 ref_num) {
     TweakTemplate* t = d->tmpl;
     TemplateInstance* inst = template_instance(t, ref_num, false);
@@ -221,24 +202,20 @@ void template_reuse(TemplateDir* d, u16 ref_num) {
     frame_add_instance(g_vfs.owner, t, inst);
 }
 
-// a new instance: its number goes in the template's ref number variable, then "Create Instance" runs
 void template_create(TemplateDir* d, u16 ref_num) {
     Var* ref = d->ref_num;
     reinterpret_cast<void (*)(Var*, s32)>(reinterpret_cast<const VarVt*>(ref->vt.get())->set_int)(ref, ref_num);
     action_run(d->action);
 }
 
-// a variable takes its value from the stream, then its change handler runs
 void var_load(Var* v, Stream* s) {
     reinterpret_cast<void (*)(Var*, Stream*, u32)>(reinterpret_cast<const VarVt*>(v->vt.get())->load)(v, s, 1);
     if (const u32 h = u32(v->kind) & 0x1f) reinterpret_cast<bfn<VarHandler>*>(g_006d08a0)[h].get()(v);
 }
 
-// the token tags
 enum : u8 { kTokenEnter = 0x10, kTokenValue = 0x20, kTokenLeave = 0x40, kTokenPath = 0x80 };
 const u16 kValueBytes[8] = {4, 0x20, 0x40, 0x100, 0x200, 0x400, 0x800, 0x1000};
 
-// the dir the loader left, dropped by its parent (by the index it was found at, when that still holds)
 void drop_child(Dir* parent, Object* child, be<u16>* index) {
     const s16 at = s16(u16(*index));
     if (at >= 0 && at < parent->vt->count(parent) && parent->vt->child(parent, at) == child) {
@@ -252,13 +229,11 @@ struct Loader {
     FileStream in;
     Cursor* c;
     s32 result;
-    s32 skip = 0;               // depth inside directories that do not exist
-    Dir* entered = nullptr;     // the directory a path led to, until it is left
-    be<u16> index = 0;          // where the last child was found: the next search starts there
-    s32 next_var = 0;           // the child the next value is expected at
-    be<u32> word;               // the name bytes, ids and parsed numbers pass through it
-    // names are read here; a value's stream takes the same bytes (a path ending at its text's end reads
-    // the byte after it, as the PS3 does)
+    s32 skip = 0;
+    Dir* entered = nullptr;
+    be<u16> index = 0;
+    s32 next_var = 0;
+    be<u32> word;
     union {
         char name[0x100];
         ScratchStream value;
@@ -287,7 +262,6 @@ void Loader::read_name() {
     name[0xff] = 0;
 }
 
-// "%d"; the word keeps its last value when the text is not a number
 bool Loader::parse_number(const char* s) {
     int v;
     if (std::sscanf(s, "%d", &v) != 1) return false;
@@ -295,7 +269,6 @@ bool Loader::parse_number(const char* s) {
     return true;
 }
 
-// 0x10
 void Loader::enter(const char* n) {
     next_var = 0;
     if (skip) {
@@ -315,7 +288,6 @@ void Loader::enter(const char* n) {
     skip = 1;
 }
 
-// 0x20
 void Loader::apply_value(u8 tag) {
     Dir* d = c->dir;
     if (u32(in.writing)) word = bswap(u32(word));
@@ -345,7 +317,6 @@ void Loader::apply_value(u8 tag) {
     scratch_stream_destruct(&value);
 }
 
-// 0x40
 void Loader::leave() {
     Dir* left = c->dir;
     Dir* parent = left;
@@ -360,7 +331,6 @@ void Loader::leave() {
     drop_child(parent, left, &index);
 }
 
-// 0x80: false when the data cannot go on (result set)
 bool Loader::path() {
     cursor_walk(c, "/", true);
     if (!name[1]) return true;
@@ -398,7 +368,6 @@ bool Loader::path() {
     }
 }
 
-// the data ended inside the directory a path led to: it is dropped too
 void Loader::finish() {
     if (!entered) return;
     if (Dir* parent = entered->parent) drop_child(parent, entered, &index);
@@ -442,7 +411,7 @@ s32 path_apply(const char* path, void* blob, s32 n) {
     }
 }
 
-}  // namespace
+}
 
 s32 template_path_apply(const char* path, void* blob, s32 n) { return path_apply(path, blob, n); }
 
@@ -488,9 +457,7 @@ s32 load(media::File* f, Cursor* c, const char*, s32 limit) {
     return l.result;
 }
 
-// @gow1 001c4c08  the level data "TWK_<name>" (up to a '.') loaded as VFS values under 'dir' from the
-// root; the data leaves the level registry and is freed. -1 if the level has none. The VFS cursor's
-// directory is kept.
+// @gow1 001c4c08
 // @lib gow1 00324880 sprintf
 s32 load_tweaks(const char* name, const char* dir, s32 limit) {
     Dir* saved = g_vfs.cursor->dir.get();
@@ -510,7 +477,6 @@ s32 load_tweaks(const char* name, const char* dir, s32 limit) {
         char path[0x200];
         std::strcpy(path, dir);
         if (path[std::strlen(path) - 1] != '/') std::strcat(path, "/");
-        // (the PS3 code also copies the path to a second buffer it never reads)
         Cursor c{};
         cursor_set_dir(&c, g_vfs.root.get());
         cursor_set_root(&c, g_vfs.root.get());
@@ -525,4 +491,4 @@ s32 load_tweaks(const char* name, const char* dir, s32 limit) {
     return result;
 }
 
-}  // namespace gowc::vfs
+}

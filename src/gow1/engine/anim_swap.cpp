@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: byte order of animation data (see anim_swap.h).
-//
-// Layout, as far as the swapper reads it (offsets from each block's start, file values little-endian):
-//   record   +0x08/+0x0c/+0x14 words, +0x10 u16 entry count, +0x12 u16 group count, +0x18 group offsets (32-bit, wrapping: a linked level group can sit below the record)
-//            (from the record), then one 4-byte entry per entry count (its first u16 is swapped)
-//   group    +0x00/+0x04/+0x10/+0x2c words, +0x08 flags (0x20000: no animations), +0x0c count,
-//            +0x30 animation offsets (from the group)
-//   anim     0x64-byte header (+0x08 channel count, +0x24 name), then 0x14-byte channels
-//   channel  +0x02 key count, +0x08 key table offset (from the anim), +0x10 element size of its data
-//   key      12 bytes; its data block is at key + (key[3] << 16) + key.data_lo
 #include "gow1/engine/anim_swap.h"
 #include "gow1/engine/name_hash.h"
 #include "gow1/vfs/variables.h"
@@ -16,14 +6,13 @@
 #include "sdk/libc.h"
 
 extern "C" {
-// set up by a static initializer (boot/data_static_init.cpp): the descriptor a key without its own uses
 extern gowc::u8 g_00563758[];
 }
 
 namespace gowc::engine {
 
-u8 g_anim_swap_wrap;          // @gow1 00563768 1 while swapping "BHAbossKill": runs behind the end move up 64 KB
-be<u32> g_anim_swap_end;      // @gow1 0056376c the furthest data byte swapped so far in this animation
+u8 g_anim_swap_wrap;          // @gow1 00563768
+be<u32> g_anim_swap_end;      // @gow1 0056376c
 
 namespace {
 
@@ -35,12 +24,11 @@ void swap32(u8* p) {
 u16 rd16(const u8* p) { return *reinterpret_cast<const be<u16>*>(p); }
 u32 rd32(const u8* p) { return *reinterpret_cast<const be<u32>*>(p); }
 
-// a key's 12 bytes
 struct AnimKey {
     be<u16> _0;         // 0x00
-    u8 flags;           // 0x02 1: data elements are half the channel's size, 2: own descriptor
-    u8 data_hi;         // 0x03 bits 16..23 of the data offset
-    be<u16> count;      // 0x04 0: the data block is a segment track
+    u8 flags;           // 0x02
+    u8 data_hi;         // 0x03
+    be<u16> count;      // 0x04
     be<u16> _6;         // 0x06
     be<u16> _8;         // 0x08
     be<u16> data_lo;    // 0x0a
@@ -51,15 +39,12 @@ u8* key_data(AnimKey* k) {
     return reinterpret_cast<u8*>(k) + (u32(k->data_hi) << 16) + u16(k->data_lo);
 }
 
-// a descriptor: +0 n, +1 elements per item, +2 u16 data offset, +4 n u16s
 void swap_descriptor(u8* d) {
     swap16(d + 2);
     const u32 n = d[0];
     for (u32 i = 0; i < n; ++i) swap16(d + 4 + 2 * i);
 }
 
-// one run of `n` elements of `elem` bytes; keeps the furthest end seen. The "BHAbossKill" animation's
-// data offsets overflow 16 bits, so a run starting behind the end already reached is really 64 KB on.
 void swap_run(u32 start, u32 n, u32 elem) {
     u32 end = start + elem * n;
     const u32 seen = g_anim_swap_end;
@@ -75,7 +60,6 @@ void swap_run(u32 start, u32 n, u32 elem) {
     }
 }
 
-// the channel header words that are swapped in both directions
 void swap_channels(u8* anim, u32 count) {
     for (u32 i = 0; i < count; ++i) {
         u8* c = anim + 0x64 + i * 0x14;
@@ -98,7 +82,7 @@ void swap_key_to_native(AnimKey* k, u32 elem) {
     const u32 base = addr_of(key) + (u32(k->data_hi) << 16);
 
     if (u16(k->count) != 0) {
-        if (u16(k->count) == 0xffff && u16(k->_6) == 0xffff) return;   // an empty key
+        if (u16(k->count) == 0xffff && u16(k->_6) == 0xffff) return;
         const u8* desc = g_00563758;
         if (k->flags & 2) {
             u8* d = key_data(k);
@@ -115,8 +99,6 @@ void swap_key_to_native(AnimKey* k, u32 elem) {
         return;
     }
 
-    // a segment track: +0 segments of half-size elements, +1 segments in all, +2 the 8-byte segments
-    // (+0 count, +6 data offset), then its descriptor
     u8* t = key_data(k);
     const u32 total = t[1];
     for (u32 s = 0; s < total; ++s) {
@@ -149,12 +131,12 @@ void swap_key_to_native(AnimKey* k, u32 elem) {
     }
 }
 
-}  // namespace
+}
 
 // @gow1 00132464
 void anim_swap_u16(void* p, s32) { swap16(static_cast<u8*>(p)); }
 
-// @gow1 0013247c  the record's group whose word +0x14 is 'hash', null if none
+// @gow1 0013247c
 u8* anim_record_find_group(u8* record, u32 hash) {
     const u32 groups = rd16(record + 0x12);
     for (u32 g = 0; g < groups; ++g) {
@@ -164,12 +146,10 @@ u8* anim_record_find_group(u8* record, u32 hash) {
     return nullptr;
 }
 
-// @gow1 001324dc  the index, counted over all groups, of the animation whose word +0x28 is 'hash'; only
-// groups with flag 0x40 (any_kind 0) or 0x20 (otherwise) are searched. -1 if none.
+// @gow1 001324dc
 s32 anim_record_find_anim(u8* record, u32 hash, s32 any_kind) {
     const u32 groups = rd16(record + 0x12);
     if (groups == 0) return -1;
-    // (|any_kind| - 1) >> 26 picks the flag: 0x40 for 0, 0x20 for the usual small values
     const s32 a = any_kind < 0 ? -any_kind : any_kind;
     const u32 mask = ((u32(s32(a - 1) >> 26)) & 0x20) + 0x20;
     s32 base = 0;
@@ -186,9 +166,7 @@ s32 anim_record_find_anim(u8* record, u32 hash, s32 any_kind) {
     }
 }
 
-// @gow1 001325dc  a "_Tween" and a "_Cycle" f32 variable in 'dir' for each animation of the record's groups
-// (not groups with flag 0x20000), named by hashes seeded with the animation's word at +0x24. Groups with
-// flag 0x100000 mark both variables 0x8000000; the others first get each animation's tween set to 0.2.
+// @gow1 001325dc
 void anim_record_tween_vars(u8* record, const char* dir) {
     const u32 groups = rd16(record + 0x12);
     for (u32 g = 0; g < groups; ++g) {
@@ -233,14 +211,11 @@ void anim_swap(u8* anim, s32 to_native) {
             const u8* c = anim + 0x64 + i * 0x14;
             const u32 keys = rd16(c + 0x02);
             for (u32 j = 0; j < keys; ++j) {
-                // the element size is read again for every key (a key with flag 1 halves its own copy)
                 auto* k = reinterpret_cast<AnimKey*>(anim + rd32(c + 0x08) + 12 * j);
                 swap_key_to_native(k, rd32(c + 0x10));
             }
         }
     } else {
-        // Back to file order the PS3 code turns only the keys' first u16 and the headers; the keys'
-        // other fields and their data stay in native order.
         u32 count = rd32(anim + 0x08);
         for (u32 i = 0; i < count; ++i) {
             const u8* c = anim + 0x64 + i * 0x14;
@@ -311,4 +286,4 @@ void anim_record_swap(u8* record, s32 to_native) {
     swap16(record + 0x12);
 }
 
-}  // namespace gowc::engine
+}

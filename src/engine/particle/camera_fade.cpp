@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the particle systems' and emitters'
-// camera fade (moved from src/gow1/particle/particle_writer.cpp and emitter.cpp). GOW2's copies
-// (0x28d2dc, 0x2ce300) are the same code: the emitter's fields over the GOW2 Emitter layout, and GOW2's own
-// part_update_world2 (0x28d048).
 #include <cmath>
 
 #include "gow1/engine/camera.h"
@@ -9,11 +5,11 @@
 #include "gow1/particle/particle_writer.h"
 #include "gow1/render/view.h"
 
-extern "C" gowc::u8 g_006a0fe4[8];   // the viewport list head {next, prev} (game_init.cpp)
+extern "C" gowc::u8 g_006a0fe4[8];
 
 #if GOWC_GAME == 2
 namespace gowc::engine {
-bool part_update_world2(C13Part* p, u64 stamp);   // 0x28d048 (src/gow2/engine/c13_frame2.cpp)
+bool part_update_world2(C13Part* p, u64 stamp);
 }
 #endif
 
@@ -24,17 +20,14 @@ using engine::Mat4;
 
 namespace {
 
-// a link of the viewport list g_006a0fe4 (12 bytes, pool 12)
 struct ViewportLink {
     bep<ViewportLink> next;     // 0x00
     bep<ViewportLink> prev;     // 0x04
     bep<render::View> view;     // 0x08
 };
 
-}  // namespace
+}
 
-// the nearest camera's distance from (x, y, z), x its focal scale, / 16 (6250 with no viewport; inlined by both
-// fades)
 f32 nearest_camera_distance(f32 x, f32 y, f32 z) {
     auto* head = reinterpret_cast<ViewportLink*>(g_006a0fe4);
     ViewportLink* l = head->next.get();
@@ -83,7 +76,7 @@ f32 part_camera_fade(C13Part* p) {
     return (far - d) / (far - near);
 }
 
-// @gow1 001ed280 @gow2 002ce300  like part_camera_fade, from the emitter's own position and its definition's distances
+// @gow1 001ed280 @gow2 002ce300
 f32 emitter_camera_fade(Emitter* o) {
     const u8* def = emitter_def(o);
     const f32 near = *reinterpret_cast<const be<f32>*>(def + 0x9c);
@@ -97,4 +90,4 @@ f32 emitter_camera_fade(Emitter* o) {
     return (far - d) / (far - near);
 }
 
-}  // namespace gowc::particle
+}

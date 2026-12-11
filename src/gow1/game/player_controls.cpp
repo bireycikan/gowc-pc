@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the hero's controls (the 0x108-byte channel set on
-// the pad at PlayerCtl+8, vtable 0x4d1fd8 in rope/rope.cpp): each frame the pad's channels are read, the hero
-// camera's matrix is copied and the left stick is turned into a world direction in the camera's frame (the
-// frame tweened over a second after a camera cut), the right stick likewise, and the left stick once more
-// in the frame of the hero's own up.
 #include <cmath>
 
 #include "gow1/core/quat.h"
@@ -14,9 +9,9 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_hero_cam;   // the hero camera (hero_camera.cpp): +8 its node
-extern gowc::u8 g_00505120[0xc];          // the control tween: +0 threshold, +4 safety, +8 speed (player_vars.cpp)
-extern gowc::u8 g_player_placed;          // player.cpp: 1 when the player was put somewhere this frame
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::u8 g_00505120[0xc];
+extern gowc::u8 g_player_placed;
 }
 
 namespace gowc::game {
@@ -32,7 +27,6 @@ void identity(Mat4& m) {
     for (int i = 0; i < 16; ++i) m.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-// rows 0..2 of the rotation of quaternion (x, y, z, w) (the game's inlined form)
 void quat_rows(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 xx = x * x2, yy = y * y2, zz = z * z2;
@@ -43,8 +37,6 @@ void quat_rows(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     m[8] = xz + wy, m[9] = yz - wx, m[10] = 1.0f - (yy + xx);
 }
 
-// the direction (dx, 0, dz) through the rows of m: row1 * 0, then dx * row0, dz * row2, row3 * 0 (in that
-// fused order)
 Vec4 through(const Mat4& m, f32 dx, f32 dz) {
     Vec4 v;
     for (int i = 0; i < 4; ++i) {
@@ -57,26 +49,25 @@ Vec4 through(const Mat4& m, f32 dx, f32 dz) {
     return v;
 }
 
-}  // namespace
+}
 
-// the controls (0x108 bytes)
 struct PlayerControls {
-    engine::ChannelSet pad;   // 0x000 owner: the pad's media::PadState
-    Mat4 cam;                 // 0x020 the hero camera's world matrix this frame
-    Mat4 basis;               // 0x060 the frame the left stick is read in (tweened after a camera change)
-    Vec4 up;                  // 0x0a0 the hero's up (player_frame)
-    Vec4 pos;                 // 0x0b0 the hero's position (player_frame)
-    Vec4 stick;               // 0x0c0 left stick (sin, cos, 0, strength)
-    Vec4 move;                // 0x0d0 left stick in basis (w: strength)
-    Vec4 look;                // 0x0e0 right stick in the camera's frame (w: strength)
-    Vec4 move_up;             // 0x0f0 left stick in the frame of the hero's up (w: strength)
-    be<s32> hold;             // 0x100 frames of tween left (player_control_tween 0x7b76c)
-    be<f32> angle;            // 0x104 the left stick's angle when the tween started
+    engine::ChannelSet pad;   // 0x000
+    Mat4 cam;                 // 0x020
+    Mat4 basis;               // 0x060
+    Vec4 up;                  // 0x0a0
+    Vec4 pos;                 // 0x0b0
+    Vec4 stick;               // 0x0c0
+    Vec4 move;                // 0x0d0
+    Vec4 look;                // 0x0e0
+    Vec4 move_up;             // 0x0f0
+    be<s32> hold;             // 0x100
+    be<f32> angle;            // 0x104
 };
 GOWC_SIZE(PlayerControls, 0x108);
 GOWC_OFFSET(PlayerControls, move, 0xd0);
 
-// @gow1 0007b720 @gow2 000971cc  the difference of two angles in degrees, 0..180
+// @gow1 0007b720 @gow2 000971cc
 f32 angle_diff(f32 a, f32 b) {
     const f32 d = a - b;
     if (!(d >= -180.0f)) return std::fabs(d + 360.0f);
@@ -84,7 +75,7 @@ f32 angle_diff(f32 a, f32 b) {
     return std::fabs(d - 360.0f);
 }
 
-// @gow1 0007b944  the camera's frame looking at the hero, then turned so its up row lies along up
+// @gow1 0007b944
 void controls_frame(PlayerControls* s, Vec4 up, Mat4* out) {
     const Vec4 eye{s->cam.m[12], s->cam.m[13], s->cam.m[14], s->cam.m[15]};
     const Vec4 cam_up{s->cam.m[4], s->cam.m[5], s->cam.m[6], s->cam.m[7]};
@@ -94,7 +85,6 @@ void controls_frame(PlayerControls* s, Vec4 up, Mat4* out) {
 
     const f32 ux = up.x, uy = up.y, uz = up.z;
     const f32 rx = out->m[4], ry = out->m[5], rz = out->m[6];
-    // axis = up row x up, angle between them
     f32 ay = std::fmaf(rz, ux, -(rx * uz));
     f32 ax = std::fmaf(ry, uz, -(rz * uy));
     f32 az = std::fmaf(rx, uy, -(ry * ux));
@@ -116,7 +106,7 @@ void controls_frame(PlayerControls* s, Vec4 up, Mat4* out) {
     *out = t;
 }
 
-// @gow1 0007bc70  the controls' frame (vtable slot 2)
+// @gow1 0007bc70
 void player_controls_update(PlayerControls* s) {
     engine::channel_set_update(&s->pad);
     auto* node = g_hero_cam ? ptr<engine::WorldNode>(u32(*ptr<be<u32>>(u32(g_hero_cam) + 8))) : nullptr;
@@ -171,4 +161,4 @@ void player_controls_update(PlayerControls* s) {
     g_player_placed = 0;
 }
 
-}  // namespace gowc::game
+}

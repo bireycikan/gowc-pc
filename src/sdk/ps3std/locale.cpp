@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Dinkumware std::locale core (locale0.cpp:
-// _Locimp, _Init, _Getfacet, facet registration), _Locinfo, _Mutex, and the C library's locale data
-// (setlocale, localeconv, _Getptimes). See locale.h for the layouts.
 #include "sdk/ps3std/locale.h"
 
 #include <cstring>
@@ -12,52 +9,44 @@
 
 namespace gowc::xml {
 struct FacetVt;
-extern const FacetVt g_facet_vt;   // 0x4d9fc0 locale::facet's vtable (emitted with TinyXML's iostreams)
-}  // namespace gowc::xml
+extern const FacetVt g_facet_vt;
+}
 
 namespace gowc::ps3std {
 
-// the CRT pieces (sdk/ps3std/libc_lwmutex_crt.cpp, libc_atexit)
-void rec_unlock(RecLock* L);   // 0x3282b8
-void rec_lock(RecLock* L);     // 0x3282fc
-void rec_destroy(RecLock* L);  // 0x3283a4
-void rec_create(RecLock* L);   // 0x3283f8
+void rec_unlock(RecLock* L);
+void rec_lock(RecLock* L);
+void rec_destroy(RecLock* L);
+void rec_create(RecLock* L);
 using atexit_fn = void (*)();
-s32 atexit_simple(atexit_fn fn);   // 0x31aff4 atexit
+s32 atexit_simple(atexit_fn fn);
 
 namespace {
 
-constexpr s32 kLockLocale = 0;   // _LOCK_LOCALE
-constexpr s32 kAll = 0x3f;       // locale::all
+constexpr s32 kLockLocale = 0;
+constexpr s32 kAll = 0x3f;
 
 const LocFacetVt* facet_base_vt() { return reinterpret_cast<const LocFacetVt*>(&xml::g_facet_vt); }
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------------- globals
-
-// _Fac_node: one registered facet
 struct FacNode {
     bep<FacNode> next;     // 0x00
     bep<LocFacet> facet;   // 0x04
 };
 GOWC_SIZE(FacNode, 8);
 
-// locale0.cpp's statics (0x811a28 anchor)
-bep<FacNode> g_fac_head;          // @gow1 00811a28 @gow2 0083af98 _Fac_head: the _Fac_node list facet::_Register builds
-Locale g_classic_locale;        // @gow1 00811a34 the classic locale object
-bep<Locimp> g_clocptr;          // @gow1 00811a38 @gow2 0083afa8 _Locimp::_Clocptr
-be<u32> g_locale_id_cnt;        // @gow1 00811a3c @gow2 0083afac locale::id::_Id_cnt (last facet id handed out)
+bep<FacNode> g_fac_head;          // @gow1 00811a28 @gow2 0083af98
+Locale g_classic_locale;        // @gow1 00811a34
+bep<Locimp> g_clocptr;          // @gow1 00811a38 @gow2 0083afa8
+be<u32> g_locale_id_cnt;        // @gow1 00811a3c @gow2 0083afac
 
 namespace {
-// _Getgloballocale's object is thread-local on the PS3 (r13 - 0x6e48): every thread starts with none and
-// its first locale builds one
 thread_local u32 t_global_locale = 0;
 
-const char kStarName[] = "*";   // 0x494b80
-const char kCName[] = "C";      // 0x494b88 (and setlocale's 0x495058)
+const char kStarName[] = "*";
+const char kCName[] = "C";
 
-// _Tinfo: the "C" locale's time names (0x534b70)
 const char kAmPm[] = ":AM:PM";
 const char kDays[] = ":Sun:Sunday:Mon:Monday:Tue:Tuesday:Wed:Wednesday:Thu:Thursday:Fri:Friday:Sat:Saturday";
 const char kMonths[] =
@@ -83,7 +72,6 @@ TimeInfo make_times() {
     return t;
 }
 
-// lconv (0x5349d4): the "C" values; the wide separators point at 0x47a79a, an empty wide string
 const be<u32> kEmptyWide[1] = {0};
 const char kDecimalPoint[] = ".";
 const char kFalse[] = "false";
@@ -126,14 +114,12 @@ CTables make_c_tables() {
     return t;
 }
 
-}  // namespace
+}
 
-const CTables g_c_tables = make_c_tables();   // @gow1 0047a798 (_Ctype, _Tolotab 0x47aa98, _Touptab 0x47ac9a)
+const CTables g_c_tables = make_c_tables();   // @gow1 0047a798
 
-TimeInfo g_times = make_times();   // @gow1 00534b70 _Times
-Lconv g_lconv = make_lconv();      // @gow1 005349d4 @gow2 0056fa20 _Locale (the lconv part)
-
-// ---------------------------------------------------------------------------------------------- facet refs
+TimeInfo g_times = make_times();   // @gow1 00534b70
+Lconv g_lconv = make_lconv();      // @gow1 005349d4 @gow2 0056fa20
 
 void facet_incref(LocFacet* f) {
     lock_stdio_slot(kLockLocale);
@@ -144,7 +130,7 @@ void facet_incref(LocFacet* f) {
 void facet_release(LocFacet* f) {
     lock_stdio_slot(kLockLocale);
     s32 refs = f->refs;
-    if (u32(refs - 1) < 0xfffffffeu) {   // neither 0 nor -1
+    if (u32(refs - 1) < 0xfffffffeu) {
         refs -= 1;
         f->refs = refs;
     }
@@ -156,8 +142,6 @@ void facet_release(LocFacet* f) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------- _Locimp
-
 // @gow1 003445b8 @gow2 00393370
 Locimp* get_global_locale() { return ptr<Locimp>(t_global_locale); }
 
@@ -168,7 +152,6 @@ const LocFacetVt g_locimp_vt = {   // @gow1 004da240 @gow2 00518dd8
     locimp_destruct, locimp_destroy,
 };
 
-// _Locimp(transparent): facet(1), no facets, no categories, named "*"
 // @gow1 00337d20 @gow2 00386ad8
 void locimp_construct(Locimp* self, bool transparent) {
     self->vt = facet_base_vt();
@@ -182,7 +165,6 @@ void locimp_construct(Locimp* self, bool transparent) {
     self->name.assign(kStarName);
 }
 
-// ~_Locimp(): release every facet (from the last), free the vector, then the name
 static void locimp_tidy(Locimp* self) {
     self->vt = &g_locimp_vt;
     lock_stdio_slot(kLockLocale);
@@ -205,10 +187,6 @@ void locimp_destroy(LocFacet* self) {
     mem::free_checked(self);
 }
 
-// ---------------------------------------------------------------------------------------------- locale
-
-// locale::_Init(): the thread's global locale, built on first use as the "C" locale (which also becomes
-// the classic locale)
 // @gow1 00337d90 @gow2 00386b48
 Locimp* locale_init() {
     if (Locimp* imp = get_global_locale()) return imp;
@@ -234,7 +212,6 @@ const Locale* locale_classic() {
     return &g_classic_locale;
 }
 
-// locale(): the global locale, one more reference
 // @gow1 00338260 @gow2 00387018 @gow1 003382c8 @gow2 00387080
 Locale* locale_construct(Locale* self) {
     self->ptr = locale_init();
@@ -242,7 +219,6 @@ Locale* locale_construct(Locale* self) {
     return self;
 }
 
-// locale::empty(): a new transparent _Locimp
 // @gow1 00338330 @gow2 003870e8
 Locale* locale_empty(Locale* ret) {
     locale_init();
@@ -252,14 +228,11 @@ Locale* locale_empty(Locale* ret) {
     return ret;
 }
 
-// ~locale()
 // @gow1 003372c0 @gow2 00386078
 void locale_destruct(Locale* self) {
     if (Locimp* imp = self->ptr) facet_release(imp);
 }
 
-// operator==(right): the same implementation, or both named alike with a real name (not "*"); name()
-// returns copies of _Name
 // @gow1 00338390 @gow2 00387148
 bool locale_equal(const Locale* self, const Locale* right) {
     if (right->ptr == self->ptr) return true;
@@ -273,7 +246,6 @@ bool locale_equal(const Locale* self, const Locale* right) {
     return eq;
 }
 
-// _Getfacet(id): this locale's facet, else (transparent locales) the global locale's
 // @gow1 00337100 @gow2 00385eb8
 LocFacet* locale_getfacet(const Locale* self, u32 id) {
     const Locimp* imp = self->ptr;
@@ -283,7 +255,6 @@ LocFacet* locale_getfacet(const Locale* self, u32 id) {
     return id < u32(global->facetcount) ? global->facetvec.get()[id].get() : nullptr;
 }
 
-// facet::_Register(): keep the facet on the list _Fac_tidy releases at exit
 // @gow1 0033708c @gow2 00385e44
 void facet_register(LocFacet* f) {
     if (!g_fac_head) atexit_simple(facet_tidy_all);
@@ -295,7 +266,6 @@ void facet_register(LocFacet* f) {
     g_fac_head = node;
 }
 
-// _Fac_tidy(): release and free every registered facet
 // @gow1 00337380 @gow2 00386138
 void facet_tidy_all() {
     lock_stdio_slot(kLockLocale);
@@ -307,10 +277,6 @@ void facet_tidy_all() {
     unlock_stdio_slot(kLockLocale);
 }
 
-// ---------------------------------------------------------------------------------------------- _Locinfo
-
-// _Locinfo(name): hold the locale lock, copy the time names, remember the current C locale and switch to
-// name ("*" if there is no such locale)
 // @gow1 0033922c @gow2 00387fe4 @gow1 00337be8 @gow2 003869a0
 Locinfo* locinfo_construct(Locinfo* self, const char* name) {
     self->lock = kLockLocale;
@@ -325,7 +291,6 @@ Locinfo* locinfo_construct(Locinfo* self, const char* name) {
     return self;
 }
 
-// ~_Locinfo(): restore the old C locale, drop the names, release the lock
 // @gow1 00337490 @gow2 00386248 @gow1 003375b8 @gow2 00386370
 void locinfo_destruct(Locinfo* self) {
     if (self->oldlocname.size() != 0) setlocale_c(kAll, self->oldlocname.c_str());
@@ -337,17 +302,14 @@ void locinfo_destruct(Locinfo* self) {
 // @gow1 00342b68 @gow2 0028bebc @gow2 00391920
 const TimeInfo* get_times() { return &g_times; }
 
-// setlocale(category, name): the PS3 C library knows only "C"; a null name queries
 // @gow1 00343330 @gow2 003920e8
-const char* setlocale_c(s32 /*cat*/, const char* name) {
+const char* setlocale_c(s32, const char* name) {
     if (!name) return kCName;
     return std::strcmp(name, kCName) == 0 ? kCName : nullptr;
 }
 
 // @gow1 0031be50 @gow2 0036ac08
 Lconv* localeconv_c() { return &g_lconv; }
-
-// ---------------------------------------------------------------------------------------------- _Mutex
 
 // @gow1 0033d26c @gow2 0038c024 @gow1 0033d2b4 @gow2 0038c06c
 void mutex_construct(bep<RecLock>* m) {
@@ -368,4 +330,4 @@ void mutex_lock(bep<RecLock>* m) { rec_lock(m->get()); }
 // @gow1 0033d19c @gow2 0038bf54
 void mutex_unlock(bep<RecLock>* m) { rec_unlock(m->get()); }
 
-}  // namespace gowc::ps3std
+}

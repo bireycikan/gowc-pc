@@ -1,16 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the push object's frame (PushObject vtable slot 2,
-// 0x6a984) and the physics it runs (the class itself is A's game/actor.h / actor.cpp).
-//
-// A push object (the "PushPull" behaviour's block, crate, lever or wheel) runs one of nine kinds (the Push
-// template entry's +0x14): 0 / 7 / 8 a free body that is pushed, falls and slides (this file's physics),
-// 1..4 an animation the push winds forwards or back (0x6b100), 5 / 6 a wheel (0x6d950).
-//
-// Fields of the Push template entry (PushObject::tmpl) used here: +0x12 its id (kind 8 bodies 0x1bf..0x1c4
-// have extra collision probes), +0x20 the floating depth (0..1, of the box height), +0x24 the top speed
-// (/16), +0x5c the slide sound, +0x74 the bump sound, +0x8c the landing sound.
-//
-// PushObject +0x280 (u16) sound bits: 1 the slide sound plays, 2 a bump this frame, 4 a landing this frame;
-// the frame keeps only 0x540 of it.
 #include "gow1/game/actor.h"
 #include "gow1/game/player.h"
 #include "gow1/engine/collision.h"
@@ -30,36 +17,36 @@
 #include <cstdlib>
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;       // the frame's scaled step
-extern gowc::be<gowc::f32> g_00539bf8;       // the gravity scale
-extern gowc::be<gowc::u32> g_00539c34;       // a float: the steepest ground a body rests on (cos)
-extern gowc::be<gowc::u32> g_00539c3c;       // the collision material's flags field offset
-extern gowc::be<gowc::u32> g_00539c60;       // the collision material's "SheetFX" field offset
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;   // the MFX template (game_templates.cpp)
-extern gowc::be<gowc::u32> g_00563984;       // the default level (its collision)
-extern gowc::be<gowc::u32> g_player_obj;     // the player object (+4 its creature)
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_00539bf8;
+extern gowc::be<gowc::u32> g_00539c34;
+extern gowc::be<gowc::u32> g_00539c3c;
+extern gowc::be<gowc::u32> g_00539c60;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::be<gowc::u32> g_player_obj;
 }
 
 namespace gowc::game {
 struct PlayerStatsTweaks;
-extern PlayerStatsTweaks g_player_stats_tweaks;   // 0x53a710 effects_misc.cpp (+0x50 the fall hurt height)
+extern PlayerStatsTweaks g_player_stats_tweaks;
 struct CombatFileStatics;
-extern CombatFileStatics g_combat_files;         // 0x560a48 behaviours.cpp: +0 the watched grids' count, +4 the grids
+extern CombatFileStatics g_combat_files;
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_stop(C26Obj* o);                // 0x1b04a0 level_sets.cpp
-void c26_obj_set_pitch(void* o, s32 v);      // 0x1aebd8 foe/stance_speed.cpp
-void c26_obj_play(C26Obj* o, u32 sound);     // 0x1af2f0 level_sets.cpp
-void actor_set_state(Actor* a, u32 s);       // 0x667c8 actor.cpp (state 1)
-void phys_actor_stop(PhysActor* a);          // 0x66788 actor.cpp
-Vec4* actor_point(Vec4* out, Actor* a, Vec4 off, f32 t);   // 0x46fb8 actor.cpp
-void actor_set_xform(Actor* a, const Mat4* m);              // 0x60db4 actor.cpp
+void c26_obj_stop(C26Obj* o);
+void c26_obj_set_pitch(void* o, s32 v);
+void c26_obj_play(C26Obj* o, u32 sound);
+void actor_set_state(Actor* a, u32 s);
+void phys_actor_stop(PhysActor* a);
+Vec4* actor_point(Vec4* out, Actor* a, Vec4 off, f32 t);
+void actor_set_xform(Actor* a, const Mat4* m);
 }
 
 namespace gowc::game {
-s32 saved_push_find(engine::Instance* in, u8* state, void* push);   // 0xdc6f4 behaviours.cpp
+s32 saved_push_find(engine::Instance* in, u8* state, void* push);
 }
 
 namespace gowc::engine {
@@ -75,20 +62,16 @@ f32 as_f32(u32 bits) { return std::bit_cast<f32>(bits); }
 
 ObjClass* level() { return ptr<ObjClass>(u32(g_00563984)); }
 
-// the instance's flags word (+0xec)
 be<u32>& inst_flags(PushObject* o) { return fld<be<u32>>(o->instance.get(), 0xec); }
 
-// vtable slot 25: the push speed scale (1 for push objects)
 f32 push_speed_scale(PushObject* o) { return reinterpret_cast<f32 (*)(Actor*)>(o->vt.get()[25])(o); }
 
-// the move this frame scales the step by (0.25 + 0.75 of slot 25) x _158
 f32 push_step(PushObject* o) {
     const f32 step = g_0052b750;
     const f32 k = push_speed_scale(o);
     return step * (std::fma(k, 0.25f, 0.75f) * f32(o->_158));
 }
 
-// the collision query of the box probes: walls only, the body push-out report
 void query_walls(PushObject* o, u32 mask) {
     CollQuery& q = g_coll_query;
     q._00 = ~(u32(o->_240) | 0x6b1ff3u);
@@ -103,7 +86,6 @@ void query_walls(PushObject* o, u32 mask) {
     q._10[4] = 0;
 }
 
-// the impact marks (+0x13c .. +0x14c, state bit 30) a bump or a fall into water sets
 void mark_impact(PushObject* o, u32 v14c) {
     o->_13c.z = 0.1f;
     o->_13c.w = 1.0f;
@@ -111,17 +93,15 @@ void mark_impact(PushObject* o, u32 v14c) {
     o->state = u32(o->state) | 0x40000000u;
 }
 
-}  // namespace
+}
 
-// @gow1 000667dc  motion state 2 (sliding)
+// @gow1 000667dc
 void push_state_slide(PhysActor* a) { a->state = (u32(a->state) & 0xfffff800u) | 2; }
-// @gow1 000667f0  motion state 0x80 (floating)
+// @gow1 000667f0
 void push_state_float(PhysActor* a) { a->state = (u32(a->state) & 0xfffff800u) | 0x80; }
-// @gow1 00066804  motion state 0x100 (sinking)
+// @gow1 00066804
 void push_state_sink(PhysActor* a) { a->state = (u32(a->state) & 0xfffff800u) | 0x100; }
 
-// While tied (the actor it rides, link2, has tie bit 1) the position follows: point.y up the transform's row
-// 1 from row 3, plus the other's +0xf8 move (its y ignored); the velocity is dropped. Else 0.
 // @gow1 00066818
 Vec4* push_object_ride_pos(Vec4* out, PushObject* o) {
     out->x = 0.0f;
@@ -150,10 +130,6 @@ Vec4* push_object_ride_pos(Vec4* out, PushObject* o) {
     return out;
 }
 
-// The push object's sounds after a move to `to`: moving on the ground (state 1 / 2) more than 0.01 starts the
-// slide sound on body2 (unless it already played, prev bit 1) and pitches it by the speed against the top
-// speed; else it stops. A new bump (bit 2, not in prev) plays the bump sound, a landing (bit 4) the landing
-// sound on body (bit 4 then cleared).
 // @gow1 000668dc
 void push_object_sounds(PushObject* o, u32 prev, Vec4 to) {
     const u32 st = o->state;
@@ -195,12 +171,10 @@ void push_object_sounds(PushObject* o, u32 prev, Vec4 to) {
     }
 }
 
-// Every class 30 value (types 0..10) of the instance named "scrape..." gets v.
 // @gow1 00066b00
 void push_object_set_scrape(f32 v, PushObject* o) {
     for (void* link = o->instance->children[child_slot(30)].get(); link;
          link = *static_cast<bep<void>*>(link)) {
-        // (the PS3 takes a link of 0x14 as no object; the list never holds one)
         u8* c = static_cast<u8*>(link) - 0x1c;
         if (((u32(fld<be<u32>>(c, 8)) >> 16) & 0xfff) > 10) continue;
         const u8* def = fld<bep<u8>>(c, 0xa8).get();
@@ -210,7 +184,6 @@ void push_object_set_scrape(f32 v, PushObject* o) {
     }
 }
 
-// The "scrape" values follow the slide speed (0..1 of the top speed) while moving on the ground.
 // @gow1 00066be0
 void push_object_scrape(PushObject* o, Vec4 to) {
     f32 v = 0.0f;
@@ -232,8 +205,6 @@ void push_object_scrape(PushObject* o, Vec4 to) {
     push_object_set_scrape(v, o);
 }
 
-// A floating body (state 0x80) that finds ground under p: above half its height over the water line (+0x21c)
-// it is on the ground (state 1), else it stays where it was.
 // @gow1 00066ca0
 Vec4* push_object_float_ground(Vec4* out, PushObject* o, Vec4 p) {
     if (u32(o->state) & 0x80) {
@@ -252,9 +223,6 @@ Vec4* push_object_float_ground(Vec4* out, PushObject* o, Vec4 p) {
     return out;
 }
 
-// Water under the box (the floating depth of the Push entry): a resting body that falls into it sinks
-// (0x100, splash); a floating one stays afloat while there is water, else stops; a rising one floats
-// (splash), else it sinks.
 // @gow1 00066de4
 void push_object_water(PushObject* o, Vec4* p) {
     const u32 moving = u32(o->state) & 0x380;
@@ -280,9 +248,6 @@ void push_object_water(PushObject* o, Vec4* p) {
     push_state_sink(o);
 }
 
-// The box's side walls around p: rays from p along -row 0 x size.x / 2 (A) and -row 2 x size.z / 2 (B) and
-// their sums, then four more from p lifted by the box height (row 1 x +0x138). Result bits: 2 B - A, 4 -A - B,
-// 8 A - B, 0x10 A + B, 0x20 B, 0x40 -A, 0x80 -B, 0x100 A.
 // @gow1 000677b0
 u32 push_object_walls(PushObject* o, Vec4* p, u32 mask) {
     const be<f32>* m = o->xf.m;
@@ -327,9 +292,6 @@ u32 push_object_walls(PushObject* o, Vec4* p, u32 mask) {
     return r;
 }
 
-// One probe of the kind 8 bodies: from the point at = (along row 0, up, along -row 2) x 16 off p, eight rays
-// of reach (row 0 x r.x, -row 2 x r.z, x 16) and their sums. Bits: 2 F - R, 4 -R - F, 8 R - F, 0x10 F + R,
-// 0x20 F, 0x40 -R, 0x80 -F, 0x100 R; p follows the probe point.
 // @gow1 000691ec
 u32 push_object_probe(PushObject* o, Vec4* p, Vec4 at, Vec4 r, u32 mask) {
     const be<f32>* m = o->xf.m;
@@ -362,12 +324,6 @@ u32 push_object_probe(PushObject* o, Vec4* p, Vec4 at, Vec4 r, u32 mask) {
     return bits;
 }
 
-// The velocity of a free body this frame and where it goes (actor_point with the push `drive` added):
-// on the ground (state 1) without a push and at rest, or riding nothing (+0x238), it stays put (*still
-// set: no physics this frame unless bit 2 of +0x282 asks for it). Else gravity (x16) pulls it, capped at
-// -800 while falling (0x4c), the speed at the top speed on the ground; a body over its top speed (+0x282 bit
-// 2) loses the instance flag 0x800 until it is back under it. In water (0x380) the drag is 0.5 and a sinking
-// body (0x100) drifts up or down by the floating depth's sign, slowed below -1.6 x gravity.
 // @gow1 000696c8 @gow1-inline 00069830
 Vec4* push_object_velocity(Vec4* out, PushObject* o, be<u32>* still, Vec4 drive) {
     const f32 t = push_step(o);
@@ -438,9 +394,8 @@ Vec4* push_object_velocity(Vec4* out, PushObject* o, be<u32>* still, Vec4 drive)
     return out;
 }
 
-// the PS3 message 0x40f (a push object hit or landed) posted to the behaviours (class 21)
 struct PushHitMsg {
-    be<u16> id;      // 0x00 0x40f
+    be<u16> id;      // 0x00
     u8 _02[2];
     be<s32> amount;  // 0x04
     be<u32> _08;     // 0x08
@@ -459,7 +414,6 @@ void post_hit(PushObject* o, s32 amount, u32 b) {
     message_post(g_006cffd0[0x15].get(), o->instance.get(), &m);
 }
 
-// the extra probes of the kind 8 bodies by their Push entry id: (at, reach) in units of 16
 struct Probe { f32 ax, ay, az, rx, rz; };
 u32 probe_all(PushObject* o, Vec4* p, const Probe* list, u32 n) {
     u32 r = 0;
@@ -469,15 +423,8 @@ u32 probe_all(PushObject* o, Vec4* p, const Probe* list, u32 n) {
     }
     return r;
 }
-}  // namespace
+}
 
-// The free body's move to p: pushed out of other bodies and walls (kind 8 bodies 0x1bf..0x1c4 probe their own
-// shapes instead), the velocity loses what pushes into the wall (a hard bump, < -8, sets sound bit 2), then
-// in water the float test, else the ceiling (rising) or the ground: a fall that lands plays the landing (bit 4)
-// and hurts the hero standing on it (message 0x40f by the fall speed / 16 when over the PlayerStats limit,
-// else over 3 for anyone); a flat enough, non-slippery ground under a slow body puts it to rest (state 1), else
-// it slides (2). Last the segment from the previous position to p must be free (up to 4 tries pulled back
-// 0.05 off the wall; then the previous position).
 // @gow1 00069afc
 Vec4* push_object_move(Vec4* out, PushObject* o, Vec4 p) {
     static const Probe k1bf[] = {{0, 1, 0, 1, 1}};
@@ -563,7 +510,6 @@ Vec4* push_object_move(Vec4* out, PushObject* o, Vec4 p) {
                         o->_280 = u16(u16(o->_280) | 4);
                         u8* hero = fld<bep<u8>>(ptr<u8>(u32(g_player_obj)), 4).get();
                         const bool on_it = u32(fld<be<u32>>(hero, 0x31c)) == addr_of(o->instance.get());
-                        // standing on it: the PlayerStats limit; else anything over 3
                         const f32 limit = on_it ? f32(fld<be<f32>>(&game::g_player_stats_tweaks, 0x50)) : 3.0f;
                         if (fall > limit) post_hit(o, s32(fall), 1);
                     }
@@ -608,7 +554,7 @@ Vec4* push_object_move(Vec4* out, PushObject* o, Vec4 p) {
 }
 
 namespace {
-be<f32>& last_time(PushObject* o) { return fld<be<f32>>(o, 0x258); }        // the clip time last frame
+be<f32>& last_time(PushObject* o) { return fld<be<f32>>(o, 0x258); }
 be<f32>& anim_speed(PushObject* o) { return fld<be<f32>>(o->anim.get(), 0x3c); }
 u32 tmpl_u(PushObject* o, u32 off) { return *reinterpret_cast<const be<u32>*>(tmpl_of(o) + off); }
 
@@ -623,7 +569,6 @@ void play_named(PushObject* o, u32 off) {
         c26_obj_play(reinterpret_cast<C26Obj*>(o->body.get()), addr_of(s));
 }
 
-// the speed eases back to rest by the template's +0x2c per step
 void wind_decay(PushObject* o) {
     const f32 step = g_0052b750;
     const f32 sp = o->_250;
@@ -638,7 +583,6 @@ void wind_decay(PushObject* o) {
     o->_250 = v;
 }
 
-// pushed (+0x28 a step, at most +0x34) the way the tie leans
 void wind_push(PushObject* o, f32 dir) {
     const f32 step = g_0052b750;
     const f32 top = tmpl_f(o, 0x34);
@@ -653,7 +597,6 @@ void wind_push(PushObject* o, f32 dir) {
     o->_250 = sp;
 }
 
-// running back by itself (+0x30 a step, at most +0x38)
 void wind_return(PushObject* o, f32 dir) {
     const f32 step = g_0052b750;
     const f32 top = tmpl_f(o, 0x38);
@@ -667,10 +610,8 @@ void wind_return(PushObject* o, f32 dir) {
     }
     o->_250 = sp;
 }
-}  // namespace
+}
 
-// The progress script event (0x3ff) when the wound percentage or the speed (both *100) changed: the clip
-// time `t` of `len` as 0..100 (100 only at the end), with the PushPull data's arg and the tied actor's instance.
 // @gow1 0006735c
 void push_object_progress(f32 t, f32 len, f32 speed, PushObject* o) {
     s32 pct = s32((t * 100.0f) / len + 0.5f);
@@ -684,8 +625,6 @@ void push_object_progress(f32 t, f32 len, f32 speed, PushObject* o) {
     game::script_event_post(0x3ff, u32(pct), u32(s32(o->arg)), u32(spd), ptr<Instance>(u32(o->_270)));
 }
 
-// How far the tied actor's (flat) motion runs along the forward row of the model joint `joint` (against
-// it when the tie is the other side, +0x180 < 0): > 0 winds forwards.
 // @gow1 00068200
 f32 push_object_joint_dot(PushObject* o, s32 joint) {
     Model* m = o->instance->model.get();
@@ -710,10 +649,6 @@ f32 push_object_joint_dot(PushObject* o, s32 joint) {
     return std::fma(nz, rz, std::fma(nx, rx, ny * ry));
 }
 
-// The first frame after a load: the saved state (game::saved_push_find) puts the push object back. Kinds
-// 1 / 2 at the clip's end (unless saved at the start, then their instance flag 0x1000 goes) or start, 3 / 4
-// at the saved time with the saved notch, 5 / 6 at the end (flags 0x30000 off) when saved there; free bodies
-// (0, 8) at the saved position turned by the saved yaw (s16, pi at 32767).
 // @gow1 00068d38
 void push_object_first_frame(PushObject* o) {
     Instance* in = o->instance;
@@ -754,7 +689,7 @@ void push_object_first_frame(PushObject* o) {
         break;
     case 7:
         break;
-    default: {   // 0, 8
+    default: {
         o->_108 = Vec4{f0, f1, f2, 1.0f};
         const f32 a = (f32(yaw) * 3.14159274f) / 32767.0f;
         const f32 c = math::sin_cos(a, 1);
@@ -776,9 +711,6 @@ void push_object_first_frame(PushObject* o) {
     }
 }
 
-// Kind 5 / 6 (a wheel): run while untied (flags 0x30000 set: once started, the clip runs at -4 speed back);
-// tied it runs forward at 1. At the end of the clip forwards it stops (flags off); back at the start it stops
-// and sets the instance's 0x80010000 (kind 5) / 0x80020000 (kind 6). The progress event follows.
 // @gow1 0006d950
 void push_object_wheel(PushObject* o) {
     const s32 tie = o->_17c;
@@ -820,10 +752,6 @@ void push_object_wheel(PushObject* o) {
 }
 
 namespace {
-// Kinds 1 (mode 0) / 2 (mode 3): wound forward by a tie leaning the joint's way while the instance has
-// 0x1000 (else run back by itself while +0x282 bit 8, or straight to the start with template +0x104 bit 2);
-// at the end it stops (mode 3: held just short of the end, telling the tied actor (+0x2c0 0x20000), until
-// +0x282 bit 2) and, unless template +0x104 bit 1, clears 0x1000.
 void wind_crank(PushObject* o, s32 tie, f32& t, u32 mode) {
     const f32 step = g_0052b750;
     if (u32(inst_flags(o)) & 0x1000) {
@@ -880,9 +808,6 @@ void wind_crank(PushObject* o, s32 tie, f32& t, u32 mode) {
     inst_flags(o) = u32(inst_flags(o)) | 0x80001000u;
 }
 
-// Kind 3 (mode 1): wound either way by the tie; untied with +0x282 bit 8 it runs to the notch +0x260
-// (bit 4: upwards) and stops there; held at both ends while the clip doesn't loop. Template +0x104 0:
-// reaching either end rings +0x280 0x80.
 void wind_both(PushObject* o, s32 tie, f32 t) {
     if (tmpl_u(o, 0x104) == 0) {
         if (t == 0.0f) {
@@ -916,10 +841,6 @@ void wind_both(PushObject* o, s32 tie, f32 t) {
     }
 }
 
-// Kind 4 (mode 2): a dial with notches at 0, 1/4, 1/2, 3/4 (template +0x3c the catch width). Tied: wound
-// forwards (back too with template +0x104 bit 4; either clears +0x280 0x500) and the nearest notch is
-// picked into +0x260 (+0x282 bit 4: it lies upwards). Untied: it runs to that notch and snaps onto it
-// (+0x280 0x700 unless 0x400 already).
 void wind_notched(PushObject* o, s32 tie, f32& t) {
     const f32 clip = o->clip_length;
     const f32 r = t / clip;
@@ -969,11 +890,8 @@ void wind_notched(PushObject* o, s32 tie, f32& t) {
     }
     if (o->_250 == 0.0f && !(o->_280 & 0x100)) o->_280 = u16(o->_280 | 0x180);
 }
-}  // namespace
+}
 
-// Kinds 1..4: the clip the push winds (see the wind_ helpers by mode), then the speed into the animation,
-// the progress event and the sounds: template +0xa4 (forwards) / +0xbc (back) at each of +0x54 / +0x58
-// steps through the clip, +0xd4 for +0x280 0x80 and +0xec for 0x200.
 // @gow1 0006b100
 void push_object_wind(PushObject* o, u32 prev, u32 mode) {
     (void)prev;
@@ -1011,12 +929,6 @@ void push_object_wind(PushObject* o, u32 prev, u32 mode) {
     last_time(o) = t;
 }
 
-// PushObject vtable slot 2: the frame. The watched fight grids mark it; a first frame (+0x282 bit 0, unless it
-// was made during a prefill) places it; then by kind the wound animation (1..4), the wheel (5, 6) or the free
-// body: carried along while tied (0x8000), else its velocity (driven by the ground material's SheetFX speed
-// while on the ground) and, unless at rest, the move with water and pushes (a push into another body posts
-// 0x40f with 1000); the sounds and scrape values, then the transform eases to the new place (a resting
-// body keeps its position row) and the attach joint follows.
 // @gow1 0006a984
 u32 push_object_frame(PushObject* o) {
     const u16 prev = o->_280;
@@ -1106,4 +1018,4 @@ u32 push_object_frame(PushObject* o) {
     return 0;
 }
 
-}  // namespace gowc::engine
+}

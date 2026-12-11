@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: EvalInputSlot stream readers
-// (0x2ed454 / 0x2edeac / 0x2ee550). Mirror of the stream writer at 0x2ec31c.
 #include "gow1/component/knot_sort.h"
 #include "gow1/fx/eval.h"
 
@@ -140,7 +138,7 @@ static void read_header_and_knots(EvalSlotVec* s, Reader* r, bool clear_vector) 
     u8 b2 = read_u8(r);
     s->mode_pre = b0;
     s->mode_post = b1;
-    s->flag = b2 != 0 ? 1 : 0;   // (byte)(-(u64)b2 >> 0x3f)
+    s->flag = b2 != 0 ? 1 : 0;
     s->live = 1;
 
     if (clear_vector) {
@@ -148,7 +146,7 @@ static void read_header_and_knots(EvalSlotVec* s, Reader* r, bool clear_vector) 
         s->end = nullptr;
         s->cap = nullptr;
     } else if (s->end.get() != s->begin.get()) {
-        s->end = s->begin.get();   // reuse capacity, drop live knots
+        s->end = s->begin.get();
     }
 
     be<u32> count{};
@@ -164,12 +162,12 @@ static void read_header_and_knots(EvalSlotVec* s, Reader* r, bool clear_vector) 
 
 // @gow1 002ed454 @gow2 00200e74 @gow1 002ee550 @gow2 00201f70
 void eval_input_slot_read(EvalInputSlot* slot, Reader* r) {
-    read_header_and_knots(reinterpret_cast<EvalSlotVec*>(slot), r, /*clear_vector=*/true);
+    read_header_and_knots(reinterpret_cast<EvalSlotVec*>(slot), r, true);
 }
 
 // @gow1 002edeac @gow2 002018cc
 void eval_input_slot_read_reuse(EvalInputSlot* slot, Reader* r) {
-    read_header_and_knots(reinterpret_cast<EvalSlotVec*>(slot), r, /*clear_vector=*/false);
+    read_header_and_knots(reinterpret_cast<EvalSlotVec*>(slot), r, false);
 }
 
-}  // namespace gowc::component
+}

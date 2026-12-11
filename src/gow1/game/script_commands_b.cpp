@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the instances of the "Spawn"
-// (template table 0x4d3860, script_commands.cpp) and "FollowPlayer" (0x4d3950) tweak templates: their
-// instance and directory tables, slot 0x10 (a new instance in its directory) and slot 0x14 (another
-// directory for an instance).
 #include <cstdio>
 #include <cstring>
 
@@ -15,10 +11,9 @@ extern "C" {
 
 namespace gowc::game {
 
-// game_templates_b.cpp
-void game_instance_destruct(vfs::TemplateInstance* inst);       // 0x36e70c / 0x36e6c4 (copies)
-void scream48_instance_destroy(vfs::TemplateInstance* inst);    // 0x36e66c
-void scream50_instance_destroy(vfs::TemplateInstance* inst);    // 0x36e260
+void game_instance_destruct(vfs::TemplateInstance* inst);
+void scream48_instance_destroy(vfs::TemplateInstance* inst);
+void scream50_instance_destroy(vfs::TemplateInstance* inst);
 
 namespace {
 
@@ -32,7 +27,7 @@ void base_fields_clear(vfs::TemplateInstance* inst) {
     inst->uses = 0;
 }
 
-}  // namespace
+}
 
 const vfs::TemplateInstanceVt k_spawn_instance_vt = {game_instance_destruct, scream48_instance_destroy,
                                                      vfs::instance_nothing};   // @gow1 004d3848
@@ -41,19 +36,17 @@ const vfs::TemplateInstanceVt k_follow_player_instance_vt = {game_instance_destr
 extern const vfs::InstanceDirVt k_spawn_dir_vt;
 extern const vfs::InstanceDirVt k_follow_player_dir_vt;
 
-// ---- Spawn (0x48-byte instances from the scream's pools)
-
-// @gow1 0036f128  the directory's destructor (instance_dir_destruct under its own table)
+// @gow1 0036f128
 void spawn_dir_destruct(vfs::Object* o) {
     *reinterpret_cast<bep<const void>*>(o) = &k_spawn_dir_vt;
     vfs::instance_dir_destruct(o);
 }
-// @gow1 0036f438  destructed, back to the vfs pool of its size
+// @gow1 0036f438
 void spawn_dir_destroy(vfs::Object* o) {
     *reinterpret_cast<bep<const void>*>(o) = &k_spawn_dir_vt;
     vfs::instance_dir_destroy(o);
 }
-// @gow1 0036e25c  a member changed: nothing
+// @gow1 0036e25c
 void spawn_dir_changed(vfs::InstanceDir*) {}
 
 const vfs::InstanceDirVt k_spawn_dir_vt = {{spawn_dir_destruct, spawn_dir_destroy, vfs::object_set_name,
@@ -61,8 +54,7 @@ const vfs::InstanceDirVt k_spawn_dir_vt = {{spawn_dir_destruct, spawn_dir_destro
     vfs::instance_dir_child, vfs::instance_dir_count, vfs::instance_dir_erase_at, vfs::dir_erase_quiet},
     spawn_dir_changed};   // @gow1 004d3888
 
-// @gow1 0036eb44  slot 0x10: a new instance on the templates' heap, in its directory, with the scream
-// tweak defaults (+0x14 3, +0x18 0, +0x30 0)
+// @gow1 0036eb44
 vfs::TemplateInstance* spawn_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* inst = static_cast<vfs::TemplateInstance*>(magic::scream_alloc_48());
@@ -79,7 +71,7 @@ vfs::TemplateInstance* spawn_make(vfs::TweakTemplate* t, const char* path, const
     return inst;
 }
 
-// @gow1 0036efac  slot 0x14: another directory for the instance (one more use); its defaults set again
+// @gow1 0036efac
 void spawn_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     inst->uses = u16(u16(inst->uses) + 1);
     vfs::instance_dir_create(path, name, t, inst, &k_spawn_dir_vt);
@@ -87,8 +79,6 @@ void spawn_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vf
     std::snprintf(full, sizeof full, "%s/%s", path, name);
     magic::scream_tweak_48_init(reinterpret_cast<u8*>(inst));
 }
-
-// ---- FollowPlayer (0x50-byte instances from the scream's pools)
 
 // @gow1 0036ed18
 void follow_player_dir_destruct(vfs::Object* o) {
@@ -109,8 +99,7 @@ const vfs::InstanceDirVt k_follow_player_dir_vt = {{follow_player_dir_destruct, 
     vfs::dir_erase_quiet},
     follow_player_dir_changed};   // @gow1 004d3978
 
-// @gow1 0036edc4  slot 0x10: a new instance with its defaults: "Indicator Time" (+0x14) 0.25, "Track Target"
-// (+0x18) 1, "Concussion Index" (+0x1c) -1, both names (+0x1e, +0x36) empty
+// @gow1 0036edc4
 vfs::TemplateInstance* follow_player_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* inst = static_cast<vfs::TemplateInstance*>(magic::scream_alloc_50());
@@ -131,7 +120,7 @@ vfs::TemplateInstance* follow_player_make(vfs::TweakTemplate* t, const char* pat
     return inst;
 }
 
-// @gow1 0036e7f4  slot 0x14: another directory for the instance (one more use)
+// @gow1 0036e7f4
 void follow_player_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     inst->uses = u16(u16(inst->uses) + 1);
     vfs::instance_dir_create(path, name, t, inst, &k_follow_player_dir_vt);
@@ -139,4 +128,4 @@ void follow_player_add_dir(vfs::TweakTemplate* t, const char* path, const char* 
     std::snprintf(full, sizeof full, "%s/%s", path, name);
 }
 
-}  // namespace gowc::game
+}

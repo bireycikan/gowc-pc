@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the game object's construction (0x393c8; GOW1
-// src/gow1/game/game_object.cpp game_construct 0x2ff4c). GOW2's object is 0x2024 bytes: 260 named interface
-// variables (words +0x14..+0x420) in a hash table of 0x119 slots at +0x434 (GOW1: 170 in 0xbf), then the
-// options, the progress state and a class 26 sound body at +0x1fd8. It also makes its own camera on the main view
-// and wakes the "CXT_ScreenGO" instance.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -24,123 +19,117 @@
 #include "gow1/engine/util_rng.h"
 
 extern "C" {
-// GOW2 globals (not named yet)
-extern gowc::be<gowc::u32> g_007f0e58;    // the main view (its cameras)
-extern gowc::u8 g_007f06e0[0xb0];         // the null camera definition
-extern gowc::be<gowc::u32> g_0054ecf8;    // Vibration's saved setting (1)
-extern gowc::be<gowc::u32> g_00576860;    // WideScreen's setting
-extern gowc::be<gowc::u32> g_00576864;    // ProgressiveScan's setting
-extern gowc::be<gowc::s16> g_005434a0;    // +0x220's start value
-extern gowc::be<gowc::u32> g_00576764;    // +0x218's start value
-extern gowc::be<gowc::u32> g_00576768;    // whole seconds played (game_flow2.cpp)
-extern gowc::be<gowc::u32> g_007eec74[];   // the instances' child-list slots by class
-extern gowc::be<gowc::u32> g_007f2e4c;    // the view being drawn
-extern gowc::be<gowc::f32> g_00543444;    // the screen objects' field of view (radians)
-extern gowc::u8 g_00543440[4];            // the last move code letter (game_move_info2)
-extern gowc::be<gowc::s32> g_0056ba4c[2];  // [0] set: the sound volumes changed (sound_banks.cpp)
+extern gowc::be<gowc::u32> g_007f0e58;
+extern gowc::u8 g_007f06e0[0xb0];
+extern gowc::be<gowc::u32> g_0054ecf8;
+extern gowc::be<gowc::u32> g_00576860;
+extern gowc::be<gowc::u32> g_00576864;
+extern gowc::be<gowc::s16> g_005434a0;
+extern gowc::be<gowc::u32> g_00576764;
+extern gowc::be<gowc::u32> g_00576768;
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::u32> g_007f2e4c;
+extern gowc::be<gowc::f32> g_00543444;
+extern gowc::u8 g_00543440[4];
+extern gowc::be<gowc::s32> g_0056ba4c[2];
 extern gowc::be<gowc::u32> g_0057678c;
-extern gowc::u8 g_00821cd4[0xb8];         // the sound settings (+0x90 the volumes, 0..0x400; GOW1 0x6cfe0c + 0x80)
-extern gowc::be<gowc::f32> g_0056baec;    // the frame time
-extern char g_00575488[8][0x80];          // the movie list's eight lines
-extern gowc::be<gowc::u32> g_00578158;    // the unlocks (0x0f: by 'G' level, 0xf0: by 'C' level, 0x100: 'CE')
-extern char g_00575888[8][0x80];          // the move list's eight name lines
-extern char g_00575c88[8][0x80];          // their button lines
-extern char g_00576088[0x80];             // the selected move's line
-extern gowc::u8 g_005710f4[];             // the "EV_" variables (0x1c each: +0 value, +8 name, +0x18 type; ends at an empty name)
-extern gowc::u8 g_0058b934[];             // the statistics (words)
-extern gowc::u8 g_00575450[0x28];         // the message text's two banks (0x14 each: +4 index, +8 messages, +0xc count)
-// not decompiled yet (GOW2): the game object's table 0x511320
-// the variables' change handlers
-// the move list's ids (not decompiled yet)
-// the movie list's (not decompiled yet)
-extern gowc::u8 g_006b9f0c[0x10];         // three words and a float (1)
-extern gowc::be<gowc::u32> g_00577e28;    // the movie list's pick
-extern gowc::be<gowc::u32> g_0058b930;    // the music player
-extern gowc::u8 g_005753f8[0xe00];        // +0xdf8 the video frame game_frame_begin2 last ran in
-extern gowc::be<gowc::s32> g_00577de8;    // the game flow's state (GOW1 0x53b080)
-extern gowc::be<gowc::u32> g_00577e38, g_00577e3c, g_00577e44, g_00577e2c;   // menus up (GOW1 0x53b0dc..)
-extern gowc::be<gowc::u32> g_00577ce0;    // the movie list is up
-extern gowc::be<gowc::u32> g_00577968;    // the player
-extern gowc::be<gowc::f32> g_005395b8;    // 0.0
-extern gowc::u8 g_005775b8[0x3b4];         // the hero state (+0x60 magic, +0x64 the third meter, +0x70 the orbs)
-extern gowc::be<gowc::u32> g_0057664c[2];  // the level system's two level slots
-extern gowc::be<gowc::f32> g_00539648;    // the prompt's fade time
-// not decompiled yet (GOW2)
-extern gowc::u8 g_00577c30[0x278];          // the game flow's block: +0 the menu state
-extern gowc::u8 g_00822544[];              // (no size: at 0x82253c + 8) the two pads
-extern gowc::be<gowc::u32> g_00576830;     // set: a start from the saves
-extern gowc::be<gowc::u32> g_00576834;     // (set by the bonus menu's free play)
-extern gowc::be<gowc::u32> g_00577cd4[];   // +4 (flow +0xa8): the frame the movie list was last switched
-extern gowc::be<gowc::u32> g_00577cdc;     // (flow +0xac) set when the movie list is switched
+extern gowc::u8 g_00821cd4[0xb8];
+extern gowc::be<gowc::f32> g_0056baec;
+extern char g_00575488[8][0x80];
+extern gowc::be<gowc::u32> g_00578158;
+extern char g_00575888[8][0x80];
+extern char g_00575c88[8][0x80];
+extern char g_00576088[0x80];
+extern gowc::u8 g_005710f4[];
+extern gowc::u8 g_0058b934[];
+extern gowc::u8 g_00575450[0x28];
+extern gowc::u8 g_006b9f0c[0x10];
+extern gowc::be<gowc::u32> g_00577e28;
+extern gowc::be<gowc::u32> g_0058b930;
+extern gowc::u8 g_005753f8[0xe00];
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00577e38, g_00577e3c, g_00577e44, g_00577e2c;
+extern gowc::be<gowc::u32> g_00577ce0;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::f32> g_005395b8;
+extern gowc::u8 g_005775b8[0x3b4];
+extern gowc::be<gowc::u32> g_0057664c[2];
+extern gowc::be<gowc::f32> g_00539648;
+extern gowc::u8 g_00577c30[0x278];
+extern gowc::u8 g_00822544[];
+extern gowc::be<gowc::u32> g_00576830;
+extern gowc::be<gowc::u32> g_00576834;
+extern gowc::be<gowc::u32> g_00577cd4[];
+extern gowc::be<gowc::u32> g_00577cdc;
 }
 namespace gowc::engine { void flash_inst_stop2(gowc::u32 f); }
-namespace gowc::engine {   // engine/pc_options.cpp (PC)
+namespace gowc::engine {
 bool pc_option_get(const char* name, gowc::u32* type, const void** val);
 bool pc_option_set(const char* name, gowc::u32 type, const void* val);
-}   // 0x2772b0 (flash_player2.cpp; GOW1 flash_inst_stop 0x181e50)
+}
 
 namespace gowc::engine {
-void anim_player_seek2(void* anim, f32 time);          // 0x20e36c (class3_track2.cpp)
-f32 anim_player_length2(void* anim);                  // 0x20ea10 (class3_track2.cpp)
-void c13_part_set_layer_mode2(u8* o, s32 mode);       // 0x27c3e4 (trail2.cpp)
-Instance* instance_from_def2(const ObjDef* def);      // 0x24ec34 (instance2.cpp)
-void instance_def_release2(Instance* in);             // 0x24ea98 (instance_put2.cpp)
-void instance_set_time_group2(Instance* in, s16 group);   // 0x24c484
-void level_class_collect_def2(ObjClass* c, const ObjDef* def, be<u32>* list);   // 0x255504 (instance_level2.cpp)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-Camera* camera_alloc();                                  // 0x2647b4 (src/engine/engine/camera_alloc.cpp)
-void camera_construct2(void* cam, const ObjDef* def);   // 0x264594 (src/gow2/engine/camera_server2.cpp)
-void c26_def_init_empty2(void* d);                      // 0x2a45d0 (src/gow2/engine/c26_server2.cpp)
-void c26_obj_play2(void* emitter, u32 sound);           // 0x2a3f68 (c26_server2.cpp)
-void c26_obj_stop_sound2(void* emitter, u32 sound);     // 0x2a35b0
-void c26_obj_stop_named2(void* emitter, const char* name);   // 0x2a3bb0
-u32 named_sound_find2(const char* name);                // 0x2a91ac
+void anim_player_seek2(void* anim, f32 time);
+f32 anim_player_length2(void* anim);
+void c13_part_set_layer_mode2(u8* o, s32 mode);
+Instance* instance_from_def2(const ObjDef* def);
+void instance_def_release2(Instance* in);
+void instance_set_time_group2(Instance* in, s16 group);
+void level_class_collect_def2(ObjClass* c, const ObjDef* def, be<u32>* list);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+Camera* camera_alloc();
+void camera_construct2(void* cam, const ObjDef* def);
+void c26_def_init_empty2(void* d);
+void c26_obj_play2(void* emitter, u32 sound);
+void c26_obj_stop_sound2(void* emitter, u32 sound);
+void c26_obj_stop_named2(void* emitter, const char* name);
+u32 named_sound_find2(const char* name);
 }
 
 namespace gowc::render {
-void set_screen_aa(u8 mode);   // 0x23fe8c (screen_targets.cpp)
-void view_add_camera(View* v, engine::Camera* cam, u32 priority);   // 0x298d80 (src/engine/render/view_cameras.cpp)
+void set_screen_aa(u8 mode);
+void view_add_camera(View* v, engine::Camera* cam, u32 priority);
 }
 
 namespace gowc::game {
-void game_flash_stop2(u8* g);   // 0x301c0 (twins_b173.cpp)
-void game_pickup_line_show2(f32 t, u8* g, s32 id);   // 0x31d20
-s32 game_msg_line2(u32 game, s32 id, s32 i, bep<const char>* out);   // 0x31a70 (messages2.cpp)
-void game_zone_choice_changed2(void* g, GameVar* v);       // 0x31b40
-void game_volume_changed2(void* g, GameVar* v);            // 0x33ea0
-void game_widescreen_changed2(void* g, GameVar* v);        // 0x33bf8
-void game_progressive_scan_changed2(void* g, GameVar* v);  // 0x2f3c8
-void game_sound_mode_changed2(void* g, GameVar* v);        // 0x33b90
-s32 game_move_info2(void* g, s32 id, be<u32>* a, be<u32>* b, be<u32>* c);   // 0x30b50
-s32 game_move_listed2(void* g, s32 id);   // 0x30e38
-s32 game_move_new2(void* g, s32 id);      // 0x3103c
-u32 rumble_named_hold2(const char* name);   // 0xc9fd4 (rumble2.cpp)
-void rumble_named_play2(const char* name);  // 0xc9e9c (rumble2.cpp)
-void game_destruct2(u8* g);                      // 0x344bc
-void game_destroy2(u8* g);                       // 0x34624
-void vibration_changed2(void* g, GameVar* var);  // 0x33c34
-void game_move_seen_set2(void* g, s32 id);       // 0x2f8a4
-s32 game_move_entry_find2(void* g, s32 id);      // 0x2f8d8
-void continue_word_set2(u32 v);                  // 0xc9d2c (game_flow2.cpp)
-s32 anim_player_clip2(engine::Obj* anim);   // 0x183bc (script_handlers2.cpp)
-void movie_play2(const char* name, s32 mode, u32 wait);   // 0x1efcc (script_entity_call2.cpp)
-void music_play2(f32 fade, u32 player, const char* track, s32 cross, s32 flag, s32 sync);   // 0xcdd50 (music2.cpp)
-void game_note_pickup_button2(u32 game, u32 inst);   // 0x338b4 (game_flow2.cpp)
-void music_stop_all2(void* player, f32 fade);   // 0xcd318 (music2.cpp)
+void game_flash_stop2(u8* g);
+void game_pickup_line_show2(f32 t, u8* g, s32 id);
+s32 game_msg_line2(u32 game, s32 id, s32 i, bep<const char>* out);
+void game_zone_choice_changed2(void* g, GameVar* v);
+void game_volume_changed2(void* g, GameVar* v);
+void game_widescreen_changed2(void* g, GameVar* v);
+void game_progressive_scan_changed2(void* g, GameVar* v);
+void game_sound_mode_changed2(void* g, GameVar* v);
+s32 game_move_info2(void* g, s32 id, be<u32>* a, be<u32>* b, be<u32>* c);
+s32 game_move_listed2(void* g, s32 id);
+s32 game_move_new2(void* g, s32 id);
+u32 rumble_named_hold2(const char* name);
+void rumble_named_play2(const char* name);
+void game_destruct2(u8* g);
+void game_destroy2(u8* g);
+void vibration_changed2(void* g, GameVar* var);
+void game_move_seen_set2(void* g, s32 id);
+s32 game_move_entry_find2(void* g, s32 id);
+void continue_word_set2(u32 v);
+s32 anim_player_clip2(engine::Obj* anim);
+void movie_play2(const char* name, s32 mode, u32 wait);
+void music_play2(f32 fade, u32 player, const char* track, s32 cross, s32 flag, s32 sync);
+void game_note_pickup_button2(u32 game, u32 inst);
+void music_stop_all2(void* player, f32 fade);
 
-u32 slot_ret0_b173(void*);   // 0x2f7a0 "return 0" (vslots_b173.cpp; c19: was GOW1 game_src_result, a link stub in gow2)
-const char* object_name2(u32 o);        // 0x270940 (game_flow2.cpp)
+u32 slot_ret0_b173(void*);
+const char* object_name2(u32 o);
 void game_frame_begin2(u8* g);
-s32 hero_all_upgraded2(u32 player);   // 0x89d8c (hero_stats2.cpp)
+s32 hero_all_upgraded2(u32 player);
 
 s32 game_src_get2(void* g, const char* name, u32* type, const void** val);
 s32 game_src_set2(void* g, const char* name, u32 type, const void* v);
-const char* pc_option_text2(s32 id, s32 idx);   // pc_options2.cpp (the PC settings rows' labels)
+const char* pc_option_text2(s32 id, s32 idx);
 s32 game_src_command2(void* g, const char* cmd, const char* arg, s32 id);
-void save_status_select2(s32 slot);   // 0xbaa1c (save2.cpp)
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
-void follow_volume_add_named2(const char* name, s32 kind, f32 w);           // 0x59704 (follow_cam2.cpp)
-void hero_cam_set_volumes2(u32 on);                                         // 0x56650 (follow_cam2.cpp)
+void save_status_select2(s32 slot);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
+void follow_volume_add_named2(const char* name, s32 kind, f32 w);
+void hero_cam_set_volumes2(u32 on);
 
 namespace {
 
@@ -156,20 +145,17 @@ using Slot = void (*)();
 const Slot k_game_vt2[] = {reinterpret_cast<Slot>(game_src_get2), reinterpret_cast<Slot>(game_src_set2), reinterpret_cast<Slot>(game_src_command2), reinterpret_cast<Slot>(slot_ret0_b173),
                            reinterpret_cast<Slot>(game_frame_begin2), reinterpret_cast<Slot>(game_destruct2), reinterpret_cast<Slot>(game_destroy2)};   // @gow2 00511320
 
-// one of the variables the constructor registers, in its order (the word's initial value goes in after it)
 struct GameVarInit2 {
-    u8 type;             // 0 string, 1 float, 7 integer, 42 a statistic
+    u8 type;
     const char* name;
     u8 saved;
     s32 init;
     void (*on_change)();
 };
 
-}  // namespace
+}
 
-// @gow2 000320c4  (GOW1 game_play_sound 0x2e3b4) sound slot `slot` (its name: 0x5753f8 + 0xd28, 0x20 each) plays
-// `sound` ("SND_" added when missing) on the game's sound emitter (+0x1fd8); the slot's previous sound stops first when
-// it loops; no name: the slot's sound stops and the slot is emptied
+// @gow2 000320c4
 void game_play_sound2(void* gv, s32 slot, const char* sound) {
     const u32 body = *ptr<be<u32>>(addr_of(gv) + 0x1fd8);
     char* cur = reinterpret_cast<char*>(g_005753f8 + 0xd28 + slot * 0x20);
@@ -195,15 +181,14 @@ void game_play_sound2(void* gv, s32 slot, const char* sound) {
 
 namespace {
 
-// @gow2 00032f7c  (GOW1 game_sound_var_changed 0x2eb94) Sound1..Sound4 changed: that slot plays the new text
+// @gow2 00032f7c
 void sound_var_changed2(void* g, GameVar* var) {
     char* end;
     const u32 n = u32(std::strtoul(var->name.get() + 5, &end, 10));
     game_play_sound2(g, s32(n - 1), ptr<const char>(u32(*var->value.get())));
 }
 
-// @gow2 0003424c  the sprite the flash player is setting a variable in now (class 27's level: +0x50 its flash
-// instance, +0xdc its player, +0xcb4 that sprite; 0: none)
+// @gow2 0003424c
 u32 flash_setting_sprite2() {
     const u32 lvl = vcall<u32>(engine::obj_class_by_index(27), 18);
     if (!lvl) return 0;
@@ -212,25 +197,19 @@ u32 flash_setting_sprite2() {
     return *ptr<be<u32>>(u32(*ptr<be<u32>>(inst + 0xdc)) + 0xcb4);
 }
 
-// ---- the screen objects (ScreenGO / AddSO / RemSO): a "go<name>" instance drawn on the flash
-// player's setting sprite through its matrix hook (+0x5c; the instance in +0x60).
 namespace {
 be<u32>& sw(u32 a) { return *ptr<be<u32>>(a); }
 be<f32>& sf(u32 a) { return *ptr<be<f32>>(a); }
 u16 sh(u32 a) { return *ptr<be<u16>>(a); }
-// the world matrix's stamp moved on; the node's +0x68 takes it when it has no parent (+0x60 -1)
 void touch_world(u32 n) {
     const u64 stamp = u64(engine::g_xform_stamp) + 1;
     engine::g_xform_stamp = stamp;
     *ptr<be<u64>>(n + 0x68) = s16(sh(n + 0x60)) == -1 ? stamp : 0ull;
 }
-}  // namespace
+}
 
-// @gow2 00034098  a screen object's model part (node: a class 15 or 17 child): layer mode 4, flags +0xc0 |= 0x100000
-// and +0xc8 &= ~0x100000, its position zeroed, mask 0x40000000, and the entry of its level's list (+0x80, the entry's
-// +6 equal to the node's low id) gets +0x48 bit 0x40000000 (none: the PS3 writes address 0x48; skipped here).
-// Checked against the asm.
-void screen_go_part2(u32 /*game*/, u32 node) {
+// @gow2 00034098
+void screen_go_part2(u32, u32 node) {
     sw(node + 0xd4) = 4u;
     engine::c13_part_set_layer_mode2(ptr<u8>(node), 4);
     sw(node + 0xc0) = u32(sw(node + 0xc0)) | 0x100000u;
@@ -254,12 +233,7 @@ void screen_go_part2(u32 /*game*/, u32 node) {
     }
 }
 
-// @gow2 00037a38  the screen object's matrix hook (sprite +0x5c). Mode 0 (drawn, m the sprite's matrix): the field of
-// view (once per sprite: the first of it and its parents that is visible with +0x34 > 0, in degrees; else 1 degree)
-// goes to the drawn view's camera (+0x360's first, +0xf8, +0x100 bit 0), the view's +0x388 / +0x38c / +0x3a0 get
-// the depth (the player's +0xc50 +0x34 / 20 over tan(fov / 2)) x -0.1 / x -100 / 1, the instance's matrix becomes m
-// scaled (10, -10, 10), at m's x, y / 2 and -depth / 2, and the instance is activated (when not active, +4 bit 4).
-// Mode 1: the instance deactivated (when active). Mode 2: the instance released. Checked against the asm.
+// @gow2 00037a38
 void screen_go_draw2(u32 sprite, u32 mode, engine::Mat4* m) {
     const u32 inst = sw(sprite + 0x60);
     if (!inst) return;
@@ -276,10 +250,10 @@ void screen_go_draw2(u32 sprite, u32 mode, engine::Mat4* m) {
     const u32 view = g_007f2e4c;
     const u32 vhead = view + 0x360;
     const u32 cam = u32(sw(vhead)) != vhead ? u32(sw(u32(sw(vhead)) + 8)) : 0u;
-    const u32 last = addr_of(g_005753f8) + 0xdd4;   // the sprite whose field of view g_00543444 holds
+    const u32 last = addr_of(g_005753f8) + 0xdd4;
     if (u32(sw(last)) != sprite) {
         sw(last) = sprite;
-        g_00543444 = 0.0174532942f;   // TOC 0x539b20
+        g_00543444 = 0.0174532942f;
         for (u32 s = sprite; s; s = sw(s + 4)) {
             if (engine::vcall<u32>(ptr<void>(s), 2) && f32(sf(s + 0x34)) > 0.0f) {
                 g_00543444 = f32(sf(s + 0x34)) / 180.0f * 3.14159274f;
@@ -289,7 +263,7 @@ void screen_go_draw2(u32 sprite, u32 mode, engine::Mat4* m) {
     }
     const f32 fov = g_00543444;
     const f32 half = fov * 0.5f;
-    if (cam) {   // (port guard: the PS3 writes address 0x100 / 0xf8)
+    if (cam) {
         sw(cam + 0x100) = u32(sw(cam + 0x100)) | 1u;
         sf(cam + 0xf8) = fov;
     }
@@ -311,24 +285,20 @@ void screen_go_draw2(u32 sprite, u32 mode, engine::Mat4* m) {
     if (!(sh(inst + 4) & 4)) ic->vt->activate(ic, ptr<engine::ObjHdr>(inst));
 }
 
-// @gow2 00037e18  RemSO: the screen object of the sprite (0: the setting sprite) released (the hook's mode 2).
-// Checked against the asm.
-void screen_go_remove2(u32 /*game*/, u32 sprite) {
+// @gow2 00037e18
+void screen_go_remove2(u32, u32 sprite) {
     if (!sprite) sprite = flash_setting_sprite2();
     if (sprite) screen_go_draw2(sprite, 2, nullptr);
 }
 
-// @gow2 00038bf8  AddSO / ScreenGO: the setting sprite's screen object (any old one released) made from "go<name>":
-// found by name in the "CXT_ScreenGO" instance's level (entered around the build), else in the two levels' (+0x14)
-// own (entered, then the world left). Its class 15 and 17 children become screen parts, its position is zeroed, its
-// time group 2, and the sprite's hook set. Checked against the asm.
+// @gow2 00038bf8
 void screen_go_add2(u32 game, const char* name) {
     const u32 sprite = flash_setting_sprite2();
     if (!sprite) return;
     if (sw(sprite + 0x60)) screen_go_remove2(game, sprite);
     char buf[0x40] = {'g', 'o', 0};
     std::strncat(buf, name, sizeof buf - 3);
-    u32 lvl = 0;   // the level entered for the CXT_ScreenGO build (left again after it)
+    u32 lvl = 0;
     engine::Instance* in = nullptr;
     if (void* dp = engine::find_named(buf)) {
         const u32 def = addr_of(dp);
@@ -374,20 +344,14 @@ void screen_go_add2(u32 game, const char* name) {
     *ptr<bfn<void(u32, u32, engine::Mat4*)>>(sprite + 0x5c) = screen_go_draw2;
 }
 
-// @gow2 00038480  AnimSO / ScreenGO's clip: the setting sprite's screen object plays a clip on its animation (class 3
-// child): by name, "!n" by index, "" stops it (time 0, rate 0); "$name" plays clip 0 of the "MAT_name" material's
-// animation (+0x4c of the material in its class 15 child's list +0xd0, its +0x28 bit 2 cleared). Mode: 0x10 only
-// deactivates it, 0x11 only activates it; else it is activated, the clip started (blend -1; again when the clip runs
-// already but its loop mode differs or bit 8 is clear; flags 0x108: started twice), and its started tracks told
-// (slot 7). Then 0x12: time y, rate 0; else the rate x (minus with bit 0), the time y (bit 8 keeps it; bit 0 and y
-// <= 0: the clip's length) and the loop mode 4 (bit 4), 1 (bit 2) or 2. Checked against the asm.
-void screen_go_animate2(u32 /*game*/, const char* name, s32 mode, f32 x, f32 y) {
+// @gow2 00038480
+void screen_go_animate2(u32, const char* name, s32 mode, f32 x, f32 y) {
     const u32 sprite = flash_setting_sprite2();
     if (!sprite) return;
     const u32 inst = sw(sprite + 0x60);
     if (!inst) return;
     u32 anim = 0;
-    s32 want = -1;   // the clip index wanted (-1: by name)
+    s32 want = -1;
     if (name[0] == '$') {
         char mat[0x20] = {'M', 'A', 'T', '_', 0};
         const char* p = name + 1;
@@ -407,7 +371,7 @@ void screen_go_animate2(u32 /*game*/, const char* name, s32 mode, f32 x, f32 y) 
         if (!mp) return;
         const u32 m = addr_of(mp);
         const u32 n = sw(inst + u32(g_007eec74[15]) * 4 + 0xb0 + 8);
-        if (!n) return;   // (port guard: the PS3 reads address 0xd0)
+        if (!n) return;
         const u32 list = sw(n - 0x14 + 0xd0);
         const s32 cnt = s32(u32(sw(list + 4)));
         if (cnt <= 0) return;
@@ -465,7 +429,7 @@ void screen_go_animate2(u32 /*game*/, const char* name, s32 mode, f32 x, f32 y) 
     if (start) {
         if (engine::anim_player_flags(a) & 0x108) engine::anim_play_clip2(-1.0f, a, idx, nullptr, 0, 1, 0);
         be<u32> tracks[0x80];
-        const u32 cnt = engine::anim_play_clip2(-1.0f, a, idx, tracks, 0x80, 1, 0);   // TOC 0x539b50
+        const u32 cnt = engine::anim_play_clip2(-1.0f, a, idx, tracks, 0x80, 1, 0);
         for (u32 i = 0; i < cnt; ++i) {
             if (const u32 t = tracks[i]) engine::vcall<void>(ptr<void>(t), 7);
         }
@@ -486,19 +450,19 @@ void screen_go_animate2(u32 /*game*/, const char* name, s32 mode, f32 x, f32 y) 
     engine::anim_player_set_eval_flags(a, 0x8000000u | loop);
 }
 
-// @gow2 000342d4  FOV's change: the sprite's +0x34 (a float)
+// @gow2 000342d4
 void fov_changed2(void*, GameVar* v) {
     if (const u32 s = flash_setting_sprite2()) *ptr<be<f32>>(s + 0x34) = *reinterpret_cast<be<f32>*>(v->value.get());
 }
-// @gow2 00034314  OverUnder's change: the sprite's forced timeline flag (+0x1a, 16 bits)
+// @gow2 00034314
 void over_under_changed2(void*, GameVar* v) {
     if (const u32 s = flash_setting_sprite2()) *ptr<be<u16>>(s + 0x1a) = u16(u32(*v->value.get()));
 }
-// @gow2 00034354  DropShadowOffset's change: the sprite's drop shadow offset (+0x30, a float)
+// @gow2 00034354
 void drop_shadow_offset_changed2(void*, GameVar* v) {
     if (const u32 s = flash_setting_sprite2()) *ptr<be<f32>>(s + 0x30) = *reinterpret_cast<be<f32>*>(v->value.get());
 }
-// @gow2 00034394  DropShadowColor's change: the sprite's drop shadow colour (+0x2c, a r g b)
+// @gow2 00034394
 void drop_shadow_color_changed2(void*, GameVar* v) {
     if (const u32 s = flash_setting_sprite2()) *ptr<be<u32>>(s + 0x2c) = u32(*v->value.get());
 }
@@ -766,27 +730,26 @@ const GameVarInit2 k_game_vars2[kVarCount2] = {
     {42, "Stat_AirShatters", 1, 21, nullptr},   // +0x420
 };
 
-// @gow2 0002f7ac @gow2 0026c400  GOW1 msg_index_compare (closed pair 0x2ca9c)
+// @gow2 0002f7ac @gow2 0026c400
 int msg_index_compare2(const void* a, const void* b) {
     return int(u16(*static_cast<const be<u16>*>(a))) - int(u16(*static_cast<const be<u16>*>(b)));
 }
 
-// @gow2 002a6734  GOW1 sound_volume 0x1b29ac: a volume of the sound settings (0 music, 1 effects; 0..0x400)
+// @gow2 002a6734
 s32 sound_volume2(s32 which) { return s32(*reinterpret_cast<const be<u32>*>(g_00821cd4 + 0x90 + 4 * which)); }
 
-// a 0..0x400 volume as the options' 0..10
 s32 volume_tenths(s32 v) { return (v * 10 + 10) / 1024; }
 
-}  // namespace
+}
 
-// @gow2 0002f3d8  GOW1 game_var_hash 0x2c638: h = h * 31 + c over the name's bytes, mod 0x119
+// @gow2 0002f3d8
 s32 game_var_hash2(void*, const char* name) {
     u32 h = 0;
     for (const u8* p = reinterpret_cast<const u8*>(name); *p; ++p) h = h * 31 + *p;
     return s32(h % kVarSlots2);
 }
 
-// @gow2 0002f424  GOW1 game_var_free_slot 0x2c684: the first free slot from the name's hash on; -1: full
+// @gow2 0002f424
 u32 game_var_free_slot2(void* g, const char* name) {
     u32 i = u32(game_var_hash2(g, name));
     const u32 end = i != 0 ? i - 1 : kVarSlots2 - 1;
@@ -797,8 +760,7 @@ u32 game_var_free_slot2(void* g, const char* name) {
     return 0xffffffffu;
 }
 
-// @gow2 0002f4e4  GOW1 game_var_add 0x2c744: `name` bound to the word at `value` (a full table writes the slot
-// before the first one, as on the PS3)
+// @gow2 0002f4e4
 void game_var_add2(void* g, u32 type, const char* name, u32 saved, be<u32>* value, void (*on_change)()) {
     const u32 i = game_var_free_slot2(g, name);
     auto* v = ptr<GameVar>(addr_of(g) + kVarSlotsAt + i * u32(sizeof(GameVar)));
@@ -810,7 +772,7 @@ void game_var_add2(void* g, u32 type, const char* name, u32 saved, be<u32>* valu
     v->_14 = 0;
 }
 
-// @gow2 00018c30  an "EV_" variable: 1 and its type (0 float, 1 int, 2 bool, 3 text) and value word, or 0
+// @gow2 00018c30
 s32 ev_var_get2(const char* name, u32* type, be<u32>* val) {
     for (u8* e = g_005710f4; e[8]; e += 0x1c) {
         if (std::strcmp(reinterpret_cast<const char*>(e + 8), name) == 0) {
@@ -822,7 +784,7 @@ s32 ev_var_get2(const char* name, u32* type, be<u32>* val) {
     return 0;
 }
 
-// @gow2 00018b60  an "EV_" variable's value word set; 0: no such variable
+// @gow2 00018b60
 s32 ev_var_set2(const char* name, u32, u32 val) {
     for (u8* e = g_005710f4; e[8]; e += 0x1c) {
         if (std::strcmp(reinterpret_cast<const char*>(e + 8), name) == 0) {
@@ -833,9 +795,9 @@ s32 ev_var_set2(const char* name, u32, u32 val) {
     return 0;
 }
 
-// @gow2 00018d18 @gow2 00018c2c  (two branches to the above)
+// @gow2 00018d18 @gow2 00018c2c
 
-// @gow2 00031e84  GOW1 game_var_find 0x2e1d4: the slot of a registered variable from the name's hash on (-1: none)
+// @gow2 00031e84
 s32 game_var_find2(void* g, const char* name) {
     u32 i = u32(game_var_hash2(g, name));
     const u32 end = i != 0 ? i - 1 : kVarSlots2 - 1;
@@ -848,15 +810,13 @@ s32 game_var_find2(void* g, const char* name) {
     }
 }
 
-// @gow2 00031f5c  GOW1 game_var_of 0x2e234
+// @gow2 00031f5c
 GameVar* game_var_of2(void* g, const char* name) {
     const s32 i = game_var_find2(g, name);
     return i < 0 ? nullptr : slot(static_cast<u8*>(g), u32(i));
 }
 
-// @gow2 00030274  GOW1 game_msg_lookup 0x2d054 over GOW2's two message banks: how many messages id `id` has
-// (0: none); *first gets the address of its first message's pointer, and then *kind 1 when the third character
-// before that message's text is 'H', 2 when 'T', else 0
+// @gow2 00030274
 s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind) {
     for (u32 b = 0; b < 2; ++b) {
         u8* bank = g_00575450 + b * 0x14;
@@ -881,8 +841,7 @@ s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind) {
     return 0;
 }
 
-// @gow2 000303d8  a number read from message n + 1499: its third text as a decimal (only when the message has
-// exactly three texts; else 3; 0 for n <= 0)
+// @gow2 000303d8
 s32 game_msg_number2(void*, s32 n) {
     if (n <= 0) return 0;
     be<u32> first = 0;
@@ -891,10 +850,7 @@ s32 game_msg_number2(void*, s32 n) {
     return s32(std::strtoul(ptr<const char>(u32(*ptr<be<u32>>(u32(first) + 8))), &end, 10));
 }
 
-// @gow2 00030458  an alternative level's message: message n + 1499 (n >= 1), or for n < 0 a random one in 0..the
-// game's +0x2b4 count (rng; at least 5 away from each one picked since 0x3062c cleared the list at the prompt block's
-// +0x80, the picks kept from +0x84). With `num` its number (*num 3, or the message's third text as a decimal when it
-// has exactly three texts). Its second text (+4). Checked against the asm.
+// @gow2 00030458
 u32 game_alt_level_text2(u8* g, s32 n, be<u32>* num) {
     s32 id = n - 1;
     if (n < 0) {
@@ -904,7 +860,7 @@ u32 game_alt_level_text2(u8* g, s32 n, be<u32>* num) {
             const s32 total = s32(*reinterpret_cast<be<s32>*>(g + 0x2b4));
             const s32 r = s32(engine::rng_next(&engine::g_rng) * f32(total));
             const s32 c = cnt;
-            if (c < 0) continue;   // (as the asm: a negative count never takes a pick)
+            if (c < 0) continue;
             bool near = false;
             for (s32 k = 0; k < c && !near; ++k) near = u32(r - s32(pick(k)) + 4) <= 8u;
             if (near) continue;
@@ -924,9 +880,7 @@ u32 game_alt_level_text2(u8* g, s32 n, be<u32>* num) {
     return u32(*ptr<be<u32>>(u32(first) + 4));
 }
 
-// @gow2 0003062c  the three alternative levels' texts (the prompt block's +0xc / +0x10 / +0x14, numbers at +0 / +4 /
-// +8) from the game's (+0x2b8 on, +0x2c4 the message), (+0x2c8, +0x2d4), (+0x2d8, +0x2e4); the random picks list
-// (+0x80) and the texts cleared first. Checked against the asm.
+// @gow2 0003062c
 void game_alt_levels_pick2(u8* g) {
     auto bw = [](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(g_005753f8 + off); };
     bw(0x80) = 0u;
@@ -941,11 +895,7 @@ void game_alt_levels_pick2(u8* g) {
     }
 }
 
-// @gow2 00032fe4  (GOW1 game_src_get 0x2f5b0) the "PS2_" source's read: a name starting with a digit is a message
-// ("<id>" its first text, "<id>a".."<id>z" / "<id>A".. the next ones); "EV_<name>" an EV_ variable (an int 0 when
-// there is none) in the block's +0xda8; a registered variable (a statistic (42) as an int from the statistics; a
-// string's word is its text's address); "WadName": the current level's name from the world class (entry 22, vtable
-// slot 0x48); "Stat_PlayTime": the time played as h:mm:ss; 1: none of these
+// @gow2 00032fe4
 s32 game_src_get2(void* g, const char* name, u32* type, const void** val) {
     if (u8(name[0] - '0') <= 9) {
         char* end;
@@ -980,7 +930,7 @@ s32 game_src_get2(void* g, const char* name, u32* type, const void** val) {
         } else if (kind == 2) {
             *type = 5;
         } else if (kind == 3) {
-            *type = 0;   // (the word holding the text's address handed out as the text)
+            *type = 0;
         }
         *val = w;
         return 0;
@@ -1013,10 +963,7 @@ s32 game_src_get2(void* g, const char* name, u32* type, const void** val) {
     return 0;
 }
 
-// @gow2 000333d0  (GOW1 game_src_set 0x2ebfc) the "PS2_" source's write: "EV_<name>" an EV_ variable (its value
-// converted to its type: 0 float, 1 int, 2 bool, 3 a text copy); else a registered variable that is not saved
-// takes the value (a float, an int, or a copy of its text, the old text freed), then its change handler runs;
-// 1: no such variable (or a saved one)
+// @gow2 000333d0
 s32 game_src_set2(void* g, const char* name, u32 type, const void* v) {
     if (engine::pc_option_set(name, type, v)) return 0;   // PC: the PC settings rows
     if (std::strncmp(name, "EV_", 3) == 0) {
@@ -1041,13 +988,12 @@ s32 game_src_set2(void* g, const char* name, u32 type, const void* v) {
         break;
     default: break;
     }
-    // (a member function pointer on the PS3: never virtual here, the adjustment always 0)
     if (void* f = var->on_change.get())
         reinterpret_cast<void (*)(void*, GameVar*)>(f)(static_cast<u8*>(g) + u32(var->_14), var);
     return 0;
 }
 
-// @gow2 0002fb7c  an FSCommand argument's next number (decimal; dflt when the text has ended), the cursor past it
+// @gow2 0002fb7c
 s32 cmd_next_int2(const char** cur, s32 dflt) {
     const char* p = *cur;
     while (*p == ' ') *cur = ++p;
@@ -1058,7 +1004,7 @@ s32 cmd_next_int2(const char** cur, s32 dflt) {
     return v;
 }
 
-// @gow2 00031fb0  the next number as a float (strtod; dflt when the text has ended), the cursor past it
+// @gow2 00031fb0
 f32 cmd_next_float2(const char** cur, f32 dflt) {
     const char* p = *cur;
     while (*p == ' ') *cur = ++p;
@@ -1069,7 +1015,7 @@ f32 cmd_next_float2(const char** cur, f32 dflt) {
     return v;
 }
 
-// @gow2 0002f6f8  the next word copied out (up to a space or the end), the cursor past it
+// @gow2 0002f6f8
 void cmd_next_word2(const char** cur, char* out) {
     while (**cur == ' ') ++*cur;
     char* o = out;
@@ -1080,9 +1026,7 @@ void cmd_next_word2(const char** cur, char* out) {
     *o = 0;
 }
 
-// @gow2 000343d4  "SetCamera <name>": the camera manager (class 27, slot 0x48) drops its current camera (the camera's
-// class, slot 0x40), the camera volumes off, the follow camera definition named taken at once, then the world
-// class (22) told (slot 0x44)
+// @gow2 000343d4
 void game_set_camera2(void*, const char* name) {
     const u32 mgr = vcall<u32>(engine::obj_class_by_index(27), 18);
     const u32 cam = u32(*ptr<be<u32>>(mgr + 0x44));
@@ -1093,15 +1037,13 @@ void game_set_camera2(void*, const char* name) {
     vcall<u32>(engine::obj_class_by_index(22), 17);
 }
 
-// @gow2 00037e78  "AnimateGO <object> <clip>": the instance of the level's "go<object>" (the first one class 1's
-// levels hold) plays the clip named on its animation (class 3 child) at once, which is woken when asleep
+// @gow2 00037e78
 void game_animate_go2(void*, const char* obj, const char* clip) {
     const u32 lvl = vcall<u32>(engine::obj_class_by_index(27), 18);
     char name[0x20] = {'g', 'o'};
     std::strcpy(name + 2, obj);
     const u32 def = engine::level_find(ptr<u8>(u32(*ptr<be<u32>>(lvl + 0x44))), name);
     if (!def) return;
-    // class 1's level class for the current level set (its +0x44th 12-byte entry at +0x24, slot +0xd4)
     const u32 c1 = addr_of(engine::obj_class_by_index(1));
     const u32 e = u32(*ptr<be<u32>>(c1 + 0x24)) + u32(*ptr<be<u32>>(c1 + 0x44)) * 12;
     const u32 link = *ptr<be<u32>>(u32(*ptr<be<u32>>(e)) + u32(*ptr<be<u32>>(c1 + 0xd4)) * 4);
@@ -1140,7 +1082,7 @@ void game_animate_go2(void*, const char* obj, const char* clip) {
     }
 }
 
-// @gow2 000b41e4  the flow's movie list switched on or off (0x577ce0), at most once in 4 frames; 0x577cdc set
+// @gow2 000b41e4
 void flow_movie_list_toggle2() {
     const u32 now = ::gowc::render::g_video.frame;
     if (now - 4 <= u32(g_00577cd4[1])) return;
@@ -1149,12 +1091,7 @@ void flow_movie_list_toggle2() {
     g_00577ce0 = u32(g_00577ce0) == 0 ? 1u : 0u;
 }
 
-// @gow2 00030b50  a move list id's facts from its message (id within +0x1efc..+0x1f00, at least 3 lines; else 0):
-// its third line's code: *b its first letter is 'S'; with 2+ letters *a the third is 'H' and *c the move is still
-// locked: by its letter (kept in 0x543440) the unlock word it needs (A +0x9c, G +0xa4, I +0xa0, R +0xa8) or the
-// weapon it needs (B: level 1 + the digit above +0x25c; C +0x90 / +0x274, E +0x7c / +0x260, H +0x94 / +0x278,
-// L +0x84 / +0x268, M +0x88 / +0x26c, O +0x98 / +0x27c, T +0x80 / +0x264, W +0x8c / +0x270: not owned, or the
-// level above its level). Checked against the asm.
+// @gow2 00030b50
 s32 game_move_info2(void* gv, s32 id, be<u32>* a, be<u32>* b, be<u32>* c) {
     u8* g = static_cast<u8*>(gv);
     if (s32(u32(word(g, 0x1efc))) > id || s32(u32(word(g, 0x1f00))) < id) return 0;
@@ -1190,9 +1127,7 @@ s32 game_move_info2(void* gv, s32 id, be<u32>* a, be<u32>* b, be<u32>* c) {
     return 1;
 }
 
-// @gow2 00030e38  1 when the move list shows the id: a 'S' one always; an 'H' one by the letter kept (E, M, W: not
-// +0x84 or the word 0x57678c set; L: +0x84 is 1; T: +0x84 is 0; others always); else an unlocked one whose entry is
-// marked (+0x1ebe), id 726 / 730 only with +0x90 1 and +0x274 at most 1 / exactly 2. Checked against the asm.
+// @gow2 00030e38
 s32 game_move_listed2(void* gv, s32 id) {
     u8* g = static_cast<u8*>(gv);
     be<u32> a, b, c;
@@ -1216,9 +1151,7 @@ s32 game_move_listed2(void* gv, s32 id) {
     return (u32(word(g, 0x90)) == 1 && u32(word(g, 0x274)) == 2) ? 1 : 0;
 }
 
-// @gow2 0003103c  1 when the id is a new move: a non-'H' one not seen yet (+0x1f3c bits; an unseen 726 only with
-// +0x90 1 and +0x274 at most 1), or an unlocked 'H' header whose following moves (up to the first 'H' or 'S' one,
-// skipping locked ones) hold a new one. Checked against the asm.
+// @gow2 0003103c
 s32 game_move_new2(void* gv, s32 id) {
     u8* g = static_cast<u8*>(gv);
     be<u32> a, b, c;
@@ -1239,12 +1172,7 @@ s32 game_move_new2(void* gv, s32 id) {
     return seen == 0 ? 1 : 0;
 }
 
-// @gow2 00032ba4  (GOW1 game_move_scroll's GOW2 form) "MoveScroll n": 0 / 2 scroll up / down (+0x1f10 -1 / 1, the
-// nav sound, +0x1f50 1, +0x1f0c the selection), 1 / 3 stop; 4 rebuilds the list (from 700, after the game is beaten
-// (+0x208 2) 790, to 789 / 798: the plain moves (0x30b50) listed with their ids at +0x1ebc, the end at the first id it
-// does not know, the selection at the top) and takes the move list's six title lines (message 799) once; 5 picks the
-// selection: one neither locked nor hidden toggles its entry's mark (+0x1ebe) and, when not plain, its entry's id
-// becomes the selection (the top moved up to it); else the negative sound. Checked against the asm.
+// @gow2 00032ba4
 void game_move_scroll2(u32 game, s32 how) {
     u8* g = ptr<u8>(game);
     void* gv = g;
@@ -1292,7 +1220,7 @@ void game_move_scroll2(u32 game, s32 how) {
             word(g, 0x1f00) = u32(i - 1);
         }
         const u32 t = word(g, 0x1f24);
-        if (t && *ptr<char>(t)) return;   // (port guard: the PS3 reads address 0 without titles)
+        if (t && *ptr<char>(t)) return;
         be<u32> first;
         const s32 n = game_msg_lookup2(0x31f, &first, nullptr);
         for (s32 k = 0; k < n && k < 6; ++k) word(g, 0x1f24 + k * 4) = u32(*ptr<be<u32>>(u32(first) + k * 4));
@@ -1322,12 +1250,7 @@ void game_move_scroll2(u32 game, s32 how) {
     }
 }
 
-// @gow2 000329b0  (GOW1 game_bonus_scroll) the bonus menu's FSCommand "BonusScroll n": 4 closes it (its words
-// cleared, the movie list switched); otherwise only in the menu (state 3) with the movie list up and nothing chosen
-// (+0x1f94, +0x1f7c): 0 / 2 move up / down (the sound, +0x1f98 1, +0x1f64 the current +0x1f60, +0x1f68 -1 / 1,
-// +0x1f90 0), 1 / 3 stop (+0x1f68 0, +0x1f90 1), 5 picks the entry when it is still (+0x1f68 0) by its kind (the
-// first character of +0x1f84): 'C' the combat arena ("Cmbt11", 0x576830 set), 'F' free play ("Free11", 0x576834
-// set), 'P' a page of messages (+0x1f80 1, the message lookup of +0x1f60 into +0x1f8c, which then moves on 0x20)
+// @gow2 000329b0
 void game_bonus_scroll2(u32 ga, s32 n) {
     u8* g = ptr<u8>(ga);
     if (n == 4) {
@@ -1382,8 +1305,7 @@ void game_bonus_scroll2(u32 ga, s32 n) {
     }
 }
 
-// @gow2 00039008  (GOW1 game_src_command 0x2e288) the "PS2_" source's FSCommands: GOW1's three, and EntityEvent n
-// (script event 0x425), the screen objects' AnimateGO / ScreenGO / AddSO / AnimSO / RemSO, and SetCamera
+// @gow2 00039008
 s32 game_src_command2(void* g, const char* cmd, const char* arg, s32) {
     const u32 ga = addr_of(g);
     const char* cur = arg;
@@ -1423,18 +1345,18 @@ s32 game_src_command2(void* g, const char* cmd, const char* arg, s32) {
     return 0;
 }
 
-// @gow2 00033a34  the options from the sound settings and the saved settings; the counters cleared
+// @gow2 00033a34
 void game_options_reset2(void* gv) {
     auto* g = static_cast<u8*>(gv);
     word(g, 0x200) = 0xffffffffu;
     for (u32 off = 0x1e4; off <= 0x1fc; off += 4) word(g, off) = 0;
-    word(g, 0x3a4) = u32(volume_tenths(sound_volume2(0)));          // MusicVolume
-    word(g, 0x3a8) = u32(volume_tenths(sound_volume2(1)));          // SoundVolume
-    word(g, 0x3ac) = u32(g_0054ecf8);                                // Vibration
-    word(g, 0x3b4) = u32(g_00576860);                                // WideScreen
-    word(g, 0x3b8) = u32(g_00576864);                                // ProgressiveScan
-    word(g, 0x3bc) = 0xffffffffu;   // SoundMode: GOW2's listener_slot_5_copy 0x2a669c (just -1)
-    word(g, 0x3c0) = 3;                                              // ShowMsgTips
+    word(g, 0x3a4) = u32(volume_tenths(sound_volume2(0)));
+    word(g, 0x3a8) = u32(volume_tenths(sound_volume2(1)));
+    word(g, 0x3ac) = u32(g_0054ecf8);
+    word(g, 0x3b4) = u32(g_00576860);
+    word(g, 0x3b8) = u32(g_00576864);
+    word(g, 0x3bc) = 0xffffffffu;
+    word(g, 0x3c0) = 3;
     word(g, 0x224) = 0;
     word(g, 0x220) = u32(s32(s16(g_005434a0)));
     word(g, 0x1e8c) = 0;
@@ -1442,8 +1364,7 @@ void game_options_reset2(void* gv) {
     word(g, 0x1e90) = 0;
 }
 
-// @gow2 00031218  the move list's line `row` from the cursor id (+0x1f18) into *name / *buttons (and, for the
-// selected id, the description words +0x13c..+0x148); then the cursor moves on to the next listed id
+// @gow2 00031218
 // @lib gow2 00373638 sprintf @lib gow2 00372ad8 strcpy @lib gow2 0036d884 strlen @lib gow2 0037264c strcat
 void game_move_line2(void* gv, s32 row, be<u32>* name, be<u32>* buttons) {
     auto* g = static_cast<u8*>(gv);
@@ -1453,7 +1374,7 @@ void game_move_line2(void* gv, s32 row, be<u32>* name, be<u32>* buttons) {
     const s32 id = s32(u32(word(g, 0x1f18)));
     if (s32(u32(word(g, 0x1f00))) < id) return;
     const s32 selected = s32(u32(word(g, 0x1f08)));
-    be<u32> plain, locked, hidden;   // (sp+0x70 / 0x74 / 0x78)
+    be<u32> plain, locked, hidden;
     if (!game_move_info2(g, id, &plain, &locked, &hidden)) return;
     const bool is_sel = id == selected;
     const s32 marked = game_move_new2(g, s32(u32(word(g, 0x1f18))));
@@ -1498,7 +1419,6 @@ void game_move_line2(void* gv, s32 row, be<u32>* name, be<u32>* buttons) {
             std::strcat(g_00576088, str(tail));
         }
     }
-    // on to the next listed id
     for (;;) {
         const s32 next = s32(u32(word(g, 0x1f18))) + 1;
         word(g, 0x1f18) = u32(next);
@@ -1507,9 +1427,7 @@ void game_move_line2(void* gv, s32 row, be<u32>* name, be<u32>* buttons) {
     }
 }
 
-// @gow2 00031654  the move list's eight lines (from the top id +0x1f04) and its arrows; without `reset`, the
-// list scrolls first (speed +0x1f10 from +0x1f0c over the time t: t * t ids, the clock two frames per call) and
-// the selection follows
+// @gow2 00031654
 void game_move_list_refresh2(void* gv, s32 reset) {
     auto* g = static_cast<u8*>(gv);
     auto s = [&](u32 off) { return s32(u32(word(g, off))); };
@@ -1549,7 +1467,6 @@ void game_move_list_refresh2(void* gv, s32 reset) {
     game_move_line2(g, 7, &word(g, 0x118), &word(g, 0x138));
     u32 top = word(g, 0x1f04);
     if (u32(word(g, 0x1f4c))) {
-        // the selection kept on the page (else the top id, and the lines made again)
         const s32 sel = s(0x1f08);
         if (!game_move_listed2(g, sel) || s(0x1f04) > sel || s(0x1f20) < sel) {
             word(g, 0x1f08) = word(g, 0x1f04);
@@ -1568,10 +1485,7 @@ void game_move_list_refresh2(void* gv, s32 reset) {
     word(g, 0x150) = more ? addr_of("[DownArrow]") : addr_of("");
 }
 
-// @gow2 00030724  the movie list's line `row` from its cursor id (+0x1f6c) into *name; for the selected id the
-// description words +0x13c..+0x144 (lines 2..4 of the id's messages, or 5..7 while it is locked) and +0x1f84 (the
-// rest of the condition). The condition (message 1): "C<d>" locked until one of the unlock bits 0x10 << d.. 0x80 is
-// set ("CE": 0x100), "G<d>" likewise with 1 << d..8, "A" open, "S" a header, anything else locked.
+// @gow2 00030724
 // @lib gow2 00373638 sprintf
 void game_movie_line2(void* gv, s32 row, be<u32>* name) {
     auto* g = static_cast<u8*>(gv);
@@ -1596,7 +1510,7 @@ void game_movie_line2(void* gv, s32 row, be<u32>* name) {
     case 'C': {
         const u8 d = u8(c[1] - '0');
         if (d <= 3) locked = (flags & ((0xf0u << d) & 0xf0u)) == 0;
-        else if (d == 0x15) locked = (flags & 0x100u) == 0;   // 'E'
+        else if (d == 0x15) locked = (flags & 0x100u) == 0;
         break;
     }
     case 'G': {
@@ -1626,9 +1540,7 @@ void game_movie_line2(void* gv, s32 row, be<u32>* name) {
     word(g, 0x1f6c) = u32(word(g, 0x1f6c)) + 1;
 }
 
-// @gow2 0003231c  the movie list (ids 900..999): a picked entry's movies played one after the other (+0x1f80 the
-// next, +0x1f8c their table, +0x1f78 how many), with the menu music back after them; else the list's eight lines
-// and arrows (made again on `reset`, after a scroll, or when +0x1f90 asks)
+// @gow2 0003231c
 void game_movie_list_update2(void* gv, s32 reset) {
     auto* g = static_cast<u8*>(gv);
     auto s = [&](u32 off) { return s32(u32(word(g, off))); };
@@ -1706,7 +1618,7 @@ void game_movie_list_update2(void* gv, s32 reset) {
     word(g, 0x150) = s(0x1f74) == s(0x1f58) ? addr_of("") : addr_of("[DownArrow]");
 }
 
-// @gow2 000319fc  the move list's state cleared (its texts ""), then its lines made cleared (its texts ""), then 0x31654
+// @gow2 000319fc
 void game_move_list_reset2(void* gv) {
     auto* g = static_cast<u8*>(gv);
     const u32 empty = addr_of("");
@@ -1719,8 +1631,7 @@ void game_move_list_reset2(void* gv) {
     game_move_list_refresh2(g, 1);
 }
 
-// @gow2 0003275c  the movie list's state: its range from message 0x384 on (as far as the ids have messages, at
-// most to +0x1f58's 999), then its lines made
+// @gow2 0003275c
 void game_movie_list_reset2(void* gv) {
     auto* g = static_cast<u8*>(gv);
     word(g, 0x1f58) = 0x3e7;
@@ -1746,8 +1657,7 @@ void game_movie_list_reset2(void* gv) {
     game_movie_list_update2(g, 1);
 }
 
-// @gow2 0002f6e0  GOW1 game_sounds_clear 0x2ca7c (shape: the game object's fields moved): the movie sound
-// variables Sound1..4 (+0x3c4..+0x3d0) cleared, the last one first
+// @gow2 0002f6e0
 void game_sounds_clear2(u32 game) {
     auto* s = ptr<be<u32>>(game + 0x3c4);
     s[3] = 0u;
@@ -1756,9 +1666,7 @@ void game_sounds_clear2(u32 game) {
     s[2] = 0u;
 }
 
-// @gow2 00033914  GOW1 game_level_movie_stop 0x2edf0 (shape pair): of the game's three objects (+0x1fcc) the one
-// called `name` (null: the first one) stopped and dropped, the sounds cleared; +0x1fc0 cleared and, with a name, the
-// pickup button looked up again in the ones left
+// @gow2 00033914
 void game_level_movie_stop2(u32 game, const char* name) {
     auto* objs = ptr<be<u32>>(game + 0x1fcc);
     for (u32 i = 0; i < 3; i++) {
@@ -1775,8 +1683,7 @@ void game_level_movie_stop2(u32 game, const char* name) {
         if (u32(objs[i])) game_note_pickup_button2(game, objs[i]);
 }
 
-// @gow2 002a681c  a sound category's volume (0..0x400) set (0x56ba4c marks the change); category 2 takes the larger of
-// the first two. Checked against the asm.
+// @gow2 002a681c
 void sound_category_volume_set2(u32 category, s32 v) {
     g_0056ba4c[0] = 1;
     auto* vols = reinterpret_cast<be<s32>*>(g_00821cd4 + 0x90);
@@ -1784,7 +1691,7 @@ void sound_category_volume_set2(u32 category, s32 v) {
     vols[2] = s32(vols[0]) < s32(vols[1]) ? s32(vols[1]) : s32(vols[0]);
 }
 
-// @gow2 0002f3b8  ProgressiveScan (+0x3b8), kept at 0x576864. Checked against the asm.
+// @gow2 0002f3b8
 void game_progressive_scan_set2(u8* g, s32 v) {
     word(g, 0x3b8) = u32(v);
     g_00576864 = u32(v);
@@ -1794,8 +1701,7 @@ void game_progressive_scan_changed2(void* g, GameVar* v) {
     game_progressive_scan_set2(static_cast<u8*>(g), s32(u32(*v->value.get())));
 }
 
-// @gow2 00031ad8  Zone_Choice: the zone's name (+0xac) from message 800 + v's first line, else "Unknown zone".
-// Checked against the asm.
+// @gow2 00031ad8
 void game_zone_choice_set2(u8* g, s32 v) {
     bep<const char> line;
     if (game_msg_line2(addr_of(g), v + 0x320, 0, &line) > 0) word(g, 0xac) = addr_of(line.get());
@@ -1806,14 +1712,14 @@ void game_zone_choice_changed2(void* g, GameVar* v) {
     game_zone_choice_set2(static_cast<u8*>(g), s32(u32(*v->value.get())));
 }
 
-// @gow2 00033b64  SoundMode (+0x3bc); GOW2 passes it to an empty function (0x2a66a4). Checked against the asm.
+// @gow2 00033b64
 void game_sound_mode_set2(u8* g, s32 v) { word(g, 0x3bc) = u32(v); }
 // @gow2 00033b90
 void game_sound_mode_changed2(void* g, GameVar* v) {
     game_sound_mode_set2(static_cast<u8*>(g), s32(u32(*v->value.get())));
 }
 
-// @gow2 00033ba0  WideScreen (+0x3b4): the screen targets' mode 1 for 1, else 0. Checked against the asm.
+// @gow2 00033ba0
 void game_widescreen_set2(u8* g, s32 on) {
     render::set_screen_aa(on == 1 ? 1 : 0);
     word(g, 0x3b4) = u32(on);
@@ -1823,20 +1729,19 @@ void game_widescreen_changed2(void* g, GameVar* v) {
     game_widescreen_set2(static_cast<u8*>(g), s32(u32(*v->value.get())));
 }
 
-// @gow2 00033c84  SoundVolume (+0x3a8, 0..10): sound category 1 at v * 1024 / 10. Checked against the asm.
+// @gow2 00033c84
 void game_sound_volume_set2(u8* g, s32 v) {
     word(g, 0x3a8) = u32(v);
     sound_category_volume_set2(1, s32(u32(v) << 10) / 10);
 }
 
-// @gow2 00033cd4  MusicVolume (+0x3a4): category 0. Checked against the asm.
+// @gow2 00033cd4
 void game_music_volume_set2(u8* g, s32 v) {
     word(g, 0x3a4) = u32(v);
     sound_category_volume_set2(0, s32(u32(v) << 10) / 10);
 }
 
-// @gow2 00033ea0  (GOW1 game_volume_changed) MusicVolume / SoundVolume by the name's first letter, clamped to 0..10.
-// Checked against the asm.
+// @gow2 00033ea0
 void game_volume_changed2(void* gv, GameVar* v) {
     u8* g = static_cast<u8*>(gv);
     s32 level = s32(u32(*v->value.get()));
@@ -1846,29 +1751,27 @@ void game_volume_changed2(void* gv, GameVar* v) {
     else game_sound_volume_set2(g, level);
 }
 
-// @gow2 00033c08  the vibration setting (+0x3ac) and the continue word set to v. Checked against the asm.
+// @gow2 00033c08
 void game_vibration_set2(u8* g, s32 v) {
     word(g, 0x3ac) = u32(v);
     continue_word_set2(u32(v));
 }
 
-// @gow2 00033c34  Vibration's change: the setting taken; on, +0x201c set. Checked against the asm.
+// @gow2 00033c34
 void vibration_changed2(void* g, GameVar* var) {
     const s32 v = s32(u32(*var->value.get()));
     game_vibration_set2(static_cast<u8*>(g), v);
     if (v) word(static_cast<u8*>(g), 0x201c) = 1u;
 }
 
-// @gow2 0002f8a4  the move id's bit (id - 700) set in the seen-move bits (+0x1f3c). Checked against the asm.
+// @gow2 0002f8a4
 void game_move_seen_set2(void* g, s32 id) {
     const s32 k = id - 0x2bc;
     be<u32>& w = word(static_cast<u8*>(g), u32(0x1f3c + (k >> 5) * 4));
     w = u32(w) | (1u << (u32(k) & 31));
 }
 
-// @gow2 0002f8d8  the move list's entry for an id (u16 ids at +0x1ebc, 4 bytes each, +0x1f14 of them, in order): the
-// first one equal to it, else the last one not above it (the last entry at most); -1 with none listed. Checked against
-// the asm.
+// @gow2 0002f8d8
 s32 game_move_entry_find2(void* g, s32 id) {
     u8* gb = static_cast<u8*>(g);
     const s32 n = s32(u32(word(gb, 0x1f14)));
@@ -1879,9 +1782,8 @@ s32 game_move_entry_find2(void* g, s32 id) {
     }
 }
 
-// @gow2 000344bc  the game object's destructor (vt slot 5): its sound body (+0x1fd8) deactivated and destroyed after
-// the level movies stop. Checked against the asm.
-// @gow2 00034570  an identical second copy (tools/gow2_dups.py --toc).
+// @gow2 000344bc
+// @gow2 00034570
 void game_destruct2(u8* g) {
     word(g, 0) = 0x511320u;
     game_level_movie_stop2(addr_of(g), nullptr);
@@ -1893,13 +1795,13 @@ void game_destruct2(u8* g) {
     c->vt->destroy(c, body);
 }
 
-// @gow2 00034624  the game object's deleting destructor (vt slot 6). Checked against the asm.
+// @gow2 00034624
 void game_destroy2(u8* g) {
     game_destruct2(g);
     mem::free_checked(g);
 }
 
-// @gow2 00032838  the game's state reset
+// @gow2 00032838
 void game_state_reset2(void* gv) {
     auto* g = static_cast<u8*>(gv);
     game_move_list_reset2(g);
@@ -1923,9 +1825,7 @@ void game_state_reset2(void* gv) {
     for (u32 off : {0x3d4u, 0x390u, 0x394u, 0x398u, 0x39cu}) word(g, off) = 0;
 }
 
-// @gow2 0002fdd4  GOW1 game_set_prompt 0x2ce18: the prompt animation shown, by the hash of its name in the current
-// frame (0: none); the old one removed from the first of the three movies (+0x1fcc..) that has it, the new one added
-// to the first that takes it
+// @gow2 0002fdd4
 void game_set_prompt2(void* gv, u32 hash) {
     auto* g = static_cast<u8*>(gv);
     if (u32(word(g, 0x1fe0)) == hash) return;
@@ -1950,7 +1850,7 @@ void game_set_prompt2(void* gv, u32 hash) {
     }
 }
 
-// @gow2 000393c8 @gow2 00034a48  GOW1 game_construct 0x2ff4c
+// @gow2 000393c8 @gow2 00034a48
 void game_construct2(void* gv) {
     auto* g = static_cast<u8*>(gv);
     *reinterpret_cast<bep<const Slot>*>(g) = k_game_vt2;
@@ -1964,14 +1864,12 @@ void game_construct2(void* gv) {
         game_var_add2(g, v.type, v.name, v.saved, w, v.on_change);
         *w = u32(v.init);
     }
-    // the game's own camera on the main view
     auto* view = ptr<render::View>(u32(g_007f0e58));
     engine::Camera* cam = engine::camera_alloc();
     engine::camera_construct2(cam, reinterpret_cast<const engine::ObjDef*>(g_007f06e0));
     auto& cflags = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(cam) + 0x100);
     cflags = u32(cflags) & ~0x10u;
     render::view_add_camera(view, cam, 0x200);
-    // its sound body
     u8 def[0x58];
     engine::c26_def_init_empty2(def);
     engine::ObjClass* m = engine::class_by_type(engine::obj_class(*reinterpret_cast<be<u16>*>(def + 2)));
@@ -1981,7 +1879,6 @@ void game_construct2(void* gv) {
     word(g, 0x1fd8) = addr_of(o);
     game_options_reset2(g);
     game_state_reset2(g);
-    // the screen instance woken: it and its listed objects lose state bit 0x20, and it is activated
     const u32 found = engine::frame_find(engine::current_frame(), "CXT_ScreenGO");
     if (!found) return;
     const u32 inst = *ptr<be<u32>>(found + 0x18);
@@ -2000,14 +1897,13 @@ void game_construct2(void* gv) {
     c->vt->activate(c, in);
 }
 
-// @gow2 00270930  GOW1 flash_instance_redraw 0x17b21c: the flash instance's movie drawn again (its +0xdc player's
-// redraw word is at +0xc7c in GOW2, +0xd00 in GOW1)
+// @gow2 00270930
 void flash_instance_redraw2(u32 inst) {
     const u32 player = *ptr<be<u32>>(inst + 0xdc);
     *ptr<be<u32>>(player + 0xc7c) = 1u;
 }
 
-// @gow2 0002f594  the hero's HUD state on the game object reset (a hero reset): the shown values -1, +0x430 2
+// @gow2 0002f594
 void game_hero_hud_reset2(u32 g) {
     u8* o = ptr<u8>(g);
     auto w = [o](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(o + off); };
@@ -2021,7 +1917,7 @@ void game_hero_hud_reset2(u32 g) {
     w(0x350) = 0xffffffffu;
 }
 
-// @gow2 00031bc0  GOW1 game_prompts_redraw 0x2de10: the game object's three flash movies (+0x1fcc..) drawn again
+// @gow2 00031bc0
 void game_prompts_redraw2(u32 g) {
     for (u32 i = 0; i < 3; ++i) {
         const u32 inst = *ptr<be<u32>>(g + 0x1fcc + 4 * i);
@@ -2029,9 +1925,7 @@ void game_prompts_redraw2(u32 g) {
     }
 }
 
-// @gow2 00031d20  (GOW1 game_pickup_line_show) the PickUp line (+0x4c, +0x35c 1) put up with fade `t` (+0x1fb8) from
-// message `id`; a negative id takes it down. (A message with no text only prints "Msg <id>" into 0x576110: +0x4c keeps
-// its old text.) Checked against the asm.
+// @gow2 00031d20
 void game_pickup_line_show2(f32 t, u8* g, s32 id) {
     if (id < 0) {
         word(g, 0x1fb8) = 0u;
@@ -2049,18 +1943,16 @@ void game_pickup_line_show2(f32 t, u8* g, s32 id) {
     game_prompts_redraw2(addr_of(g));
 }
 
-// @gow2 0002f668  (GOW1 game_set_savept_level 0x2c9b4, the field at +0x14a4 there) the save point's level
+// @gow2 0002f668
 void game_set_savept_level2(u32 game, engine::ObjClass* level) {
     *ptr<be<u32>>(game + 0x1e8c) = addr_of(level);
 }
 
-void controls_lock_set2(s32 which, s32 on);   // 0x4475c (follow_cam2.cpp)
-void flow_prompt_count2();                     // 0xb44f4 (game_flow2.cpp)
-void player_hint2(void* p, u32 n);             // 0x8a91c (player_steps2.cpp)
+void controls_lock_set2(s32 which, s32 on);
+void flow_prompt_count2();
+void player_hint2(void* p, u32 n);
 
-// @gow2 0003013c  GOW1 game_prompt_controls 0x2c5e8: the controls locked (lock 1) for a prompt: an untimed prompt
-// (+0x1fb0 0) leaves lock 1 off and puts `on` in the game flow's menu state (0x577c30, the ares_sky_set 0xb3e2c
-// copy); a timed one locks with `on` and clears the menu state
+// @gow2 0003013c
 void game_prompt_controls2(u8* g, s32 on) {
     if (f32(*reinterpret_cast<be<f32>*>(g + 0x1fb0)) == f32(g_005395b8)) {
         controls_lock_set2(1, 0);
@@ -2071,8 +1963,7 @@ void game_prompt_controls2(u8* g, s32 on) {
     }
 }
 
-// @gow2 00031b50  the prompt's closing event (0x410, its argument `ev`) posted on the player's instance; started from
-// the saves (0x576830), the flow's prompt count (0xb44f4) goes up
+// @gow2 00031b50
 void game_prompt_event2(u8*, s32 ev) {
     u32 inst = 0;
     if (const u32 pl = g_00577968) inst = *ptr<be<u32>>(u32(*ptr<be<u32>>(pl + 4)) + 4);
@@ -2080,13 +1971,10 @@ void game_prompt_event2(u8*, s32 ev) {
     if (u32(g_00576830)) flow_prompt_count2();
 }
 
-// the prompt closed (GOW2 0x3d8dc / 0x3d9d0's shared tail): the press hint (+0x2fc) off, the type-on stopped, the
-// prompt (+0x1f9c) and its "can step" flag (+0x1fbc) cleared, +0x21c set; the two extra hints +0x1ff8 (+0x314) and
-// +0x1ff0 (+0x308) taken down; with hints on (0x5761c8) tutorial hint 0x10 (0x8a91c)
 static void prompt_close2(u8* g) {
     word(g, 0x2fc) = 0;
     game_prompts_redraw2(addr_of(g));
-    game_flash_stop2(g);   // 0x301c0
+    game_flash_stop2(g);
     word(g, 0x21c) = 1;
     word(g, 0x1f9c) = 0;
     word(g, 0x1fbc) = 0;
@@ -2107,12 +1995,11 @@ static void prompt_close2(u8* g) {
     }
 }
 
-void game_hud_off2(u8* g, u32 all);   // 0x3c3b8 (player_hud2.cpp)
-u32 story_flag_test2(void*, u32 bit);  // 0x89e88 (trophy_watch2.cpp)
-void story_flag_set2(void*, u32 bit);  // 0x89e9c
+void game_hud_off2(u8* g, u32 all);
+u32 story_flag_test2(void*, u32 bit);
+void story_flag_set2(void*, u32 bit);
 
-// @gow2 000301e4  (GOW1 game_message_type_on 0x2cfc4; GOW2's name buffers at 0x575410 / 0x575430) the flash text
-// types on from MessageTemplate line `from` to line `to`
+// @gow2 000301e4
 void game_message_type_on2(u8*, s32 from, s32 to) {
     char* first = reinterpret_cast<char*>(g_005753f8 + 0x18);
     char* last = reinterpret_cast<char*>(g_005753f8 + 0x38);
@@ -2121,8 +2008,7 @@ void game_message_type_on2(u8*, s32 from, s32 to) {
     engine::flash_type_on_start(first, last);
 }
 
-// @gow2 0002f620  (GOW1 game_button_targets_set 0x2c96c; GOW2's button: +0 the actions, 8 bytes each, +6 their
-// count) every action of `button` that has a target gets `target`
+// @gow2 0002f620
 void game_button_targets_set2(u8*, u32 button, u32 target) {
     u8* b = ptr<u8>(button);
     for (u32 i = 0; i < u32(*reinterpret_cast<be<u16>*>(b + 6)); ++i) {
@@ -2131,15 +2017,13 @@ void game_button_targets_set2(u8*, u32 button, u32 target) {
     }
 }
 
-// @gow2 0002f670  every one of the game's ten buttons (+0x1e94..) has its actions' targets set to +0x1e90. Checked
-// against the asm.
+// @gow2 0002f670
 void game_button_targets_all2(u8* g) {
     for (u32 i = 0; i < 10; ++i)
         game_button_targets_set2(g, u32(word(g, 0x1e94 + 4 * i)), u32(word(g, 0x1e90)));
 }
 
 namespace {
-// the two extra hints taken down: +0x1ff8 (its var +0x314) and then +0x1ff0 (+0x308)
 void prompt_extras_off2(u8* g) {
     if (!u32(word(g, 0x1ff8))) return;
     word(g, 0x314) = 0;
@@ -2153,31 +2037,20 @@ void prompt_extras_off2(u8* g) {
     word(g, 0x1ff4) = 0;
 }
 
-// the prompt taken down without its event: the press hint (+0x2fc) off, the type-on stopped, +0x21c set, the
-// prompt (+0x1f9c) and its button (+0x1fbc) cleared, the extra hints down
 void prompt_down2(u8* g) {
     word(g, 0x2fc) = 0;
     game_prompts_redraw2(addr_of(g));
-    game_flash_stop2(g);   // 0x301c0
+    game_flash_stop2(g);
     word(g, 0x21c) = 1;
     word(g, 0x1f9c) = 0;
     word(g, 0x1fbc) = 0;
     prompt_extras_off2(g);
 }
 
-s32 to_int(f32 v) { return s32(v); }   // fctiwz
-}  // namespace
+s32 to_int(f32 v) { return s32(v); }
+}
 
-// @gow2 0003ca7c  GOW1 game_prompt_page_show 0x34164 (GOW1 offsets + 0xa74; lines at +0xb0..+0xb8). The prompt's
-// (+0x1f9c) page +0x1fa8 shown; +0x1fac counts the pages. A message of kind 1 or 2 (game_msg_lookup2's third
-// character 'H' / 'T') that the game's mask +0x3c0 does not take is closed at once with its event (0x31b50); a kind 1
-// one sets the hints flag 0x5761c8. A page of 1..3 lines goes to the MessageTemplate lines and types on (any other
-// count closes the prompt); a one-page prompt without a pick-up button (+0x1fbc / +0x1fc0) shows its line count as
-// the event (+0x2fc). More pages (or the button) keep the lines from Line2 on; the first page puts up event 3, or with
-// the button points its actions at +0x1fbc and, with an argument (+0x1fc4), refreshes the health / magic / third /
-// orb meters and turns into the held pick-up info (+0x1fa4 = 8, event +0x1fc8). Argument 4 instead shows the two extra
-// hints. A prompt with no text shows "Msg <id>". Untimed prompts (+0x1fb0 <= 0) take the controls; ids 500..599 use
-// style 0 (+0xc4) and set the press hint +0x1fec
+// @gow2 0003ca7c
 void game_prompt_page_show2(u8* g) {
     be<u32> first_be = 0, kind_be = 0;
     const s32 n = game_msg_lookup2(s32(word(g, 0x1f9c)), &first_be, &kind_be);
@@ -2212,7 +2085,7 @@ void game_prompt_page_show2(u8* g) {
         }
         const u32 first = first_be;
         s32 lines = 0;
-        u32 start = 0;   // the entry (message pointer) of the page's first line
+        u32 start = 0;
         for (s32 i = 0; i < n; ++i) {
             const u32 entry = first + 4 * u32(i);
             const char* t = ptr<const char>(u32(*ptr<be<u32>>(entry)));
@@ -2239,7 +2112,7 @@ void game_prompt_page_show2(u8* g) {
             game_message_type_on2(g, 1, lines);
             word(g, 0x2fc) = u32(lines);
             game_prompts_redraw2(addr_of(g));
-            game_hud_off2(g, 1);   // (lines is 1..3 here; the PS3 code stops the type-on for 0)
+            game_hud_off2(g, 1);
             word(g, 0x21c) = 1;
             prompt_extras_off2(g);
         } else {
@@ -2325,11 +2198,7 @@ shown:
     if (u32(word(g, 0x1fa4)) == 0) word(g, 0x21c) = 0;
 }
 
-// @gow2 0003d184  GOW1 game_prompt_show 0x3468c: prompt `prompt` (0: none) put up for `time` s (0: until answered).
-// Ids 0x214..0x233 are tutorial prompts shown once (story flag id - 500). A held prompt (+0x1fa4) is let go first.
-// `kind` 0x19..0x64 is the message style (+0xc8), any other is kept as the prompt's argument (+0x1fc4, style 0x4b).
-// Ids 0x457..0x45a use the flash material of id - 10. The pick-up button (+0x1fbc) is the first level's
-// "MAT_FLASHMAT<id>" object's (+0x54 -> +0x44). 0 takes the prompt down
+// @gow2 0003d184
 void game_prompt_show2(u8* g, s32 prompt, f32 time, s32 kind) {
     const u32 player = g_00577968;
     if (player != 0 && prompt > 0x213 && prompt <= 0x233) {
@@ -2376,13 +2245,7 @@ void game_prompt_show2(u8* g, s32 prompt, f32 time, s32 kind) {
     game_prompt_page_show2(g);
 }
 
-// @gow2 0003d4d4  GOW1 game_prompts_frame 0x348b4 (GOW1 offsets + 0xa74; the confirm button is pad bit 5 for start
-// modes 4 / 5, else 6). A prompt up (+0x1f9c, its event's argument): the six button prompts cleared once
-// (+0x1ffc..0x2010 and their vars +0x32c.., the hint vars +0x20..0x34 kept); timed (+0x1fb0 > 0): after that long one
-// step (+0x1fa8 of +0x1fac; 0x3ca7c shows the next), the last closes it (a held prompt +0x1fa4 only its vars);
-// untimed: a confirm press (with both +0x1fbc / +0x1fc0, else a finished type-on) steps it, the last one closing it
-// and posting its event (0x31b50); the press hint +0x1fec shows (+0x2fc = 10) after 2.5 s. With no prompt up a held
-// prompt or a choice (+0x1fa0) is closed once +0x394 is set: its event (+0x1fc8, 0x31b50) or 0x3fd posted
+// @gow2 0003d4d4
 void game_prompts_frame2(u8* g) {
     auto F = [g](u32 off) -> be<f32>& { return *reinterpret_cast<be<f32>*>(g + off); };
     const s32 mode = s32(u32(g_00576764));
@@ -2427,7 +2290,7 @@ void game_prompts_frame2(u8* g) {
     const f32 t = f32(F(0x1fb4)) + f32(g_0056baec);
     F(0x1fb4) = t;
     const f32 timeout = F(0x1fb0);
-    if (timeout > f32(g_005395b8)) {   // timed
+    if (timeout > f32(g_005395b8)) {
         if (!(t >= timeout)) return;
         const s32 n = s32(u32(word(g, 0x1fa8))) + 1;
         word(g, 0x1fa8) = u32(n);
@@ -2450,10 +2313,10 @@ void game_prompts_frame2(u8* g) {
         game_prompts_redraw2(addr_of(g));
         return;
     }
-    const u32 held = *reinterpret_cast<const be<u32>*>(g_00822544 + 0x28);   // pad 0: held, held before
+    const u32 held = *reinterpret_cast<const be<u32>*>(g_00822544 + 0x28);
     const u32 prev = *reinterpret_cast<const be<u32>*>(g_00822544 + 0x2c);
-    if ((((held ^ prev) & ~held) & (1u << confirm)) == 0) {   // the confirm button not released
-        if (u32(word(g, 0x1fec)) && t > 2.5f) {   // (the float at 0x539ba0)
+    if ((((held ^ prev) & ~held) & (1u << confirm)) == 0) {
+        if (u32(word(g, 0x1fec)) && t > 2.5f) {
             word(g, 0x2fc) = 0xa;
             game_prompts_redraw2(addr_of(g));
             word(g, 0x1fec) = 0;
@@ -2480,10 +2343,7 @@ void game_prompts_frame2(u8* g) {
     word(g, 0x1f9c) = 0;
 }
 
-// @gow2 0003da7c  (the "PS2_" source's vtable slot 4; GOW1 game_frame_begin 0x34cfc) once per video frame, before the
-// movies update: the "FFB_BUZZSMALL" rumble kept going while the state is 12 (+0x201c its handle, stopped otherwise),
-// the in-game prompts while playing with nothing up (the prompt timer +0x1fb8: at 0 the pickup line fades), the
-// move list (state 13), the movie list (state 3, when up) and the upgrades trophy
+// @gow2 0003da7c
 void game_frame_begin2(u8* g) {
     auto& last = *reinterpret_cast<be<s32>*>(g_005753f8 + 0xdf8);
     const s32 frame = s32(render::g_video.frame);
@@ -2517,13 +2377,9 @@ void game_frame_begin2(u8* g) {
     }
 }
 
-// the combo message when the reward has none (0x4c0300: an empty text)
 static const char k_no_combo_message2[8] = "";
 
-// @gow2 00031c20  (GOW1 game_hit_counter 0x2dd30) the HUD's hit counter: `mode` (0 off, 1 the hits, 2 the orbs given)
-// with the count `value`, the reward `amount` and its message `msg` (0: none) into HitCounter_Event (+0x31c) /
-// HitCounter_Value (+0x54) / Combo_Amount (+0x58) / Combo_Message (+0x5c), unless nothing changed; nothing while a
-// prompt is up (+0x1f9c..+0x1fa4). Mode 2 shown (0x5753f8 + 0xd10) holds until mode 0 comes.
+// @gow2 00031c20
 void game_hit_counter2(u8* g, u32 mode, s32 value, s32 amount, s32 msg) {
     auto gw = [&](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(g + off); };
     if (mode != 0 && (u32(gw(0x1fa4)) != 0 || u32(gw(0x1f9c)) != 0 || u32(gw(0x1fa0)) != 0)) return;
@@ -2552,9 +2408,7 @@ void game_hit_counter2(u8* g, u32 mode, s32 value, s32 amount, s32 msg) {
     game_prompts_redraw2(addr_of(g));
 }
 
-// @gow2 0003d3d0  (GOW1 game_prompt_drop 0x34798) the in-game prompt and the event prompt (+0x1fa0) taken down: a
-// shown hint (+0x1fa4) cleared; an untimed prompt (+0x1f9c, its time +0x1fb0 not above 0) answers its closing event
-// to the scripts when `post` and gives the controls back; the prompt hidden; then the type-on stopped (+0x21c set)
+// @gow2 0003d3d0
 void game_prompt_drop2(u8* g, u32 post) {
     if (u32(word(g, 0x1fa4)) != 0) {
         word(g, 0x6c) = 0;
@@ -2576,8 +2430,8 @@ void game_prompt_drop2(u8* g, u32 post) {
         word(g, 0x1fa0) = 0;
         word(g, 0x21c) = 1;
     }
-    game_flash_stop2(g);   // 0x301c0
+    game_flash_stop2(g);
     word(g, 0x21c) = 1;
 }
 
-}  // namespace gowc::game
+}

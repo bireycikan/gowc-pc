@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_Break, a model broken into free-falling pieces (GOW2 only). Checked against the asm.
-//
-// The pieces are an "SPartArray" record (0xc04 bytes from the level's pool, 0x58cd7c): +0xc00 the count, then 48-byte
-// pieces: +0x00 the position, +0x10 the velocity (w 1), +0x20 the joint's local matrix (the model's +0x50 array),
-// +0x24 the joint, +0x28 9.82 (not read here), +0x2c bit 0: still on its joint's animation (followed, not falling).
 #include <cmath>
 #include <cstring>
 
@@ -13,23 +8,23 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006b9ce8;     // the default (collision) level
-extern gowc::be<gowc::f32> g_0056baf0;     // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];   // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_00577518;     // the object handle table
-extern gowc::u8 g_00821fc8[0x414];         // the engine's class table (+0x58 the level class)
-extern gowc::u8 g_0058cd7c[0x14];          // the "SPartArray" dyna descriptor
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::u8 g_00821fc8[0x414];
+extern gowc::u8 g_0058cd7c[0x14];
 }
 
 namespace gowc::engine {
 struct Instance;
-mem::Pool* dyna_pool_find(u8* desc, mem::Heap* heap);   // 0x2abbb8
+mem::Pool* dyna_pool_find(u8* desc, mem::Heap* heap);
 }
 
 namespace gowc::game {
-void* pool_fe140_b173(const u8* level);   // 0xfe140 (pools_b173.cpp)
-void spart_array_drop2(const u8* o);      // 0xfe18c (vslots_b173.cpp)
-void instance_children_switch2(engine::Instance* in, u32 mode, u32 cls, u32 kind);   // 0x1e924 (script_handlers2.cpp)
+void* pool_fe140_b173(const u8* level);
+void spart_array_drop2(const u8* o);
+void instance_children_switch2(engine::Instance* in, u32 mode, u32 cls, u32 kind);
 
 namespace {
 template <class T>
@@ -38,33 +33,23 @@ be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// the model's world joints brought up to date (as model_update's callers do)
 void model_fresh(u8* m) {
     if (u64(at<be<u64>>(m, 0x40)) != u64(engine::g_xform_stamp))
         engine::model_update(ptr<engine::Model>(addr_of(m)), engine::g_xform_stamp);
 }
 u8* world_joint(u8* m, u32 j) { return p8(u32(w(m, 0x54)) + j * 64); }
-// an object handle's object (0: a stale or flagged handle)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(u32(w(e, 8))) : nullptr;
 }
-// the level class's slot 18: the current level
 u8* level_now() {
     engine::ObjClass* lc = ptr<engine::ObjClass>(u32(*reinterpret_cast<be<u32>*>(g_00821fc8 + 0x58)));
     return p8(u32(lc->vt->slot_48(lc)));
 }
-}  // namespace
+}
 
-// @gow2 000fe280  the pieces' frame (the instance in, its model +0xfc): a piece still on its joint follows the joint's
-// world place (its velocity the move over the frame step) and falls once a segment from 1.6 above its old place to 16
-// below the joint misses ground within 1.6 of the model's root joint height (or hits it further off). A falling piece
-// takes gravity (-640 a second) and moves by its velocity; a segment through the move (1.6 above / below) that hits
-// the level bounces it (the old velocity quartered and mirrored on the hit's normal, the move redone with it). Its
-// joint's local matrix is then the joint's world matrix with the new place under the parent joint's inverse. The query
-// (category 0x80000000, mask 0x4b330000) skips the instance. At the end the transform stamp goes up by one and the
-// model's own stamp is cleared (its joints are recomputed).
+// @gow2 000fe280
 void scr_break_frame2(u8* in, u8* arr) {
     u8* m = p8(u32(w(in, 0xfc)));
     model_fresh(m);
@@ -114,7 +99,6 @@ void scr_break_frame2(u8* in, u8* arr) {
                 continue;
             }
         }
-        // falling: the parent joint's inverse (kept while the parents repeat)
         const s32 parent = s16(u16(at<be<u16>>(joints + j * 16, 8)));
         if (parent != last_parent) {
             model_fresh(m);
@@ -166,17 +150,12 @@ void scr_break_frame2(u8* in, u8* arr) {
     at<be<u64>>(m, 0x40) = 0u;
 }
 
-// @gow2 000fe97c  SCR_Break (a class-4 script type; its object +0x64 the handle of the object to break, +0x78 the
-// pieces, +0x2c flag 0x4000 once made): the first run sets the release (+0x48, 0xfe18c) and, when the object's
-// instance has a model and the level's "SPartArray" pool is missing or has one free, takes a record and makes one
-// piece for each leaf joint (no child) from the root's first child on, each at its joint's world place, on its joint;
-// the instance's class 0x19 children are switched on. Without a model or a record the object stops (+0x2a -1). Later
-// runs move the pieces (0xfe280).
+// @gow2 000fe97c
 void scr_break2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     if (u32(at<be<u16>>(o, 0x2c)) & 0x4000) {
         u8* t = handle_obj(w(o, 0x64));
-        scr_break_frame2(p8(u32(w(t, 4))), p8(u32(w(o, 0x78))));   // (NB the PS3 reads +4 of 0 for a stale handle)
+        scr_break_frame2(p8(u32(w(t, 4))), p8(u32(w(o, 0x78))));
         return;
     }
     u8* t = handle_obj(w(o, 0x64));
@@ -218,7 +197,7 @@ void scr_break2(engine::C4Obj* obj) {
         w(e, 0x14) = 0u;
         w(e, 0x18) = 0u;
         w(e, 0x24) = j;
-        f(e, 0x28) = 9.82f;   // 0x411d1eb8
+        f(e, 0x28) = 9.82f;
         w(e, 0x20) = local + j * 64;
         w(e, 0x2c) = 1u;
     }
@@ -227,4 +206,4 @@ void scr_break2(engine::C4Obj* obj) {
     at<be<u16>>(o, 0x2c) = 0x4000;
 }
 
-}  // namespace gowc::game
+}

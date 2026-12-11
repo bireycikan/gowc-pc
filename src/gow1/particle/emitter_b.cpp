@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: an emitter piece with no caller
-// left in GOW1: the emitter's start point and its axis through the emitting matrix.
 #include <cmath>
 
 #include "gow1/particle/emitter.h"
@@ -7,11 +5,9 @@
 
 namespace gowc::particle {
 
-// pos: the emitter's offset plus the emitting matrix's translation row (w added too); dir: the parameters'
-// direction (w 0) through the emitting matrix plus the velocity offset
 // @gow1 001edb00
 void emitter_frame(const Emitter* e, engine::Vec4* pos, engine::Vec4* dir) {
-    const engine::Mat4& c = g_particle_scratch.cur;   // (read through the pointer 0x4d71a8)
+    const engine::Mat4& c = g_particle_scratch.cur;
     auto m = [&c](u32 i) { return f32(c.m[i]); };
     const f32 px = f32(e->offset.x) + m(12), py = f32(e->offset.y) + m(13);
     const f32 pz = f32(e->offset.z) + m(14), pw = f32(e->offset.w) + m(15);
@@ -31,4 +27,4 @@ void emitter_frame(const Emitter* e, engine::Vec4* pos, engine::Vec4* dir) {
     dir->w = std::fmaf(m(15), 0.0f, w) + f32(e->vel_offset.w);
 }
 
-}  // namespace gowc::particle
+}

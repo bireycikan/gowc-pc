@@ -1,14 +1,3 @@
-"""SuperMedo GoW Collection decomp: read PSARC archives (gow1.psarc / gow2.psarc), read-only.
-
-usage: psarc.py <archive> list [pattern]          list files (size, compressed size) matching a glob pattern
-       psarc.py <archive> extract <pattern> <dir>  extract matching files below <dir>
-       psarc.py gow1 ...                           shortcut for the GOW1 archive on the user's dump
-
-The archive is only opened for reading. Format: big-endian header 'PSAR', version, 'zlib', toc length,
-entry size (30), entry count, block size, flags; entries {md5[16], first block u32, size u40, offset u40};
-then a table of compressed block sizes (u16 for 64 KB blocks, 0 = a full uncompressed block). Entry 0 is
-the manifest: the file names, newline separated, in entry order.
-"""
 import fnmatch
 import os
 import struct

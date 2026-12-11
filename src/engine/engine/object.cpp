@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (same code): object definitions, transform
-// nodes, child lists, matrix rotations and the animation player's channel walks (see gow1/engine/object.h).
-// Moved verbatim from src/gow1/engine/object.cpp so gow2 builds them too; the functions
-// whose GOW2 code differs stay there.
 #include "gow1/render/view.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/camera.h"
@@ -15,7 +11,6 @@ namespace gowc::engine {
 be<u64> g_xform_stamp = 1;   // @gow1 0052b228 @gow2 0056b8b0
 namespace {
 
-// rows of 4 floats compared one by one (the order matters only for NaN, where != is true)
 bool rows_identity(const Mat4* m) {
     static const f32 id[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
     for (int i = 0; i < 12; i++)
@@ -32,15 +27,8 @@ void copy_floats(be<f32>* dst, const be<f32>* src, int n) {
 void set_identity(Mat4* m) {
     for (int i = 0; i < 16; i++) m->m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------------------------
-// world matrices (moved from src/gow1/engine/object.cpp: Model's fields move in GOW2, model.h has
-// both layouts)
-
-// Rebuilds the world matrix if it is older than what it depends on. Returns true if it was rebuilt.
-// (moved from src/gow1/engine/object.cpp) nonzero: the node's joint is visible (no joint, owner or
-// model: 1)
 // @gow1 001571b4 @gow2 0024b10c
 u32 node_joint_visible(Node* n) {
     s32 j = s16(n->joint);
@@ -106,9 +94,6 @@ bool node_update_world(WorldNode* n, u64 stamp) {
     return false;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// definitions
-
 // @gow1 00156d54 @gow2 0024acac
 void objdef_clear_xform(ObjDef* d) { d->xform = 0; }
 
@@ -168,9 +153,6 @@ void unpack_xform(u32 packed, Mat4* out) {
 // @gow1 00157ba8 @gow2 0024bb00
 void objdef_get_xform(const ObjDef* d, Mat4* out) { unpack_xform(d->xform, out); }
 
-// ---------------------------------------------------------------------------------------------------------
-// headers and nodes
-
 void obj_header_init(ObjHdr* o, const ObjDef* def) {
     o->id = (u32(def->id) & 0x0fffffff) | kObjLive;
     o->state = kObjStateNew;
@@ -225,9 +207,6 @@ void world_node_init_identity(WorldNode* n, const ObjDef* def) {
     node_init_identity(n, def);
     set_identity(&n->world);
 }
-
-// ---------------------------------------------------------------------------------------------------------
-// child lists
 
 // @gow1 00157f30 @gow2 0024bf60
 void instance_destroy_children(Instance* owner, u32 slot) {
@@ -294,7 +273,6 @@ Obj* instance_find_child(Instance* owner, const ObjDef* def, u32 cls) {
     return nullptr;
 }
 
-// in the first 13 lists
 // @gow1 00158934 @gow2 0024c414
 Obj* instance_find_child_any(Instance* owner, const ObjDef* def) {
     for (int slot = 0; slot < 13; slot++) {
@@ -306,7 +284,6 @@ Obj* instance_find_child_any(Instance* owner, const ObjDef* def) {
     return nullptr;
 }
 
-// Activates every inactive child of class 3 (the animation players) through its manager.
 // @gow1 00158478 @gow2 0024cdc4
 void instance_activate_anims(Instance* owner) {
     for (void* link = owner->children[child_slot(kClassAnim)]; link;) {
@@ -368,7 +345,6 @@ void mat_look_at(Mat4* out, Vec4 eye, Vec4 at, Vec4 up, f32 roll, Mat4* inv) {
         const f32 r = 1.0f / len;
         fz *= r, fx *= r, fy *= r;
     }
-    // side = forward x up
     f32 sy = std::fmaf(ux, fz, -(uz * fx));
     f32 sx = std::fmaf(uz, fy, -(uy * fz));
     f32 sz = std::fmaf(uy, fx, -(ux * fy));
@@ -377,7 +353,6 @@ void mat_look_at(Mat4* out, Vec4 eye, Vec4 at, Vec4 up, f32 roll, Mat4* inv) {
         const f32 r = 1.0f / len;
         sz *= r, sx *= r, sy *= r;
     }
-    // up' = side x forward
     f32 vy = std::fmaf(sz, fx, -(sx * fz));
     f32 vx = std::fmaf(sy, fz, -(sz * fy));
     f32 vz = std::fmaf(sx, fy, -(sy * fx));
@@ -407,15 +382,14 @@ void mat_look_at(Mat4* out, Vec4 eye, Vec4 at, Vec4 up, f32 roll, Mat4* inv) {
     inv->m[15] = 1.0f, inv->m[12] = ex, inv->m[13] = ey, inv->m[14] = ez;
 }
 
-// @gow1 001ccec4 @gow2 002b9044  the rows rotated about x, then y, then z (in place)
+// @gow1 001ccec4 @gow2 002b9044
 void mat_rotate_xyz(Mat4* m, f32 x, f32 y, f32 z) {
     mat_rotate_x(m, x);
     mat_rotate_y(m, y);
     mat_rotate_z(m, z);
 }
 
-// @gow1 001cc4f0 @gow2 002b83f4  rows 0 and 1 normalized (when not zero), row 2 = row 0 x row 1, row 1 = row 2 x row 0; the
-// fourth column and the translation copied
+// @gow1 001cc4f0 @gow2 002b83f4
 Mat4* mat4_orthonormalize(Mat4* out, const Mat4* in) {
     auto I = [&](u32 i) { return f32(in->m[i]); };
     f32 x0 = I(0), x1 = I(1), x2 = I(2);
@@ -461,9 +435,7 @@ void mat_from_angles(f32 x, f32 y, f32 z, Mat4* out) {
     mat_rotate_z(out, z);
 }
 
-// @gow1 001ccf1c @gow2 002b909c  the rotation by the angles x, then y, then z (rows 0..2 written, their w 0; row 3 left as
-// it is). The PS3 code has a case for each set of zero angles; those give the same values as this one
-// (a zero angle's sine 0 and cosine 1), short of the sign of a zero.
+// @gow1 001ccf1c @gow2 002b909c
 void mat_rotation(f32 x, f32 y, f32 z, Mat4* out) {
     if (x == 0.0f && y == 0.0f && z == 0.0f) {
         for (int i = 0; i < 12; i++) out->m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
@@ -487,7 +459,6 @@ void mat_rotation(f32 x, f32 y, f32 z, Mat4* out) {
     out->m[11] = 0.0f;
 }
 
-// a *= b on the 3x3 parts (rows of a times b); a's column 3 of rows 0..2 becomes 0.
 // @gow1 001cc170 @gow2 002b806c
 void mat3_mul_in_place(be<f32>* a, const be<f32>* b) {
     f32 r[9];
@@ -503,7 +474,7 @@ void mat3_mul_in_place(be<f32>* a, const be<f32>* b) {
     }
 }
 
-// @gow1 00117590 @gow2 0020ea9c  the ring at anim+0x20 (next at each node's +0, object 4 bytes behind): vcall slot 10
+// @gow1 00117590 @gow2 0020ea9c
 void anim_player_reset(Obj* anim, u32 a, u32 b) {
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get()) {
@@ -511,7 +482,7 @@ void anim_player_reset(Obj* anim, u32 a, u32 b) {
     }
 }
 
-// @gow1 00116f64 @gow2 0020e508  the channel of the ring whose slot 7 (its layer) is `layer` (0: none)
+// @gow1 00116f64 @gow2 0020e508
 u8* anim_player_channel(Obj* anim, u32 layer) {
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get()) {
@@ -521,8 +492,7 @@ u8* anim_player_channel(Obj* anim, u32 layer) {
     return nullptr;
 }
 
-// @gow1 0011f638 @gow2 00210658  (moved from src/gow1/engine/level_sets.cpp)
-// the first entry of the list at +0x18 whose own list (+0xc) is not empty (0: none)
+// @gow1 0011f638 @gow2 00210658
 u8* anim_first_busy(u8* x) {
     auto word = [](const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*>(p + off)); };
     u32 head = word(x, 0x18);
@@ -539,15 +509,14 @@ u8* anim_first_busy(u8* x) {
     }
 }
 
-// @gow1 0011703c @gow2 0020e5e0  every channel of the ring gets slot 12 with `a`
+// @gow1 0011703c @gow2 0020e5e0
 void anim_player_notify_all(Obj* anim, s32 a) {
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get())
         vcall<void>(n ? n - 4 : nullptr, 12, a);
 }
 
-// @gow1 0012072c @gow2 00211730  a channel's entries' flags (+0x30) together: its groups (ring at +0x18, links at +4) and
-// each group's entries (ring at +0xc, links at +4)
+// @gow1 0012072c @gow2 00211730
 u32 anim_channel_flags(u8* ch) {
     u32 r = 0;
     u8* gh = ch + 0x18;
@@ -564,7 +533,7 @@ u32 anim_channel_flags(u8* ch) {
     return r;
 }
 
-// @gow1 001177c0 @gow2 0020eccc  every channel's flags together (anim_channel_flags; bit 0: still running)
+// @gow1 001177c0 @gow2 0020eccc
 u32 anim_player_flags(Obj* anim) {
     u32 r = 0;
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
@@ -573,7 +542,7 @@ u32 anim_player_flags(Obj* anim) {
     return r;
 }
 
-// @gow1 00116d44 @gow2 0020e47c  every channel of the ring gets slot 3
+// @gow1 00116d44 @gow2 0020e47c
 void anim_player_restart(Obj* anim) {
     auto* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get())
@@ -587,7 +556,7 @@ void anim_for_each_channel(Obj* anim, F f) {
     for (u8* n = (*reinterpret_cast<bep<u8>*>(head)).get(); n != head; n = (*reinterpret_cast<bep<u8>*>(n)).get())
         f(n ? n - 4 : nullptr);
 }
-}  // namespace
+}
 
 // @gow1 0011763c @gow2 0020eb48
 void anim_player_clear_eval_flags(Obj* anim, u32 mask) {
@@ -616,10 +585,9 @@ u8* node_find_channel(Node* n) {
         if (s32(*reinterpret_cast<be<s32>*>(ch + 0x20)) == id) return ch;
         link = *ptr<be<u32>>(link);
     } while (link != head);
-    return ch;   // quirk: not found returns the last channel, not null
+    return ch;
 }
 
-// (moved from src/gow1/engine/object.cpp and model.cpp)
 // @gow1 00157770 @gow2 0024b24c
 void node_get_world(Node* n, Mat4* out) {
     if (s16(n->joint) != kJointNone) {
@@ -632,7 +600,6 @@ void node_get_world(Node* n, Mat4* out) {
     *out = n->local;
 }
 
-// The owner's model root matrix in world space.
 // @gow1 001589a4 @gow2 0024ce80
 Mat4* instance_model_matrix(Mat4* out, Instance* in) {
     const Mat4* root = model_root_matrix(in->model);
@@ -645,8 +612,6 @@ Mat4* instance_model_matrix(Mat4* out, Instance* in) {
     return out;
 }
 
-// Joint matrix of an Instance: -1 identity, -2 the model root in world space, -3 the instance's own
-// matrix, >= 0 a world joint matrix of its model (updated first if stale).
 // @gow1 00159708 @gow2 0024d900
 void instance_joint_matrix(Instance* in, s32 joint, Mat4* out) {
     if (joint >= 0) {
@@ -671,4 +636,4 @@ void instance_joint_matrix(Instance* in, s32 joint, Mat4* out) {
     }
 }
 
-}  // namespace gowc::engine
+}

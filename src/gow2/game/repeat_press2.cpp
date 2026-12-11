@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_RepeatPress (registered by scripts_register_11ccc4 in
-// tmove2.cpp). GOW2 rewrote it (GOW1 timed_press.cpp): the button mash now drives two stances, the player's and
-// the creature tied to the script creature's move (its handle at +0x64), from a shared state block g_0058dbb8:
-//   +0x20 the template (the script's +0x74): +0 the time limit, +4 the press timeout, +8 the full-gain interval,
-//         +0xc the gain per press, +0x10 the decay per second, +0x14 an animation played at the start and the release,
-//         +0x18 the button kind (player_smash2), +0x19 bit 0 only fail at an empty bar once pressed
-//   +0x24 the time since the last press, +0x28 the time running, +0x2c the bar, +0x30 the bar smoothed,
-//   +0x34 bit 0 pressed at least once, +0x38 / +0x3c the two stances' clips, +0x40 the tied creature's handle.
-// The ballista on the Colossus route (goballistapult01) uses it.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -19,25 +10,25 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries from +8: handle, instance, object)
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::f32> g_0056baec;   // the frame's step in seconds
-extern unsigned char g_0058dbb8[0x50];   // the RepeatPress state (above; SCR_TimedPress uses it too, below)
-extern gowc::be<gowc::u32> g_005761f4;   // the game object
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::f32> g_0056baec;
+extern unsigned char g_0058dbb8[0x50];
+extern gowc::be<gowc::u32> g_005761f4;
 }
 
 namespace gowc::game {
-u8* hit_volumes_tied2(u8* hv);              // 0xe4f54 (move_events2.cpp)
-void player_lift_begin2(u8* p);             // 0x8cbc0 (creature_grab2.cpp)
-s32 player_smash2(u8* p, s32 kind);         // 0x8cf8c (creature_grab2.cpp)
-void stance_rate2(u8* s, f32 rate);         // 0xce364 (stance2.cpp)
-void stance_seek2(u8* s, f32 frac);         // 0xcea68 (stance2.cpp)
-void anim_ctl_play_now2(u8* ctl, u32 hash); // 0xce45c (hit_volume2.cpp)
-void actor_hit_volume_mark2(u8* a);         // 0x636bc (creature2.cpp)
-void hud_slot_set2(u32 slot, s32 v);        // 0xb3e38 (player_hud2.cpp)
-void game_play_sound2(void* gv, s32 slot, const char* sound);   // 0x320c4 (game_object2.cpp)
-s32 stick_direction2(f32 thr, u8* player, s32 stick, u8* pad);  // 0x8a31c (hit_volume2.cpp)
-void move_events2(u8* m);                   // 0xea0ec (move_events2.cpp)
+u8* hit_volumes_tied2(u8* hv);
+void player_lift_begin2(u8* p);
+s32 player_smash2(u8* p, s32 kind);
+void stance_rate2(u8* s, f32 rate);
+void stance_seek2(u8* s, f32 frac);
+void anim_ctl_play_now2(u8* ctl, u32 hash);
+void actor_hit_volume_mark2(u8* a);
+void hud_slot_set2(u32 slot, s32 v);
+void game_play_sound2(void* gv, s32 slot, const char* sound);
+s32 stick_direction2(f32 thr, u8* player, s32 stick, u8* pad);
+void move_events2(u8* m);
 
 namespace {
 template <class T>
@@ -50,14 +41,12 @@ u8* handle_obj(u32 h) {
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-u8* ctl_of(u8* c) { return engine::vcall<u8*>(c, 13); }   // the creature's animation controller
+u8* ctl_of(u8* c) { return engine::vcall<u8*>(c, 13); }
 u8* st() { return g_0058dbb8; }
 f32 g_press_hold2 = 0.0f;   // PC: what is left of the 1/60 s of the last press (repeat_press_tick2)
-}  // namespace
+}
 
-// @gow2 0011ce08  SCR_RepeatPress's release: with the script creature (+0x64) still there and the template's end
-// animation (+0x14) set, the creature's controller plays it again; then the tied creature (state +0x40), if its stance is
-// still on the saved clip (+0x3c), runs at rate 1 again. Checked against the asm.
+// @gow2 0011ce08
 void repeat_press_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* s = st();
@@ -70,12 +59,7 @@ void repeat_press_release2(engine::C4Obj* co) {
     }
 }
 
-// @gow2 0011d05c  SCR_RepeatPress's tick: the bar (+0x2c) gains the template's +0xc per press (scaled down by how
-// soon after the last one it came, below +8), else decays by +0x10 per second. A full bar lets both stances run at
-// rate 1 (the mash is won); an empty bar after the timeout (+4 since the last press) or the time limit (+0) marks
-// the script creature's hit volume (the mash is lost; with template +0x19 bit 0 only at an empty bar once pressed);
-// else both stances are seeked to the smoothed bar (+0x30, 0.1 of the way per frame). Checked against the asm.
-// (A stale script creature handle reads +0x1c0 of address 0 on the PS3; that never happens there.)
+// @gow2 0011d05c
 void repeat_press_tick2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* pl = p8(u32(g_00577968));
@@ -119,7 +103,7 @@ void repeat_press_tick2(engine::C4Obj* co) {
     } else {
         f(s, 0x2c) = nb;
         if (!(nb < 1.0f)) {
-            if (std::getenv("GOWC_FIRELOG") && !(bar >= 1.0f)) std::fprintf(stderr, "[rpt] full\n");   // (port: test log, n1)
+            if (std::getenv("GOWC_FIRELOG") && !(bar >= 1.0f)) std::fprintf(stderr, "[rpt] full\n");
             u8* a = ctl_of(c);
             if (u32(w(a, 0xa0)) == u32(w(s, 0x38))) stance_rate2(a, 1.0f);
             u8* b = ctl_of(tied);
@@ -135,7 +119,7 @@ void repeat_press_tick2(engine::C4Obj* co) {
         else lose &= u32(w(s, 0x34)) & 1;
     }
     if (check && lose) {
-        if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[rpt] lost\n");   // (port: test log, n1)
+        if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[rpt] lost\n");
         actor_hit_volume_mark2(c);
         return;
     }
@@ -147,19 +131,15 @@ void repeat_press_tick2(engine::C4Obj* co) {
     if (u32(w(b, 0xa0)) == u32(w(s, 0x3c))) stance_seek2(b, sm);
 }
 
-// @gow2 0011d3cc  SCR_RepeatPress's run: with the script creature's move (+0x64, +0x1c0) tied to another creature,
-// the state is reset (template = the script's +0x74, the bar and timers 0, the tied creature's handle +0x4c of its
-// set), the player starts a lift, both stances are stopped at their start (their clips saved), the tick (+0x3c) and
-// release (+0x48) are set, and the template's start animation (+0x14) plays on the script creature. Checked against
-// the asm. (A stale handle reads +0x1c0 of address 0 on the PS3; that never happens there.)
+// @gow2 0011d3cc
 void scr_repeat_press2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = handle_obj(w(o, 0x64));
-    if (std::getenv("GOWC_FIRELOG") && !c) std::fprintf(stderr, "[rpt] run: no script creature\n");   // (port: test log, n1)
+    if (std::getenv("GOWC_FIRELOG") && !c) std::fprintf(stderr, "[rpt] run: no script creature\n");
     if (!c) return;
     u8* hv = p8(w(c, 0x1c0));
     u8* tied = hit_volumes_tied2(hv);
-    if (std::getenv("GOWC_FIRELOG") && !tied) std::fprintf(stderr, "[rpt] run: not tied\n");   // (port: test log, n1)
+    if (std::getenv("GOWC_FIRELOG") && !tied) std::fprintf(stderr, "[rpt] run: not tied\n");
     if (!tied) return;
     u8* s = st();
     f(s, 0x24) = 0.0f;
@@ -182,30 +162,20 @@ void scr_repeat_press2(engine::C4Obj* co) {
     at<bfn<void(engine::C4Obj*)>>(o, 0x48) = repeat_press_release2;
     at<bfn<void(engine::C4Obj*)>>(o, 0x3c) = repeat_press_tick2;
     if (const u32 hash = w(p8(w(s, 0x20)), 0x14)) anim_ctl_play_now2(ctl_of(c), hash);
-    if (std::getenv("GOWC_FIRELOG"))   // (port: test log, n1)
+    if (std::getenv("GOWC_FIRELOG"))
         std::fprintf(stderr, "[rpt] start kind %u limit %.2f timeout %.2f gain %.3f decay %.3f\n", u32(p8(w(s, 0x20))[0x18]),
                      f32(f(p8(w(s, 0x20)), 0)), f32(f(p8(w(s, 0x20)), 4)), f32(f(p8(w(s, 0x20)), 0xc)), f32(f(p8(w(s, 0x20)), 0x10)));
 }
 
-// ---- SCR_TimedPress: one prompt (HUD slot 3) to answer in time. State (g_0058dbb8):
-//   +0..+0x1d the stick prompts' direction lists (5 bytes each from kind 4, 0xff ends one)
-//   +0x44 the template (the script's +0x74): +0 play SND_MINIGAME_BUTTON at the start, +4 SND_MINIGAME_HIT at a hit,
-//         +8 the prompt (0..3 triangle, circle, X, square; 4..9 the stick turns Up180CW, Up180CCW, Down180CW,
-//         Down180CCW, 360CW, 360CCW; 10..14 a random pick: 0..9, 4..9, 4..7, 8..9, 0..3), +9 the stick misses allowed
-//   +0x48 the prompt, +0x4a the other buttons (a press of one fails), +0x4c the stick list index, +0x4d the last
-//   direction, +0x4e the misses, +0x4f set: failed.
-
 namespace {
-s32 to_int(f32 v) {   // fctiwz (the picks stay in range)
+s32 to_int(f32 v) {
     if (!(v == v) || v <= -2147483648.0f) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
     return s32(v);
 }
-}  // namespace
+}
 
-// @gow2 0011cf6c  SCR_TimedPress's release (not answered: a success clears it first): the script creature (+0x64)
-// marks its hit volumes when its move is tied to another (+0xb0), the "PB_CSBtnFail" prompt, the player's +0x14 1.
-// Checked against the asm.
+// @gow2 0011cf6c
 void timed_press_release2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     if (u8* c = handle_obj(w(o, 0x64))) {
@@ -214,16 +184,11 @@ void timed_press_release2(engine::C4Obj* co) {
         }
     }
     hud_slot_set2(3, s32(engine::name_hash("PB_CSBtnFail", 0)));
-    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] fail\n");   // (port: test log)
+    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] fail\n");
     if (const u32 p = g_00577968) f(p8(p), 0x14) = 1.0f;
 }
 
-// @gow2 0011d5f0  SCR_TimedPress's tick (+0x3c): nothing without a player, once failed, or while any of the script
-// creature's hit volume objects (or the set's body, +0x44 +0x5c) has 0x400000 (the volumes' events run first, once a
-// frame, unless the set's creature has +0x168 bit 0x2000). A button prompt: its button pressed now answers it, another
-// listed one (+0x4a) fails. A stick prompt: each new direction (stick_direction2 at 0.6) must be the list's next
-// (misses on the first step are allowed up to the template's +9), the list's end answers it. Answered: the hit sound,
-// the prompt off, no release, the script done. Checked against the asm.
+// @gow2 0011d5f0
 void timed_press_tick2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     const u32 pl = g_00577968;
@@ -232,7 +197,7 @@ void timed_press_tick2(engine::C4Obj* co) {
     u8* s = st();
     u8* pad = p8(w(p8(w(p8(pl), 8)), 4));
     if (s[0x4f]) return;
-    if (!c) return;   // (port guard: the PS3 reads address 0x1c0)
+    if (!c) return;
     u8* hv = p8(w(c, 0x1c0));
     const u32 head = addr_of(hv + 0xa8);
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
@@ -281,12 +246,10 @@ void timed_press_tick2(engine::C4Obj* co) {
     hud_slot_set2(3, 0);
     w(o, 0x48) = 0u;
     at<be<u16>>(o, 0x2a) = 0xffffu;
-    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] hit\n");   // (port: test log)
+    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] hit\n");
 }
 
-// @gow2 0011d8f8  SCR_TimedPress's run: the release set, the state cleared, the template (+0x74) kept; the prompt
-// picked (+8; 10..14 at random) and shown in HUD slot 3 (a button prompt lists the other three buttons as wrong),
-// the start sound, and the tick (+0x3c). Checked against the asm.
+// @gow2 0011d8f8
 void scr_timed_press2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* s = st();
@@ -326,7 +289,7 @@ void scr_timed_press2(engine::C4Obj* co) {
     }
     if (w(p8(t), 0)) game_play_sound2(ptr<void>(u32(g_005761f4)), 0, "SND_MINIGAME_BUTTON");
     at<bfn<void(engine::C4Obj*)>>(o, 0x3c) = timed_press_tick2;
-    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] prompt %u\n", u32(u16(k)));   // (port: test log)
+    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] prompt %u\n", u32(u16(k)));
 }
 
-}  // namespace gowc::game
+}

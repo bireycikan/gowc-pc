@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: asset entries and handles (see asset_handle.h).
 #include "gow1/assets/asset_handle.h"
 
 #include "gow1/mem/heap.h"
@@ -8,18 +7,15 @@ namespace gowc::assets {
 
 void handle_destruct_vt(void* h) { handle_destruct(static_cast<AssetHandle*>(h)); }
 
-// the deleting destructor of the base handle (handle_destruct inlined, then the handle is freed)
 // @gow1 00370c08
 void handle_delete(void* h) {
     handle_destruct(static_cast<AssetHandle*>(h));
     mem::free_checked(h);
 }
 
-// The derived handles' destructors: each stores its own vtable (and, for the font handle, its base's)
-// before the base destructor stores 0x4d39e0; those stores are dead, so only the base destructor is left.
-// @gow1 003ace3c @gow2 003b78e4  @gow1 003ad114 @gow2 003b7bbc  @gow1 003acfa8 @gow2 003b7a50  @gow1 003ad288 @gow2 003b7e60  @gow1 0040bb98 @gow2 003e8168  @gow1 003ae860 @gow2 003b9628 (mesh)
+// @gow1 003ace3c @gow2 003b78e4 @gow1 003ad114 @gow2 003b7bbc @gow1 003acfa8 @gow2 003b7a50 @gow1 003ad288 @gow2 003b7e60 @gow1 0040bb98 @gow2 003e8168 @gow1 003ae860 @gow2 003b9628
 void handle_derived_destruct(void* h) { handle_destruct(static_cast<AssetHandle*>(h)); }
-// @gow1 003acd80 @gow2 003b7828  @gow1 003ad058 @gow2 003b7b00  @gow1 003aceec @gow2 003b7994  @gow1 003ad1c4 @gow2 003b7c6c  @gow1 0040b5bc @gow2 003e7b8c  @gow1 003ae7a4 @gow2 003b956c (mesh)  @gow2 003a5e00 (a GOW2-only handle, base table only)
+// @gow1 003acd80 @gow2 003b7828 @gow1 003ad058 @gow2 003b7b00 @gow1 003aceec @gow2 003b7994 @gow1 003ad1c4 @gow2 003b7c6c @gow1 0040b5bc @gow2 003e7b8c @gow1 003ae7a4 @gow2 003b956c @gow2 003a5e00
 void handle_derived_delete(void* h) {
     handle_destruct(static_cast<AssetHandle*>(h));
     mem::free_checked(h);
@@ -33,11 +29,10 @@ const AssetHandleVt g_handle_font_vt = {handle_derived_destruct, handle_derived_
 
 namespace {
 
-// the owner's loader: owner->vt[0x1c]() returns it; its slot 0xc requests a load, 0x10 cancels one
 struct Loader;
 struct LoaderVt {
     void* _00[2];
-    void (*load)(Loader* self, AssetEntry* e);      // 0x08 synchronous
+    void (*load)(Loader* self, AssetEntry* e);      // 0x08
     void (*request)(Loader* self, AssetEntry* e);   // 0x0c
     void (*cancel)(Loader* self, AssetEntry* e);    // 0x10
 };
@@ -57,7 +52,6 @@ Loader* loader_of(AssetEntry* e) {
     return o->vt->loader(o);
 }
 
-// the last reference or lock is gone: destroy the object, or cancel the load
 void drop(AssetEntry* e) {
     if (AssetObject* obj = e->object.get()) {
         if (u32(e->flags) & 2) sdk::free(obj);
@@ -71,11 +65,9 @@ void drop(AssetEntry* e) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 00106b58 @gow2 001e7970  a loaded object reloaded: destroyed (or freed), the request bit cleared and the loader's
-// synchronous load run on the entry (nothing when no object is loaded; the stale pointer stays until the load
-// replaces it, as on the PS3)
+// @gow1 00106b58 @gow2 001e7970
 void entry_reload(AssetEntry* e) {
     AssetObject* obj = e->object.get();
     if (!obj) return;
@@ -86,7 +78,6 @@ void entry_reload(AssetEntry* e) {
     l->vt->load(l, e);
 }
 
-// the name starts as a copy of the global empty string (0x5626dc)
 // @gow1 001099fc @gow2 001ea814
 void entry_construct(AssetEntry* e, AssetObject* object) {
     e->refs = 0;
@@ -112,7 +103,7 @@ void entry_construct_named(AssetEntry* e, AssetObject* object, void* owner, cons
     game::assign(&e->name, name);
 }
 
-// @gow1 00106b00 @gow2 001e7918  @gow1 00106b2c @gow2 001e7944
+// @gow1 00106b00 @gow2 001e7918 @gow1 00106b2c @gow2 001e7944
 void entry_destruct(AssetEntry* e) { game::destruct(&e->name); }
 
 // @gow1 001065f0 @gow2 001e7408
@@ -131,7 +122,7 @@ void entry_unlock(AssetEntry* e) {
     if (n == 0) drop(e);
 }
 
-// @gow1 001066c8 @gow2 001e74e0  @gow1 00106e00 @gow2 001e7c18
+// @gow1 001066c8 @gow2 001e74e0 @gow1 00106e00 @gow2 001e7c18
 AssetObject* entry_get(AssetEntry* e) {
     if (!e->object) {
         Loader* l = loader_of(e);
@@ -171,7 +162,6 @@ void handle_copy(AssetHandle* h, const AssetHandleVt* vt, const AssetHandle& fro
     h->vt = vt;
 }
 
-// the base class destructor (the derived ones are inline)
 // @gow1 00370dbc @gow2 003a5d58
 void handle_destruct(AssetHandle* h) {
     h->vt = &g_handle_base_vt;
@@ -190,4 +180,4 @@ void handle_destruct(AssetHandle* h) {
     }
 }
 
-}  // namespace gowc::assets
+}

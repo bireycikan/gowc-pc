@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the game's part of the frame start (GOW1 boot/main.cpp
-// game_frame_start 0xa2ae0). As in GOW1: a changed 480p choice resets the display mode (keeping the video's mode
-// bits 0x70) and rebuilds the texture layout in the VRAM heap; then the scripts' requests, the level queue and, in
-// the states that run it, the player's frame step. GOW2 runs the step in states 2..7 and 0x14 too (GOW1: 4 while no
-// save point loads, and 0x12).
 #include "engine/render/frame_tables.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"
@@ -11,43 +6,43 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00576864;   // ProgressiveScan's setting (game_object2.cpp)
-extern gowc::be<gowc::u32> g_00577e6c;   // the setting the display mode was last made for (GOW1 0x53b07c)
-extern gowc::be<gowc::s32> g_00577de8;   // the game state (GOW1 0x53b080)
-extern gowc::be<gowc::u32> g_00577e70;   // set: the player steps in any state (GOW1 0x53b084)
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_0056b914;   // (GOW1 0x52b280)
-extern gowc::be<gowc::u16> g_0056b9ac;   // the texture layout's page mask (texture_vram2.cpp)
-extern gowc::u8 g_00822428[0x6c];        // the display-mode records (data_static_init.cpp)
+extern gowc::be<gowc::u32> g_00576864;
+extern gowc::be<gowc::u32> g_00577e6c;
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00577e70;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_0056b914;
+extern gowc::be<gowc::u16> g_0056b9ac;
+extern gowc::u8 g_00822428[0x6c];
 }
 
 namespace gowc::game {
-void script_requests_run2();   // 0x2c3d8 (src/gow2/game/script_entities2.cpp)
-void level_queue_frame2();     // 0x4227c (src/gow2/game/level_queue2.cpp)
-void hero_items_frame2(u32 player);   // 0x8d340 the player's frame step (src/gow2/game/hero_stats2.cpp)
+void script_requests_run2();
+void level_queue_frame2();
+void hero_items_frame2(u32 player);
 }
 namespace gowc::boot {
-void lock_print(const char* name);   // 0x2b70d0 (empty)
+void lock_print(const char* name);
 }
 namespace gowc::render {
-void texture_vram_drop2(engine::LevelSet* set);                                   // 0x27bb04 (texture_vram2.cpp)
-void texture_vram_rebuild2(engine::LevelSet* set, u16 mask, s32 reclaim, s32 no_pools);   // 0x27b320
+void texture_vram_drop2(engine::LevelSet* set);
+void texture_vram_rebuild2(engine::LevelSet* set, u16 mask, s32 reclaim, s32 no_pools);
 }
 
 namespace gowc::boot {
 
 namespace {
 
-// @gow2 002b7038  a display mode set, the video's mode bits 0x70 kept
+// @gow2 002b7038
 void video_set_display_mode_keep2(const render::DisplayMode* m) {
     const u32 kept = u32(render::g_video.mode) & 0x70;
     render::video_set_display_mode(m);
     render::g_video.mode = kept | u32(render::g_video.mode);
 }
 
-}  // namespace
+}
 
-// @gow2 000b7bf8  (GOW1 game_frame_start 0xa2ae0)
+// @gow2 000b7bf8
 void game_frame_start2() {
     if (u32(g_00577e6c) != u32(g_00576864)) {
         lock_print("480P Toggle Lock");
@@ -71,4 +66,4 @@ void game_frame_start2() {
     if (runs && u32(g_00577968) != 0) game::hero_items_frame2(u32(g_00577968));
 }
 
-}  // namespace gowc::boot
+}

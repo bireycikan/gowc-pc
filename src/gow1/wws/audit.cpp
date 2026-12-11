@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the WWS job library's audit manager (PPU side).
-// The SPU policy module writes "audits" (timestamped 64-bit records, optionally followed by data words)
-// into one slot of a shared audit buffer per SPU; the PPU reads them back and prints them by name.
-// No SPU code runs in the port, so the buffers stay empty, but the structures are kept as on the PS3.
-//
-// An audit record header (one u64): high word a time, low word bits 29..31 a data-word count (7: the
-// count is in bits 0..15 instead and those bits carry no value), bits 16..28 the audit id, bits 0..15 a
-// value.
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -14,17 +6,14 @@
 
 #include "gow1/wws/job_queue.h"
 
-// Dinkumware stdio, not decompiled yet
 extern "C" {
-void* fn_0031b530(const char* name, const char* mode);                          // fopen
-gowc::u32 fn_0031bb88(const void* p, gowc::u32 size, gowc::u32 n, void* f);     // fwrite
-int fn_0031b150(void* f);                                                        // fclose
+void* fn_0031b530(const char* name, const char* mode);
+gowc::u32 fn_0031bb88(const void* p, gowc::u32 size, gowc::u32 n, void* f);
+int fn_0031b150(void* f);
 }
 
 namespace gowc::wws {
 
-// the job library's audit names, "(NopAudit):" first (the same 0xa6 strings in both games). The PS3 table
-// holds string addresses (0x488848..); here it holds host pointers.
 // @gow1 004d0914 @gow2 00510c84
 const bep<const char> g_audit_names[0xa6] = {
     "(NopAudit):", "\012\012\012begin:, pad, eaWorkload=U32, pad32",
@@ -112,51 +101,48 @@ const bep<const char> g_audit_names[0xa6] = {
     "reservedPages:  pad reserved pages=dump", "usedPages:      pad used     pages=dump",
 };
 
-// the shared buffer's header; slot n's records start at +0x100 + n * bytes_per_slot
 struct AuditBufferHeader {
     be<u32> _00;               // 0x00
     u8 _04[0xc];
     be<u32> _10;               // 0x10
     u8 _14[0xc];
-    be<u32> _20;               // 0x20 group * slots_per_group (0x23b560)
+    be<u32> _20;               // 0x20
     u8 _24[0xc];
     be<u32> bytes_per_slot;    // 0x30
     u8 _34[0xc];
     struct Slot {
-        be<s32> status;        // +0 -1 while the SPU writes, then its record word count
+        be<s32> status;
         u8 _04[0xc];
     } slot[12];                // 0x40
 };
 GOWC_SIZE(AuditBufferHeader, 0x100);
 
-// a block of audit ids with their names ("<prefix><name>")
 struct AuditRange {
-    be<u16> first, last;                  // 0x00, 0x02
+    be<u16> first, last;
     bep<const char> prefix;               // 0x04
-    bep<const bep<const char>> names;     // 0x08 one per id
+    bep<const bep<const char>> names;     // 0x08
 };
 GOWC_SIZE(AuditRange, 0xc);
 
-// what the callback gets for each record
 using AuditCallback = void (*)(AuditManager* m, u32 spu, u32 id, u32 time, bool short_form, u16 value,
                                u32 words, const be<u64>* data, void* user);
 
 struct AuditManager {
     bep<AuditBufferHeader> buffer;   // 0x000
     be<u32> bytes_per_slot;          // 0x004
-    bep<ps3::CellSpurs> spurs;       // 0x008 the first registered queue's
+    bep<ps3::CellSpurs> spurs;       // 0x008
     AuditRange range[32];            // 0x00c
     be<u32> range_count;             // 0x18c
     be<u32> slots_per_group;         // 0x190
     be<u32> groups;                  // 0x194
-    be<u32> next_id;                 // 0x198 ids are handed out downwards from 0x1fff
-    u8 half_pending[6];              // 0x19c a record word's high half arrived (0x23c0b8)
+    be<u32> next_id;                 // 0x198
+    u8 half_pending[6];              // 0x19c
     u8 _1a2[2];
-    be<u32> half_high[6];            // 0x1a4 that high half
-    be<u32> pending_count[6];        // 0x1bc records gathered per SPU (0x23b880)
+    be<u32> half_high[6];            // 0x1a4
+    be<u32> pending_count[6];        // 0x1bc
     u8 _1d4[4];
     be<u64> pending[6][64];          // 0x1d8
-    bep<JobQueue> queue[16];         // 0xdd8 by workload id
+    bep<JobQueue> queue[16];         // 0xdd8
 };
 GOWC_OFFSET(AuditManager, range_count, 0x18c);
 GOWC_OFFSET(AuditManager, half_high, 0x1a4);
@@ -172,11 +158,11 @@ AuditBufferHeader::Slot& slot_of(AuditManager* m, u32 group, u32 slot) {
 void wait_slot(const AuditBufferHeader::Slot& s) {
     while (s32(s.status) == -1) {}
 }
-}  // namespace
+}
 
 u32 audit_buffer_address(const AuditManager* m) { return u32(addr_of(m->buffer.get())); }
 
-// @gow1 0023b3b0 @gow2 002f5d80  @gow1 0023c720 @gow2 002f70f0  @gow1 0023c358 @gow2 002f6d28  @gow1 0023c290 @gow2 002f6c60
+// @gow1 0023b3b0 @gow2 002f5d80 @gow1 0023c720 @gow2 002f70f0 @gow1 0023c358 @gow2 002f6d28 @gow1 0023c290 @gow2 002f6c60
 void audit_construct(AuditManager* m) {
     m->next_id = 0x1fff;
     m->slots_per_group = 0xffffffffu;
@@ -192,12 +178,10 @@ void audit_construct(AuditManager* m) {
     m->range_count = 1;
     m->range[0].names = &g_audit_names[0];
     m->range[0].first = 0;
-    m->range[0].last = 0xa6;   // (one past the table, as on the PS3)
-    m->range[0].prefix = "WwsJob_";   // 0x488658
+    m->range[0].last = 0xa6;
+    m->range[0].prefix = "WwsJob_";
 }
 
-// the buffer split into groups * slots_per_group slots (each a multiple of 128 bytes), then every slot
-// waited for and emptied
 // @gow1 0023b478 @gow2 002f5e48
 void audit_set_buffer(AuditManager* m, AuditBufferHeader* buffer, u32 bytes, u32 slots_per_group, u32 groups) {
     m->slots_per_group = slots_per_group;
@@ -224,8 +208,7 @@ void audit_set_buffer(AuditManager* m, AuditBufferHeader* buffer, u32 bytes, u32
     }
 }
 
-// construct and set_buffer in one (inlined copies)
-// @gow1 0023c420 @gow2 002f6df0  @gow1 0023c5a0 @gow2 002f6f70
+// @gow1 0023c420 @gow2 002f6df0 @gow1 0023c5a0 @gow2 002f6f70
 void audit_construct_with_buffer(AuditManager* m, AuditBufferHeader* buffer, u32 bytes, u32 slots_per_group,
                                  u32 groups) {
     audit_construct(m);
@@ -267,7 +250,6 @@ void audit_wait_group(AuditManager* m, u32 group) {
     for (u32 j = 0; j < u32(m->slots_per_group); ++j) wait_slot(slot_of(m, group, j));
 }
 
-// n ids taken from the top; the first of them
 // @gow1 0023b6d0 @gow2 002f60a0
 u16 audit_reserve_ids(AuditManager* m, u32 n) {
     const u32 first = u32(m->next_id) - n;
@@ -285,7 +267,6 @@ void audit_add_range(AuditManager* m, u16 first, u16 count, const char* prefix, 
     r.prefix = prefix;
 }
 
-// ids reserved and named in one go; the first id
 // @gow1 0023c060 @gow2 002f6a30
 u16 audit_add_names(AuditManager* m, u32 count, const char* prefix, const bep<const char>* names) {
     const u32 first = u32(m->next_id) - count;
@@ -326,9 +307,8 @@ u32 record_words(u64 header, bool& short_form) {
     short_form = (lo >> 29) != 7;
     return short_form ? lo >> 29 : (lo & 0xffff);
 }
-}  // namespace
+}
 
-// one u64 of an SPU's audit stream gathered; when the record is complete it goes to the callback
 // @gow1 0023b880 @gow2 002f6250
 void audit_receive(AuditManager* m, u64 word, u32 spu, AuditCallback callback, void* user) {
     be<u64>* rec = m->pending[spu];
@@ -344,7 +324,6 @@ void audit_receive(AuditManager* m, u64 word, u32 spu, AuditCallback callback, v
     m->pending_count[spu] = 0;
 }
 
-// the same with the stream arriving in 32-bit halves (high half first)
 // @gow1 0023c0b8 @gow2 002f6a88
 void audit_receive_half(AuditManager* m, u32 half, u32 spu, AuditCallback callback, void* user) {
     if (!m->half_pending[spu]) {
@@ -368,17 +347,15 @@ void audit_receive_half(AuditManager* m, u32 half, u32 spu, AuditCallback callba
 }
 
 namespace {
-// the header of an audit dump file: then the whole shared buffer follows
 struct AuditDumpHeader {
     be<u32> slots_per_group;   // 0x00
-    be<u32> version;           // 0x04 1
-    be<u32> spu_threads[6];    // 0x08 from CellSpursInfo
-    char workload_name[16][16];   // 0x20 each queue's name by workload id ("NO WORKLOAD")
+    be<u32> version;           // 0x04
+    be<u32> spu_threads[6];    // 0x08
+    char workload_name[16][16];   // 0x20
 };
 static_assert(sizeof(AuditDumpHeader) == 0x120);
-}  // namespace
+}
 
-// every slot waited for, then the header and the audit buffer written to a file
 // @gow1 0023be78 @gow2 002f6848
 void audit_dump(AuditManager* m, ps3::CellSpurs* spurs, const char* path) {
     const u32 n = m->slots_per_group;
@@ -392,7 +369,7 @@ void audit_dump(AuditManager* m, ps3::CellSpurs* spurs, const char* path) {
     for (int i = 0; i < 6; ++i) h.spu_threads[i] = info.spuThreads[i];
     for (int i = 0; i < 16; ++i) {
         const JobQueue* q = m->queue[i].get();
-        std::strncpy(h.workload_name[i], q ? q->name : "NO WORKLOAD", 16);   // @lib strncpy 0x324134
+        std::strncpy(h.workload_name[i], q ? q->name : "NO WORKLOAD", 16);
     }
     const u32 bytes = u32(m->slots_per_group) * u32(m->groups) * u32(m->bytes_per_slot) + 0x100;
     void* f = fn_0031b530(path, "wb");
@@ -401,7 +378,6 @@ void audit_dump(AuditManager* m, ps3::CellSpurs* spurs, const char* path) {
     fn_0031b150(f);
 }
 
-// up to `max` records of one slot sent to the callback (print == 1: with notes)
 // @gow1 0023ba18 @gow2 002f63e8
 void audit_print_slot(AuditManager* m, u32 group, u32 slot, u32 max, AuditCallback callback, u32 print,
                       void* user) {
@@ -412,7 +388,7 @@ void audit_print_slot(AuditManager* m, u32 group, u32 slot, u32 max, AuditCallba
     u32 left = u32(s32(s.status));
     if (max == 0) return;
     if (left == 0) {
-        if (print == 1) wws_printf("No audits to print for SPU%d\n", slot);   // 0x488660
+        if (print == 1) wws_printf("No audits to print for SPU%d\n", slot);
         return;
     }
     u32 p = audit_buffer_address(m) + 0x100 + index * bytes;
@@ -439,17 +415,15 @@ void audit_print_slot(AuditManager* m, u32 group, u32 slot, u32 max, AuditCallba
         }
     }
     if (end == p && print == 1)
-        wws_printf("***NOTE: SPU%d Audit buffer filled.  Data may have been lost.\n", slot);   // 0x4886f0
+        wws_printf("***NOTE: SPU%d Audit buffer filled.  Data may have been lost.\n", slot);
 }
 
 // @gow1 0023bc58 @gow2 002f6628
 void audit_process(AuditManager* m, u32 group, AuditCallback callback, u32 print, void* user) {
-    if (print == 1) wws_printf("Processing audit buffer (0x%X)\n", audit_buffer_address(m));   // 0x488730
+    if (print == 1) wws_printf("Processing audit buffer (0x%X)\n", audit_buffer_address(m));
     for (u32 slot = 0; slot < u32(m->slots_per_group); ++slot)
         audit_print_slot(m, group, slot, 0xffffffffu, callback, print, user);
 }
-
-// ---- TextLine output
 
 // @gow1 0023bd40 @gow2 002f6710
 void line_print(TextLine* l) {
@@ -467,7 +441,6 @@ void line_print(TextLine* l) {
 // @gow1 0023bdd0 @gow2 002f67a0
 void print_text(const char* s) { wws_printf(s); }
 
-// formatted text appended at the cursor (vsnprintf 0x31f194; the cursor moves by its result)
 // @gow1 0023bdf8 @gow2 002f67c8
 u32 line_printf(TextLine* l, const char* fmt, ...) {
     va_list args;
@@ -479,36 +452,22 @@ u32 line_printf(TextLine* l, const char* fmt, ...) {
     return u32(n);
 }
 
-// ---- the default audit printer
-
 namespace {
-// sld / srd take 7 bits of the count (64 and up give 0); slw takes 6 (32 and up give 0)
 u64 sld(u64 v, s32 n) { const u32 k = u32(n) & 0x7f; return k >= 64 ? 0 : v << k; }
 u64 srd(u64 v, s32 n) { const u32 k = u32(n) & 0x7f; return k >= 64 ? 0 : v >> k; }
 u32 slw(u32 v, s32 n) { const u32 k = u32(n) & 0x3f; return k >= 32 ? 0 : v << k; }
 u32 hi(u64 v) { return u32(v >> 32); }
 u32 lo(u64 v) { return u32(v); }
 bool is_separator(char c) { return c == '\t' || c == ' ' || c == ','; }
-// a bit count written as two decimal digits (no check that the second one is a digit)
 s32 two_digits(const char* p) { return s32(s8(p[0])) * 10 + s32(s8(p[1])) - 0x210; }
 u32 used(const TextLine& l) { return u32(addr_of(l.cursor.get()) - addr_of(&l)); }
-}  // namespace
+}
 
-// The default audit callback: one line per record. A named audit prints "SPU<n>: <time> <prefix><label>"
-// and then the fields its name describes; the name is "[\n...]<label>:<fields>" with fields separated by
-// tabs, spaces or commas (copied to the line):
-//   <name>=U<nn>   nn bits as unsigned hex        <name>=I<nn>   nn bits as sign and magnitude
-//   <name>=F32     32 bits as a float             <name>=dump    every remaining data word, 4 per line
-//   pad<nn>        nn bits skipped (pad without digits: the rest of the word)
-//   \n             the line printed, the next one indented to column 56
-// Bits are taken from the top of the record's 16-bit value (short records), then of each data word.
-// An unknown id prints the raw words. 1 for a named audit, 0 otherwise. Nothing in GOW1 installs it.
-// (A field without '=' makes the PS3 copy a huge length; the port does the same.)
 // @gow1 0023c7e8 @gow2 002f71b8
 s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_form, u16 value, u32 words,
                         const be<u64>* data, void* user) {
     (void)user;
-    static TextLine line;   // (on the PS3 stack; static keeps the bep<> cursor below 4 GB)
+    static TextLine line;
     line.cursor = line.text;
     const u32 key = id & 0xffff;
 
@@ -529,7 +488,7 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
         if (short_form) line_printf(&line, "0x%04X ", u32(value));
         for (u32 i = 0; i < (words & 0xffff); ++i) {
             const u64 w = data[i];
-            if (used(line) + 0x14 > 0x8b) {   // the line is full: go on under column 56
+            if (used(line) + 0x14 > 0x8b) {
                 line_print(&line);
                 line.cursor = line.text;
                 line_spaces(&line, 0x38);
@@ -542,18 +501,16 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
     }
 
     const u32 len = u32(std::strlen(name));
-    char field[0x51];   // labels and the formats built for the fields
-    field[0] = 0;       // (from "" at 0x479558)
+    char field[0x51];
+    field[0] = 0;
     std::memset(field + 1, 0, 0x50);
 
-    // leading newlines: an empty line each
     u32 pos = 0;
     while (name[pos] == '\n') {
         ++pos;
         line_print(&line);
         line.cursor = line.text;
     }
-    // the label up to ':' padded so that prefix + label fill 41 columns
     s32 colon = -1;
     for (u32 k = pos; name[k] != 0; ++k) {
         if (name[k] == ':') {
@@ -574,9 +531,9 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
     }
     line_printf(&line, "SPU%d: %08X %s%s", spu, time, prefix, field);
 
-    u64 bits;                       // what is left of the current word, from the top
-    s32 left;                       // its bit count
-    u32 remaining = words;          // data words still to come (for dump)
+    u64 bits;
+    s32 left;
+    u32 remaining = words;
     const be<u64>* next = data;
     if (short_form) {
         bits = u64(value) << 48;
@@ -606,7 +563,6 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
             }
             while (is_separator(name[pos])) ++pos;
         } else {
-            // "<name>=" printed ("_=" prints "_")
             s32 eq = -1;
             for (u32 k = pos;; ++k) {
                 if (name[k] == '=') {
@@ -629,7 +585,7 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
                 const s32 nbits = two_digits(t + 1);
                 const u64 v = srd(bits, 64 - nbits);
                 if (nbits > 32) {
-                    std::snprintf(field, 0x51, "%%08X_%%%02dX", (nbits - 29) >> 2);   // @lib snprintf 0x324770
+                    std::snprintf(field, 0x51, "%%08X_%%%02dX", (nbits - 29) >> 2);
                     line_printf(&line, field, hi(v), lo(v));
                 } else {
                     std::snprintf(field, 0x51, "%%%02dX", (nbits + 3) >> 2);
@@ -642,7 +598,6 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
                 const s32 nbits = two_digits(t + 1);
                 u64 v = srd(bits, 64 - nbits);
                 int sign = '+';
-                // (the sign bit is made with a 32-bit shift: fields over 32 bits are never negative)
                 if (u64(s64(s32(slw(1, nbits - 1)))) & v) {
                     sign = '-';
                     v = (0 - v) & u64(s64(s32(slw(1, nbits) - 1)));
@@ -666,7 +621,6 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
                 bits <<= 32;
                 left -= 32;
             } else if (t[0] == 'd' && t[1] == 'u' && t[2] == 'm' && t[3] == 'p') {
-                // continuation lines start with the label's width in spaces and the byte offset
                 u32 indent = 0;
                 if (n > 3) {
                     indent = n - 4;
@@ -699,7 +653,6 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
             }
         }
 
-        // the separators after a field go to the line as they are
         u32 end = pos;
         while (is_separator(name[end])) ++end;
         if (end != pos) {
@@ -708,7 +661,7 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
             line_printf(&line, field);
             pos = end;
         }
-        if (left == 0) {   // the word is used up: the next one
+        if (left == 0) {
             bits = *next++;
             --remaining;
             left = 0x40;
@@ -718,4 +671,4 @@ s32 audit_default_print(AuditManager* m, u32 spu, u32 id, u32 time, bool short_f
     return 1;
 }
 
-}  // namespace gowc::wws
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC: game memory arena and fatal/log helpers.
-//
-// At startup the arena reserves every large free address range below 4 GB (Windows places its own heaps
-// and some DLLs there, so the free space is fragmented). Blocks are committed on demand.
 #include "gowc/arena.h"
 #include "platform/exit_trace.h"
 
@@ -56,14 +52,13 @@ void fatal_pointer_above_4g(const void* p) {
 namespace arena {
 
 static std::mutex g_lock;
-static std::map<std::uintptr_t, std::uintptr_t> g_free;   // start -> size (coalesced within a region)
-static std::map<std::uintptr_t, std::uintptr_t> g_used;   // start -> size
-static std::vector<std::pair<std::uintptr_t, std::uintptr_t>> g_regions;   // reserved ranges
+static std::map<std::uintptr_t, std::uintptr_t> g_free;
+static std::map<std::uintptr_t, std::uintptr_t> g_used;
+static std::vector<std::pair<std::uintptr_t, std::uintptr_t>> g_regions;
 static std::uintptr_t g_total;
 
 void init() {
     platform::exit_trace::install();
-    // keep the first 64 MB and the last 16 MB below 4 GB for the system
     constexpr std::uintptr_t lo = 0x04000000, hi = 0xff000000, kMin = 64u << 20;
     std::uintptr_t a = lo;
     while (a < hi) {
@@ -102,8 +97,6 @@ void* alloc_block(u32 size, u32 align) {
         if (!VirtualAlloc(reinterpret_cast<void*>(s), need, MEM_COMMIT, PAGE_READWRITE))
             fatal("arena commit of %u bytes failed (error %lu)", size, GetLastError());
         g_used[s] = need;
-        // the game keeps flags in bit 31 of some pointers (the rb-tree nodes' red bit, ...): the PS3 never had
-        // a game address at or above 2 GB. Log the first blocks that land there.
         static int high_logged = 0;
         if (s + need > 0x80000000u && high_logged < 4) {
             ++high_logged;
@@ -153,5 +146,5 @@ bool contains(const void* p) {
     return false;
 }
 
-}  // namespace arena
-}  // namespace gowc
+}
+}

@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - cellSaveData's automatic load and save (cellSaveDataAutoLoad2 /
-// cellSaveDataAutoSave2) on the PC.
-//
-// A save data directory is a folder userdata/dev_hdd0/home/00000001/savedata/<dirName> next to the exe (where
-// the PS3 keeps it). The PS3 utility's flow is kept: the stat callback sees the directory (new or not, its
-// files, the free space) and answers; then the file callback asks for one file operation at a time until it
-// answers "last". The PS3's system files are not made: the directory's PARAM.SFO is replaced by PARAM.BIN,
-// the raw CellSaveDataSystemFileParam the save set; secure files are kept unencrypted.
 #include "sdk/savedata.h"
 
 #include <windows.h>
@@ -42,7 +34,6 @@ s64 file_time(const fs::path& p) {
     return std::chrono::duration_cast<std::chrono::seconds>(sys.time_since_epoch()).count();
 }
 
-// the name of a file operation's file: the content files have fixed names
 std::string op_file_name(const CellSaveDataFileSet& set) {
     switch (u32(set.fileType)) {
     case kCellSaveDataFileTypeIcon0: return "ICON0.PNG";
@@ -57,7 +48,6 @@ bool is_system_file(const std::string& name) {
     return name == kParamFile || name == "PARAM.SFO" || name == "PARAM.PFD";
 }
 
-// one file operation; false: it failed
 bool file_op(const fs::path& dir, const CellSaveDataFileSet& set, u32* moved) {
     *moved = 0;
     const std::string name = op_file_name(set);
@@ -96,7 +86,7 @@ s32 auto_load_save(bool save, const char* dir_name, CellSaveDataSetBuf* set_buf,
     std::error_code ec;
     const bool exists = fs::is_directory(dir, ec);
 
-    static CellSaveDataStatGet stat;   // static: the game keeps 32-bit addresses
+    static CellSaveDataStatGet stat;
     static CellSaveDataStatSet stat_set;
     static CellSaveDataCBResult cb;
     std::memset(&stat, 0, sizeof(stat));
@@ -176,7 +166,7 @@ s32 auto_load_save(bool save, const char* dir_name, CellSaveDataSetBuf* set_buf,
     return s32(kCellSaveDataErrorInternal);
 }
 
-}  // namespace
+}
 
 extern "C" {
 
@@ -192,4 +182,4 @@ s32 cellSaveDataAutoSave2(u32, const char* dirName, u32, CellSaveDataSetBuf* set
     return auto_load_save(true, dirName, setBuf, funcStat, funcFile, userdata);
 }
 
-}  // extern "C"
+}

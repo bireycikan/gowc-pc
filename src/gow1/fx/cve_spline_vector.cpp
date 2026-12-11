@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CVESpline_vector (vt 0x4d8da8).
-// Registry factory (map 5, hash 0x9bd933c3): allocate, clear three input slots, run the property loader.
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -14,8 +12,8 @@ void eval_input_slot_read_reuse(gowc::fx::EvalInputSlot* slot, gowc::core::Reade
 }
 
 namespace gowc::component {
-void eval_input_slot_clear(fx::EvalInputSlot* slot);   // 0x2eb064 / 0x2eb5ec
-void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);   // 0x2ed3fc / 0x2ed428
+void eval_input_slot_clear(fx::EvalInputSlot* slot);
+void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);
 }
 
 namespace gowc::fx {
@@ -23,7 +21,7 @@ namespace gowc::fx {
 
 struct CveSplineVector {
     bep<const void> vt;            // +0x00
-    EvalInputSlot slots[3];        // +0x04, +0x24, +0x44
+    EvalInputSlot slots[3];
     SharedPtr<EvalBase> extra;     // +0x64
 };
 GOWC_OFFSET(CveSplineVector, extra, 0x64);
@@ -136,4 +134,4 @@ u32 cve_spline_vector_serialize(CveSplineVector* self, EvalBinWriter* w, void* h
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

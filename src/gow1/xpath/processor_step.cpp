@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath xpath_processor::v_execute_step
-// (0x30d51c). Builds a source node-set, runs axis + node-test (+ predicates), pushes the result.
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -19,7 +17,6 @@ using gowc::xml::TiXmlElement;
 using gowc::xml::TiXmlNode;
 using gowc::xml::to_element;
 
-// Axis / node-test ids used as the int pushed by axis_specifier / node_test execution.
 enum : s32 {
     kAxisChild = 0,
     kAxisAttribute = 1,
@@ -151,7 +148,6 @@ static void apply_axis(XPathProcessor* self, NodeSet* target, TiXmlNode* father,
         for (TiXmlNode* n = father->firstChild.get(); n; n = n->next.get()) node_set_add(target, n, 0);
         break;
     default:
-        // following / preceding / namespace: leave for a later pass
         break;
     }
 }
@@ -208,11 +204,9 @@ void processor_execute_step(XPathProcessor* self, s32* relative_action, u8 skip_
             if (source.is_attrib.get()[i]) continue;
             auto* father = static_cast<TiXmlNode*>(source.nodes.get()[i].get());
             if (!father) continue;
-            // ToElement check via vtable - only element-bearing axes need it inside apply_axis
             apply_axis(self, &target, father, axis, &name);
         }
 
-        // Apply predicates against each candidate (restore action cursor per node).
         if (npred != 0) {
             NodeSet filtered{};
             for (u32 i = 0; i < u32(target.count); ++i) {
@@ -236,4 +230,4 @@ void processor_execute_step(XPathProcessor* self, s32* relative_action, u8 skip_
     str_destruct(&lit_step);
 }
 
-}  // namespace gowc::xpath
+}

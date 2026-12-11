@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - SDK replacement: EDGE zlib inflate queue (see edge_zlib.h).
 #include "sdk/edge_zlib.h"
 
 #include <atomic>
@@ -13,12 +12,12 @@ namespace gowc::edge {
 
 using namespace ps3;
 
-static void check(bool ok, const char* what) {   // the library's assertions (0x326588)
+static void check(bool ok, const char* what) {
     if (!ok) fatal("edgezlib_inflate_queue.cpp: assertion failed: %s", what);
 }
 
 // @lib gow1 00264508 edgeZlibGetInflateTaskContextSaveSize @lib gow2 0031eed8 edgeZlibGetInflateTaskContextSaveSize
-// @lib gow1 00264510 edgeZlibGetInflateTaskContextSaveSize @lib gow2 0031eee0 edgeZlibGetInflateTaskContextSaveSize (second copy)
+// @lib gow1 00264510 edgeZlibGetInflateTaskContextSaveSize @lib gow2 0031eee0 edgeZlibGetInflateTaskContextSaveSize
 u32 zlib_inflate_task_context_save_size() { return 1024 + 2048; }
 
 // @lib gow1 00264554 edgeZlibGetInflateQueueSize @lib gow2 0031ef24 edgeZlibGetInflateQueueSize
@@ -34,9 +33,8 @@ CellSpursLFQueue* zlib_create_inflate_queue(CellSpurs* spurs, u32 max_entries, v
     check(buffer_size == 128 + max_entries * 32, "bufferSize == (128 + (maxNumQueueEntries * 32))");
     check((reinterpret_cast<uintptr_t>(buffer) & 0x7f) == 0, "(((uint32_t)pBuffer) & 0x7F) == 0");
     std::memset(buffer, 0, buffer_size);
-    auto* queue = static_cast<CellSpursLFQueue*>(buffer);   // the queue header, entries after it
+    auto* queue = static_cast<CellSpursLFQueue*>(buffer);
     check(spurs && (reinterpret_cast<uintptr_t>(spurs) & 0x7f) == 0, "0 == ret");
-    // the PS3 tags a CellSpurs with bit 0; the port's queue only needs to know it is not a taskset
     s32 ret = _cellSpursLFQueueInitialize(nullptr, queue, static_cast<u8*>(buffer) + 0x80, 0x20, max_entries,
                                           CELL_SYNC_QUEUE_ANY2ANY);
     check(ret == 0, "0 == ret");
@@ -54,7 +52,7 @@ void zlib_destroy_inflate_queue(CellSpursLFQueue* queue) {
 u32 zlib_create_inflate_task(CellSpursTaskset* taskset, void* context_save, CellSpursLFQueue* queue) {
     check(zlib_inflate_task_context_save_size() == 1024 + 2048,
           "(1024+2048) == edgeZlibGetInflateTaskContextSaveSize()");
-    static const CellSpursTaskLsPattern ls_pattern = {{0, 0, 0, 1}};   // 0x479718
+    static const CellSpursTaskLsPattern ls_pattern = {{0, 0, 0, 1}};
     CellSpursTaskArgument arg{};
     arg.u32v[0] = u32(reinterpret_cast<uintptr_t>(queue));
     be<u32> id;
@@ -63,10 +61,6 @@ u32 zlib_create_inflate_task(CellSpursTaskset* taskset, void* context_save, Cell
     return id;
 }
 
-// ---- queue elements (0x20 bytes, what the inflate task pops):
-//   +0x00 compressed input, +0x04 output, +0x08 input size, +0x0c output size, +0x10 the work-to-do counter
-//   (4-aligned) ORed with the flags (bits 0-1), +0x14 the event flag, +0x18 its bits (u16), +0x1a the bytes
-//   to skip before the output (u16), +0x1c the bytes to skip after it (u16), +0x1e 0
 struct InflateElement {
     bep<const void> in;        // 0x00
     bep<void> out;             // 0x04
@@ -81,7 +75,6 @@ struct InflateElement {
 };
 GOWC_SIZE(InflateElement, 0x20);
 
-// the checks and the element both adders make (the assertion texts differ only by line)
 static void make_element(InflateElement* e, const void* in, u32 in_size, void* out, u16 skip_before, u32 out_size,
                          u16 skip_after, be<u32>* counter, CellSpursEventFlag* ef, u16 bits, u32 flags) {
     const u32 total = u32(skip_before) + out_size + u32(skip_after);
@@ -113,10 +106,10 @@ static void make_element(InflateElement* e, const void* in, u32 in_size, void* o
     e->skip_before = skip_before;
     e->skip_after = skip_after;
     e->_1e = 0;
-    std::atomic_thread_fence(std::memory_order_release);   // lwsync
+    std::atomic_thread_fence(std::memory_order_release);
 }
 
-// @lib gow1 002645a0 edgeZlibTryAddInflateQueueElement @lib gow2 0031ef70 edgeZlibTryAddInflateQueueElement (partial output): false when the queue is full
+// @lib gow1 002645a0 edgeZlibTryAddInflateQueueElement @lib gow2 0031ef70 edgeZlibTryAddInflateQueueElement
 bool zlib_try_add_inflate_queue_element(CellSpursLFQueue* q, const void* in, u32 in_size, void* out, u16 skip_before,
                                         u32 out_size, u16 skip_after, be<u32>* counter, CellSpursEventFlag* ef,
                                         u16 bits, u32 flags) {
@@ -128,13 +121,13 @@ bool zlib_try_add_inflate_queue_element(CellSpursLFQueue* q, const void* in, u32
     return true;
 }
 
-// @lib gow1 00264840 edgeZlibTryAddInflateQueueElement @lib gow2 0031f210 edgeZlibTryAddInflateQueueElement (whole output)
+// @lib gow1 00264840 edgeZlibTryAddInflateQueueElement @lib gow2 0031f210 edgeZlibTryAddInflateQueueElement
 bool zlib_try_add_inflate_queue_element(CellSpursLFQueue* q, const void* in, u32 in_size, void* out, u32 out_size,
                                         be<u32>* counter, CellSpursEventFlag* ef, u16 bits, u32 flags) {
     return zlib_try_add_inflate_queue_element(q, in, in_size, out, 0, out_size, 0, counter, ef, bits, flags);
 }
 
-// @lib gow1 00264888 edgeZlibAddInflateQueueElement @lib gow2 0031f258 edgeZlibAddInflateQueueElement (partial output): waits while the queue is full
+// @lib gow1 00264888 edgeZlibAddInflateQueueElement @lib gow2 0031f258 edgeZlibAddInflateQueueElement
 void zlib_add_inflate_queue_element(CellSpursLFQueue* q, const void* in, u32 in_size, void* out, u16 skip_before,
                                     u32 out_size, u16 skip_after, be<u32>* counter, CellSpursEventFlag* ef, u16 bits,
                                     u32 flags) {
@@ -143,16 +136,12 @@ void zlib_add_inflate_queue_element(CellSpursLFQueue* q, const void* in, u32 in_
     check(_cellSpursLFQueuePushBody(q, &e, 3) == 0, "0 == ret");
 }
 
-// @lib gow1 00264b04 edgeZlibAddInflateQueueElement @lib gow2 0031f4d4 edgeZlibAddInflateQueueElement (whole output)
+// @lib gow1 00264b04 edgeZlibAddInflateQueueElement @lib gow2 0031f4d4 edgeZlibAddInflateQueueElement
 void zlib_add_inflate_queue_element(CellSpursLFQueue* q, const void* in, u32 in_size, void* out, u32 out_size,
                                     be<u32>* counter, CellSpursEventFlag* ef, u16 bits, u32 flags) {
     zlib_add_inflate_queue_element(q, in, in_size, out, 0, out_size, 0, counter, ef, bits, flags);
 }
 
-// ---- the inflate task (SPU ELF 0x4a2980): waits for requests on the queue its argument names. No code in
-// the port pushes requests yet (FIOS inflates on the CPU; the game decompressor's start/wait slots are not
-// decompiled), so a request means that path was reached: stop rather than guess the SPU inflate (the
-// element layout is InflateElement above).
 static void inflate_task_main(const CellSpursTaskArgument& arg) {
     auto* queue = reinterpret_cast<CellSpursLFQueue*>(uintptr_t(u32(arg.u32v[0])));
     u8 entry[0x20];
@@ -163,8 +152,8 @@ static void inflate_task_main(const CellSpursTaskArgument& arg) {
     }
 }
 
-}  // namespace gowc::edge
+}
 
 namespace gowc::ps3 {
 const SpuProgram spu_edge_zlib_inflate = {"edgezlib_inflate_task", 0x004a2980, edge::inflate_task_main};
-}  // namespace gowc::ps3
+}

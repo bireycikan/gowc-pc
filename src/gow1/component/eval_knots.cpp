@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: EvalInputSlot knot vector push and the
-// serialize-relocate helper that patches begin/end/cap into an already-written header.
 #include "gow1/component/knot_sort.h"
 #include "gow1/fx/eval.h"
 
@@ -34,7 +32,7 @@ struct EvalSlotVec {
 };
 GOWC_SIZE(EvalSlotVec, 0x20);
 
-using fx::EvalBinWriter;   // gow1/fx/eval.h
+using fx::EvalBinWriter;
 
 static EvalSlotVec* as_slot(EvalInputSlot* s) { return reinterpret_cast<EvalSlotVec*>(s); }
 
@@ -65,7 +63,7 @@ static void copy_knot(EvalKnot* dst, const f32* src) {
 
 
 // @gow1 002edaa8 @gow2 002014c8
-void eval_input_slot_push(EvalInputSlot* slot, f32* knot /*[6]*/) {
+void eval_input_slot_push(EvalInputSlot* slot, f32* knot) {
     auto* s = as_slot(slot);
     EvalKnot* begin = s->begin.get();
     EvalKnot* end = s->end.get();
@@ -121,7 +119,6 @@ void eval_input_slot_push(EvalInputSlot* slot, f32* knot /*[6]*/) {
 }
 
 // @gow1 002ed028 @gow2 00200a48
-// Write the knot array into `w` and patch begin/end/cap at header offset `hdr_off`.
 void eval_input_slot_serialize_vec(EvalInputSlot* slot, EvalBinWriter* w, u32 hdr_off) {
     auto* s = as_slot(slot);
     EvalKnot* begin = s->begin.get();
@@ -185,4 +182,4 @@ void eval_input_slot_serialize_vec(EvalInputSlot* slot, EvalBinWriter* w, u32 hd
     store_be_u32(hdr + 0x1c, cap_bytes + reloc + cur);
 }
 
-}  // namespace gowc::component
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: model files (see model_file.h).
 #include "gow1/render/model_file.h"
 
 #include "gow1/component/type_reader.h"
@@ -13,7 +12,6 @@ namespace gowc::render {
 
 namespace {
 
-// shared_ptr<T>(const shared_ptr&): copy and count
 void shared_copy(SharedPtr<void>* d, const SharedPtr<void>& s) {
     d->px = s.px.get();
     d->pn = s.pn.get();
@@ -23,15 +21,13 @@ void shared_drop(SharedPtr<void>* p) {
     if (SharedCount* pn = p->pn.get()) shared_release(pn);
 }
 
-// vector<shared_ptr>::push_back (the copy counts; moving the old elements to a new buffer counts up and
-// down again, so a member-wise move is the same)
-// @gow1-inline 003c4ff0 @gow2 003ce660 (vector<shared_ptr>::_Insert_n)
+// @gow1-inline 003c4ff0 @gow2 003ce660
 void push_material(ps3std::vector<SharedPtr<void>>* v, const SharedPtr<void>& m) {
     v->push_back(m);
     if (SharedCount* pn = m.pn.get()) shared_add_ref(pn);
 }
 
-// @gow1 0022c620 @gow2 0017e8d8  a material for an effect (a null one: the default), handed to the device
+// @gow1 0022c620 @gow2 0017e8d8
 void material_make(SharedPtr<void>* out, const SharedPtr<void>* effect) {
     out->pn = nullptr;
     out->px = nullptr;
@@ -42,7 +38,6 @@ void material_make(SharedPtr<void>* out, const SharedPtr<void>* effect) {
     gfx_add_shader(g_gfx.get(), reinterpret_cast<const SharedPtr<Shader>*>(out));
 }
 
-// a version 4 file: a material block whose first effect makes the material (the block goes again)
 void read_material_v4(ps3std::vector<SharedPtr<void>>* materials, core::Reader* r) {
     void* block = component::type_node_read(r, ptr<component::TypeSource>(addr_of(gfx_chunk_context(g_gfx.get()))));
     SharedCountPtr* holder = shared_count_new(block, &g_shared_count_ptr_vt5);
@@ -59,7 +54,6 @@ void read_material_v4(ps3std::vector<SharedPtr<void>>* materials, core::Reader* 
     shared_release(holder);
 }
 
-// later versions: the default material
 void read_material_default(ps3std::vector<SharedPtr<void>>* materials) {
     SharedPtr<void> none;
     none.px = nullptr;
@@ -71,7 +65,6 @@ void read_material_default(ps3std::vector<SharedPtr<void>>* materials) {
     shared_drop(&none);
 }
 
-// ~vector<shared_ptr>()
 void materials_destroy(ps3std::vector<SharedPtr<void>>* v) {
     if (SharedPtr<void>* p = v->first.get()) {
         for (; p != v->last.get(); ++p) shared_drop(p);
@@ -80,7 +73,6 @@ void materials_destroy(ps3std::vector<SharedPtr<void>>* v) {
     v->construct();
 }
 
-// ~vector<MeshStream>()
 void streams_destroy(ps3std::vector<MeshStream>* v) {
     if (MeshStream* s = v->first.get()) {
         for (; s != v->last.get(); ++s) s->~MeshStream();
@@ -89,7 +81,7 @@ void streams_destroy(ps3std::vector<MeshStream>* v) {
     v->construct();
 }
 
-}  // namespace
+}
 
 // @gow1 002c0d94 @gow2 001e3f6c
 void asset_result_init(bep<assets::AssetObject>* r) { *r = nullptr; }
@@ -102,8 +94,7 @@ void bounds_read(Bounds* b, core::Reader* r) {
     core::read_vec3(b->max, r);
 }
 
-// a count, then that many words
-// @gow1 0026790c @gow2 00188924  @gow1-inline 003b12a0 @gow2 003bc450 (vector<u32>::_Xlen)
+// @gow1 0026790c @gow2 00188924 @gow1-inline 003b12a0 @gow2 003bc450
 void read_index_list(ps3std::vector<be<u32>>* v, core::Reader* r) {
     v->construct();
     const u32 n = core::read_be<be<u32>>(r);
@@ -123,15 +114,14 @@ void mesh_stream_read(MeshStream* s, core::Reader* r) {
     read_index_list(&s->bones, r);
 }
 
-// @gow1 00218544 @gow2 0016a244  'cmdl'
-// @gow1-inline 003b1390 (vector<MeshStream>::_Insert_n)
+// @gow1 00218544 @gow2 0016a244
+// @gow1-inline 003b1390
 void mesh_factory(const assets::AssetFactoryParams* p, bep<assets::AssetObject>* result) {
     core::Reader r;
     core::mem_reader_construct(&r, p->data.get(), p->size, 0);
-    core::read_be<be<u32>>(&r);   // the header (not checked)
+    core::read_be<be<u32>>(&r);
     const s32 version = s32(core::read_be<be<u32>>(&r));
 
-    // versions 7 and up keep their attribute list (the mesh's vertex format points into it)
     bool keep_attrs = false;
     u32 attr_kind = 1;
     if (version != 6) {
@@ -150,7 +140,6 @@ void mesh_factory(const assets::AssetFactoryParams* p, bep<assets::AssetObject>*
     for (s32 i = 0; i < s32(material_count); ++i) {
         if (version == 4) read_material_v4(&materials, &r);
         else if (version > 4) read_material_default(&materials);
-        // (older versions have no materials)
     }
 
     ps3std::vector<MeshStream> streams;
@@ -179,13 +168,13 @@ void mesh_factory(const assets::AssetFactoryParams* p, bep<assets::AssetObject>*
     core::mem_reader_destruct(&r);
 }
 
-// @gow1 00215ee8 @gow2 00184600  'cgmd'
-// @gow1-inline 003c43a0 @gow2 003db528 (vector<Mesh*>::resize(n, v): ps3std::vector::resize)
+// @gow1 00215ee8 @gow2 00184600
+// @gow1-inline 003c43a0 @gow2 003db528
 void game_model_factory(const assets::AssetFactoryParams* p, bep<assets::AssetObject>* result) {
     core::Reader r;
     core::mem_reader_construct(&r, p->data.get(), p->size, 0);
-    core::read_be<be<u32>>(&r);   // the header
-    core::read_be<be<u32>>(&r);   // the version (not checked)
+    core::read_be<be<u32>>(&r);
+    core::read_be<be<u32>>(&r);
 
     auto* gm = static_cast<GameModel*>(mem::alloc(sizeof(GameModel)));
     gm->vt = &g_game_model_vt;
@@ -197,7 +186,6 @@ void game_model_factory(const assets::AssetFactoryParams* p, bep<assets::AssetOb
     const u32 cells = u32(gm->dims[0]) * u32(gm->dims[1]) * u32(gm->dims[2]);
     gm->meshes.resize(u32(gm->per_cell) * cells, nullptr);
 
-    // each cell: an offset (from the file's start) to a 'cmdl', 0 for none
     for (u32 i = 0; gm->meshes.first && i < gm->meshes.size(); ++i) {
         const u32 offset = core::read_be<be<u32>>(&r);
         if (offset == 0) continue;
@@ -227,7 +215,6 @@ GameModelInstance* game_model_instance_new(GameModel* m) {
 
 // @gow1 0021fab4 @gow2 001814ac
 u32 game_model_load(u8* data, s32 size) {
-    // the name is an empty string, destroyed before the factory runs (the factory never reads it)
     game::StdString name;
     game::construct(&name, "");
     assets::AssetFactoryParams params;
@@ -246,4 +233,4 @@ u32 game_model_load(u8* data, s32 size) {
     return result;
 }
 
-}  // namespace gowc::render
+}

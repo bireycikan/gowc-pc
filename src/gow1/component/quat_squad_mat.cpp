@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: squad-interpolated quat → 3×4 matrix
-// with Catmull translation (0x2efa8c / 0x2efdbc).
 #include "gowc/types.h"
 #include "gow1/component/quat_lib.h"
 
@@ -8,7 +6,6 @@
 namespace gowc::component {
 
 
-// Transform with translation at +0x24/+0x28/+0x2c (quat loaded via helper from the object).
 struct XformQuat {
     u8 _00[0x24];
     be<f32> tx;  // +0x24
@@ -33,8 +30,7 @@ static void quat_to_rot(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     m[8] = t - y * y2;
 }
 
-// @gow1 002efa8c @gow2 002034ac  the rotation squad-interpolated between x1 and x2 (x0 / x3 the outer keys; with `negate`
-// the first key's quaternion is negated first), the translation Catmull-Rom
+// @gow1 002efa8c @gow2 002034ac
 be<f32>* quat_squad_matrix3x4(be<f32>* out_m3x4, XformQuat* x0, XformQuat* x1, XformQuat* x2, XformQuat* x3, f32 t,
                           bool negate) {
     f32 q0[4], q1[4], q2[4], q3[4], qs[4];
@@ -66,8 +62,7 @@ be<f32>* quat_squad_matrix3x4(be<f32>* out_m3x4, XformQuat* x0, XformQuat* x1, X
     return out_m3x4;
 }
 
-// @gow1 002efdbc @gow2 002037dc  the same with optional outer keys: a missing one is the inner key moved back (a) or on
-// (d) by the inner span c - b (normalised)
+// @gow1 002efdbc @gow2 002037dc
 be<f32>* quat_squad_matrix3x4_ends(be<f32>* out, XformQuat* a, XformQuat* b, XformQuat* c, XformQuat* d, f32 t,
                                bool negate) {
     if (a && d) return quat_squad_matrix3x4(out, a, b, c, d, t, negate);
@@ -94,4 +89,4 @@ be<f32>* quat_squad_matrix3x4_ends(be<f32>* out, XformQuat* a, XformQuat* b, Xfo
     return quat_squad_matrix3x4(out, &x0, b, c, &x3, t, negate);
 }
 
-}  // namespace gowc::component
+}

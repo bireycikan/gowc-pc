@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEBuildColorHSVA (vt 0x4d8b98).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,10 +12,10 @@ namespace gowc::fx {
 
 struct CceBuildColorHsva {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xee581d0e
-    SharedPtr<EvalBase> b;           // +0x0c  0x6577ae58
-    SharedPtr<EvalBase> c;           // +0x14  0xdcb67730
-    SharedPtr<EvalBase> d;           // +0x1c  0x1121166e
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
 };
 GOWC_OFFSET(CceBuildColorHsva, a, 0x04);
 GOWC_OFFSET(CceBuildColorHsva, d, 0x1c);
@@ -120,4 +119,4 @@ u32 cce_build_color_hsva_serialize(CceBuildColorHsva* self, EvalBinWriter* w, vo
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

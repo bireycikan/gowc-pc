@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the creature walker's steering (the 0xd7aec
-// unit after A's game/creature_group_link.cpp). The walker (0x68 bytes, the creature's +0x30c) keeps:
-//   +0x04 a matrix (rows +0x04 right, +0x14 up, +0x24 forward, +0x34 position)
-//   +0x44 the turn rate of a ground walker (fraction of the angle per 1/60 s)
-//   +0x48 the turn rate of a wall walker (slerp fraction per 1/60 s)
-//   +0x4c / +0x50 how fast the speed rises / falls (per 1/60 s, x16)
-//   +0x54 a wall walker's speed scale
-// The creature's matrix is at +0x48 (rows +0x48 right, +0x58 up, +0x68 forward, +0x78 position) and its
-// velocity at +0xd8. The creature faces away from its walking direction (the rows are built from -dir).
 #include "gow1/foe/group_link.h"
 #include "gow1/core/quat.h"
 #include "gow1/engine/object.h"
@@ -15,7 +6,7 @@
 #include <cmath>
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step (seconds)
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::foe {
@@ -29,12 +20,11 @@ T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base)
 
 Vec4& row(void* base, u32 off) { return at<Vec4>(base, off); }
 
-constexpr f32 kStep60 = 1.0f / 60.0f;   // 0x3c888889 (0x4fdc98)
+constexpr f32 kStep60 = 1.0f / 60.0f;
 
-}  // namespace
+}
 
-// @gow1 000d7fb8  the creature turned (flat, about the up axis) from its forward row towards -dir, by the
-// walker's turn rate scaled by dt; the right / up rows rebuilt around it (up = 0,1,0)
+// @gow1 000d7fb8
 void walker_turn_flat(f32 dt, u8* walker, u8* c, Vec4 dir) {
     const f32 t = (dt / kStep60) * f32(at<be<f32>>(walker, 0x44));
     const Vec4 pos = row(c, 0x78);
@@ -49,7 +39,6 @@ void walker_turn_flat(f32 dt, u8* walker, u8* c, Vec4 dir) {
         fx *= inv;
         fy *= inv;
     }
-    // right = (0,1,0) x forward, written out with the original's zero products
     f32 rx = fz - fy * 0.0f;
     f32 ry = std::fmaf(fx, 0.0f, -(fz * 0.0f));
     f32 rz = fy * 0.0f - fx;
@@ -66,9 +55,7 @@ void walker_turn_flat(f32 dt, u8* walker, u8* c, Vec4 dir) {
     row(c, 0x78) = pos;
 }
 
-// @gow1 000d81a0  a ground walker's step: turned towards -a, the speed eased towards |a.w| (at most 1) x 240
-// from lean.z; the velocity is -forward x speed, plus a fall (controls +0x30 bit 2 / bit 1: down / up at
-// 160 x 60 dt). Returns lean with .z = the new speed.
+// @gow1 000d81a0
 Vec4* walker_step(Vec4* out, u8* walker, u8* c, Vec4 a, Vec4 lean) {
     const f32 dt = g_0052b750;
     walker_turn_flat(dt, walker, c, a);
@@ -97,8 +84,7 @@ Vec4* walker_step(Vec4* out, u8* walker, u8* c, Vec4 a, Vec4 lean) {
     return out;
 }
 
-// @gow1 000d8518  the walker's own matrix rows 0..2 turned (slerp) towards a frame facing -dir (up kept
-// near (0,1,0); (1,0,0) when -dir is nearly vertical), by the walker's wall turn rate scaled by dt
+// @gow1 000d8518
 void walker_turn_free(f32 dt, u8* walker, u8*, Vec4 dir) {
     const f32 rate = at<be<f32>>(walker, 0x48);
     f32 nx = -f32(dir.x), ny = -f32(dir.y), nz = -f32(dir.z);
@@ -109,7 +95,6 @@ void walker_turn_free(f32 dt, u8* walker, u8*, Vec4 dir) {
         nx *= inv;
         ny *= inv;
     }
-    // right = (0,1,0) x n
     const f32 x0 = nx * 0.0f, z0 = nz * 0.0f, y0 = ny * 0.0f;
     f32 ax = nz - y0, ay = x0 - z0, az = y0 - nx;
     f32 len2 = std::fmaf(az, az, std::fmaf(ax, ax, ay * ay));
@@ -122,7 +107,6 @@ void walker_turn_free(f32 dt, u8* walker, u8*, Vec4 dir) {
     }
     f32 r0x = ax, r0y = ay, r0z = az;
     if (len2 < 0.5f) {
-        // right = (1,0,0) x n
         f32 bx = z0 - y0, by = x0 - nz, bz = ny - x0;
         const f32 bl = std::sqrt(std::fmaf(bz, bz, std::fmaf(bx, bx, by * by)));
         if (bl != 0.0f) {
@@ -135,7 +119,6 @@ void walker_turn_free(f32 dt, u8* walker, u8*, Vec4 dir) {
         r0y = by;
         r0z = bz;
     }
-    // up = n x right
     f32 ux = std::fmaf(ny, r0z, -(nz * r0y));
     f32 uy = std::fmaf(nz, r0x, -(nx * r0z));
     f32 uz = std::fmaf(nx, r0y, -(ny * r0x));
@@ -170,9 +153,7 @@ void walker_turn_free(f32 dt, u8* walker, u8*, Vec4 dir) {
     row(walker, 0x24) = Vec4{xz + wy, yz - wx, 1.0f - (yy + xx), 0.0f};
 }
 
-// @gow1 000d8934  a wall walker's step: the creature turned flat towards -face, the walker's frame turned
-// towards -dir, the speed eased towards |dir.w| (at most 1) x the walker's +0x54 x 16 from lean.z; the
-// velocity is -(walker forward) normalized x speed (w: unnormalized). Returns lean with .z = the speed.
+// @gow1 000d8934
 Vec4* walker_step_wall(Vec4* out, u8* walker, u8* c, Vec4 dir, Vec4 face, Vec4 lean) {
     const f32 dt = g_0052b750;
     walker_turn_flat(dt, walker, c, face);
@@ -197,4 +178,4 @@ Vec4* walker_step_wall(Vec4* out, u8* walker, u8* c, Vec4 dir, Vec4 face, Vec4 l
     return out;
 }
 
-}  // namespace gowc::foe
+}

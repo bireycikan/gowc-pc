@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CEPVESphere_emitterPV (vt 0x4d89e8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,9 +11,9 @@ namespace gowc::fx {
 
 struct CepveSphere {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x3cd06b6c float
-    SharedPtr<EvalBase> b;           // +0x0c  0x47aeb4ff float
-    SharedPtr<EvalBase> c;           // +0x14  0x73523e97 vector
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
 };
 GOWC_OFFSET(CepveSphere, a, 0x04);
 GOWC_OFFSET(CepveSphere, c, 0x14);
@@ -122,4 +121,4 @@ u32 cepve_sphere_serialize(CepveSphere* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

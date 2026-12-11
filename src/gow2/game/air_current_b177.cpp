@@ -1,28 +1,24 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_AirCurrent's frame (an updraft along its owner's y
-// axis that lifts the hero and the listed actors) and the creature's glide reset it uses.
-// Checked against the asm.
 #include "gowc/types.h"
 #include <cmath>
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/object.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;      // the player (+4 the hero creature)
-extern gowc::u8 g_00576ae8[];               // the hero's actor list (ListHead; nodes {next, prev, holder}, holder +4)
-extern gowc::be<gowc::u32> g_00576790;      // the "GBL_Global" block
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_005434a4;      // the updraft's lift at the top (50)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_00576ae8[];
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::f32> g_005434a4;
 }
 
 namespace gowc::game {
 namespace {
 f32 fl(const void* p, u32 off) { return *reinterpret_cast<const be<f32>*>(static_cast<const u8*>(p) + off); }
 u32 word(const void* p, u32 off) { return *reinterpret_cast<const be<u32>*>(static_cast<const u8*>(p) + off); }
-}  // namespace
+}
 
-// @gow2 000a49a4  a creature's glide time +0x3e0 ended: past the GBL's +0x364 its animation control (slot 13) gets
-// the clip ids +0xce / +0xd0 cleared (-1), +0xd8 0 and +0xd2 0x66; the time is cleared in any case
+// @gow2 000a49a4
 void creature_glide_reset_b177(u8* c) {
     if (fl(c, 0x3e0) > fl(ptr<u8>(u32(g_00576790)), 0x364)) {
         if (u8* a = engine::vcall<u8*>(c, 13)) {
@@ -35,13 +31,7 @@ void creature_glide_reset_b177(u8* c) {
     *reinterpret_cast<be<u32>*>(c + 0x3e0) = 0u;
 }
 
-// @gow2 000fb8a0  the updraft on creature c. The state s: +0 radius, +4 lift at the bottom, +8 height (squared,
-// in 16ths), +0xc the rise speed that ends the lift. The owner node's frame (world when it follows a joint): c's
-// place (+0x80) above the base along its y row (h = dot / 16, 0 <= h < s+8) and within the radius of that axis
-// (the x and z rows, distance^2 < r^2 x 256). The rise speed v = velocity (+0xe0) . y row / (mass (+0x1c0 +0x34)
-// x 16): below s+0xc the lift runs from s+4 at the base to 50 at the top (by sqrt(h / s+8); 50 x the +0x3ac's +0x98
-// while gliding, +0x168 0x1000); falling (v < 0) adds v x -0.9. The push = lift x step x mass x 16 along the y row
-// (slot 11), flag 1 and the glide reset first while gliding.
+// @gow2 000fb8a0
 void air_current_push_b177(u8* s, u8* node, u8* c) {
     auto* n = reinterpret_cast<engine::WorldNode*>(node);
     const be<f32>* m = n->local.m;
@@ -84,9 +74,7 @@ void air_current_push_b177(u8* s, u8* node, u8* c) {
     }
 }
 
-// @gow2 000fbca8  SCR_AirCurrent's frame (its state, the object): only while on (+0x4c) and with a player: the hero
-// (when gliding, +0x168 0x1000, or when s+0x10 says so) and, with s+0x14, every actor of the hero's list get the
-// updraft of the owner (+0x18)
+// @gow2 000fbca8
 void air_current_frame_b177(u32 state, engine::C4Obj* o) {
     u8* s = ptr<u8>(state);
     u8* ob = reinterpret_cast<u8*>(o);
@@ -98,4 +86,4 @@ void air_current_frame_b177(u32 state, engine::C4Obj* o) {
         air_current_push_b177(s, ptr<u8>(word(ob, 0x18)), ptr<u8>(word(ptr<u8>(word(ptr<u8>(nd), 8)), 4)));
 }
 
-}  // namespace gowc::game
+}

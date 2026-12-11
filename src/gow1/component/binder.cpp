@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Binder construct/hooks/dispatch and BinderTag.
 #include "gow1/core/reader.h"
 #include "gow1/component/binder.h"
 #include "gow1/assets/asset_path.h"
@@ -10,13 +9,12 @@
 #include "sdk/libc.h"
 #include "sdk/ps3std/exception.h"
 
-// not decompiled yet (outside this unit / still open)
 extern "C" {
-extern char g_00491d70[];                                  // "Skipping data for unknown message type: 0x%08x\n"
+extern char g_00491d70[];
 }
 
 namespace gowc::assets {
-void traits_count_dispose(render::SharedCount* c);   // regex_impl.cpp 0x4354bc
+void traits_count_dispose(render::SharedCount* c);
 }
 
 namespace gowc::component {
@@ -25,8 +23,6 @@ using render::SharedCount;
 using render::SharedCountPtr;
 using render::SharedCountVt;
 using render::shared_release;
-
-// ---------------------------------------------------------------------------------------------- tag
 
 // @gow1 002e52c8 @gow2 003428a8 @gow1 002e52dc @gow2 003428bc
 void binder_tag_construct(BinderTag* self) {
@@ -44,12 +40,12 @@ void binder_tag_destroy(BinderTag* self) {
 }
 
 // @gow1 002e53f8 @gow2 003429d8
-u32 binder_tag_slot_10(BinderTag* /*self*/) { return 1; }
+u32 binder_tag_slot_10(BinderTag*) { return 1; }
 
-// @gow1 00435498 @gow2 0047e0c8 @gow1 0043549c @gow2 0047e0cc @gow1 004354a8 @gow2 0047e0d8  (identical empty slots of the derived tag)
+// @gow1 00435498 @gow2 0047e0c8 @gow1 0043549c @gow2 0047e0cc @gow1 004354a8 @gow2 0047e0d8
 static void tag_nop(BinderTag*) {}
 
-// @gow1 004354a0 @gow2 0047e0d0  the derived tag's id: its payload (0xdeaddead: a dead tag)
+// @gow1 004354a0 @gow2 0047e0d0
 static u32 tag_payload(BinderTag* self) { return self->payload; }
 
 // @gow1 00435528 @gow2 0047e158
@@ -82,9 +78,9 @@ const BinderTagVt g_binder_tag_vt = {   // @gow1 004d9bb0 @gow2 00518768
     tag_nop,
 };
 
-// @gow1 00435614 @gow2 00401ec8 @gow2 0047e244 @gow1 004355d8 @gow2 0047e208  (identical copies)
+// @gow1 00435614 @gow2 00401ec8 @gow2 0047e244 @gow1 004355d8 @gow2 0047e208
 static void tag_count_dtor(SharedCount* self) { self->vt = &render::g_shared_count_base_vt; }
-// @gow1 004355e4 @gow2 00401ed4 @gow2 0047e214 @gow1 004355a8 @gow2 0047e1d8  (identical copies)
+// @gow1 004355e4 @gow2 00401ed4 @gow2 0047e214 @gow1 004355a8 @gow2 0047e1d8
 static void tag_count_destroy_self(SharedCount* self) {
     self->vt = &render::g_shared_count_base_vt;
     mem::free_checked(self);
@@ -107,8 +103,6 @@ const SharedCountVt g_binder_tag_count_vt = {   // @gow1 004d9bd0 @gow2 00518788
     tag_count_get_deleter,
 };
 
-// sp_counted_impl_p for a malloc'd bind buffer (component.cpp's bind_state_from_pair_alloc): the same
-// destructors, the buffer freed on dispose
 const SharedCountVt g_buffer_count_vt = {   // @gow1 004d9b90 @gow2 00518748
     tag_count_dtor,
     tag_count_destroy_self,
@@ -118,7 +112,7 @@ const SharedCountVt g_buffer_count_vt = {   // @gow1 004d9b90 @gow2 00518748
 };
 
 // @gow1 002e52f0 @gow2 003428d0
-BinderTag* binder_tag_read(s32 type_or_skip, u16 /*a*/, void* reader) {
+BinderTag* binder_tag_read(s32 type_or_skip, u16, void* reader) {
     if (type_or_skip == -1) {
         u32 payload = 0;
         core::reader_read(static_cast<core::Reader*>(reader), &payload, 4);
@@ -133,8 +127,6 @@ BinderTag* binder_tag_read(s32 type_or_skip, u16 /*a*/, void* reader) {
     assets::debug_log(g_00491d70, type_or_skip);
     return nullptr;
 }
-
-// ---------------------------------------------------------------------------------------------- hooks
 
 static bool hook_match(const BinderHook* e, const BinderHook* key) {
     if (u32(e->obj.addr) != u32(key->obj.addr)) return false;
@@ -204,8 +196,6 @@ void binder_hooks_insert(Binder* self, const BinderHook* key) {
     self->hook_count = u32(self->hook_count) + 1;
 }
 
-// ---------------------------------------------------------------------------------------------- construct
-
 static BinderTimedNode* buy_timed_head() {
     auto* h = static_cast<BinderTimedNode*>(mem::alloc_aligned(sizeof(BinderTimedNode), 8));
     h->left = nullptr;
@@ -250,8 +240,6 @@ void binder_construct(Binder* self, void* server) {
     self->hook_count = 0;
 }
 
-// ---------------------------------------------------------------------------------------------- apply helpers
-
 static bool target_skip(ApplyTarget* t) {
     void* src = t->flag_src.get();
     if (!src) return true;
@@ -264,7 +252,6 @@ static void pack_ctx_keys(u8 out[32], void* ctx_a, void* ctx_b) {
 }
 
 static bool run_pred(ApplyTarget* t, void* pred_base) {
-    // condition word at pred_base+0x14; if set, vt->pred(t, pred_base) must succeed
     if (*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(pred_base) + 0x14) == 0) return true;
     return t->vt->pred(t, pred_base) != 0;
 }
@@ -291,9 +278,6 @@ void binder_try_apply(void* server_holder, ApplyTarget* target, PropEntry* prop,
     try_apply_target(static_cast<Binder*>(server_holder), target, prop, ctx_a, ctx_b, pred_ctx);
 }
 
-// ---------------------------------------------------------------------------------------------- dispatch
-
-// same GCC member-pointer convention as render::MemberDelegate (odd = vtable byte offset|1)
 static u32 call_hook(BinderHook* e, u64* key16, PropEntry* prop, void* ctx_a, void* ctx_b) {
     void* obj = ptr<u8>(u32(e->obj.addr) + u32(e->this_adj));
     const u32 fn = u32(e->memfn);
@@ -336,7 +320,6 @@ static ServerKeyNode* lower_bound_key(ServerKeyNode* head, u64 k0, u64 k1) {
     ServerKeyNode* where = head;
     for (ServerKeyNode* n = head->parent.get(); !n->isnil;) {
         int c = cmp_u64_pair(u64(n->key0), u64(n->key1), k0, k1);
-        // tree orders by key; walk left while node key >= query (Dinkumware lower_bound)
         if (c >= 0) {
             where = n;
             n = n->left.get();
@@ -386,9 +369,6 @@ void binder_dispatch_key(Binder* self, u64* key16, PropEntry* prop,
     }
 }
 
-// ---------------------------------------------------------------------------------------------- key map (host+0x34)
-
-// maps used by GameObject-side hosts: TreeHead-like with head pointer at +8, ServerKeyNode isnil@+0x29
 static ServerKeyNode* keymap_head(void* map) {
     return *reinterpret_cast<bep<ServerKeyNode>*>(reinterpret_cast<u8*>(map) + 8);
 }
@@ -396,7 +376,6 @@ static ServerKeyNode* keymap_head(void* map) {
 static ServerKeyNode* keymap_lower_bound(ServerKeyNode* head, u64 k0, u64 k1) {
     ServerKeyNode* where = head;
     for (ServerKeyNode* n = head->parent.get(); !n->isnil;) {
-        // walk left while query <= node key
         if (k0 < u64(n->key0) || (k0 == u64(n->key0) && k1 <= u64(n->key1))) {
             where = n;
             n = n->left.get();
@@ -598,9 +577,7 @@ static void sk_insert_fixup(ServerKeyNode* head, ServerKeyNode* n) {
     head->parent->color = 1;
 }
 
-// @gow1 00437ea8 @gow2 00480ad8  the key map's _Insert(addleft, where, val): a new red node under `where` (its left child
-// when addleft), the size checked first (length_error "map/set<T> too long" at max_size - 1), the tree
-// rebalanced; the new node is returned
+// @gow1 00437ea8 @gow2 00480ad8
 static ServerKeyNode* sk_insert_node(void* map, bool addleft, ServerKeyNode* where, u64 k0, u64 k1, void* target) {
     ServerKeyNode* head = keymap_head(map);
     auto* sizep = reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(map) + 0xc);
@@ -678,4 +655,4 @@ void keymap_insert_if(void* host, void* item) {
     sk_insert_node(host, addleft, where, k0, k1, item);
 }
 
-}  // namespace gowc::component
+}

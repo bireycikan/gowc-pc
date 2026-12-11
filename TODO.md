@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] M1: step 1 of the [plan](docs/plans/m1-comments.md).
 - [ ] Each exe writes `gowc.log` from scratch, so only the last exe's run is kept: after the launcher, GOW1 and GOW2, only GOW2's log is left.
 - [ ] GOW2's screen fade start (the `@lib gow2 0036ade0` memcpy in it) copies 0x54 bytes into the fade's four colour keys, which the tools gave only 0x40 bytes: the 0x14 bytes after them are overwritten. Hypothesis: on the PS3 the 0x54 bytes are one record (keys, then the fade's state) and the port declares only its first part. Evidence: the build's `-Wfortify-source` warning; the keys' storage in the GOW2 stubs.
 - [ ] The sound looper check (`@gow1 003dab98 @gow2 00444e68`) returns no value when the block is an `SBlk` block. Read the disassembly for what the PS3 returns there. Evidence: the build's `-Wreturn-type` warning.
@@ -11,6 +10,7 @@
 
 ## User decisions
 
+- [ ] The next milestone: the improvements you want in the port come before the launcher. Open since 2026-12-11.
 - [ ] The docs inherited from Supermedo (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
 - [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.
 - [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.

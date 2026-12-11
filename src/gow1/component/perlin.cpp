@@ -1,12 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: 1D/2D/3D/4D Perlin and periodic Perlin noise
-// (permutation table 0x52b958), RandomScope stack (0x8106a4), and PRNG vector helpers (0x2e63a8–0x2ea9ff).
 #include "gowc/types.h"
 
 #include <cmath>
 
 namespace gowc::component {
 
-// 512-byte Perlin permutation table at 0x0052b958 (256 entries repeated twice)
 extern const u8 g_perlin_perm[512];   // @gow1 0052b958 @gow2 0056b690
 const u8 g_perlin_perm[512] = {       // @gow1 0052b958 @gow2 0056b690
     151, 160, 137,  91,  90,  15, 131,  13, 201,  95,  96,  53, 194, 233,   7, 225,
@@ -62,8 +59,6 @@ static inline s32 pos_mod(s32 x, s32 p) {
     return (r < 0) ? (r + p) : r;
 }
 
-// ---------------------------------------------------------------------------------------------- gradients
-
 // @gow1 002e63a8 @gow2 001f9dc8
 f32 grad1d(s32 hash, f32 x) {
     s32 h = hash & 15;
@@ -96,8 +91,6 @@ f32 grad4d(s32 hash, f32 x, f32 y, f32 z, f32 t) {
     f32 w = (h < 8) ? z : t;
     return ((h & 1) ? -u : u) + ((h & 2) ? -v : v) + ((h & 4) ? -w : w);
 }
-
-// ---------------------------------------------------------------------------------------------- signed Perlin noise
 
 // @gow1 002e650c @gow2 001f9f2c
 f32 snoise1d(f32 x) {
@@ -269,8 +262,6 @@ f32 spnoise4d(f32 x, f32 y, f32 z, f32 t, s32 px, s32 py, s32 pz, s32 pt) {
     return 0.83f * lerp(s, eval_w(T0, ft0), eval_w(T1, ft1));
 }
 
-// ---------------------------------------------------------------------------------------------- [0,1] & vector noise wrappers
-
 static constexpr f32 kOffX1 = 19.34f;
 static constexpr f32 kOffY1 = 7.66f;
 static constexpr f32 kOffZ1 = 3.23f;
@@ -281,7 +272,6 @@ static constexpr f32 kOffY2 = 17.85f;
 static constexpr f32 kOffZ2 = 11.04f;
 static constexpr f32 kOffW2 = 13.19f;
 
-// the nearest integer period: floor(p + 0.5) (truncation, one less at or below zero, as the PS3 code does)
 static inline s32 round_period(f32 p) {
     f32 hp = p + 0.5f;
     return (hp > 0.0f) ? static_cast<s32>(hp) : static_cast<s32>(hp) - 1;
@@ -400,13 +390,11 @@ f32 pnoise1d(f32 x, f32 px) {
     return 0.5f * spnoise1d(x, round_period(px)) + 0.5f;
 }
 
-// ---------------------------------------------------------------------------------------------- RandomScope & PRNG
-
 struct RandomScope {
     bep<RandomScope> prev;   // 0x00
     bep<RandomScope> next;   // 0x04
-    bep<be<u32>> seed_ptr;   // 0x08 (non-null when external seed is supplied)
-    be<u32> inline_seed;     // 0x0c (used when seed_ptr == nullptr)
+    bep<be<u32>> seed_ptr;   // 0x08
+    be<u32> inline_seed;     // 0x0c
 };
 GOWC_SIZE(RandomScope, 0x10);
 
@@ -440,16 +428,13 @@ be<u32>* random_get_active_seed() {
     return &top->inline_seed;
 }
 
-// Sum of eight LCG outputs (each zero-extended into a 64-bit sum), >> 4, as a float: about 8 * 2^28 for a
-// uniform seed, so sum * 2^-28 * span - 4 * span + mean is mean + span * (0..8 - 4) (Irwin-Hall bell).
-// Single precision fmadds / fadds as in the code: (f32(sum >> 4) * (span * 2^-28) + span * -4) + mean.
 // @gow1 002ea530 @gow2 001fdf50
 f32 random_gaussian(be<u32>* seed, f32 mean, f32 stddev) {
     u64 sum = 0;
     for (int i = 0; i < 8; ++i) {
         sum += lcg_step(seed);
     }
-    static constexpr f32 kScale = 3.7252903e-9f;   // 0x31800000 = 2^-28
+    static constexpr f32 kScale = 3.7252903e-9f;
     f32 scaled = f32(s64(sum) >> 4);
     return (scaled * (stddev * kScale) + stddev * -4.0f) + mean;
 }
@@ -511,4 +496,4 @@ be<f32>* random_cone_dir(be<f32>* out, be<u32>* seed, f32 span_y, f32 span_z) {
     return random_spherical_cone_vec(out, seed, 1.0f, 0.5f * span_y, 0.5f * span_z);
 }
 
-}  // namespace gowc::component
+}

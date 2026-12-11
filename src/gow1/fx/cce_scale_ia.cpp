@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEScaleIA_color (vt 0x4d8c58).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,9 +12,9 @@ namespace gowc::fx {
 
 struct CceScaleIa {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xf682af11 color
-    SharedPtr<EvalBase> b;           // +0x0c  0xdf953f16 float
-    SharedPtr<EvalBase> c;           // +0x14  0x0b2a1172 float
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
 };
 GOWC_OFFSET(CceScaleIa, a, 0x04);
 GOWC_OFFSET(CceScaleIa, c, 0x14);
@@ -123,4 +122,4 @@ u32 cce_scale_ia_serialize(CceScaleIa* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

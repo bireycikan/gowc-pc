@@ -1,17 +1,12 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the game's own behaviour types (Player, Enemy1,
-// HeroBreak, BalanceGeom, Creator, SavePoint, PushPull, IO_TandF,
-// IO_CSM, Breakable), made at start-up from the behaviour factory pool and kept
-// in globals (0x561e60..0x561e84).
 #include "gow1/game/player.h"
 #include "gow1/core/behavior_types.h"
-// B's functions (relinked from their fn_ bridges)
 namespace gowc::game {
-void behaviour_type_destroy(gowc::behavior::BehaviorType* t);   // behaviour_types_b.cpp
-void behaviour_type_destruct(gowc::behavior::BehaviorType* t);   // behaviour_types_b.cpp
+void behaviour_type_destroy(gowc::behavior::BehaviorType* t);
+void behaviour_type_destruct(gowc::behavior::BehaviorType* t);
 }
 
-namespace gowc::engine { void* balance_geom_create(behavior::BehaviorType* t); }   // balance_geom_b.cpp
-namespace gowc::game { void* save_point_create(gowc::behavior::BehaviorType* t); }   // 0xe0a2c (B)
+namespace gowc::engine { void* balance_geom_create(behavior::BehaviorType* t); }
+namespace gowc::game { void* save_point_create(gowc::behavior::BehaviorType* t); }
 extern "C" {
 extern gowc::bep<gowc::behavior::BehaviorType> g_00561e60;
 extern gowc::bep<gowc::behavior::BehaviorType> g_00561e68;
@@ -27,20 +22,20 @@ extern gowc::bep<gowc::behavior::BehaviorType> g_00561e64;
 }
 
 namespace gowc::engine {
-void* hero_break_create(behavior::BehaviorType* t);   // 0xdfcc4 hero_break.cpp
-void* push_pull_create(behavior::BehaviorType* t);    // 0xe061c push_pull.cpp
-void* breakable_create(behavior::BehaviorType* t);    // 0xdf290 breakable.cpp
-void* io_csm_create(behavior::BehaviorType* t);       // 0xdfe2c chest.cpp
-void* io_tandf_create(behavior::BehaviorType* t);     // 0xe0104 tandf.cpp
+void* hero_break_create(behavior::BehaviorType* t);
+void* push_pull_create(behavior::BehaviorType* t);
+void* breakable_create(behavior::BehaviorType* t);
+void* io_csm_create(behavior::BehaviorType* t);
+void* io_tandf_create(behavior::BehaviorType* t);
 }
 
 namespace gowc::foe {
-void* enemy1_create(behavior::BehaviorType* t);                   // 0xdf5c0 foe/enemy1.cpp
-void enemy1_type_destruct(behavior::BehaviorType* t);             // 0x363718
-void enemy1_type_destroy(behavior::BehaviorType* t);              // 0x36488c
-void creator_type_destroy(behavior::BehaviorType* t);             // 0x363318
-void creator_type_destruct(behavior::BehaviorType* t);            // 0x363138
-void* creator_create(behavior::BehaviorType* t);                  // 0xdf46c
+void* enemy1_create(behavior::BehaviorType* t);
+void enemy1_type_destruct(behavior::BehaviorType* t);
+void enemy1_type_destroy(behavior::BehaviorType* t);
+void creator_type_destroy(behavior::BehaviorType* t);
+void creator_type_destruct(behavior::BehaviorType* t);
+void* creator_create(behavior::BehaviorType* t);
 }
 
 namespace gowc::game {
@@ -94,9 +89,9 @@ const BehaviorTypeVt k_io_csm_vt = {reinterpret_cast<void (*)(gowc::behavior::Be
 const char* breakable_name(BehaviorType*) { return "Breakable"; }
 // @gow1 0036250c @gow2 003a7378 @gow2 003a8248 @gow2 003b404c
 u32 breakable_data_size(BehaviorType*) { return 4; }
-// @gow1 00362d9c  the Breakable type's destructor
+// @gow1 00362d9c
 void breakable_type_destruct(BehaviorType* t) { behavior::destruct(t); }
-// @gow1 0036270c  ... and its destroy (back to the registry's factory pool)
+// @gow1 0036270c
 void breakable_type_destroy(BehaviorType* t) {
     behavior::destruct(t);
     mem::pool_free(behavior::g_registry.factory_pool.get(), t);
@@ -108,7 +103,6 @@ const char* save_point_name(BehaviorType*) { return "SavePoint"; }
 u32 save_point_data_size(BehaviorType*) { return 4; }
 const BehaviorTypeVt k_save_point_vt = {reinterpret_cast<void (*)(gowc::behavior::BehaviorType* t)>(gowc::game::behaviour_type_destruct), reinterpret_cast<void (*)(gowc::behavior::BehaviorType* t)>(gowc::game::behaviour_type_destroy), gowc::game::save_point_create, save_point_name, save_point_data_size};   // @gow1 004d3358
 
-// the shape each _type_init shares: a factory object, constructed (which registers it), given its table
 BehaviorType* make_type(const BehaviorTypeVt* vt) {
     if (!behavior::g_registry.factory_pool) behavior::create_factory_pool();
     auto* t = static_cast<BehaviorType*>(mem::pool_alloc(behavior::g_registry.factory_pool.get()));
@@ -117,7 +111,7 @@ BehaviorType* make_type(const BehaviorTypeVt* vt) {
     return t;
 }
 
-}  // namespace
+}
 
 // @gow1 000deef8
 void balance_geom_type_init() { g_00561e60 = make_type(&k_balance_geom_vt); }
@@ -140,4 +134,4 @@ void breakable_type_init() { g_00561e64 = make_type(&k_breakable_vt); }
 // @gow1 000e087c
 void save_point_type_init() { g_00561e84 = make_type(&k_save_point_vt); }
 
-}  // namespace gowc::game
+}

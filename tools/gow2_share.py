@@ -1,18 +1,3 @@
-"""SuperMedo GoW Collection decomp: how much of GOW2 is GOW1 code we already have (survey for the GOW2 plan).
-
-usage: gow2_share.py [out.tsv]   (default work/gow2/share.tsv)
-
-Every GOW2 function is compared with the GOW1 functions, relocation-insensitively (branch / call targets,
-TOC offsets and address halves masked, as tools/match.py does):
-  exact  its normalized words equal those of a GOW1 function (any copy)
-  shape  same instruction count and the same opcodes / registers, only immediates differ (struct offsets,
-         constants); a near-identical kind
-  near   best GOW1 candidate (call-graph neighbours of matched pairs, or MinHash buckets of 3-word shingles)
-         has a word-level similarity ratio >= 0.85
-  new    none of the above
-For each GOW2 function the GOW1 partner and whether that partner is decompiled (@gow1 tag in src/) or an SDK
-replacement (@lib gow1) are written. A summary goes to stdout.
-"""
 import collections
 import difflib
 import hashlib
@@ -23,12 +8,12 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
-from match import norm  # noqa: E402
-import progress  # noqa: E402
+from ps3elf import Elf
+from match import norm
+import progress
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NEAR = float(os.environ.get('GOW2_NEAR', '0.85'))   # the near threshold
+NEAR = float(os.environ.get('GOW2_NEAR', '0.85'))
 
 
 def load(game):
@@ -45,7 +30,6 @@ def words(e, s, size):
 
 
 def shape(w):
-    """opcode + register fields, immediates dropped (D-form: the 16-bit field; others kept as normalized)."""
     op = w >> 26
     if op in (7, 8, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29) or 32 <= op <= 55 or op in (58, 62):
         return w & 0xffff0000
@@ -64,7 +48,7 @@ def fp(seq):
     return hashlib.sha1(struct.pack('>%dI' % len(seq), *seq)).hexdigest()[:16] + ':%d' % len(seq)
 
 
-NH, BANDS = 24, 8   # MinHash: 24 hashes in 8 bands of 3
+NH, BANDS = 24, 8
 _rng = np.random.default_rng(64)
 _A = _rng.integers(1, (1 << 31) - 1, NH, dtype=np.int64)
 _B = _rng.integers(0, (1 << 31) - 1, NH, dtype=np.int64)
@@ -99,7 +83,6 @@ def main():
     def status(a):
         return 'done' if a in done else ('lib' if a in lib else 'todo')
 
-    # GOW1 lookups, preferring a decompiled copy
     rank = {'done': 0, 'lib': 1, 'todo': 2}
     by_fp, by_sp = {}, {}
     for a in sorted(info1, key=lambda a: rank[status(a)]):
@@ -114,7 +97,6 @@ def main():
             match[b], how[b] = by_sp[i['sp']], 'shape'
             ratio[b] = difflib.SequenceMatcher(None, i['nw'], info1[match[b]]['nw'], autojunk=False).ratio()
 
-    # near: candidates from the call graph of matched pairs and from MinHash buckets
     cands = collections.defaultdict(set)
     for b, a in list(match.items()):
         cb, ca = info2[b]['calls'], info1[a]['calls']
@@ -178,11 +160,8 @@ def main():
                 cnt[(h, 'done')], tot[(h, 'done')], cnt[(h, 'lib')], tot[(h, 'lib')], cnt[(h, 'todo')], tot[(h, 'todo')]))
         else:
             print()
-    # tiny functions (<= 16 bytes: returns, thunks) match by coincidence as often as by sharing
     tiny = [b for b in info2 if how.get(b) == 'exact' and info2[b]['size'] <= 16]
     print('  of exact: %d tiny (<= 16 B, %d B)' % (len(tiny), sum(info2[b]['size'] for b in tiny)))
-    # exact pairs whose calls all go to matching callees (the same call order, the callee matched to the same
-    # GOW1 function or one with equal code): such a function can be shared with its callees as they are
     closed = 0
     closed_b = 0
     for b, a in match.items():
@@ -195,7 +174,6 @@ def main():
             closed += 1
             closed_b += info2[b]['size']
     print('  exact with every callee matched alike: %d functions, %d bytes' % (closed, closed_b))
-    # where the GOW1 partners live (GOW1 map areas, see HANDOFF Facts)
     areas = [(0x10000, 'game code'), (0x166000, 'engine'), (0x1dd000, 'renderer'), (0x248e5c, 'FIOS/SPURS/audio'),
              (0x286a70, 'evaluators/assets/components/XML'), (0x3184f8, 'C++ lib'), (0x342a34, 'game/AI + STL'),
              (0x3d2000, 'SCREAM/synth'), (0x3fa000, 'boost/STL engine'), (0x440000, 'locale/libc'), (0x4c9460, 'end')]
@@ -208,7 +186,6 @@ def main():
     for b, a in match.items():
         ab[area(a)] += info2[b]['size']
     print('  matched bytes by GOW1 area:', ', '.join('%s %d' % (n, ab[n]) for _, n in areas[:-1]))
-    # where GOW2's new code lies: its longest runs of consecutive new functions
     runs, cur = [], None
     for b in sorted(info2):
         if how.get(b, 'new') == 'new':
@@ -221,7 +198,7 @@ def main():
                 runs.append(cur)
         else:
             if cur:
-                cur[1] = b   # an end at the next function start (gaps are padding)
+                cur[1] = b
             cur = None
     runs.sort(key=lambda r: -r[2])
     print('  largest runs of new functions (start, bytes, functions):',
@@ -232,13 +209,10 @@ def main():
             z = info2[b]['size']
             sb['<=64' if z <= 64 else '<=256' if z <= 256 else '<=1024' if z <= 1024 else '<=4096' if z <= 4096 else '>4096'] += z
     print('  new bytes by function size:', dict(sb))
-    # GOW1 functions used more than once
     uses = collections.Counter(match.values())
     print('  distinct GOW1 partners %d; used by 2+ GOW2 functions: %d' % (len(uses), sum(1 for v in uses.values() if v > 1)))
     print('written', out)
 
-    # per GOW1 source file: how much of its tagged code has an exact / shape copy in GOW2 (candidates for a shared
-    # src/engine/ unit) -> work/gow2/share_files.tsv
     fps2 = {i['fp'] for i in info2.values()}
     sps2 = {i['sp'] for i in info2.values()}
     import re

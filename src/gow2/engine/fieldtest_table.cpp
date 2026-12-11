@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the "fieldtest" object's static initializer (GOW1:
-// src/gow1/engine/fieldtest_table.cpp, whose constructor gow2 shares). GOW2 fills the same 48 handler slots
-// (+0x50..+0x10c) in the same order, with its own copies of the particle force handlers: GOW1's code (src/engine/engine/particle_forces.cpp)
-// except the row +0xb0..+0xc4 (src/gow2/engine/particle_forces2.cpp).
 #include "gowc/types.h"
 #include "gow2/engine/dyna_desc.h"
 #include "gow1/engine/object.h"
@@ -15,19 +11,17 @@ extern "C" {
 
 
 
-extern gowc::u8 g_006b9f20[0x110];   // the fieldtest object (GOW1 0x6d15b8)
+extern gowc::u8 g_006b9f20[0x110];
 }
 
 namespace gowc::engine {
 
-// GOW2's own row (src/gow2/engine/particle_forces2.cpp)
 void force_pull_old2(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, s32 pos_qw, s32 vel_qw, s32 n);
 void force_pull_new2(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, s32 pos_qw, s32 vel_qw, s32 n);
 void force_pull_chain_first2(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 pos_qw, s32, s32 n);
 void force_pull_chain_mid2(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 pos_qw, s32, s32 n);
 void force_pull_chain_end_old2(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, u8* scratch, s32 pos_qw, s32 vel_qw, s32 n);
 void force_pull_chain_end_new2(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, u8* scratch, s32 pos_qw, s32 vel_qw, s32 n);
-// the forces GOW2 has as GOW1's code (src/engine/engine/particle_forces.cpp)
 void force_swirl_chain_end_old(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, u8* scratch, s32 pos_qw, s32 vel_qw, s32 n);
 void force_jitter_new(f32 t, Vec4* out, Vec4, Vec4, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, s32 pos_qw, s32 vel_qw, s32 n);
 void force_drag_chain_end_old(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, u8* scratch, s32 pos_qw, s32 vel_qw, s32 n);
@@ -66,7 +60,7 @@ void force_swirl_chain_mid(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 po
 void force_swirl_new(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, s32 pos_qw, s32 vel_qw, s32 n);
 
 struct FieldTest;
-void fieldtest_construct(FieldTest* t, const char* name, u32 capacity, u32, u32);   // 0x263c64 (fieldtest_table.cpp)
+void fieldtest_construct(FieldTest* t, const char* name, u32 capacity, u32, u32);
 
 namespace {
 void (*const kHandlers2[48])() = {
@@ -119,7 +113,7 @@ void (*const kHandlers2[48])() = {
     reinterpret_cast<void (*)()>(force_jitter_chain_end_old),   // 0x108
     reinterpret_cast<void (*)()>(force_jitter_chain_end_new),   // 0x10c
 };
-}  // namespace
+}
 
 // @gow2 0023528c
 static void fieldtest_table_init_and_destruction(int initialize, int priority) {
@@ -130,4 +124,4 @@ static void fieldtest_table_init_and_destruction(int initialize, int priority) {
 // @gow2 002354cc
 void fieldtest_table_static_init() { fieldtest_table_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::engine
+}

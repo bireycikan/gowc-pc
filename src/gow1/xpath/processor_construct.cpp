@@ -1,11 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: xpath_stream / xpath_processor constructors.
 #include <cstring>
 
 #include "gow1/mem/heap.h"
 #include "gow1/xpath/xpath.h"
 
 namespace gowc::component {
-void component_clear_quad(u32* p);   // 0x2f2d00 / 0x2f2d18 (component/ios_static_init.cpp): the action store construct
+void component_clear_quad(u32* p);
 }
 
 namespace gowc::xpath {
@@ -21,7 +20,6 @@ struct TokenListHead {
     bep<void> owner;
 };
 
-// xpath_stream base construct: copy xpath text, allocate empty token list.
 // @gow1 003114f0 @gow2 003623a8 @gow1 00311654 @gow2 0036250c
 void stream_construct(XPathStream* self, const char* xpath) {
     u32 len = xpath ? u32(std::strlen(xpath)) : 0;
@@ -32,9 +30,8 @@ void stream_construct(XPathStream* self, const char* xpath) {
     self->xpath_buf = buf;
     self->xpath_cur = buf;
     self->xpath_end = buf + len;
-    // overflow flag when end < start (wrap) - keep simple
     self->xpath_ok = 1;
-    self->vt = nullptr;  // filled by processor ctor with stream vtable
+    self->vt = nullptr;
 
     auto* list = static_cast<TokenListHead*>(mem::alloc(0x18));
     std::memset(list, 0, 0x18);
@@ -42,7 +39,6 @@ void stream_construct(XPathStream* self, const char* xpath) {
     std::memset(sentinel, 0, 0x10);
     auto* empty = static_cast<char*>(mem::alloc(1));
     empty[0] = 0;
-    // token list layout approximated: first/current point at empty sentinel token
     list->first = sentinel;
     list->current = sentinel;
     list->recurs = 0;
@@ -50,7 +46,6 @@ void stream_construct(XPathStream* self, const char* xpath) {
     self->token_tree = list;
 }
 
-// xpath_processor construct(root, xpath).
 // @gow1 00308738 @gow2 003595f0 @gow1 00309cd4 @gow2 0035ab8c
 void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpath) {
     stream_construct(&self->stream, xpath);
@@ -76,4 +71,4 @@ void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpat
     self->context_node = nullptr;
 }
 
-}  // namespace gowc::xpath
+}

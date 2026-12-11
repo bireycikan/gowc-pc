@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFEDistance_float (vt 0x4d8700).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,8 +11,8 @@ namespace gowc::fx {
 
 struct CfeDistance {
     bep<const void> vt;              // +0x00
-    SharedPtr<VectorEval> a;         // +0x04  property 0xd3d99e8b
-    SharedPtr<VectorEval> b;         // +0x0c  property 0x4ad0cf31
+    SharedPtr<VectorEval> a;         // +0x04
+    SharedPtr<VectorEval> b;         // +0x0c
 };
 GOWC_OFFSET(CfeDistance, a, 0x04);
 GOWC_OFFSET(CfeDistance, b, 0x0c);
@@ -42,7 +41,6 @@ const EvalVt g_cfe_distance_vt = {
     nullptr,
 };
 
-// Expanded SharedCount release twin of the primary dtor at 0x2b95b8.
 // @gow1 002a58b8 @gow2 001c6108 @gow1 002b95b8 @gow2 001d9e08
 void cfe_distance_dtor(CfeDistance* self) {
     self->vt = reinterpret_cast<const void*>(&g_cfe_distance_vt);
@@ -106,4 +104,4 @@ u32 cfe_distance_serialize(CfeDistance* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

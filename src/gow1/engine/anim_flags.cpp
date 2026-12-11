@@ -1,24 +1,15 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the class 3 flag-track evaluator (kind 6 channels,
-// the model's per-joint flag words): slot 2 0x378530 walks the keyed items whose frame range a time step
-// crosses; 0x374514 writes one item's key bytes into the flag words.
-//
-// Frame data (+0x3c): entries of 20 bytes at +0x60 (+6 item count, +0xc item offset from the data, +0x10
-// the frame period). An item (12 bytes): +0 the first flag word, +2 flags (2: has keys), +3 key-data
-// high byte, +4 its frame range. A range (8 bytes): length, first frame, tail, data offset. An item whose
-// length is 0 has a sub-list of ranges instead (+1 count, 8-byte ranges at +2, keys after them).
-// Keys: +0 group count, +1 bytes per frame, +2 data offset, +4 one 16-bit mask per group of 16 words.
 #include "gow1/engine/object.h"
 
 #include <bit>
 #include <cmath>
 
-extern "C" gowc::u8 g_00563758[8];   // the empty key set (no groups)
+extern "C" gowc::u8 g_00563758[8];
 
 namespace gowc::engine {
 
 namespace {
 
-constexpr f32 kEps = 0.000244140625f;   // 1/4096
+constexpr f32 kEps = 0.000244140625f;
 
 struct FlagRange {
     be<u16> len;     // 0x00
@@ -27,7 +18,6 @@ struct FlagRange {
     be<u16> data;    // 0x06
 };
 
-// fctiwz / fctidz: truncation toward 0, saturating (NaN gives the minimum)
 s32 to_s32(f32 v) {
     if (std::isnan(v)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
@@ -45,10 +35,8 @@ f32 frames(f32 period, s32 n) { return period * f32(n); }
 s32 range_end(const FlagRange* r) { return s32(u32(r->start) + u32(r->len) + u32(r->tail) - 1); }
 u16 rd16(const u8* p) { return *reinterpret_cast<const be<u16>*>(p); }
 
-}  // namespace
+}
 
-// Writes the key bytes of `item`'s range `r` at time t into the flag words (from target + the item's first
-// word): every set bit of a group's mask takes the next byte. Between two keys nothing is written.
 // @gow1 00374514
 void flag_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
     const auto* r = reinterpret_cast<const FlagRange*>(range);
@@ -76,7 +64,6 @@ void flag_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u
     f32 frac = (at - base) * scale;
     if (frac < 0.0f) frac = 0.0f;
     const f32 frac_e = frac + kEps;
-    // (the PS3 code still walks the masks here, without storing)
     if (left > 1 && frac - kEps > 0.0f && frac_e < 1.0f) return;
 
     const u32 groups = keys[0];
@@ -96,10 +83,6 @@ void flag_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u
     }
 }
 
-// The float version (kind 3 channels: per-joint float words): `item`'s range `r` at time t writes floats,
-// each set bit of a group's mask the next value. Between two keys of a range with at least two frames the
-// values are blended (frame k to k + 1 by the fraction); at a key (or a one-frame range) the key's values
-// are copied. A group whose mask is empty reads nothing (the source stays).
 // @gow1 00374ad4
 void float_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
     const auto* r = reinterpret_cast<const FlagRange*>(range);
@@ -127,7 +110,6 @@ void float_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const 
     const f32 frac_e = frac + kEps;
     const u32 groups = keys[0];
     if (left > 1 && frac - kEps > 0.0f && !(frac_e >= 1.0f)) {
-        // between two keys: blend frame k and k + 1
         for (u32 g = 0; g < groups; ++g) {
             u32 mask = rd16(keys + 4 + g * 2);
             if (mask) {
@@ -160,13 +142,6 @@ void float_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const 
     }
 }
 
-// The fixed-point version (the kind 8 evaluators, vtable 0x4d3d60): like the float one, but each value is
-// written as a s32 with 12 fraction bits (value * 4096, truncated). Between two keys the blend source only
-// moves on for a group whose mask has bits (unlike 0x374ad4, no count is carried over).
-// The held float version (kind 11 channels): like 0x374ad4, but nothing is blended: between two keys frame
-// k's values are copied, otherwise those of frame k + (the fraction + 1/4096, truncated). A range is only
-// taken as having a following key when k + 2 frames remain (k + 1 < len gives no step here), so in practice
-// frame k is always written.
 // @gow1 00374e08
 void step_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
     const auto* r = reinterpret_cast<const FlagRange*>(range);
@@ -210,7 +185,7 @@ void step_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u
         while (mask) {
             const u32 low = mask & (0u - mask);
             mask ^= low;
-            out[std::countr_zero(low)] = *reinterpret_cast<const be<u32>*>(src);   // a float copied as is
+            out[std::countr_zero(low)] = *reinterpret_cast<const be<u32>*>(src);
             src += 4;
         }
         out += 16;
@@ -219,7 +194,7 @@ void step_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u
 
 // @gow1 003741c0
 void fixed_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const u8* range, const u8* keys) {
-    constexpr f32 kOne = 4096.0f;   // TOC 0x4ff120
+    constexpr f32 kOne = 4096.0f;
     const auto* r = reinterpret_cast<const FlagRange*>(range);
     const f32 inv = 1.0f / period;
     const u32 start = r->start;
@@ -245,7 +220,6 @@ void fixed_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const 
     const f32 frac_e = frac + kEps;
     const u32 groups = keys[0];
     if (left > 1 && frac - kEps > 0.0f && !(frac_e >= 1.0f)) {
-        // between two keys: blend frame k and k + 1
         for (u32 g = 0; g < groups; ++g) {
             u32 mask = rd16(keys + 4 + g * 2);
             u32 adv = 0;
@@ -278,13 +252,9 @@ void fixed_keys_apply(f32 t, f32 period, const u8* item, be<u32>* target, const 
 
 namespace {
 
-// The keys of an item: its own (flag 2) or the empty set.
 const u8* item_keys(const u8* item, const u8* own) { return (item[2] & 2) ? own : g_00563758; }
-// The sub-list of a zero-length item.
 const u8* item_sub(const u8* item) { return item + (u32(item[3]) << 16) + rd16(item + 0xa); }
 
-// One step prev -> cur of an item: a plain item is applied at cur (unless its range is the -1/-1 empty one);
-// a sub-list item applies each range the step enters.
 using KeysApply = void (*)(f32, f32, const u8*, be<u32>*, const u8*, const u8*);
 
 void flag_item_step(const u8* item, f32 prev, f32 cur, f32 period, be<u32>* target, KeysApply apply) {
@@ -314,11 +284,8 @@ void flag_item_step(const u8* item, f32 prev, f32 cur, f32 period, be<u32>* targ
     }
 }
 
-}  // namespace
+}
 
-// Slot 2: advances the evaluator from t0 to t1 in steps of at most one frame. Each entry (from +0x64, +0x68 of
-// them) writes into its target (+0x5c[i]); its items from +0x6c on whose frame range the whole step touches
-// are stepped through.
 // @gow1 00378530
 void keyed_eval_advance(u8* e, f32 t0, f32 t1, KeysApply apply) {
     u8* data = *reinterpret_cast<bep<u8>*>(e + 0x3c);
@@ -363,18 +330,13 @@ void keyed_eval_advance(u8* e, f32 t0, f32 t1, KeysApply apply) {
 
 void flag_eval_advance(u8* e, f32 t0, f32 t1) { keyed_eval_advance(e, t0, t1, flag_keys_apply); }
 
-// Slot 2 of the kind 3 (float) evaluators: the same walk (the PS3 code is a copy of 0x378530) with the float
-// keys.
 // @gow1 00376f88
 void float_eval_advance(u8* e, f32 t0, f32 t1) { keyed_eval_advance(e, t0, t1, float_keys_apply); }
 
-// Slot 2 of the kind 8 (fixed-point) evaluators: the same walk again, with 0x3741c0.
 // @gow1 003799f8
 void fixed_eval_advance(u8* e, f32 t0, f32 t1) { keyed_eval_advance(e, t0, t1, fixed_keys_apply); }
 
-// Slot 2 of the kind 11 (held float) evaluators: the same walk (a copy of 0x378530 whose direction test is
-// !(t0 >= t1) instead of t0 < t1, which differs only for a NaN time) with 0x374e08.
 // @gow1 00375fc8
 void step_eval_advance(u8* e, f32 t0, f32 t1) { keyed_eval_advance(e, t0, t1, step_keys_apply); }
 
-}  // namespace gowc::engine
+}

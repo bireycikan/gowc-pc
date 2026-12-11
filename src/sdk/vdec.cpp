@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - cellVdec, the video decoder the movie player hands MPEG-2 access units.
-//
-// The game splits the .m2v elementary stream into access units itself (platform/movie.cpp), passes each
-// to cellVdecDecodeAu and takes the pictures back with cellVdecGetPicItem / cellVdecGetPicture; the
-// callback tells it when an AU's buffer is free again (AUDONE), when a picture is ready (PICOUT) and when
-// the sequence is done (SEQDONE).
-//
-// The pictures come from the port's own MPEG-2 decoder (src/sdk/mpeg2/mpeg2_video.h):
-// each access unit is decoded at once, the pictures it completes (display order, one reference picture
-// late as on the real decoder) are queued with the AU info of the access unit that held them, and
-// GetPicture converts the front one to the 32-bit format asked for. The calls run synchronously: the callback comes back from inside the call that
-// caused it, as the game's callback only counts (it is written for the decoder's own thread).
 #include <cstring>
 #include <chrono>
 #include <cstdio>
@@ -29,11 +17,10 @@ using namespace gowc;
 
 namespace {
 
-// the game reads item / info through 32-bit pointers, so a Picture lives in the arena (C heap)
 struct Picture {
     CellVdecPicItem item;
     CellVdecMpeg2Info info;
-    sdk::mpeg2::PicturePtr pic;   // the decoded picture
+    sdk::mpeg2::PicturePtr pic;
 };
 Picture* picture_new() { return new (sdk::malloc(sizeof(Picture))) Picture{}; }
 void picture_delete(Picture* p) {
@@ -42,7 +29,6 @@ void picture_delete(Picture* p) {
     sdk::free(p);
 }
 
-// what an access unit came with (its pictures' item carries it)
 struct AuRec {
     u32 start = 0;
     CellCodecTimeStamp pts, dts;
@@ -52,14 +38,14 @@ struct AuRec {
 struct Decoder {
     CellVdecCb cb;
     bool started = false;
-    u16 width = 0, height = 0;   // from the last sequence header
+    u16 width = 0, height = 0;
     u8 aspect = 0, frame_rate_code = 0, progressive = 0;
-    std::deque<Picture*> ready;   // in output order; the front one is what GetPicItem shows
-    Picture* shown = nullptr;     // the item handed out last (stays valid until the next GetPicItem)
+    std::deque<Picture*> ready;
+    Picture* shown = nullptr;
     sdk::mpeg2::Decoder dec;
-    std::unordered_map<u64, AuRec> aus;   // by tag: the access units whose pictures have not come out
+    std::unordered_map<u64, AuRec> aus;
     u64 next_tag = 0;
-    u32 pictures_out = 0;   // GetPicture calls (logged now and then)
+    u32 pictures_out = 0;
 };
 
 std::mutex g_mutex;
@@ -75,7 +61,6 @@ void notify(Decoder* d, u32 handle, u32 type, s32 data) {
     if (d->cb.cbFunc) d->cb.cbFunc(handle, type, data, d->cb.cbArg.get());
 }
 
-// the decoder's finished pictures queued with their access unit's info; returns how many
 u32 queue_pictures(Decoder* d, std::vector<sdk::mpeg2::PicturePtr>& out) {
     for (const sdk::mpeg2::PicturePtr& pic : out) {
         auto* p = picture_new();
@@ -99,8 +84,6 @@ u32 queue_pictures(Decoder* d, std::vector<sdk::mpeg2::PicturePtr>& out) {
         p->item.picInfo = &p->info;
         d->ready.push_back(p);
     }
-    // access units older than the last picture's own are done with (a reference picture comes out
-    // one later; nothing older can still be held)
     if (!out.empty()) {
         const u64 last = out.back()->tag;
         for (auto it = d->aus.begin(); it != d->aus.end();)
@@ -109,14 +92,14 @@ u32 queue_pictures(Decoder* d, std::vector<sdk::mpeg2::PicturePtr>& out) {
     return u32(out.size());
 }
 
-}  // namespace
+}
 
 extern "C" {
 
 // @sdk cellVdecQueryAttrEx
 s32 cellVdecQueryAttrEx(const CellVdecTypeEx* type, CellVdecAttr* attr) {
     if (!type || !attr || u32(type->codecType) != CELL_VDEC_CODEC_TYPE_MPEG2) return s32(CELL_VDEC_ERROR_ARG);
-    attr->memSize = 0x100000;   // the decoder keeps its pictures in host memory; the game's block stays unused
+    attr->memSize = 0x100000;
     attr->cmdDepth = 4;
     attr->decoderVerUpper = 0x00080000;
     attr->decoderVerLower = 0x00000000;
@@ -180,7 +163,7 @@ s32 cellVdecEndSeq(u32 handle) {
 }
 
 // @sdk cellVdecDecodeAu
-s32 cellVdecDecodeAu(u32 handle, u32 /*mode*/, const CellVdecAuInfo* au) {
+s32 cellVdecDecodeAu(u32 handle, u32, const CellVdecAuInfo* au) {
     Decoder* d;
     u32 pictures;
     {
@@ -188,11 +171,6 @@ s32 cellVdecDecodeAu(u32 handle, u32 /*mode*/, const CellVdecAuInfo* au) {
         d = find(handle);
         if (!d || !au) return s32(CELL_VDEC_ERROR_ARG);
         if (!d->started) return s32(CELL_VDEC_ERROR_SEQ);
-        // (port) the PS3 decoder works on its own processors and keeps only a few pictures the game has not taken
-        // yet; while they wait it takes no more units (the game offers the same unit again later). Here a unit is
-        // decoded at once, in the game's thread, so without this limit everything the game had read was decoded in
-        // one go: the game fell to ~16 fps while a movie was buffering (rhod23's start, the Colossus wheels) and
-        // movies played at ~20 fps, with thousands of pictures held in memory
         constexpr size_t kMaxWaiting = 8;
         if (d->ready.size() >= kMaxWaiting) return s32(CELL_VDEC_ERROR_BUSY);
         const u64 tag = d->next_tag++;
@@ -202,7 +180,7 @@ s32 cellVdecDecodeAu(u32 handle, u32 /*mode*/, const CellVdecAuInfo* au) {
         rec.dts = au->dts;
         rec.user = u64(au->userData);
         std::vector<sdk::mpeg2::PicturePtr> out;
-        static const bool tl = std::getenv("GOWC_VDECTIME") != nullptr;   // (PC test aid: decode time per 60 AUs)
+        static const bool tl = std::getenv("GOWC_VDECTIME") != nullptr;
         const auto t0 = std::chrono::steady_clock::now();
         d->dec.decode(ptr<const u8>(u32(au->startAddr)), u32(au->size), tag, out);
         if (tl) {
@@ -266,9 +244,9 @@ s32 cellVdecGetPicture(u32 handle, const CellVdecPicFormat* format, u8* out) {
             }
         }
     }
-    picture_delete(d->shown);   // the item handed out before this one is no longer looked at
+    picture_delete(d->shown);
     d->shown = p;
     return 0;
 }
 
-}  // extern "C"
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: AsyncLoad construct (derived over the
-// named-string base at 0x3143bc) and its vtable skeleton.
 #include "gow1/assets/async_load.h"
 
 #include <cstring>
@@ -8,8 +6,8 @@ namespace gowc::xml { struct StdString; }
 namespace gowc::xpath {
 struct NamedStringObj; struct SharedBlockWords; struct XPathStreamFlags;
 void named_string_construct(NamedStringObj* self, const xml::StdString* src, u32 field_34,
-                            const SharedBlockWords* block, u32 field_30);   // 0x3143bc
-}  // namespace gowc::xpath
+                            const SharedBlockWords* block, u32 field_30);
+}
 
 
 namespace gowc::assets {
@@ -42,17 +40,15 @@ void async_load_construct(AsyncLoad* self, const game::StdString* name, u32 fiel
     self->fd = -1;
 }
 
-// size_hint: buffer_size when flag bit4 is set, else 0.
 // @gow1 002c6a68 @gow2 001eb868
 s32 async_load_size_hint(AsyncLoad* self) {
     if (((u32(self->flags) >> 4) & 1) == 0) return 0;
     return s32(u32(self->buffer_size));
 }
 
-// The cellFsAioRead callback: the request (the aio's user_data, low word) has its bytes.
 // @gow1 002c6a58 @gow2 001eb858
-void async_load_read_done(CellFsAio* aio, s32 /*err*/, s32 /*id*/, u64 /*size*/) {
+void async_load_read_done(CellFsAio* aio, s32, s32, u64) {
     ptr<AsyncLoad>(u32(u64(aio->user_data)))->build_done = 1;
 }
 
-}  // namespace gowc::assets
+}

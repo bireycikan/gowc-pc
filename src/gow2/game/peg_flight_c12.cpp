@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Pegasus flight's steps, part 2, the
-// screen object's (camera_object2.cpp) flight state. Each checked against the asm. The screen object keeps its flight
-// frame at +0x468 (row 1, up), +0x478 (row 2, back) and +0x488 (the place); +0x664 / +0x668 the y / x speed scales.
 #include <cmath>
 #include <cstring>
 
@@ -10,9 +7,9 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::u8 g_00576ae8[];            // the hero's actor list (ListHead; nodes {next, prev, actor holder})
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries: +0 the handle, +4 the node)
-extern gowc::be<gowc::u32> g_00578694;   // the handle sets by level (a skip map)
+extern gowc::u8 g_00576ae8[];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00578694;
 }
 
 namespace gowc::game {
@@ -22,7 +19,6 @@ be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast
 be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// the screen's flight frame: row 0 row 1 x row 2, row 1 its +0x468, row 2 its +0x478 negated, row 3 its +0x488
 void flight_frame(engine::Mat4* m, u8* so) {
     const f32 ax = f(so, 0x468), ay = f(so, 0x46c), az = f(so, 0x470), aw = f(so, 0x474);
     const f32 bx = -f32(f(so, 0x478)), by = -f32(f(so, 0x47c)), bz = -f32(f(so, 0x480)), bw = -f32(f(so, 0x484));
@@ -40,24 +36,17 @@ void flight_frame(engine::Mat4* m, u8* so) {
     m->m[11] = bw;
     for (u32 i = 0; i < 4; ++i) m->m[12 + i] = f32(f(so, 0x488 + i * 4));
 }
-// x / y of the point at `p` (x, y, z, w) through m
 void xy_through(const engine::Mat4& m, u8* p, f32& x, f32& y) {
     const f32 px = f(p, 0), py = f(p, 4), pz = f(p, 8), pw = f(p, 0xc);
     y = std::fmaf(m.m[13], pw, std::fmaf(m.m[9], pz, std::fmaf(m.m[1], px, f32(m.m[5]) * py)));
     x = std::fmaf(m.m[12], pw, std::fmaf(m.m[8], pz, std::fmaf(m.m[0], px, f32(m.m[4]) * py)));
 }
-// a speed scale cut by how far the push goes along it: s (1 - |d| (1 - def +0xc) (1 - t))
 void slow(u8* so, u32 off, f32 d, u8* def, f32 t) {
     f(so, off) = f32(f(so, off)) * (1.0f - std::fabs(d) * (1.0f - f32(f(def, 0xc))) * (1.0f - t));
 }
-}  // namespace
+}
 
-// @gow2 00124dc0  the screen's speed scales slowed by another flyer `o` close in its flight plane (not while +0x68c
-// bit 2 is up). In the frame's x / y the gap from the screen's place (+0xb8) to the flyer's object's (+0x44; its
-// +0xb8) is under 16 x (the screen's radius (slot 17) + the flyer's object's one x its def's (+0x40) +0x14), with the
-// flyer moving (+0x10 / +0x14 / +0x18) towards it: each of the x / y scales (+0x668 / +0x664) whose part of the gap
-// and of the flyer's motion have the same sign is cut by that part, more the deeper the flyer is in (t from the inner
-// radius, the def's +0x10).
+// @gow2 00124dc0
 void peg_screen_slow_near_c12(u8* so, u8* o) {
     u8* oo = p8(u32(w(o, 0x44)));
     const f32 ro = engine::vcall<f32>(oo, 17);
@@ -86,12 +75,9 @@ void peg_screen_slow_near_c12(u8* so, u8* o) {
     if ((ny > 0.0f && !(vy <= 0.0f)) || (!(ny >= 0.0f) && vy < 0.0f)) slow(so, 0x664, ny, p8(u32(w(o, 0x40))), t);
 }
 
-u8* screen_obj2();   // 0x11f528 (camera_object2.cpp)
+u8* screen_obj2();
 
-// @gow2 00125750  the world carried along with the flight from `from` to `to` (by value on the PS3: the move between
-// their places, row 3): each listed hero actor's matrix (+0x50) moved (slot 5), each handle in every level's handle set
-// (0x578694, its three lists) whose handle table entry has a node (+4) has the node's local matrix moved (and its
-// world stamp renewed); then the screen's +0x600.. made its flight frame
+// @gow2 00125750
 void peg_world_follow_c12(const engine::Mat4* from, const engine::Mat4* to) {
     engine::Mat4 t;
     for (u32 i = 0; i < 16; ++i) t.m[i] = 0.0f;
@@ -136,22 +122,21 @@ void peg_world_follow_c12(const engine::Mat4* from, const engine::Mat4* to) {
     flight_frame(reinterpret_cast<engine::Mat4*>(screen_obj2() + 0x600), screen_obj2());
 }
 
-}  // namespace gowc::game
+}
 
-namespace gowc::engine { f32 obj_time_rate2(ObjHdr* o, s32 group); }   // 0x24be88 (class3_track2.cpp)
+namespace gowc::engine { f32 obj_time_rate2(ObjHdr* o, s32 group); }
 extern "C" {
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block (+4 the magic level table, +0x224 the magic regain)
-extern gowc::u8 g_005775b8[0x3b4];       // the hero state (+0x60 the magic, +0x87 its level)
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::u8 g_005775b8[0x3b4];
 }
 
 namespace gowc::game {
-void player_magic_spend2(f32 v);   // 0x11fa14 (pegasus_force2.cpp)
+void player_magic_spend2(f32 v);
 
 namespace {
 f32 node_rate(u8* so) {
     return engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(p8(u32(w(p8(u32(w(so, 4))), 4)))), 0);
 }
-// the boost's speed curve at u (0..1): a cubic from 1 to `end` with the tangents m0 at 0 and m1 at 1
 f32 boost_curve(f32 u, f32 end, f32 m1, f32 m0) {
     const f32 u2 = u * u, u3 = u * u2;
     const f32 h = std::fmaf(u3, -2.0f, u2 * 3.0f);
@@ -159,14 +144,9 @@ f32 boost_curve(f32 u, f32 end, f32 m1, f32 m0) {
     const f32 v = std::fmaf(h, end - 1.0f, 1.0f);
     return std::fmaf(u + a, m0, std::fmaf(u3 - u2, m1, v));
 }
-}  // namespace
+}
 
-// @gow2 00121698  the Pegasus boost's frame (the screen object `so`: +0x68c bit 0 boosting, bit 6 easing off, +0x660
-// the boost's data, +0x69c its time, +0x698 the speed factor). Boosting: the time runs up to the data's +0x1c, the
-// factor on its curve (to +0x18, tangents +0x28 / +0x24); at the end the time becomes +0x20, the factor +0x18 and
-// +0x34 x the time rate of magic is spent. Easing off: the time runs down from +0x20 (the factor on the curve with
-// +0x30 / +0x2c); at 0 the factor is 1 and the boost ends (+0x660 0, bit 6 off). Else the hero's magic (+0x60) comes
-// back at the GBL's +0x224 a frame, kept within 0 and its level's most (the GBL's +4 table).
+// @gow2 00121698
 void peg_boost_frame_c12(u8* so) {
     const u32 fl = w(so, 0x68c);
     if (fl & 1) {
@@ -215,28 +195,23 @@ void peg_boost_frame_c12(u8* so) {
     w(so, 0x68c) = u32(w(so, 0x68c)) & ~0x40u;
 }
 
-}  // namespace gowc::game
+}
 
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (the collision world)
-extern gowc::be<gowc::u32> g_00576850;   // a material's damage word's offset (the player's)
-extern gowc::be<gowc::u32> g_0057685c;   // a material's effect value's offset
-extern gowc::be<gowc::u32> g_00577968;   // the player
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_00576850;
+extern gowc::be<gowc::u32> g_0057685c;
+extern gowc::be<gowc::u32> g_00577968;
 }
 
-namespace gowc::engine { void* find_named_hash2(u32 hash, u8* level); }   // 0x232f44 (named_find.cpp)
+namespace gowc::engine { void* find_named_hash2(u32 hash, u8* level); }
 
 namespace gowc::game {
-void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);   // 0xec504 (hit_volume2.cpp)
+void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
 
-// @gow2 00123410  the flyer's next matrix `b` kept off the level (a hidden-return matrix). From the place of `a` (row 3)
-// raised by the flyer's object's (+4) radius (slot 25) x 16 along `a`'s row 1, a segment is cast towards the place of
-// b x c, the radius x 16 further. No move: b as it is. A hit moves b's place by 16 x the hit normal's part in c's rows
-// 0 / 1; a material that hurts the player (its damage word, 0x576850) hurts it (slot 10) and the flyer's hit volumes
-// (+0x1f8) get event 13 (the player then dead: health +0x170 at most 0) or 16, with the material's effect
-// (0x57685c, found by hash).
+// @gow2 00123410
 void peg_flight_keep_off_c12(engine::Mat4* out, u8* flyer, const engine::Mat4* a, const engine::Mat4* b,
                              const engine::Mat4* c) {
     u8* o = p8(u32(w(flyer, 4)));
@@ -296,23 +271,22 @@ void peg_flight_keep_off_c12(engine::Mat4* out, u8* flyer, const engine::Mat4* a
     *out = r;
 }
 
-}  // namespace gowc::game
+}
 
 extern "C" {
-extern gowc::be<gowc::u32> g_005761f4;   // the game object (+0x3b0 the inverted look setting)
-extern gowc::be<gowc::u32> g_00576758;   // (nonzero: every creature counts as having flag 0x1000000)
-extern gowc::be<gowc::u32> g_0054ed2c;   // the flight's tilt switch (1)
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u32> g_0054ed2c;
 }
 
 namespace gowc::game {
-u32 held_target2();                                     // 0x11f430 (camera_object2.cpp)
-s32 target_in_screen_reach2(u8* t);                     // 0x816f8 (vslots_b173.cpp)
-void screen_joint_xy_c9(u8* out, u8* o);                // 0x11f494 (pegasus_c9.cpp)
-void screen_rider_stance_c9(engine::Vec4* out, u8* o);  // 0x1212a8 (pegasus_c9.cpp)
-void peg_flight_edge_push_c11(u8* so, u8* st);          // 0x12392c (pegasus_flight_c11.cpp)
+u32 held_target2();
+s32 target_in_screen_reach2(u8* t);
+void screen_joint_xy_c9(u8* out, u8* o);
+void screen_rider_stance_c9(engine::Vec4* out, u8* o);
+void peg_flight_edge_push_c11(u8* so, u8* st);
 
 namespace {
-// any move in the actor's hit volumes (+0x1c0: its def's +0x5c, the queued moves' (+0xa8) +0x2b0) has flag 0x200
 bool moves_200(u8* a) {
     u8* hv = p8(u32(w(a, 0x1c0)));
     u32 bits = u32(w(p8(u32(w(hv, 0x44))), 0x5c)) & 0x200;
@@ -320,22 +294,9 @@ bool moves_200(u8* a) {
     for (u8* n = p8(u32(w(head, 0))); n != head; n = p8(u32(w(n, 0)))) bits |= u32(w(p8(u32(w(n, 8))), 0x2b0)) & 0x200;
     return bits != 0;
 }
-}  // namespace
+}
 
-// @gow2 00128204  the flyer's steering frame (a hidden-return matrix: the tilt in rows 0..2, the step in row 3) for
-// the screen object `so`, its pad block `ctl` (+0x50 / +0x54 the stick, y inverted with the game object's +0x3b0
-// off) and the drift `v`. The flight state (`st`, 0x54 bytes: +0 the place +0x640, +0x10 the velocity, +0x20 v,
-// +0x30 the rider's joint (0x11f494), +0x40 the GBL's +0x1d0 block, +0x44 the held target, +0x48 the stick, +0x50
-// the edge +0x4e0) is made; the stick is dropped while a move (the player's or the flyer's) has flag 0x200 (or
-// 0x576758). The turn speeds (+0x668 / +0x664) ease to the stick (0.95 / -0.05, plus the drift over the edge; under
-// +0x68c bit 2 0.98 / -0.02); the speed factor +0x684 takes the boost's +0x38 and the damage share (+0x6c0 of the
-// GBL's +0x248 steps, at most the GBL's +0x244 off), else climbs back to 1 at the time rate of +0x3c. The velocity is
-// the turn speeds times it and the GBL's +0x1f8 / +0x1fc; the edge push (0x12392c) and a held target in reach
-// (0x124dc0) follow. With 0x54ed2c the matrix tilts (about x by the GBL's +0x204, about z by +0x200, degrees, times
-// the turn speeds; scaled by +0x684 over the boost's time). The flyer's push (+0xf0, its +0x16c bit 25) goes into the
-// screen's drift +0x650 (in the frame's rows 0 / 1); the step is the place plus the velocity plus the drift at the
-// time rate plus v (bit 2: the place), the drift then 0.95 of itself; plus the stance's place (0x1212a8), kept
-// within the edge around the joint.
+// @gow2 00128204
 void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v) {
     alignas(16) u8 st[0x60] = {};
     u8* g = p8(u32(g_00576790) + 0x1d0);
@@ -381,7 +342,6 @@ void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v) {
     w(st, 0x1c) = 0u;
     w(st, 0x18) = 0u;
     f(st, 0x10) = -f32(f(so, 0x668));
-    // the speed factor
     f32 k = 1.0f;
     if (((fl & 1) || (fl & 0x40)) && u32(w(so, 0x660))) k = f(p8(u32(w(so, 0x660))), 0x38);
     if (const u32 b = so[0x6c0]) {
@@ -411,7 +371,6 @@ void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v) {
     f(st, 0x18) = f32(f(st, 0x18)) * r0;
     peg_flight_edge_push_c11(so, st);
     if (const u32 h = w(st, 0x44); h && target_in_screen_reach2(p8(h))) peg_screen_slow_near_c12(so, st);
-    // the tilt
     if (u32(g_0054ed2c)) {
         u8* gg = p8(u32(w(st, 0x40)));
         const u32 f2 = w(so, 0x68c);
@@ -436,7 +395,6 @@ void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v) {
         engine::mat_rotate_x(out, tx * f32(f(so, 0x664)));
         engine::mat_rotate_z(out, tz * f32(f(so, 0x668)));
     }
-    // the flyer's push into the drift
     u8* a = p8(u32(w(so, 4)));
     if (u32(w(a, 0x16c)) & 0x02000000) {
         const f32 py = f(a, 0xf4), px = f(a, 0xf0), pz = f(a, 0xf8);
@@ -454,7 +412,6 @@ void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v) {
         for (u32 i = 0; i < 16; i += 4) f(a2, 0xf0 + i) = 0.0f;
         w(a2, 0x16c) = u32(w(a2, 0x16c)) & ~0x06000000u;
     }
-    // the step
     if (!(u32(w(so, 0x68c)) & 4)) {
         const f32 bx = f32(f(st, 0x10)) + f32(f(st, 0)), by = f32(f(st, 0x14)) + f32(f(st, 4));
         const f32 bz = f32(f(st, 0x18)) + f32(f(st, 8)), bw = f32(f(st, 0x1c)) + f32(f(st, 0xc));
@@ -497,12 +454,10 @@ void peg_flight_steer_c12(engine::Mat4* out, u8* so, u8* ctl, engine::Vec4 v) {
     }
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 namespace {
-// the turn speeds damped (x 0.95) and the tilt matrix made from them (about x by the GBL's +0x204, about z by +0x200,
-// degrees, times +0x664 / +0x668)
 void damped_tilt(engine::Mat4* m, u8* so) {
     u8* g = p8(u32(g_00576790) + 0x1d0);
     const f32 sy = f32(f(so, 0x664)) * 0.95f;
@@ -518,13 +473,9 @@ void damped_tilt(engine::Mat4* m, u8* so) {
 f32 own_rate(u8* so) {
     return engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(p8(u32(w(so, 0x3c)))), 0);
 }
-}  // namespace
+}
 
-// @gow2 00128b58  the flyer's frame matrix (hidden return) for the screen object `so` and its pad block `ctl`. With
-// +0x68c bit 8 the place (+0x640) goes home: towards its xy (kept within the edge +0x4e0, z 0) at 480 a frame (time
-// rate of +0x3c), bits 7 / 8 cleared once within 1; with a live lock target (handle +0x694, its +0x16c without 0x8000)
-// it goes towards the target's place (+0x80) in the flight frame at 1280 a frame. Both: the turn speeds damped and
-// the tilt as the matrix. Else bit 7 cleared and the steering frame (0x128204) with no drift.
+// @gow2 00128b58
 void peg_flight_frame_c12(engine::Mat4* out, u8* so, u8* ctl) {
     const u32 fl = w(so, 0x68c);
     u8* tgt = nullptr;
@@ -595,23 +546,22 @@ void peg_flight_frame_c12(engine::Mat4* out, u8* so, u8* ctl) {
     *out = m;
 }
 
-}  // namespace gowc::game
+}
 
 #include "gow1/core/quat.h"
 
 namespace gowc::math {
-void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);   // 0x2b77e0 (core/quat.cpp)
+void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);
 }
 
 namespace gowc::game {
-f32 peg_spline_walk_c11(const u8* seg, f32 t0, u8* dist, u8* dir, u8* pos);   // 0x124824 (pegasus_spline_c11.cpp)
-void peg_spline_point_c11(u8* out, const u8* seg, f32 t);                      // 0x124288
-void peg_flight_heading_c11(u8* out, const u8* rec, f32 t);                    // 0x124028
-s32 peg_flight_next_point_c11(u8* r, u8* arg);                                 // 0x127340
-s32 peg_flight_next_path_c11(u8* r, u8* arg);                                  // 0x126c48
+f32 peg_spline_walk_c11(const u8* seg, f32 t0, u8* dist, u8* dir, u8* pos);
+void peg_spline_point_c11(u8* out, const u8* seg, f32 t);
+void peg_flight_heading_c11(u8* out, const u8* rec, f32 t);
+s32 peg_flight_next_point_c11(u8* r, u8* arg);
+s32 peg_flight_next_path_c11(u8* r, u8* arg);
 
 namespace {
-// v (x, y, z) through m with the given w (the w term added last, as m[12 + j] * w)
 void xf(const engine::Mat4& m, f32 x, f32 y, f32 z, f32 w, f32 o[4]) {
     for (u32 j = 0; j < 4; ++j)
         o[j] = std::fmaf(z, f32(m.m[8 + j]), std::fmaf(x, f32(m.m[j]), y * f32(m.m[4 + j]))) + f32(m.m[12 + j]) * w;
@@ -619,16 +569,9 @@ void xf(const engine::Mat4& m, f32 x, f32 y, f32 z, f32 w, f32 o[4]) {
 void put(u8* at, const f32 v[4]) {
     for (u32 j = 0; j < 4; ++j) f(at, j * 4) = v[j];
 }
-}  // namespace
+}
 
-// @gow2 001296b4  the flight record `r`'s path step (`scale` the time scale, `arg` handed on): with no path (+0x1f0)
-// the next one is looked for (none: 0 back). The path's frame is its moving instance's (def +0x20 word 8 set: the
-// instance +0x18's model root or root joint times its world matrix), else none. The record is walked along its
-// segments by the speed (+0x60..+0x64 at t +0x1cc, times `scale`), next points taken while distance is left; the
-// up (+0x15c, made relative to the place +0x17c), the direction (+0x16c, its length to +0x1dc) and the place are
-// made orthonormal and taken into the path's frame. When no new point came the turn is eased: the old and new axes
-// as quaternions slerped by 0.9 and the place 0.9 of the way; else the world follows (0x125750) from the old frame
-// to the new. The heading (+0x18c) is then re-expressed about the place (w 1). 1 back.
+// @gow2 001296b4
 s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
     if (!u32(w(r, 0x1f0))) {
         peg_flight_next_path_c11(r, arg);
@@ -654,7 +597,6 @@ s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
             render::mat4_mul(&F, root, wm);
         }
     }
-    // the old frame: c = u x n, u, n = -d, the place
     const f32 nx = -f32(f(r, 0x16c)), ny = -f32(f(r, 0x170)), nz = -f32(f(r, 0x174)), nw = -f32(f(r, 0x178));
     const f32 ux = f(r, 0x15c), uy = f(r, 0x160), uz = f(r, 0x164), uw = f(r, 0x168);
     const f32 opw = f(r, 0x188), opz = f(r, 0x184), opy = f(r, 0x180), opx = f(r, 0x17c);
@@ -694,7 +636,6 @@ s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
         const f32 dx = f(r, 0x16c), dy = f(r, 0x170), dz = f(r, 0x174);
         f(r, 0x1dc) = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
     }
-    // the up made relative to the place and normalised
     f32 vx = f32(f(r, 0x15c)) - f32(f(r, 0x17c));
     f32 vy = f32(f(r, 0x160)) - f32(f(r, 0x180));
     f32 vz = f32(f(r, 0x164)) - f32(f(r, 0x184));
@@ -730,7 +671,6 @@ s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
             sx *= k;
             sy *= k;
         }
-        // the up again as n x s, then the three taken into the path's frame (the axes with w 0, the place with 1)
         const f32 qy = std::fmaf(mz, sx, -(mx * sz));
         const f32 qx = std::fmaf(my, sz, -(mz * sy));
         const f32 qz = std::fmaf(mx, sy, -(my * sx));
@@ -743,7 +683,6 @@ s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
         put(r + 0x17c, o);
     }
     if (!moved) {
-        // eased: the old and the new axes as quaternions, slerped by 0.9; the place 0.9 of the way
         be<f32> rows[12] = {c0, c1, c2, 0.0f, ux, uy, uz, uw, nx, ny, nz, nw};
         be<f32> qa[4], qb[4], q[4];
         math::mat3_to_quat(qa, rows);
@@ -795,7 +734,6 @@ s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
         for (u32 i = 0; i < 16; ++i) to.m[i] = b[i];
         peg_world_follow_c12(&from, &to);
     }
-    // the heading about the place: its x along c, its y along the up, its z along n (all as the asm's fused steps)
     {
         const f32 Nz = -f32(f(r, 0x174)), Nx = -f32(f(r, 0x16c)), Ny = -f32(f(r, 0x170));
         const f32 Uz = f(r, 0x164), Uy = f(r, 0x160), Ux = f(r, 0x15c);
@@ -815,4 +753,4 @@ s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg) {
     return 1;
 }
 
-}  // namespace gowc::game
+}

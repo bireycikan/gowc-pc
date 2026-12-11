@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the resolve and fade passes' shader
-// callbacks (moved from src/gow1/render/draw_system.cpp; the renderer-state offsets by GOWC_PICK).
 #include "gowc/game.h"
 #include "gow1/core/crc32.h"
 #include "gow1/core/int_format.h"
@@ -14,7 +12,7 @@
 #include "sdk/gcm_inline.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b220;   // the light level / 128 (GOW2 0x56b8a8)
+extern gowc::be<gowc::f32> g_0052b220;
 }
 
 namespace gowc::render {
@@ -22,18 +20,14 @@ namespace gowc::render {
 extern u8 g_renderer_state[];
 
 namespace {
-// a command left out when the command buffer cannot make room (as libgcm's inline writers do)
 bool gcm_room_sp(u32 words) {
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     if (ctx->end.get() < ctx->current.get() + words) return ctx->callback(ctx, words) == 0;
     return true;
 }
-}  // namespace
+}
 
-// @gow1 0015339c @gow2 002475b8  the resolve shader's bind (its on_bind, R+0x30080, set by init_passes_0): positions,
-// colour and texcoord streams; the Resolve.fx technique for mode 3 with the pass's fog flags (R+0x30838,
-// R+0x30864); alpha test and depth writes off, blending added but off. The path is made on first use
-// (R+0x34888 / R+0x34890; the PS3 registers its destructor 0x155704 at exit).
+// @gow1 0015339c @gow2 002475b8
 void resolve_bind(u32, Shader* shader, u32) {
     shader_set_vertex_map(shader, u64(5) << 32 | 0x2000, 0x109);
     u8* r = g_renderer_state;
@@ -52,10 +46,7 @@ void resolve_bind(u32, Shader* shader, u32) {
     if (gcm_room_sp(2)) gcm::method1_unsafe(ctx, CELL_GCM_NV4097_SET_BLEND_ENABLE, 0);
 }
 
-// @gow1 0014e7f8 @gow2 002415d0  the resolve shader's constants (its on_constants, R+0x30098): the scene colour as both
-// source textures (when there is one), the depth target, the fog parameters from the viewport's depth
-// scale with the light level (0x52b220) last, and the texel sizes resolve_pass filled. The name hashes are
-// made on first use (flag / hash pairs at R+0x30c80..0x30cd8).
+// @gow1 0014e7f8 @gow2 002415d0
 void resolve_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     u8* r = g_renderer_state + 0x30000;
     auto hash = [r](u32 off, const char* name) -> u32 {
@@ -90,15 +81,10 @@ void resolve_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     const_writer_put16(w, height, r + GOWC_PICK(0x854, 0x85c));
 }
 
-// @gow1 0014d3f8 @gow2 0023fb98  told when a level is unloaded (the level queue): nothing
+// @gow1 0014d3f8 @gow2 0023fb98
 void level_unloaded_nop(engine::ObjClass*) {}
 
-// ==== the fade pass (its callbacks at R+0x305e0 / R+0x305f8, set by init_passes_6): Fade.fx in mode
-// R+0x3450c over the screen, blending the fade colour with the last frame
-
-// @gow1 0015257c @gow2 002454ec  the fade shader's bind: the Fade.fx technique (path made on first use, R+0x34838 /
-// R+0x34840; the PS3 registers its destructor 0x15554c at exit); depth test and writes and alpha test off,
-// blending added but off
+// @gow1 0015257c @gow2 002454ec
 void fade_bind(u32, Shader* shader, u32) {
     shader_set_vertex_map(shader, u64(5) << 32, 0x101);
     u8* r = g_renderer_state;
@@ -116,10 +102,7 @@ void fade_bind(u32, Shader* shader, u32) {
     if (gcm_room_sp(2)) gcm::method1_unsafe(ctx, CELL_GCM_NV4097_SET_BLEND_ENABLE, 0);
 }
 
-// @gow1 00151034 @gow2 002439ec  the fade shader's constants: the fade colour (R+0x34654) and source texture (R+0x30768),
-// the last frame's colour (R+0x34510), the previous display buffer and its zoom (R+0x34520), and half a
-// texel of the current layout (full or safe size, by gfx +0x34) as the UV offset. Name hashes on first
-// use (flag / hash pairs at R+0x346e8..0x34740).
+// @gow1 00151034 @gow2 002439ec
 void fade_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     u8* r = g_renderer_state + 0x30000;
     auto hash = [r](u32 off, const char* name) -> u32 {
@@ -142,7 +125,7 @@ void fade_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     const_writer_put_texture(w, last_source, gfx_previous_display(g_gfx.get()), 1, 1, 0);
     const_writer_put16(w, last_zoom, r + GOWC_PICK(0x4520, 0x4558));
     Gfx* g = g_gfx.get();
-    const u32 i = g->_034;   // 0: the full layout size, 1: the title-safe one
+    const u32 i = g->_034;
     be<f32> uv[4];
     uv[0] = 0.5f / f32(s32(u32((&g->layout.width)[i])));
     uv[1] = 0.5f / f32(s32(u32((&g->layout.height)[i])));
@@ -151,4 +134,4 @@ void fade_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     const_writer_put16(w, uv_offset, uv);
 }
 
-}  // namespace gowc::render
+}

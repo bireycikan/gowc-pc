@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P27): CRC-32 hashes of shader parameter names and
-// of the GOWShader option strings, computed at start-up by the shader units' static initializers.
-//
-// 0x7d7298 holds the default shader's tables: one hash per combination of its 11 options
-// ("SKIN=%d;TEXTURE=%d;...;FROZEN_EFFECT=%d"), one per combination of the 3 UV options, and the
-// parameter-name hashes of three shader variants.
 #include "gow1/render/shader_hashes.h"
 
 #include "gowc/types.h"
@@ -15,14 +9,12 @@ namespace gowc::render {
 
 struct DefaultShaderTables {
     u8 _0000[0x28];
-    // [SKIN][TEXTURE][ENVMAP][APPLY_MATERIAL][LIT][VERTEX_COLOR][SPECULAR][SHADOW][WRITE_ALPHA]
-    //     [INVERSE_ALPHA][FROZEN_EFFECT]
     be<u32> options[512][2][2];      // 0x0028
-    be<u32> uv_options[2][2][2];      // 0x2028 [CORRECTUV][CLAMPU][CLAMPV]
+    be<u32> uv_options[2][2][2];      // 0x2028
     u8 _2048[4];
-    be<u32> simple_transform0;        // 0x204c g_Transforms[0]
-    be<u32> simple_texture;           // 0x2050 g_Texture
-    be<u32> simple_material_color;    // 0x2054 g_MaterialColor
+    be<u32> simple_transform0;        // 0x204c
+    be<u32> simple_texture;           // 0x2050
+    be<u32> simple_material_color;    // 0x2054
     u8 _2058[0x28];
     ShaderParamHashes params_a;       // 0x2080
     ShaderParamHashes params_b;       // 0x20f0
@@ -32,7 +24,7 @@ static_assert(offsetof(DefaultShaderTables, params_c) == 0x2160);
 
 
 
-}  // namespace gowc::render
+}
 
 extern "C" {
 extern gowc::render::DefaultShaderTables g_007d7298;
@@ -41,10 +33,7 @@ extern gowc::u8 g_00753180[];
 
 namespace gowc::render {
 
-// @gow1 0020e774  @gow1 0020eb90  @gow1 0020ff68 @gow2 001641f4 @gow2 001659e8
-// (crc32_name inlined for every name; 0x20eb90 is the rest of 0x20e774 after a false local split
-// mid-unroll; 0x20ff68 is the same hashes with the CRC bit loop expanded at each string instead of
-// calling 0x20e5f0)
+// @gow1 0020e774 @gow1 0020eb90 @gow1 0020ff68 @gow2 001641f4 @gow2 001659e8
 void common_param_hashes_construct(CommonParamHashes* p) {
     p->external_shader_param = crc::crc32_name("g_ExternalShaderParam");
     p->world = crc::crc32_name("g_World");
@@ -68,7 +57,7 @@ void common_param_hashes_construct(CommonParamHashes* p) {
 }
 
 
-// @gow1 002128c0 @gow2 0017ee88  the option tables (always the global ones)
+// @gow1 002128c0 @gow2 0017ee88
 static void hash_shader_options() {
     DefaultShaderTables& t = g_007d7298;
     for (int a = 0; a < 2; ++a)
@@ -85,7 +74,7 @@ static void hash_shader_options() {
             for (int frozen = 0; frozen < 2; ++frozen) {
                 const char* s = core::int_format(
                     "SKIN=%d;TEXTURE=%d;ENVMAP=%d;APPLY_MATERIAL=%d;LIT=%d;VERTEX_COLOR=%d;SPECULAR=%d;"
-                    "SHADOW=%d;WRITE_ALPHA=%d;INVERSE_ALPHA=%d;FROZEN_EFFECT=%d",   // 0x486380
+                    "SHADOW=%d;WRITE_ALPHA=%d;INVERSE_ALPHA=%d;FROZEN_EFFECT=%d",
                     a, b, c, d, e, f, g, h, j, k, frozen);
                 t.options[index][k][frozen] = crc::crc32_name_table(s);
             }
@@ -95,10 +84,10 @@ static void hash_shader_options() {
         for (int y = 0; y < 2; ++y)
             for (int z = 0; z < 2; ++z)
                 t.uv_options[x][y][z] = crc::crc32_name_table(
-                    core::int_format("CORRECTUV=%d;CLAMPU=%d;CLAMPV=%d", x, y, z));   // 0x486358
+                    core::int_format("CORRECTUV=%d;CLAMPU=%d;CLAMPV=%d", x, y, z));
 }
 
-// @gow1 00212c90 @gow2 0017f258  @gow1 00212e78 @gow2 0017f440  (C1/C2 copies)
+// @gow1 00212c90 @gow2 0017f258 @gow1 00212e78 @gow2 0017f440
 void shader_param_hashes_construct(ShaderParamHashes* p) {
     static const char* const kTransforms[16] = {
         "g_Transforms[0]", "g_Transforms[1]", "g_Transforms[2]", "g_Transforms[3]",
@@ -136,7 +125,7 @@ static void default_init_and_destruction(int initialize, int priority) {
 // @gow1 00213e80 @gow2 00180448
 void default_shader_static_init() { default_init_and_destruction(1, 0xffff); }
 
-// @gow1 002001a4 @gow2 00182a44  (P26: the render-handle unit's own copy of the parameter hashes, 0x753184)
+// @gow1 002001a4 @gow2 00182a44
 static void handles_init_and_destruction(int initialize, int priority) {
     if (initialize == 1 && priority == 0xffff)
         shader_param_hashes_construct(reinterpret_cast<ShaderParamHashes*>(g_00753180 + 4));
@@ -144,4 +133,4 @@ static void handles_init_and_destruction(int initialize, int priority) {
 // @gow1 002001f8 @gow2 00182a98
 void render_handles_static_init() { handles_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::render
+}

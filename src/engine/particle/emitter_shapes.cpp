@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the emitter shapes whose matrix and
-// emit code is the same in both games (moved from src/gow1/particle/emitter.cpp). GOW2's
-// copies differ only in the layouts: the Emitter is 8 bytes shorter from +0x78 (gow1/particle/emitter.h), the
-// particle scratch has two more vectors at +0xc0 (gow1/particle/emitter_motion.h), the sibling's shape pointer is
-// at +0x80 (GOW1 +0x88), and GOW2's TOC holds pi/2 and 2 pi rounded (GOW1: 1.5707960 / 6.2831841).
 #include <bit>
 #include <cmath>
 
@@ -14,7 +9,7 @@
 
 #if GOWC_GAME == 2
 namespace gowc::engine {
-bool part_update_world2(C13Part* p, u64 stamp);   // 0x28d048 (src/gow2/engine/c13_frame2.cpp)
+bool part_update_world2(C13Part* p, u64 stamp);
 }
 #endif
 
@@ -25,15 +20,12 @@ using engine::Mat4;
 using engine::Vec4;
 
 namespace {
-// the sibling's shape (mesh surface / curve) pointer
 constexpr u32 kSiblingShape = GOWC_PICK(0x88, 0x80);
-// the cone angles' constants (TOC): GOW1 0x3fc90fd8 / 0x40c90fd8, GOW2 the float-rounded pi/2 and 2 pi
 const f32 kHalfPi = GOWC_PICK(1.5707960f, 1.5707963705062866f);
 const f32 kTwoPi = GOWC_PICK(6.2831841f, 6.2831854820251465f);
-}  // namespace
+}
 
 namespace {
-// the particle system's world matrix brought up to date (GOW2: its own part_update_world2 0x28d048)
 void update_world(C13Part* sys) {
 #if GOWC_GAME == 2
     engine::part_update_world2(sys, engine::g_xform_stamp);
@@ -42,7 +34,6 @@ void update_world(C13Part* sys) {
 #endif
 }
 
-// the particle system's inverse world matrix (made again when its world moved since)
 const Mat4* system_inverse(C13Part* sys) {
     u64 stamp = sys->stamp;
     if (stamp != u64(engine::g_xform_stamp)) {
@@ -58,7 +49,6 @@ const Mat4* system_inverse(C13Part* sys) {
     return &sys->mtx;
 }
 
-// scratch.cur = node's world matrix in the emitter's particle system's space
 void system_matrix_of(Emitter* o, engine::Node* node) {
     ParticleScratch& s = g_particle_scratch;
     engine::node_get_world(node, &s.cur);
@@ -78,16 +68,14 @@ void system_matrix_of(Emitter* o, engine::Node* node) {
     render::mat4_mul(&t, &s.cur, &sys->mtx);
     s.cur = t;
 }
-}  // namespace
+}
 
-// @gow1 001ee05c @gow2 002cf138  scratch.cur = the emitter's world matrix in the particle system's space
+// @gow1 001ee05c @gow2 002cf138
 void emitter_system_matrix(Emitter* o) { system_matrix_of(o, &o->node); }
 
-// @gow1 001e9328 @gow2 002e8008  scratch.cur = the mesh's (the sibling's) world matrix in the particle system's space
+// @gow1 001e9328 @gow2 002e8008
 void emitter_mesh_matrix(Emitter* o) { system_matrix_of(o, reinterpret_cast<engine::Node*>(o->sibling.get() + 8)); }
 
-// The cone's frame: row 0 = dir x (1, 0, 0) (dir x (0, 1, 0) when that is too short), row 1 = dir,
-// row 2 = dir x row 0, all normalised; then scratch.cur = that * the emitter's matrix.
 // @gow1 001e9548 @gow2 002e8444
 void emitter_cone_matrix(Emitter* o) {
     const EmitterParams* p = o->params.get();
@@ -137,11 +125,9 @@ void emitter_cone_matrix(Emitter* o) {
     s.cur = t;
 }
 
-// One particle out of the cone: a random direction within `cone` of the axis (row 1 of scratch.cur), a
-// random start distance along it and a random speed; the emitter's offsets added.
 // @gow1 001eadf0 @gow2 002ea744
 void emitter_cone_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const f32 tilt = ((f32(sdk::rand()) * k) * f32(o->params->cone)) * kHalfPi;
     const f32 turn = (f32(sdk::rand()) * k) * kTwoPi;
     const EmitterParams* p = o->params.get();
@@ -156,14 +142,14 @@ void emitter_cone_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     const f32 cr = math::sin_cos(turn, 1);
     const f32 sr = math::sin_cos(turn, 0);
 
-    const f32 a1 = radius * ct;   // along row 1
+    const f32 a1 = radius * ct;
     const f32 sxy = st * sr, sxz = st * cr;
-    const f32 a0 = radius * sxy;  // along row 0
-    const f32 a2 = radius * sxz;  // along row 2
+    const f32 a0 = radius * sxy;
+    const f32 a2 = radius * sxz;
     const f32 v1 = speed * ct;
     const f32 v0 = speed * sxy;
     const f32 v2 = speed * sxz;
-    const f32 v3 = speed * 0.0f;  // (times row 3: a direction)
+    const f32 v3 = speed * 0.0f;
     const be<f32>* m = g_particle_scratch.cur.m;
     f32 out[4];
     for (int j = 0; j < 4; ++j) {
@@ -185,11 +171,9 @@ void emitter_cone_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     vel[3] = out[3];
 }
 
-// One particle out of a sphere: a random start distance and speed (as the cone's) along a random direction
-// (three values in [-0.5, 0.5) normalised) from the emitting matrix's position; the emitter's offsets added.
 // @gow1 001e9e50 @gow2 002e8228
 void emitter_sphere_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const EmitterParams* p = o->params.get();
     const f32 rmin = p->radius_min;
     const f32 radius = std::fmaf(f32(sdk::rand()) * k, (f32(p->radius_max) - rmin) * 16.0f, rmin * 16.0f);
@@ -221,8 +205,6 @@ void emitter_sphere_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
 
 namespace {
 
-// The surface a mesh emitter emits from (its sibling's +0x88, GOW2 +0x80): vertices (0x18 bytes: position, normal) and
-// triangles ({a, b, c, the running area share up to 65535}).
 struct EmitMesh {
     u8 _00[8];
     be<u32> verts;   // 0x08
@@ -230,19 +212,14 @@ struct EmitMesh {
 };
 struct EmitMeshTri {
     be<s16> v[3];    // 0x00
-    be<u16> share;   // 0x06 the running share of the area (the last 65535)
+    be<u16> share;   // 0x06
 };
 
-}  // namespace
+}
 
-// One particle off the mesh's surface: a triangle by area, a random point in it, the interpolated normal
-// N; the direction is params+0x28 x N plus params+0x24 x a random unit vector perpendicular to N (with
-// neither: no start offset and no speed), the point pushed out along it by a random radius and the speed a
-// random one (the direction not normalised for the speed); the point and velocity in the system's space,
-// the emitter's offsets added; orient gets N in that space (xyz normalised, w as transformed).
 // @gow1 001eb13c @gow2 002eb5b8
 void emitter_mesh_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>* orient) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const u32 mesh_at = u32(*reinterpret_cast<const be<u32>*>(o->sibling.get() + kSiblingShape));
     const auto* mesh = ptr<const EmitMesh>(mesh_at);
     const s32 pick = s32((f32(sdk::rand()) * k) * 65535.0f);
@@ -261,7 +238,6 @@ void emitter_mesh_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>* orient) 
         sum = u + v;
     }
     const f32 w = 1.0f - sum;
-    // the point and the normal (its w 0)
     f32 px = std::fmaf(f32(C[0]), w, std::fmaf(u, f32(A[0]), v * f32(B[0])));
     f32 py = std::fmaf(f32(C[1]), w, std::fmaf(u, f32(A[1]), v * f32(B[1])));
     f32 pz = std::fmaf(f32(C[2]), w, std::fmaf(u, f32(A[2]), v * f32(B[2])));
@@ -293,7 +269,7 @@ void emitter_mesh_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>* orient) 
             const f32 a = std::fmaf(f32(sdk::rand()), k, -0.5f);
             const f32 b = std::fmaf(f32(sdk::rand()), k, -0.5f);
             const f32 c = std::fmaf(f32(sdk::rand()), k, -0.5f);
-            f32 cz = std::fmaf(nx, b, -(ny * a));   // N x (a, b, c)
+            f32 cz = std::fmaf(nx, b, -(ny * a));
             f32 cx = std::fmaf(ny, c, -(nz * b));
             f32 cy = std::fmaf(nz, a, -(nx * c));
             if (const f32 l = std::sqrt(std::fmaf(cz, cz, std::fmaf(cx, cx, cy * cy))); l != 0.0f) {
@@ -331,7 +307,6 @@ void emitter_mesh_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>* orient) 
         vy = dy * speed;
     }
     const be<f32>* m = g_particle_scratch.cur.m;
-    // (y row 1 first, then x row 0, z row 2, w row 3: the PS3's order)
     const auto xf = [m](f32 x, f32 y, f32 z, f32 w4, int j) {
         return std::fmaf(w4, f32(m[12 + j]), std::fmaf(z, f32(m[8 + j]), std::fmaf(x, f32(m[j]), y * f32(m[4 + j]))));
     };
@@ -357,20 +332,16 @@ void emitter_mesh_emit(Emitter* o, be<f32>* pos, be<f32>* vel, be<f32>* orient) 
     orient[3] = xf(nx, ny, nz, nw, 3);
 }
 
-// The curve emitters (factory 0x7408, 0x120 bytes): the Emitter, then the parameters' direction in world
-// space (+0xcc, over Emitter::_cc; GOW2 +0xc4) and a copy of the particle system's inverse world matrix (+0xdc;
-// GOW2 +0xd4). Particles start on the sibling's curve (sibling +0x88, GOW2 +0x80) at a random time.
 struct EmitterCurve {
-    be<u32> count;       // 0x00 segments
+    be<u32> count;       // 0x00
     be<u32> _04;
-    bep<be<f32>> segs;   // 0x08 count x 16 floats (rows for t^3, t^2, t, 1)
-    bep<be<f32>> knots;  // 0x0c each segment's end time
+    bep<be<f32>> segs;   // 0x08
+    bep<be<f32>> knots;  // 0x0c
 };
 
 namespace {
 be<f32>* curve_dir(Emitter* o) { return reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(o) + GOWC_PICK(0xcc, 0xc4)); }
 Mat4* curve_inv(Emitter* o) { return reinterpret_cast<Mat4*>(reinterpret_cast<u8*>(o) + GOWC_PICK(0xdc, 0xd4)); }
-// the segment of time t: the first whose end time is >= t (the last when none)
 const be<f32>* curve_seg(const EmitterCurve* c, f32 t) {
     const s32 n1 = s32(u32(c->count)) - 1;
     s32 i = 0;
@@ -380,16 +351,12 @@ const be<f32>* curve_seg(const EmitterCurve* c, f32 t) {
     }
     return c->segs.get() + 16 * i;
 }
-// v through m (y row 1 first, then x row 0, z row 2, w row 3: the PS3's order)
 f32 xf4(const Mat4& m, f32 x, f32 y, f32 z, f32 w, int j) {
     return std::fmaf(w, f32(m.m[12 + j]),
                      std::fmaf(z, f32(m.m[8 + j]), std::fmaf(x, f32(m.m[j]), y * f32(m.m[4 + j]))));
 }
-}  // namespace
+}
 
-// The curve emitters' matrix: dir = the parameters' direction through the emitter's world matrix (xyz
-// normalised; 0 when shorter than 1e-6); scratch.cur = the sibling's world matrix; the particle system's
-// inverse world matrix copied into the emitter.
 // @gow1 001ec3a4 @gow2 002e8d28
 void emitter_curve_matrix(Emitter* o) {
     const EmitterParams* p = o->params.get();
@@ -417,13 +384,9 @@ void emitter_curve_matrix(Emitter* o) {
     *curve_inv(o) = *system_inverse(o->system.get());
 }
 
-// One particle off the curve: a random time on the sibling's curve gives the point (through scratch.cur);
-// the start direction is the curve's tangent there (weight params +0x24) mixed with a random perpendicular
-// (weight params +0x28), plus the emitter's dir; start distance and speed as the cone's, the speed spread
-// in a cone around the direction when the cone angle is set; both through the system's inverse matrix.
 // @gow1 001eb87c @gow2 002eaa90
 void emitter_curve_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const EmitterCurve* cv = *reinterpret_cast<const bep<const EmitterCurve>*>(o->sibling.get() + kSiblingShape);
     const Mat4& cur = g_particle_scratch.cur;
     const f32 t = ((f32(sdk::rand()) * k) * 0.99999f) * f32(cv->knots.get()[u32(cv->count) - 1]);
@@ -440,8 +403,8 @@ void emitter_curve_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     for (int j = 0; j < 4; ++j) P[j] = xf4(cur, c[0], c[1], c[2], c[3], j);
 
     const EmitterParams* p = o->params.get();
-    const f32 a = *reinterpret_cast<const be<f32>*>(p->_24 + 0x00);   // +0x24 tangent weight
-    const f32 b = *reinterpret_cast<const be<f32>*>(p->_24 + 0x04);   // +0x28 random weight
+    const f32 a = *reinterpret_cast<const be<f32>*>(p->_24 + 0x00);
+    const f32 b = *reinterpret_cast<const be<f32>*>(p->_24 + 0x04);
     f32 mx = 0.0f, my = 0.0f, mz = 0.0f, mw = 0.0f;
     if (!(a <= 0.0f) || b > 0.0f) {
         const f32 t2x = t + t, t3x = t * (t * 3.0f);
@@ -464,7 +427,6 @@ void emitter_curve_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
             const f32 ra = std::fmaf(f32(sdk::rand()), k, -0.5f);
             const f32 rb = std::fmaf(f32(sdk::rand()), k, -0.5f);
             const f32 rc = std::fmaf(f32(sdk::rand()), k, -0.5f);
-            // a random perpendicular: D x (ra, rb, rc)
             f32 cz = std::fmaf(Dx, rb, -(Dy * ra));
             f32 cx = std::fmaf(Dy, rc, -(Dz * rb));
             f32 cy = std::fmaf(Dz, ra, -(Dx * rc));
@@ -518,7 +480,6 @@ void emitter_curve_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
         vy = dy * speed;
         vz = dz * speed;
     } else {
-        // the cone emitter's frame around the direction (see emitter_cone_matrix)
         const f32 x0 = dx * 0.0f, y0 = dy * 0.0f, z0 = dz * 0.0f;
         f32 uy = dz - x0, uz = x0 - dy, ux = y0 - z0;
         f32 ul2 = std::fmaf(uz, uz, std::fmaf(ux, ux, uy * uy));
@@ -578,25 +539,16 @@ void emitter_curve_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
 }
 
 
-// ---- the scaled shapes (from src/gow1/particle/emitter.cpp): GOW2 0x2e86c8 and its emits
-// 0x2ea308 / 0x2e99d8 / 0x2e9568 / 0x2e9e44 / 0x2e9084. GOW2's changes: the matrix leaves the velocity offset itself
-// in the velocity matrix's translation row (0x2e7c98, GOW1: added to it), and the emits add that row to the
-// velocity (GOW1: times 0, kept as the PS3 does); the torus's pi is GOW2's rounded one.
-
 #if GOWC_GAME == 2
-void emitter_vel_offset_row2(Emitter* o);   // 0x2e7c98 (src/gow2/particle/emitter_list2.cpp)
+void emitter_vel_offset_row2(Emitter* o);
 #endif
 
 namespace {
-// the velocity's last term: GOW1 the matrix's row 3 times 0 (fmadds), GOW2 the row added
 inline f32 kVelRow3(f32 a, f32 row) { return GOWC_PICK(std::fmaf(row, 0.0f, a), a + row); }
 const f32 kTorusPi = GOWC_PICK(std::bit_cast<f32>(0x40490fd8u), std::bit_cast<f32>(0x40490fdbu));
-}  // namespace
+}
 
-// @gow1 001e97cc @gow2 002e86c8  the scaled shapes' matrices (x16, the parameters' +0x2c..+0x34 a local offset first):
-// scratch.cur = offset * scale * the emitter's world matrix in the system's space, plus the emitter's offset;
-// scratch.vel = scale * the world matrix's rotation (rows normalised) in the system's space, plus the
-// velocity offset (GOW2: the velocity offset as the translation row, 0x2e7c98)
+// @gow1 001e97cc @gow2 002e86c8
 void emitter_scaled_matrix(Emitter* o) {
     ParticleScratch& s = g_particle_scratch;
     Mat4 world;
@@ -640,7 +592,7 @@ void emitter_scaled_matrix(Emitter* o) {
     render::mat4_mul(&d, &b, system_inverse(o->system.get()));
     s.vel = d;
 #if GOWC_GAME == 2
-    emitter_vel_offset_row2(o);   // GOW2: the row is the velocity offset itself (0x2e7c98)
+    emitter_vel_offset_row2(o);
 #else
     s.vel.m[12] = f32(o->vel_offset.x) + f32(d.m[12]);
     s.vel.m[13] = f32(o->vel_offset.y) + f32(d.m[13]);
@@ -649,12 +601,9 @@ void emitter_scaled_matrix(Emitter* o) {
 #endif
 }
 
-// One particle out of the box: a random point r in [-1, 1]^3 through scratch.cur (the scaled matrix); the
-// velocity from the parameters (+0x40 along r normalised, +0x48 on y, +0x54 along the axis, +0x4c along
-// r x up (with the PS3's zero products kept), +0x50 random parts) through scratch.vel.
 // @gow1 001ea9ac @gow2 002ea308
 void emitter_box_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const auto unit = [k] {
         const f32 r = f32(sdk::rand()) * k;
         return (r + r) - 1.0f;
@@ -710,18 +659,13 @@ void emitter_box_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
 
 namespace {
 
-// The shaped emitters' common end: a local point (x, y, z) and its outward direction n (unit), a side
-// direction s (unit; its parts feed vx, vy, vz): the velocity is params+0x48 along t (y; the torus: its
-// ring's tangent), `along` x n, +0x54 along
-// the axis (+0x00, normalised), +0x4c x s and +0x50 random parts (three rand() calls: x, y, then z),
-// then the point through scratch.cur and the velocity through scratch.vel (w x 0 kept).
 void shape_emit_finish(Emitter* o, f32 x, f32 y, f32 z, f32 nx, f32 ny, f32 nz, f32 sx, f32 sy, f32 sz, f32 along,
                        be<f32>* pos, be<f32>* vel, f32 tx = 0.0f, f32 ty = 1.0f, f32 tz = 0.0f) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const auto* pf = reinterpret_cast<const be<f32>*>(o->params.get());
     f32 dx = pf[0], dy = pf[1], dz = pf[2];
     const f32 up = pf[0x48 / 4];
-    const f32 upx = up * tx, upy = up * ty, upz = up * tz;   // (0, 1, 0): up x 0 kept, as the PS3 does
+    const f32 upx = up * tx, upy = up * ty, upz = up * tz;
     if (const f32 l = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy))); l != 0.0f) {
         const f32 r = 1.0f / l;
         dz = dz * r;
@@ -746,7 +690,6 @@ void shape_emit_finish(Emitter* o, f32 x, f32 y, f32 z, f32 nx, f32 ny, f32 nz, 
     }
 }
 
-// x/|x| unless |x| is 0 (the length summed y first)
 void unit3(f32& x, f32& y, f32& z) {
     if (const f32 l = std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y))); l != 0.0f) {
         const f32 r = 1.0f / l;
@@ -756,14 +699,11 @@ void unit3(f32& x, f32& y, f32& z) {
     }
 }
 
-}  // namespace
+}
 
-// One particle out of a cylinder: a random angle up to params+0x38 around y, a radius sqrt(rand) (even
-// over the disc) and a height -1..1; outward is the point's direction off the axis, the side direction
-// its turn about y (from the unnormalised parts, as the box's); speed along the outward direction +0x44.
 // @gow1 001ea06c @gow2 002e99d8
 void emitter_cylinder_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const f32 angle = (f32(sdk::rand()) * k) * f32(reinterpret_cast<const be<f32>*>(o->params.get())[0x38 / 4]);
     const f32 rr = f32(sdk::rand());
     const f32 c = math::sin_cos(angle, 1);
@@ -784,12 +724,9 @@ void emitter_cylinder_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     shape_emit_finish(o, x, y, z, nx, ny, nz, sx, sy, sz, along, pos, vel);
 }
 
-// One particle out of a solid cone along y: a random angle up to params+0x38, a height a = sqrt(rand) and
-// a radius a x sqrt(rand) (even over the volume); outward is the point's direction off the axis, the side
-// direction as the cylinder's; speed along the outward direction +0x44.
 // @gow1 001ecbec @gow2 002e9568
 void emitter_cone_solid_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const f32 angle = (f32(sdk::rand()) * k) * f32(reinterpret_cast<const be<f32>*>(o->params.get())[0x38 / 4]);
     const f32 a = std::sqrt(f32(sdk::rand()) * k);
     const f32 rb = f32(sdk::rand());
@@ -808,12 +745,9 @@ void emitter_cone_solid_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     shape_emit_finish(o, x, a, z, nx, ny, nz, sx, sy, sz, along, pos, vel);
 }
 
-// One particle out of a ball: a random azimuth up to params+0x38, a polar angle acos(-1..1) and a radius
-// cbrt(rand) (even over the volume); outward is the point's direction, the side direction its turn about
-// y (as the cylinder's, here with the point's y); speed along the outward direction +0x40.
 // @gow1 001ea4e0 @gow2 002e9e44
 void emitter_ball_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const f32 az = (f32(sdk::rand()) * k) * f32(reinterpret_cast<const be<f32>*>(o->params.get())[0x38 / 4]);
     const f32 h = f32(sdk::rand()) * k;
     const f32 pol = math::acos_poly((h + h) - 1.0f);
@@ -835,17 +769,14 @@ void emitter_ball_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     shape_emit_finish(o, x, y, z, nx, ny, nz, sx, sy, sz, along, pos, vel);
 }
 
-// One particle out of a torus around y (ring radius 1): a random angle up to params+0x38 around the ring, a
-// tube radius sqrt(rand) x +0x3c and an angle around the tube (-pi..pi); outward is the point's direction
-// from the ring, the side direction outward x the ring's tangent, and +0x48 pushes along that tangent.
 // @gow1 001ec700 @gow2 002e9084
 void emitter_torus_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
-    const f32 k = 1.0f / 1073741824.0f;   // 2^-30
+    const f32 k = 1.0f / 1073741824.0f;
     const auto pf = [o] { return reinterpret_cast<const be<f32>*>(o->params.get()); };
     const f32 az = (f32(sdk::rand()) * k) * f32(pf()[0x38 / 4]);
     const f32 tube = std::sqrt(f32(sdk::rand()) * k) * f32(pf()[0x3c / 4]);
     const f32 h = f32(sdk::rand()) * k;
-    const f32 phi = (h + h) * kTorusPi;   // GOW1 3.1415920 (TOC 0x5011b8), GOW2 pi rounded (0x54063c)
+    const f32 phi = (h + h) * kTorusPi;
     const f32 ca = math::sin_cos(az, 1);
     const f32 sa = math::sin_cos(az, 0);
     const f32 y = tube * math::sin_cos(phi, 1);
@@ -853,7 +784,7 @@ void emitter_torus_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     const f32 nca = 0.0f - ca;
     const f32 x = ca * ring;
     const f32 z = sa * ring;
-    const f32 t_y = std::fmaf(ca, 0.0f, -(sa * 0.0f));   // the tangent (sa, 0, -ca), its zero products kept
+    const f32 t_y = std::fmaf(ca, 0.0f, -(sa * 0.0f));
     const f32 rx = x - ca, rz = z - sa;
     f32 nx = rx, ny = y, nz = rz;
     unit3(nx, ny, nz);
@@ -865,4 +796,4 @@ void emitter_torus_emit(Emitter* o, be<f32>* pos, be<f32>* vel) {
     shape_emit_finish(o, x, y, z, nx, ny, nz, sx, sy, sz, along, pos, vel, sa, t_y, nca);
 }
 
-}  // namespace gowc::particle
+}

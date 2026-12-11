@@ -1,21 +1,14 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a class-15 server piece with no
-// caller left in GOW1: its still models counted and the sphere-tree buffers made for them (pooled_server.cpp's
-// c0f_build_sphere_tree 0x1923c0 fills them).
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 
 namespace gowc::engine {
 
-u32 sphere_tree_size(u32 n);   // 0x18f8c0 pooled_server.cpp
+u32 sphere_tree_size(u32 n);
 
 namespace {
 be<u32>& w32(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
-}  // namespace
+}
 
-// The server's still models (not dying, owner without flag 2 at +0xf0, mask +0xc0 without bit 62; at most
-// 0x400) counted into _54, _58 cleared; the old buffer _50 freed (the pointer kept), and with any model a new
-// one on the class's heap (+0x44 -> +0x74), 32-aligned: the n-entry model table (_50) and the tree's nodes
-// (_5c, 20 bytes each) after it
 // @gow1 00191bb0
 void c0f_sphere_tree_alloc(ObjClass* c) {
     s32 n = 0;
@@ -39,4 +32,4 @@ void c0f_sphere_tree_alloc(ObjClass* c) {
     mem::heap_pop();
 }
 
-}  // namespace gowc::engine
+}

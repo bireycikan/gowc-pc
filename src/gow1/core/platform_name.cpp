@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P02): the global std::string at 0x5626dc (built
-// from "") and the fix-up that swaps a "****" placeholder in it, found case-insensitively, for "_ps3".
 #include <memory>
 #include <new>
 
@@ -13,7 +11,7 @@ namespace gowc::core {
 
 using string = ps3std::basic_string<char>;
 
-static int lower(char c) { return (c >= 'A' && c <= 'Z') ? c + 0x20 : u8(c); }   // the ctype table at 0x534a28
+static int lower(char c) { return (c >= 'A' && c <= 'Z') ? c + 0x20 : u8(c); }
 
 // @gow1 00103e34 @gow2 001deb6c
 void replace_platform_placeholder(string* s) {
@@ -22,7 +20,6 @@ void replace_platform_placeholder(string* s) {
     const char* data = s->data();
     u32 size = s->size();
     if (size == 0 || patlen > size) return;
-    // find: scan for the first pattern char (lowered), then compare the rest case-insensitively
     u32 left = size - patlen + 1;
     for (const char* p = data; left;) {
         const char* hit = nullptr;
@@ -38,8 +35,7 @@ void replace_platform_placeholder(string* s) {
     }
 }
 
-// @gow1 00104640 @gow2 001df378 @gow1 00104b44 @gow2 001df87c  a copy of a name with its "****" placeholder swapped for "_ps3" (basic_string(name.c_str())
-// inlined, then the fix-up)
+// @gow1 00104640 @gow2 001df378 @gow1 00104b44 @gow2 001df87c
 void platform_name_copy(string* out, const string* name) {
     new (out) string(name->c_str());
     replace_platform_placeholder(out);
@@ -61,5 +57,5 @@ void platform_name_static_init() { platform_name_init_and_destruction(1, 0xffff)
 // @gow1 00104130 @gow2 001dee68
 void platform_name_static_term() { platform_name_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::core
+}
 

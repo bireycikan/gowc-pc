@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the renderer's debug line lists (see debug_lines.h).
 #include "gow1/render/debug_lines.h"
 
 #include <cmath>
@@ -7,26 +6,25 @@
 #include "gow1/core/trig.h"
 
 extern "C" {
-extern gowc::u8 g_00562688[];   // the 3x4 identity
+extern gowc::u8 g_00562688[];
 }
 
 namespace gowc::assets {
-// corner i (bit 2 = min x, bit 1 = min y, bit 0 = min z) of a box {min xyz, max xyz}, and the box's edge list
-void bounds_corner(be<f32>* out, const be<f32>* box, u32 mask);   // 0x2d2c64
-void* bounds_box_line_indices(void* out);                 // 0x2d2df8
+void bounds_corner(be<f32>* out, const be<f32>* box, u32 mask);
+void* bounds_box_line_indices(void* out);
 }
 
 namespace gowc::render {
 
 bep<DebugLines> g_debug_lines;   // @gow1 007fd4e8 @gow2 00636480
 
-// @gow1 0022208c @gow2 00171dcc  @gow1 002247d8 @gow2 00174518
+// @gow1 0022208c @gow2 00171dcc @gow1 002247d8 @gow2 00174518
 void debug_lines_construct(DebugLines* d) {
     g_debug_lines = d;
     for (auto& l : d->lists) l.construct();
 }
 
-// @gow1 002220e8 @gow2 00171e28  (two vector<DebugVertex>::push_back inlined)
+// @gow1 002220e8 @gow2 00171e28
 void debug_line(DebugLines* d, const be<f32>* a, const be<f32>* b, const be<u32>* color, u32 flag, s32 mode) {
     ps3std::vector<DebugVertex>& l = d->lists[(mode == 1 ? 2 : 0) + (flag != 0 ? 1 : 0)];
     DebugVertex v;
@@ -66,9 +64,9 @@ void debug_grid(DebugLines* d, s32 extent, const be<u32>* color_tens, const be<u
         const be<u32>* color = i == 0 ? color_axis : i % 10 == 0 ? color_tens : color_units;
         const be<u32> c = u32(*color);
         const f32 t = f32(i);
-        const be<f32> a0[3] = {t, 0.0f, lo}, b0[3] = {t, 0.0f, hi};   // along z at x = i
+        const be<f32> a0[3] = {t, 0.0f, lo}, b0[3] = {t, 0.0f, hi};
         debug_line(d, a0, b0, &c, 0, 1);
-        const be<f32> a1[3] = {lo, 0.0f, t}, b1[3] = {hi, 0.0f, t};   // along x at z = i
+        const be<f32> a1[3] = {lo, 0.0f, t}, b1[3] = {hi, 0.0f, t};
         debug_line(d, a1, b1, &c, 0, 1);
     }
     const be<u32> x = 0xffff0000u, y = 0xff00ff00u, z = 0xff0000ffu;
@@ -77,10 +75,9 @@ void debug_grid(DebugLines* d, s32 extent, const be<u32>* color_tens, const be<u
 
 namespace {
 
-constexpr f32 kZero = 0.0f;              // 0x5018cc (the unused third basis row is scaled by it)
-constexpr f32 kTwoPi = 6.28318548f;      // 0x5018d0
+constexpr f32 kZero = 0.0f;
+constexpr f32 kTwoPi = 6.28318548f;
 
-// a point a * row0 + b * row1 + 0 * row2 + row3 of a 4x3 basis, in the order the arcs compute it
 void basis_point(be<f32>* out, const be<f32>* m, f32 a, f32 b) {
     for (u32 k = 0; k < 3; ++k) {
         f32 v = std::fma(a, f32(m[k]), b * f32(m[3 + k]));
@@ -89,10 +86,9 @@ void basis_point(be<f32>* out, const be<f32>* m, f32 a, f32 b) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 00222888 @gow2 001725c8  an arc of 'segments' lines from angle 'start' to 'end' (radians) in the basis's
-// row0 (cosine) / row1 (sine) plane around its origin
+// @gow1 00222888 @gow2 001725c8
 void debug_arc(DebugLines* d, const be<f32>* m, f32 start, f32 end, f32 radius, s32 segments,
                const be<u32>* color, u32 flag, s32 mode) {
     const f32 step = (end - start) / f32(segments);
@@ -112,8 +108,7 @@ void debug_arc(DebugLines* d, const be<f32>* m, f32 start, f32 end, f32 radius, 
     }
 }
 
-// @gow1 00222ac0 @gow2 00172800  a circle of 'segments' lines around 'center', facing 'axis' (basis from 0xffc64 with
-// up = +y)
+// @gow1 00222ac0 @gow2 00172800
 void debug_circle(DebugLines* d, const be<f32>* center, const be<f32>* axis, f32 radius, s32 segments,
                   const be<u32>* color, u32 flag, s32 mode) {
     const be<f32> up[3] = {kZero, 1.0f, kZero};
@@ -136,7 +131,7 @@ void debug_circle(DebugLines* d, const be<f32>* center, const be<f32>* axis, f32
     }
 }
 
-// @gow1 00222d8c @gow2 00172acc  three 16-segment circles around a 4x3 basis's origin, facing its rows (red, green, blue)
+// @gow1 00222d8c @gow2 00172acc
 void debug_sphere_axes(DebugLines* d, const be<f32>* m, f32 radius, u32 flag, s32 mode) {
     const be<f32> origin[3] = {m[9], m[10], m[11]};
     const be<u32> colors[3] = {0xffff0000u, 0xff00ff00u, 0xff0000ffu};
@@ -146,8 +141,7 @@ void debug_sphere_axes(DebugLines* d, const be<f32>* m, f32 radius, u32 flag, s3
     }
 }
 
-// @gow1 00222ed8 @gow2 00172c18  @gow1 00223048 @gow2 00172d88  'rings' circles along base + t * length * axis (t = i / rings), the
-// radius going from r0 to r1
+// @gow1 00222ed8 @gow2 00172c18 @gow1 00223048 @gow2 00172d88
 void debug_cone_rings(DebugLines* d, const be<f32>* base, const be<f32>* axis, f32 length, f32 r0, f32 r1,
                       s32 rings, s32 segments, const be<u32>* color, u32 flag, s32 mode) {
     if (rings <= 0) return;
@@ -162,10 +156,9 @@ void debug_cone_rings(DebugLines* d, const be<f32>* base, const be<f32>* axis, f
     }
 }
 
-// @gow1 002231b8 @gow2 00172ef8  a square of corners +-row0 +-row1 around a 4x3 basis's origin, and its normal (row2)
+// @gow1 002231b8 @gow2 00172ef8
 void debug_square(DebugLines* d, const be<f32>* m, const be<u32>* color, u32 flag, s32 mode) {
     auto r = [m](u32 row, u32 k) { return f32(m[row * 3 + k]); };
-    // the normal: from origin + row2 to the origin (the zero-scaled rows kept)
     be<f32> n0[3], n1[3];
     for (u32 k = 0; k < 3; ++k) {
         const f32 a = std::fma(r(0, k), kZero, r(1, k) * kZero);
@@ -173,7 +166,6 @@ void debug_square(DebugLines* d, const be<f32>* m, const be<u32>* color, u32 fla
         n1[k] = std::fma(r(2, k), kZero, a) + r(3, k);
     }
     debug_line(d, n0, n1, color, flag, mode);
-    // corner c (+-row0 +-row1, as the code forms it) placed on the basis
     auto corner = [&](be<f32>* out, f32 (*f)(f32, f32)) {
         for (u32 k = 0; k < 3; ++k) out[k] = (f(r(0, k), r(1, k)) + r(2, k) * kZero) + r(3, k);
     };
@@ -190,30 +182,26 @@ void debug_square(DebugLines* d, const be<f32>* m, const be<u32>* color, u32 fla
 
 namespace {
 
-constexpr f32 kMinusHalfPi = -1.57079637f;   // 0x5018dc
-constexpr f32 kMinusHalf = -0.5f;            // 0x5018e0
-constexpr f32 kHalf = 0.5f;                  // 0x5018b8
+constexpr f32 kMinusHalfPi = -1.57079637f;
+constexpr f32 kMinusHalf = -0.5f;
+constexpr f32 kHalf = 0.5f;
 
-// a * row0 + b * row1 + c * row2 + row3, c added last
 void basis_point3(be<f32>* out, const be<f32>* m, f32 a, f32 b, f32 c) {
     for (u32 k = 0; k < 3; ++k) out[k] = (std::fma(a, f32(m[k]), b * f32(m[3 + k])) + c * f32(m[6 + k])) + f32(m[9 + k]);
 }
 
-// the same with c fused into the sum
 void basis_point3_fused(be<f32>* out, const be<f32>* m, f32 a, f32 b, f32 c) {
     for (u32 k = 0; k < 3; ++k)
         out[k] = std::fma(c, f32(m[6 + k]), std::fma(a, f32(m[k]), b * f32(m[3 + k]))) + f32(m[9 + k]);
 }
 
-// the eight corners of a box {min xyz, max xyz}, the way the box code lists them on the stack
 struct BoxCorners {
     be<s32> count;
     be<f32> p[8][3];
 };
 
-// the 12 edges of a box as 24 corner indices (0x2d2df8 fills it)
 struct BoxEdges {
-    be<s32> count;      // 0x00 24
+    be<s32> count;      // 0x00
     be<u16> index[24];  // 0x04
 };
 static_assert(sizeof(BoxEdges) == 0x34);
@@ -231,10 +219,9 @@ void box_corners(BoxCorners* c, const be<f32>* box) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 0022393c @gow2 0017367c  a wire sphere of 'slices' meridians x 'stacks' segments around a 4x3 basis: each patch
-// draws its meridian edge and its latitude edge (row2 = the pole axis, scaled by the slice's cosine)
+// @gow1 0022393c @gow2 0017367c
 void debug_sphere(DebugLines* d, s32 slices, s32 stacks, const be<f32>* m, f32 radius, const be<u32>* color,
                   u32 flag, s32 mode) {
     const f32 slice_step = kTwoPi / f32(slices);
@@ -264,8 +251,7 @@ void debug_sphere(DebugLines* d, s32 slices, s32 stacks, const be<f32>* m, f32 r
     }
 }
 
-// @gow1 00223cd8 @gow2 00173a18  a capsule along a 4x3 basis's row1, centred on its origin: 'rings' circles over the
-// length (debug_cone_rings inlined, both radii the same) and a sphere at each end
+// @gow1 00223cd8 @gow2 00173a18
 void debug_capsule(DebugLines* d, f32 length, f32 radius, s32 rings, s32 segments, const be<f32>* m,
                    const be<u32>* color, u32 flag, s32 mode) {
     const be<f32> axis[3] = {m[3], m[4], m[5]};
@@ -281,7 +267,7 @@ void debug_capsule(DebugLines* d, f32 length, f32 radius, s32 rings, s32 segment
     debug_sphere(d, segments, segments, end, radius, color, flag, mode);
 }
 
-// @gow1 00223f64 @gow2 00173ca4  the 12 edges of a box {min xyz, max xyz} placed by a 4x3 matrix
+// @gow1 00223f64 @gow2 00173ca4
 void debug_box(DebugLines* d, const be<f32>* box, const be<f32>* m, const be<u32>* color, u32 flag, s32 mode) {
     BoxCorners corners;
     box_corners(&corners, box);
@@ -300,14 +286,14 @@ void debug_box(DebugLines* d, const be<f32>* box, const be<f32>* m, const be<u32
     }
 }
 
-// @gow1 002243f0 @gow2 00174130  a cube 'size' wide centred on a 4x3 matrix's origin
+// @gow1 002243f0 @gow2 00174130
 void debug_cube(DebugLines* d, const be<f32>* m, f32 size, const be<u32>* color, u32 flag, s32 mode) {
     const f32 half = size * kHalf;
     const be<f32> box[6] = {kZero - half, kZero - half, kZero - half, half + kZero, half + kZero, half + kZero};
     debug_box(d, box, m, color, flag, mode);
 }
 
-// @gow1 00224440 @gow2 00174180  the 12 edges of a box {min xyz, max xyz} in world space
+// @gow1 00224440 @gow2 00174180
 void debug_box_world(DebugLines* d, const be<f32>* box, const be<u32>* color, u32 flag, s32 mode) {
     BoxCorners corners;
     box_corners(&corners, box);
@@ -317,4 +303,4 @@ void debug_box_world(DebugLines* d, const be<f32>* box, const be<u32>* color, u3
         debug_line(d, corners.p[u16(edges.index[i])], corners.p[u16(edges.index[i + 1])], color, flag, mode);
 }
 
-}  // namespace gowc::render
+}

@@ -1,17 +1,3 @@
-// SuperMedo God of War Collection PC - FIOS replacement: the dearchiver media layer (PSARC archives).
-//
-// Opening a file whose name ends with one of the dearchiver's extensions (".psarc"), read-only, mounts it:
-// the header and TOC are read through the lower media and the archive's files then appear under the
-// archive's directory ("/gow1.psarc" -> "/wad/r_perm.wad_ps3", "/_movies/bonus03.m2v", ...). Members are
-// found by the MD5 of their name as the archive stores it; directories through the manifest (entry 0).
-// Blocks are inflated on the CPU with zlib (the PS3 ran EDGE zlib on SPU through the game's decompressor
-// object); closing the archive file unmounts it.
-//
-// PSARC layout (big-endian): header 0x20 bytes {'PSAR', u16 major, u16 minor, compression four-cc,
-// TOC length, TOC entry size, entry count, block size, flags (1 ignore case, 2 absolute paths)}, the
-// entries {md5[16], u32 first block, u40 size, u40 offset}, then one compressed size per block (u16 for
-// 64 KB blocks; 0 = a full block). A block whose compressed size equals its size is stored; otherwise it
-// is a zlib stream, inflated as raw deflate after its 2-byte header (what the game's decompressor did).
 #include <zlib.h>
 
 #include <algorithm>
@@ -26,8 +12,6 @@
 #include "sdk/fios/fios_internal.h"
 
 namespace gowc::fios {
-
-// ---- MD5 (RFC 1321)
 
 namespace {
 
@@ -65,7 +49,7 @@ void md5_block(u32 h[4], const u8* p) {
     h[0] += a, h[1] += b, h[2] += c, h[3] += d;
 }
 
-}  // namespace
+}
 
 void md5(const void* data, u32 size, u8 out[16]) {
     u32 h[4] = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476};
@@ -85,7 +69,7 @@ void md5(const void* data, u32 size, u8 out[16]) {
 
 namespace {
 
-constexpr u32 kPsarMagic = 0x50534152;   // 'PSAR'
+constexpr u32 kPsarMagic = 0x50534152;
 constexpr u32 kArchiveIgnoreCase = 1, kArchiveAbsolute = 2;
 
 u32 rd32(const u8* p) { return u32(p[0]) << 24 | u32(p[1]) << 16 | u32(p[2]) << 8 | p[3]; }
@@ -100,17 +84,17 @@ struct Entry {
 
 struct Archive {
     u32 id = 0;
-    s32 owner_fd = -1;          // the opener's handle on the archive file: closing it unmounts
-    s32 fd = -1;                // the dearchiver's own handle on it in the lower media
-    std::string dir;            // directory the members appear under ("" for the root)
+    s32 owner_fd = -1;
+    s32 fd = -1;
+    std::string dir;
     u32 block_size = 0, flags = 0;
     std::vector<Entry> entries;
-    std::vector<u32> zsize;     // compressed size of each block
-    std::vector<u64> zstart;    // running sum of zsize (zstart[b]: bytes before block b)
+    std::vector<u32> zsize;
+    std::vector<u64> zstart;
     std::unordered_map<std::string, u32> by_md5;
     bool manifest_loaded = false;
-    std::vector<std::string> names;   // manifest, as the names are hashed
-    u32 cached = ~0u;           // block held in cache
+    std::vector<std::string> names;
+    u32 cached = ~0u;
     std::vector<u8> cache, zbuf;
     z_stream zs{};
     bool zs_ready = false;
@@ -126,8 +110,6 @@ struct DearchiverImpl {
 };
 
 DearchiverImpl* impl_of(media* m) { return static_cast<DearchiverImpl*>(static_cast<dearchiver*>(m)->impl); }
-
-// ---- lower media helpers
 
 s32 lower_open(media* lower, const char* path, u32 flags, s32* fd, s64* size) {
     MediaRequest r;
@@ -147,7 +129,6 @@ void lower_close(media* lower, s32 fd) {
     media_execute(lower, &r);
 }
 
-// Reads exactly size bytes or fails (kErrEof when the file is shorter).
 s32 lower_read(media* lower, s32 fd, void* buf, s64 offset, s64 size) {
     MediaRequest r;
     r.kind = kMediaRead;
@@ -176,8 +157,6 @@ bool is_archive_name(const dearchiver* d, const char* path) {
     }
     return false;
 }
-
-// ---- mounting
 
 s32 mount_failed(const char* path, const char* what, s32 err) {
     debug_print("fios open archive '%s' failed %s: err = %d\n", path, what, err);
@@ -267,13 +246,10 @@ Archive* archive_by_id(dearchiver* d, u32 id) {
     return nullptr;
 }
 
-// ---- members
-
-// The name a path has inside the archive (as hashed), or false if the path is outside its directory.
 bool member_name(const Archive& a, const char* path, std::string& name) {
     size_t n = a.dir.size();
     if (n && (std::strncmp(path, a.dir.c_str(), n) != 0 || path[n] != '/')) return false;
-    name = path + n;                                   // "/wad/x.wad_ps3"
+    name = path + n;
     if (!(a.flags & kArchiveAbsolute)) name.erase(0, 1);
     if (a.flags & kArchiveIgnoreCase) {
         for (char& c : name) c = char(std::toupper(u8(c)));
@@ -281,7 +257,6 @@ bool member_name(const Archive& a, const char* path, std::string& name) {
     return true;
 }
 
-// Reads and inflates block i of entry e into a.cache (or straight into dst when it is a whole stored block).
 s32 load_block(dearchiver* d, Archive& a, const Entry& e, u32 i, u8* dst_whole = nullptr) {
     u32 b = e.first_block + i;
     if (a.cached == b && !dst_whole) return kErrOk;
@@ -289,7 +264,7 @@ s32 load_block(dearchiver* d, Archive& a, const Entry& e, u32 i, u8* dst_whole =
     u32 len = u32(std::min<u64>(a.block_size, e.size - done));
     u32 z = a.zsize[b];
     s64 pos = s64(e.offset + (a.zstart[b] - a.zstart[e.first_block]));
-    if (z == len) {   // stored
+    if (z == len) {
         u8* dst = dst_whole ? dst_whole : a.cache.data();
         s32 err = lower_read(d->lower, a.fd, dst, pos, len);
         if (!dst_whole) a.cached = err == kErrOk ? b : ~0u;
@@ -306,7 +281,7 @@ s32 load_block(dearchiver* d, Archive& a, const Entry& e, u32 i, u8* dst_whole =
         inflateReset(&a.zs);
     }
     u8* dst = dst_whole ? dst_whole : a.cache.data();
-    a.zs.next_in = a.zbuf.data() + 2;   // past the zlib header
+    a.zs.next_in = a.zbuf.data() + 2;
     a.zs.avail_in = z - 2;
     a.zs.next_out = dst;
     a.zs.avail_out = len;
@@ -379,8 +354,6 @@ struct Found {
     bool dir = false;
 };
 
-// Looks a canonical path up in the mounted archives, newest first: a member file, else a directory
-// that holds members.
 Found find(dearchiver* d, const char* path) {
     auto& list = impl_of(d)->archives;
     for (auto it = list.rbegin(); it != list.rend(); ++it) {
@@ -404,8 +377,6 @@ Found find(dearchiver* d, const char* path) {
     }
     return {};
 }
-
-// ---- the media interface
 
 void dearchiver_execute(media* self, MediaRequest* r) {
     auto* d = static_cast<dearchiver*>(self);
@@ -440,7 +411,7 @@ void dearchiver_execute(media* self, MediaRequest* r) {
         return;
     }
     case kMediaClose:
-        if (r->archive) {   // a member: nothing open below
+        if (r->archive) {
             r->err = archive_by_id(d, r->archive) ? kErrOk : kErrBadHandle;
             return;
         }
@@ -482,9 +453,7 @@ void dearchiver_execute(media* self, MediaRequest* r) {
     }
 }
 
-// Unmounts everything (closing the archives in the lower media). The lower media and the decompressor
-// belong to the caller.
-// @lib gow1 00242d70 fios @lib gow2 002fd740 fios::dearchiver::~dearchiver
+// @lib gow1 00242d70 fios @lib gow2 002fd740 fios
 void dearchiver_destruct(media* self) {
     auto* d = static_cast<dearchiver*>(self);
     if (auto* im = impl_of(d)) {
@@ -495,21 +464,17 @@ void dearchiver_destruct(media* self) {
     media_base_destruct(d);
 }
 
-// The game deletes its dearchiver through this slot (shutdown, 0x1bf9bc).
-// @lib gow1 00242fc8 fios @lib gow2 002fd998 fios::dearchiver::~dearchiver (deleting)
+// @lib gow1 00242fc8 fios @lib gow2 002fd998 fios
 void dearchiver_destroy(media* self) {
     dearchiver_destruct(self);
     deallocate(self, 0x10000000, 3);
 }
 
-// PS3 vtable 0x4d83a0
 const MediaVt g_dearchiver_vt = {dearchiver_destruct, dearchiver_destroy, dearchiver_execute};
 
-}  // namespace
+}
 
-// lower: the media the archives are read from; dec: the decompressor whose type must match an archive's
-// compression; extension: what marks an archive file (".psarc"). arg4/arg5 are stored as given (0 in GOW1).
-// @lib gow1 00240ed0 fios @lib gow2 002fb8a0 fios::dearchiver::dearchiver
+// @lib gow1 00240ed0 fios @lib gow2 002fb8a0 fios
 void dearchiver_construct(dearchiver* d, media* lower, decompressor* dec, u32 arg4, u8 arg5, const char* extension) {
     media_base_construct(d, &g_dearchiver_vt, kMagicMedia, lower);
     d->n_decompressors = dec ? 1 : 0;
@@ -523,4 +488,4 @@ void dearchiver_construct(dearchiver* d, media* lower, decompressor* dec, u32 ar
     d->impl = new DearchiverImpl;
 }
 
-}  // namespace gowc::fios
+}

@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Medusa head's flash and effects. Each
-// checked against the asm.
-//
-// The Medusa state g_0058db78: +8 the gaze effect's handle, +0xc its dyna descriptor, +0x34 the flash's cone cosine,
-// +0x38 the flash's reach (feet). The head's row (GBL +0xe8, 0x4c bytes by hero item 0x10): +0x10 the gaze effect's
-// hash, +0x18 the flash's reach (feet), +0x24 the stun time, +0x28 the flash effect's hash, +0x2c the cost.
-// The flash's touch data is the gaze's (medusa_c10.cpp): +0 the eye, +0x10 the direction, +0x20 the far end, +0x30
-// the reach squared, +0x34 the cosine, +0x38 the near range squared (-1: none), +0x3c the creatures found.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -21,35 +13,35 @@
 #include "gow2/game/effect_handle2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default collision level
-extern gowc::u8 g_0058db78[0x40];        // the Medusa magic's state
-extern gowc::u8 g_0058dc08[];            // the modulate element's dyna descriptor (modulate2.cpp)
-extern gowc::be<gowc::u32> g_00577518;      // the object handle table (12-byte entries: +8 the handle)
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[3];   // the time-scale groups' rates
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::u8 g_0058db78[0x40];
+extern gowc::u8 g_0058dc08[];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[3];
 }
 
 namespace gowc::engine {
-void instance_attach2(Instance* in, Instance* child, s32 joint);   // 0x24caa0 (instance2.cpp)
-void c26_obj_play2(void* emitter, u32 sound);                      // 0x2a3f68 (c26_server2.cpp)
-}  // namespace gowc::engine
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+void c26_obj_play2(void* emitter, u32 sound);
+}
 
 namespace gowc::magic {
-void medusa_nuke_refused();   // 0x119164 (vslots_c7.cpp)
-}  // namespace gowc::magic
+void medusa_nuke_refused();
+}
 
 namespace gowc::game {
 using engine::Vec4;
-u8 hero_item_byte2(u32 item);                 // 0x89a50 (hero_stats2.cpp)
-s32 magic_affordable2(u8* p, f32 cost);       // 0x8a270 (player_hud2.cpp)
-void magic_spend2(u8* p, f32 v);              // 0x8cc6c (hero_stats2.cpp)
-u32 player_slot14_target_c9();                // 0x1184a8 (medusa_c9.cpp)
-s32 medusa_line_hits_c10(Vec4 from, Vec4 to, u32 in);   // 0x11882c (medusa_c10.cpp)
-s32 medusa_touch_report_c10();                // 0x11941c (medusa_c10.cpp)
-void creature_stun2(f32 t, u8* c, u8* by, u32 unused, u32 hold);   // 0x633cc (combat_contact2.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);   // 0x256c6c (creature2.cpp)
+u8 hero_item_byte2(u32 item);
+s32 magic_affordable2(u8* p, f32 cost);
+void magic_spend2(u8* p, f32 v);
+u32 player_slot14_target_c9();
+s32 medusa_line_hits_c10(Vec4 from, Vec4 to, u32 in);
+s32 medusa_touch_report_c10();
+void creature_stun2(f32 t, u8* c, u8* by, u32 unused, u32 hold);
+s32 model_find_joint2(engine::Model* m, u32 hash);
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -60,41 +52,36 @@ u8* rel12(u8* at) {
     return v ? at + (s32(v) >> 12) : nullptr;
 }
 u8* head_row() { return rel12(p8(u32(g_00576790)) + 0xe8) + hero_item_byte2(0x10) * 0x4c; }
-// an instance's world matrix (+0x20 without a parent, else +0x70 brought up to date)
 u8* world_matrix(u8* in) {
     if (s16(u16(*reinterpret_cast<be<u16>*>(in + 0x60))) == -1) return in + 0x20;
     if (u64(*reinterpret_cast<be<u64>*>(in + 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(in), engine::g_xform_stamp);
     return in + 0x70;
 }
-// the object of a handle whose table entry is its own (no flag test), else null
 u8* live_obj(u32 h) {
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-// the same for a plain handle (top three bits clear)
 u8* live_obj_plain(u32 h) { return (h & 0xe0000000u) ? nullptr : live_obj(h); }
 orb::FxHandle2* fx_new() {
     engine::ObjClass* c22 = engine::class_by_type(22);
     return orb::fx_handle_alloc2(p8(c22->vt->slot_48(c22)));
 }
-}  // namespace
+}
 
-// @gow2 00118a2c  a Medusa list node given back to the pool (the state's dyna descriptor, +0xc) of the level's heap
-// (+0x9c); nothing when that heap has none
+// @gow2 00118a2c
 void medusa_node_free_c11(u8* node, u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_0058db78 + 0xc, ptr<mem::Heap>(u32(w(level, 0x9c))));
     if (pool) mem::pool_free(pool, node);
 }
 
-// @gow2 0011dcc0  a modulate element given back to the pool of the level's heap (+0x9c); nothing when it has none
+// @gow2 0011dcc0
 void modulate_free_in_c11(u8* e, u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_0058dc08, ptr<mem::Heap>(u32(w(level, 0x9c))));
     if (pool) mem::pool_free(pool, e);
 }
 
-// @gow2 0011a3f8  the gaze effect started: the head row's effect (+0x10) as a new effect handle (flag 1); when it
-// lives it is hung on the player's current target (joint -2) and its handle kept (the state's +8), else 0 is kept
+// @gow2 0011a3f8
 void medusa_gaze_fx_c11() {
     const auto* def = static_cast<const engine::ObjDef*>(engine::find_hashed(w(head_row(), 0x10)));
     orb::FxHandle2* fx = fx_new();
@@ -108,20 +95,14 @@ void medusa_gaze_fx_c11() {
     w(g_0058db78, 8) = u32(fx->handle);
 }
 
-// @gow2 0011a528  the flash effect (the head row's +0x28) placed by `m`, no parent
+// @gow2 0011a528
 void medusa_flash_fx_c11(engine::Mat4 m) {
     const auto* def = static_cast<const engine::ObjDef*>(engine::find_hashed(w(head_row(), 0x28)));
     orb::FxHandle2* fx = fx_new();
     orb::fx_handle_construct_def_at2(fx, def, 0, m, nullptr, -1);
 }
 
-// @gow2 0011b714  the Medusa head's flash (no player: nothing). Without the magic for its cost (+0x2c) the "no
-// magic" sound; else the cost is paid and SND_MEDUSA_RAY_SHOT plays on the hero. The flash leaves the player's
-// current target's model place along minus its y row (none: the origin, along -z), straightened against the hero's
-// node's x row (its component along minus that row taken out), with its effect placed by the look matrix's
-// inverse. Every creature the touch about the point 8 x the reach (+0x18) ahead finds (0x11941c: ahead within
-// (reach + the state's +0x38) x 16, in the state's cone +0x34) and that the eye sees (0x11882c, to its height
-// x 8) is stunned for the row's +0x24.
+// @gow2 0011b714
 void medusa_head_flash_c11() {
     u8* pl = p8(u32(g_00577968));
     if (!pl) return;
@@ -231,24 +212,16 @@ void medusa_head_flash_c11() {
         const f32 h = engine::vcall<f32>(obj, 24);
         const Vec4 to{tx, std::fmaf(h, 8.0f, ty0), tz, tw};
         if (!medusa_line_hits_c10(from, to, u32(w(p8(w(pl, 4)), 4))))
-            creature_stun2(f(row, 0x24), obj, p8(w(hero, 4)), 0, 0);   // (r5: not set by the PS3; 0 here)
+            creature_stun2(f(row, 0x24), obj, p8(w(hero, 4)), 0, 0);
         if (!(s16(u16(*reinterpret_cast<be<u16>*>(d + 0x3c))) > i)) break;
     }
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 0011be54  the Medusa head's beam, every frame it is held (no player: nothing). The magic is paid by the
-// row's rate (+0x14) x the time step; the gaze effect is started when it is not live (0x11a3f8). The gaze leaves
-// the player's current target's model matrix M (none: the identity). With a live effect, its look B: along minus
-// M's z row straightened against the hero's node's x row (its part along minus that row taken out), turned a tenth
-// toward the hero's locked target (the hit volumes' +0x48 object: its place, its height x 14.4 up) when there is
-// one; the effect's local matrix is B's inverse look x M's inverse. Without one B is M. Every creature the touch
-// about the point 8 x the reach (row +0) ahead along minus B's z row finds (0x11941c: within (reach + the state's
-// +0x30) x 16, in the state's cone +0x2c) and that the eye sees (0x11882c) is stunned by the row's +0xc x the time
-// step.
+// @gow2 0011be54
 void medusa_head_beam_c11() {
     u8* pl = p8(u32(g_00577968));
     if (!pl) return;
@@ -382,23 +355,16 @@ void medusa_head_beam_c11() {
         const Vec4 to{tx, std::fmaf(h, 8.0f, ty0), tz, tw};
         if (!medusa_line_hits_c10(from, to, u32(w(hero, 4))))
             creature_stun2(f32(g_0056bafc[2]) * f32(g_0056baf0) * f32(f(row, 0xc)), obj, p8(w(hero, 4)),
-                           0, 0);   // (r5: not set by the PS3; 0 here)
+                           0, 0);
         if (!(s16(u16(*reinterpret_cast<be<u16>*>(d + 0x3c))) > i)) break;
     }
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 00119738 @gow2 0011a680  (two identical copies) a Medusa script's state `st` made for creature `c` and record
-// `rec`: +0 the record, +0x18 its time 0, +0x1e 0. In the level of the creature's node (class 1's slot 0x50; its
-// world level +0x88 entered first when class 22 is elsewhere, and left after) the gaze effect (the record's +0x34)
-// is made as a new effect handle (flag 1; its handle kept at +4, 0 when dead); the creature's node is taken off the
-// top of that level's node stack (+0x2c, the count +0x6c) while it is made, and put back. Then class 1's slot 0x44;
-// +0x14 the cosine of the record's half angle (+0x18 degrees), +0x1c the creature's joint named by the record's
-// +0x38. A live effect is placed at that joint, its z row the joint's (record flag 1) or the creature's node's z
-// row, its x row up x z and its y row z x x (both unnormalised; the PS3 orthonormalises a copy it never uses).
+// @gow2 00119738 @gow2 0011a680
 void medusa_state_init_c11(u8* st, u8* c, u8* rec) {
     engine::ObjClass* c1 = engine::obj_class_by_index(1);
     u8* node = p8(w(c, 4));
@@ -471,7 +437,7 @@ void medusa_state_init_c11(u8* st, u8* c, u8* rec) {
         t.m[14] = pz;
         t.m[15] = pw;
         engine::Mat4 unused;
-        engine::mat4_orthonormalize(&unused, &t);   // (the PS3's result, never read)
+        engine::mat4_orthonormalize(&unused, &t);
         u8* fi = reinterpret_cast<u8*>(fx->instance.get());
         for (u32 i = 0; i < 16; ++i) f(fi, 0x20 + i * 4) = f32(t.m[i]);
         engine::g_xform_stamp = u64(engine::g_xform_stamp) + 1;
@@ -482,4 +448,4 @@ void medusa_state_init_c11(u8* st, u8* c, u8* rec) {
     if (entered) c22->vt->slot_44(c22);
 }
 
-}  // namespace gowc::game
+}

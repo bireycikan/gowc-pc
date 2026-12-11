@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the move events of a creature's combat controller
-// (the "CombatFile" unit 0xca234-0xd906c, layout in foe/combat_ctl.h). Every frame a move plays,
-// 0xcfbb4 walks the move's event list: an event whose window (start..end of the move, 0..65535) holds the
-// move's current point, whose condition holds, which wins its percent roll and whose difficulty is reached
-// runs its action (fire an arrow, give orbs, play a sound, shake the camera, slow time, set controller flags,
-// ...). Events that are not repeatable are remembered in the controller's `fired` mask until the move changes.
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -28,30 +22,29 @@
 #include "gow1/game/script_entities.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                                 // the object handle table
-extern gowc::be<gowc::u32> g_player_obj;                           // the player object (player.cpp)
-extern gowc::u8 g_0053aaa4[];                                      // the player's state (+0x7d: the difficulty)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b638;             // the Translate template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;             // the ArrowEmitter template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c;             // the OrbEmitter template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6a0;             // the TimeWarpBlur template
-extern gowc::be<gowc::u32> g_hero_cam;                             // the hero camera (hero_camera.cpp)
-extern gowc::be<gowc::f32> g_0052b750;                             // the frame's scaled step
-extern gowc::be<gowc::f32> g_0050e86c;                             // the combat reach (0.5, in 16-unit steps)
-// not decompiled yet
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::u8 g_0053aaa4[];
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b638;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6a0;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_0050e86c;
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);              // 0x1af2f0 level_sets.cpp
-void actor_show_circle(Actor* a, u32 on);             // 0x6112c actor.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
+void actor_show_circle(Actor* a, u32 on);
 }
 namespace gowc::game {
-void camera_shake_start(u8* camera, s32 ref);         // 0x510e4 force_feedback.cpp
-void rumble_start(s32 ref, u32 keep);                 // 0xb57f8 force_feedback.cpp
-struct PlayerCtl; void player_rage_add(PlayerCtl* p, f32 v);   // 0x72168 player.cpp
+void camera_shake_start(u8* camera, s32 ref);
+void rumble_start(s32 ref, u32 keep);
+struct PlayerCtl; void player_rage_add(PlayerCtl* p, f32 v);
 struct TimeScale;
-extern TimeScale g_time_scale;                        // 0x560a1c game_start.cpp: scale, timer, +8 a fade amount
+extern TimeScale g_time_scale;
 }
 
 namespace gowc::foe {
@@ -67,20 +60,17 @@ namespace {
 template <class T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the handle table entry of h (null: a stale or special handle): +0 the handle, +4 its instance, +8 its object
 u8* handle_entry(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = ptr<u8>(addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12);
     return u32(fld<be<u32>>(e, 0)) == h ? e : nullptr;
 }
 
-// a half-float field (no infinities: the exponent is rebased by 2^112)
 f32 half(u16 h) {
     const u32 bits = (u32(h) << 16 & 0x80000000u) | (u32(h) << 13 & 0x0fffe000u);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
 
-// the mask bit of event i as the PPC's sld/srd give it (shift by the low 7 bits; 64 and up: none)
 u64 event_bit(u32 i) {
     const u32 s = i & 0x7f;
     return s < 64 ? u64(1) << s : 0;
@@ -91,16 +81,13 @@ s32 frame_now() { return s32(render::g_video.frame); }
 
 be<f32>& time_scale_field(u32 off) { return fld<be<f32>>(&game::g_time_scale, off); }
 
-// the event at index i of the move's table
 const CombatEvent* move_event(u8* move, u32 i) {
     u8* entry = move + u16(fld<be<u16>>(move, 0x0a)) + i * 4;
     return reinterpret_cast<const CombatEvent*>(entry + u16(fld<be<u16>>(entry, 0)));
 }
 
-// the combat controller of an actor (its vtable slot 12)
 CombatCtl* combat_ctl_of(void* a) { return vcall<CombatCtl*>(a, 12); }
 
-// the squared length of an object's +0x50 vector is within the reach (0.5 * 16 by default)
 bool within_reach(u8* o) {
     const f32 y = fld<be<f32>>(o, 0x54), x = fld<be<f32>>(o, 0x50), z = fld<be<f32>>(o, 0x58);
     const f32 r = f32(g_0050e86c) * 16.0f;
@@ -108,10 +95,9 @@ bool within_reach(u8* o) {
     return !(d > r * r);
 }
 
-}  // namespace
+}
 
-// @gow1 000caf1c  the creature this controller is tied to (its handle +0x84), when that creature's own
-// controller is tied back to the first live object of our instance's +0xf4 list (null otherwise)
+// @gow1 000caf1c
 Actor* combat_tied_creature(CombatCtl* c) {
     u8* e = handle_entry(c->tie);
     if (!e) return nullptr;
@@ -132,7 +118,7 @@ Actor* combat_tied_creature(CombatCtl* c) {
     return first == u32(oc->tie) ? other : nullptr;
 }
 
-// @gow1 000c9a8c  one of the held objects came from event e
+// @gow1 000c9a8c
 u32 combat_holds_event(CombatCtl* c, const CombatEvent* e) {
     engine::ObjLink* head = &c->held;
     for (engine::ObjLink* l = head->next.get(); l != head; l = l->next.get()) {
@@ -142,16 +128,14 @@ u32 combat_holds_event(CombatCtl* c, const CombatEvent* e) {
     return 0;
 }
 
-// moved to src/engine/game/actor_fields.cpp (shared with GOW2): actor_add_164 0x5f8f0
-
-// @gow1 00060020  the sound `hash` on the actor's body: from its level frame, else the global table
+// @gow1 00060020
 void actor_play_sound(Actor* a, u32 hash) {
     u32 s = engine::level_find_hash(static_cast<u8*>(a->frame.get()), hash);
     if (s == 0) s = addr_of(engine::c24_hashed_find_or_make(hash));
     if (s != 0) engine::c26_obj_play(reinterpret_cast<engine::C26Obj*>(a->body.get()), s);
 }
 
-// @gow1 00071a88  the player was hit: its streak cleared, its hit count up
+// @gow1 00071a88
 void player_hit_count(void* p) {
     fld<be<u32>>(p, 0x6c) = 0;
     fld<be<s32>>(p, 0x64) = s32(fld<be<s32>>(p, 0x64)) + 1;
@@ -159,14 +143,12 @@ void player_hit_count(void* p) {
 
 namespace {
 
-// event 1: an arrow from the creature's ArrowEmitter entry `param` at its target (handle +0x80): an actor is
-// aimed at half its height (and led by its velocity); anything else at its model's first part joint
 void fire_arrow(CombatCtl* c, s32 param) {
     Actor* cr = c->creature;
     const u32 h = c->target;
     Actor* tgt = nullptr;
-    f32 ax, ay, az, aw;   // the aim offset
-    f32 lx = 0.0f, ly = 0.0f, lz = 0.0f, lw = 0.0f;   // the lead
+    f32 ax, ay, az, aw;
+    f32 lx = 0.0f, ly = 0.0f, lz = 0.0f, lw = 0.0f;
     Instance* ti = nullptr;
     if (!(h & 0xe0000000u)) {
         u8* e = ptr<u8>(addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12);
@@ -183,7 +165,6 @@ void fire_arrow(CombatCtl* c, s32 param) {
         lz = tgt->vel.z;
         lw = tgt->vel.w;
     } else {
-        // the creature's own forward (instance row 2, negated) unless the handle names an instance
         Instance* own = cr->instance;
         ax = -f32(own->local.m[8]);
         ay = -f32(own->local.m[9]);
@@ -193,7 +174,7 @@ void fire_arrow(CombatCtl* c, s32 param) {
         if (u32(fld<be<u32>>(e, 0)) == h && u32(fld<be<u32>>(e, 4)) != 0) {
             ti = ptr<Instance>(u32(fld<be<u32>>(e, 4)));
             const u32 link = addr_of(ti->children[engine::child_slot(15)].get());
-            u8* mo = link ? ptr<u8>(link - 0x14) : nullptr;    // NB not checked (the PS3 reads near 0)
+            u8* mo = link ? ptr<u8>(link - 0x14) : nullptr;
             engine::Model* m = ti->model;
             const s32 j = s32(fld<be<s32>>(ptr<u8>(u32(fld<be<u32>>(ptr<u8>(u32(fld<be<u32>>(mo, 0xe8))), 0))), 0x34));
             Mat4 w;
@@ -211,7 +192,6 @@ void fire_arrow(CombatCtl* c, s32 param) {
     orb::arrow_emitter_fire(em, level, cr->instance, ti, Vec4{ax, ay, az, aw}, Vec4{lx, ly, lz, lw}, -1);
 }
 
-// event 2: the creature's OrbEmitter entry `param` from half its height above it to its position
 void give_orbs(CombatCtl* c, s32 param) {
     Actor* cr = c->creature;
     u32 no_weapon = 0;
@@ -228,7 +208,6 @@ void give_orbs(CombatCtl* c, s32 param) {
     orb::orb_emitter_spawn(em, in, at, to, no_weapon);
 }
 
-// a hit of `amount` on the controller's creature (events 10 and 48); a negative amount heals (+0x164)
 void hit_self(CombatCtl* c, f32 amount) {
     if (!(amount >= 0.0f)) {
         actor_add_164(-amount, c->creature);
@@ -237,9 +216,9 @@ void hit_self(CombatCtl* c, f32 amount) {
     gowc::foe::combat_hit(gowc::foe::combat_ctl(c), amount, -1, -1, -1, Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 0, 7);
 }
 
-}  // namespace
+}
 
-// @gow1 000cfbb4  the move's events at the move's current point (see the file comment)
+// @gow1 000cfbb4
 void combat_events_update(CombatCtl* c) {
     u8* ev = c->eval;
     u8* clip = fld<bep<u8>>(ev, 0x3c).get();
@@ -248,7 +227,6 @@ void combat_events_update(CombatCtl* c) {
     if (!(t > 0.0f)) t = 0.0f;
     else if (!(t < 1.0f)) t = 1.0f;
 
-    // held objects whose event window has passed are let go
     engine::ObjLink* head = &c->held;
     for (engine::ObjLink* l = head->next.get(); l != head;) {
         engine::ObjLink* next = l->next.get();
@@ -280,12 +258,12 @@ void combat_events_update(CombatCtl* c) {
     c->event = nullptr;
     u8* pl = player();
     const u32 count = move[0x16];
-    bool fade_set = false;     // event 11 gave a fade amount
-    bool spawned = false;      // event 23 ran
+    bool fade_set = false;
+    bool spawned = false;
 
     for (u32 i = 0; i < count; ++i) {
         const u64 mask = c->fired;
-        {   // TEMP s68: every move event once (move, index, action) per creature mode
+        {
             static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
             static std::set<u64> seen;
             if (lg) {
@@ -303,34 +281,33 @@ void combat_events_update(CombatCtl* c) {
         if (!(f32(u16(e->start)) / 65535.0f <= t)) continue;
         if (!(f32(u16(e->end)) / 65535.0f >= t)) continue;
 
-        // the condition (mark: the event runs once per move)
         bool mark = false;
         switch (e->condition) {
-        case 0:   // always
+        case 0:
             mark = true;
             break;
-        case 1:   // the stamp +0xa4 was last frame (every frame it holds)
+        case 1:
             if (s32(c->_a4) + 1 != frame_now()) continue;
             break;
-        case 2:   // the same, once
+        case 2:
             if (s32(c->_a4) + 1 != frame_now()) continue;
             mark = true;
             break;
-        case 3:   // the stamp +0xa0 was last frame
+        case 3:
             if (s32(c->_a0) + 1 != frame_now()) continue;
             break;
-        case 4: { // +0xa4 last frame and the record `slot` names the player's creature
+        case 4: {
             if (s32(c->_a4) + 1 != frame_now()) continue;
             const u32 h = *ptr<be<u32>>(addr_of(c) + 0xa4 + u32(s32(c->slot) * 8));
             u32 obj = 0;
             if (u8* he = handle_entry(h)) obj = fld<be<u32>>(he, 8);
-            if (u32(fld<be<u32>>(pl, 4)) != obj) continue;   // NB the player is not checked
+            if (u32(fld<be<u32>>(pl, 4)) != obj) continue;
             break;
         }
-        case 5:   // the stamp +0xa8 was last frame
+        case 5:
             if (s32(c->_a8) + 1 != frame_now()) continue;
             break;
-        case 6:   // the creature is out of +0x164 (once)
+        case 6:
             if (f32(c->creature->_164) > 0.0f) continue;
             mark = true;
             break;
@@ -339,7 +316,6 @@ void combat_events_update(CombatCtl* c) {
         }
         if (mark) c->fired = mask | event_bit(i);
 
-        // the roll and the difficulty
         const s8 chance = e->chance;
         if (chance < s8(engine::rng_below(&engine::g_rng, 100))) continue;
         if (s32(g_0053aaa4[0x7d]) < s32(e->difficulty)) continue;
@@ -351,7 +327,6 @@ void combat_events_update(CombatCtl* c) {
         }
         if (param == -1) continue;
         if (e->flags & 2) {
-            // only while the creature's foe (slot 13: +0xc and +0x40 objects) is within reach
             if (u8* f = vcall<u8*>(c->creature.get(), 13)) {
                 if (u8* a = ptr<u8>(u32(fld<be<u32>>(f, 0xc)))) {
                     if (!within_reach(a)) continue;
@@ -371,7 +346,6 @@ void combat_events_update(CombatCtl* c) {
             rearm();
         };
         auto mark_tied = [&] {
-            // flags 4: the tied creature's controller gets 0x4000
             if (tied) {
                 CombatCtl* oc = combat_ctl_of(tied);
                 oc->flags = u32(oc->flags) | 0x4000u;
@@ -405,8 +379,8 @@ void combat_events_update(CombatCtl* c) {
             if (pl) game::rumble_start(param, 0);
             break;
         case 7:
-            time_scale_field(4) = half(e->arg_b);   // the slow-down's timer
-            time_scale_field(0) = half(e->arg_a);   // and its scale
+            time_scale_field(4) = half(e->arg_b);
+            time_scale_field(0) = half(e->arg_a);
             break;
         case 8:
             combat_event_script(c, e->hash, e, param);
@@ -499,7 +473,6 @@ void combat_events_update(CombatCtl* c) {
             set_flags(0x80);
             break;
         case 31: {
-            // the creature's maximum health (an integer, low 16 bits), its health set again
             const s32 v = s32(half(e->arg_a));
             const f32 h = crc->health;
             crc->health_max = f32(u16(u32(v)));
@@ -535,7 +508,6 @@ void combat_events_update(CombatCtl* c) {
             set_flags(0x200);
             break;
         case 40:
-            // a sound effect (SCR_Sound) unless one from this event is still held
             if (combat_holds_event(c, e) == 0) combat_event_script(c, engine::name_hash("SCR_Sound", 0), e, param);
             rearm();
             break;
@@ -568,4 +540,4 @@ void combat_events_update(CombatCtl* c) {
     else c->_1b4 = 0.0f;
 }
 
-}  // namespace gowc::foe
+}

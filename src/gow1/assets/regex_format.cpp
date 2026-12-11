@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: boost::c_regex_traits<char> sort keys and
-// collating names (transform, transform_primary, lookup_collatename).
 #include <cstring>
 #include <new>
 
@@ -9,22 +7,20 @@
 
 namespace gowc::assets {
 
-ps3std::string* lookup_default_collate_name(ps3std::string* out, const ps3std::string* name);   // char_escape.cpp
+ps3std::string* lookup_default_collate_name(ps3std::string* out, const ps3std::string* name);
 
-// transform_primary's function-local statics (constructed on the first call)
 struct TransformPrimaryStatics {
-    u8 guard;            // 0x00 s_collate_type initialised
+    u8 guard;            // 0x00
     u8 _01[7];
-    char delim;          // 0x08 s_delim
+    char delim;          // 0x08
     u8 _09[3];
-    be<s32> collate_type;   // 0x0c s_collate_type
+    be<s32> collate_type;   // 0x0c
 };
 GOWC_OFFSET(TransformPrimaryStatics, delim, 0x08);
 GOWC_OFFSET(TransformPrimaryStatics, collate_type, 0x0c);
 TransformPrimaryStatics g_transform_primary_statics;   // @gow1 00810620 @gow2 006b8a40
 
-// @gow1 002ce6a4 @gow2 001ed764  c_regex_traits<char>::transform(p1, p2): the C library sort key of [p1, p2). Starts with a
-// 10-space buffer and grows it by (needed - size + 3) spaces until strxfrm fits, then cuts it to the key.
+// @gow1 002ce6a4 @gow2 001ed764
 ps3std::string* regex_transform(ps3std::string* out, const char* p1, const char* p2) {
     ps3std::string* result = new (out) ps3std::string(10, ' ');
     u32 s = result->size();
@@ -40,7 +36,6 @@ ps3std::string* regex_transform(ps3std::string* out, const char* p1, const char*
 
 namespace {
 
-// how many characters of s are c
 s32 count_chars(const ps3std::string& s, char c) {
     s32 n = 0;
     for (u32 i = 0; i < s.size(); ++i)
@@ -48,13 +43,10 @@ s32 count_chars(const ps3std::string& s, char c) {
     return n;
 }
 
-}  // namespace
+}
 
-// @gow1 0042a8e8 @gow2 003f98f8  boost::re_detail::find_sort_syntax: what this C library's sort keys look like, from the
-// keys of "a", "A" and ";": 0 sort_C (the key of "a" is "a"), 2 sort_delim (*delim = the delimiter: the
-// character where the keys of "a" and "A" part, found equally often in all three), 1 sort_fixed (all three
-// keys as long; *delim = the primary length), else 3 sort_unknown (*delim = 0)
-u32 regex_find_sort_syntax(const void* /*traits*/, char* delim) {
+// @gow1 0042a8e8 @gow2 003f98f8
+u32 regex_find_sort_syntax(const void*, char* delim) {
     const char a[2] = {'a', 0};
     ps3std::string sa;
     regex_transform(&sa, a, a + 1);
@@ -90,10 +82,7 @@ u32 regex_find_sort_syntax(const void* /*traits*/, char* delim) {
     return 3;
 }
 
-// @gow1 002ced10 @gow2 001eddd0  c_regex_traits<char>::transform_primary(p1, p2): a sort key that ignores case / accents.
-// What it does depends on the sort key format find_sort_syntax found (once): "C" or unknown keys lower-case
-// the text first; fixed-length keys are cut to the primary length; delimited keys are cut at the first
-// delimiter (unless the key starts with one). An empty key becomes a single NUL character.
+// @gow1 002ced10 @gow2 001eddd0
 ps3std::string* regex_transform_primary(ps3std::string* out, const char* p1, const char* p2) {
     TransformPrimaryStatics& st = g_transform_primary_statics;
     if (!st.guard) {
@@ -102,8 +91,8 @@ ps3std::string* regex_transform_primary(ps3std::string* out, const char* p1, con
     }
     ps3std::string* result = new (out) ps3std::string();
     switch (s32(st.collate_type)) {
-    case 0:   // sort_C
-    case 3: {   // sort_unknown: lower-case, then a normal key
+    case 0:
+    case 3: {
         result->assign(p1, p2);
         for (u32 i = 0; i < result->size(); ++i) (*result)[i] = char(c_tolower(u8((*result)[i])));
         ps3std::string key;
@@ -111,14 +100,14 @@ ps3std::string* regex_transform_primary(ps3std::string* out, const char* p1, con
         *result = key;
         break;
     }
-    case 1: {   // sort_fixed: a normal key cut to s_delim characters
+    case 1: {
         ps3std::string key;
         regex_transform(&key, p1, p2);
         *result = key;
         result->erase(u8(st.delim));
         break;
     }
-    case 2: {   // sort_delim: a normal key cut at the first delimiter
+    case 2: {
         ps3std::string key;
         regex_transform(&key, p1, p2);
         *result = key;
@@ -137,8 +126,7 @@ ps3std::string* regex_transform_primary(ps3std::string* out, const char* p1, con
     return result;
 }
 
-// @gow1 002cf958 @gow2 001eea18  c_regex_traits<char>::lookup_collatename(p1, p2): the collating element a name stands for
-// ("space" -> " ", "ch" -> "ch"); a single unknown character stands for itself.
+// @gow1 002cf958 @gow2 001eea18
 ps3std::string* regex_lookup_collatename(ps3std::string* out, const char* p1, const char* p2) {
     ps3std::string* s = new (out) ps3std::string(p1, p2);
     ps3std::string name;
@@ -148,4 +136,4 @@ ps3std::string* regex_lookup_collatename(ps3std::string* out, const char* p1, co
     return s;
 }
 
-}  // namespace gowc::assets
+}

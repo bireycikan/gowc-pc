@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: small float-parameter / CFE virtuals that live
-// in the audio glue range (0x2751d8..). Full evaluator classes stay with fx/; these are the create-hash,
-// construct-from-cursor, evaluate, and nop slots their vtables point at here.
 #include "gowc/types.h"
 #include "gow1/fx/fx_vtables.h"
 
@@ -9,20 +6,17 @@
 
 namespace gowc::sound {
 
-// Scratch / registry blob returned by the chunk-reader context helper.
-
 // @gow1 002751d8 @gow2 00195a28
 extern "C" u8 g_00810380[];
-u8* param_node_scratch() { return g_00810380; }   // 0x810380 is the evaluator registry (fx/evaluator_registry.cpp)
+u8* param_node_scratch() { return g_00810380; }
 
-// ---- CFEInitialRandom-style blob reader (vt 0x4d93d8 create/construct helpers here)
 struct ParamCursorObj {
     bep<const void> vt;   // 0x00
     be<u32> _04;
     be<u32> _08;
     be<u32> _0c;
     be<u32> _10;
-    be<u32> cursor;       // 0x14 aligned offset into the source blob
+    be<u32> cursor;       // 0x14
 };
 
 // @gow1 002751e0 @gow2 00195a30
@@ -40,7 +34,6 @@ void param_cursor_construct(ParamCursorObj* o, u32* cursor) {
 // @gow1 00275220 @gow2 00195a70
 u32 cfe_initial_random_create_hash() { return 0x8138f4e0u; }
 
-// ---- CFERandom
 struct ParamRandomObj {
     bep<const void> vt;
     be<u32> a, b, c, d;
@@ -55,7 +48,6 @@ void param_random_construct(ParamRandomObj* o) {
 // @gow1 00275258 @gow2 00195aa8
 u32 cfe_random_create_hash() { return 0xe59b23f7u; }
 
-// ---- CFEConst
 struct ParamConstObj {
     bep<const void> vt;   // 0x00
     be<f32> value;        // 0x04
@@ -76,20 +68,18 @@ u32 cfe_const_create_hash() { return 0x58c7ba28u; }
 // @gow1 0027528c @gow2 00195adc @gow1 00275290 @gow2 00195ae0
 void param_nop() {}
 
-// ---- CFETimeProvider
 struct ParamTimeObj {
     bep<const void> vt;   // 0x00
-    be<s32> mode;         // 0x04 0/1/2 select which float field on the context
+    be<s32> mode;         // 0x04
 };
 
-// Context floats used by time-provider evaluate (offsets from the binary).
 struct TimeEvalCtx {
     u8 _00[0x10];
-    be<f32> at_10;   // mode 2
+    be<f32> at_10;
     u8 _14[0xc];
-    be<f32> at_20;   // mode 1
+    be<f32> at_20;
     u8 _24[0xc];
-    be<f32> at_30;   // mode 0
+    be<f32> at_30;
 };
 
 // @gow1 00275294 @gow2 00195ae4
@@ -116,13 +106,12 @@ void param_time_nop() {}
 // @gow1 002752f4 @gow2 00195b44
 u32 param_hash_1bb90d00() { return 0x1bb90d00u; }
 
-// Larger zero-init node (vt 0x4d92e8).
 struct ParamBigObj {
     bep<const void> vt;
     be<u32> w[8];
-    u8 flag;          // +0x24 = 1
+    u8 flag;          // +0x24
     u8 _25[3];
-    be<u32> a, b;     // +0x28, +0x2c
+    be<u32> a, b;
 };
 
 // @gow1 00275300 @gow2 00195b50
@@ -166,7 +155,7 @@ u32 param_hash_db257918() { return 0xdb257918u; }
 
 struct ParamMode2 {
     bep<const void> vt;
-    be<u32> mode;   // 0x04 = 2
+    be<u32> mode;   // 0x04
     be<u32> a, b, c, d;
 };
 
@@ -184,7 +173,7 @@ u32 param_hash_f4f1c8f0() { return 0xf4f1c8f0u; }
 struct ParamFloatOne {
     bep<const void> vt;
     be<u32> z;
-    be<f32> one;     // 0x08 = 1.0f
+    be<f32> one;     // 0x08
     be<u32> cursor;  // 0x0c
 };
 
@@ -223,7 +212,6 @@ u32 param_hash_27ade674() { return 0x27ade674u; }
 // @gow1 00275484 @gow2 00195cd4 @gow1 00275488 @gow2 00195cd8
 void param_nop3() {}
 
-// Same shape as ParamCursorObj / 0x2751e0.
 // @gow1 0027548c @gow2 00195cdc
 void param_cursor_construct_b(ParamCursorObj* o, u32* cursor) {
     o->vt = &fx::g_cfe_initial_random_v_vt;
@@ -250,8 +238,8 @@ u32 param_hash_7595c9d3() { return 0x7595c9d3u; }
 
 struct ParamHalfHalf {
     bep<const void> vt;
-    be<f32> a;       // 0.5
-    be<f32> b;       // 0.5
+    be<f32> a;
+    be<f32> b;
     be<u32> cursor;
 };
 
@@ -386,9 +374,9 @@ void param_nop8() {}
 
 struct ParamOnes8 {
     bep<const void> vt;
-    be<f32> a, b, c;     // 1.0
+    be<f32> a, b, c;
     be<u32> z0;
-    be<f32> d;           // 1.0 at +0x14
+    be<f32> d;
     be<u32> z1, z2;
 };
 
@@ -500,7 +488,6 @@ void param_zero4_construct(ParamZero4* o) {
     o->b = 0;
 }
 
-// Copy three words from src+4 into out (pair / vec3 field copy).
 // @gow1 00275944 @gow2 00196194
 u32* param_copy3(u32* out, const u32* src) {
     out[0] = src[1];
@@ -533,7 +520,6 @@ void param_zero3_construct_b(ParamZero3* o) {
 // @gow1 002759d8 @gow2 00196228
 u32 param_hash_b8fe7652() { return 0xb8fe7652u; }
 
-// Cursor advance by 0xc (three words) instead of 4.
 // @gow1 002759e4 @gow2 00196234
 void param_cursor_construct_12(ParamCursorShort* o, u32* cursor) {
     o->vt = &fx::g_cve_initial_random_vt;
@@ -573,7 +559,6 @@ u32 param_hash_825826e8() { return 0x825826e8u; }
 // @gow1 00275abc @gow2 0019630c
 u32 param_hash_9bd933c3() { return 0x9bd933c3u; }
 
-// Dual cursor: first field advances by 0xc, second by 4.
 // @gow1 00275ac8 @gow2 00196318
 void param_dual_cursor_12_4_construct(ParamDualCursor* o, u32* cursor) {
     o->vt = &fx::g_cve_sample_and_hold_vt;
@@ -605,13 +590,12 @@ u32 param_hash_29582bf() { return 0x029582bfu; }
 
 struct ParamHalfRamp {
     bep<const void> vt;
-    be<f32> a;   // ends as 0.5
-    be<f32> b;   // 0.5
-    be<f32> c;   // 0.5
-    be<f32> d;   // 1.0
+    be<f32> a;
+    be<f32> b;
+    be<f32> c;
+    be<f32> d;
 };
 
-// Binary writes zeros then overwrites with 0.5/0.5/0.5/1.0.
 // @gow1 00275b5c @gow2 001963ac @gow1 00275b98 @gow2 001963e8
 void param_half_ramp_construct(ParamHalfRamp* o) {
     o->vt = &fx::g_cce_const_vt;
@@ -647,11 +631,11 @@ u32 param_hash_eeb9d6e9() { return 0xeeb9d6e9u; }
 
 struct ParamMix10 {
     bep<const void> vt;
-    be<f32> a, b;     // 180.0f (0x43340000)
+    be<f32> a, b;
     be<u32> z0;
-    be<f32> c;        // 1.0
+    be<f32> c;
     be<u32> z1;
-    be<f32> d, e;     // 1.0
+    be<f32> d, e;
     be<u32> z2;
     be<u32> cursor;   // +0x24
 };
@@ -710,7 +694,6 @@ u32 param_hash_5b02de8c() { return 0x5b02de8cu; }
 // @gow1 00275d7c @gow2 001965cc
 u32 param_hash_b44a1b7c() { return 0xb44a1b7cu; }
 
-// Cursor advance by 0x10 (four words).
 // @gow1 00275d88 @gow2 001965d8
 void param_cursor_construct_16(ParamCursorShort* o, u32* cursor) {
     o->vt = &fx::g_cce_keep_initial_vt;
@@ -721,7 +704,6 @@ void param_cursor_construct_16(ParamCursorShort* o, u32* cursor) {
     o->cursor = aligned;
 }
 
-// Load 0x10 bytes from (reader.base + self.cursor) into out (binary calls memcpy @ 0x31c5ec).
 // @gow1 00275dbc @gow2 0019660c
 void* param_memcpy16(void* out, const ParamCursorShort* self, const be<u32>* reader) {
     const u8* src = reinterpret_cast<const u8*>(uintptr_t(u32(reader[1]))) + u32(self->cursor);
@@ -792,7 +774,6 @@ void param_zero3_construct_d(ParamZero3b* o) {
 // @gow1 00275fb8 @gow2 00196808
 u32 param_hash_f121806a() { return 0xf121806au; }
 
-// Flag blob: word zeros, byte 1 at +0x20, byte 0 at +0x21.
 struct ParamFlagBlob {
     bep<const void> vt;
     be<u32> w[7];     // +0x04 .. +0x1c
@@ -839,7 +820,6 @@ void param_zero8_construct(ParamZero8* o) {
 // @gow1 0027609c @gow2 001968ec
 u32 param_hash_45440ae0() { return 0x45440ae0u; }
 
-// Bytes at +0x14 / +0x15 cleared; remaining words zero.
 struct ParamByteFlags {
     bep<const void> vt;
     be<u32> w0, w1, w2, w3;
@@ -876,7 +856,7 @@ struct ParamFlagMid {
     be<u32> w[10];    // +0x04 .. +0x28
     u8 flag_2c;       // +0x2c
     u8 pad[3];
-    be<u32> a, b;     // +0x30, +0x34
+    be<u32> a, b;
 };
 
 // @gow1 00276140 @gow2 00196990
@@ -885,7 +865,6 @@ void param_flag_mid_construct(ParamFlagMid* o) {
     for (be<u32>& x : o->w) x = 0;
     o->flag_2c = 1;
     o->a = o->b = 0;
-    // binary also zeros w[6] after setting flag; already zeroed above
 }
 
 // @gow1 002761a0 @gow2 001969f0
@@ -914,7 +893,6 @@ void param_zero13_construct(ParamZero13* o) {
 // @gow1 00276238 @gow2 00196a88
 u32 param_hash_6edecc96() { return 0x6edecc96u; }
 
-// Binary: zeros [1..8], byte *(param_1+0xb)=1, [10]=0, [9]=0.
 struct ParamFlagShort2 {
     bep<const void> vt;
     be<u32> z[8];
@@ -970,7 +948,6 @@ void param_random_construct_h(ParamRandomObj* o) {
 // @gow1 00276334 @gow2 00196b84
 u32 param_hash_f4db3ba2() { return 0xf4db3ba2u; }
 
-// Dual cursor: first advance +0x10, second +4 (fields at +0x1c / +0x20).
 // @gow1 00276340 @gow2 00196b90
 void param_dual_cursor_16_4_construct(ParamDualCursor* o, u32* cursor) {
     o->vt = &fx::g_cce_interpolate_speed_vt;
@@ -1077,7 +1054,6 @@ void param_float_one_cursor_construct(ParamFloatOneCursor* o, u32* cursor) {
     o->cursor = aligned;
 }
 
-// Blend: write ctx.at_30 into (ctx.base + self.cursor), return (new-old)*scale + bias.
 struct ParamBlendObj {
     bep<const void> vt;
     be<f32> scale;    // +0x04
@@ -1087,7 +1063,7 @@ struct ParamBlendObj {
 
 struct ParamBlendCtx {
     be<u32> _00;
-    be<u32> base;     // +0x04 host/VA base for the scratch blob
+    be<u32> base;     // +0x04
     u8 _08[0x28];
     be<f32> at_30;    // +0x30
 };
@@ -1107,7 +1083,6 @@ u32 param_hash_885478a7() { return 0x885478a7u; }
 // @gow1 00276548 @gow2 00196d98
 void param_nop13() {}
 
-// Store ctx.at_30 into (ctx.base + self.cursor).
 // @gow1 0027654c @gow2 00196d9c
 void param_blend_store(const ParamBlendObj* o, const ParamBlendCtx* ctx) {
     *reinterpret_cast<be<u32>*>(uintptr_t(u32(ctx->base)) + u32(o->cursor)) =
@@ -1123,12 +1098,11 @@ void param_random_construct_j(ParamRandomObj* o) {
 // @gow1 00276590 @gow2 00196de0
 u32 param_hash_c2d64126() { return 0xc2d64126u; }
 
-// SSO / small-string data pointer: inline buffer at +8 when size <= 0xf.
 struct ParamSsoBuf {
     be<u32> _00;
     be<u32> _04;
     be<u32> ptr_or_local;   // +0x08
-    u8 local[0x10];         // overlaps when inline
+    u8 local[0x10];
     be<u32> size;           // +0x1c
 };
 
@@ -1138,12 +1112,12 @@ char* param_sso_data(ParamSsoBuf* s) {
     return reinterpret_cast<char*>(reinterpret_cast<u8*>(s) + 8);
 }
 
-}  // namespace gowc::sound
+}
 namespace gowc::fx { struct EvalInputSlot; }
 namespace gowc::component {
-f32 random_gaussian(be<u32>* seed, f32 mean, f32 stddev);                             // 0x2ea530 (perlin.cpp)
-void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);   // 0x2ed3fc (eval_slot.cpp)
-}  // namespace gowc::component
+f32 random_gaussian(be<u32>* seed, f32 mean, f32 stddev);
+void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);
+}
 namespace gowc::sound {
 
 struct ParamRandRange {
@@ -1157,12 +1131,11 @@ void param_rand_range_apply(const ParamRandRange* o, u32* state) {
     component::random_gaussian(reinterpret_cast<be<u32>*>(state), f32(o->lo), f32(o->hi));
 }
 
-// Scaled time-provider evaluate: pick ctx float by mode, *scale, optional fmod, +bias.
 struct ParamScaledTime {
     bep<const void> vt;
     be<s32> mode;     // +0x04
     be<f32> scale;    // +0x08
-    be<f32> mod;      // +0x0c  if > 0, fmod
+    be<f32> mod;      // +0x0c
     be<f32> bias;     // +0x10
 };
 
@@ -1185,12 +1158,9 @@ f64 param_scaled_time_evaluate(const ParamScaledTime* o, const TimeEvalCtx* ctx)
     return f64(f32(d + f64(f32(o->bias))));
 }
 
-// CCESpline_color body construct (vt 0x4d8bf8); factory create lives in fx/.
-// EvalInputSlot is 0x20.
-
 struct ParamSplineColor {
     bep<const void> vt;
-    u8 slots[0x80];   // four EvalInputSlot @ +0x04
+    u8 slots[0x80];
     be<u32> extra_px; // +0x84
     be<u32> extra_pn; // +0x88
 };
@@ -1205,4 +1175,4 @@ void param_spline_color_construct(ParamSplineColor* o) {
     o->extra_pn = 0;
 }
 
-}  // namespace gowc::sound
+}

@@ -1,11 +1,10 @@
-// SuperMedo God of War Collection PC - thin assert wrappers over __assert_fail.
 #include <cstdlib>
 
 #include "gowc/types.h"
 
 extern "C" {
 void fn_0032648c(const char* expr, const char* file, gowc::s32 line, const char* func);
-[[noreturn]] void fn_0032cfc0();   // abort-ish (outside / later)
+[[noreturn]] void fn_0032cfc0();
 }
 
 namespace gowc::ps3std {
@@ -22,7 +21,7 @@ namespace gowc::ps3std {
     std::abort();
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 void fn_00326588(const char* expr, const char* file, gowc::s32 line, const char* func) {

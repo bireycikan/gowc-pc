@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: a model's joint matrices for drawing (moved from
-// src/gow1/engine/model.cpp). The same code in both games over the per-game Model layout
-// (model.h); GOW2's fmadds take some operands the other way round (the same products).
 #include "gow1/engine/model.h"
 #include "gow1/engine/model_obj.h"
 
@@ -10,12 +7,11 @@
 namespace gowc::engine {
 
 namespace {
-inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }   // PPU fmadds: one rounding
-inline f32 fmsub(f32 a, f32 b, f32 c) { return std::fma(a, b, -c); }  // fmsubs
+inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
+inline f32 fmsub(f32 a, f32 b, f32 c) { return std::fma(a, b, -c); }
 inline Vec4& row(Mat4& m, int r) { return reinterpret_cast<Vec4*>(m.m)[r]; }
-}  // namespace
+}
 
-// Rows 0..2 of a joint matrix after the joint's fix-up flags; the scale is the length of row 0.
 // @gow1 00161f58 @gow2 002577c0
 void joint_fix_scale(Vec4* r0, Vec4* r1, Vec4* r2, Vec4* r3, u32 flags) {
     f32 len = std::sqrt(fmadd(r0->z, r0->z, fmadd(r0->x, r0->x, f32(r0->y) * f32(r0->y))));
@@ -28,7 +24,6 @@ void joint_fix_scale(Vec4* r0, Vec4* r1, Vec4* r2, Vec4* r3, u32 flags) {
         r2->z = len;
     }
     if (flags & kJointFixOrtho) {
-        // row 0 is rebuilt as row1 x row3 (sic: the translation row), then the rotation is orthonormalized
         f32 ax = r3->x, ay = r3->y, az = r3->z;
         f32 bx = r1->x, by = r1->y, bz = r1->z;
         Mat4 in, res;
@@ -47,7 +42,6 @@ void joint_fix_scale(Vec4* r0, Vec4* r1, Vec4* r2, Vec4* r3, u32 flags) {
     }
 }
 
-// w = L x P with the PPU's order: row r of w is l1 * P.row1, then + l0 * P.row0, + l2 * P.row2, + l3 * P.row3
 void joint_mul(Mat4& w, const Mat4& L, const Mat4& P) {
     for (int r = 0; r < 4; r++) {
         const f32 l0 = L.m[r * 4], l1 = L.m[r * 4 + 1], l2 = L.m[r * 4 + 2], l3 = L.m[r * 4 + 3];
@@ -61,12 +55,10 @@ void joint_mul(Mat4& w, const Mat4& L, const Mat4& P) {
 }
 
 namespace {
-// The skinned joints are the set bits of the bitmap just before the skeleton's inverse bind matrices,
-// taken lowest first (consumed bits are cleared from the current word).
 struct SkinBits {
     const be<u32>* words = nullptr;
-    u32 word = 0;   // index of the current word
-    u32 bits = 0;   // its bits not taken yet
+    u32 word = 0;
+    u32 bits = 0;
     void start(const be<u32>* w) {
         words = w;
         bits = words[0];
@@ -80,9 +72,6 @@ struct SkinBits {
     }
 };
 
-// 0x1631bc / 0x1626fc / 0x164e40 / 0x164010 are one routine compiled four times: with or without the
-// per-joint flags (a joint with flag 0 is skipped) and with or without the skinning matrices.
-// The PS3 code keeps the last parent matrix in registers; it always equals out[parent].
 template <bool kFlagged, bool kBlend>
 void draw_joints(f32 depth, Model* m, Mat4* out, Mat4* blend, const Mat4* mv) {
     JointDef* joints = m->joints;
@@ -117,7 +106,6 @@ void draw_joints(f32 depth, Model* m, Mat4* out, Mat4* blend, const Mat4* mv) {
                            f32(joints[j].lod) <= depth;
         if (!shown) {
             if constexpr (kBlend) {
-                // a skipped skinned joint still uses up its bind matrix
                 if (next == u32(j)) {
                     ++k;
                     if (k < nbind) next = bits.next();
@@ -142,7 +130,7 @@ void draw_joints(f32 depth, Model* m, Mat4* out, Mat4* blend, const Mat4* mv) {
         }
     }
 }
-}  // namespace
+}
 
 // @gow1 001631bc @gow2 0025b120
 void model_draw_joints(f32 depth, Model* m, Mat4* out, const Mat4* mv) {
@@ -164,11 +152,6 @@ void model_draw_joints_blend_flagged(f32 depth, Model* m, Mat4* out, Mat4* blend
     draw_joints<true, true>(depth, m, out, blend, mv);
 }
 
-// The world matrices of joint `joint` and the joints after it, up to `to` (-1: all), from their local ones
-// (after an IK pass changed a local matrix): the walk stops at the first joint outside `joint`'s subtree.
-// The PS3 keeps the parent matrix in registers (the one just made when the parent is the joint before);
-// it always equals world[parent].
-// Moved from src/gow1/engine/model.cpp; GOW2's 0x25ac38 is the same code over its Model layout.
 // @gow1 00162cd4 @gow2 0025ac38
 void model_world_joints_from(Model* m, s32 joint, s32 to) {
     if (joint < 0) return;
@@ -187,4 +170,4 @@ void model_world_joints_from(Model* m, s32 joint, s32 to) {
     }
 }
 
-}  // namespace gowc::engine
+}

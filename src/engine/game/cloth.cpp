@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: the SCR_cloth code both games share (moved from
-// src/gow1/game/cloth.cpp). The Cloth layout is per game (gow1/game/cloth.h); GOW2's copies
-// differ from GOW1's only in the field displacements (checked with tools/gow2_diff.py). GOW1-only code stays in
-// src/gow1/game/cloth.cpp, GOW2-only code is in src/gow2/game/cloth2.cpp.
 #include "gow1/game/cloth.h"
 
 #include <bit>
@@ -13,7 +9,7 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;                      // the scratch area's user
+extern gowc::be<gowc::u32> g_006a2508;
 }
 
 namespace gowc::game {
@@ -23,15 +19,13 @@ using engine::Model;
 using engine::Vec4;
 namespace {
 
-// |(dx, dy, dz)| the way the PS3 code sums: dy*dy first, then dx, then dz
 f32 len3(f32 dx, f32 dy, f32 dz) { return std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy))); }
 
 be<f32>* pts(Cloth* c) { return reinterpret_cast<be<f32>*>(c->points.get()); }
 be<f32>* rest(Cloth* c) { return reinterpret_cast<be<f32>*>(c->rest.get()); }
 
-}  // namespace
+}
 
-// a joint's world matrix: the model's cached one when current (inlined in every caller)
 Mat4 cloth_joint_world(Model* m, s32 joint) {
     Mat4 out;
     if (u64(m->stamp) == u64(engine::g_xform_stamp)) out = m->world_joints.get()[joint];
@@ -42,15 +36,13 @@ Mat4 cloth_joint_world(Model* m, s32 joint) {
 namespace {
 Mat4 joint_world(Model* m, s32 joint) { return cloth_joint_world(m, joint); }
 
-// the down and diagonal rest lengths of every row against the next one (the last row against the memory
-// after the grid, as on the PS3); the longest down length found is kept in `longest`
 void rest_lengths_down(Cloth* c, f32& longest) {
     const s32 rows = c->rows, cols = c->cols;
     be<f32>* p = pts(c);
     be<f32>* r = rest(c);
     for (s32 row = 0; row < rows; ++row) {
-        be<f32>* a = p + row * cols * 8;          // this row
-        be<f32>* d = a + cols * 8;                // the next
+        be<f32>* a = p + row * cols * 8;
+        be<f32>* d = a + cols * 8;
         be<f32>* rr = r + row * cols * 4;
         f32 ay = a[1], ax = a[0], az = a[2];
         f32 dy = d[1], dx = d[0], dz = d[2];
@@ -59,8 +51,8 @@ void rest_lengths_down(Cloth* c, f32& longest) {
             const f32 cy = a[i * 8 + 1], cz = a[i * 8 + 2], cx = a[i * 8];
             const f32 ey = d[i * 8 + 1], ez = d[i * 8 + 2], ex = d[i * 8];
             const f32 down = len3(cx - ex, cy - ey, cz - ez);
-            const f32 to_next = len3(ax - ex, ay - ey, az - ez);   // (row, i - 1) -> (row + 1, i)
-            const f32 to_prev = len3(cx - dx, cy - dy, cz - dz);   // (row, i) -> (row + 1, i - 1)
+            const f32 to_next = len3(ax - ex, ay - ey, az - ez);
+            const f32 to_prev = len3(cx - dx, cy - dy, cz - dz);
             rr[i * 4] = down;
             rr[i * 4 + 2] = to_prev;
             if (down > longest) longest = down;
@@ -75,10 +67,9 @@ void rest_lengths_down(Cloth* c, f32& longest) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 001191b0 @gow2 002e17e4  the rest lengths from the points as they are: right (the longest after the first column
-// kept), then down and both diagonals; returns the longest
+// @gow1 001191b0 @gow2 002e17e4
 f32 cloth_rest_lengths(Cloth* c) {
     f32 longest = 0.0f;
     const s32 rows = c->rows, cols = c->cols;
@@ -104,9 +95,7 @@ f32 cloth_rest_lengths(Cloth* c) {
     return longest;
 }
 
-// @gow1 0011ce28 @gow2 002e2ac4  the points placed at their joints' bind translations (bind: the base joint's local matrix,
-// the joints of a row consecutive) through the parent's world matrix, both copies; then the rest lengths
-// as cloth_rest_lengths measures them. Returns the longest. GOW2 also keeps rows * cols in `placed`.
+// @gow1 0011ce28 @gow2 002e2ac4
 f32 cloth_place(Cloth* c, const Mat4* bind) {
     const s32 rows = c->rows, cols = c->cols;
     c->bind_cols = cols;
@@ -160,14 +149,13 @@ f32 cloth_place(Cloth* c, const Mat4* bind) {
         }
     }
 #if GOWC_GAME == 2
-    c->placed = rows * cols;   // GOW2 only: the count of the parameters' strand motions read
+    c->placed = rows * cols;
 #endif
     rest_lengths_down(c, longest);
     return longest;
 }
 
-// @gow1 001195c0 @gow2 002e1bf4  chain `ch` from sphere s (number first) on: the spheres up to `end` on the same joint
-// merged into one bounding sphere (in the joint's space scaled by `scale`; stored unscaled)
+// @gow1 001195c0 @gow2 002e1bf4
 void cloth_chain_build(f32 scale, ClothChain* ch, ClothSphere* s, s32 first, s32 end) {
     ch->first = first;
     const s32 joint = s->joint;
@@ -187,7 +175,6 @@ void cloth_chain_build(f32 scale, ClothChain* ch, ClothSphere* s, s32 first, s32
             const f32 dr = cr - r0;
             const f32 d2 = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
             if (dr * dr >= d2) {
-                // one holds the other: the bigger one is kept
                 if (dr >= 0.0f) {
                     sx = cx;
                     sy = cy;
@@ -221,11 +208,10 @@ void cloth_chain_build(f32 scale, ClothChain* ch, ClothSphere* s, s32 first, s32
     ch->count = n;
 }
 
-// @gow1 0011a14c @gow2 002e2780  every column doubled: the grid copied to the scratch area, then laid out again with a new
-// point between each two of a row (their mean, not pinned); the pins renumbered
+// @gow1 0011a14c @gow2 002e2780
 void cloth_subdivide_columns(Cloth* c) {
     g_006a2508 = 3;
-    u8* tmp = static_cast<u8*>(mem::g_mem.scratch.get());   // 0x69dd64
+    u8* tmp = static_cast<u8*>(mem::g_mem.scratch.get());
     be<f32>* old_pts = pts(c);
     u8* old_flags = tmp + s32(c->count) * 0x20;
     std::memcpy(tmp, old_pts, u32(s32(c->count)) * 0x20);
@@ -275,22 +261,18 @@ void cloth_subdivide_columns(Cloth* c) {
     c->cell_area = f32(c->cell_area) * 0.5f;
 }
 
-// ---- the frame
-
 namespace {
 
 f32 F(const be<f32>& v) { return v; }
 
-// v * m as a row vector, summed the way the PS3 code does: y first, then x, z and w
 void xform_yxzw(f32 out[4], const Mat4& m, f32 x, f32 y, f32 z, f32 w) {
     for (s32 j = 0; j < 4; ++j)
         out[j] = std::fmaf(w, F(m.m[12 + j]), std::fmaf(z, F(m.m[8 + j]), std::fmaf(x, F(m.m[j]), y * F(m.m[4 + j]))));
 }
 
-}  // namespace
+}
 
-// @gow1 0037cf28 @gow2 0043610c  one length link from a to b (rest length `rest`): a pinned end (flag bit 0) does not move,
-// two free ends share the correction; the stretch (length - rest) / length is added to `sum` when positive
+// @gow1 0037cf28 @gow2 0043610c
 void cloth_link(f32 rest, be<f32>* a, be<f32>* b, u32 fa, u32 fb, f32& sum) {
     const f32 ay = a[1], ax = a[0], az = a[2], aw = a[3];
     const f32 by = b[1], bx = b[0], bz = b[2], bw = b[3];
@@ -326,8 +308,6 @@ void cloth_link(f32 rest, be<f32>* a, be<f32>* b, u32 fa, u32 fb, f32& sum) {
 
 namespace {
 
-// one row's links (to the right and down): the columns before pin_cols through the points' flags, the rest
-// as two free ends; the last two columns always through the flags. `count` counts the links as the PS3 does.
 void links_row(f32& sum, s32& count, be<f32>* row, be<f32>* next, const be<f32>* rest, const be<u32>* flags,
                const be<u32>* nflags, s32 cols, s32 pin_cols) {
     const s32 n = cols - 2;
@@ -350,10 +330,9 @@ void links_row(f32& sum, s32& count, be<f32>* row, be<f32>* next, const be<f32>*
     count += 3;
 }
 
-}  // namespace
+}
 
-// @gow1 0011c0a4 @gow2 002e41a4  the collision spheres placed by their joints: each grows toward CollisionSphereScale by how
-// far it moved (eased by a quarter); their mean motion kept; the chains placed and sized by the largest grow
+// @gow1 0011c0a4 @gow2 002e41a4
 s32 cloth_spheres_update(Cloth* c) {
     f32 grow_max = 0.0f, sum = 0.0f;
     const s32 n = c->sphere_count;
@@ -411,8 +390,7 @@ s32 cloth_spheres_update(Cloth* c) {
     return 0;
 }
 
-// @gow1 0011d95c @gow2 002e4f28  one pass of the length links over the grid (each row with the next one, then the last row
-// to the right); returns the mean positive stretch
+// @gow1 0011d95c @gow2 002e4f28
 f32 cloth_constrain(Cloth* c) {
     f32 sum = 0.0f;
     s32 count = 0;
@@ -440,7 +418,7 @@ f32 cloth_constrain(Cloth* c) {
     return sum / f32(u32(count));
 }
 
-// @gow1 001194c4 @gow2 002e1af8  the points pushed out of the collision spheres (at their data radius)
+// @gow1 001194c4 @gow2 002e1af8
 void cloth_collide_spheres(Cloth* c, ClothPoint* points) {
     const s32 n = c->sphere_count;
     const s32 count = c->count;
@@ -465,14 +443,10 @@ void cloth_collide_spheres(Cloth* c, ClothPoint* points) {
     }
 }
 
-// ---- the collisions against the sphere chains (data flag 3)
-
 namespace {
 
 f32 dot_yxz(const f32 u[4], f32 x, f32 y, f32 z) { return std::fmaf(u[2], z, std::fmaf(u[0], x, u[1] * y)); }
 
-// the point of triangle (a, b, c) closest to p, by the triangle's regions in the order the PS3 code tests
-// them; ab, ac and bc are b - a, c - a and c - b. w is interpolated like x, y and z.
 void tri_closest(f32 out[4], const f32 p[3], const f32 a[4], const f32 b[4], const f32 c[4], const f32 ab[4],
                  const f32 ac[4], const f32 bc[4]) {
     auto set = [&](const f32 v[4]) {
@@ -520,12 +494,9 @@ void sub4(f32 out[4], const f32 a[4], const f32 b[4]) {
     for (s32 j = 0; j < 4; ++j) out[j] = a[j] - b[j];
 }
 
-}  // namespace
+}
 
-// @gow1 0011aa08 @gow2 002e5aa4  triangle (A, B, C) against the spheres first.. of a chain: each sphere it touches (its
-// distance + 0.1 inside the grown radius) adds a push of radius - distance to `out` and counts in `n`: along
-// the triangle's normal when the triangle is big enough (twice its area / the cell area at least _e20) and
-// the sphere is on its back, else away from the sphere's center (sphere data bit 0 always)
+// @gow1 0011aa08 @gow2 002e5aa4
 void cloth_triangle_push(Cloth* c, const be<f32>* pa, const be<f32>* pb, const be<f32>* pc, s32 first, s32 count,
                          f32 out[4], s32& n) {
     f32 a[4], b[4], cc[4], ab[4], ac[4], bc[4];
@@ -587,8 +558,7 @@ void cloth_triangle_push(Cloth* c, const be<f32>* pa, const be<f32>* pb, const b
     }
 }
 
-// @gow1 0011aff0 @gow2 002e608c  the grid cells from (row, col), rstep x cstep of them, against the spheres of one chain: per
-// cell its two triangles' pushes added to their corners' sums (`acc`, 4 floats per point) and counts (`cnt`)
+// @gow1 0011aff0 @gow2 002e608c
 void cloth_cell_push(Cloth* c, s32 row, s32 col, s32 rstep, s32 cstep, s32 first, s32 count, be<f32>* acc,
                      be<s32>* cnt) {
     const s32 cols = c->cols;
@@ -620,10 +590,7 @@ void cloth_cell_push(Cloth* c, s32 row, s32 col, s32 rstep, s32 cstep, s32 first
     }
 }
 
-// @gow1 0011e4dc @gow2 002e6654  the collisions against the sphere chains: per 2 x 2 block of cells (two triangles), each
-// chain whose sphere is near a triangle's plane and touches it either pushes the block's cells (a chain of
-// spheres) or has its sub-chains tried (a chain of chains; a miss skips past them); then every pushed point
-// moves by its mean push, its last position kept behind by CollisionBounce * the mean sphere motion
+// @gow1 0011e4dc @gow2 002e6654
 void cloth_collide_chains(Cloth* c, ClothPoint* points) {
     const s32 cols = c->cols, rows = c->rows, chains = c->chain_count;
     g_006a2508 = 3;
@@ -670,7 +637,6 @@ void cloth_collide_chains(Cloth* c, ClothPoint* points) {
                 n2y = n2y * il;
             }
             const f32 d2 = std::fmaf(A[2], n2z, std::fmaf(A[0], n2x, A[1] * n2y));
-            // triangle 1 (C, A, D) and triangle 2 (B, D, A)
             f32 t1ab[4], t1ac[4], t2ab[4], t2ac[4], t2bc[4];
             sub4(t1ab, A, C);
             sub4(t1ac, D, C);
@@ -727,10 +693,7 @@ void cloth_collide_chains(Cloth* c, ClothPoint* points) {
     }
 }
 
-// @gow1 0011c68c @gow2 002e478c  the grid written into the model's joints (`out` = the base joint's local matrix, rows of
-// bind_cols joints): per point a matrix with row 0 the parent joint's x axis, row 1 the direction from the
-// next column, row 2 their cross product and row 3 the point (scaled about the parent's origin by its inverse
-// x scale), all taken into the orthonormalized parent joint's space
+// @gow1 0011c68c @gow2 002e478c
 void cloth_write_joints(Cloth* c, Mat4* out) {
     Model* model = c->model.get();
     const s32 rstep = c->_e10, cstep = c->subdiv, cols = c->cols, rows = c->rows;
@@ -807,4 +770,4 @@ void cloth_write_joints(Cloth* c, Mat4* out) {
     }
 }
 
-}  // namespace gowc::game
+}

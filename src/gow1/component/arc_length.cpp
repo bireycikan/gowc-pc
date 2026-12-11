@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Hermite / Catmull arc-length helpers
-// (approximate length, Newton parameter solve, Gauss quadrature).
 #include "gowc/types.h"
 
 #include <cmath>
@@ -8,9 +6,9 @@ namespace gowc::component {
 
 static f32 hermite_speed(f32 t, f32* p0, f32* m0, f32* p1, f32* m1) {
     f32 t2 = t * t;
-    f32 d01 = t2 * 6.0f + f32(t * -6.0);           // 6t^2 - 6t
-    f32 d11 = t2 * -6.0f + f32(t * 6.0);           // -6t^2 + 6t
-    f32 d10 = f32(t * -2.0 + f64(t2 * 3.0));       // 3t^2 - 2t
+    f32 d01 = t2 * 6.0f + f32(t * -6.0);
+    f32 d11 = t2 * -6.0f + f32(t * 6.0);
+    f32 d10 = f32(t * -2.0 + f64(t2 * 3.0));
     f32 d00 = f32(t * -4.0 + f64(t2 * 3.0)) + 1.0f;
     f32 x = d10 * m1[0] + d11 * p1[0] + d01 * p0[0] + d00 * m0[0];
     f32 y = d10 * m1[1] + d11 * p1[1] + d01 * p0[1] + d00 * m0[1];
@@ -32,9 +30,8 @@ static f32 catmull_speed(f32 t, f32* p0, f32* p1, f32* p2, f32* p3) {
 }
 
 // @gow1 002f03cc @gow2 00203dec
-// Newton solve: find t in [0,1] so Hermite arc length from 0≈`target` (param_1), start guess `t0`.
 f32 hermite_arclen_newton(f32 target, f32 t0, f32* p0, f32* m0, f32* p1, f32* m1, void*, void*,
-                          f32* /*unused*/, u32 iters) {
+                          f32*, u32 iters) {
     if (target < 1.192092895507813e-07) return t0;
     f32 t = t0;
     f32 spd = hermite_speed(t, p0, m0, p1, m1);
@@ -50,10 +47,8 @@ f32 hermite_arclen_newton(f32 target, f32 t0, f32* p0, f32* m0, f32* p1, f32* m1
 }
 
 // @gow1 002f0630 @gow2 00204050
-// Sampled Catmull arc-length estimate over `n` steps (derivative weights at t=0 seed the first).
 f32 catmull_arclen_sample(f32* p0, f32* p1, f32* p2, f32* p3, s32 n) {
     f32 sum = 0.0f;
-    // Initial speed uses Catmull tangent weights at t=0: (-0.5,0,0.5,0) on (p0,p1,p2,p3).
     f32 sx = p2[0] * 0.5f + p0[0] * -0.5f;
     f32 sy = p2[1] * 0.5f + p0[1] * -0.5f;
     f32 sz = p2[2] * 0.5f + p0[2] * -0.5f;
@@ -69,11 +64,9 @@ f32 catmull_arclen_sample(f32* p0, f32* p1, f32* p2, f32* p3, s32 n) {
 }
 
 // @gow1 002f0a44 @gow2 00204464
-// Sampled Hermite arc-length (derivative basis at each sample).
 f32 hermite_arclen_sample(f32* p0, f32* m0, f32* p1, f32* m1, s32 n) {
     f32 sum = 0.0f;
     f32 prev = hermite_speed(0.0f, p0, m0, p1, m1);
-    // At t=0 hermite deriv weights collapse toward m0 (ghidra seeds with m0 only).
     prev = f32(std::sqrt(f64(m0[0] * m0[0] + m0[1] * m0[1] + m0[2] * m0[2])));
     if (n <= 0) return 0.0f;
     for (s32 i = 1; i <= n; ++i) {
@@ -102,12 +95,10 @@ f32 catmull_arclen_newton(f32 target, f32 t0, f32* p0, f32* p1, f32* p2, f32* p3
     return t;
 }
 
-// Gauss-Legendre style pairs used by 0x2f07f8 / 0x2f0e84 (mid ± half * nodes).
 // @gow1 002f07f8 @gow2 00204218
 f32 hermite_arclen_gauss(f32 lo, f32 hi, f32* p0, f32* m0, f32* p1, f32* m1) {
     f32 mid = (hi + lo) * 0.5f;
     f32 half = (hi - lo) * 0.5f;
-    // 3-point-ish sampling mirrored from the PS3 unrolled body (weights absorbed into half).
     f32 s0 = hermite_speed(mid, p0, m0, p1, m1);
     f32 s1 = hermite_speed(mid - half * 0.7745967f, p0, m0, p1, m1);
     f32 s2 = hermite_speed(mid + half * 0.7745967f, p0, m0, p1, m1);
@@ -124,4 +115,4 @@ f32 catmull_arclen_gauss(f32 lo, f32 hi, f32* p0, f32* p1, f32* p2, f32* p3) {
     return half * (0.8888889f * s0 + 0.5555556f * (s1 + s2));
 }
 
-}  // namespace gowc::component
+}

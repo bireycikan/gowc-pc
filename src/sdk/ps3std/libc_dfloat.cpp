@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - Dinkumware D/F float helpers (0x32d164–0x32dc58).
-// Public strtod/_Dscale are already @lib'd; these remain for locale _Stod / printf float paths.
-// Host IEEE doubles implement scale/mul/add; unpack/pack match the PS3 Drep layout.
 #include <cmath>
 #include <cstring>
 
@@ -12,7 +9,6 @@ gowc::s32* fn_0031b108();
 
 namespace gowc::ps3std {
 
-// Dinkumware D: exp @0 (IEEE_exp + 0x3c00), mantissa @8 with high bit set.
 struct Drep {
     s32 exp;
     u32 pad;
@@ -23,8 +19,8 @@ static_assert(sizeof(Drep) == 16);
 namespace {
 
 constexpr s32 k_erange = s32(0x8001001C);
-constexpr s32 k_dbias = 0x3C00;   // 0x3fff - 1023
-constexpr s32 k_fbias = 0x3F80;   // 0x3fff - 127
+constexpr s32 k_dbias = 0x3C00;
+constexpr s32 k_fbias = 0x3F80;
 
 u64 d_bits(f64 x) {
     u64 u;
@@ -54,7 +50,6 @@ Drep* unpack_bits(u64 bits, Drep* out) {
         }
         out->man = (frac << 11) | 0x8000000000000000ull;
         out->exp = s32(0 + k_dbias - shift);
-        // match PS3 denormal path: search from bit 0xc
         return out;
     }
     out->man = (frac << 11) | 0x8000000000000000ull;
@@ -67,7 +62,6 @@ f64 pack_d(const Drep& d, u32* err) {
     if (u32(e) > 0x7fe) {
         if (s32* p = fn_0031b108()) *p = k_erange;
         if (err) *err |= 1;
-        // Inf with sign of overflow direction
         u64 hi = (e < 0) ? 0 : (0x7ffull << 52);
         return d_from(hi);
     }
@@ -93,7 +87,6 @@ f32 f32_inf() {
 }
 
 f64 pack_f_bits(const Drep& d, u32* err) {
-    // Same as PS3 float pack; return as double of that float.
     s32 e = d.exp - k_fbias;
     if (u32(e) > 0xfe) {
         if (s32* p = fn_0031b108()) *p = k_erange;
@@ -118,24 +111,20 @@ f64 pack_f_bits(const Drep& d, u32* err) {
     return f64(f);
 }
 
-}  // namespace
+}
 
-// Normalize 64-bit D mantissa stored as 4×u16 (mid-_Dscale entry). Stub: classify ok.
 // @gow1 0032d164 @gow2 0037bf1c
-s16 dnorm(u16* /*words*/) { return 1; }
+s16 dnorm(u16*) { return 1; }
 
-// *px *= 10^n (Dinkumware decimal scale used by strtod/printf).
 // @lib gow1 0032d328 @lib gow2 0037c0e0
-f64 dscale10(f64 x, s32 /*unused*/, s32 n, u32* /*err*/) {
+f64 dscale10(f64 x, s32, s32 n, u32*) {
     if (n == 0 || x == 0.0) return x;
     return x * std::pow(10.0, n);
 }
 
-// Normalize 32-bit F mantissa (2×u16).
 // @gow1 0032d3d8 @gow2 0037c190
-s16 fnorm(u16* /*words*/) { return 1; }
+s16 fnorm(u16*) { return 1; }
 
-// float → Drep (exp bias 0x3f80).
 // @gow1 0032d4dc @gow2 0037c294
 Drep* funpack(f64 x, Drep* out) {
     f32 f = f32(x);
@@ -148,7 +137,6 @@ Drep* funpack(f64 x, Drep* out) {
     if (exp == 0) {
         s32 adj = 0;
         if (frac) {
-            // rare denormal path - leave signed zero man
             adj = 0;
         }
         out->exp = s32(k_fbias - adj);
@@ -159,40 +147,34 @@ Drep* funpack(f64 x, Drep* out) {
     return out;
 }
 
-// double → Drep.
 // @gow1 0032d580 @gow2 0037c338
 Drep* dunpack(f64 x, Drep* out) { return unpack_bits(d_bits(x), out); }
 
-// Drep multiply via host double.
 // @gow1 0032d62c @gow2 0037c3e4
-Drep* dmul(Drep* out, Drep a, u64 /*ah*/, Drep b, u64 /*bh*/) {
+Drep* dmul(Drep* out, Drep a, u64, Drep b, u64) {
     f64 r = pack_d(a, nullptr) * pack_d(b, nullptr);
     return unpack_bits(d_bits(r), out);
 }
 
-// Drep subtract via host.
 // @gow1 0032d744 @gow2 0037c4fc
-void dsub(Drep* out, Drep a, u64 /*ah*/, Drep b, u64 /*bh*/) {
+void dsub(Drep* out, Drep a, u64, Drep b, u64) {
     f64 r = pack_d(a, nullptr) - pack_d(b, nullptr);
     unpack_bits(d_bits(r), out);
 }
 
-// Drep add via host.
 // @gow1 0032d880 @gow2 0037c638
-void dadd(Drep* out, Drep a, u64 /*ah*/, Drep b, u64 /*bh*/) {
+void dadd(Drep* out, Drep a, u64, Drep b, u64) {
     f64 r = pack_d(a, nullptr) + pack_d(b, nullptr);
     unpack_bits(d_bits(r), out);
 }
 
-// Multiply Drep by 10^n.
 // @lib gow1 0032d918 @lib gow2 0037c6d0
-Drep* dtento(Drep* out, Drep in, u64 /*man*/, s32 n) {
+Drep* dtento(Drep* out, Drep in, u64, s32 n) {
     f64 x = pack_d(in, nullptr);
     x = dscale10(x, 0, n, nullptr);
     return unpack_bits(d_bits(x), out);
 }
 
-// Drep → IEEE double bits (returned as u64).
 // @gow1 0032db30 @gow2 0037c8e8
 u64 dpack_bits(u64 exp_hi, u64 man, u32* err) {
     Drep d{};
@@ -202,7 +184,6 @@ u64 dpack_bits(u64 exp_hi, u64 man, u32* err) {
     return d_bits(x);
 }
 
-// Drep → IEEE float (returned as double of that float).
 // @gow1 0032dc58 @gow2 0037ca10
 f64 fpack(u64 exp_hi, u64 man, u32* err) {
     Drep d{};
@@ -211,7 +192,7 @@ f64 fpack(u64 exp_hi, u64 man, u32* err) {
     return pack_f_bits(d, err);
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 using gowc::s32;

@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the hero camera's two debug states (game/hero_camera.cpp
-// hero_cam_frame runs state 2 "viewer" and state 3 "free") - (A's area 0x550d4-0x55db0).
-//
-// Both move the game camera node (the hero camera's +8) straight from the pad channels (the hero camera's
-// channel set +0x864: value[2..8] the sticks and triggers, bits 0x01000000 / 0x02000000 two buttons).
-// The free state also keeps a cursor and a picked object:
-//   +0x8b4 / +0x8b8  the cursor's x / y on the view (-1..1)
-//   +0x8bc..+0x8c8   the picked point in the picked object's frame
-//   +0x8cc           1 while an object is picked (a hit instance with flag 4 in its +0xec)
-//   +0x8d0           a distance the third channel moves (not read here)
-//   +0x8d4           the picked instance
 #include "gow1/engine/camera.h"
 #include "gow1/engine/channel_set.h"
 #include "gow1/engine/coll_query.h"
@@ -23,16 +12,16 @@
 #include <cstdio>
 
 extern "C" {
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;   // the default level (the collision world)
-extern gowc::be<gowc::u32> g_hero_cam;                // hero_camera.cpp 0x53a1ac
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
+extern gowc::be<gowc::u32> g_hero_cam;
 }
 
 namespace gowc::vfs {
-Var* add_bits(const char* dir, const char* name, void* value, u32 mask);   // 0x1c37e8 variables_b.cpp
+Var* add_bits(const char* dir, const char* name, void* value, u32 mask);
 s32 add_vec(const char* dir, const char* name, void* value, u32 mask, f32 min, f32 max, f32 step, s32 extra,
-            const char* letters);                                          // 0x1c3c30 variables_b.cpp
-Var* add_string32_flagged(const char* dir, const char* name, char* buf);   // 0x1c40d0 variables_b.cpp
-}  // namespace gowc::vfs
+            const char* letters);
+Var* add_string32_flagged(const char* dir, const char* name, char* buf);
+}
 
 namespace gowc::game {
 
@@ -44,8 +33,6 @@ T& at(u8* base, u32 off) { return *reinterpret_cast<T*>(base + off); }
 engine::Camera* game_cam(u8* cam) { return at<bep<engine::Camera>>(cam, 8).get(); }
 engine::ChannelSet* pads(u8* cam) { return at<bep<engine::ChannelSet>>(cam, 0x864).get(); }
 
-// the node's new local matrix: a new stamp (kept only without a parent joint), its view redone (+0x100),
-// +0xf0 cleared (the PS3 code writes these in this order)
 void cam_local_put(engine::Camera* c, const engine::Mat4& m) {
     c->local = m;
     const u64 s = u64(engine::g_xform_stamp) + 1;
@@ -61,8 +48,6 @@ engine::Mat4 identity() {
     return m;
 }
 
-// the segment from the camera along dir for 16000 units through the default level (query flags 2, the
-// given first word)
 s32 cam_ray(const V4& from, const V4& dir, u32 first) {
     engine::CollQuery& q = engine::g_coll_query;
     q._10[5] = 0;
@@ -76,13 +61,8 @@ s32 cam_ray(const V4& from, const V4& dir, u32 first) {
     return engine::level_hit_segment(g_00563984.get(), engine::Vec4{from.x, from.y, from.z, from.w}, to);
 }
 
-}  // namespace
+}
 
-// State 3, the free camera: with button 0x01000000 held the sticks slide the camera (x/y) and move the
-// cursor, else they turn it (x by channel 4, y by 3, z by 5) and slide it on all three axes (z by channel
-// 8). A press of 0x02000000 picks what lies under the cursor (an instance with flag 4: its point kept in the
-// instance's frame); channel 2 moves +0x8d0; while something is picked the cursor's ray is cast again each
-// frame (query word 0x80000000; the result is not used).
 // @gow1 000550d4
 void cam_free_frame(u8* cam) {
     engine::ChannelSet* js = pads(cam);
@@ -104,16 +84,13 @@ void cam_free_frame(u8* cam) {
     render::mat4_mul(&m, &move, &cam_node_world(node));
     cam_local_put(node, m);
 
-    // the cursor
     f32 x = at<be<f32>>(cam, 0x8b4), y = at<be<f32>>(cam, 0x8b8);
-    if (held) {   // the PS3 reads the bit again
+    if (held) {
         x = std::fma(f32(pads(cam)->value.get()[3]), -0.02f, x);
         at<be<f32>>(cam, 0x8b4) = x;
         y = std::fma(f32(pads(cam)->value.get()[4]), -0.02f, y);
         at<be<f32>>(cam, 0x8b8) = y;
     }
-    // kept within -1..1 (the held path tests "<= -1", the other "> -1": they differ only for a NaN, and
-    // y's test follows the path x took)
     const bool x_low = held ? x <= -1.0f : !(x > -1.0f);
     if (x_low) {
         x = -1.0f;
@@ -129,7 +106,6 @@ void cam_free_frame(u8* cam) {
     }
     at<be<f32>>(cam, 0x8b8) = y;
 
-    // the cursor's ray: x and y times the field of view along the camera's x and y rows, and -z
     node = game_cam(cam);
     const engine::Mat4& w = cam_node_world(node);
     const f32 fx = node->fov;
@@ -152,7 +128,6 @@ void cam_free_frame(u8* cam) {
     js = pads(cam);
     if (u32(js->bits) & ~u32(js->prev_bits) & 0x02000000) {
         if (!cam_ray(from, dir, 0)) {
-            // nothing hit: the pick is kept
         } else {
             const engine::CollHit& h = engine::g_coll_hit;
             u8* inst = static_cast<u8*>(h.instance.get());
@@ -177,8 +152,6 @@ void cam_free_frame(u8* cam) {
     if (u32(at<be<u32>>(cam, 0x8cc))) cam_ray(from, dir, 0x80000000u);
 }
 
-// State 2, the viewer: the camera turned in place (x by channel 4, y by 3, z by 5 / 100) and slid along its
-// turned axes (x by channel 6, y by 7, z by channel 8 x -20).
 // @gow1 0005595c
 void cam_viewer_frame(u8* cam) {
     const be<f32>* v = pads(cam)->value.get();
@@ -204,11 +177,7 @@ void cam_viewer_frame(u8* cam) {
     cam_local_put(game_cam(cam), out);
 }
 
-// @gow1 00053010  the follow camera turned toward its focus: the view angle eases (by
-// `fade`) toward twice the angle the hero camera's focus radius (+0x758, x16) subtends at the focus point
-// (the target +0x174's +0x64..+0x70); the camera matrix's rotation slerps (by `fade`) to the one looking
-// along the focus-to-camera direction with the camera's up (+0x740) across it (rows: up x dir, dir x side,
-// dir; the last row's w is the camera's w less the focus's)
+// @gow1 00053010
 void cam_focus_turn(f32 fade, u8* cam, engine::Mat4* m, be<f32>* fov) {
     if (fade == 0.0f) return;
     u8* t = ptr<u8>(u32(at<be<u32>>(cam, 0x174)));
@@ -228,7 +197,6 @@ void cam_focus_turn(f32 fade, u8* cam, engine::Mat4* m, be<f32>* fov) {
         const f32 inv = 1.0f / len;
         dz *= inv, dx *= inv, dy *= inv;
     }
-    // side = up x dir
     const f32 ux = at<be<f32>>(cam, 0x740), uy = at<be<f32>>(cam, 0x744), uz = at<be<f32>>(cam, 0x748);
     f32 sy = std::fmaf(uz, dx, -(ux * dz));
     f32 sx = std::fmaf(uy, dz, -(uz * dy));
@@ -265,9 +233,7 @@ void cam_focus_turn(f32 fade, u8* cam, engine::Mat4* m, be<f32>* fov) {
     m->m[10] = 1.0f - (yy + xx);
 }
 
-// @gow1 000519f0  the debug variables of a camera definition (nothing calls it): the view (position, elevation,
-// rotation, angle of view), the definition's flags (+4) and values, its 12 "from camera" tweens (0x20
-// bytes each: name, time +0x18, ignore +0x1c) and its state filter bits; each part only when given
+// @gow1 000519f0
 void hero_cam_vars_add(void*, const char* dir, u8* view, u8* def, u8* from) {
     using namespace vfs;
     if (view) {
@@ -335,5 +301,5 @@ void hero_cam_vars_add(void*, const char* dir, u8* view, u8* def, u8* from) {
     add_f32(dir, "Mic Boom Ratio", def + 0x3c);
 }
 
-}  // namespace gowc::game
+}
 

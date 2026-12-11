@@ -1,21 +1,17 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Game's one-shot vibration (the
-// unit 0xb5404-0xb5b70 is force_feedback.cpp). The Game object (+0x15a8) asks for it each frame until it ends.
 #include "gow1/engine/rumble.h"
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b74c;                     // the frame time (seconds)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b658;     // the ForceFeedback template (game_templates.cpp)
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b658;
 }
 
 namespace gowc::game {
 
-extern bep<engine::RumblePlayer> g_rumble_player;   // 0x53b64c force_feedback.cpp
-extern be<u32> g_rumble_0053b654;                   // 0x53b654 force_feedback.cpp: the one-shot's time left (f32)
+extern bep<engine::RumblePlayer> g_rumble_player;
+extern be<u32> g_rumble_0053b654;
 
-// @gow1 000b5700  a one-shot vibration (ForceFeedback instance `ref`): started when none runs (its time from
-// the instance's +0x9c, parameter 100), then aged by the frame time (released when it runs out) and the
-// player updated; true while time is left
+// @gow1 000b5700
 u32 rumble_one_shot(s32 ref) {
     auto& left = reinterpret_cast<be<f32>&>(g_rumble_0053b654);
     if (f32(left) <= 0.0f) {
@@ -33,4 +29,4 @@ u32 rumble_one_shot(s32 ref) {
     return f32(left) > 0.0f ? 1u : 0u;
 }
 
-}  // namespace gowc::game
+}

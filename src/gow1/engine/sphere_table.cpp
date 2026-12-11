@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: sphere tables (see sphere_table.h).
 #include "gow1/engine/sphere_table.h"
 
 #include <cmath>
@@ -8,14 +7,13 @@
 namespace gowc::engine {
 
 namespace {
-// the PS3 squares dy, then adds dx*dx and dz*dz with fused multiply-adds (fmadds)
 inline f32 dist2(f32 dx, f32 dy, f32 dz) { return std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)); }
-}  // namespace
+}
 
 // @gow1 001b63e4 @gow2 002aa13c
 void sphere_table_clear(SphereTable* t) { t->used = 0; }
 
-// @gow1 001b63f0 @gow2 002aa148  (no capacity check)
+// @gow1 001b63f0 @gow2 002aa148
 void sphere_table_add(SphereTable* t, const Vec4& sphere, u32 owner, u32 collides_with) {
     SphereEntry& e = t->entries.get()[s32(t->used)];
     e.sphere.x = f32(sphere.x);
@@ -27,7 +25,7 @@ void sphere_table_add(SphereTable* t, const Vec4& sphere, u32 owner, u32 collide
     t->used = s32(t->used) + 1;
 }
 
-// @gow1 001b644c @gow2 002aa1a4  the owners of the entries that overlap `sphere`, at most `max`
+// @gow1 001b644c @gow2 002aa1a4
 s32 sphere_table_query(SphereTable* t, const Vec4& sphere, be<u32>* out, s32 max) {
     const f32 x = sphere.x, y = sphere.y, z = sphere.z, r = sphere.w;
     s32 n = 0;
@@ -46,7 +44,7 @@ s32 sphere_table_query(SphereTable* t, const Vec4& sphere, be<u32>* out, s32 max
 s32 sphere_table_query_masked(SphereTable* t, const Vec4& sphere, be<u32>* out, s32 max, const be<u32>* mask) {
     const u32 m = *mask;
     const f32 x = sphere.x, y = sphere.y, z = sphere.z, r = sphere.w;
-    if (m == 0) sphere_table_query(t, sphere, out, max);   // (its count is not kept)
+    if (m == 0) sphere_table_query(t, sphere, out, max);
     s32 n = 0;
     for (s32 i = 0; i < s32(t->used); ++i) {
         const SphereEntry& e = t->entries.get()[i];
@@ -66,8 +64,7 @@ s32 sphere_table_query_masked(SphereTable* t, const Vec4& sphere, be<u32>* out, 
 // @gow1 001b64f8 @gow2 002aa250 @gow1 001b6520 @gow2 002aa278
 void sphere_table_free(SphereTable* t) { mem::free(t->entries.get()); }
 
-// @gow1 001b65b4 @gow2 002aa30c  every overlapping pair whose masks match (either way) as two owner words; `max_words`
-// counts words. First each entry's category is taken from its owner (owner+0x20 when owner+0x28 is set).
+// @gow1 001b65b4 @gow2 002aa30c
 s32 sphere_table_find_pairs(SphereTable* t, be<u32>* out, s32 max_words) {
     for (s32 i = 0; i < s32(t->used); ++i) {
         SphereEntry& e = t->entries.get()[i];
@@ -97,11 +94,11 @@ s32 sphere_table_find_pairs(SphereTable* t, be<u32>* out, s32 max_words) {
     return n;
 }
 
-// @gow1 001b68bc @gow2 002aa614 @gow1 001b6548 @gow2 002aa2a0  (the name is not used)
+// @gow1 001b68bc @gow2 002aa614 @gow1 001b6548 @gow2 002aa2a0
 void sphere_table_init(SphereTable* t, const char*, u32 capacity) {
     t->capacity = capacity;
     t->entries = static_cast<SphereEntry*>(mem::heap_alloc(mem::heap_current(), capacity * 0x1c, 0x10));
     t->used = 0;
 }
 
-}  // namespace gowc::engine
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - GOW1 SCREAM: volume groups, duckers, playback mode and the
-// volume/pan math (0x3d1e40..0x3d4348).
 #include "gow1/scream/volume.h"
 
 #include <cmath>
@@ -12,20 +10,16 @@ namespace gowc::snd {
 
 namespace {
 
-// 1 << n as the PS3's slw computes it (shift counts 32..63 give 0)
 u32 group_bit(s32 n) {
     u32 s = u32(n) & 63;
     return s < 32 ? 1u << s : 0;
 }
 
-constexpr float kDegToRad = 0x1.1df458p-6f;     // 0x3c8efa2c, a little under pi/180
-constexpr float kPi = 0x1.921fb6p+1f;           // 0x40490fdb
-constexpr float kAlmostOne = 0x1.ffffdep-1f;    // 0x3f7fffef
-constexpr float kInvSqrt2 = 0x1.69fbe8p-1f;     // 0x3f34fdf4 = 0.707
+constexpr float kDegToRad = 0x1.1df458p-6f;
+constexpr float kPi = 0x1.921fb6p+1f;
+constexpr float kAlmostOne = 0x1.ffffdep-1f;
+constexpr float kInvSqrt2 = 0x1.69fbe8p-1f;
 
-// The angle (degrees, 0..360) a pan comes out at once the sound's spread is applied: the spread folds the
-// pan towards the front/back axis (it is scaled by |cos spread| around 0 or 180), and a spread between 90
-// and 270 turns the sound around. Inlined three times in compute_output_gains.
 float spread_pan_angle(float pan, float spread) {
     while (spread > 360.0f) spread -= 360.0f;
     while (spread < 0.0f) spread += 360.0f;
@@ -37,7 +31,7 @@ float spread_pan_angle(float pan, float spread) {
     float a = pan;
     if (a > 270.0f) a = a - 360.0f;
     if (a >= 90.0f) {
-        a = std::fmaf(c, a - 180.0f, 180.0f);   // fmadds
+        a = std::fmaf(c, a - 180.0f, 180.0f);
     } else {
         a = a * c;
     }
@@ -52,8 +46,6 @@ float spread_pan_angle(float pan, float spread) {
     return a;
 }
 
-// kModeCurve / STEREOHP: pulls the angle towards the speaker directions 90 * n (a quadratic ease per quadrant).
-// Inlined twice in compute_output_gains.
 float curve_angle(float a) {
     float t;
     float x;
@@ -81,12 +73,12 @@ float curve_angle(float a) {
     return std::fmaf(x, 90.0f, 270.0f);
 }
 
-}  // namespace
+}
 
 // @gow1 003d1e40 @gow2 0043c110
 s32 sound_vol_group(const SFXBlock* block, s16 index) {
     if (block == nullptr) return -1;
-    if (block->_14 <= index) return -1;   // a negative index is not caught
+    if (block->_14 <= index) return -1;
     return block->sounds[index].vol_group;
 }
 
@@ -95,7 +87,6 @@ void reset_group_duckers() {
     for (s32 i = 0; i < 32; i++) {
         g_group_duckers[i].source = -1;
     }
-    // only groups 0..30 are reset; group 31's attenuation stays as it is
     for (s32 i = 0; i < 31; i++) {
         g_group_atten[i] = 0x10000;
     }
@@ -119,7 +110,6 @@ s16 get_volume_curve() {
 
 // @gow1 003d1f28 @gow2 0043c1f8
 void compute_volume_pan(s32 vol, s32 pan_a, s32 vol2, s32 pan_b, s32 pan_c, be<s32>* out, u32 flags) {
-    // out[0] = volume (0..0x7ffe), out[1] = pan in degrees (or pan_b as it is when <= -20000)
     if (g_812398 != 0) {
         vol = vol * vol / 127;
         vol2 = vol2 * vol2 / 127;
@@ -152,12 +142,10 @@ void pan_to_lr(s32 vol, s32 pan, be<s16>* lr) {
     s32 idx = (pan > 269) ? pan - 270 : pan + 90;
     s32 left, right;
     if (idx > 179) {
-        // behind the listener: the table's two channels swap
         const be<s16>* e = &g_pan_table2[(idx - 180) * 2];
         right = vol * e[0] / 16383;
         left = vol * e[1] / 16383;
         if (mode & 0x8008) {
-            // phase-invert one channel; the previous output's signs say which, so it stays continuous
             if (lr[0] < 0) {
                 if (lr[1] >= 0 || right <= left) {
                     left = -left;
@@ -174,7 +162,6 @@ void pan_to_lr(s32 vol, s32 pan, be<s16>* lr) {
         const be<s16>* e = &g_pan_table2[idx * 2];
         left = vol * e[0] / 16383;
         right = vol * e[1] / 16383;
-        // in front (whatever the mode): keep the sign the previous output had
         s32 old_l = lr[0];
         s32 old_r = lr[1];
         if ((old_l < 0) != (old_r < 0)) {
@@ -198,14 +185,12 @@ s16 group_scaled_volume(s16 vol, s32 group) {
     s32 v = (vol == 0x7fff) ? 0x7ffe : vol;
     s32 atten = g_group_atten[group];
     if (g_volume_curve == 2) {
-        // linear: v * volume/1024 * atten/65536 in one 32-bit product, which wraps at full volume
-        // (0x400 * 0x10000 = 1 << 26) on the PS3 too
         u32 p = u32(atten) * (u32(v) * u32(s32(g_group_volume[group])));
         return s16(p >> 26);
     }
     s32 gv = g_group_volume[group];
     u32 a = u32(atten);
-    if (u32(atten - 1) <= 0xfffe) a = (u32(atten) * u32(atten)) >> 16;   // squared below 1.0
+    if (u32(atten - 1) <= 0xfffe) a = (u32(atten) * u32(atten)) >> 16;
     s32 g2 = gv * gv / 1024;
     s32 x = s32((a * u32(g2)) >> 16);
     return s16(v * x / 1024);
@@ -229,7 +214,6 @@ void set_group_ducker(u32 group, const GroupDucker* params) {
     s32 attack_time = params->attack;
     s32 target = params->target;
     *d = *params;
-    // times are 16.16 seconds at 30 ticks a second; the steps move 1.0 - target in that many ticks
     s32 ticks = (attack_time * 30) >> 16;
     if (ticks == 0) ticks = 1;
     d->attack = (0x10000 - target) / ticks;
@@ -272,7 +256,6 @@ void apply_playback_mode() {
     if (u32(count - 1) > 15) return;
     bep<nsynth::LayoutNode> outs[16];
     nsynth::get_layouts(outs);
-    // the PS3 leaves the name unset when no output mode bit is set (it then matches nothing)
     char name[12] = {};
     s32 mode = g_playback_mode;
     if (mode & kModeStereo) {
@@ -311,7 +294,7 @@ void apply_playback_mode() {
         }
         synth_set_speaker_mode(2);
     }
-    s32 found = 0;   // the last output with that name, else the first
+    s32 found = 0;
     for (s32 i = 0; i < count; i++) {
         if (std::strcmp(outs[i]->layout->name, name) == 0) found = i;
     }
@@ -346,8 +329,6 @@ s32 handle_vol_group(u32 handle) {
 // @gow1 003d2bd0 @gow2 0043cea0
 void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float wet, float pan_offset, float spread,
                           s32 group, s16 flags, be<f32>* gains) {
-    // vol_pan: the voice's volume/pan pair (compute_volume_pan); gains: the voice's 8 output gains, whose
-    // previous values decide the phase in the DPL2 modes. group is not read.
     (void)group;
     s32 pan = vol_pan[1];
     if (pan > -20000) {
@@ -362,7 +343,6 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
     s32 mode = g_playback_mode;
 
     if (mode & kModeTablePan) {
-        // plain table panning: left/right only
         if (mode & kModeMono) {
             if (pan == -20005) {
                 gains[0] = 0.0f;
@@ -373,7 +353,7 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
             }
             return;
         }
-        s32 idx;   // pan + 90 (mod 360): 0..179 front, 180..359 behind
+        s32 idx;
         switch (pan) {
         case -20007: idx = 240; break;
         case -20006: idx = 300; break;
@@ -397,7 +377,6 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
         const be<s16>* table = g_pan_table;
         float l, r;
         if (idx > 179) {
-            // behind: the table's channels swap
             const be<s16>* e = &table[(idx - 180) * 2];
             l = vol * (float(e[1]) / 16383.0f);
             r = (float(e[0]) / 16383.0f) * vol;
@@ -423,7 +402,6 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
             r = vol * (float(e[1]) / 16383.0f);
             l = vol * (float(e[0]) / 16383.0f);
             if (mode & kModeDpl2) {
-                // in front: keep the previous output's sign (the louder channel's when they differ)
                 float old_l = gains[0];
                 if (old_l < 0.0f) {
                     float old_r = gains[1];
@@ -454,13 +432,11 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
         float v = vol * dry;
         if (v > 0.0f) {
             if (!(flags & 0x400)) {
-                // positional
                 if (pan > -20000) {
                     nsynth::panner_gains(gains, float(pan) * kDegToRad, spread * kDegToRad, 1.0f);
                 } else if (pan >= -20007) {
-                    nsynth::panner_gains(gains, float(pan), 1.0f, 1.0f);   // a fixed position, passed as is
+                    nsynth::panner_gains(gains, float(pan), 1.0f, 1.0f);
                 }
-                // (other positions keep the previous gains)
                 for (s32 i = 0; i < 8; i++) {
                     gains[i] = v * gains[i];
                 }
@@ -478,7 +454,7 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
         }
         float w = vol * wet;
         if (pan == -20005 && w == 0.0f) {
-            gains[5] = v;   // a silent sound with no wet level gets the dry level there
+            gains[5] = v;
         } else {
             gains[5] = w;
         }
@@ -505,7 +481,7 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
             break;
         }
         if (pan == -20001 || pan == -20000) {
-            nsynth::panner_gains(gains, float(pan), 0.0f, 1.0f);   // these two go to the panner as they are
+            nsynth::panner_gains(gains, float(pan), 0.0f, 1.0f);
         } else {
             nsynth::panner_gains(gains, a * kDegToRad, 0.0f, 1.0f);
         }
@@ -520,7 +496,7 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
     if (mode & kModeDpl2) {
         float a;
         float rad = 0.0f;
-        s32 front = -1;   // the fixed positions know it; -1: from the angle
+        s32 front = -1;
         switch (pan) {
         case -20007: front = 1; a = 150.0f; rad = 0x1.4f1a58p+1f; break;
         case -20006: front = 0; a = 210.0f; rad = 0x1.d524e0p+1f; break;
@@ -551,7 +527,6 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
         float v = vol * dry;
         gains[1] = v * gains[1];
         gains[0] = v * gains[0];
-        // phase: one channel of a rear source is inverted, picked from the previous output's signs
         if (pan != -20004) {
             if (front < 0 && a >= 30.0f) front = a < 180.0f;
             if (front > 0) {
@@ -583,7 +558,6 @@ void compute_output_gains(const be<s32>* vol_pan, float vol, float dry, float we
         return;
     }
 
-    // no output mode: centred mono on left and right
     if (pan == -20005) {
         gains[0] = 0.0f;
         gains[1] = 0.0f;
@@ -667,7 +641,6 @@ void refresh_group_volumes(u32 mask) {
 
 // @gow1 003d3f80 @gow2 0043e250
 void update_duckers() {
-    // which groups are sounding
     u32 active = 0;
     tick_lock();
     for (s32 i = 0; i < kNumVoices; i++) {
@@ -688,14 +661,12 @@ void update_duckers() {
         GroupDucker* k = &g_group_duckers[d];
         if (k->source == -1) continue;
         if (group_bit(k->source) & active) {
-            // attack towards the target
             s32 target = k->target;
             if (target != k->current) {
                 k->current = k->current - k->attack;
                 if (k->current < target) k->current = target;
             }
         } else {
-            // release back to 1.0
             s32 cur = k->current;
             if (cur == 0x10000) continue;
             k->current = cur + k->release;
@@ -733,7 +704,7 @@ void set_group_volume(s32 group, s32 vol) {
         vol = 0;
     }
     if (group == 31) {
-        report_error(0x53, 0, 0, 0, 0);   // group 31 has no volume
+        report_error(0x53, 0, 0, 0, 0);
         return;
     }
     if (group == 32) {
@@ -746,4 +717,4 @@ void set_group_volume(s32 group, s32 vol) {
     refresh_group_volumes(group_bit(group));
 }
 
-}  // namespace gowc::snd
+}

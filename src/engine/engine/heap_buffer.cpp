@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 and GOW2: a buffer owned on a heap (world_level.h
-// HeapBuffer; moved from src/gow1/engine/world_class.cpp, the same code in both games).
 #include "gow1/engine/world_level.h"
 #include "gow1/mem/heap.h"
 
@@ -30,4 +28,4 @@ void heap_buffer_destroy_self(HeapBuffer* b) {
     mem::free_checked(b);
 }
 
-}  // namespace gowc::engine
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the requests scripts leave for the next frame start
-// (ScriptEntityLists +0x00..+0x20, ScriptVariables +0x4158), run by 0x292b0 from boot::game_frame_start:
-// a script reset, back to the start, two game flow states, a movie to play, checkpoint saves and the queued
-// script call. Also the movie's "seen" list.
 #include <cstring>
 
 #include "gow1/platform/media.h"
@@ -12,33 +8,29 @@
 #include "gow1/engine/name_hash.h"
 #include "sdk/libc.h"
 
-namespace gowc::game { void level_swap_request_run(); }   // 0x290fc (B)
+namespace gowc::game { void level_swap_request_run(); }
 extern "C" {
-// not decompiled yet
-
-
-
-extern gowc::be<gowc::s32> g_0053b080;      // the game flow state (0xb: playing)
-extern gowc::be<gowc::u32> g_006d03ec;      // nonzero: the frame start's requests wait
-extern gowc::u8 g_005615d0[0x784];          // the script handler tables (+0: count)
-extern gowc::be<gowc::u32> g_player_obj;      // the player object (+4 its actor)
-extern gowc::be<gowc::u32> g_00539c64;      // WideScreen
-extern const gowc::be<gowc::s32> g_00474570[4];   // the movie kinds' start flags
-extern char g_00539600[10];                 // the last movie's name (the event's argument)
-extern gowc::be<gowc::s32> g_0053960c;      // the pair loads still to post
+extern gowc::be<gowc::s32> g_0053b080;
+extern gowc::be<gowc::u32> g_006d03ec;
+extern gowc::u8 g_005615d0[0x784];
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_00539c64;
+extern const gowc::be<gowc::s32> g_00474570[4];
+extern char g_00539600[10];
+extern gowc::be<gowc::s32> g_0053960c;
 }
 
 namespace gowc::game {
-void game_flow_to_death();   // 0xa2e04 game_flow_b.cpp: to state 0xe (playing only)
-void visited_levels_reset();   // 0xdbce4 behaviours.cpp
+void game_flow_to_death();
+void visited_levels_reset();
 extern be<s32> g_pandora_00505028;
 }
 
 namespace gowc::game {
 
-void game_flow_start();   // game_flow.cpp (0xa5318)
+void game_flow_start();
 
-void handler_list_reset();   // game_systems.cpp (0x1ac04)
+void handler_list_reset();
 
 namespace {
 
@@ -50,9 +42,9 @@ engine::Actor* player_actor() {
     return ptr<engine::Actor>(*ptr<be<u32>>(u32(g_player_obj) + 4));
 }
 
-}  // namespace
+}
 
-// @gow1 0001896c  every request but the movie's is dropped
+// @gow1 0001896c
 void script_requests_clear() {
     g_script_variables.script_call_request = 0;
     req().req_reset = 0;
@@ -68,7 +60,7 @@ void script_requests_clear() {
 // @gow1 0001895c
 void script_call_request() { g_script_variables.script_call_request = 1; }
 
-// @gow1 00018c0c  the movie request is dropped (a playing movie is stopped)
+// @gow1 00018c0c
 void script_movie_cancel() {
     if (!media::movie_idle()) media::movie_stop();
     g_script_variables.movie_name[0] = 0;
@@ -79,8 +71,7 @@ void script_movie_cancel() {
     req().movie_request = 0;
 }
 
-// @gow1 00018b1c  1: the movie was played before (the "Bonus" movies always count as played); add != 0
-// notes it when it was not
+// @gow1 00018b1c
 s32 script_movie_seen(const char* name, s32 add) {
     if (sdk::strnicmp(name, "Bonus", 5) == 0) return 1;
     const u32 h = engine::name_hash(name, 0);
@@ -95,7 +86,7 @@ s32 script_movie_seen(const char* name, s32 add) {
     return 0;
 }
 
-// @gow1 000292b0  the scripts' requests, in the playing states (3..5, 0xb)
+// @gow1 000292b0
 void script_requests_run() {
     const s32 state = g_0053b080;
     if (!(state == 0xb || u32(state - 3) <= 2)) return;
@@ -120,7 +111,6 @@ void script_requests_run() {
             if (media::movie_reading()) r.movie_stage = stage + 1;
         } else if (stage == 2) {
             if (v.movie_waiting != 0) {
-                // a movie seen before (or any, with _e0) may be skipped
                 const bool skippable = u32(r._e0) != 0 || script_movie_seen(v.movie_name, 1) != 0;
                 media::movie_set_skippable(skippable ? 1 : 0);
                 media::movie_play(0);
@@ -143,14 +133,13 @@ void script_requests_run() {
         }
     }
     if (u32(r.req_checkpoint) != 0) {
-        // only once the player stands (no motion states 2, 4, 8, 0x400) and its +0x164 reached 1
         engine::Actor* a = player_actor();
         const u32 st = a->state;
         const u32 moving = st & 0x400;
         if ((st & 2) == 0 && (st & 4) == 0 && (st & 8) == 0 && moving == 0 && !(f32(a->_164) < 1.0f)) {
             std::memcpy(a->basis, &a->instance->local, sizeof(a->basis));
             checkpoint_save();
-            r.req_checkpoint = moving;   // 0
+            r.req_checkpoint = moving;
         }
     }
     if (u32(r.req_new_game) != 0) {
@@ -168,12 +157,7 @@ void script_requests_run() {
     if (u32(v.script_call_request) != 0) gowc::game::level_swap_request_run();
 }
 
-// @gow1 0002971c  the level system's hook (LevelSystem::on_level), told when a level slot changes:
-//   0 the slot ended (activated again, the level start flag cleared),
-//   1 the slot started: the level start flag set (and a waiting script call run),
-//   2 the pair of levels (0x561e2c / 0x561e36) came in: the queued pair loads posted, then the loaded slots
-//     activated by the pair's flags (0x561e40, swapped when neither slot holds the first name),
-//   3 the level start flag cleared and a waiting movie requested
+// @gow1 0002971c
 void script_level_changed(s32 slot, s32 arg) {
     ScriptEntityLists& r = req();
     if (arg == 1) {
@@ -198,7 +182,7 @@ void script_level_changed(s32 slot, s32 arg) {
         if (s32(g_0053960c) <= 0) break;
         if (level_load_pair(names[0], names[1], 2) == 0) return;
     }
-    bool held = false;   // a loading level slot holds one of the names
+    bool held = false;
     LevelSystem& g = g_level_system;
     for (u32 i = 0; i < 2 && !held; ++i) {
         const LevelSlot* l = g.levels[i].get();
@@ -216,4 +200,4 @@ void script_level_changed(s32 slot, s32 arg) {
     r.restart = 1;
 }
 
-}  // namespace gowc::game
+}

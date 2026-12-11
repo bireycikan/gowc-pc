@@ -1,18 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 0xf's model draw (GOW1 src/gow1/engine/model_draw.cpp
-// and engine/lights.cpp lights_on_sphere). The flow is GOW1's: each visible part of a model object gets its joint's
-// matrix in the camera's space and its sphere in the world (g_model_pass), is tested against the view (whole, or
-// through the part's sphere tree), then a draw record (skinning matrices, lights, projection) is made once per model
-// and the part's meshes are drawn at the level of detail its depth picks. GOW2's differences:
-//  - the camera's view matrix is made inline with the shadow camera switch (0x7f0790), as in c0f_server_update_all2;
-//  - the parts keep their groups at +0x18 (GOW1 +0x50), their joint as a u16 at +0x14, flags u16 +0xc, group count
-//    u16 +8; the description's fade depths at +0x80 / +0x84 and its "animates" word at +0x88; the instance
-//    description's frame count at +0x66; the per-part spheres at the object's +0x128;
-//  - a single-joint model's second matrix keeps the model's rows and puts the object's pivot (description +8) in the
-//    camera's space as its translation;
-//  - animation players are pushed for the late update only when their +0x28 bit 1 is set (and, for materials, the
-//    pause flag lets only materials with +0x41 bit 1 through);
-//  - the lights: a flag-0x400 light fills the block's slot 0 (light flag 0x10) or 1, the other lights only weigh the
-//    dominant direction; lights with flag 0x40 are skipped on request.
 #include <bit>
 #include <climits>
 #include <cmath>
@@ -41,32 +26,31 @@
 #include "engine/engine/mesh_vif_read.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f2e4c;   // the view being drawn (GOW1 0x6a0fe0)
-extern gowc::be<gowc::u32> g_007f2e50;   // 1: the view has none of the bits 0x800000aa (GOW1 0x6a0ffc)
-extern gowc::be<gowc::u32> g_007f2e60;   // the render server's frame scratch (GOW1 0x6a0fd8) ...
-extern gowc::be<gowc::u32> g_007f2e64;   // ... and the bytes of it used this frame (GOW1 0x6a0fdc)
-extern gowc::be<gowc::u32> g_007f0790;   // the shadow camera switch (shadow_volume.cpp)
-extern gowc::be<gowc::u32> g_008223e4;   // the "everything paused" flag (GOW1 0x6d03ec)
-extern gowc::be<gowc::u32> g_008226d0;   // which stream-1 copy this frame writes (GOW1 0x6d0a24)
+extern gowc::be<gowc::u32> g_007f2e4c;
+extern gowc::be<gowc::u32> g_007f2e50;
+extern gowc::be<gowc::u32> g_007f2e60;
+extern gowc::be<gowc::u32> g_007f2e64;
+extern gowc::be<gowc::u32> g_007f0790;
+extern gowc::be<gowc::u32> g_008223e4;
+extern gowc::be<gowc::u32> g_008226d0;
 }
 
 namespace gowc::render {
-void shadow_camera(engine::Mat4* M);   // src/gow2/render/shadow_volume.cpp
+void shadow_camera(engine::Mat4* M);
 extern u8 g_renderer_state[];
-}   // src/gow2/render/shadow_volume.cpp
+}
 
 namespace gowc::engine {
 
-void* lights_default_level();   // class 6's default level (0x7f2e38; src/engine/engine/gow2_bridge.cpp)
+void* lights_default_level();
 
 namespace {
 
-inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }   // PPU fmadds: one rounding
+inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
 template <class T> T& at(const void* p, u32 off) { return *reinterpret_cast<T*>(const_cast<u8*>(static_cast<const u8*>(p)) + off); }
 
 render::View* view2() { return ptr<render::View>(u32(g_007f2e4c)); }
 
-// the view's first camera (null with none: the PS3 reads through it)
 Camera* view_camera2() {
     u8* view = ptr<u8>(u32(g_007f2e4c));
     auto* head = reinterpret_cast<render::ViewLink*>(view + 0x360);
@@ -80,8 +64,6 @@ const Mat4* node_world2(WorldNode* n) {
     return &n->world;
 }
 
-// (inlined) the camera's view matrix: the inverse of its world matrix (through the shadow camera when the switch is
-// on), made again when the camera moved since
 const Mat4* camera_view2(Camera* cam) {
     const Mat4* world = node_world2(cam);
     if (u64(cam->_f0) < u64(cam->stamp)) {
@@ -99,21 +81,18 @@ const Mat4* camera_view2(Camera* cam) {
 struct Vec3f {
     f32 x, y, z;
 };
-// a point through a matrix's rows 0..2 and translation
 Vec3f xform(const Mat4& m, f32 x, f32 y, f32 z) {
     auto M = [&](u32 i) { return f32(m.m[i]); };
     return {fmadd(z, M(8), fmadd(x, M(0), y * M(4))) + M(12), fmadd(z, M(9), fmadd(x, M(1), y * M(5))) + M(13),
             fmadd(z, M(10), fmadd(x, M(2), y * M(6))) + M(14)};
 }
 
-// (inlined) an animation player listed for class 3's late update
 void anim_late2(Obj* anim) {
     if (anim && (u16(at<be<u16>>(anim, 0x28)) & 2) && (u16(anim->state) & 4)) class3_late_push(anim);
 }
 
 Model* model_of(ModelObj* o) { return o->owner.get()->model.get(); }
 
-// A group of a part: u16 entries, u16 levels, the levels' offsets (from the group), then per entry its joint
 u8* part_group2(u8* part, u32 k) { return part + u32(at<be<u32>>(part, 0x18 + 4 * k)); }
 u32 group_entries(const u8* g) { return *reinterpret_cast<const be<u16>*>(g); }
 u32 group_levels(const u8* g) { return *reinterpret_cast<const be<u16>*>(g + 2); }
@@ -129,9 +108,6 @@ struct Lod {
     u8* data;
 };
 
-// (inlined in 0x28a0a4 and 0x28a454; GOW1 pick_lod) the level of detail of a group: the object's fixed one, the last
-// one (a single level, or the view without the depth levels), or the first one nearer than the depth; with depth
-// levels the alpha fades over the description's near / far fade depths (+0x80 / +0x84)
 Lod pick_lod2(ModelObj* o, u8* g) {
     const u32 levels = group_levels(g);
     const s32 fixed = s16(o->lod);
@@ -172,21 +148,19 @@ Lod pick_lod2(ModelObj* o, u8* g) {
     return r;
 }
 
-// GOW2's part sphere (a tree node or the part's own): BoundSphere's layout
 BoundSphere* part_sphere2(ModelObj* o, u32 i, u8* part) {
     if (u16(at<be<u16>>(part, 0xc)) & 0x10)
         return reinterpret_cast<BoundSphere*>(part + (u32(u16(at<be<u16>>(part, 8))) + 5) * 4 + 4);
     return reinterpret_cast<BoundSphere*>(reinterpret_cast<u8*>(o) + 0x128 + i * 0x14);
 }
 
-// fctiwz: to an integer toward zero, saturating (NaN gives the most negative)
 s32 fctiwz(f32 v) {
     if (!(v > -2147483648.0f)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
     return s32(v);
 }
 
-// @gow2 00181170  GOW1 model_draw_slot_set 0x21f778: GOW2's slot (0xd0 bytes) keeps two layers, the byte at +0xcc
+// @gow2 00181170
 void model_draw_slot_set2(u8* s, const render::ModelDrawLayer* layers, s32 n, u32 w04, u8 bcc) {
     at<be<u32>>(s, 8) = u32(n);
     for (s32 i = 0; i < n; ++i) std::memcpy(s + 0xc + 0x60 * u32(i), &layers[i], 0x5e);
@@ -195,13 +169,9 @@ void model_draw_slot_set2(u8* s, const render::ModelDrawLayer* layers, s32 n, u3
     at<be<u32>>(s, 4) = w04;
 }
 
-}  // namespace
+}
 
-// @gow2 002867f4  GOW1 model_obj_materials 0x1905e0: the model's materials made into its draw state's slots (one per
-// class 8 material, two layers at most): per layer the colours (layer_params_make with the object's tint, from the
-// frame arena), the mask bits, the blend mode, the texture transform (scroll +0x34/+0x38 in 1/4096, rotation +0x28,
-// scale +0x2c/+0x30 about the centre) and the state bits. GOW2's slot has two flags from the material (+0xcd: its
-// +0x44 set, +0xce: its +0x48 set; GOW1 one, "special").
+// @gow2 002867f4
 void model_obj_materials2(ModelObj* o) {
     f32 depth = 0.0f;
     if (u8* t = ptr<u8>(u32(o->_108)); t && s32(u32(at<be<u32>>(t, 0x20))) >= 0) depth = std::bit_cast<f32>(u32(o->_11c));
@@ -268,7 +238,7 @@ void model_obj_materials2(ModelObj* o) {
             case 0x01000000u: out._38 = 3; break;
             default: break;
             }
-            const u32 lf = layer->_54;   // (GOW2 +0x3c)
+            const u32 lf = layer->_54;
             f32 su = 0.0f, sv = 0.0f;
             if (lf & 1) {
                 su = f32(s32(u32(layer->_34))) * 0.000244140625f;
@@ -319,36 +289,30 @@ void model_obj_materials2(ModelObj* o) {
     }
 }
 
-// @gow2 00283124  GOW1 mesh_handle 0x18db10: the render-node handle of a mesh cell of the object's draw state (the
-// model instance at the description's +0xb4; GOW1 +0xa0)
+// @gow2 00283124
 u32 mesh_handle2(ModelObj* o, s32 part, s32 group, s32 level, s32 entry) {
     const auto* inst = ptr<render::GameModelInstance>(u32(at<be<u32>>(o->def.get(), 0xb4)));
     const u32 d1 = inst->dims[1], d2 = inst->dims[2], per = inst->per_cell;
     const u32 idx = (d2 * per * u32(part) + per * u32(group) + per * (d2 * d1) * u32(entry) + u32(level)) & 0x3fffffffu;
     auto* st = reinterpret_cast<render::ModelDrawState*>(o->draw_state.get());
-    return st->handles[idx];   // (copied out with memmove)
+    return st->handles[idx];
 }
 
 namespace {
 
-// the render server's two sort lists (GOW1 R+0x348b0 / gs_packet.cpp's g_gs_draw_list): the blended ones (0x6ee950)
-// and the opaque ones (0x7ae9e8)
 render::DrawList& sort_list2(bool blended) {
     return *reinterpret_cast<render::DrawList*>(render::g_renderer_state + (blended ? 0x348b8 : 0xf4950));
 }
 
 struct SortItem2 {
     be<u64> key;          // 0x00
-    be<u32> slot;         // 0x08 the draw slot (0xd0 bytes)
+    be<u32> slot;         // 0x08
     bep<render::RenderNode> node;   // 0x0c
 };
 
-}  // namespace
+}
 
-// @gow2 002d20ac  GOW1 part_mesh_vertices 0x1d91d8: part `part`'s mesh entries at a level of detail turned into the
-// mesh node's vertex list (when the object has no +0x120 and the mesh asks for it, +0x40): stride 0x1c, the format's
-// vertex count; each entry with its material's target count (an s8 at +0x40; GOW1 s16) of target bytes (after the
-// entry offsets, 4 per entry). GOW2: the groups at +0x18, the entry count a u16 at +4, the offsets from +8.
+// @gow2 002d20ac
 void part_mesh_vertices2(ModelObj* o, u32 part, u32 group, u32 level, u32 entry, u8* mesh) {
     auto* node = reinterpret_cast<render::MeshNode*>(mesh);
     if (u32(o->_120) != 0) return;
@@ -374,12 +338,7 @@ void part_mesh_vertices2(ModelObj* o, u32 part, u32 group, u32 level, u32 entry,
     } while (n != i);
 }
 
-// @gow2 0028628c  GOW1 mesh_draw 0x19008c: a mesh of a part drawn: the mesh node gets the alpha, the record's lights
-// and projection (part 1 its own vertices first); then each stream node of the level of detail's meshes (u16 count
-// at +4, offsets from +8; GOW1 u32 / +0xc) gets the frame and its skinning matrices for this pass (kind 0x18: from
-// the second matrix; GOW1 0x1d) and goes into a sort list (blended: the material's first layer has bits
-// 0x1400000000000000) under a key of the slot's kind / layer bits, the mesh's flags and the pass bits (kind 0xe: bit
-// 54, kind 0x18: bit 53; GOW1 0xe: 53)
+// @gow2 0028628c
 void mesh_draw2(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level, u32 entry) {
     if (u16(at<be<u16>>(lod, 4)) == 0) return;
     const u32 h = mesh_handle2(o, s32(part), s32(group), s32(level), s32(entry));
@@ -441,7 +400,6 @@ void mesh_draw2(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level,
         list.count = c;
         auto* it = reinterpret_cast<SortItem2*>(&list.entries[c - 1]);
         const auto* stream = ptr<u8>(u32(at<be<u32>>(n, 0x14)));
-        // (GOW1 draw_slot; GOW2 0x282dc0: the draw state's slots, 0xd0 bytes each)
         u8* slot = reinterpret_cast<u8*>(reinterpret_cast<render::ModelDrawState*>(o->draw_state.get())->slots.first.get()) +
                    u32(u16(at<be<u16>>(stream, 0x18))) * 0xd0;
         it->node = node;
@@ -462,10 +420,9 @@ void mesh_draw2(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level,
 }
 
 namespace {
-}  // namespace
+}
 
-// @gow2 002858dc  GOW1 material_anim_late 0x18f5c4: a material's animation player (+0x4c) runs late when it plays
-// (+0x28 bit 1, state bit 2); while everything is paused only for materials with +0x41 bit 1
+// @gow2 002858dc
 void material_anim_late2(u8* mat) {
     Obj* anim = ptr<Obj>(u32(at<be<u32>>(mat, 0x4c)));
     if (!anim) return;
@@ -475,19 +432,13 @@ void material_anim_late2(u8* mat) {
     class3_late_push(anim);
 }
 
-// @gow2 0027e664  GOW1 lights_on_sphere 0x18938c: the lights on a sphere (radius at most 1000) summed into the block
-// the model's meshes read. A light (with `skip_40`, not those with flag 0x40) has its strength fall from its alpha at
-// its centre to its edge strength at its near radius (+0xc4 / +0xc8), then to 0 at its range (+0xcc; distances from the
-// sphere's centre less a third of its radius), times +0xdc; under 1e-5 it is dropped. Ambient lights (flags & 0xb 0 or
-// 8) are averaged; a flag-0x400 light keeps the brightest colour of slot 0 (flag 0x10) or 1 and adds its direction to
-// it; any light with flag 4 adds to the dominant direction (w its distance term). With `desaturate`, a light's colour
-// first moves towards its largest component by +0xe0.
+// @gow2 0027e664
 LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 desaturate, u32 skip_40) {
     const f32 sx = sphere.x, sy = sphere.y, sz = sphere.z;
     f32 r = sphere.w;
     if (1000.0f < r) r = 1000.0f;
     if (u32(L->dirty)) lights_rebuild(L);
-    be<u32> list[32 + 12];   // (see GOW1: the always-on lights are appended without a bound)
+    be<u32> list[32 + 12];
     s32 n = sphere_table_query(ptr<SphereTable>(u32(L->_3c)), Vec4{sx, sy, sz, r}, list, 0x20);
     for (u32 i = 0; i < u32(L->always_count); ++i) {
         Light* l = L->always[i];
@@ -502,7 +453,7 @@ LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 
         f32 x = 0.0f, y = 0.0f, z = 0.0f;
         f32 r = 0.0f, g = 0.0f, b = 0.0f, a = 0.0f;
         u32 count = 0;
-    } slots[2];   // [0]: flag 0x10, [1]: the others
+    } slots[2];
     f32 amb_r = 0.0f, amb_g = 0.0f, amb_b = 0.0f, amb_a = 0.0f;
     s32 amb_count = 0;
     f32 dom_x = 0.0f, dom_y = 0.0f, dom_z = 0.0f, dom_w = 0.0f;
@@ -532,7 +483,6 @@ LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 
             if (!(std::fabs(s) > 1e-5f)) continue;
             const u32 kind = flags & 0xb;
             const bool ambient = kind == 0 || kind == 8;
-            // the light's direction (a point light: towards it, normalized; w its +0x1c less the radius)
             auto direction = [&](f32& vx, f32& vy, f32& vz, f32& w) {
                 if (!(flags & 1)) {
                     vx = at<be<f32>>(l, 0x20);
@@ -554,12 +504,12 @@ LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 
                 vy = py;
                 vz = pz;
             };
-            if (!(flags & 0x400) && !ambient) {   // only the dominant direction
+            if (!(flags & 0x400) && !ambient) {
                 if (flags & 4) {
                     f32 vx, vy, vz, w;
                     if (!(flags & 1)) {
                         direction(vx, vy, vz, w);
-                    } else {   // (the distance already made)
+                    } else {
                         f32 px = dx, py = dy, pz = dz;
                         const f32 len = std::sqrt(d2);
                         if (len != 0.0f) {
@@ -586,7 +536,7 @@ LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 
                 if (grey > 0.0f) {
                     f32 m = cg > cr ? cg : cr;
                     if (m < cb) m = cb;
-                    const f32 db = m - cb, dr = m - cr, da = ca - ca, dg = m - cg;   // (sic: alpha - alpha)
+                    const f32 db = m - cb, dr = m - cr, da = ca - ca, dg = m - cg;
                     cb = fmadd(db, grey, cb);
                     cr = fmadd(dr, grey, cr);
                     ca = fmadd(da, grey, ca);
@@ -673,7 +623,6 @@ LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 
             x = x * inv;
             y = y * inv;
         }
-        // the largest of the colour and alpha (the PS3's compare chain)
         f32 m0, m;
         bool red;
         if (s.b <= s.a) {
@@ -702,12 +651,8 @@ LightsBlock* lights_on_sphere2(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 
     return out;
 }
 
-// @gow2 002892b8  GOW1 part_setup 0x193224: the model's draw record (0x54 bytes of the frame scratch): the model matrix
-// in the camera's space (or the object's own world matrix), the visible joints reset to the root, the skinning
-// matrices from the frame arena (a single joint: the model matrix, then its rows with the object's pivot in the
-// camera's space; else skinned, blended for objects flagged 0x10 nearer than the fade depth), the lights, the
-// projection. (`radius` is passed through by the PS3; nothing reads it.)
-void part_setup2(f32 /*radius*/, ModelObj* o, u8* part) {
+// @gow2 002892b8
+void part_setup2(f32, ModelObj* o, u8* part) {
     u8* view = ptr<u8>(u32(g_007f2e4c));
     const Mat4 cview = *camera_view2(view_camera2());
     const u64 bits = o->bits_c0;
@@ -768,7 +713,6 @@ void part_setup2(f32 /*radius*/, ModelObj* o, u8* part) {
         }
     } else {
         if (u32(g_model_pass._00) == 0) {
-            // the scratch moves on by the joints, back to its start when 16 KB would be passed
             u8* base = static_cast<u8*>(mem::g_mem.scratch.get());
             const u32 next = joints * 0x40 + addr_of(g_model_pass.scratch.get()) + 0x10;
             g_model_pass.scratch = next < addr_of(base) + 0x3fefu ? ptr<u8>(next) : base;
@@ -781,7 +725,6 @@ void part_setup2(f32 /*radius*/, ModelObj* o, u8* part) {
             rec->blended = blend;
             if (!model->joint_flags) model_draw_joints_blend(g_model_pass.depth, model, rec->joints.get(), blend, &mv);
             else model_draw_joints_blend_flagged(g_model_pass.depth, model, rec->joints.get(), blend, &mv);
-            // the blended matrices: each a weighted sum of the listed ones ({count, (matrix, weight) x count})
             const u32 first = u16(at<be<u16>>(part, 0xe));
             const u8* list = part + 0x18 +
                              ((u32(u16(at<be<u16>>(part, 0xa))) + 1) * 5 + u32(u16(at<be<u16>>(part, 8)))) * 4 - 0x14;
@@ -826,9 +769,7 @@ void part_setup2(f32 /*radius*/, ModelObj* o, u8* part) {
     render::gs_draw_projection(ptr<u8>(u32(*rec->packet.get())), 0, &rec->projection);
 }
 
-// @gow2 0028a0a4  GOW1 part_draw 0x193da4: a part drawn whole: the draw record, the materials for the model's first
-// part, then every visible entry of every group at its level of detail. (The radius, part matrix and clip result are
-// passed through by the PS3; only the radius goes on, to part_setup2, which ignores it.)
+// @gow2 0028a0a4
 void part_draw2(f32 radius, ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4*, u32) {
     ModelDrawRec* before = g_model_pass.rec.get();
     const u32 groups = u16(at<be<u16>>(part, 8));
@@ -848,9 +789,7 @@ void part_draw2(f32 radius, ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4*
     }
 }
 
-// @gow2 0028a454  GOW1 part_tree_draw 0x19413c: a part drawn through its sphere tree (from node `node`, testing the
-// view's planes in `planes`; the bits of a node's planes it is inside are kept for its children): each leaf in view is
-// a group's entry, drawn at its level of detail once the record and materials are made
+// @gow2 0028a454
 void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u32 node, u32 planes, BoundSphere* tree) {
     render::View* view = view2();
     Model* model = model_of(o);
@@ -921,10 +860,7 @@ void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u3
 // PC: a circle marker's part is shown as the PC's circle icon
 bool pc_marker_part(const void* owner, f32 x, f32 y, f32 z, f32 r, render::View* v);
 
-// @gow2 0028aa14  GOW1 model_obj_draw 0x1946f8: a model object drawn: with its root joint hidden only its animation
-// player runs late; else each visible part (instance mesh bits +0xf8) gets its joint's matrix in the camera's space,
-// its sphere in the world (g_model_pass), the model's depth, and is drawn whole (tested once against the view, or not
-// at all when `inside`) or through its sphere tree
+// @gow2 0028aa14
 void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
     g_model_pass._28 = 0;
     g_model_pass.rec = nullptr;
@@ -1000,4 +936,4 @@ void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
     }
 }
 
-}  // namespace gowc::engine
+}

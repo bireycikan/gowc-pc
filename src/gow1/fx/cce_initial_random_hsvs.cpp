@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEInitialRandomHSVS_color (vt 0x4d8cb8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,15 +12,15 @@ namespace gowc::fx {
 
 struct CceInitialRandomHsvs {
     bep<const void> vt;   // +0x00
-    be<f32> a;            // +0x04  0x48e306b6
-    be<f32> b;            // +0x08  0x1e283747
-    be<f32> c;            // +0x0c  0xc56d34b1
-    be<f32> d;            // +0x10  0x128686f0
-    be<f32> e;            // +0x14  0xd351fc03
-    be<f32> f;            // +0x18  0x04ba4e42
-    be<f32> g;            // +0x1c  0xf299831a
-    be<f32> h;            // +0x20  0x2572315b
-    u8 _24[4];            // serialized as 0x28-byte image
+    be<f32> a;            // +0x04
+    be<f32> b;            // +0x08
+    be<f32> c;            // +0x0c
+    be<f32> d;            // +0x10
+    be<f32> e;            // +0x14
+    be<f32> f;            // +0x18
+    be<f32> g;            // +0x1c
+    be<f32> h;            // +0x20
+    u8 _24[4];
 };
 GOWC_OFFSET(CceInitialRandomHsvs, a, 0x04);
 GOWC_OFFSET(CceInitialRandomHsvs, h, 0x20);
@@ -105,4 +104,4 @@ u32 cce_initial_random_hsvs_serialize(CceInitialRandomHsvs* self, EvalBinWriter*
     u32 start = eval_serialize_header(self, 0x28, w, helper);
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

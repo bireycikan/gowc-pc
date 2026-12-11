@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEInterpolateSpeed_color (vt 0x4d8898).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,10 +12,10 @@ namespace gowc::fx {
 
 struct CceInterpolateSpeed {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x5eb87a8b color
-    SharedPtr<EvalBase> b;           // +0x0c  0x38b17551 color
-    SharedPtr<EvalBase> c;           // +0x14  0xcee7d1f2 float
-    u8 _1c[8];                       // serialized as 0x24-byte image
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    u8 _1c[8];
 };
 GOWC_OFFSET(CceInterpolateSpeed, a, 0x04);
 GOWC_OFFSET(CceInterpolateSpeed, c, 0x14);
@@ -125,4 +124,4 @@ u32 cce_interpolate_speed_serialize(CceInterpolateSpeed* self, EvalBinWriter* w,
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

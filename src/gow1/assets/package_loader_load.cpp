@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: PackageLoader::load_dependencies (vtable 0x4d9930
-// slot 0x0c): a package's list of dependencies, read once from "<name>.assets"
-// (<PackageAssets><Asset cookedAsset="..." [packageOnly="..."]/>...), each dependency loaded in turn.
 #include <memory>
 #include "gow1/sound/scoped_timer.h"
 #include <new>
@@ -15,22 +12,20 @@
 #include "gow1/xpath/xpath.h"
 
 extern "C" {
-extern gowc::engine::Stopwatch g_00810348;   // the asset timing stopwatch (engine/stopwatch.cpp)
-// not decompiled yet
+extern gowc::engine::Stopwatch g_00810348;
 }
 
 namespace gowc::xpath {
-void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpath);   // 0x309cd4
-u32 processor_compute_node_set_size(XPathProcessor* self);                           // 0x30f324
-void* processor_result_node_at(XPathProcessor* self, u32 index);                     // 0x3080a0
-}  // namespace gowc::xpath
+void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpath);
+u32 processor_compute_node_set_size(XPathProcessor* self);
+void* processor_result_node_at(XPathProcessor* self, u32 index);
+}
 namespace gowc::ps3std {
-void processor_destruct(xpath::XPathProcessor* self);   // 0x444838 ~xpath_processor
+void processor_destruct(xpath::XPathProcessor* self);
 }
 
 namespace gowc::assets {
 
-// std::pair<const std::string, std::vector<std::string>> copy: the vector gets a buffer of exactly size()
 PackageDeps::PackageDeps(const PackageDeps& o) {
     game::copy_construct(&name, &o.name);
     deps.construct();
@@ -54,20 +49,15 @@ PackageDeps::~PackageDeps() {
 
 namespace {
 
-// storage for an object constructed and destroyed by hand (a by-value result, a stack object)
 template <class T>
 struct Slot {
     alignas(T) u8 storage[sizeof(T)];
     T* get() { return reinterpret_cast<T*>(storage); }
 };
 
-}  // namespace
+}
 
-// @gow1 002c5a04 @gow2 0032abd4  The dependency list of package `name`. A package already in the map returns its list as
-// it is. Otherwise an empty list is entered, "<platform path>.assets" is read and parsed, every
-// /PackageAssets/Asset without a packageOnly attribute adds its cookedAsset name, and the loader's
-// load_dependencies (this function through the vtable) runs for each name. Asset log level 2 prints the
-// start time and the time taken.
+// @gow1 002c5a04 @gow2 0032abd4
 ps3std::vector<ps3std::string>* package_loader_load_dependencies(PackageLoader* self,
                                                                  const game::StdString* name) {
     const f64 t0 = sound::stopwatch_seconds(&g_00810348);
@@ -78,7 +68,6 @@ ps3std::vector<ps3std::string>* package_loader_load_dependencies(PackageLoader* 
     auto* found = map.find(*name);
     if (found != map.head.get()) return &found->value.deps;
 
-    // assets.insert(value_type(std::string(name), std::vector<std::string>()))
     ps3std::TreeNode<PackageDeps>* node;
     {
         game::StdString key;
@@ -124,7 +113,6 @@ ps3std::vector<ps3std::string>* package_loader_load_dependencies(PackageLoader* 
         }
         ps3std::processor_destruct(xp.get());
 
-        // ~TiXmlDocument: the error text, then ~TiXmlNode
         doc.vt = &xml::g_document_vt;
         game::destruct(reinterpret_cast<game::StdString*>(&doc.errorDesc));
         xml::node_destruct(&doc);
@@ -143,4 +131,4 @@ ps3std::vector<ps3std::string>* package_loader_load_dependencies(PackageLoader* 
     return deps;
 }
 
-}  // namespace gowc::assets
+}

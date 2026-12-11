@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: GOW2's own particle force row in the
-// fieldtest table's slots +0xb0..+0xc4 (GOW1: the "push" row, a unit direction away from the point a). GOW2's row
-// is a linear pull: the acceleration b.w * (p - a) on x, y, z (no normalising), and in the chain's scratch also on w.
-// The movement (the step or each particle's age, the new position / velocity, the sphere) is the shared
-// force_move (src/engine/engine/particle_forces.h).
 #include <cmath>
 
 #include "engine/engine/particle_forces.h"
@@ -14,9 +9,9 @@ using namespace forces;
 
 namespace {
 using P = const be<f32>*;
-}  // namespace
+}
 
-// @gow2 00417cd8  (slot +0xb0) earlier particles: the step
+// @gow2 00417cd8
 void force_pull_old2(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst,
                      s32 pos_qw, s32 vel_qw, s32 n) {
     const f32 w = b.w;
@@ -29,7 +24,7 @@ void force_pull_old2(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_s
                });
 }
 
-// @gow2 00417a90  (slot +0xb4) new particles: each by its age
+// @gow2 00417a90
 void force_pull_new2(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst,
                      s32 pos_qw, s32 vel_qw, s32 n) {
     const f32 w = b.w;
@@ -42,7 +37,7 @@ void force_pull_new2(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src,
                });
 }
 
-// @gow2 00412fd0  (slot +0xb8) a chain's first: each scratch qword b.w * (p - a)
+// @gow2 00412fd0
 void force_pull_chain_first2(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 pos_qw, s32, s32 n) {
     const f32 w = b.w;
     for (s32 i = 0; i < n; ++i, scratch += 16, pos_src += pos_qw * 16) {
@@ -57,7 +52,7 @@ void force_pull_chain_first2(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 
     }
 }
 
-// @gow2 00412f2c  (slot +0xbc) a middle one: the same added
+// @gow2 00412f2c
 void force_pull_chain_mid2(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 pos_qw, s32, s32 n) {
     const f32 w = b.w;
     for (s32 i = 0; i < n; ++i, scratch += 16, pos_src += pos_qw * 16) {
@@ -73,7 +68,7 @@ void force_pull_chain_mid2(Vec4 a, Vec4 b, u8* pos_src, u8*, u8* scratch, s32 po
     }
 }
 
-// @gow2 00417814  (slot +0xc0) a chain's last, earlier particles: b.w * (p - a) plus the scratch
+// @gow2 00417814
 void force_pull_chain_end_old2(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst,
                                u8* vel_dst, u8* scratch, s32 pos_qw, s32 vel_qw, s32 n) {
     const f32 w = b.w;
@@ -86,7 +81,7 @@ void force_pull_chain_end_old2(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src,
                });
 }
 
-// @gow2 00417594  (slot +0xc4) a chain's last, new particles
+// @gow2 00417594
 void force_pull_chain_end_new2(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst,
                                u8* vel_dst, u8* scratch, s32 pos_qw, s32 vel_qw, s32 n) {
     const f32 w = b.w;
@@ -99,4 +94,4 @@ void force_pull_chain_end_new2(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8
                });
 }
 
-}  // namespace gowc::engine
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: AssetManager virtuals and pending-list helpers
-// (early unit starting at 0x2c0ee8).
 #include "gow1/fx/fx_tail.h"
 #include "gow1/sound/scoped_timer.h"
 #include "gow1/assets/asset_path.h"
@@ -20,17 +18,17 @@
 #include "sdk/ps3std/exception.h"
 
 extern "C" {
-extern gowc::engine::Stopwatch g_00810348;            // the asset timing stopwatch (engine/stopwatch.cpp)
+extern gowc::engine::Stopwatch g_00810348;
 }
 
 namespace gowc::xml { struct StdString; }
 namespace gowc::xpath {
 struct NamedStringObj; struct SharedBlockWords; struct XPathStreamFlags;
 NamedStringObj* named_string_create(const xml::StdString* src, u32 field_34, const SharedBlockWords* block,
-                                    u32 field_30);   // 0x314038
-void stream_rotate_flags_left(XPathStreamFlags* self);   // 0x314008: flags at +0x38 &= ~0x40000000
-void stream_set_flag_30(XPathStreamFlags* self);         // 0x313ff8: flags at +0x38 |= 0x40000000
-}  // namespace gowc::xpath
+                                    u32 field_30);
+void stream_rotate_flags_left(XPathStreamFlags* self);
+void stream_set_flag_30(XPathStreamFlags* self);
+}
 
 namespace gowc::assets {
 
@@ -50,13 +48,11 @@ bool name_eq_ci(const game::StdString* a, const game::StdString* b) {
     return la == lb;
 }
 
-}  // namespace
+}
 
-// Always-true probe used as AssetManager vtable slot 0x14.
 // @gow1 002c0e18 @gow2 001e3ff0
 u8 asset_manager_always_true(AssetManager*) { return 1; }
 
-// Timed gzip unwrap used by async load completion.
 // @gow1 002c13e4 @gow2 001e45bc
 s32 asset_timed_decompress(u8* dest, be<u32>* dest_len, const u8* source, u32 source_len,
                            const game::StdString* name) {
@@ -73,19 +69,15 @@ s32 asset_timed_decompress(u8* dest, be<u32>* dest_len, const u8* source, u32 so
     return r;
 }
 
-// What a factory gets: the asset's name, its (uncompressed) bytes, the factory's owner pointer and the
-// request's field_30.
 struct AssetBuildRequest {
     bep<const game::StdString> name;   // 0x00
     bep<void> data;                    // 0x04
     be<s32> size;                      // 0x08
-    bep<void> owner;                   // 0x0c the factory's owner px (+8)
+    bep<void> owner;                   // 0x0c
     be<u32> field_30;                  // 0x10
 };
 using AssetBuildFn = void(const AssetBuildRequest* req, void* out);
 
-// Timed factory build: calls the factory function (+4) with the request and `out`, logging the
-// build time when the asset log level is 2.
 // @gow1 002c11fc @gow2 001e43d4
 void asset_timed_build(AssetFactory* factory, const game::StdString* name, void* data, s32 size, u32 field_30,
                        void* out) {
@@ -105,7 +97,6 @@ void asset_timed_build(AssetFactory* factory, const game::StdString* name, void*
     debug_log("%s - 9_EndBuild: %0.3f : %0.3fms\n", name->myptr(), t1, (t1 - t0) * 1000.0f);
 }
 
-// AssetFactory {_00, fn, owner} from two words and a copied shared_ptr (use count + 1).
 // @gow1 002c15f4 @gow2 001e47cc
 void asset_shared_assign(AssetFactory* out, u32 w0, u32 fn, const render::SharedPtr<void>* src) {
     render::SharedCount* pn = src->pn.get();
@@ -116,7 +107,6 @@ void asset_shared_assign(AssetFactory* out, u32 w0, u32 fn, const render::Shared
     if (pn) render::shared_add_ref(pn);
 }
 
-// Like asset_factory_make, but the empty owner uses count-block vtable 0x4d9910.
 // @gow1 002c186c @gow2 001e4a44
 void asset_factory_make_alt(AssetFactory* out, u32 zero, void (*fn)()) {
     out->owner.pn = nullptr;
@@ -126,7 +116,6 @@ void asset_factory_make_alt(AssetFactory* out, u32 zero, void (*fn)()) {
     out->owner.pn = render::shared_count_new(nullptr, &render::g_shared_count_ptr_vt);
 }
 
-// Pump pending async loads (ready first, then start waiting), capped at 16 / ~2 MiB.
 // @gow1 002c0ee8 @gow2 001e40c0
 void asset_manager_pump_pending(AssetManager* m) {
     auto* head = static_cast<PendingNode*>(m->pending.head.get());
@@ -157,7 +146,6 @@ void asset_manager_pump_pending(AssetManager* m) {
     }
 }
 
-// Set cancel bit on every pending load whose name matches.
 // @gow1 002c1634 @gow2 001e480c
 void asset_manager_cancel_pending_named(AssetManager* m, const game::StdString* name) {
     auto* head = static_cast<PendingNode*>(m->pending.head.get());
@@ -168,7 +156,6 @@ void asset_manager_cancel_pending_named(AssetManager* m, const game::StdString* 
     }
 }
 
-// C1 duplicate of asset_manager_construct.
 // @gow1 002c1128 @gow2 001e4300
 void asset_manager_construct_c1(AssetManager* m) { asset_manager_construct(m); }
 
@@ -215,8 +202,6 @@ static FactoryEntry* find_factory(AssetManager* m, u32 type) {
     return &node->value;
 }
 
-// map::erase(type): the factory registered for `type` is dropped (no callers in the game). The result
-// register is left as the tree pointer, so the function returns nothing useful.
 // @gow1 002c34b0 @gow2 001e6688
 void asset_manager_remove_factory(AssetManager* m, u32 type) {
     auto* node = m->factories.lower_bound(type);
@@ -225,8 +210,6 @@ void asset_manager_remove_factory(AssetManager* m, u32 type) {
     factory_map_erase(&next, &m->factories, node);
 }
 
-// Add an AssetEntry to the build/pending list: resolve factory from the name's trailing fourcc,
-// construct an AsyncLoad, push onto pending.
 // @gow1 002c3b2c @gow2 001e6d04
 void asset_manager_add_to_build_list(AssetManager* m, AssetEntry* entry) {
     if (s32(fx::g_asset_log.level) != 0) {
@@ -249,10 +232,9 @@ void asset_manager_add_to_build_list(AssetManager* m, AssetEntry* entry) {
                                    u32(uintptr_t(entry->owner.get()))));
     auto* pn = render::shared_count_new(load, &g_async_load_count_vt);
     pending_push(m, load, pn);
-    render::shared_release(pn);   // list holds its own ref
+    render::shared_release(pn);
 }
 
-// Tick: pump, finish cancelled/done loads, run complete() on active ones until `budget` seconds elapse.
 // @gow1 002c1f18 @gow2 001e50f0
 void asset_manager_tick(AssetManager* m, f64 budget) {
     engine::Stopwatch sw;
@@ -290,7 +272,6 @@ void asset_manager_tick(AssetManager* m, f64 budget) {
     asset_manager_pump_pending(m);
 }
 
-// Find or create the pending load for `entry`, drive it until flag31, write the object into entry.
 // @gow1 002c1964 @gow2 001e4b3c
 void asset_manager_build_entry(AssetManager* m, AssetEntry* entry) {
     auto* head = static_cast<PendingNode*>(m->pending.head.get());
@@ -300,7 +281,7 @@ void asset_manager_build_entry(AssetManager* m, AssetEntry* entry) {
         for (PendingNode* n = head->next.get(); n != head; n = n->next.get()) {
             AsyncLoad* cand = n->load.get();
             if (!cand || !name_eq_ci(&cand->name, &entry->name)) continue;
-            if (async_flag_30(cand)) xpath::stream_rotate_flags_left(reinterpret_cast<xpath::XPathStreamFlags*>(cand));   // rotate cancel → restart state
+            if (async_flag_30(cand)) xpath::stream_rotate_flags_left(reinterpret_cast<xpath::XPathStreamFlags*>(cand));
             load = cand;
             node = n;
             break;
@@ -328,16 +309,13 @@ void asset_manager_build_entry(AssetManager* m, AssetEntry* entry) {
         if (load->vt.get() && load->vt.get()->complete) load->vt.get()->complete(load);
         else break;
     }
-    // field_34 holds &entry->object (same address as the entry)
     auto** slot = reinterpret_cast<AssetObject**>(static_cast<uintptr_t>(u32(load->field_34)));
     if (slot) entry->object = *slot;
 
     if (node) pending_unlink(m, node);
 }
 
-// ---------------------------------------------------------------------------------------------- factory map
-
-// @gow1 00419a48 @gow2 003f60d0  map<u32, AssetFactory>::_Erase(subtree): each factory's owner released, every node freed
+// @gow1 00419a48 @gow2 003f60d0
 void factory_map_erase_subtree(FactoryMap* m, FactoryMap::Node* n) {
     while (!n->isnil) {
         factory_map_erase_subtree(m, n->right.get());
@@ -348,18 +326,14 @@ void factory_map_erase_subtree(FactoryMap* m, FactoryMap::Node* n) {
     }
 }
 
-// @gow1 0041a3a8 @gow2 003f6a30  map<u32, AssetFactory>::erase(where) (an end iterator is "invalid map/set<T> iterator",
-// fatal); *out = the next node. The factory's owner is let go as the node is destroyed.
+// @gow1 0041a3a8 @gow2 003f6a30
 void factory_map_erase(FactoryMap::Node** out, FactoryMap* m, FactoryMap::Node* where) {
     if (where->isnil) ps3std::throw_out_of_range("invalid map/set<T> iterator");
     render::SharedCount* pn = where->value.factory.owner.pn.get();
-    *out = m->erase(where);   // (FactoryEntry has no destructor of its own; its owner is released here)
+    *out = m->erase(where);
     if (pn) render::shared_release(pn);
 }
 
-// ---------------------------------------------------------------------------------------------- count block
-
-// sp_counted_impl_p<AsyncLoad> (vtable 0x4d98d0): the count block of a pending load
 namespace {
 // @gow1 0041992c @gow2 003f5fb4
 void load_count_dtor(render::SharedCount* self) { self->vt = &render::g_shared_count_base_vt; }
@@ -368,26 +342,22 @@ void load_count_destroy_self(render::SharedCount* self) {
     self->vt = &render::g_shared_count_base_vt;
     mem::free_checked(self);
 }
-// @gow1 00419938 @gow2 003f5fc0  dispose: delete the load (its deleting destructor)
+// @gow1 00419938 @gow2 003f5fc0
 void load_count_dispose(render::SharedCount* self) {
     auto* load = static_cast<AsyncLoad*>(static_cast<render::SharedCountPtr*>(self)->px.get());
     if (load) load->vt->destroy(load);
 }
-// (0x3ae190, shared_count.cpp) destroy: delete this
 void load_count_destroy(render::SharedCount* self) {
     if (self) self->vt->destroy_self(self);
 }
 // @gow1 004198e0 @gow2 003f5f68
 void* load_count_get_deleter(render::SharedCount*) { return nullptr; }
-}  // namespace
+}
 
 const render::SharedCountVt g_async_load_count_vt = {   // @gow1 004d98d0 @gow2 005145e8
     load_count_dtor, load_count_destroy_self, load_count_dispose, load_count_destroy, load_count_get_deleter,
 };
 
-// ---------------------------------------------------------------------------------------------- destructors
-
-// the base class of the manager (vtable 0x4d98f0: the destructors and three pure virtual slots)
 // @gow1 00419920 @gow2 003f5fa8
 void asset_manager_base_destruct(AssetManager* m) { m->vt = &g_asset_manager_base_vt; }
 // @gow1 004198f0 @gow2 003f5f78
@@ -400,15 +370,12 @@ const AssetManagerVt g_asset_manager_base_vt = {   // @gow1 004d98f0 @gow2 00514
     sdk::pure_virtual_called, nullptr,
 };
 
-// The destructor body: every pending load is told to cancel (flag 30), the pending list is cleared (each
-// load's reference let go) and freed, the factory map erased and freed, then the base class vtable.
 static void asset_manager_tear_down(AssetManager* m) {
     m->vt = &g_asset_manager_vt;
     auto* head = static_cast<PendingNode*>(m->pending.head.get());
     for (PendingNode* n = head->next.get(); n != head; n = n->next.get())
         xpath::stream_set_flag_30(reinterpret_cast<xpath::XPathStreamFlags*>(n->load.get()));
 
-    // list::clear(): the head relinked to itself, then each node's shared_ptr released and the node freed
     m->pending.size = 0;
     head = static_cast<PendingNode*>(m->pending.head.get());
     PendingNode* n = head->next.get();
@@ -423,7 +390,6 @@ static void asset_manager_tear_down(AssetManager* m) {
     mem::free_checked(n);
     m->pending.head = nullptr;
 
-    // ~map: _Erase(root), the head relinked to itself and freed
     factory_map_erase_subtree(&m->factories, m->factories.head->parent.get());
     auto* fh = m->factories.head.get();
     m->factories.size = 0;
@@ -439,11 +405,10 @@ static void asset_manager_tear_down(AssetManager* m) {
 // @gow1 002c355c @gow2 001e6734 @gow1 002c37bc @gow2 001e6994
 void asset_manager_destruct(AssetManager* m) { asset_manager_tear_down(m); }
 
-// Deleting destructor.
 // @gow1 002c312c @gow2 001e6304
 void asset_manager_destroy(AssetManager* m) {
     asset_manager_tear_down(m);
     mem::free_checked(m);
 }
 
-}  // namespace gowc::assets
+}

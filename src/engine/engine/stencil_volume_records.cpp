@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a stencil volume's records (class 39;
-// GOW2 class 0x27), moved from src/gow1/engine/stencil_volume.cpp. GOW2's ground records
-// (0x427ff8), plane (0x426778) and blob (0x427594) records read the same part, volume and model fields (the model's
-// per-game offsets come from model.h); checked plane / blob: only those offsets and commuted operands differ.
 #include "gow1/engine/stencil_volume.h"
 
 #include <bit>
@@ -14,7 +10,7 @@
 #include "gow1/render/vu_batch.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;   // the class being updated (GOW2 0x7f43f8)
+extern gowc::be<gowc::u32> g_006a2508;
 }
 
 namespace gowc::engine {
@@ -23,35 +19,30 @@ void stencil_volume_blob_records(StencilVolume* v, s32 part);
 void stencil_volume_plane_records(StencilVolume* v, s32 part);
 void stencil_volume_ground_records(StencilVolume* v, s32 part);
 
-// ---- a volume's records (0x38d71c / 0x38e538 / 0x38ef9c): each part of the volume's record set is moved by
-// its joint into the scratch block, in 1/16 units, and written into the batch's records as qwords
-
 namespace {
 
-// a part of the volume's record set (offsets from the part's start)
 struct VolumePart {
     u8 _00[0x11];
-    u8 joint;               // 0x11 the owner model's joint that moves it
-    be<u16> verts;          // 0x12 vertices (x, y, z, w)
+    u8 joint;               // 0x11
+    be<u16> verts;          // 0x12
     u8 _14[2];
-    be<u16> edges;          // 0x16 edges (a counter each in the scratch block, after the normals)
+    be<u16> edges;          // 0x16
     u8 _18[4];
-    be<u16> faces;          // 0x1c faces (a normal each)
-    be<u16> vert_off;       // 0x1e the vertices
-    be<u16> normal_off;     // 0x20 the face normals
-    be<u16> edge_off;       // 0x22 per edge {u16 v0, u16 v1}
-    be<u16> index_off;      // 0x24 the faces' vertex indices (u16)
-    be<u16> face_edge_off;  // 0x26 the faces' edges {u16 edge, u16 value}
-    be<u16> face_off;       // 0x28 per face {u16 count, u16 first}
+    be<u16> faces;          // 0x1c
+    be<u16> vert_off;       // 0x1e
+    be<u16> normal_off;     // 0x20
+    be<u16> edge_off;       // 0x22
+    be<u16> index_off;      // 0x24
+    be<u16> face_edge_off;  // 0x26
+    be<u16> face_off;       // 0x28
 };
 
 struct Qword {
     be<f32> x, y, z;
-    be<u32> w;              // a flag word in the records (a float in the scratch block)
+    be<u32> w;
 };
 static_assert(sizeof(Qword) == 0x10);
 
-// the scratch block's edge counter: faces turned away from the light that share the edge, and its value
 struct EdgeCount {
     be<u16> count;
     be<u16> value;
@@ -63,10 +54,8 @@ const u8* part_at(const StencilVolume* v, s32 part) {
     return def + u32(*reinterpret_cast<const be<u32>*>(def + table + u32(part) * 4));
 }
 
-// the batch slot the volume's records go in (1 when the batch is not single)
 u32 batch_slot(const render::VuBatch* b) { return b->single == 0 ? 1u : 0u; }
 
-// the record being built is closed with the qwords it holds and the next one started; the new record's data
 Qword* record_next(StencilVolume* v, s32 per_batch, s32 room) {
     render::VuBatch* b = v->batch.get();
     const u32 slot = batch_slot(b);
@@ -77,15 +66,13 @@ Qword* record_next(StencilVolume* v, s32 per_batch, s32 room) {
     return reinterpret_cast<Qword*>(render::vu_batch_data(b, 0, 0, s32(v->rec), s32(batch_slot(b))));
 }
 
-// the part's vertices and face normals moved by its joint (x, y, z scaled by 16) into the scratch block,
-// the edge counters after them cleared; false (nothing done) when the joint is hidden
 bool part_transform(StencilVolume* v, const VolumePart* p) {
     Model* m = reinterpret_cast<Instance*>(v->owner.get())->model.get();
     const u32 j = p->joint;
     if (!((1u << (j & 31)) & u32(m->joint_visible[j >> 5]))) return false;
     if (u64(m->stamp) != u64(g_xform_stamp)) model_update(m, g_xform_stamp);
     const be<f32>* mj = m->world_joints.get()[j].m;
-    const f32 k = 16.0f;   // 0x500378
+    const f32 k = 16.0f;
     auto* scratch = static_cast<Qword*>(mem::g_mem.scratch.get());
     g_006a2508 = 6;
     const f32 a0 = f32(mj[0]) * k, a1 = f32(mj[1]) * k, a2 = f32(mj[2]) * k, a3 = mj[3];
@@ -110,13 +97,9 @@ bool part_transform(StencilVolume* v, const VolumePart* p) {
     return true;
 }
 
-}  // namespace
+}
 
-// @gow1 0038e538 @gow2 00427594  mode 0 / 2 (no shape hit): the shadow as an extruded volume. Faces that look at the light
-// point (`far` * 16) go out as a near cap (the face) and a far cap (each vertex pushed away from the light by
-// `fade`); faces turned away count their edges, and an edge with exactly one such face (the silhouette) goes
-// out as a quad joining the two caps. Records are filled up to the batch's qwords per record. (The PS3 also
-// computes the pushed w of a few far vertices and stores them before the flag words overwrite them.)
+// @gow1 0038e538 @gow2 00427594
 void stencil_volume_blob_records(StencilVolume* v, s32 part) {
     auto* p = reinterpret_cast<const VolumePart*>(part_at(v, part));
     const u8* base = reinterpret_cast<const u8*>(p);
@@ -137,8 +120,8 @@ void stencil_volume_blob_records(StencilVolume* v, s32 part) {
     const f32 k = 16.0f;
     const f32 fx = f32(v->far[0]) * k, fy = f32(v->far[1]) * k, fz = f32(v->far[2]) * k;
     s32 room = per_batch - s32(u32(v->rec_qword));
-    auto push = [&](f32 a, f32 l) { return std::fmaf(fade, a - l, a); };   // a coordinate pushed off the light
-    constexpr u32 kEdge = 0x8000;   // a record qword's flag word
+    auto push = [&](f32 a, f32 l) { return std::fmaf(fade, a - l, a); };
+    constexpr u32 kEdge = 0x8000;
 
     for (u32 i = 0; i < nf; ++i) {
         const u32 count = face[i * 2], first = face[i * 2 + 1];
@@ -148,7 +131,6 @@ void stencil_volume_blob_records(StencilVolume* v, s32 part) {
         const f32 d = std::fmaf(f32(a.z) - fz, f32(n.z),
                                 std::fmaf(f32(a.x) - fx, f32(n.x), (f32(a.y) - fy) * f32(n.y)));
         if (d < 0.0f) {
-            // turned away from the light: its edges counted (each given the face's value for it)
             const be<u16>* fe = face_edge + first * 2;
             for (u32 e = 0; e < count; ++e) {
                 EdgeCount& c = counts[u32(fe[e * 2])];
@@ -171,7 +153,7 @@ void stencil_volume_blob_records(StencilVolume* v, s32 part) {
         far[0] = {push(a.x, fx), push(a.y, fy), push(a.z, fz), kEdge};
         far[1] = {push(bq.x, fx), push(bq.y, fy), push(bq.z, fz), kEdge};
         far[2] = {push(cq.x, fx), push(cq.y, fy), push(cq.z, fz), 1u};
-        u32 flip = 0;   // the rest alternate, the far cap's the other way round
+        u32 flip = 0;
         for (u32 q = 3; q < count; ++q) {
             const Qword& s = scratch[u32(list[q])];
             near[q] = {s.x, s.y, s.z, flip};
@@ -204,14 +186,6 @@ void stencil_volume_blob_records(StencilVolume* v, s32 part) {
 
 namespace {
 
-// modes 1 and 2 with a shape hit: the volume cut off at the ground plane (stencil_volume_base: .xyz its
-// normal, .w its offset). Each vertex is moved along its ray from the light point (`far` * 16) onto the
-// plane. Mode 2 (`lifted` false): the near cap is the face itself and the far cap its shadow on the plane.
-// Mode 1: the shadow alone, lifted off the plane by _140 along the normal (the near cap) and sunk by
-// _140 + _144 from there (the far cap). Faces turned away count their edges and each silhouette edge (one
-// such face) joins the caps, like the blob records. The first three vertices of a face take w as 1 in the
-// plane test, the rest (and the edges) their own w. (The PS3 also projects the w's and stores them before the
-// flag words overwrite them.)
 void plane_records(StencilVolume* v, s32 part, bool lifted) {
     auto* p = reinterpret_cast<const VolumePart*>(part_at(v, part));
     const u8* base = reinterpret_cast<const u8*>(p);
@@ -237,14 +211,13 @@ void plane_records(StencilVolume* v, s32 part, bool lifted) {
     f32 s1x = 0.0f, s1y = 0.0f, s1z = 0.0f, s2x = 0.0f, s2y = 0.0f, s2z = 0.0f;
     if (lifted) {
         const f32 lift = v->_140, sink = f32(v->_140) + f32(v->_144);
-        s1x = (lift * nx) * k, s1y = (lift * ny) * k, s1z = (lift * nz) * k;   // the near cap's lift
-        s2x = (sink * nx) * k, s2y = (sink * ny) * k, s2z = (sink * nz) * k;   // the far cap's drop
+        s1x = (lift * nx) * k, s1y = (lift * ny) * k, s1z = (lift * nz) * k;
+        s2x = (sink * nx) * k, s2y = (sink * ny) * k, s2z = (sink * nz) * k;
     }
     const f32 dot_l = std::fmaf(lz, nz, std::fmaf(lx, nx, ly * ny));
     s32 room = per_batch - s32(u32(v->rec_qword));
-    constexpr u32 kEdge = 0x8000;   // a record qword's flag word
+    constexpr u32 kEdge = 0x8000;
 
-    // the vertex's caps: near and far
     auto caps = [&](const Qword& s, f32 t, Qword& near, Qword& far, u32 near_flag, u32 far_flag) {
         const f32 sx = s.x, sy = s.y, sz = s.z;
         const f32 px = sx - (sx - lx) * t, py = sy - (sy - ly) * t, pz = sz - (sz - lz) * t;
@@ -300,7 +273,7 @@ void plane_records(StencilVolume* v, s32 part, bool lifted) {
             caps(s, t_own_w(s), near[q], far[q], flip, flip ^ 1);
             flip ^= 1;
         }
-        data = far + (count > 3 ? count : 3u);   // (a face has at least three vertices)
+        data = far + (count > 3 ? count : 3u);
         room -= s32(count * 2);
     }
 
@@ -322,12 +295,12 @@ void plane_records(StencilVolume* v, s32 part, bool lifted) {
     v->rec_qword = u32(per_batch - room);
 }
 
-}  // namespace
+}
 
-// @gow1 0038d71c @gow2 00426778  mode 1's records: the shadow on the ground plane, lifted
+// @gow1 0038d71c @gow2 00426778
 void stencil_volume_plane_records(StencilVolume* v, s32 part) { plane_records(v, part, true); }
 
-// @gow1 0038ef9c @gow2 00427ff8  mode 2's records when the shape test hit: the volume from the faces down to the plane
+// @gow1 0038ef9c @gow2 00427ff8
 void stencil_volume_ground_records(StencilVolume* v, s32 part) { plane_records(v, part, false); }
 
-}  // namespace gowc::engine
+}

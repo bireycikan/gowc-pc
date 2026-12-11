@@ -1,18 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_WindThrow (the Typhon's Bane bow's shots) and the
-// tornadoes / gusts it makes (the other Wind scripts are in wind2.cpp, the bow's state helpers in
-// hero_stats2.cpp, the registration in tmove2.cpp). Each checked against the asm.
-//
-// The bow's state 0x58de30: +4 the tornadoes' class-4 handle (callback wind_tornadoes_frame2), +8 the gusts' handle
-// (wind_gusts_frame2), +0x10 six tornadoes (0x84 each), +0x328 six gusts (0x2c each), +0x434 kept (cutscene),
-// +0x43c the charge state (g_0058e26c), +0x440 the charge's outcome (g_0058e270), +0x444 the queued shots.
-// A tornado: +0x10 its velocity, +0x20 its instance ("goWindTornado" / "goWindTempest"),
-//   +0x24 its life, +0x28 its damage, +0x2c its reach, +0x30 its scale (grows by +0x34 a second up to 1), +0x38 its
-//   pull to the ground, +0x3c the ground's height, +0x40 / +0x44 the hit's move number and mask, +0x48 a data
-//   pointer (the magic row's +0x80 / +0xb0), +0x4c the handle it homes on (cleared at its first touch), +0x50 the
-//   homing strength, +0x54 a value, +0x58 / +0x5c the hit list (count, up to 10 instances; frame 0x14608c, c9).
-// A gust: +0 its instance ("goWindChargeGust"), +4 the handle it flies at, +8 its velocity, +0x18 its speed, +0x1c
-//   its life (the row's +0x2c), +0x20 the time since its last hit / target change (100 at first), +0x24 0, +0x28
-//   its index (the first target pick starts past it; frame 0x145520, c9).
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
@@ -27,49 +12,49 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;    // the object handle table
-extern gowc::be<gowc::u32> g_00577968;    // the player (+4 the hero)
-extern gowc::be<gowc::u32> g_00576790;    // the "GBL_Global" block
-extern gowc::u8 g_0058de30[0x438];        // the Wind bow's state (above)
-extern gowc::be<gowc::u32> g_0058e26c;    // the charge state (+0x43c)
-extern gowc::be<gowc::u32> g_0058e270;    // the charge's outcome (+0x440: 1 full)
-extern gowc::u8 g_0058e274;               // the queued shots (signed, +0x444)
-extern gowc::be<gowc::u32> g_007eec74[];  // the instances' child-list slots by class
-extern gowc::be<gowc::f32> g_0056baf0;    // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[3]; // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_00576758;    // nonzero: a cut scene
-extern gowc::be<gowc::u32> g_006b9ce8;    // the default level
-extern gowc::be<gowc::f32> g_005434b0;    // the flattest ground counted as a floor (0.5)
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::u8 g_0058de30[0x438];
+extern gowc::be<gowc::u32> g_0058e26c;
+extern gowc::be<gowc::u32> g_0058e270;
+extern gowc::u8 g_0058e274;
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[3];
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_005434b0;
 }
-namespace gowc::game { void arrow_event_fire2(gowc::u8* p, gowc::u8* level, gowc::u8* c, gowc::u32 handle); }   // 0xc0148 (arrow_fire_b179.cpp: event 4)
+namespace gowc::game { void arrow_event_fire2(gowc::u8* p, gowc::u8* level, gowc::u8* c, gowc::u32 handle); }
 
 namespace gowc::engine {
-Instance* instance_from_name2(const char* name);            // 0x24ee58 (instance2.cpp)
-void instance_set_time_group2(Instance* in, s16 group);     // 0x24c484 (instance2.cpp)
-void instance_def_release2(Instance* in);                   // 0x24ea98 (instance_put2.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-}  // namespace gowc::engine
+Instance* instance_from_name2(const char* name);
+void instance_set_time_group2(Instance* in, s16 group);
+void instance_def_release2(Instance* in);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+}
 
 namespace gowc::game {
-u8 hero_item_byte2(u32 item);                       // 0x89a50 (hero_stats2.cpp)
-engine::WorldLevel* level_wind2();                  // 0x142d70 (hero_stats2.cpp)
-void magic_spend2(u8* p, f32 v);                    // 0x8cc6c (hero_stats2.cpp)
-s32 wind_weapon_joint2(u8* c, u32 left);            // 0x143088 (wind2.cpp)
-bool word20_set_c7(const u8* o);                    // 0x142aa8 (vslots_c7.cpp)
-void instance_slot_free_c7(u8* slot);               // 0x142c20 (vslots_c7.cpp)
-bool word0_set_c7(const u8* o);                     // 0x142b1c (vslots_c7.cpp)
-s32 targets_gather_at2(f32 radius, u8* obj, engine::Vec4 center, u32 cat, u8* owner, u32 spheres);   // 0x8e88c
-be<u32>* target_handle2(be<u32>* out, u8* player, s32 i);   // 0x89e14 (lightning_bolts2.cpp)
+u8 hero_item_byte2(u32 item);
+engine::WorldLevel* level_wind2();
+void magic_spend2(u8* p, f32 v);
+s32 wind_weapon_joint2(u8* c, u32 left);
+bool word20_set_c7(const u8* o);
+void instance_slot_free_c7(u8* slot);
+bool word0_set_c7(const u8* o);
+s32 targets_gather_at2(f32 radius, u8* obj, engine::Vec4 center, u32 cat, u8* owner, u32 spheres);
+be<u32>* target_handle2(be<u32>* out, u8* player, s32 i);
 struct GhostTrail;
-void ghost_trail_frame2(GhostTrail* g);             // 0x10dc1c (ghost_trail2.cpp)
-void move_events2(u8* m);                           // 0xea0ec (move_events2.cpp)
-s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);   // 0xe34dc (combat_contact2.cpp)
+void ghost_trail_frame2(GhostTrail* g);
+void move_events2(u8* m);
+s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);                        // 0xeeeac (combat_contact2.cpp)
-void combat_push_apply2(u8* hv, engine::Vec4 line, const be<u16>* push);   // 0xe8b14 (combat_contact2.cpp)
-void player_hits_add2(f32 n, u32 player, u8* victim);   // 0x8a4d4 (rage_titans2.cpp)
-void creature_play_hashed2(u8* c, u32 hash);        // 0x624c0 (rage_titans2.cpp)
-void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);   // 0x27c620 (creature2.cpp)
+                 u32 flags);
+void combat_push_apply2(u8* hv, engine::Vec4 line, const be<u16>* push);
+void player_hits_add2(f32 n, u32 player, u8* victim);
+void creature_play_hashed2(u8* c, u32 hash);
+void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);
 
 namespace {
 using engine::Mat4;
@@ -89,7 +74,6 @@ u8* handle_actor(u32 h) {
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-// a node's matrix: its local one without a joint (+0x60 -1), else its world one, brought up to date
 const be<f32>* node_m(u8* n) {
     if (s16(at<be<s16>>(n, 0x60)) == -1) return &f(n, 0x20);
     if (u64(at<be<u64>>(n, 0x68)) != u64(engine::g_xform_stamp))
@@ -102,7 +86,6 @@ void set_matrix(u8* in, const Mat4& m) {
     at<be<u64>>(in, 0x68) = s16(at<be<s16>>(in, 0x60)) == -1 ? u64(engine::g_xform_stamp) : 0u;
 }
 engine::ObjClass* class_of(void* o) { return engine::obj_class_of(static_cast<engine::ObjHdr*>(o)); }
-// the Wind's level made the current one (class slot 0x40 on its header) / the current level popped (class 22)
 void wind_level_push() {
     auto* hdr = reinterpret_cast<engine::ObjHdr*>(reinterpret_cast<u8*>(level_wind2()) + 4);
     engine::ObjClass* c = engine::obj_class_of(hdr);
@@ -112,8 +95,6 @@ void level_pop() {
     engine::ObjClass* c22 = engine::class_by_type(22);
     c22->vt->slot_44(c22);
 }
-// the magic row of the Wind (the GBL block's +0x118 while the hero's +0x168 bit 0x4000 is set, else the level's row
-// of the +0x114 table, 0xb8 each)
 u8* wind_row(u8* hero) {
     u8* g = p8(u32(g_00576790));
     if (u32(w(hero, 0x168)) & 0x4000) return g + 0x118;
@@ -122,22 +103,17 @@ u8* wind_row(u8* hero) {
     u8* base = w(t, 0) ? t + (s32(w(t, 0)) >> 12) : nullptr;
     return base + lv * 0xb8;
 }
-// slot 32 of an object: its aim point (the vector's address goes first)
 Vec4 aim_point(u8* o, u32 which) {
     alignas(16) Vec4 v;
     void* const* vt = reinterpret_cast<bep<void* const>*>(o)->get();
     reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[32])(&v, o, which);
     return v;
 }
-// each move of a hit volume's list (+0xa8, a ring of links: +0 the next, +8 the move)
 template <class F>
 void each_move(u8* hv, F fn) {
     u8* head = hv + 0xa8;
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) fn(p8(w(n, 8)));
 }
-// a hit volume made ready to be hit: its moves' events brought up to this frame (not while its creature dies,
-// +0x168 0x2000); false while its first move (+0x44, +0x5c) or one of its moves (+0x2b0) has 0x1000000, or in a
-// cut scene
 bool hv_hittable(u8* hv) {
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
         each_move(hv, [](u8* m) {
@@ -151,41 +127,39 @@ bool hv_hittable(u8* hv) {
     each_move(hv, [&](u8* m) { v |= u32(w(m, 0x2b0)) & 0x1000000u; });
     return v == 0 && u32(g_00576758) == 0;
 }
-// the +0x10 flags of a hit volume's first move and all its moves
 u32 hv_move_flags(u8* hv) {
     u32 v = w(p8(w(hv, 0x44)), 0x10);
     each_move(hv, [&](u8* m) { v |= u32(w(m, 0x10)); });
     return v;
 }
 f32 dt_group2() { return f32(g_0056bafc[2]) * f32(g_0056baf0); }
-}  // namespace
+}
 
 void wind_tornadoes_release2(u8*);
 void wind_gusts_release2(u8*);
 void wind_gust_frame2(u8* gs);
 void wind_tornado_frame2(u8* t);
 
-// @gow2 00142cc8  a tornado's instance (+0x20) released and forgotten when set
+// @gow2 00142cc8
 void wind_tornado_free2(u8* t) {
     if (!word20_set_c7(t)) return;
     engine::instance_def_release2(ptr<engine::Instance>(u32(w(t, 0x20))));
     w(t, 0x20) = 0u;
 }
 
-// @gow2 00142d10  (the tornadoes' handle release) every tornado freed, the handle forgotten (+4)
+// @gow2 00142d10
 void wind_tornadoes_release2(u8*) {
     for (u32 i = 0; i < 6; ++i) wind_tornado_free2(tornado_at(i));
     w(W(), 4) = 0u;
 }
 
-// @gow2 00142c68  (the gusts' handle release) every gust's instance freed, the handle forgotten (+8)
+// @gow2 00142c68
 void wind_gusts_release2(u8*) {
     for (u32 i = 0; i < 6; ++i) instance_slot_free_c7(gust_at(i));
     w(W(), 8) = 0u;
 }
 
-// @gow2 00145fe8  (the gusts' class-4 callback) its release set; while the bow is kept (+0x434) the handle is
-// switched off (+4 |= 3); else (first run: +0x2c = 0x4000) each gust's frame
+// @gow2 00145fe8
 void wind_gusts_frame2(engine::C4Obj* h) {
     u8* o = reinterpret_cast<u8*>(h);
     at<bfn<void(u8*)>>(o, 0x48) = wind_gusts_release2;
@@ -197,7 +171,7 @@ void wind_gusts_frame2(engine::C4Obj* h) {
     for (u32 i = 0; i < 6; ++i) wind_gust_frame2(gust_at(i));
 }
 
-// @gow2 00146bf8  (the tornadoes' class-4 callback) the same for the tornadoes
+// @gow2 00146bf8
 void wind_tornadoes_frame2(engine::C4Obj* h) {
     u8* o = reinterpret_cast<u8*>(h);
     at<bfn<void(u8*)>>(o, 0x48) = wind_tornadoes_release2;
@@ -209,8 +183,7 @@ void wind_tornadoes_frame2(engine::C4Obj* h) {
     for (u32 i = 0; i < 6; ++i) wind_tornado_frame2(tornado_at(i));
 }
 
-// @gow2 00143738  a tornado (instance `name`, time group 2) made in the Wind's level in the first free slot (none
-// free: nothing) at m, its velocity v and values: the tornadoes' handle made first when there is none
+// @gow2 00143738
 void wind_tornado_spawn2(const char* name, Mat4 m, Vec4 v, f32 a, s32 n, u32 hash, f32 b, f32 c, f32 d, f32 e,
                          f32 g, u8* data, u32 owner, f32 k0, f32 k1) {
     wind_level_push();
@@ -250,9 +223,7 @@ void wind_tornado_spawn2(const char* name, Mat4 m, Vec4 v, f32 a, s32 n, u32 has
     level_pop();
 }
 
-// @gow2 00143bb8  a gust ("goWindChargeGust", time group 2) made in the Wind's level in the first free slot (none
-// free: nothing) at m: its ghost trail cleared, its speed a random one of the row's (+0x1c, at least 1 - +0x20 of
-// it), its velocity that along -m's third row; put back into the world. The gusts' handle is made first.
+// @gow2 00143bb8
 void wind_gust_spawn2(Mat4 m, u32 owner) {
     wind_level_push();
     if (!w(W(), 8)) {
@@ -295,12 +266,7 @@ void wind_gust_spawn2(Mat4 m, u32 owner) {
     level_pop();
 }
 
-// @gow2 00144b40  SCR_WindThrow's run (registered in tmove2.cpp; it always ends at once): the shot of the creature
-// of the handle (+0x64) by the bow's state (+0x43c). With command bit 1 (int(+0x10 + 0.5) & 2) only the row's cost
-// is paid. State 1: a full charge (+0x440 1) sends the row's +0x10 gusts from the creature's right weapon joint
-// (then pays +0x14); a short one with shots queued fires the row's event (+8, or +4 for a hero without bit 0x4000)
-// and pays +0 a shot. State 2: the row's +0x48 tornadoes fanned over +0x4c degrees ahead of the creature (then
-// +0x50). State 3: a tempest straight ahead (then +0x88). Else nothing is paid.
+// @gow2 00144b40
 void scr_wind_throw2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = handle_actor(w(o, 0x64));
@@ -308,7 +274,6 @@ void scr_wind_throw2(engine::C4Obj* co) {
     u8* player = p8(u32(g_00577968));
     u8* row = wind_row(p8(w(player, 4)));
     const s64 cmd = s64(std::trunc(f32(f(rec, 0x10)) + 0.5f));
-    // (the PS3 reads through a missing creature and its hit volume)
     u8* hv = c ? p8(w(c, 0x1c0)) : nullptr;
     const u32 owner = hv ? u32(w(hv, 0x48)) : 0u;
     f32 cost = 0.0f;
@@ -411,8 +376,7 @@ void scr_wind_throw2(engine::C4Obj* co) {
     at<be<s16>>(o, 0x2a) = -1;
 }
 
-// @gow2 00142ac4  1 while instance `inst` is not in the tornado's hit list (+0x5c, the count at +0x58); 0 once the
-// list has more than 9
+// @gow2 00142ac4
 u32 wind_tornado_not_hit_c9(const u8* t, u32 inst) {
     const s32 n = s32(u32(*reinterpret_cast<const be<u32>*>(t + 0x58)));
     if (n > 9) return 0;
@@ -421,14 +385,7 @@ u32 wind_tornado_not_hit_c9(const u8* t, u32 inst) {
     return 1;
 }
 
-// @gow2 00145520  a gust's frame (when it has an instance). Its target (handle +4): while that one lives (+0x170)
-// and it was hit over 0.5 s ago (+0x20), a touch (aim point within 32) hits it: the row's damage (+0x24, move
-// s8 +0x34, unless it blocks or has a move flag of the row's +0x38 mask), a hit counted for the player, a push along
-// the gust's velocity (row +0x3c) and the row's sound (+0x44); then the timer is 0 and the next target is picked.
-// A gust without a live target picks one too: the next one (after +0x28 at first) in the player's target list about
-// it (radius 50, category 2); a new one restarts the timer at 100. After 0.1 s it homes on its target's aim point
-// (its speed x the row's +0x28 x 60 a second); its velocity is held to its speed, it faces along it (up +y) and
-// moves 16 x velocity a second; its ghost trail runs; at the end of its life (+0x1c) its instance is freed.
+// @gow2 00145520
 void wind_gust_frame2(u8* gs) {
     if (!word0_set_c7(gs)) return;
     u8* player = p8(u32(g_00577968));
@@ -468,7 +425,7 @@ void wind_gust_frame2(u8* gs) {
         }
     }
     if (search) {
-        w(gs, 0x24) = 0u;   // (the PS3 often stores 1 first)
+        w(gs, 0x24) = 0u;
         if (player) {
             const s32 n = targets_gather_at2(50.0f, player, Vec4{px, py, pz, pw}, 2, nullptr, 0);
             if (n != 0) {
@@ -509,7 +466,7 @@ void wind_gust_frame2(u8* gs) {
         f(gs, 0xc) = std::fmaf(dt, ((dy * sp) * r) * 60.0f, f32(f(gs, 0xc)));
         f(gs, 0x14) = std::fmaf(dt, ((dw * sp) * r) * 60.0f, f32(f(gs, 0x14)));
     }
-    {   // the velocity held to the speed
+    {
         const f32 vx = f(gs, 8), vy = f(gs, 0xc), vz = f(gs, 0x10), sp = f(gs, 0x18);
         const f32 l = std::sqrt(std::fmaf(vz, vz, std::fmaf(vx, vx, vy * vy)));
         if (l > sp) {
@@ -528,7 +485,7 @@ void wind_gust_frame2(u8* gs) {
     }
     const f32 vx = f(gs, 8), vy = f(gs, 0xc), vz = f(gs, 0x10), vw = f(gs, 0x14);
     const f32 l2 = std::fmaf(vz, vz, std::fmaf(vx, vx, vy * vy));
-    if (l2 > 0.01f) {   // facing along the velocity: row 0 = (0, 1, 0) x it, row 1 = it x row 0, row 2 = it
+    if (l2 > 0.01f) {
         f32 dx = vx, dy = vy, dz = vz;
         const f32 l = std::sqrt(l2);
         if (l != 0.0f) {
@@ -573,16 +530,7 @@ void wind_gust_frame2(u8* gs) {
     if (life <= 0.0f) instance_slot_free_c7(gs);
 }
 
-// @gow2 0014608c  a tornado's frame (when it has an instance): its life (+0x24) runs down and its scale (+0x30)
-// grows (+0x34 a second) up to 1. Homing (+0x4c a live handle): its velocity turned into a direction, pulled towards
-// that one's aim point (+0x50 x 60 a second, flat). Then it wanders (x / z +-0.2 at random), keeps its speed and
-// moves; the ground under it (a segment 32 up / down from its ground height, a floor facing up over 0.5) sets its
-// height (+0x3c), and it sinks towards it (+0x38 x 60 a second); its rows are orthonormal times the scale. Every
-// instance in the player's target list about it (radius +0x2c x scale, category 0x100002) is touched once: one
-// without hit volumes gets message 0x40f (the damage, whole); a creature not hit yet (the list at +0x5c) takes the
-// damage (+0x28, move +0x40, unless it blocks or has a move flag of the +0x44 mask) and goes on the list; each touch
-// stops the homing. Its model part (class 15) and its emitters (class 25, types 0..10) take the life (0..1) as alpha;
-// out of life, once no emitter has live particles, the tornado is freed.
+// @gow2 0014608c
 void wind_tornado_frame2(u8* t) {
     if (!word20_set_c7(t)) return;
     const f32 dt = dt_group2();
@@ -622,7 +570,7 @@ void wind_tornado_frame2(u8* t) {
             f(t, 0x1c) = std::fmaf(dt, (dw * kk) * 60.0f, vw);
         }
     }
-    {   // a random wander
+    {
         const f32 r1 = engine::rng_next(&engine::g_rng);
         const f32 r2 = engine::rng_next(&engine::g_rng);
         f(t, 0x14) = f32(f(t, 0x14)) + 0.0f;
@@ -718,12 +666,11 @@ void wind_tornado_frame2(u8* t) {
     else alpha = life < 1.0f ? life : 1.0f;
     {
         const u32 ch = w(in, 0xb8 + u32(g_007eec74[15]) * 4);
-        // (the PS3 passes 0 without a model part)
         if (ch) c13_part_set_alpha2(ptr<engine::C13Part>(ch - 0x14), alpha);
     }
     u32 done = 1;
     for (u32 link = w(in, 0xb8 + u32(g_007eec74[25]) * 4); link;) {
-        u8* e = p8(link - 0x1c);   // (the PS3 tests the link against 0x14, the class-4 offset)
+        u8* e = p8(link - 0x1c);
         if (((u32(w(e, 8)) >> 16) & 0xfff) <= 10) {
             u8* x = p8(w(e, 0xa0));
             f(e, 0xac) = alpha;
@@ -734,4 +681,4 @@ void wind_tornado_frame2(u8* t) {
     if (f32(f(t, 0x24)) <= 0.0f && done) wind_tornado_free2(t);
 }
 
-}  // namespace gowc::game
+}

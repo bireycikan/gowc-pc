@@ -1,61 +1,53 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 4's levels (the script nodes' node level; GOW1
-// src/gow1/engine/level_sets.cpp C4Level / c4_level_alloc 0x383734 / g_c4_obj_vt 0x4d4ab8). GOW2's node levels
-// keep the node stack's top in a byte (+0x6c), set id bit 31, and the root node's definition is 0x50 bytes.
 #include "gow1/engine/world_level.h"
 #include "gow1/mem/heap.h"
 #include "gow2/engine/node_walk2.h"
 
-extern "C" gowc::be<gowc::u32> g_007eec6c;   // the script object whose first run / run is being called
+extern "C" gowc::be<gowc::u32> g_007eec6c;
 
 extern "C" {
 using gowc::engine::ObjClass;
 using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
-// not decompiled yet (GOW2): the class 4 level object's slots (vtable 0x5157e8)
 
 }
 
 namespace gowc::engine {
 
-void c4_obj_shutdown(ObjClass* c);   // 0x41d180 (src/engine/engine/level_slots.cpp)
+void c4_obj_shutdown(ObjClass* c);
 
 namespace {
-// the class 4 node tree (the root at the class +0x28, children rings at a node's +0x24, a ring link is its node's
-// header +8)
 template <class F> void c4_walk2(ObjClass* c, F visit) {
     const u32 root = u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x28));
     node_tree_walk2(
         u32(*ptr<be<u32>>(root + 0x24)), [](ObjHdr* n) { return u32(*ptr<be<u32>>(addr_of(n) + 0x24)); },
         [](u32 link) { return ptr<ObjHdr>(link ? link - 8 : 0u); }, visit);
 }
-}  // namespace
+}
 
-// @gow2 0041d85c  (GOW1 c4_obj_pause_all 0x384f38) slot 0x30: every class 4 node paused if it is new
+// @gow2 0041d85c
 void c4_obj_pause_all2(ObjClass* c) { c4_walk2(c, node_pause2); }
-// @gow2 0041d6a4  (GOW1 c4_obj_resume_all 0x384d94) slot 0x34: every class 4 node unpaused
+// @gow2 0041d6a4
 void c4_obj_resume_all2(ObjClass* c) { c4_walk2(c, node_resume2); }
 
-void node_level_dtor(ObjClass* c);   // 0x41ccc0 (src/engine/engine/level_slots.cpp)
-void node_level_destroy_self(ObjClass* c);   // 0x41cd74 (src/engine/engine/level_slots.cpp)
+void node_level_dtor(ObjClass* c);
+void node_level_destroy_self(ObjClass* c);
 
-ObjHdr* c4_level_record_load2(ObjClass*, void* rec, void* payload);   // 0x25137c (c4_record2.cpp)
+ObjHdr* c4_level_record_load2(ObjClass*, void* rec, void* payload);
 
-bool pooled_construct(ObjClass* c, ObjHdr* o, const ObjDef*);   // render/texture_server.cpp
-bool obj_class_can_free(ObjClass*);                              // obj_class.cpp
+bool pooled_construct(ObjClass* c, ObjHdr* o, const ObjDef*);
+bool obj_class_can_free(ObjClass*);
 ObjHdr* obj_class_find_existing(ObjClass*, const ObjDef*);
 void obj_class_slot_2c(ObjClass*);
 
 namespace {
-// a class 4 level (0x90 bytes, as GOW1)
 struct C4Level2 : NodeLevel {
-    bep<mem::Pool> pool;   // 0x8c class-4 objects
+    bep<mem::Pool> pool;   // 0x8c
 };
 GOWC_SIZE(C4Level2, 0x90);
 
-// a class 4 level's node (0x28 bytes, as GOW1)
 struct C4NodeRing2 {
     bep<C4NodeRing2> next, prev;
-    bep<void> node;   // (the head: itself)
+    bep<void> node;
 };
 struct C4Node2 {
     ObjHdr hdr;                     // 0x00
@@ -69,7 +61,7 @@ GOWC_SIZE(C4Node2, 0x28);
 
 s8& node_top2(NodeLevel* l) { return reinterpret_cast<s8*>(l)[0x6c]; }
 
-// @gow2 0024fd68 @gow2 0024fd1c  GOW1 c4_root_def_init 0x15bc34: GOW2's is 0x50 bytes; +0x08 .. +0x1f are left as they are
+// @gow2 0024fd68 @gow2 0024fd1c
 void c4_root_def_init2(u8* d) {
     auto w = [d](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(d + off); };
     auto h = [d](u32 off) -> be<u16>& { return *reinterpret_cast<be<u16>*>(d + off); };
@@ -84,16 +76,16 @@ void c4_root_def_init2(u8* d) {
     w(0x44) = 0u;
     w(0x48) = 0u;
 }
-}  // namespace
+}
 
-// @gow2 0041b888  slot 0x38 (GOW1 c4_level_root_def 0x383860): a definition for its root node
+// @gow2 0041b888
 u32 c4_level_root_def2(ObjClass*) {
     auto* d = static_cast<u8*>(mem::alloc(0x50));
     c4_root_def_init2(d);
     return addr_of(d);
 }
 
-// @gow2 0041b62c  slot 8 (GOW1 c4_level_register 0x384c74): the root node, pushed on the node stack (its top a byte)
+// @gow2 0041b62c
 void c4_level_register2(ObjClass* c) {
     auto* l = reinterpret_cast<C4Level2*>(c);
     l->root_def = ptr<const ObjDef>(reinterpret_cast<u32 (*)(ObjClass*, u32)>(l->vt->slot_38)(c, 0));
@@ -119,9 +111,9 @@ void c4_level_register2(ObjClass* c) {
     l->nodes[s32(top)] = l->root.get();
 }
 
-u8* anim_first_frame2(u8* res);                                   // model2.cpp
-void* class3_channel_open_track(u8* ch, u8* data, u32 mode);      // 0x210ae4
-PoolRing* world_pools2(u8* l, u32 cls);                            // instance_level2.cpp
+u8* anim_first_frame2(u8* res);
+void* class3_channel_open_track(u8* ch, u8* data, u32 mode);
+PoolRing* world_pools2(u8* l, u32 cls);
 mem::Pool* world_pool_create2(u8* l, u32 cls, u32 size, u32 count, u16 grow, u32 align);
 
 namespace {
@@ -130,22 +122,15 @@ void set32(u8* p, u32 off, u32 v) { *reinterpret_cast<be<u32>*>(p + off) = v; }
 u16 h16(const u8* p, u32 off) { return *reinterpret_cast<const be<u16>*>(p + off); }
 void set16(u8* p, u32 off, u16 v) { *reinterpret_cast<be<u16>*>(p + off) = v; }
 
-// a channel of the object's animation player: its value is `value` (type 1), then a track at frame 0 of its clip
 void c4_channel_bind(u8* ch, u32 value) {
     **reinterpret_cast<bep<be<u32>>*>(ch + 0x60) = value;
     **reinterpret_cast<bep<be<u32>>*>(ch + 0x64) = 1u;
     u8* data = anim_first_frame2(*reinterpret_cast<bep<u8>*>(ch + 0xc));
     vcall<void>(class3_channel_open_track(ch, data, 2), 3);
 }
-}  // namespace
+}
 
-// @gow2 0024f134 @gow2 0024f728  GOW1 c4_obj_init 0x15b5c4 (level_sets.cpp): a 0x80-byte script object from its 0x50-byte definition
-// (c4_record2.cpp C4ObjDef2): the header, the script type's description copied to +0x30, the data (+0x44) at +0x54.
-// When the definition names an animation (+4: a handle whose record's +8 is its definition) a player is made (+0x60):
-// channels without a slot drive the object's +0x4c word, those with a slot n (+0x28) of kinds 3 / 4 / 5 (the
-// animation's channel table) drive the data's n-th word. Then the type's first run (+0x34), else its run (+0x3c), is
-// called once with the object current (g_007eec6c) and flag 0x8000 held, when there is one and the object is due
-// (+0x4c) and flagged 0x10.
+// @gow2 0024f134 @gow2 0024f728
 void c4_obj_init2(u8* o, const ObjDef* def) {
     auto* d = reinterpret_cast<const u8*>(def);
     set32(o, 0, (w32(d, 0) & 0x0fffffff) | 0x40000000);
@@ -209,8 +194,7 @@ void c4_obj_init2(u8* o, const ObjDef* def) {
     set32(o, 0x18, 0);
 }
 
-// @gow2 0025099c  GOW1 c4_obj_alloc 0x15c218: GOW2's objects are 0x80 bytes, and the pool ring is the outer world's
-// (+0x1c0) when there is one, else the world's own (+0xbc)
+// @gow2 0025099c
 ObjHdr* c4_obj_alloc2(ObjClass* c, const ObjDef* def) {
     auto* lvl = reinterpret_cast<C4Level2*>(c);
     mem::Pool* pool = lvl->pool.get();
@@ -229,15 +213,13 @@ ObjHdr* c4_obj_alloc2(ObjClass* c, const ObjDef* def) {
 }
 
 namespace {
-// sort key at object+0x10 (the definition's joint); a null link reads 0x10
 u32 c4_ring_key2(ObjLink* link) {
     auto* p = link ? reinterpret_cast<u8*>(obj_from_active_link(link)) : nullptr;
     return u32(*reinterpret_cast<be<u32>*>(p + 0x10));
 }
-}  // namespace
+}
 
-// @gow2 0041b3f0  GOW1 c4_obj_activate 0x383bc8: sorted insert onto the current node's child ring (descending by
-// +0x10). GOW2 has no limit on the active count and keeps the node stack's top in a byte.
+// @gow2 0041b3f0
 bool c4_obj_activate2(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<C4Level2*>(c);
     if (!c->vt->can_activate(c, o)) return false;
@@ -279,33 +261,27 @@ bool c4_obj_activate2(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow2 00250950  GOW1 c4_obj_can_activate 0x15c1cc: the script type's activate function (+0x38 of the object; GOW1's
-// +0x34), when there is one, called with the object; always yes
+// @gow2 00250950
 bool c4_obj_can_activate2(ObjClass*, ObjHdr* o) {
     if (const u32 f = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x38))
         reinterpret_cast<void (*)(ObjHdr*)>(ptr<void>(f))(o);
     return true;
 }
 
-// @gow2 00252194  GOW1 instance_node_push 0x15d57c: the instance becomes the top of its level's node stack (GOW2's
-// top is a byte)
+// @gow2 00252194
 void instance_node_push2(ObjClass* instances, ObjHdr* in) {
     auto* lvl = static_cast<NodeLevel*>(instances->vt->slot_50(instances, in));
     const s8 top = s8(node_top2(lvl) + 1);
     node_top2(lvl) = top;
     lvl->nodes[top] = in;
 }
-// @gow2 00252204  GOW1 instance_node_pop 0x15d5e8 (a byte top)
+// @gow2 00252204
 void instance_node_pop2(ObjClass* instances, ObjHdr* in) {
     auto* lvl = static_cast<NodeLevel*>(instances->vt->slot_50(instances, in));
     node_top2(lvl) = s8(node_top2(lvl) - 1);
 }
 
-// @gow2 00250648  GOW1 c4_update_all 0x15ca28: the objects in tree order (depth first from the root node's children,
-// a 16-frame stack of {ring head, position} with a byte index); each not paused and due (+0x4c) runs once its
-// delay (+0x2a) is over: its run (+0x3c) with it current (g_007eec6c), its instance on top of the instance's node
-// stack while it runs when that stack's ring (+0xb4) is not empty. GOW2 has no script branch, and its object
-// layout differs from GOW1's (run +0x3c, due +0x4c).
+// @gow2 00250648
 void c4_update_all2(ObjClass* c) {
     struct Frame {
         C4NodeRing2* head;
@@ -313,7 +289,7 @@ void c4_update_all2(ObjClass* c) {
     };
     Frame stack[16];
     s8 top = -1;
-    const u32 skip_children = 0;   // (a local the PS3 code clears and never sets)
+    const u32 skip_children = 0;
     C4NodeRing2* root = static_cast<C4Node2*>(reinterpret_cast<NodeLevel*>(c)->root.get())->children.get();
     if (root && root->next.get() != root) {
         top = 0;
@@ -362,10 +338,7 @@ void c4_update_all2(ObjClass* c) {
     }
 }
 
-// @gow2 00251878  GOW1 c4_obj_can_deactivate 0x15c88c (slot 0x60): an object being destroyed first takes its
-// children (+0x24) down with it (those whose class's current bank still has a level at their slot: marked active |
-// destroy and deactivated); its +0x60 object (GOW1 +0x5c) is marked (active, plus destroy when this one is
-// destroyed); then its +0x44 callback (GOW1 +0x38)
+// @gow2 00251878
 bool c4_obj_can_deactivate2(ObjClass* c, ObjHdr* o) {
     u8* raw = reinterpret_cast<u8*>(o);
     if ((u16(o->state) & kObjStateDestroy) && w32(raw, 0x24)) {
@@ -391,9 +364,7 @@ bool c4_obj_can_deactivate2(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow2 0041ba58  GOW1 c4_obj_deactivate 0x383a08: (when it may) taken off its node's child ring (the ring's cursor
-// moved off it first: to the next one, or back when it was the last), the active count lowered, active and kill
-// cleared, and destroyed when it was to be
+// @gow2 0041ba58
 bool c4_obj_deactivate2(ObjClass* c, ObjHdr* o) {
     if (!c->vt->can_deactivate(c, o)) return false;
     auto* l = reinterpret_cast<C4Level2*>(c);
@@ -418,9 +389,7 @@ bool c4_obj_deactivate2(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow2 0024f030 @gow2 0024ef2c  (GOW1 c4_obj_destruct 0x15aeb8 with GOW2's 0x80-byte object) a class 4 object taken down: its
-// release (+0x48) run as the current one (g_007eec6c), its +0x60 object destroyed by its class, +0x64..+0x7f cleared,
-// its child ring (+0x24) freed, and it detached
+// @gow2 0024f030 @gow2 0024ef2c
 void c4_obj_destruct2(ObjHdr* o) {
     u8* b = reinterpret_cast<u8*>(o);
     auto w = [b](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(b + off); };
@@ -438,27 +407,26 @@ void c4_obj_destruct2(ObjHdr* o) {
     obj_detach(reinterpret_cast<Obj*>(o));
 }
 
-// @gow2 00250384  GOW1 c4_obj_free 0x15bdcc: slot 0x54: taken down and given back to its level's pool
+// @gow2 00250384
 void c4_obj_free2(ObjClass* c, ObjHdr* o) {
     c4_obj_destruct2(o);
     mem::pool_free(reinterpret_cast<C4Level2*>(c)->pool.get(), o);
 }
 
-// @gow2 0041af3c  GOW1 c4_obj_destroy 0x3831d4: freed when the class allows it
+// @gow2 0041af3c
 void c4_obj_destroy2(ObjClass* c, ObjHdr* o) {
     if (c->vt->can_free(c)) c->vt->free(c, o);
 }
 
-// GOW2 0x5157e8 (GOW1 g_c4_obj_vt 0x4d4ab8)
 const ObjClassVt g_c4_obj_vt2 = {
     node_level_dtor, node_level_destroy_self, c4_level_register2, c4_update_all2, c4_obj_shutdown, obj_class_create, c4_obj_activate2,
     obj_class_update, c4_obj_deactivate2, c4_obj_destroy2, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(c4_level_record_load2), obj_class_slot_2c, c4_obj_pause_all2, c4_obj_resume_all2,
     c4_level_root_def2, obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, c4_obj_alloc2,
-    reinterpret_cast<void* (*)(ObjClass*, ObjHdr*)>(obj_class_slot_50),   // 0x41b33c: "return 0"
+    reinterpret_cast<void* (*)(ObjClass*, ObjHdr*)>(obj_class_slot_50),
     c4_obj_free2, pooled_construct, obj_class_can_free, c4_obj_can_deactivate2, c4_obj_can_activate2, obj_class_find_existing,
 };
 
-// @gow2 0041b750  class 4's levels' slot 0x4c (GOW1 c4_level_alloc 0x383734, node_level_init inlined)
+// @gow2 0041b750
 ObjHdr* c4_level_alloc2(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<C4Level2*>(mem::alloc(sizeof(C4Level2)));
     auto* d = reinterpret_cast<const be<u32>*>(def);
@@ -488,8 +456,6 @@ ObjHdr* c4_level_alloc2(ObjClass*, const ObjDef* def) {
 }
 
 namespace {
-// the class-4 tree walked pre-order (a 16-frame stack, a byte index), each node's handler at `off` called
-// (c4_level_enter2 and c4_level_leave2 are this walk, each with its own offset)
 void c4_level_walk2(NodeLevel* l, u32 off) {
     auto* root = static_cast<C4Node2*>(l->root.get());
     C4NodeRing2* ring = root->children.get();
@@ -504,7 +470,7 @@ void c4_level_walk2(NodeLevel* l, u32 off) {
     while (top >= 0) {
         ObjHdr* o = stack[top].cursor ? obj_from_active_link(reinterpret_cast<ObjLink*>(stack[top].cursor)) : nullptr;
         if (const u32 p = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + off))
-            reinterpret_cast<void (*)(ObjHdr*)>(uintptr_t(p))(o);   // (a PS3 function descriptor: here the function)
+            reinterpret_cast<void (*)(ObjHdr*)>(uintptr_t(p))(o);
         C4NodeRing2* kids = *reinterpret_cast<bep<C4NodeRing2>*>(reinterpret_cast<u8*>(o) + 0x24);
         if (kids && kids->next.get() != kids) {
             ++top;
@@ -518,18 +484,15 @@ void c4_level_walk2(NodeLevel* l, u32 off) {
         }
     }
 }
-}  // namespace
+}
 
-// @gow2 00251db4  GOW1 c4_level_enter 0x15c360: the class-4 tree walked pre-order, each node's enter handler called
-// (GOW2 +0x38, GOW1 +0x34)
+// @gow2 00251db4
 void c4_level_enter2(NodeLevel* l) { c4_level_walk2(l, 0x38); }
 
-// @gow2 00251a14  GOW1 c4_level_leave 0x15cd38: the same walk calling each node's leave handler (GOW2 +0x44, GOW1 +0x38)
+// @gow2 00251a14
 void c4_level_leave2(NodeLevel* l) { c4_level_walk2(l, 0x44); }
 
-// @gow2 00251c08  slot 0x60 (GOW1 c4_level_can_deactivate 0x15cf10): let go only by its last user (_78): its active
-// objects deactivated and the tree's leave handlers run; while others use it: false (a level marked for
-// destruction: _74 one less)
+// @gow2 00251c08
 bool c4_level_can_deactivate2(ObjClass*, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<NodeLevel*>(sub_of_hdr(o)) : nullptr;
     l->_78 = u32(l->_78) - 1;
@@ -542,7 +505,7 @@ bool c4_level_can_deactivate2(ObjClass*, ObjHdr* o) {
         LevelLinkRing* next = n->next;
         ObjClass* child = n->object.get();
         ObjHdr* h = child ? &child->hdr : nullptr;
-        if (h && (u16(h->state) & kObjStateActive)) {   // (the PS3 reads a null one at 4)
+        if (h && (u16(h->state) & kObjStateActive)) {
             ObjClass* m = obj_class_of(h);
             m->vt->deactivate(m, h);
         }
@@ -552,8 +515,7 @@ bool c4_level_can_deactivate2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow2 00251fa8  slot 0x64 (GOW1 c4_level_can_activate 0x15c760): one more user (_78); the first activates its
-// ring's objects and runs the tree's enter handlers
+// @gow2 00251fa8
 bool c4_level_can_activate2(ObjClass*, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<NodeLevel*>(sub_of_hdr(o)) : nullptr;
     l->_78 = u32(l->_78) + 1;
@@ -562,7 +524,7 @@ bool c4_level_can_activate2(ObjClass*, ObjHdr* o) {
     for (LevelLinkRing* n = head->next; n != head;) {
         ObjClass* child = n->object.get();
         n = n->next;
-        ObjHdr* h = child ? &child->hdr : nullptr;   // (the PS3 uses a null one at 4)
+        ObjHdr* h = child ? &child->hdr : nullptr;
         ObjClass* m = obj_class_of(h);
         m->vt->activate(m, h);
     }
@@ -570,18 +532,16 @@ bool c4_level_can_activate2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
 
 void level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def, u32 ring_off, u32 def_off, u32 parent_off);
 
-// @gow2 0041c45c @gow2 0041f744  class 4's levels' slot 0x58 (GOW1 node_level_construct_obj 0x383e30): level_construct_obj2 over
-// a node level (ring +0x80, definition +0x7c, parent +0x88). 0x41f744 is an identical copy in another unit (own
-// TOC slots, same contents; tools/gow2_dups.py --toc)
+// @gow2 0041c45c @gow2 0041f744
 bool node_level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj2(c, o, def, 0x80, 0x7c, 0x88);
     return true;
 }
 
-}  // namespace gowc::engine
+}

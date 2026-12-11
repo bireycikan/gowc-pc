@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 1's levels (instance levels; GOW1:
-// src/gow1/engine/world_class.cpp instance_level_alloc 0x386a70, instance_level_construct 0x15e66c, the pools
-// 0x37f774 / 0x1ceb58). GOW2's instances are 0x110 bytes, the level's node stack index is a byte, and the pool
-// rings are in the GOW2 world level (world_level2.cpp: pools at +0xac, outer at +0x1c0, heap at +0x9c).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,13 +10,11 @@
 #include "gow1/mem/heap.h"
 #include "gow2/engine/node_walk2.h"
 
-extern "C" gowc::be<gowc::u32> g_007eec70[];   // +4.. the child slots by class (GOW1 g_child_slot 0x698648)
+extern "C" gowc::be<gowc::u32> g_007eec70[];
 extern "C" {
-// not decompiled yet (GOW2): the instance level object's slots (vtable 0x515b88; GOW1 g_instance_level_obj_vt)
 using gowc::engine::ObjClass;
 using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
-// anim_player_update2 0x20e67c: class3_track2.cpp
 }
 
 extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
@@ -28,51 +22,48 @@ extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTra
 namespace gowc::engine {
 
 namespace {
-// the instance tree (the root at the class +0x28, children rings at a node's +0xb4, a ring link's +8 its node)
 template <class F> void instance_walk2(ObjClass* c, F visit) {
     const u32 root = u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(c) + 0x28));
     node_tree_walk2(
         u32(*ptr<be<u32>>(root + 0xb4)), [](ObjHdr* n) { return u32(*ptr<be<u32>>(addr_of(n) + 0xb4)); },
         [](u32 link) { return ptr<ObjHdr>(u32(*ptr<be<u32>>(link + 8))); }, visit);
 }
-}  // namespace
+}
 
-// @gow2 00420dbc  slot 0x30: every instance node paused if it is new (as class 4's 0x41d85c, over +0xb4 rings)
+// @gow2 00420dbc
 void instance_pause_all2(ObjClass* c) { instance_walk2(c, node_pause2); }
-// @gow2 00420c24  slot 0x34: every instance node unpaused
+// @gow2 00420c24
 void instance_resume_all2(ObjClass* c) { instance_walk2(c, node_resume2); }
-void instance_attach2(Instance* in, Instance* child, s32 joint);   // 0x24caa0 (instance2.cpp)
-void anim_player_update2(Obj* anim);   // 0x20e67c (class3_track2.cpp)
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+void anim_player_update2(Obj* anim);
 
-void model_alloc_world_joints2(Model* m);   // 0x257a44 (model2.cpp)
+void model_alloc_world_joints2(Model* m);
 
-ObjHdr* instance_obj_alloc2(ObjClass* c, const ObjDef* def);   // 0x252654 (instance2.cpp)
-bool instance_obj_construct2(ObjClass* c, ObjHdr* o, const ObjDef* def);   // 0x253e5c (instance2.cpp)
-void node_level_dtor(ObjClass* c);   // 0x420a08 (src/engine/engine/level_slots.cpp)
-void node_level_destroy_self(ObjClass* c);   // 0x41fe7c (src/engine/engine/level_slots.cpp)
-bool instance_obj_deactivate(ObjClass* c, ObjHdr* o);   // 0x41e970 (src/engine/engine/level_slots.cpp)
-void instance_obj_destroy(ObjClass* c, ObjHdr* o);   // 0x41de34 (src/engine/engine/level_slots.cpp)
+ObjHdr* instance_obj_alloc2(ObjClass* c, const ObjDef* def);
+bool instance_obj_construct2(ObjClass* c, ObjHdr* o, const ObjDef* def);
+void node_level_dtor(ObjClass* c);
+void node_level_destroy_self(ObjClass* c);
+bool instance_obj_deactivate(ObjClass* c, ObjHdr* o);
+void instance_obj_destroy(ObjClass* c, ObjHdr* o);
 
-void instance_level_obj_shutdown(ObjClass* c);   // 0x421164 (src/engine/engine/instance_level.cpp)
+void instance_level_obj_shutdown(ObjClass* c);
 
-ObjHdr* instance_record_load2(ObjClass*, void* rec, void* payload);   // 0x25484c (instance_record2.cpp)
-void instance_level_end2(ObjClass*, void*, ObjHdr* o);              // 0x252ce8
+ObjHdr* instance_record_load2(ObjClass*, void* rec, void* payload);
+void instance_level_end2(ObjClass*, void*, ObjHdr* o);
 
 namespace {
-// the GOW2 world level's pool table and outer level (WorldLevel2 in world_level2.cpp)
 inline be<u32>& pools_of(u8* l, u32 cls) { return *reinterpret_cast<be<u32>*>(l + 0xac + cls * 4); }
 inline u8* outer_of(u8* l) { return ptr<u8>(u32(*reinterpret_cast<be<u32>*>(l + 0x1c0))); }
 inline mem::Heap* heap_of(u8* l) { return ptr<mem::Heap>(u32(*reinterpret_cast<be<u32>*>(l + 0x9c))); }
-}  // namespace
+}
 
-// @gow2 00410e58  GOW1 world_pools 0x37f774: from l, the outermost level's pool ring for a class
+// @gow2 00410e58
 PoolRing* world_pools2(u8* l, u32 cls) {
     while (u8* o = outer_of(l)) l = o;
     return ptr<PoolRing>(u32(pools_of(l, cls)));
 }
 
-// @gow2 002bac6c  GOW1 world_pool_create 0x1ceb58: a pool made on the outermost level's heap, added at the end
-// of the class's ring there
+// @gow2 002bac6c
 mem::Pool* world_pool_create2(u8* l, u32 cls, u32 size, u32 count, u16 grow, u32 align) {
     if (u8* outer = outer_of(l)) {
         mem::heap_push(heap_of(outer));
@@ -99,8 +90,6 @@ mem::Pool* world_pool_create2(u8* l, u32 cls, u32 size, u32 count, u16 grow, u32
     return p;
 }
 
-// GOW1 world_shared_pool (inlined in the managers that share a pool through the world): the first pool of a class's ring on the outermost
-// world level, else a new one made on the current world level
 mem::Pool* world_shared_pool2(u32 cls, u32 size, u32 count, u16 grow, u32 align) {
     ObjClass* wc = world_class();
     auto* w = ptr<u8>(wc->vt->slot_48(wc));
@@ -108,8 +97,7 @@ mem::Pool* world_shared_pool2(u32 cls, u32 size, u32 count, u16 grow, u32 align)
     return ring ? ring->next->pool.get() : world_pool_create2(w, cls, size, count, grow, align);
 }
 
-// @gow2 002525c8  slot 0x38 (GOW1 instance_level_obj_root_def 0x15e89c): a definition for its root node: class
-// 1, an empty buffer on the current heap; GOW2's is 0x40 bytes (no word +8: the buffer at +0x20)
+// @gow2 002525c8
 u32 instance_level_obj_root_def2(ObjClass*) {
     auto* d = static_cast<be<u32>*>(mem::alloc(0x40));
     d[0] = 1u;
@@ -122,8 +110,7 @@ u32 instance_level_obj_root_def2(ObjClass*) {
     return addr_of(d);
 }
 
-// @gow2 00420878  slot 8 (GOW1 instance_level_obj_register 0x385c24): the root node, made on the current heap and
-// pushed on the node stack (its top a byte)
+// @gow2 00420878
 void instance_level_obj_register2(ObjClass* c) {
     auto* l = reinterpret_cast<InstanceLevel*>(c);
     l->root_def = ptr<const ObjDef>(reinterpret_cast<u32 (*)(ObjClass*, u32)>(l->vt->slot_38)(c, 0));
@@ -141,9 +128,7 @@ void instance_level_obj_register2(ObjClass* c) {
     l->nodes[s32(top)] = l->root.get();
 }
 
-// GOW2 0x515b88 (GOW1 g_instance_level_obj_vt 0x4d4df0)
-// @gow2 0024c2d8  GOW1 instance_activate_children 0x159090: every inactive child of the first 13 lists (GOW2's at
-// +0xb8) activated; the animation players only when +0xf0 bit 0
+// @gow2 0024c2d8
 void instance_activate_children2(Instance* in) {
     auto* raw = reinterpret_cast<u8*>(in);
     const u32 anim_slot = child_slot(3);
@@ -159,11 +144,10 @@ void instance_activate_children2(Instance* in) {
     }
 }
 
-// @gow2 00252db4  GOW1 instance_obj_can_activate 0x15dcfc: its children and its scene list's instances (+0xb4, each
-// told kEventActivate) activated, then it is told
+// @gow2 00252db4
 bool instance_obj_can_activate2(ObjClass*, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
-    if (static const char* al = std::getenv("GOWC_ACTLOG"); al && *al) {   // (n1 test aid: which instances come in, and why)
+    if (static const char* al = std::getenv("GOWC_ACTLOG"); al && *al) {
         const u32 d = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c);
         const char* nm = d ? ptr<const char>(d + 8) : "?";
         if (std::strstr(nm, al)) {
@@ -191,31 +175,26 @@ bool instance_obj_can_activate2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-void instance_deactivate_children2(Instance* in);   // 0x24d7e0 (instance2.cpp)
+void instance_deactivate_children2(Instance* in);
 
-void message_forget2(ObjClass* sys, void* instance);   // 0x2346f4 (instance_put2.cpp)
-void instance_destroy_children(Instance* owner, u32 slot);   // 0x24bf60 (src/engine/engine/object.cpp)
+void message_forget2(ObjClass* sys, void* instance);
+void instance_destroy_children(Instance* owner, u32 slot);
 
-// @gow2 0024c26c  GOW1 instance_destroy_all_children 0x15840c (data: GOW2's child slot table is 0x7eec74 and its
-// classes are renumbered: GOW1 23 -> 20, script 4 stays): the list class's children first, then the scripts', then
-// slots 0..12
+// @gow2 0024c26c
 void instance_destroy_all_children2(Instance* owner) {
     instance_destroy_children(owner, u32(g_007eec70[1 + 20]));
     instance_destroy_children(owner, u32(g_007eec70[1 + 4]));
     for (u32 slot = 0; slot < 13; slot++) instance_destroy_children(owner, slot);
 }
 
-// @gow2 0025701c @gow2 0025708c  GOW1 model_free 0x161580 (shape: GOW2's Model keeps world_joints at +0x54, model.h): the world
-// joints, the joint flags and the local joints freed
+// @gow2 0025701c @gow2 0025708c
 void model_free2(Model* m) {
     if (m->world_joints) mem::free(m->world_joints);
     if (m->joint_flags) mem::free(m->joint_flags);
     if (m->local_joints) mem::free(m->local_joints);
 }
 
-// @gow2 0024cf38 @gow2 0024c850  GOW1 instance_destruct 0x158d8c (open there only for model_free): the +0xf4 list's nodes back to
-// pool_12 and its head to the level's pool (+0x94), the model freed, the scene list's nodes back and the head
-// freed, then off its owner
+// @gow2 0024cf38 @gow2 0024c850
 void instance_destruct2(Instance* in) {
     auto* list = static_cast<DList*>(in->_f4.get());
     if (list) {
@@ -248,7 +227,7 @@ void instance_destruct2(Instance* in) {
     obj_detach(in);
 }
 
-// @gow2 00252a6c  GOW1 instance_obj_free 0x15db84, slot 0x54: destructed, its model and itself back to the level's pools
+// @gow2 00252a6c
 void instance_obj_free2(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<InstanceLevel*>(c);
     auto* in = static_cast<Instance*>(o);
@@ -257,8 +236,7 @@ void instance_obj_free2(ObjClass* c, ObjHdr* o) {
     mem::pool_free(l->pools[0].get(), in);
 }
 
-// @gow2 002529f4  GOW1 instance_obj_can_free 0x15d734 (data: class 21 is 19 in GOW2): message 0x7b (going), its
-// children destroyed, the message class forgets it
+// @gow2 002529f4
 bool instance_obj_can_free2(ObjClass*, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
     InstanceEvent m{};
@@ -269,11 +247,10 @@ bool instance_obj_can_free2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow2 00254560  GOW1 instance_obj_can_deactivate 0x15ecd0: message 0x7a (leaving), its children deactivated; one
-// being destroyed takes the scene-list instances (+0xb4) still in their managers' banks with it
+// @gow2 00254560
 bool instance_obj_can_deactivate2(ObjClass* c, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
-    if (static const char* dl = std::getenv("GOWC_DEACTLOG"); dl) {   // (n1 test aid: which instances leave, and why)
+    if (static const char* dl = std::getenv("GOWC_DEACTLOG"); dl) {
         const u32 d = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c);
         const char* nm = d ? ptr<const char>(d + 8) : "?";
         std::fprintf(stderr, "[deact] inst %08x [%s] state %04x\n", addr_of(in), nm, u16(o->state));
@@ -303,8 +280,7 @@ bool instance_obj_can_deactivate2(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow2 0041e59c  GOW1 instance_level_obj_activate: the instance (when it may) at the tail of the current node's
-// list (+0xb4, 12-byte nodes {next, prev, instance}); its node at +0xb0. GOW2 has no limit on the active count.
+// @gow2 0041e59c
 bool instance_level_activate2(ObjClass* c, ObjHdr* o) {
     auto* l = reinterpret_cast<NodeLevel*>(c);
     if (!c->vt->can_activate(c, o)) return false;
@@ -326,10 +302,7 @@ bool instance_level_activate2(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// @gow2 00255744  GOW1 instance_level_obj_update_all 0x15f924: the instances of its tree (depth first from the root
-// node's (+0x28) children ring (+0xb4), a 16-frame stack of {ring head, position} with a byte index; each
-// instance's own children ring is its +0xb4) that are being killed or destroyed (state bits 0/1, not bit 4) are
-// collected and then deactivated through slot 0x20
+// @gow2 00255744
 void instance_level_obj_update_all2(ObjClass* c) {
     auto rd = [](u32 a, u32 off) { return u32(*ptr<be<u32>>(a + off)); };
     struct Frame {
@@ -369,11 +342,10 @@ const ObjClassVt g_instance_level_obj_vt2 = {
     obj_class_update, instance_obj_deactivate, instance_obj_destroy, reinterpret_cast<void (*)(ObjClass*, ObjHdr*)>(instance_record_load2), reinterpret_cast<void (*)(ObjClass*)>(instance_level_end2), instance_pause_all2, instance_resume_all2, instance_level_obj_root_def2,
     obj_class_slot_3c, obj_class_slot_40, obj_class_slot_44, obj_class_slot_48, instance_obj_alloc2, obj_class_slot_50,
     instance_obj_free2, instance_obj_construct2, reinterpret_cast<bool (*)(ObjClass*)>(instance_obj_can_free2), instance_obj_can_deactivate2, instance_obj_can_activate2,
-    reinterpret_cast<ObjHdr* (*)(ObjClass*, const ObjDef*)>(obj_class_slot_50),   // 0x41e168: the same "return 0"
+    reinterpret_cast<ObjHdr* (*)(ObjClass*, const ObjDef*)>(obj_class_slot_50),
 };
 
-// @gow2 002537b8 @gow2 00252ebc  GOW1 instance_level_construct 0x15e66c (node_level_init inlined): class 1's three pools from the
-// world (0x110-, 0xa0- and 8-byte objects); the definition's +0x50 at +0x98
+// @gow2 002537b8 @gow2 00252ebc
 void instance_level_construct2(InstanceLevel* l, const ObjDef* def) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     l->hdr.id = (u32(def->id) & 0x0fffffff) | 0x40000000;
@@ -384,7 +356,7 @@ void instance_level_construct2(InstanceLevel* l, const ObjDef* def) {
     l->max_active = u32(d[3]);
     l->_1c = u32(d[2]);
     l->_20 = -1;
-    reinterpret_cast<u8*>(l)[0x6c] = 0xff;   // the node stack's top: a byte in GOW2
+    reinterpret_cast<u8*>(l)[0x6c] = 0xff;
     l->root = nullptr;
     l->_70 = 0;
     l->hdr.guard = u32(d[4]);
@@ -415,7 +387,7 @@ void instance_level_construct2(InstanceLevel* l, const ObjDef* def) {
     l->_9c = 0;
 }
 
-// @gow2 0041ef20  slot 0x4c (GOW1 instance_level_alloc 0x386a70)
+// @gow2 0041ef20
 ObjHdr* instance_level_alloc2(ObjClass*, const ObjDef* def) {
     auto* l = static_cast<InstanceLevel*>(mem::alloc(sizeof(InstanceLevel)));
     instance_level_construct2(l, def);
@@ -423,15 +395,13 @@ ObjHdr* instance_level_alloc2(ObjClass*, const ObjDef* def) {
 }
 
 void level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def, u32 ring_off, u32 def_off, u32 parent_off);
-void c0f_sphere_tree_alloc2(ObjClass* c);   // model_server2.cpp
+void c0f_sphere_tree_alloc2(ObjClass* c);
 
 namespace {
-// GOW2's instance definitions: node_id at +0x20, attach_to at +0x68, attach_joint at +0x6a (GOW1 0x24/0x60/0x62)
 inline u16 def_node_id2(Instance* n) { return *ptr<be<u16>>(addr_of(n->def.get()) + 0x20); }
 inline s16 def_attach_to2(Instance* n) { return s16(*ptr<be<u16>>(addr_of(n->def.get()) + 0x68)); }
 inline u16 def_attach_joint2(Instance* n) { return *ptr<be<u16>>(addr_of(n->def.get()) + 0x6a); }
 
-// the PS3's pre-order walk of a level's tree (byte stack top; GOW1 NodeWalk, world_class.cpp)
 struct NodeWalk2 {
     struct Frame { LevelNodeRing* head; LevelNodeRing* cursor; };
     Frame stack[32];
@@ -455,12 +425,10 @@ struct NodeWalk2 {
     }
 };
 
-extern "C" gowc::be<gowc::u32> g_007eec70[];   // GOW2 g_child_slot
-}  // namespace
+extern "C" gowc::be<gowc::u32> g_007eec70[];
+}
 
-// @gow2 00253564  (GOW1 instance_level_find_node 0x160004) the instance of the level's tree (pre-order) whose
-// definition's node id (GOW2 +0x20) is `node_id`, when the level belongs to `parent` (null otherwise). Checked
-// against the asm (tools/gow2_diff.py: the stack top a byte, the id at +0x20).
+// @gow2 00253564
 Instance* instance_level_find_node2(InstanceLevel* l, ObjClass* parent, u32 node_id) {
     if (l->parent.get() != parent) return nullptr;
     for (NodeWalk2 w(l); !w.done(); w.advance())
@@ -468,9 +436,7 @@ Instance* instance_level_find_node2(InstanceLevel* l, ObjClass* parent, u32 node
     return nullptr;
 }
 
-// @gow2 0025527c  GOW1 instance_level_collect_def 0x160ad0: every instance of the level's tree made from `def`
-// appended to `list` (12-byte nodes {next, prev, instance} from the 12-byte pool); sub: then the same through its
-// sub-levels (the +0x80 ring) that are instance levels (type 1)
+// @gow2 0025527c
 void instance_level_collect_def2(InstanceLevel* l, const ObjDef* def, be<u32>* list, s32 sub) {
     for (NodeWalk2 w(l); !w.done(); w.advance()) {
         Instance* in = w.node();
@@ -493,15 +459,13 @@ void instance_level_collect_def2(InstanceLevel* l, const ObjDef* def, be<u32>* l
     }
 }
 
-// @gow2 00255504  GOW1 level_class_collect_def 0x160cd0: the same through every level of the class (no sub-levels)
+// @gow2 00255504
 void level_class_collect_def2(ObjClass* c, const ObjDef* def, be<u32>* list) {
     for (u32 link = addr_of(c->active.get()); link != 0; link = u32(*ptr<be<u32>>(link)))
         instance_level_collect_def2(link == 8 ? nullptr : ptr<InstanceLevel>(link - 0xc), def, list, 0);
 }
 
-// @gow2 00255e60  GOW1 instance_level_place 0x160238: each instance with an attach_to hangs from that instance
-// of the level (else of the default context's level) at its joint, its local matrix made relative to the joint;
-// then every instance, and those placed outside the level, hears it is placed (0x78)
+// @gow2 00255e60
 void instance_level_place2(InstanceLevel* l) {
     Instance* outside[32];
     s32 outside_count = 0;
@@ -528,7 +492,7 @@ void instance_level_place2(InstanceLevel* l) {
             }
         }
         const u16 joint = def_attach_joint2(n);
-        if (static const bool pl = std::getenv("GOWC_PLACELOG") != nullptr; pl) {   // (n1 test aid: each attach of a level's placing)
+        if (static const bool pl = std::getenv("GOWC_PLACELOG") != nullptr; pl) {
             auto nm = [](Instance* x) {
                 const u32 d = x ? u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(x) + 0x1c)) : 0u;
                 return d ? ptr<const char>(d + 8) : "?";
@@ -536,17 +500,11 @@ void instance_level_place2(InstanceLevel* l) {
             std::fprintf(stderr, "[place] level %08x %s to %d joint %d -> %s (outside %d, walk depth %d)\n",
                          addr_of(l), nm(n), to, joint, nm(target), outside_count, w.top);
         }
-        // (port) a node whose children the walk went into is that level's place in the walk (its ring entry). The
-        // attach unlinks that entry, gives it back to pool_12 and takes it straight back for the node's place in
-        // the target's list, so climbing back the walk would go on along the target's list and take its 8-byte
-        // head for an entry (rhod25: gopyramidcoll -> gobreakablebird -> gopushpullblock1). That place moves back
-        // to the entry before it, whose next is the node's old next sibling once the entry is out.
         if (u16(n->state) & 4) {
             for (s32 i = 0; i < w.top; ++i)
                 if (w.stack[i].cursor->node.get() == n) w.stack[i].cursor = w.stack[i].cursor->prev.get();
         }
         instance_attach2(target, n, s16(joint));
-        // the target's class 3 object updated with its +0x2c cleared, then put back
         if (u32 link = addr_of(target->children[u32(g_007eec70[4])].get())) {
             if (link != 0x14) {
                 auto& v = *ptr<be<f32>>(link - 0x14 + 0x2c);
@@ -581,8 +539,7 @@ void instance_level_place2(InstanceLevel* l) {
     }
 }
 
-// @gow2 00256728  slot 0x58 (GOW1 instance_level_construct_obj 0x160d48, with node_level_construct_obj inlined):
-// its instances placed, then the first class-15 object of its ring has its sphere-tree buffers made (0x287e28)
+// @gow2 00256728
 bool instance_level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj2(c, o, def, 0x80, 0x7c, 0x88);
     auto* l = o ? reinterpret_cast<InstanceLevel*>(sub_of_hdr(o)) : nullptr;
@@ -597,11 +554,9 @@ bool instance_level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     return true;
 }
 
-void instance_detach2(Instance* in, Instance* child, u32 keep);   // 0x24d574 (instance_put2.cpp)
+void instance_detach2(Instance* in, Instance* child, u32 keep);
 
-// @gow2 00255bf0  (GOW1 instance_level_detach_all 0x15fdac) an instance level's attached instances (attach_to set,
-// +0x1c +0x68, and an owner +0x18) let go of their owners (collected first, in the tree's pre-order; at most 32),
-// then the same for each instance level (type 1) of its ring (+0x80)
+// @gow2 00255bf0
 void instance_level_detach_all2(InstanceLevel* l) {
     Instance* attached[32];
     s32 count = 0;
@@ -621,4 +576,4 @@ void instance_level_detach_all2(InstanceLevel* l) {
     }
 }
 
-}  // namespace gowc::engine
+}

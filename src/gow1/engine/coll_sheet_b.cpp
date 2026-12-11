@@ -1,12 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the collision sheet's sphere test (vtable 0x4d6048 slot
-// 0x18) with its two face tests, and the sheet's dead box / split helpers. The sheet, its kd tree and the face
-// records are described in coll_sheet.h and coll_record.cpp.
 #include "gow1/engine/coll_sheet.h"
 
 #include <cmath>
 
 extern "C" {
-extern gowc::u8 g_0052bbc0[0x2c];   // +0x28: the float max (far)
+extern gowc::u8 g_0052bbc0[0x2c];
 }
 
 namespace gowc::engine {
@@ -19,9 +16,6 @@ f32 coll_far() { return *reinterpret_cast<const be<f32>*>(g_0052bbc0 + 0x28); }
 
 P4 corner4(const F3& v) { return {f32(v.x), f32(v.y), f32(v.z), 1.0f}; }
 
-// the shared tail of both face tests: no contact when the face's nearest point lies more than r from the centre
-// (rr = r * r); else the plane of the corners a b e (normalized unless its length is zero) and the centre's
-// distance above it
 bool sphere_face_contact(P4 c, f32 rr, P4 nearest, P4 a, P4 b, P4 e, Vec4* normal, f32* dist) {
     const f32 dy = c.y - nearest.y, dx = c.x - nearest.x, dz = c.z - nearest.z;
     if (std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)) > rr) return false;
@@ -45,11 +39,9 @@ bool sphere_face_contact(P4 c, f32 rr, P4 nearest, P4 a, P4 b, P4 e, Vec4* norma
     return true;
 }
 
-}  // namespace
+}
 
-// @gow1 001ab178  the sphere c (radius r) against a triangle record (or the first three corners of a quad
-// record): touching when the triangle's nearest point lies within r. Then the triangle's normal and the
-// centre's distance above its plane.
+// @gow1 001ab178
 bool sheet_sphere_triangle(SheetShape* s, Vec4 c, f32 r, const u8* rec, Vec4* normal, f32* dist) {
     const f32 rr = r * r;
     const F3* verts = s->verts.get();
@@ -60,7 +52,7 @@ bool sheet_sphere_triangle(SheetShape* s, Vec4 c, f32 r, const u8* rec, Vec4* no
     return sphere_face_contact(p, rr, nearest_on_triangle(p, a, b, e), a, b, e, normal, dist);
 }
 
-// @gow1 001aaebc  the same against a quad record (four corners); the normal comes from its first three
+// @gow1 001aaebc
 bool sheet_sphere_quad(SheetShape* s, Vec4 c, f32 r, const u8* rec, Vec4* normal, f32* dist) {
     const f32 rr = r * r;
     const F3* verts = s->verts.get();
@@ -72,12 +64,7 @@ bool sheet_sphere_quad(SheetShape* s, Vec4 c, f32 r, const u8* rec, Vec4* normal
     return sphere_face_contact(p, rr, nearest_on_quad(p, a, b, e, d), a, b, e, normal, dist);
 }
 
-// @gow1 001ab3f0  slot 0x18: the sphere c (radius r) against the sheet's faces, through the kd tree from the
-// node query_begin found. A node sends the search to the child holding the centre and keeps the other one for
-// later when the sphere reaches across the split. Query flag 4: only the zone faces, whose zone lists are
-// applied; else the solid faces whose material the query does not mask are reported (the point is the centre
-// moved down the face normal onto the face's plane, t that distance over r), and with flag 2 the nearest one
-// (smallest t) is what g_coll_hit holds at the end. Unlike the segment tests the whole tree is searched.
+// @gow1 001ab3f0
 s32 sheet_hit_sphere(CollShape* cs, Vec4 c, f32 r) {
     auto* s = static_cast<SheetShape*>(cs);
     const f32 c4[4] = {c.x, c.y, c.z, c.w};
@@ -88,15 +75,13 @@ s32 sheet_hit_sphere(CollShape* cs, Vec4 c, f32 r) {
     f32 best = coll_far();
     g_coll_hit.t = best;
 
-    u16 stack[54];   // the PS3's stack buffer (sp+0xd4 up to its saved registers), unchecked
+    u16 stack[54];
     s32 depth = 0;
     u32 node = u16(s->_40);
     s32 result = 0;
-    // the nearest hit so far (the PS3 leaves all but the material uninitialized until one is kept)
     Vec4 best_point{}, best_normal{};
     u32 best_material = 0;
 
-    // the contact's t and point from the face test's distance (the normal is already in g_coll_hit)
     auto contact = [&](f32 dist) {
         g_coll_hit.t = dist / r;
         g_coll_hit.point.y = c4[1] - dist * f32(g_coll_hit.normal.y);
@@ -116,7 +101,7 @@ s32 sheet_hit_sphere(CollShape* cs, Vec4 c, f32 r) {
             const f32 split = *reinterpret_cast<const be<f32>*>(n + 4);
             u32 next;
             if (axis == 3)
-                next = 0xffffffffu;   // not in the data: node 0xffff
+                next = 0xffffffffu;
             else
                 next = split >= c4[axis] ? node + 1 : half(n, 2);
             u32 other;
@@ -129,7 +114,6 @@ s32 sheet_hit_sphere(CollShape* cs, Vec4 c, f32 r) {
             n = s->p64.get() + (node & 0xffff) * 8;
         }
 
-        // a leaf: its faces straight from the records (the node re-read after each face, as the PS3 does)
         auto leaf = [&] { return s->p64.get() + (node & 0xffff) * 8; };
         for (u32 i = 0; i < half(leaf(), 4); ++i) {
             const u32 first = (word(leaf(), 0) >> 7) & 0xffffff;
@@ -182,9 +166,7 @@ s32 sheet_hit_sphere(CollShape* cs, Vec4 c, f32 r) {
     }
 }
 
-// ---- dead helpers (no callers in GOW1) ----
-
-// @gow1 001a712c @gow2 0029daec  (no callers) where the segment a -> b crosses the split of kd node `node`, as a fraction
+// @gow1 001a712c @gow2 0029daec
 void sheet_split_fraction(SheetShape* s, f32 ax, f32 ay, f32 az, f32 bx, f32 by, f32 bz, u32 node, f32* t) {
     const u8* n = s->p64.get() + node * 8;
     const u32 axis = (n[0] >> 5) & 3;
@@ -197,8 +179,7 @@ void sheet_split_fraction(SheetShape* s, f32 ax, f32 ay, f32 az, f32 bx, f32 by,
         *t = (split - az) / (bz - az);
 }
 
-// @gow1 001a9798 @gow2 0029fb50  (no callers) the point where the segment a -> b meets the split plane of kd node `node`
-// (the fraction held to 0..1; NaN gives 1)
+// @gow1 001a9798 @gow2 0029fb50
 void sheet_split_point(SheetShape* s, f32 ax, f32 ay, f32 az, f32 bx, f32 by, f32 bz, u32 node, f32* ox, f32* oy,
                        f32* oz) {
     const u8* n = s->p64.get() + node * 8;
@@ -226,11 +207,10 @@ void sheet_split_point(SheetShape* s, f32 ax, f32 ay, f32 az, f32 bx, f32 by, f3
     }
 }
 
-// @gow1 001a665c @gow2 0029d0c0  (no callers but 0x1aa338) any of x, y, z above zero (w not looked at)
+// @gow1 001a665c @gow2 0029d0c0
 bool any_positive_xyz(P4 v) { return v.x > 0.0f || v.y > 0.0f || v.z > 0.0f; }
 
-// @gow1 001a65fc @gow2 0029d060  (no callers but 0x1aa338) the box half extents e projected on the cross axes of the
-// segment's absolute half vector h: (e.y h.z + e.z h.y, e.x h.z + e.z h.x, e.x h.y + e.y h.x, 0)
+// @gow1 001a65fc @gow2 0029d060
 void box_cross_extent(P4* out, P4 e, P4 h) {
     out->w = 0.0f;
     out->z = std::fmaf(h.y, e.x, h.x * e.y);
@@ -238,15 +218,13 @@ void box_cross_extent(P4* out, P4 e, P4 h) {
     out->x = std::fmaf(h.z, e.y, h.y * e.z);
 }
 
-// @gow1 001aa338 @gow2 0029fcc0  (no callers) whether the segment a b touches the box lo..hi: separating axes, first the box's
-// own (w taken along, but only x, y, z decide), then the three crossed with the segment
+// @gow1 001aa338 @gow2 0029fcc0
 bool segment_box_overlap(P4 a, P4 b, P4 lo, P4 hi) {
     const f32 hx = (hi.x - lo.x) * 0.5f, hy = (hi.y - lo.y) * 0.5f;
     const f32 hz = (hi.z - lo.z) * 0.5f, hw = (hi.w - lo.w) * 0.5f;
     const f32 sx = (b.x - a.x) * 0.5f, sy = (b.y - a.y) * 0.5f;
     const f32 sz = (b.z - a.z) * 0.5f, sw = (b.w - a.w) * 0.5f;
     const f32 ax = std::fabs(sx), ay = std::fabs(sy), az = std::fabs(sz), aw = std::fabs(sw);
-    // the segment's centre less the box's
     const f32 dx = (sx + a.x) - (hx + lo.x);
     const f32 dy = (sy + a.y) - (hy + lo.y);
     const f32 dz = (sz + a.z) - (hz + lo.z);
@@ -263,4 +241,4 @@ bool segment_box_overlap(P4 a, P4 b, P4 lo, P4 hi) {
     return !any_positive_xyz(gap2);
 }
 
-}  // namespace gowc::engine
+}

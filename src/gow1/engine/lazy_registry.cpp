@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: lazily created name-hash registry (see the header).
 #include "gow1/engine/lazy_registry.h"
 
 #include "sdk/ps3std/alloc.h"
@@ -7,7 +6,7 @@ namespace gowc::engine {
 
 static_assert(sizeof(ps3std::TreeNode<ps3std::MapPair<be<u32>, RegistryEntry>>) == 0x1c);
 
-// @gow1 002702fc @gow2 0018e4f4 @gow1 00270158 @gow2 0018e350  (inlined at the top of 0x270570 too)
+// @gow1 002702fc @gow2 0018e4f4 @gow1 00270158 @gow2 0018e350
 void registry_ensure(LazyRegistry* r) {
     if (u64(r->magic) == kRegistryMagic)
         return;
@@ -27,7 +26,7 @@ void registry_destruct(LazyRegistry* r) {
     ps3std::op_delete(m);
 }
 
-// @gow1 00270570 @gow2 0018e768 @gow1-inline 00270584  map[key] = {fn, extra}
+// @gow1 00270570 @gow2 0018e768 @gow1-inline 00270584
 void registry_set(LazyRegistry* r, u32 key, RegistryFn* fn, u32 extra) {
     registry_ensure(r);
     ps3std::MapPair<be<u32>, RegistryEntry> v;
@@ -39,7 +38,7 @@ void registry_set(LazyRegistry* r, u32 key, RegistryFn* fn, u32 extra) {
     n->value.second.extra = extra;
 }
 
-// @gow1 0027022c @gow2 0018e424  calls map[key].fn(arg, 0) when the key is there (0 otherwise); the map must exist
+// @gow1 0027022c @gow2 0018e424
 u32 registry_call(LazyRegistry* r, u32 key, void* arg) {
     RegistryMap* m = r->map;
     auto* n = m->find(key);
@@ -49,7 +48,7 @@ u32 registry_call(LazyRegistry* r, u32 key, void* arg) {
     return fn(arg, 0);
 }
 
-// @gow1 002703d0 @gow2 0018e5c8  the map must exist
+// @gow1 002703d0 @gow2 0018e5c8
 bool registry_contains(LazyRegistry* r, u32 key) {
     RegistryMap* m = r->map;
     return m->find(key) != m->head.get();
@@ -70,8 +69,8 @@ void registrar_destruct(LazyRegistrar* g) {
     RegistryMap* m = r->map;
     auto* n = m->find(g->key);
     if (n != m->head.get())
-        m->erase(n);   // 0x403938 map::erase(iterator)
+        m->erase(n);
 }
 
-}  // namespace gowc::engine
+}
 

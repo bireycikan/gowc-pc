@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: WWS job queue, PPU side (see job_queue.h).
-// lwsync becomes a release fence; dcbz (zero one 128-byte line) becomes memset.
 #include "gow1/wws/job_queue.h"
 #include "gow1/wws/command_checker.h"
 
@@ -11,12 +9,10 @@
 namespace gowc::wws {
 
 namespace {
-constexpr u32 kPolicyModule = 0x004ba600;   // @gow1 0023f1f0 @gow2 002f9bc0 returns it (TOC 0x502670)
-constexpr u32 kPolicyBytes = 0x2cf8;        // TOC 0x502674
-// The policy module image (0x4ba600..0x4bd2f8) is Sony's WWS SPU code, replaced by the native job runner;
-// the PPU function scan misreads a run of it as a "function":
+constexpr u32 kPolicyModule = 0x004ba600;   // @gow1 0023f1f0 @gow2 002f9bc0
+constexpr u32 kPolicyBytes = 0x2cf8;
 // @lib gow1 004babd0 wws_policy_module_image
-// @lib gow2 004fd4d0 wws_policy_module_image  (GOW2 0x4fd4d0: the same image words)
+// @lib gow2 004fd4d0 wws_policy_module_image
 
 inline void lwsync() { std::atomic_thread_fence(std::memory_order_release); }
 
@@ -30,7 +26,6 @@ void zero_lines(u32 addr, u32 lines) {
         std::memset(reinterpret_cast<void*>(uintptr_t(addr + i * 0x80)), 0, 0x80);
 }
 
-// the lowest of the tail and the six owner slots: every command below it has been run
 u16 lock_min(const ListLock& l) {
     u16 m = l.tail;
     for (const auto& o : l.owner)
@@ -43,15 +38,13 @@ void free_owners(ListLock& l) {
     for (int i = 0; i < 5; ++i) l.owner[i] = 0xffff;
 }
 
-// the assert of Sony's job library (it prints, then traps)
 [[noreturn]] void job_assert(const char* file, int line, const char* expr) {
-    wws_printf("Assertion failed at %s(%d): %s\n", file, line, expr);   // 0x488410
+    wws_printf("Assertion failed at %s(%d): %s\n", file, line, expr);
     __builtin_trap();
 }
-constexpr const char* kContainerFile = "../../../../job/src/ppu/jobapi/jobarraycontainer.cpp";   // 0x488430
-constexpr const char* kJobListFile = "../../../../job/src/ppu/jobapi/joblist.cpp";               // 0x4885c0
+constexpr const char* kContainerFile = "../../../../job/src/ppu/jobapi/jobarraycontainer.cpp";
+constexpr const char* kJobListFile = "../../../../job/src/ppu/jobapi/joblist.cpp";
 
-// the workload has nothing ready and nothing running
 bool workload_idle(JobQueue* q) {
     ps3::CellSpursWorkloadInfo info;
     lwsync();
@@ -62,7 +55,6 @@ bool workload_idle(JobQueue* q) {
     return info.contention == 0;
 }
 
-// a list's array emptied in the shared block and its lock reset (the end of both detach functions)
 void list_unbind(JobQueue* q, u32 list) {
     SharedBlock* s = q->shared;
     s->list_word[list] = 0;
@@ -85,7 +77,7 @@ void lock_reset(ListLock& l) {
     l.head = 0;
     lwsync();
 }
-}  // namespace
+}
 
 // @gow1 002381c0 @gow2 002f2b90
 void queue_construct(JobQueue* q, SharedBlock* shared, const char* name) {
@@ -101,7 +93,7 @@ void queue_construct(JobQueue* q, SharedBlock* shared, const char* name) {
         shared->list_last[i] = 0;
         shared->list_buffer[i] = 0;
     }
-    std::strncpy(q->name, name ? name : "no name", 16);   // @lib strncpy 0x324134; "no name" at 0x488560
+    std::strncpy(q->name, name ? name : "no name", 16);
 }
 
 // @gow1 00239268 @gow2 002f3c38
@@ -124,7 +116,7 @@ void buffer_clear(JobBuffer* b) {
 // @gow1 00237588 @gow2 002f1f58
 void reset_lock(JobQueue* q, u32 list) { lock_reset(q->shared->lock[list]); }
 
-// @gow1-inline 00238ea8 @gow2-inline 002f3878  buffer_bind
+// @gow1-inline 00238ea8 @gow2-inline 002f3878
 // @gow1 00238068 @gow2 002f2a38
 void attach_buffer(JobQueue* q, u32 list, JobBuffer* b) {
     lock_reset(q->shared->lock[list]);
@@ -136,7 +128,7 @@ void attach_buffer(JobQueue* q, u32 list, JobBuffer* b) {
     b->list = s32(list);
 }
 
-// @gow1 0023a6d8 @gow2 002f50a8  the queue with one list (3) whose buffer follows the shared block
+// @gow1 0023a6d8 @gow2 002f50a8
 void queue_init_with_buffer(JobQueue* q, SharedBlock* shared, u32 bytes, const char* name) {
     queue_construct(q, shared, name);
     buffer_construct(&q->buffer, reinterpret_cast<u8*>(shared) + 0x80, bytes - 0x80);
@@ -153,8 +145,7 @@ void queue_reset_locks(JobQueue* q) {
     for (int i = 0; i < 4; ++i) lock_reset(q->shared->lock[i]);
 }
 
-// the index after the last command written from the head on (the first empty word; no wrap)
-// @gow1 002377a0 @gow2 002f2170  @gow1 00237810 @gow2 002f21e0
+// @gow1 002377a0 @gow2 002f2170 @gow1 00237810 @gow2 002f21e0
 u32 list_end(JobQueue* q, u32 list) {
     SharedBlock* s = q->shared;
     u32 index = s->lock[list].head;
@@ -181,7 +172,6 @@ void list_wait_reached(JobQueue* q, u32 list, u32 index) {
     while (list_completed(q, list) < index) {}
 }
 
-// the head and tail moved to the end of what is written, the owner slots freed: pending commands skipped
 // @gow1 00238118 @gow2 002f2ae8
 void list_skip_pending(JobQueue* q, u32 list) {
     const u16 end = u16(list_end(q, list));
@@ -194,9 +184,7 @@ void list_skip_pending(JobQueue* q, u32 list) {
     lwsync();
 }
 
-// everything written has run (checked twice: nothing was added meanwhile) and, when this list is the
-// active one, the workload is idle
-// @gow1 00238460 @gow2 002f2e30  @gow1-inline 00238604  (its tail, a separate entry)
+// @gow1 00238460 @gow2 002f2e30 @gow1-inline 00238604
 bool list_done(JobQueue* q, u32 list) {
     const u32 end = list_end(q, list);
     if (end > list_completed(q, list)) return false;
@@ -236,7 +224,7 @@ void queue_wait_idle(JobQueue* q) {
 void attach_cbuffer(JobQueue* q, u32 list, ConcurrentBuffer* b) {
     lock_reset(q->shared->lock[list]);
     SharedBlock* s = q->shared;
-    s->list_word[list] = 1;   // 1: a concurrent array
+    s->list_word[list] = 1;
     s->list_buffer[list] = b->base;
     s->list_last[list] = u32(b->entries) - 1;
     cbuffer_bind(b, q, s32(list));
@@ -256,8 +244,6 @@ void detach_buffer(JobQueue* q, u32 list, JobBuffer* b) {
     list_unbind(q, list);
 }
 
-// Walks the arrays from `list` as the SPU side would: each command is disassembled; a command that
-// switches arrays (its result) moves on to that array. Returns the last array | the arrays visited << 16.
 // @gow1 002378d0 @gow2 002f22a0
 u32 queue_disassemble_arrays(JobQueue* q, u32 list, u32 flags) {
     const s32 max_contention = q->max_contention;
@@ -286,28 +272,25 @@ u32 queue_disassemble_arrays(JobQueue* q, u32 list, u32 flags) {
 void queue_disassemble(JobQueue* q, u32 list, u32 flags) {
     if (flags & 1)
         wws_printf("Disassemble JobArrayContainer \"%s\", starting with job array %d (WorkloadHeader at "
-                   "0x%08X):\n", q->name, list, u32(addr_of(q->shared.get())));   // 0x4884b0
+                   "0x%08X):\n", q->name, list, u32(addr_of(q->shared.get())));
     queue_disassemble_arrays(q, list, flags);
 }
 
-// the one-array queue (a JobList) disassembled: only array 3 may be used
 // @gow1 00239a08 @gow2 002f43d8
 void job_list_disassemble(JobQueue* q, u32 flags) {
     if (flags & 1)
         wws_printf("Disassemble JobList \"%s\" (WorkloadHeader at 0x%08X):\n", q->name,
-                   u32(addr_of(q->shared.get())));   // 0x488568
+                   u32(addr_of(q->shared.get())));
     const u32 r = queue_disassemble_arrays(q, 3, flags);
     if (u16(r >> 16) != 8) job_assert(kJobListFile, 0x28, "usedArrays == (1 << kJobListActiveArrayId)");
     if ((r & 0xffff) != 3) job_assert(kJobListFile, 0x29, "finalActiveArray == kJobListActiveArrayId");
 }
 
-// the policy-module workload the SPUs run the arrays with ("Wws_Job"); the workload data is the shared
-// block's address, with the audit buffer's in the high word when auditing
 // @gow1 00237d10 @gow2 002f26e0
 void queue_add_workload(JobQueue* q, ps3::CellSpurs* spurs, const u8* priorities, s32 max_contention,
                         u32 base_addr, AuditManager* audit) {
     if (base_addr != 0x10) {
-        wws_printf("Application thinks baseAddr is 0x%X, Library thinks it's 0x%X\n", base_addr, 0x10);   // 0x488510
+        wws_printf("Application thinks baseAddr is 0x%X, Library thinks it's 0x%X\n", base_addr, 0x10);
         job_assert(kContainerFile, 0xe9, "false");
     }
     ps3::CellSpursInfo info;
@@ -322,10 +305,10 @@ void queue_add_workload(JobQueue* q, ps3::CellSpurs* spurs, const u8* priorities
     ps3::CellSpursWorkloadAttribute attr;
     ps3::_cellSpursWorkloadAttributeInitialize(&attr, 1, 0x240001, module, module_size, data, priorities, 1,
                                                u32(max_contention));
-    ps3::cellSpursWorkloadAttributeSetName(&attr, "Wws_Job", q->name);   // 0x488558
+    ps3::cellSpursWorkloadAttributeSetName(&attr, "Wws_Job", q->name);
     ps3::cellSpursAddWorkloadWithAttribute(spurs, &q->workload, &attr);
     ps3::cellSpursRequestIdleSpu(spurs, q->workload, 7);
-    ps3::cellSpursSetExceptionEventHandler(spurs, q->workload, &exception_handler, q);   // desc 0x5345bc
+    ps3::cellSpursSetExceptionEventHandler(spurs, q->workload, &exception_handler, q);
     if (audit) audit_register_queue(audit, q);
 }
 
@@ -339,7 +322,6 @@ void queue_remove_workload(JobQueue* q) {
     q->workload = 0xffffffffu;
 }
 
-// wait until the JobList's array has run up to its buffer's count, then for the workload to go idle
 // @gow1 0023a478 @gow2 002f4e48
 void job_list_wait(JobQueue* q) {
     const u16 index = u16(u32(q->buffer.read));
@@ -347,7 +329,6 @@ void job_list_wait(JobQueue* q) {
     queue_wait_idle(q);
 }
 
-// the address of the next command slot, then n end commands written there
 // @gow1 0023a578 @gow2 002f4f48
 u32 job_list_reserve(JobQueue* q, u32 n) {
     const u32 at = u32(q->buffer.base) + u32(q->buffer.read) * 8;
@@ -355,7 +336,6 @@ u32 job_list_reserve(JobQueue* q, u32 n) {
     return at;
 }
 
-// the JobList over a concurrent buffer (array 3) that follows the shared block
 // @gow1 0023a600 @gow2 002f4fd0
 void cqueue_init_with_buffer(JobQueue* q, SharedBlock* shared, u32 bytes, const char* name) {
     auto* b = reinterpret_cast<ConcurrentBuffer*>(&q->buffer);
@@ -369,4 +349,4 @@ void cqueue_init_with_buffer(JobQueue* q, SharedBlock* shared, u32 bytes, const 
     reset_lock(q, 3);
 }
 
-}  // namespace gowc::wws
+}

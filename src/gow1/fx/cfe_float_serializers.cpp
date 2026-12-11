@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFE float evaluator serializers.
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -21,7 +20,6 @@ static void bind_float_child(SharedPtr<EvalBase>& slot, EvalLoadCtx* ctx, u16 si
     bind_shared_child(slot, child, &g_eval_shared_float_vt);
 }
 
-// CFEClampMinMax_float (vt 0x4d8f28)
 struct CfeClampMinMax {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -106,7 +104,6 @@ u32 cfe_clamp_min_max_serialize(CfeClampMinMax* self, EvalBinWriter* w, void* he
     return start + u32(w->base);
 }
 
-// CFERandomBinary_float (vt 0x4d8f58)
 struct CfeRandomBinary {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -184,7 +181,6 @@ u32 cfe_random_binary_serialize(CfeRandomBinary* self, EvalBinWriter* w, void* h
     return start + u32(w->base);
 }
 
-// CFEInitialRandomBinary_float (vt 0x4d8f88)
 struct CfeInitialRandomBinary {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -263,7 +259,6 @@ u32 cfe_initial_random_binary_serialize(CfeInitialRandomBinary* self, EvalBinWri
     return start + u32(w->base);
 }
 
-// CFESplineCR4_float (vt 0x4d8fb8)
 struct CfeSplineCr4 {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -317,7 +312,7 @@ void cfe_spline_cr4_destroy(CfeSplineCr4* self) {
     cfe_spline_cr4_dtor(self);
     mem::free_checked(self);
 }
-// @gow1 002b4d98 @gow1 002b4f1c @gow2 001d55e8  (GOW2 has the two GOW1 pieces as one function, the same code)
+// @gow1 002b4d98 @gow1 002b4f1c @gow2 001d55e8
 void cfe_spline_cr4_load(CfeSplineCr4* self, EvalLoadCtx* ctx, u32 arg) {
     static const char kUnknown[] =
         "Unknown property 0x%08x in evaluator loader CFESplineCR4_float.\n";
@@ -383,7 +378,6 @@ u32 cfe_spline_cr4_serialize(CfeSplineCr4* self, EvalBinWriter* w, void* helper)
     return start + u32(w->base);
 }
 
-// CFESplineCR3_float (vt 0x4d8fe8)
 struct CfeSplineCr3 {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -491,15 +485,14 @@ u32 cfe_spline_cr3_serialize(CfeSplineCr3* self, EvalBinWriter* w, void* helper)
     return start + u32(w->base);
 }
 
-// CFESin_float (vt 0x4d9018)
 struct CfeSin {
     bep<const void> vt;
-    be<f32> p0;                      // +0x04  0x58c3c196
-    be<f32> p1;                      // +0x08  0x85f839e1
-    be<f32> p2;                      // +0x0c  0xe2b5c565
-    be<f32> p3;                      // +0x10  0x707cf9cf
-    be<f32> p4;                      // +0x14  0x7c92c27c
-    SharedPtr<EvalBase> child;       // +0x18  0x19e91dd3
+    be<f32> p0;                      // +0x04
+    be<f32> p1;                      // +0x08
+    be<f32> p2;                      // +0x0c
+    be<f32> p3;                      // +0x10
+    be<f32> p4;                      // +0x14
+    SharedPtr<EvalBase> child;       // +0x18
 };
 GOWC_SIZE(CfeSin, 0x20);
 void cfe_sin_dtor(CfeSin* self);
@@ -587,7 +580,6 @@ u32 cfe_sin_serialize(CfeSin* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-// CFEKeepInitial_float (vt 0x4d9078)
 struct CfeKeepInitial {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -659,7 +651,6 @@ u32 cfe_keep_initial_serialize(CfeKeepInitial* self, EvalBinWriter* w, void* hel
     return start + u32(w->base);
 }
 
-// CFEGaussianRandom_float (vt 0x4d90a8)
 struct CfeGaussianRandom {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -699,7 +690,7 @@ void cfe_gaussian_random_destroy(CfeGaussianRandom* self) {
     cfe_gaussian_random_dtor(self);
     mem::free_checked(self);
 }
-// @gow1 002b6548 @gow1 002b66a0 @gow2 001d6d98  (GOW2: 0x2b68d8's code with this loader's string)
+// @gow1 002b6548 @gow1 002b66a0 @gow2 001d6d98
 void cfe_gaussian_random_load(CfeGaussianRandom* self, EvalLoadCtx* ctx, u32 arg) {
     static const char kUnknown[] =
         "Unknown property 0x%08x in evaluator loader CFEGaussianRandom_float.\n";
@@ -737,7 +728,6 @@ u32 cfe_gaussian_random_serialize(CfeGaussianRandom* self, EvalBinWriter* w, voi
     return start + u32(w->base);
 }
 
-// CFEInitialGaussianRandom_float (vt 0x4d90d8)
 struct CfeInitialGaussianRandom {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -816,7 +806,6 @@ u32 cfe_initial_gaussian_random_serialize(CfeInitialGaussianRandom* self, EvalBi
     return start + u32(w->base);
 }
 
-// CFERandomV_float (vt 0x4d91c8)
 struct CfeRandomV {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -894,7 +883,6 @@ u32 cfe_random_v_serialize(CfeRandomV* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-// CFEInitialRandomV_float (vt 0x4d91f8)
 struct CfeInitialRandomV {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -973,7 +961,6 @@ u32 cfe_initial_random_v_serialize(CfeInitialRandomV* self, EvalBinWriter* w, vo
     return start + u32(w->base);
 }
 
-// CFEMathOperator_float (vt 0x4d9288)
 struct CfeMathOperator {
     bep<const void> vt;
     be<u32> op;
@@ -1074,7 +1061,6 @@ u32 cfe_math_operator_serialize(CfeMathOperator* self, EvalBinWriter* w, void* h
     return start + u32(w->base);
 }
 
-// CFESampleAndHold_float (vt 0x4d92b8)
 struct CfeSampleAndHold {
     bep<const void> vt;
     SharedPtr<EvalBase> a;
@@ -1160,16 +1146,15 @@ u32 cfe_sample_and_hold_serialize(CfeSampleAndHold* self, EvalBinWriter* w, void
     return start + u32(w->base);
 }
 
-// CFEPulse_float (vt 0x4d92e8)
 struct CfePulse {
     bep<const void> vt;
-    SharedPtr<EvalBase> a;           // +0x04  0x872c3851
-    SharedPtr<EvalBase> b;           // +0x0c  0x074534e9
-    SharedPtr<EvalBase> c;           // +0x14  0x09125c23
-    SharedPtr<EvalBase> d;           // +0x1c  0xb9c01a9d
-    u8 flag_24;                      // +0x24  0x016db2d0
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
+    u8 flag_24;                      // +0x24
     u8 _pad_25[3];
-    SharedPtr<EvalBase> e;           // +0x28  0x19e91dd3
+    SharedPtr<EvalBase> e;           // +0x28
 };
 GOWC_SIZE(CfePulse, 0x30);
 void cfe_pulse_dtor(CfePulse* self);
@@ -1193,7 +1178,6 @@ const EvalVt g_cfe_pulse_vt = {
     nullptr,
     nullptr,
 };
-// Alternate/expanded SharedCount release twin of the primary dtor at 0x2bcbf4.
 // @gow1 002b9878 @gow2 001da0c8 @gow1 002bcbf4 @gow2 001dd444
 void cfe_pulse_dtor(CfePulse* self) {
     self->vt = reinterpret_cast<const void*>(&g_cfe_pulse_vt);
@@ -1266,4 +1250,4 @@ u32 cfe_pulse_serialize(CfePulse* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

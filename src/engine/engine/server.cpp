@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: the server class, a class manager with a ring of
-// members instead of the active list. Moved verbatim from src/gow1/engine/server_class.cpp;
-// GOW2 drops server_add's max_active check, and its vtable allocates members through its own class switch.
 #include "gowc/game.h"
 #include "gow1/mem/heap.h"
 #include "engine/engine/server.h"
@@ -9,14 +6,13 @@
 namespace gowc::engine {
 
 #if GOWC_GAME == 1
-ObjHdr* class_manager_alloc(ObjClass*, const ObjDef* def);    // 0x1bbf84 server_class.cpp
+ObjHdr* class_manager_alloc(ObjClass*, const ObjDef* def);
 #else
-ObjHdr* class_manager_alloc2(ObjClass*, const ObjDef* def);   // 0x2b0dcc src/gow2/engine/class_manager.cpp
+ObjHdr* class_manager_alloc2(ObjClass*, const ObjDef* def);
 #endif
 
 namespace {
 
-// the ring's links are the members' ObjHdr+8; a member is itself a class manager (ObjClass+4 is its header)
 ObjHdr* hdr_of(ObjLink* l) { return reinterpret_cast<ObjHdr*>(reinterpret_cast<u8*>(l) - 8); }
 ObjClass* member_of(ObjHdr* o) { return reinterpret_cast<ObjClass*>(reinterpret_cast<u8*>(o) - 4); }
 Server* srv(ObjClass* c) { return reinterpret_cast<Server*>(c); }
@@ -45,7 +41,7 @@ void server_update_all(ObjClass* c) {
     }
 }
 
-// @gow1 0038b3f4 @gow2 00423b6c  (deactivate answers 0, so the PS3 walks on from the unlinked link, whose next is null)
+// @gow1 0038b3f4 @gow2 00423b6c
 void server_shutdown(ObjClass* c) {
     ObjLink* head = head_of(c);
     for (ObjLink* l = head->next; l && l != head;) {
@@ -65,26 +61,26 @@ ObjHdr* server_create(ObjClass* c, const ObjDef* def) {
     return o;
 }
 
-// @gow1 0038ac90 @gow2 0042332c  onto the ring in falling priority (the header's +0x10); the cursor is the last added
+// @gow1 0038ac90 @gow2 0042332c
 bool server_add(ObjClass* c, ObjHdr* o) {
     Server* s = srv(c);
 #if GOWC_GAME == 1
     if (u32(s->_30) >= u32(s->max_active) || !c->vt->can_activate(c, o)) return false;
 #else
-    if (!c->vt->can_activate(c, o)) return false;   // GOW2 has no max_active check
+    if (!c->vt->can_activate(c, o)) return false;
 #endif
     s->_30 = u32(s->_30) + 1;
     const u32 key = o->guard;
     ObjLink* head = head_of(c);
     ObjLink* link = obj_link(o);
     if (head->next.get() != head && key < u32(hdr_of(head->next)->guard)) {
-        if (key < u32(hdr_of(head->prev)->guard)) {   // the lowest: at the tail
+        if (key < u32(hdr_of(head->prev)->guard)) {
             ObjLink* tail = head->prev;
             head->prev = link;
             link->next = head;
             link->prev = tail;
             tail->next = link;
-        } else {   // from the cursor: after the last one above it
+        } else {
             ObjLink* n = s->_2c;
             while (u32(hdr_of(n)->guard) > key) n = n->next;
             while (u32(hdr_of(n)->guard) <= key) n = n->prev;
@@ -94,7 +90,7 @@ bool server_add(ObjClass* c, ObjHdr* o) {
             link->next = next;
             next->prev = link;
         }
-    } else {   // the highest: at the front
+    } else {
         ObjLink* first = head->next;
         head->next = link;
         link->prev = head;
@@ -108,7 +104,7 @@ bool server_add(ObjClass* c, ObjHdr* o) {
 // @gow1 0038aed0 @gow2-open 0003f298 @gow2 00423538
 bool server_activate(ObjClass* c, ObjHdr* o) { return server_add(c, o); }
 
-// @gow1 0038a9d0 @gow2 00422fa4  a member's frame: all its objects
+// @gow1 0038a9d0 @gow2 00422fa4
 void server_update(ObjClass*, ObjHdr* o) {
     ObjClass* m = member_of(o);
     m->vt->update_all(m);
@@ -138,16 +134,15 @@ bool server_deactivate(ObjClass* c, ObjHdr* o) {
     return false;
 }
 
-}  // namespace
-// @gow1 0038b1c4 @gow2 0042dab8 @gow2 0042382c  (this class's can_free already shuts the member down and frees it)
-// (outside the anonymous namespace: GOW2's class 25 level objects use it too, src/gow2/engine/c30_level2.cpp)
+}
+// @gow1 0038b1c4 @gow2 0042dab8 @gow2 0042382c
 void server_destroy(ObjClass* c, ObjHdr* o) {
     using CanFree = bool (*)(ObjClass*, ObjHdr*);
     if (reinterpret_cast<CanFree>(c->vt->can_free)(c, o)) c->vt->free(c, o);
 }
 namespace {
 
-// @gow1 0038abb4 @gow2 00423188  slot 0x28: made from a record and put on the ring
+// @gow1 0038abb4 @gow2 00423188
 ObjHdr* server_make(ObjClass* c, void*, const ObjDef* def) {
     ObjHdr* o = c->vt->create(c, def);
     c->vt->activate(c, o);
@@ -183,7 +178,7 @@ void server_free(ObjClass*, ObjHdr* o) {
         m->vt->destroy_self(m);
     }
 }
-// @gow1 0038aa64 @gow2 00423038  a member becomes its class's manager
+// @gow1 0038aa64 @gow2 00423038
 bool server_construct(ObjClass*, ObjHdr* o, const ObjDef*) {
     ObjClass* m = member_of(o);
     m->vt->register_class(m);
@@ -203,7 +198,7 @@ bool server_can_activate(ObjClass*, ObjHdr*) { return true; }
 // @gow1 0038b250
 ObjHdr* server_find_existing(ObjClass*, const ObjDef*) { return nullptr; }
 
-}  // namespace
+}
 
 const ObjClassVt g_server_vt = {   // @gow1 004d6360 @gow2 00516f78
     server_dtor, server_destroy_self, server_register, server_update_all, server_shutdown, server_create,
@@ -221,12 +216,11 @@ const ObjClassVt g_server_vt = {   // @gow1 004d6360 @gow2 00516f78
     server_find_existing,
 };
 
-// @gow1 001bd9bc @gow2 002b24d0  (the PS3 sets the base tables 0x4d1770 and 0x4d58a8 first)
+// @gow1 001bd9bc @gow2 002b24d0
 ObjHdr* server_alloc(ObjClass*, const ObjDef* def) {
     return server_alloc_in(static_cast<Server*>(mem::alloc(sizeof(Server))), def);
 }
 
-// server_alloc's construction, in place
 ObjHdr* server_alloc_in(Server* s, const ObjDef* def) {
     auto* w = reinterpret_cast<const be<u32>*>(def);
     s->hdr.id = (u32(w[0]) & 0x0fff0000) | (u32(w[0]) & 0xffff) | 0x40000000;
@@ -247,4 +241,4 @@ ObjHdr* server_alloc_in(Server* s, const ObjDef* def) {
 }
 
 
-}  // namespace gowc::engine
+}

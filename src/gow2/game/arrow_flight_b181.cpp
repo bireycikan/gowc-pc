@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the arrow handle's table, flight and hits (GOW1 arrow_update / arrow_hit / arrow_move / arrow_concuss / arrow_hit_effect in src/gow1/orb/arrow.cpp,
-// reworked: GOW2's arrows keep the last four creatures they went into, block on a creature's hit volume, stop on
-// a guard and push the creature through its hit volume). The arrow handle (from the "odbArrow" pool, table
-// 0x511e70): +4 flags (1 stuck, 2 under water, 4 dropped, 8 concussed, 0x80000000 dead), +8 its object handle,
-// +0xc the velocity, +0x1c the aim offset, +0x2c the template, +0x30 its instance, +0x34 the trail effect,
-// +0x38 the shooter's handle, +0x3c the target's handle, +0x40 the shooter's instance flags, +0x44 the next of the
-// four creature slots +0x48, +0x58 the time, +0x5c the gravity. Checked against the asm.
 #include "gowc/types.h"
 #include <bit>
 #include <cmath>
@@ -17,60 +10,59 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;      // the object handle table
-extern gowc::be<gowc::u32> g_007eec74[];    // the child-list slot of each class
-extern gowc::u8 g_00821fc8[0x414];          // the engine's class table (+4 the level class, +0x4c the post office,
-                                            // +0x58 the world)
-extern gowc::be<gowc::u32> g_006b9ce8;      // the default level
-extern gowc::be<gowc::u32> g_0057683c;      // a material's flags word's offset (bit 0: hard)
-extern gowc::be<gowc::u32> g_0057685c;      // a material's MFX name hash's offset
-extern gowc::be<gowc::u32> g_00576838;      // a material's kind word's offset (bit 1: water)
-extern gowc::be<gowc::u32> g_00577658;      // the hero state flags
-extern gowc::be<gowc::u32> g_00576758;      // set: nothing takes damage
-extern gowc::be<gowc::u32> g_00577968;      // the player
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::u8 g_00821fc8[0x414];
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_0057683c;
+extern gowc::be<gowc::u32> g_0057685c;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::u32> g_00577658;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u32> g_00577968;
 }
 
 namespace gowc::engine {
-void instance_def_release2(Instance* in);                             // 0x24ea98 (instance_put2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);                             // 0x24be88 (class3_track2.cpp)
-void* find_named_hash2(u32 hash, u8* level);                          // 0x232f44 (named_find.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-void instance_attach2(Instance* in, Instance* child, s32 joint);      // 0x24caa0 (instance2.cpp)
-void instance_set_time_group2(Instance* in, s16 group);               // 0x24c484 (instance2.cpp)
+void instance_def_release2(Instance* in);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void* find_named_hash2(u32 hash, u8* level);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+void instance_set_time_group2(Instance* in, s16 group);
 }
 namespace gowc::orb {
 void fx_handle_construct_named_at2(FxHandle2* h, const char* name, u32 flags, engine::Mat4 m, engine::Instance* parent,
-                                   s32 joint);   // 0xc7ad4 (effect_handle2.cpp)
+                                   s32 joint);
 void fx_handle_construct_named_up2(FxHandle2* h, const char* name, u32 flags, engine::Vec4 pos, engine::Vec4 up,
-                                   engine::Instance* parent, s32 joint);   // 0xc806c (effect_handle2.cpp)
-void fx_handle_set_velocity2(FxHandle2* h, engine::Vec4 v);         // 0xc6a10 (effect_handle2.cpp)
+                                   engine::Instance* parent, s32 joint);
+void fx_handle_set_velocity2(FxHandle2* h, engine::Vec4 v);
 }
 namespace gowc::game {
-void handle_owner_destruct2(u8* o);                                   // 0xbd63c (twins_b173.cpp)
-void pool_bcf20_b173(void* rec);                                      // 0xbcf20 (pools_b173.cpp)
-void arrow_play_sound2(u8* a, const char* name);                      // 0xbd15c (twins_b173.cpp)
-s32 arrow_hit_report2();                                              // 0xbdb78 (twins_b173.cpp)
-engine::Mat4* frame_from_dir_b177(engine::Mat4* out, engine::Vec4 dir, engine::Vec4 pos);   // 0xbdda0 (arrow2_b177.cpp)
+void handle_owner_destruct2(u8* o);
+void pool_bcf20_b173(void* rec);
+void arrow_play_sound2(u8* a, const char* name);
+s32 arrow_hit_report2();
+engine::Mat4* frame_from_dir_b177(engine::Mat4* out, engine::Vec4 dir, engine::Vec4 pos);
 engine::Vec4* aim_lead_point_b177(engine::Vec4* out, engine::Vec4 from, engine::Vec4 from_vel, f32 speed,
-                                  engine::Vec4 to, engine::Vec4 to_vel, f32 lead);   // 0xbcd08 (aim_lead_b177.cpp)
-void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);              // 0x27c620 (creature2.cpp)
+                                  engine::Vec4 to, engine::Vec4 to_vel, f32 lead);
+void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);
 engine::Instance* concussion_burst2(f32 damage, u32 owner_h, u8* inner, u8* level, const u8* t,
-                                    const engine::Mat4* m);   // 0x104af8 (concussion2.cpp)
-s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);   // 0xe34dc (combat_contact2.cpp)
-s32 obj_def_class2(u8* o);                                            // 0x63e08 (hit_volume2.cpp)
-void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);   // 0xec504 (hit_volume2.cpp)
-void combat_push_apply2(u8* hv, engine::Vec4 line, const be<u16>* push);   // 0xe8b14 (combat_contact2.cpp)
-engine::Vec4* combat_push2(engine::Vec4* out, u8* hv, engine::Vec4 line, const be<u16>* push);   // 0xe885c
+                                    const engine::Mat4* m);
+s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);
+s32 obj_def_class2(u8* o);
+void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
+void combat_push_apply2(u8* hv, engine::Vec4 line, const be<u16>* push);
+engine::Vec4* combat_push2(engine::Vec4* out, u8* hv, engine::Vec4 line, const be<u16>* push);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);                                          // 0xeeeac (combat_contact2.cpp)
-void creature_stun2(f32 t, u8* c, u8* by, u32 unused, u32 hold);      // 0x633cc (combat_contact2.cpp)
+                 u32 flags);
+void creature_stun2(f32 t, u8* c, u8* by, u32 unused, u32 hold);
 void mfx_contact_effect2(f32 rate, u8* entry, engine::Vec4 pos, engine::Vec4 up, u32 set, engine::Instance* parent,
-                         s32 joint);                                  // 0xba128 (creature_fx2.cpp)
-void mfx_blood2(u8* entry, u32 handle, s32 joint, engine::Vec4 dir, engine::Vec4 pos, s32 world_dir);   // 0xb9b60
-void move_events2(u8* m);                                             // 0xea0ec (move_events2.cpp)
-u8* screen_obj2();                                                    // 0x11f528 (camera_object2.cpp)
-void player_hits_add2(f32 n, u32 player, u8* victim);                 // 0x8a4d4 (rage_titans2.cpp)
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
+                         s32 joint);
+void mfx_blood2(u8* entry, u32 handle, s32 joint, engine::Vec4 dir, engine::Vec4 pos, s32 world_dir);
+void move_events2(u8* m);
+u8* screen_obj2();
+void player_hits_add2(f32 n, u32 player, u8* victim);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
 
 void arrow_update_b181(orb::GameHandle* g);
 
@@ -83,20 +75,16 @@ be<u32>& wr(u32 a, u32 off) { return *ptr<be<u32>>(a + off); }
 be<f32>& fr(u32 a, u32 off) { return *ptr<be<f32>>(a + off); }
 u16 half_word(u32 a, u32 off) { return *ptr<be<u16>>(a + off); }
 
-// a self-relative pointer at a (0: none)
 u32 self_rel(u32 a) {
     const u32 o = word(a, 0);
     return o ? o + a : 0u;
 }
-// the handle table's entry for h (+0 the handle, +4 the instance, +8 the object)
 u32 hentry(u32 h) { return u32(g_00577518) + 8 + (h & 0x1ff) * 12; }
-// the object of a handle with no kind bits that is its entry's (0: none)
 u32 hobject(u32 h) {
     if (h & 0xe0000000u) return 0;
     const u32 e = hentry(h);
     return word(e, 0) == h ? word(e, 8) : 0u;
 }
-// the first handle with no kind bits on an instance's handle ring (+0xf4), 0 when none
 u32 first_live(u32 in) {
     const u32 head = word(in, 0xf4);
     if (head == 0) return 0;
@@ -106,8 +94,6 @@ u32 first_live(u32 in) {
     }
     return 0;
 }
-// the trail (or any effect handle at +off) asked to stop (its flag 2) while the entry holds it; `clear` also lets
-// the field go then
 void stop_effect(u32 h, u32 off, bool clear) {
     const u32 t = word(h, off);
     const u32 e = hentry(t);
@@ -117,7 +103,6 @@ void stop_effect(u32 h, u32 off, bool clear) {
     wr(o, 4) = word(o, 4) | 2u;
     if (clear) wr(h, off) = 0u;
 }
-// a node's world matrix (+0x70, brought up to date) when it hangs on a joint (+0x60 not -1), else its own (+0x20)
 u32 node_world(u32 n) {
     if (s16(half_word(n, 0x60)) == -1) return n + 0x20;
     if (u64(*ptr<be<u64>>(n + 0x68)) != u64(engine::g_xform_stamp))
@@ -141,52 +126,46 @@ void set_row(u32 m, u32 r, const f32* v) {
 }
 Vec4 vec(const f32* v) { return Vec4{v[0], v[1], v[2], v[3]}; }
 Vec4 vec_at(u32 a) { return Vec4{fr(a, 0), fr(a, 4), fr(a, 8), fr(a, 0xc)}; }
-// a row vector times m, summed as the PS3 does (y, x, z, w)
 Vec4 xform(f32 x, f32 y, f32 z, f32 w, const Mat4& m) {
     f32 r[4];
     for (u32 j = 0; j < 4; ++j)
         r[j] = std::fmaf(w, f32(m.m[12 + j]), std::fmaf(z, f32(m.m[8 + j]), std::fmaf(x, f32(m.m[j]), y * f32(m.m[4 + j]))));
     return vec(r);
 }
-// a half float as a float (its bits moved into place, scaled by 2^112: 0x07800000 is 2^-112)
 f32 half(u16 h) {
     return std::bit_cast<f32>(((h & 0x8000u) << 16) | ((h & 0x7fffu) << 13)) / std::bit_cast<f32>(0x07800000u);
 }
 engine::ObjClass* cls(u32 off) { return ptr<engine::ObjClass>(word(addr_of(g_00821fc8), off)); }
-// the level class's slot 0x50: the level an object lives in
 u32 level_of(u32 obj) {
     engine::ObjClass* c = cls(4);
     return addr_of(c->vt->slot_50(c, ptr<engine::ObjHdr>(obj)));
 }
-// the instance's model part (its class-15 child, link at +0x14; 0: none)
 u32 model_part(u32 in) {
     const u32 link = word(in, 0xb8 + u32(g_007eec74[15]) * 4);
     return link ? link - 0x14 : 0u;
 }
 void touch(u32 in) { engine::node_touch(ptr<engine::Node>(in)); }
-}  // namespace
+}
 
-// the arrow handle's table (0x511e70): the owner destructor 0xbd63c, 0xbd584, kind 0 (0x3a5ed0), 0xc25e8, nothing
 namespace {
 void arrow_vt_dtor(orb::GameHandle* g) { handle_owner_destruct2(reinterpret_cast<u8*>(g)); }
 void arrow_destroy_b181(orb::GameHandle* g);
 s32 arrow_vt_kind(orb::GameHandle*) { return 0; }
 void arrow_vt_nop(orb::GameHandle*) {}
-}  // namespace
+}
 extern const orb::GameHandleVt k_arrow_handle_vt_b181;
 const orb::GameHandleVt k_arrow_handle_vt_b181 = {arrow_vt_dtor, arrow_destroy_b181, arrow_vt_kind, arrow_update_b181,
                                                   arrow_vt_nop};
 
 namespace {
-// @gow2 000bd584  (table 0x511e70 slot 1) the owner destructor (0xbd63c inlined), then back to its heap's pool
+// @gow2 000bd584
 void arrow_destroy_b181(orb::GameHandle* g) {
     handle_owner_destruct2(reinterpret_cast<u8*>(g));
     pool_bcf20_b173(g);
 }
-}  // namespace
+}
 
-// @gow2 000bce2c  1 when creature instance `in`'s first handle (+0xf4 ring) is not one of the four the arrow went
-// into (+0x48), which it then takes in the next slot (+0x44, round); 0 when it is. 1 with no handle.
+// @gow2 000bce2c
 u32 arrow_seen_add_b181(u8* h, u32 in) {
     const u32 a = addr_of(h);
     const u32 head = word(in, 0xf4);
@@ -201,8 +180,7 @@ u32 arrow_seen_add_b181(u8* h, u32 in) {
     return 1;
 }
 
-// @gow2 000bdffc  (GOW1 arrow_move 0xab528) `step` of the frame's travel (the velocity x 16 x the instance's time
-// rate) added to the place of m, which then looks along -velocity (0xbdda0)
+// @gow2 000bdffc
 Mat4* arrow_move_b181(u8* h, Mat4* m, f32 step) {
     const u32 a = addr_of(h);
     f32 x = fr(a, 0xc) * 16.0f, w = fr(a, 0x18) * 16.0f, y = fr(a, 0x10) * 16.0f, z = fr(a, 0x14) * 16.0f;
@@ -214,8 +192,7 @@ Mat4* arrow_move_b181(u8* h, Mat4* m, f32 step) {
     return frame_from_dir_b177(m, vel, vec(p));
 }
 
-// @gow2 000c0d40  the arrow stops: no velocity, the rest of the step moved, the hit effect (no creature, `group`
-// the time group), its trail stopped and let go, stuck from now on
+// @gow2 000c0d40
 void arrow_hit_effect_b181(u8* h, const Mat4* m, u32 hit, s32 joint, s32 group);
 void arrow_stop_b181(u8* h, Mat4* m, f32 step, s32 group) {
     const u32 a = addr_of(h);
@@ -227,9 +204,7 @@ void arrow_stop_b181(u8* h, Mat4* m, f32 step, s32 group) {
     wr(a, 0x58) = 0u;
 }
 
-// @gow2 000bd270  (GOW1 arrow_concuss 0xacf48) once, for a template with a concussion record (+0x44): the burst goes
-// off at the arrow (its node's world matrix; rows 0..2 the identity with the record's flag 0x20 at +1, else turned
-// to rows 1, 2, 0), its radius the half float at +0x16 of the record's +0xc sub-record; then dead and concussed
+// @gow2 000bd270
 void arrow_concuss_b181(u8* h) {
     const u32 a = addr_of(h);
     if (word(a, 4) & 8u) return;
@@ -251,22 +226,19 @@ void arrow_concuss_b181(u8* h) {
     const u32 owner = word(a, 0x38);
     const u32 lvl = level_of(in);
     const u32 lvl2 = level_of(word(a, 0x30));
-    const u32 sub = self_rel(rec + 0xc);   // (NB the PS3 reads +0x16 of 0 when the sub-record is missing)
+    const u32 sub = self_rel(rec + 0xc);
     const f32 radius = sub ? half(half_word(sub, 0x16)) : 0.0f;
     concussion_burst2(radius, owner, ptr<u8>(lvl), ptr<u8>(word(lvl2, 0x88)), ptr<u8>(rec), &m);
     wr(a, 4) = word(a, 4) | 0x80000008u;
 }
 
-// @gow2 000c0518  (GOW1 arrow_hit_effect 0xab7b8) the hit effect at m, made in the arrow's level (pushed as the
-// current one when the world makes objects elsewhere): with the template's attach flag (+0x6e 0x20) its +0x24
-// effect on creature instance `hit` at `joint` (then placed at m relative to the joint), else its +0x28 effect (or
-// +0x24 when that has none) free; the effect's instance goes to time group `group` with its +0xf0 bit 0x10 cleared
+// @gow2 000c0518
 void arrow_hit_effect_b181(u8* h, const Mat4* m, u32 hit, s32 joint, s32 group) {
     const u32 a = addr_of(h);
     u32 t = word(a, 0x2c);
     {
         const u32 n1 = self_rel(t + 0x24);
-        if (!n1 || *ptr<const char>(n1) == 0) {   // (NB the PS3 reads the name at 0 when there is none)
+        if (!n1 || *ptr<const char>(n1) == 0) {
             if (half_word(t, 0x6e) & 0x20) return;
             const u32 n2 = self_rel(t + 0x28);
             if (!n2 || *ptr<const char>(n2) == 0) return;
@@ -318,21 +290,7 @@ void arrow_hit_effect_b181(u8* h, const Mat4* m, u32 hit, s32 joint, s32 group) 
     if (pushed) world->vt->slot_44(world);
 }
 
-// @gow2 000c0e74  (GOW1 arrow_hit 0xad208) the flight's segment test hit the contact (the new matrix is the query's
-// +0x20). The shooter's own instance (the hit instance walked up to the first with +0xec & 3) is passed through,
-// and so is a creature's soft part (material flag 1 clear). A hit is turned away when the creature's hit volume
-// (+0x1c0) blocks (0xe34dc, or its moves' guard bits +0x10 meet the template's +0x54; not with template flag 0x100)
-// or, with no hit volume, when the material's MFX (its under-water one when under water) deflects (+0x2b bit 0)
-// a template with a deflect flag (+0x6e 0xe): the block sound (+0x2c), then the arrow drops (flag 4: down; against
-// the level only when the normal points up, else it stops), goes straight back (flag 8, the shooter forgotten),
-// is mirrored, or (blocked by a guard without the deflect) stops; a guard also gets move event 0x12 and the push
-// (+0x68). A creature under the blades' 0x200000 while the hero has 0x20000 just kills the arrow. Anything else
-// plays the material's sound (+0x30 list), and: the level (no instance): the hit effect, the MFX effect, water slows
-// the arrow once (x 0.4, the under-water trail +0x20) or it sticks; a creature it has not gone into yet: it sticks
-// into the hit joint (the closest bone for instance flag 0x80000; template flag 0x200: not), the MFX blood and
-// effect, the hit effect, then message 0x3fc (a creature that takes no damage now, unless template flag 0x10, or
-// one without a hit volume) or the damage (+0x48 through 0xeeeac with the push +0x5c / +0x62, the concussion,
-// events 0x40f / 0x3fc; +0x4c > 0: a stun instead for a creature with 0x880000) and the second MFX (+0x58)
+// @gow2 000c0e74
 void arrow_hit_b181(u8* h) {
     const u32 a = addr_of(h);
     const CollHit2& hit = coll_hit2();
@@ -363,7 +321,6 @@ void arrow_hit_b181(u8* h) {
     const f32 nx = hit.normal.x, ny = hit.normal.y, nz = hit.normal.z, nw = hit.normal.w;
     const u32 mat = hit.material;
     if (hi && creature && !(word(mat + u32(g_0057683c), 0) & 1u)) return;
-    // a guard
     bool blocked = false;
     if (hv && !(tf & 0x100)) {
         if (hv_try_block2(ptr<u8>(hv), ptr<u8>(own), 0, -1, word(t, 0x54)) != 0) {
@@ -374,7 +331,6 @@ void arrow_hit_b181(u8* h) {
             blocked = (bits & word(t, 0x54)) != 0;
         }
     }
-    // the material's MFX (its under-water one under water)
     u32 mfx = addr_of(engine::find_named_hash2(word(mat + u32(g_0057685c), 0), nullptr));
     if (mfx && (word(a, 4) & 2u)) mfx = self_rel(mfx);
     const bool mfx_deflect = mfx && (*ptr<u8>(mfx + 0x2b) & 1) && (tf & 0xe);
@@ -417,13 +373,11 @@ void arrow_hit_b181(u8* h) {
             }
         }
         if (!blocked) return;
-        // the guard's move event and the push
         const s32 cl = own_obj ? obj_def_class2(ptr<u8>(own_obj)) : -1;
         hv_move_event2(ptr<u8>(hv), 0x12, own_obj, s8(*ptr<u8>(t + 0x50)), cl, -1, 0);
         combat_push_apply2(ptr<u8>(hv), vec_at(a + 0xc), ptr<be<u16>>(t + 0x68));
         return;
     }
-    // the material's sound
     if (mfx) {
         const s32 idx = s8(*ptr<u8>(mfx + 0x2a));
         if (idx < s32(word(t, 0x30) & 0xfff)) {
@@ -434,19 +388,17 @@ void arrow_hit_b181(u8* h) {
     }
     const u32 in = word(a, 0x30);
     if (!hi) {
-        // the level: the hit effect at the hit point (the arrow's rotation), the MFX effect
         Mat4 l = mat_at(in + 0x20);
         set_row(l, 3, P0);
         arrow_hit_effect_b181(h, &l, 0, -1, group);
         if (mfx)
             mfx_contact_effect2(1.0f, ptr<u8>(mfx), vec(P0), vec_at(m + 0x20), shape ? word(shape, 0x48) : 0u, nullptr, -1);
         if (word(mat + u32(g_00576838), 0) & 2u) {
-            // water: slowed once, the under-water trail
             if (word(a, 4) & 2u) return;
             for (u32 i = 0; i < 4; ++i) fr(a, 0xc + i * 4) = fr(a, 0xc + i * 4) * 0.4f;
             wr(a, 4) = word(a, 4) | 2u;
             stop_effect(a, 0x34, true);
-            const u32 name = self_rel(t + 0x20);   // (NB the PS3 reads the name at 0 when there is none)
+            const u32 name = self_rel(t + 0x20);
             if (!name || *ptr<const char>(name) == 0) {
                 wr(a, 0x34) = 0u;
                 return;
@@ -479,14 +431,12 @@ void arrow_hit_b181(u8* h) {
             Mat4 inv;
             render::mat4_inverse_affine(&inv, &l);
             if (mfx) {
-                // the blood on the creature, in the joint's space (the first handle on its ring, live or not)
                 const u32 head = word(hi, 0xf4);
                 const u32 sh = (head && word(head, 0) != head) ? word(word(head, 0), 8) : 0u;
                 const Vec4 ld = xform(-fr(m, 0x20), -fr(m, 0x24), -fr(m, 0x28), -fr(m, 0x2c), inv);
                 const Vec4 lp = xform(P[0], P[1], P[2], P[3], inv);
                 mfx_blood2(ptr<u8>(mfx), sh, s16(joint), ld, lp, 0);
             }
-            // the arrow sticks in: its matrix relative to the joint, attached to it
             set_row(m, 3, P);
             Mat4 out;
             render::mat4_mul(&out, ptr<Mat4>(m), &inv);
@@ -518,7 +468,6 @@ void arrow_hit_b181(u8* h) {
             told = (safe || u32(g_00576758)) && !(tf & 0x10);
         }
         if (told) {
-            // the hit message: {u16 0x3fc, s32 damage, 0, 0, the shooter}
             struct {
                 be<u16> type;
                 u8 _02[2];
@@ -563,7 +512,6 @@ void arrow_hit_b181(u8* h) {
                 if (own && (word(own, 0xec) & 1u))
                     script_event_post2(0x3fc, di, u32(s64(f32(fr(creature, 0x170)))), 0, word(creature, 4));
             } else if (word(word(creature, 4), 0xec) & 0x880000u) {
-                // (NB the PS3 reads the shooter's +4 at 4 when it has none)
                 creature_stun2(stun, ptr<u8>(creature), own_obj ? ptr<u8>(word(own_obj, 4)) : nullptr, 0, 0);
             }
             const u32 mfx2 = self_rel(t + 0x58);
@@ -581,13 +529,7 @@ void arrow_hit_b181(u8* h) {
     wr(a, 0x58) = 0u;
 }
 
-// @gow2 000c25e8  (table 0x511e70 slot 3; GOW1 arrow_update 0xae594) a stuck arrow fades over its stuck time
-// (template +4; no fade with a concussion record) and then goes (its concussion first); a flying one ends after its
-// life span (+0, the concussion first with template flag 0x40; the trail stopped), falls (half gravity under water),
-// turns towards a live target (homing +0x10: its object's lead point, or its instance's place, plus the aim offset),
-// moves and tests the segment it moved along (in the first 0.1 s also backwards), and drags its trail along. A
-// target under the blades' 0x200000 while the hero has 0x20000 gets the shooter's handle at its hit volume's +0x48,
-// the shooter's slot 32 point at +0x20 and -1 at +0x5c.
+// @gow2 000c25e8
 void arrow_update_b181(orb::GameHandle* g) {
     u8* h = reinterpret_cast<u8*>(g);
     const u32 a = addr_of(h);
@@ -643,7 +585,7 @@ void arrow_update_b181(orb::GameHandle* g) {
             const u32 ow2 = word(a, 0x38);
             wr(thv, 0x48) = ow2;
             if (const u32 oo = hobject(ow2)) {
-                alignas(16) Vec4 pt;   // slot 32: the aim point (the vector's address goes first)
+                alignas(16) Vec4 pt;
                 void* const* vt = reinterpret_cast<bep<void* const>*>(ptr<u8>(oo))->get();
                 reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[32])(&pt, ptr<u8>(oo), 0u);
                 fr(thv, 0x20) = pt.x, fr(thv, 0x24) = pt.y, fr(thv, 0x28) = pt.z, fr(thv, 0x2c) = pt.w;
@@ -688,7 +630,6 @@ void arrow_update_b181(orb::GameHandle* g) {
             v[0] = std::fmaf(k, ux, f32(v[0]));
             v[1] = std::fmaf(k, uy, f32(v[1]));
             v[2] = std::fmaf(k, uz, f32(v[2]));
-            // back to the arrow's speed
             f32 nx = v[0], ny = v[1], nz = v[2];
             const f32 nwv = v[3];
             const f32 l = std::sqrt(std::fmaf(nz, nz, std::fmaf(nx, nx, ny * ny)));
@@ -721,7 +662,6 @@ void arrow_update_b181(orb::GameHandle* g) {
     if (level_hit_segment2(u32(g_006b9ce8), from, to)) arrow_hit_b181(h);
     else if (fr(a, 0x58) < 0.1f && level_hit_segment2(u32(g_006b9ce8), to, from)) arrow_hit_b181(h);
     const u32 ai = word(a, 0x30);
-    // (the instance's +0xb0 record's +0xb0 word set: the arrow stays put)
     if (word(word(ai, 0xb0), 0xb0) != 0) return;
     const u32 tr = word(a, 0x34);
     if (word(hentry(tr), 0) == tr) {
@@ -737,4 +677,4 @@ void arrow_update_b181(orb::GameHandle* g) {
     touch(word(a, 0x30));
 }
 
-}  // namespace gowc::game
+}

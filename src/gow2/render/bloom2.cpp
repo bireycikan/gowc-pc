@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Bloom effect's draw (render command apply, g_bloom_vt slot
-// 2) and its passes. The scene's colour target is down-sampled (by the params' scale, then by 1) into the bloom chain
-// R+0x30358 / 0x30368, each level blurred four times (a horizontal and a vertical step of pass_draw_scaled2), the
-// levels copied back up the chain to R+0x30350 and that added onto the scene's colour target by the params' blend.
-// When the params ask for a split (+0x58) the result goes back as a resolve strip split by the params' floats and a
-// GS packet is made in the second arena (bloom_split_packet2: the sky bands as GS sprite strips).
 #include <cmath>
 #include <cstring>
 
@@ -21,18 +15,18 @@
 #include "sdk/gcm_inline.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_008223e4;   // the "everything paused" flag (GOW1 0x6d03ec)
+extern gowc::be<gowc::u32> g_008223e4;
 }
 
 namespace gowc::render {
 
 extern u8 g_renderer_state[];
-void bloom_params_construct(BloomParams* p);   // 0x2c5524 (effects.cpp)
-void pass_downsample(f32 sx, f32 sy, u32 src, u32 dst);   // 0x24112c (render_passes.cpp)
-void pass_copy(u32 src, u32 dst);                         // 0x240fec
-void pass_draw_2a8(u32 color, u32 depth);                 // 0x240f6c
-void pass_copy_strip(u32 src, u32 dst, void* split_arg, const be<f32>* color);   // 0x240a74
-void pass_copy_modulated(u32 src, u32 dst, u32 mode, const be<f32>* mod);        // 0x24107c
+void bloom_params_construct(BloomParams* p);
+void pass_downsample(f32 sx, f32 sy, u32 src, u32 dst);
+void pass_copy(u32 src, u32 dst);
+void pass_draw_2a8(u32 color, u32 depth);
+void pass_copy_strip(u32 src, u32 dst, void* split_arg, const be<f32>* color);
+void pass_copy_modulated(u32 src, u32 dst, u32 mode, const be<f32>* mod);
 
 namespace {
 
@@ -46,7 +40,6 @@ bool gcm_room(u32 words) {
 void method1_room(u32 method, u32 value) {
     if (gcm_room(2)) gcm::method1_unsafe(gCellGcmCurrentContext.get(), method, value);
 }
-// blending on and its factors (both colour and alpha halves in each word), after one unchecked room check of 5 words
 void blend_on(u32 sfactor, u32 dfactor) {
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     if (ctx->end.get() < ctx->current.get() + 5) ctx->callback(ctx, 5);
@@ -59,23 +52,20 @@ void blend_on(u32 sfactor, u32 dfactor) {
     gcm::advance(ctx, p + 5);
 }
 
-// (inlined) the arena pushed for writing and flipped to its other half
 void arena_begin(mem::DoubleArena* a) {
     vif::push_arena(a);
     a->vt->swap(a);
     vif::use_arena(a);
 }
-// a DMA CALL of the arena's packet
 void dma_call(mem::DoubleArena* a) {
     vif::align16();
     vif::put_word(0x50000000u);
     vif::put_word(addr_of(a->lo.get()));
 }
 
-}  // namespace
+}
 
-// @gow2 00241878  GOW1 pass_draw_scaled 0x14fe60 (the same code; its inputs at R+0x30d0c.., GOW1 R+0x3462c..): `tex`
-// drawn into `dst` with the pass shader R+0x30200, its texel steps (1 / width, 1 / height) times `scale`
+// @gow2 00241878
 void pass_draw_scaled2(Texture* tex, u32 dst, f32 scale) {
     *reinterpret_cast<be<u32>*>(g_renderer_state + 0x30d0c) = addr_of(tex);
     const s32 w = texture_width(tex);
@@ -90,17 +80,16 @@ void pass_draw_scaled2(Texture* tex, u32 dst, f32 scale) {
     draw_with_shader(g_draw_context.get(), reinterpret_cast<Shader*>(g_renderer_state + 0x30200));
 }
 
-// @gow2 0024198c  one blur round of a bloom level: `a` into `b` with no step, then `b` back into `a` with steps of one
-// texel
+// @gow2 0024198c
 void bloom_blur2(u32 a, u32 b) {
     pass_draw_scaled2(ptr<Texture>(a), b, 0.0f);
     pass_draw_scaled2(ptr<Texture>(b), a, 1.0f);
 }
 
-// @gow2 00246f38  the bloom passes (see the top of the file): mode 1 halves the colours' alpha and doubles the scale
+// @gow2 00246f38
 void bloom_draw2(Bloom* e) {
     BloomParams& p = e->params;
-    be<f32> color[12];   // sp+0x80
+    be<f32> color[12];
     for (int i = 0; i < 12; ++i) color[i] = f32((&p.color[0][0])[i]);
     const s32 mode = s32(u32(p.mode));
     f32 k = 1.0f;
@@ -122,13 +111,13 @@ void bloom_draw2(Bloom* e) {
     pass_copy(rs_word(0x30358), rs_word(0x30350));
     if (mode == 1) {
         method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x80068006);
-        blend_on(0x10001, 0x10001);   // ONE, ONE
+        blend_on(0x10001, 0x10001);
     } else if (mode == 2) {
         method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x800b800b);
         blend_on(0x10001, 0x10001);
     } else if (mode == 0) {
         method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x80068006);
-        blend_on(0x10001, 0x3030303);   // ONE, ONE_MINUS_SRC_ALPHA
+        blend_on(0x10001, 0x3030303);
     }
     if (u32(p.split) != 0) {
         pass_copy_strip(rs_word(0x30350), rs_word(0x30768), &p._40, color);
@@ -138,10 +127,7 @@ void bloom_draw2(Bloom* e) {
     pass_copy_modulated(rs_word(0x30350), rs_word(0x30768), 1, mod);
 }
 
-// ---- the params blended from the effect's keys (each key's +8 is a BloomParams block)
-
-// @gow2 0042cf00  out = a + t (b - a) for the three colours and the floats at +0x40; split (+0x58) is set when either
-// is (as 0 / 1). When only one is split its floats are taken as they are.
+// @gow2 0042cf00
 void bloom_params_lerp_colors2(f32 t, const BloomParams* a, const BloomParams* b, BloomParams* out) {
     const u32 sa = u32(a->split) != 0 ? 1 : 0;
     const u32 sb = u32(b->split) != 0 ? 1 : 0;
@@ -163,9 +149,9 @@ void bloom_params_lerp_colors2(f32 t, const BloomParams* a, const BloomParams* b
     }
 }
 
-// @gow2 002c5598  out = src with its three colours' alpha scaled by f
+// @gow2 002c5598
 void bloom_params_faded2(f32 f, const BloomParams* src, BloomParams* out) {
-    std::memmove(out, src, sizeof(BloomParams));   // @lib gow2 0036ade0 memcpy (out may be src)
+    std::memmove(out, src, sizeof(BloomParams));   // @lib gow2 0036ade0 memcpy
     for (int i = 0; i < 3; ++i) {
         const f32 alpha = f * f32(src->color[i][3]);
         for (int j = 0; j < 3; ++j) out->color[i][j] = f32(src->color[i][j]);
@@ -173,8 +159,7 @@ void bloom_params_faded2(f32 f, const BloomParams* src, BloomParams* out) {
     }
 }
 
-// @gow2 002c5cf0  a blend of two params at t: the same mode lerps colours, floats and scales; different modes fade the
-// first out over [0, 0.5) and the second in over [0.5, 1]
+// @gow2 002c5cf0
 void bloom_params_lerp2(f32 t, const BloomParams* a, const BloomParams* b, BloomParams* out) {
     if (u32(a->mode) == u32(b->mode)) {
         bloom_params_lerp_colors2(t, a, b, out);
@@ -191,11 +176,9 @@ void bloom_params_lerp2(f32 t, const BloomParams* a, const BloomParams* b, Bloom
     bloom_params_faded2((t + t) - 1.0f, b, out);
 }
 
-// @gow2 0042d15c  the params of this frame's keys: keys with the same key value form a group, blended in order by
-// their values' running share; each group after the first is blended over the result by its total value (at most
-// 1). A total below 0.9999 fades the result's alpha by it. 1 when anything was blended.
+// @gow2 0042d15c
 u32 bloom_params_from_keys2(BloomParams* out, EffectKey* k) {
-    BloomParams a, b;   // sp+0x70, sp+0xd0
+    BloomParams a, b;
     bloom_params_construct(&a);
     f32 total = 0.0f;
     bloom_params_construct(&b);
@@ -240,15 +223,14 @@ u32 bloom_params_from_keys2(BloomParams* out, EffectKey* k) {
             return changed;
         }
     }
-    bloom_params_faded2(total, src, out);   // (with no keys the PS3 reads its source at 0)
+    bloom_params_faded2(total, src, out);
     return changed;
 }
 
-f32 gfx_aspect_now();   // 0x2b70d4 (shadow_volume.cpp)
+f32 gfx_aspect_now();
 
 namespace {
 
-// the colour a fraction f of the way from colour a to colour b (4 floats each)
 void band_lerp(be<f32>* out, const be<f32>* a, const be<f32>* b, f32 f) {
     for (int i = 0; i < 4; ++i) out[i] = std::fmaf(f32(b[i]) - f32(a[i]), f, f32(a[i]));
 }
@@ -262,12 +244,9 @@ engine::Camera* view_first_camera(View* v) {
     return first != head ? first->camera.get() : nullptr;
 }
 
-}  // namespace
+}
 
-// @gow2 0023922c  GOW1 sky_bands (0x146b58) with the view itself (not "The_Viewport") and the aspect asked of
-// the gfx device (gfx_aspect_now) instead of g_video.aspect: the vertical gradient of three colours (color[0..3],
-// [4..7], [8..11]) at three heights key[0..2] cut to the part the view's camera sees; band_at the bands' positions
-// down the screen (0 top, 1 bottom), band_color their colours. Returns the band count (2..5).
+// @gow2 0023922c
 s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f32>* key, be<f32>* band_at) {
     engine::Camera* cam = view_first_camera(view);
     const engine::Mat4* m = &cam->local;
@@ -276,7 +255,7 @@ s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f
         m = &cam->world;
     }
     const engine::Mat4 world = *m;
-    const f32 pitch = std::fabs(math::acos_poly(world.m[9]));   // the look's angle from straight down
+    const f32 pitch = std::fabs(math::acos_poly(world.m[9]));
     const f32 aspect = gfx_aspect_now();
     const f32 fov = view_first_camera(view)->fov;
     const f32 half = ((1.0f / aspect) * fov) * 0.5f;
@@ -288,7 +267,7 @@ s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f
     const f32 k0 = key[0];
     band_at[0] = 0.0f;
     s32 n;
-    if (!(top >= k0)) {   // the top above the first key
+    if (!(top >= k0)) {
         band_copy(band_color + 4, c0);
         band_copy(band_color, c0);
         n = 2;
@@ -312,7 +291,7 @@ s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f
                 }
             }
         }
-    } else if (!(bottom > key[2])) {   // the bottom at or above the last key
+    } else if (!(bottom > key[2])) {
         const f32 k1 = key[1];
         if (top > k1) {
             band_lerp(band_color, c1, c2, (top - k1) / (f32(key[2]) - k1));
@@ -329,7 +308,7 @@ s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f
             band_lerp(band_color + 4, c0, c1, (bottom - f32(key[0])) / (f32(key[1]) - f32(key[0])));
             n = 2;
         }
-    } else {   // the bottom below the last key
+    } else {
         const f32 k1 = key[1];
         const f32 k2 = key[2];
         if (top <= k1) {
@@ -357,11 +336,7 @@ s32 sky_bands2(View* view, const be<f32>* color, be<f32>* band_color, const be<f
     return n;
 }
 
-// @gow2 002c566c  the bloom's split as a GS packet at the VIF cursor: the view's rectangle (+0x368.., fractions of
-// the render size, GS 12.4 fixed point) cut into columns 0x200 (32 pixels) wide and, down each column, the sky bands
-// (sky_bands2) as a strip of vertex pairs: one GIF tag (packed RGBAQ, UV, XYZ2, UV, XYZ2; bands x columns loops),
-// then per column and band the colour (x128), the texture's v (0..0x1000 down), the column's u (0..0x1000 across) and
-// the pair at depth z; the first pair of each column does not draw (0xf000)
+// @gow2 002c566c
 void bloom_split_packet2(View* view, be<f32>* color, be<f32>* split, u32 z) {
     const f32 w = f32(s32(u32(g_video.render_w) << 4));
     const f32 h = f32(s32(u32(g_video.render_h) << 4));
@@ -369,11 +344,11 @@ void bloom_split_packet2(View* view, be<f32>* color, be<f32>* split, u32 z) {
     const s32 y0 = s32(h * f32(view->vp_y0));
     const s32 x_end = s32(w * f32(view->vp_x1)) - 8;
     const s32 y_end = s32(h * f32(view->vp_y1)) - 8;
-    be<f32> band_at[5];       // sp+0xe8
-    be<f32> band_color[20];   // sp+0xfc
+    be<f32> band_at[5];
+    be<f32> band_color[20];
     const s32 n = sky_bands2(view, color, band_color, split, band_at);
-    s32 tv[5];   // sp+0x70: the texture's v at each band
-    s32 y[5];    // sp+0xd4: each band's y
+    s32 tv[5];
+    s32 y[5];
     y[0] = y0;
     tv[0] = 0;
     tv[n - 1] = 0x1000;
@@ -418,12 +393,7 @@ void bloom_split_packet2(View* view, be<f32>* color, be<f32>* split, u32 z) {
     }
 }
 
-// @gow2 002c5df8  the Bloom command's apply. It draws while it has keys (or second-list entries), or while the game is
-// paused with the effect enabled. Unless paused: the second list's ramps run; on a later call in the same frame the
-// keys give the params (fn_0042d15c) and enable it; else an enabled effect gets its default params and is disabled.
-// The keys are dropped and the pending bits (1, 2) cleared. When the params changed (or paused) the arenas are
-// written again (the first holds an empty packet; the second, when split, the bloom's GS packet) and bit 3 set;
-// with bit 3 the arenas are called from the frame's packet. Then the passes.
+// @gow2 002c5df8
 void bloom_apply2(RenderCmd* cmd, View* view) {
     auto* e = static_cast<Bloom*>(cmd);
     const bool paused = u32(g_008223e4) != 0;
@@ -457,7 +427,7 @@ void bloom_apply2(RenderCmd* cmd, View* view) {
     if (rebuild) {
         arena_begin(e->arena.get());
         vif::align16();
-        vif::put_word(0x60000000u);   // DMA RET
+        vif::put_word(0x60000000u);
         vif::put_word(0);
         vif::align16();
         vif::pop_arena();
@@ -481,4 +451,4 @@ void bloom_apply2(RenderCmd* cmd, View* view) {
     bloom_draw2(e);
 }
 
-}  // namespace gowc::render
+}

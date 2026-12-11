@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the script commands (SCR_...) the game's units add to
-// the current frame's name registry at start-up (0x106ac), with their units' own set-up calls. Each value is
-// the native command function.
 #include <cstdio>
 #include <cstring>
 
@@ -23,59 +20,48 @@
 #include "gow1/rope/bmi.h"
 #include "gow1/vfs/variables.h"
 #include "gow1/vfs/vfs.h"
-// B's functions (relinked from their fn_ bridges)
 namespace gowc::game {
-void game_template_destroy(gowc::vfs::TweakTemplate* t);   // game_templates_b.cpp
-void game_template_dtor(gowc::vfs::TweakTemplate* t);   // game_templates_b.cpp
-void game_template_free_instance(gowc::vfs::TweakTemplate* t, gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
+void game_template_destroy(gowc::vfs::TweakTemplate* t);
+void game_template_dtor(gowc::vfs::TweakTemplate* t);
+void game_template_free_instance(gowc::vfs::TweakTemplate* t, gowc::vfs::TemplateInstance* i);
 }
 
-extern gowc::bep<gowc::vfs::TweakTemplate> g_regen_bar_template;   // the RegenBar template (foe/regen_bar.cpp)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_regen_bar_template;
 
-// magic/turn_to_rock.cpp (no header)
 namespace gowc::magic {
-void scr_un_freeze(engine::C4Obj* o);      // 0xfc178
-void scr_turn_to_rock(engine::C4Obj* o);   // 0xfc448
+void scr_un_freeze(engine::C4Obj* o);
+void scr_turn_to_rock(engine::C4Obj* o);
 }
 
 namespace gowc::game { vfs::TemplateInstance* spawn_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num); }
 namespace gowc::game { void spawn_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst); }
 namespace gowc::game { vfs::TemplateInstance* follow_player_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num); }
 namespace gowc::game { void follow_player_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst); }
-namespace gowc::game { void play_fx_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst); }   // 0x36d594 game_templates_b2.cpp
-namespace gowc::game { void grow_char_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36aa14 (B)
-namespace gowc::game { void concussion_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36b0c0 (B)
-namespace gowc::game { void timed_press_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36b630 (B)
-namespace gowc::game { void repeat_press_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36be04 (B)
-namespace gowc::game { void sub_track_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36c55c (B)
-namespace gowc::game { void eye_attack_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36cd48 (B)
+namespace gowc::game { void play_fx_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst); }
+namespace gowc::game { void grow_char_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void concussion_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void timed_press_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void repeat_press_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void sub_track_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void eye_attack_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
 extern "C" {
-// the BlockMod template's table (0x4d37e8), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_005622cc;   // the BlockMod template
-// the RegenBar template's table (0x4d33b0), not decompiled yet
-// the GrowChar template's table (0x4d34a0), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561eb0;   // the GrowChar template (+8 of 0x561ea8)
-// the Concussion template's table (0x4d3518), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;   // the Concussion template (+8 of 0x561eb4)
-// the RepeatPress (0x4d3608) and TimedPress (0x4d3590) templates' tables, not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f0c;   // the TimedPress template (+0x48 of 0x561ec4)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f1c;   // the RepeatPress template (+0x58 of 0x561ec4)
-// the SubTrack template's table (0x4d3680), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f24;   // the SubTrack template (+4 of 0x561f20)
-// the EyeAttack template's table (0x4d36f8), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00562238;   // the EyeAttack template (+0x14c of 0x5620ec)
-// the FollowPlayer (0x4d3950), SonicScream (0x4d38d8) and Spawn (0x4d3860) templates' tables, not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b0;   // the FollowPlayer template (+0xc of 0x5624a4)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b4;   // the Spawn template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b8;   // the SonicScream template
-// the PlayFX template's table (0x4d3770), not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00562264;   // the PlayFX template (+4 of 0x562260)
-extern gowc::u8 g_0050e898[0x2c];    // the Lightning settings (data)
-extern gowc::u8 g_0050e8c8[0x40];    // the Medusa head settings (data)
-extern gowc::u8 g_0050e908[0x4];     // Raise the Dead's "Hit Context"
-extern gowc::u8 g_005622d0[];        // Raise the Dead's three stages (data_static_init.cpp sets them)
-extern gowc::u8 g_005624c8[];        // the Thunderbolt's three stages (data_static_init.cpp sets them)
-extern gowc::u8 g_005056ac[0x60];    // the BMI boss's settings (data)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_005622cc;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561eb0;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f0c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f1c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f24;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00562238;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b0;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b4;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_005624b8;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00562264;
+extern gowc::u8 g_0050e898[0x2c];
+extern gowc::u8 g_0050e8c8[0x40];
+extern gowc::u8 g_0050e908[0x4];
+extern gowc::u8 g_005622d0[];
+extern gowc::u8 g_005624c8[];
+extern gowc::u8 g_005056ac[0x60];
 extern gowc::u8 g_00505088[0x4];
 extern gowc::u8 g_0050508c[0x4];
 extern gowc::u8 g_00505094[0x4];
@@ -111,7 +97,6 @@ extern gowc::u8 g_00505108[0x4];
 extern gowc::u8 g_005056a8[2];
 }
 namespace gowc::game {
-// game_templates.cpp: every template's slot 0x08 (the same code in each)
 void template_instance_drop(vfs::TweakTemplate* t, vfs::TemplateInstance* inst);
 }
 
@@ -128,9 +113,9 @@ vfs::TemplateInstance* sub_track_make(vfs::TweakTemplate*, const char*, const ch
 vfs::TemplateInstance* eye_attack_make(vfs::TweakTemplate*, const char*, const char*, u32);
 
 struct OrbTuning;
-extern OrbTuning g_orb_tuning;   // effects_misc.cpp (0x53a1f8, 0x58 bytes)
+extern OrbTuning g_orb_tuning;
 struct OrbEmitterParams;
-extern OrbEmitterParams g_orb_emitter_params;   // effects_misc.cpp (0x53a250, the same block's rest)
+extern OrbEmitterParams g_orb_emitter_params;
 
 namespace {
 
@@ -147,7 +132,7 @@ void reg(void* frame, const char* name, void (*command)(engine::C4Obj*)) {
     engine::frame_register(frame, name, bfn<void(engine::C4Obj*)>::to_addr(command));
 }
 
-// @gow1 000f54f4  the Berserk Blade stages' tweak variables, under /Player/BerserkBlade
+// @gow1 000f54f4
 void berserk_blade_vars_init() {
     const char* dir = "/Player/BerserkBlade";
     vfs::make_dir(dir);
@@ -161,9 +146,8 @@ void berserk_blade_vars_init() {
     }
 }
 
-// a "BlockMod" instance: how many hits of each move the blocker takes before it may block
 struct BlockMod {
-    u8 _00[0x14];                // 0x00 (the instance's name at +4)
+    u8 _00[0x14];                // 0x00
     be<f32> move_min_block[10];  // 0x14
     be<f32> context_min_block[2];   // 0x3c
     be<u16> move[10];            // 0x44
@@ -175,7 +159,6 @@ struct BlockMod {
 };
 GOWC_SIZE(BlockMod, 0x74);
 
-// BlockMod instances (vtables 0x4d37d0 / 0x4d3810)
 extern const vfs::TemplateInstanceVt k_blockmod_instance_vt;
 // @gow1 0036d974
 void blockmod_inst_destruct(vfs::TemplateInstance* i) {
@@ -200,7 +183,6 @@ const vfs::InstanceDirVt k_blockmod_dir_vt = {{blockmod_dir_destruct, blockmod_d
     vfs::instance_dir_child, vfs::instance_dir_count, vfs::instance_dir_erase_at, vfs::dir_erase_quiet},
     blockmod_dir_changed};   // @gow1 004d3810
 
-// a BlockMod's values (inlined into slots 0x10 and 0x14): all zero but the two contexts (-1)
 void blockmod_reset(BlockMod* b) {
     for (auto& f : b->move_min_block) f = 0.0f;
     for (auto& f : b->context_min_block) f = 0.0f;
@@ -213,15 +195,14 @@ void blockmod_reset(BlockMod* b) {
     std::memset(b->context_limit, 0, sizeof b->context_limit);
 }
 
-// @gow1 0036d9bc  slot 0x10: a BlockMod instance (from the berserk blade's 0x74-byte pool) in its directory,
-// all zero but the two contexts (-1)
+// @gow1 0036d9bc
 vfs::TemplateInstance* blockmod_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* inst = static_cast<vfs::TemplateInstance*>(magic::berserk_blade_alloc());
     inst->vt = &k_blockmod_instance_vt;
     inst->ref_num = u16(ref_num);
     std::memset(inst->_04, 0, sizeof inst->_04);
-    inst->dir_block = nullptr;   // the base instance's +8 / +0xc cleared too (PS3 zeroes +4..+0xc)
+    inst->dir_block = nullptr;
     inst->dir_pool = nullptr;
     inst->uses = 0;
     vfs::instance_dir_create(path, name, t, inst, &k_blockmod_dir_vt);
@@ -233,7 +214,7 @@ vfs::TemplateInstance* blockmod_make(vfs::TweakTemplate* t, const char* path, co
     return inst;
 }
 
-// @gow1 0036df1c  slot 0x14: an existing instance gets one more use and a directory; its values are reset
+// @gow1 0036df1c
 void blockmod_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     inst->uses = u16(u16(inst->uses) + 1);
     vfs::instance_dir_create(path, name, t, inst, &k_blockmod_dir_vt);
@@ -242,19 +223,18 @@ void blockmod_add_dir(vfs::TweakTemplate* t, const char* path, const char* name,
     blockmod_reset(reinterpret_cast<BlockMod*>(inst));
 }
 
-void blockmod_slot_0c(vfs::TweakTemplate*) {}   // (0x34c798: nothing)
+void blockmod_slot_0c(vfs::TweakTemplate*) {}
 const vfs::TweakTemplateVt k_blockmod_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), blockmod_slot_0c,
                                             reinterpret_cast<void (*)(vfs::TweakTemplate*)>(blockmod_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(blockmod_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d37e8
 
-// @gow1 000f6780  the "BlockMod" tweak template: per move "Move <i>", " Min", " Min Block", " Limit"; then
-// two contexts the same way
+// @gow1 000f6780
 void blockmod_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "BlockMod");
     t->vt = &k_blockmod_vt;
     vfs::template_add_instance_name(t);
     g_005622cc = t;
-    static BlockMod sample;   // only its field offsets are used
+    static BlockMod sample;
     const BlockMod* b = &sample;
     for (int i = 0; i < 10; ++i) {
         const u32 move = engine::name_hash_cased(engine::int_to_text(i), engine::name_hash_cased("Move ", 0));
@@ -274,7 +254,6 @@ void blockmod_template_init() {
     }
 }
 
-// RegenBar instances (vtables 0x4d3398 / 0x4d33d8)
 extern const vfs::TemplateInstanceVt k_regen_bar_instance_vt;
 // @gow1 00369b90
 void regen_bar_inst_destruct(vfs::TemplateInstance* i) {
@@ -299,8 +278,7 @@ const vfs::InstanceDirVt k_regen_bar_dir_vt = {{regen_bar_dir_destruct, regen_ba
     vfs::instance_dir_child, vfs::instance_dir_count, vfs::instance_dir_erase_at, vfs::dir_erase_quiet},
     regen_bar_dir_changed};   // @gow1 004d33d8
 
-// @gow1 00369bd8  slot 0x10: a RegenBar instance (0x28 bytes from the regen bar pool) in its directory, with
-// its defaults (+0x14 / +0x1c 1.0, +0x18 / +0x20 0, the u16s +0x24 / +0x26 0xffff)
+// @gow1 00369bd8
 vfs::TemplateInstance* regen_bar_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* inst = static_cast<vfs::TemplateInstance*>(foe::regen_bar_alloc());
@@ -326,7 +304,7 @@ vfs::TemplateInstance* regen_bar_make(vfs::TweakTemplate* t, const char* path, c
     return inst;
 }
 
-// @gow1 003699f4  slot 0x14: an existing instance gets one more use and a directory; its defaults are set again
+// @gow1 003699f4
 void regen_bar_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     inst->uses = u16(u16(inst->uses) + 1);
     vfs::instance_dir_create(path, name, t, inst, &k_regen_bar_dir_vt);
@@ -345,7 +323,7 @@ void regen_bar_add_dir(vfs::TweakTemplate* t, const char* path, const char* name
 const vfs::TweakTemplateVt k_regen_bar_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), blockmod_slot_0c,
                                              reinterpret_cast<void (*)(vfs::TweakTemplate*)>(regen_bar_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(regen_bar_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d33b0
 
-// @gow1 000e1a40  the "RegenBar" tweak template (field offsets of a regen bar instance)
+// @gow1 000e1a40
 void regen_bar_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "RegenBar");
@@ -367,8 +345,7 @@ const vfs::TweakTemplateVt k_grow_char_vt = {gowc::game::game_template_dtor, gow
                                              reinterpret_cast<void (*)(vfs::TweakTemplate*)>(grow_char_make),
                                              reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::grow_char_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d34a0
 
-// @gow1 000e39dc  the "GrowChar" tweak template (the PS3 builds a sample instance on the stack, defaults
-// "GrowAdult" / "goCerGrow", only for the field offsets)
+// @gow1 000e39dc
 void grow_char_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "GrowChar");
@@ -392,7 +369,7 @@ const vfs::TweakTemplateVt k_concussion_vt = {gowc::game::game_template_dtor, go
                                               reinterpret_cast<void (*)(vfs::TweakTemplate*)>(concussion_make),
                                               reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::concussion_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3518
 
-// @gow1 000e681c  the "Concussion" tweak template (a concussion burst's settings; field offsets of a sample)
+// @gow1 000e681c
 void concussion_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "Concussion");
@@ -405,7 +382,7 @@ void concussion_template_init() {
     auto h = [](const char* n) { return name_hash_cased(n, 0); };
     vfs::template_add_string(t, h("Effect Name"), b, b + 0x58, 0x18);
     vfs::template_add_string(t, h("Joint Name"), b, b + 0x5c, 0x18);
-    vfs::template_add_choice(t, h("Type"), b, b + 0x54, nullptr, nullptr);   // its list (0x561ec0) unused
+    vfs::template_add_choice(t, h("Type"), b, b + 0x54, nullptr, nullptr);
     vfs::template_add_bits(t, h("Freeze"), b, b + 0x50, 0x20);
     vfs::template_add_u16(t, h("Freeze Factor"), b, b + 0x56);
     vfs::template_add_f32(t, h("Start Radius"), b, b + 0x34);
@@ -438,7 +415,7 @@ const vfs::TweakTemplateVt k_repeat_press_vt = {gowc::game::game_template_dtor, 
                                                 reinterpret_cast<void (*)(vfs::TweakTemplate*)>(repeat_press_make),
                                                 reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::repeat_press_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3608
 
-// @gow1 000e8614  the "RepeatPress" tweak template (a button-mash event's settings)
+// @gow1 000e8614
 void repeat_press_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "RepeatPress");
@@ -457,7 +434,7 @@ void repeat_press_template_init() {
     vfs::template_add_f32(t, h("Quick Penalty Time"), b, b + 0x2c);
     vfs::template_add_u16(t, h("Fail Move"), b, b + 0x30);
     vfs::template_add_u16(t, h("Pass Move"), b, b + 0x32);
-    vfs::template_add_choice(t, h("Button"), b, b + 0x34, nullptr, nullptr);   // (the button list 0x50e874)
+    vfs::template_add_choice(t, h("Button"), b, b + 0x34, nullptr, nullptr);
     vfs::template_add_string_nf(t, h("Master Replace"), b, b + 0x36, 0x18);
 }
 
@@ -465,7 +442,7 @@ const vfs::TweakTemplateVt k_timed_press_vt = {gowc::game::game_template_dtor, g
                                                reinterpret_cast<void (*)(vfs::TweakTemplate*)>(timed_press_make),
                                                reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::timed_press_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3590
 
-// @gow1 000e8468  the "TimedPress" tweak template
+// @gow1 000e8468
 void timed_press_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "TimedPress");
@@ -475,7 +452,7 @@ void timed_press_template_init() {
     static u8 sample[0x48];
     const u8* b = sample;
     auto h = [](const char* n) { return engine::name_hash_cased(n, 0); };
-    vfs::template_add_choice(t, h("Button"), b, b + 0x14, nullptr, nullptr);   // (the button list 0x50e874)
+    vfs::template_add_choice(t, h("Button"), b, b + 0x14, nullptr, nullptr);
     vfs::template_add_string_nf(t, h("On Sound Name"), b, b + 0x17, 0x18);
     vfs::template_add_string_nf(t, h("Press Sound Name"), b, b + 0x2f, 0x18);
     vfs::template_end_group(t);
@@ -486,7 +463,7 @@ const vfs::TweakTemplateVt k_sub_track_vt = {gowc::game::game_template_dtor, gow
                                              reinterpret_cast<void (*)(vfs::TweakTemplate*)>(sub_track_make),
                                              reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::sub_track_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3680
 
-// @gow1 000e9034  the "SubTrack" tweak template
+// @gow1 000e9034
 void sub_track_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "SubTrack");
@@ -505,7 +482,6 @@ void sub_track_template_init() {
     vfs::template_add_string_nf(t, h("IconGOName"), b, b + 0x2c, 0x18);
 }
 
-// Poseidon's Rage ("Lightning") settings, 0x50e898
 struct LightningTuning {
     be<s16> damage_freq;         // 0x00
     u8 _02[2];
@@ -518,7 +494,7 @@ struct LightningTuning {
 };
 GOWC_SIZE(LightningTuning, 0x2c);
 
-// @gow1 000ea510  the Lightning tweak variables, under /Player/Lightning
+// @gow1 000ea510
 void lightning_vars_init() {
     const char* dir = "/Player/Lightning";
     vfs::make_dir(dir);
@@ -564,10 +540,9 @@ void lightning_vars_init() {
     }
 }
 
-// Medusa's head settings, 0x50e8c8
 struct MedusaHeadTuning {
-    char head_name[0x18];        // 0x00 "goMewH"
-    char joint_name[0x18];       // 0x18 "rWeapIH"
+    char head_name[0x18];        // 0x00
+    char joint_name[0x18];       // 0x18
     be<s16> up_angle_degree;     // 0x30
     be<s16> down_angle_degree;   // 0x32
     be<f32> aim_speed;           // 0x34
@@ -576,7 +551,7 @@ struct MedusaHeadTuning {
 };
 GOWC_SIZE(MedusaHeadTuning, 0x40);
 
-// @gow1 000ed18c  the Medusa's Gaze tweak variables, under /Player/MedusaHead
+// @gow1 000ed18c
 void medusa_head_vars_init() {
     const char* dir = "/Player/MedusaHead";
     vfs::make_dir(dir);
@@ -618,7 +593,7 @@ const vfs::TweakTemplateVt k_eye_attack_vt = {gowc::game::game_template_dtor, go
                                               reinterpret_cast<void (*)(vfs::TweakTemplate*)>(eye_attack_make),
                                               reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::eye_attack_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d36f8
 
-// @gow1 000ee734  the "EyeAttack" tweak template (an eye beam's settings)
+// @gow1 000ee734
 void eye_attack_template_init() {
     auto* t = static_cast<vfs::TweakTemplate*>(mem::pool_alloc(vfs::pool_for(0x3c)));
     vfs::tweak_template_construct(t, "EyeAttack");
@@ -652,7 +627,7 @@ u32 h(const char* n) { return engine::name_hash_cased(n, 0); }
 const vfs::TweakTemplateVt k_follow_player_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), blockmod_slot_0c,
                                                  reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::follow_player_make), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::follow_player_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3950
 
-// @gow1 000fa2fc  the "FollowPlayer" tweak template
+// @gow1 000fa2fc
 void follow_player_template_init() {
     vfs::TweakTemplate* t = new_template("FollowPlayer", &k_follow_player_vt);
     g_005624b0 = t;
@@ -661,11 +636,10 @@ void follow_player_template_init() {
     vfs::template_add_f32(t, h("Indicator Time"), b, b + 0x14);
     vfs::template_add_s16(t, h("Concussion Index"), b, b + 0x1c);
     vfs::template_add_bits(t, h("Track Target"), b, b + 0x18, 1);
-    vfs::template_add_string_nf(t, h("Inicator GO Name"), b, b + 0x1e, 0x18);   // (sic)
+    vfs::template_add_string_nf(t, h("Inicator GO Name"), b, b + 0x1e, 0x18);
     vfs::template_add_string_nf(t, h("Joint Name"), b, b + 0x36, 0x18);
 }
 
-// SonicScream instances (vtables 0x4d38c0 / 0x4d3900)
 extern const vfs::TemplateInstanceVt k_scream_instance_vt;
 // @gow1 0036e7ac
 void scream_inst_destruct(vfs::TemplateInstance* i) {
@@ -690,8 +664,7 @@ const vfs::InstanceDirVt k_scream_dir_vt = {{scream_dir_destruct, scream_dir_des
     vfs::instance_dir_child, vfs::instance_dir_count, vfs::instance_dir_erase_at, vfs::dir_erase_quiet},
     scream_dir_changed};   // @gow1 004d3900
 
-// @gow1 0036e950  slot 0x10: a SonicScream instance (0x44 bytes from the scream's pool) in its directory, with
-// its defaults (+0x14 1, +0x18 0.25, +0x1c 3, +0x20 10, +0x24 1, +0x28 0xd0, +0x2a 0)
+// @gow1 0036e950
 vfs::TemplateInstance* scream_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* inst = static_cast<vfs::TemplateInstance*>(magic::scream_alloc_44());
@@ -718,7 +691,7 @@ vfs::TemplateInstance* scream_make(vfs::TweakTemplate* t, const char* path, cons
     return inst;
 }
 
-// @gow1 0036e45c  slot 0x14: an existing instance gets one more use and a directory (values kept)
+// @gow1 0036e45c
 void scream_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     inst->uses = u16(u16(inst->uses) + 1);
     vfs::instance_dir_create(path, name, t, inst, &k_scream_dir_vt);
@@ -729,7 +702,7 @@ void scream_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, v
 const vfs::TweakTemplateVt k_sonic_scream_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), blockmod_slot_0c,
                                                 reinterpret_cast<void (*)(vfs::TweakTemplate*)>(scream_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(scream_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d38d8
 
-// @gow1 000f9d7c  the "SonicScream" tweak template
+// @gow1 000f9d7c
 void sonic_scream_template_init() {
     vfs::TweakTemplate* t = new_template("SonicScream", &k_sonic_scream_vt);
     g_005624b8 = t;
@@ -754,7 +727,7 @@ void sonic_scream_template_init() {
 const vfs::TweakTemplateVt k_spawn_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, reinterpret_cast<void (*)(::gowc::vfs::TweakTemplate*)>(::gowc::game::template_instance_drop), blockmod_slot_0c,
                                          reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::spawn_make), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::spawn_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3860
 
-// @gow1 000fa124  the "Spawn" tweak template
+// @gow1 000fa124
 void spawn_template_init() {
     vfs::TweakTemplate* t = new_template("Spawn", &k_spawn_vt);
     g_005624b4 = t;
@@ -771,7 +744,7 @@ const vfs::TweakTemplateVt k_play_fx_vt = {gowc::game::game_template_dtor, gowc:
                                            reinterpret_cast<void (*)(vfs::TweakTemplate*)>(play_fx_make),
                                            reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::play_fx_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3770
 
-// @gow1 000f2940  the "PlayFX" tweak template (the PS3's sample also holds an empty list at +0x70)
+// @gow1 000f2940
 void play_fx_template_init() {
     vfs::TweakTemplate* t = new_template("PlayFX", &k_play_fx_vt);
     g_00562264 = t;
@@ -800,7 +773,6 @@ void play_fx_template_init() {
     vfs::template_add_f32(t, h("Rot Z"), b, b + 0x34);
 }
 
-// a Raise the Dead stage ("Stage %d ...")
 struct RaiseTheDeadStage {
     be<s32> num_dead_guys;       // 0x00
     be<f32> magic_drain;         // 0x04
@@ -813,7 +785,7 @@ struct RaiseTheDeadStage {
 };
 GOWC_SIZE(RaiseTheDeadStage, 0x20);
 
-// @gow1 000f6f98  the Raise the Dead tweak variables, under /Player/RaiseTheDead
+// @gow1 000f6f98
 void raise_the_dead_vars_init() {
     const char* dir = "/Player/RaiseTheDead";
     vfs::make_dir(dir);
@@ -838,7 +810,6 @@ void raise_the_dead_vars_init() {
     }
 }
 
-// a Zeus' Fury ("Thunderbolt") stage ("Stage %d ...")
 struct ThunderboltStage {
     be<s32> arrow_emitter;       // 0x00
     be<f32> magic_drain;         // 0x04
@@ -849,11 +820,11 @@ struct ThunderboltStage {
         be<s32> arrow_emitter;
         be<f32> threshold;
         be<f32> magic_drain;
-    } charge[2];                 // 0x14 "Ch1 ...", 0x20 "Ch2 ..."
+    } charge[2];                 // 0x14
 };
 GOWC_SIZE(ThunderboltStage, 0x2c);
 
-// @gow1 000fab54  the Thunderbolt tweak variables, under /Player/Thunderbolt
+// @gow1 000fab54
 void thunderbolt_vars_init() {
     const char* dir = "/Player/Thunderbolt";
     vfs::make_dir(dir);
@@ -880,11 +851,11 @@ void thunderbolt_vars_init() {
     }
 }
 
-// @gow1 0008c77c  the BMI boss's tweak variables, under /GlobGame/BMI
+// @gow1 0008c77c
 void bmi_vars_init() {
     const char* dir = "/GlobGame/BMI";
     vfs::make_dir(dir);
-    auto* tune = reinterpret_cast<rope::BmiTuning*>(g_005056ac);   // the BMI boss's settings
+    auto* tune = reinterpret_cast<rope::BmiTuning*>(g_005056ac);
     vfs::add_f32(dir, "Camera Target Weight", &tune->camera_target_weight);
     vfs::add_f32(dir, "Camera Target Radius", &tune->camera_target_radius);
     vfs::end_group(dir);
@@ -1079,9 +1050,9 @@ void scripts_bmiturn_off_vents_init() {
 }
 
 
-}  // namespace
+}
 
-// @gow1 000563e8  the camera and AI tweaks under the BAR directory
+// @gow1 000563e8
 void bar_tweak_vars(const char* dir) {
     vfs::add_flag(dir, "pause AI", g_005050a0);
     vfs::add_f32(dir, "Camera Target Weight", g_005050a4);
@@ -1134,7 +1105,7 @@ void bar_tweak_vars(const char* dir) {
     vfs::add_f32(dir, "soft_clamp_width", g_00505088);
 }
 
-// @gow1 0008b580  @gow1 0008b5e0  the BAR (button-mash meter) tweaks (0x8b5e0: a jump to it)
+// @gow1 0008b580 @gow1 0008b5e0
 void bar_vars_init() {
     vfs::make_dir("/GlobGame/BAR");
     vfs::add_s16("/GlobGame/BAR", "Player Soldier Tweaks", g_005056a8);
@@ -1164,4 +1135,4 @@ void script_commands_init() {
     bar_vars_init();
 }
 
-}  // namespace gowc::game
+}

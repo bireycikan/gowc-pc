@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_ArcherShoot (0xe0ac8 / its run 0xe0bf4).
-// An archer creature (the command's object) raises its bow to the creature its animation controller looks
-// at (aim +0x2b4 in -1..1: the elevation over 25 degrees), then draws (+0x2b0 grows by 0.05 a frame) and
-// fires the command's ArrowEmitter when the draw reaches the command's time; afterwards the aim relaxes.
-// The command's +0x68: aimed, +0x6c: fired.
 #include <bit>
 #include <cmath>
 #include "gow1/foe/actor_util.h"
@@ -17,14 +12,14 @@
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                           // the object handle table (level_loader.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b638;       // the Translate template (game_templates.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;       // the ArrowEmitter template
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b638;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);          // 0x1af2f0 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
 }
 
 namespace gowc::foe {
@@ -41,9 +36,8 @@ be<f32>& draw(Actor* a) { return fld<be<f32>>(a, 0x2b0); }
 be<f32>& aim(Actor* a) { return fld<be<f32>>(a, 0x2b4); }
 be<u32>& aimed(C4Obj* o) { return fld<be<u32>>(o, 0x68); }
 be<u32>& fired(C4Obj* o) { return fld<be<u32>>(o, 0x6c); }
-}  // namespace
+}
 
-// the object of a handle (null: stale)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000) return nullptr;
     const u32 e = addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12;
@@ -51,21 +45,17 @@ u8* handle_obj(u32 h) {
     return ptr<u8>(u32(*ptr<be<u32>>(e + 8)));
 }
 
-// a script command's object (its handle at +0x60)
 u8* cmd_obj(C4Obj* o) { return handle_obj(fld<be<u32>>(o, 0x60)); }
 
-// the command's own data (+0x64)
 u8* cmd_data(C4Obj* o) { return ptr<u8>(u32(fld<be<u32>>(o, 0x64))); }
 
-// the half-float at data +off as a float (the scripts' number arguments)
 f32 cmd_half(C4Obj* o, u32 off) {
     const u16 hb = fld<be<u16>>(cmd_data(o), off);
     const u32 bits = (u32(hb) << 16 & 0x80000000u) | (u32(hb) << 13 & 0x0fffe000u);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
 
-// @gow1 000e0ac8  SCR_ArcherShoot: the archer stops (0x5fa1c), its draw and aim at 0, the run 0xe0bf4; its
-// animation's class-3 evaluator starts at 0 (NB the handle is not checked)
+// @gow1 000e0ac8
 void scr_archer_shoot(C4Obj* o) {
     auto* a = reinterpret_cast<Actor*>(cmd_obj(o));
     foe::actor_ctl_clear_400(reinterpret_cast<engine::Actor*>(a));
@@ -82,11 +72,9 @@ void scr_archer_shoot(C4Obj* o) {
     fld<be<f32>>(e, 0xc) = v;
 }
 
-// @gow1 000e0bf4  the run: aiming (by 0.02 a frame towards the target's elevation, 25 degrees = 1), then
-// drawing and firing (data +6 the draw at which it shoots, +0xc the ArrowEmitter, +0x12 bit 0: through the
-// Translate template by the listener's slot 4); after the shot the aim falls back as the draw ends
+// @gow1 000e0bf4
 void archer_shoot_run(C4Obj* o) {
-    auto* a = reinterpret_cast<Actor*>(cmd_obj(o));   // NB not checked
+    auto* a = reinterpret_cast<Actor*>(cmd_obj(o));
     auto* tgt = reinterpret_cast<Actor*>(handle_obj(fld<be<u32>>(vcall<u8*>(a, 12), 0x80)));
     f32 d = draw(a);
     f32 m = aim(a);
@@ -157,7 +145,7 @@ void archer_shoot_run(C4Obj* o) {
             const f32 dx = tx - sx, dz = tz - sz, dy = to_y - from_y;
             const f32 len = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
             const f32 e = len == 0.0f ? math::asin_poly(std::fabs(dy)) : math::asin_poly(std::fabs(dy * (1.0f / len)));
-            const f32 k = std::bit_cast<f32>(0x3edf66f1u);   // 25 degrees
+            const f32 k = std::bit_cast<f32>(0x3edf66f1u);
             f32 goal;
             bool up;
             if (from_y > to_y) {
@@ -197,4 +185,4 @@ void archer_shoot_run(C4Obj* o) {
     draw(a) = d;
 }
 
-}  // namespace gowc::foe
+}

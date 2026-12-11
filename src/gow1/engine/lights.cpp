@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the lights' table and the lights on a sphere
-// (see light.h).
 #include "gowc/game.h"
 #include "gow1/engine/light.h"
 
@@ -11,19 +9,18 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;   // the lights' default level (level_sets.cpp)
-extern gowc::bep<gowc::render::View> g_006a0fe0;       // the view being drawn (server_class.cpp)
+extern gowc::bep<gowc::engine::ObjClass> g_006a0fc8;
+extern gowc::bep<gowc::render::View> g_006a0fe0;
 }
 
 namespace gowc::engine {
 
 namespace {
-inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }   // PPU fmadds: one rounding
+inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
 
-constexpr f32 kMaxRadius = 1000.0f;     // TOC 0x4fffa0
-constexpr f32 kMinStrength = 1e-5f;     // TOC 0x4fffb8 (0x3727c5ac)
+constexpr f32 kMaxRadius = 1000.0f;
+constexpr f32 kMinStrength = 1e-5f;
 
-// one of the two light slots of the block: the summed direction, the brightest colour and how many lights
 struct Slot {
     f32 x = 0.0f, y = 0.0f, z = 0.0f;
     f32 r = 0.0f, g = 0.0f, b = 0.0f, a = 0.0f;
@@ -32,8 +29,6 @@ struct Slot {
 
 inline f32 keep_max(f32 old, f32 v) { return old > v ? old : v; }
 
-// the slot written into the block: its direction (normalized) turned into view space by the view matrix's
-// rotation (its translation row times 0), its colour and the largest of alpha, blue, red and green
 void slot_store(LightsBlock* out, u32 k, const Slot& s, const Mat4& V) {
     f32 x = s.x, y = s.y, z = s.z;
     const f32 len = std::sqrt(fmadd(z, z, fmadd(x, x, y * y)));
@@ -43,7 +38,6 @@ void slot_store(LightsBlock* out, u32 k, const Slot& s, const Mat4& V) {
         x = inv * x;
         y = y * inv;
     }
-    // the PS3's compare chain (its NaN cases differ between the two paths, kept)
     f32 m0, m;
     bool to_green;
     if (s.a >= s.b) {
@@ -81,10 +75,9 @@ void slot_clear(LightsBlock* out, u32 k) {
     c[1] = 0.0f;
     c[2] = 0.0f;
 }
-}  // namespace
+}
 
-// @gow1 00188874 @gow2 0027db68  a lights server's active lights: the always-on ones into the default level's list, the
-// others into the table (their position and range)
+// @gow1 00188874 @gow2 0027db68
 void lights_add_server(ObjClass* server, SphereTable* table) {
     auto* def = static_cast<LightsLevel*>(g_006a0fc8.get());
     for (ObjLink* link = server->active.get(); link; link = link->next.get()) {
@@ -100,7 +93,7 @@ void lights_add_server(ObjClass* server, SphereTable* table) {
     }
 }
 
-// @gow1 0018895c @gow2 0027dc50  the table and the always-on list made again from every active lights server
+// @gow1 0018895c @gow2 0027dc50
 void lights_rebuild(LightsLevel* l) {
     l->always_count = 0;
     auto* table = ptr<SphereTable>(u32(l->_3c));
@@ -109,27 +102,18 @@ void lights_rebuild(LightsLevel* l) {
     l->dirty = 0;
     for (; link; link = link->next.get()) {
         ObjHdr* h = obj_from_active_link(link);
-        // the server's header is 4 bytes in (a null-checked base cast)
         auto* server = h ? reinterpret_cast<ObjClass*>(reinterpret_cast<u8*>(h) - 4) : nullptr;
         lights_add_server(server, ptr<SphereTable>(u32(l->_3c)));
     }
 }
 
-#if GOWC_GAME == 1   // GOW2 has its own lights_on_sphere (0x27e664: a second flag, more state; GOW2's Light has no +0xd0)
-// @gow1 0018938c  the lights on a sphere (radius at most 1000), summed into the block the model's meshes
-// read. A light's strength falls from its alpha at its centre to its edge strength at its near radius,
-// then to 0 at its range (distances from the sphere's centre less a third of its radius). Ambient lights
-// (type 0 / 8) are averaged; the others add their direction to slot 0 or 1 (by +0xd0) and keep the
-// brightest colour of the slot. With `desaturate`, a light's colour first moves towards its largest
-// component by its +0xe4.
+#if GOWC_GAME == 1
+// @gow1 0018938c
 LightsBlock* lights_on_sphere(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 desaturate) {
     const f32 sx = sphere.x, sy = sphere.y, sz = sphere.z;
     f32 r = sphere.w;
     if (r > kMaxRadius) r = kMaxRadius;
     if (u32(L->dirty)) lights_rebuild(L);
-    // The table gives at most 32; the always-on lights in reach are appended without a bound. On the PS3
-    // more than 32 in all run into its own locals (zeroed right after: a null light read); here the list
-    // has room for the 12 always-on ones.
     be<u32> list[32 + 12];
     s32 n = sphere_table_query(ptr<SphereTable>(u32(L->_3c)), Vec4{sx, sy, sz, r}, list, 0x20);
     for (u32 i = 0; i < u32(L->always_count); ++i) {
@@ -171,7 +155,7 @@ LightsBlock* lights_on_sphere(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 d
                 if (grey > 0.0f) {
                     f32 m = cg > cr ? cg : cr;
                     if (!(m >= cb)) m = cb;
-                    const f32 db = m - cb, dr = m - cr, da = ca - ca, dg = m - cg;   // (sic: alpha - alpha)
+                    const f32 db = m - cb, dr = m - cr, da = ca - ca, dg = m - cg;
                     cb = fmadd(db, grey, cb);
                     cr = fmadd(dr, grey, cr);
                     ca = fmadd(da, grey, ca);
@@ -195,7 +179,6 @@ LightsBlock* lights_on_sphere(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 d
                 vy = l->dir[1];
                 vx = l->dir[0];
             } else {
-                // a point light: the direction to it (normalized), w its +0x1c less the radius
                 f32 py = f32(l->pos[1]) - sy;
                 f32 px = f32(l->pos[0]) - sx;
                 f32 pz = f32(l->pos[2]) - sz;
@@ -266,6 +249,6 @@ LightsBlock* lights_on_sphere(LightsLevel* L, Vec4* dominant, Vec4 sphere, u32 d
     else slot_clear(out, 1);
     return out;
 }
-#endif  // GOWC_GAME == 1
+#endif
 
-}  // namespace gowc::engine
+}

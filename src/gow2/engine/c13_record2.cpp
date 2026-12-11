@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 0x11's (GOW1 19's) level records, the particle
-// systems (GOW1: src/gow1/engine/c13_record.cpp c13_record_load 0x198840 / c13_obj_construct 0x195c4c). The
-// payload and its swaps are GOW1's (GOW2 swaps the id word twice, so it ends as it was); the object is 0x78 bytes:
-// GOW1's without the scale at +0x78 and without GOW1's per-level scale fixes.
 #include <cstring>
 #include <utility>
 
@@ -12,7 +8,7 @@
 #include "gow1/mem/heap.h"
 #include "sdk/libc.h"
 
-extern "C" gowc::u8 g_007f3fe8[4];   // the global particle systems (pushed by 0x28de34), linked through ObjHdr +0x14
+extern "C" gowc::u8 g_007f3fe8[4];
 
 namespace gowc::engine {
 
@@ -29,7 +25,6 @@ void swap16s(u8* p, u32 n) {
 void swap32s(u8* p, u32 n) {
     for (u32 i = 0; i < n; ++i) swap32(p + i * 4);
 }
-// 8 halfwords [0,1,2,3,4,5,6,7] -> [0,2,4,6,1,3,5,7] (4x2 transpose)
 void shuffle8(u8* p) {
     u16 t[8];
     std::memcpy(t, p, 16);
@@ -42,26 +37,25 @@ struct LinkRing {
     bep<void> item;
 };
 
-}  // namespace
+}
 
-// a particle system definition (0x78 bytes; GOW1 C13Obj 0x7c, see c13_part.h for the fields)
 struct C13Obj2 {
     ObjDef def;            // 0x00
     HeapArray class8;      // 0x10
     char name[0x18];       // 0x28
-    be<u32> _40;           // 0x40 payload +0x6c
-    be<f32> _44;           // 0x44 payload +0x70
-    be<u32> _48;           // 0x48 payload +0x74
-    be<f32> fade_near;     // 0x4c payload +0x78
-    be<f32> fade_far;      // 0x50 payload +0x7c
-    be<u32> flags;         // 0x54 payload +0x80
-    be<u32> pos_count;     // 0x58 the halfword blocks > 0
-    be<u32> _5c;           // 0x5c payload +0x8c
-    be<u32> _60;           // 0x60 payload +0x90
-    be<u32> _64;           // 0x64 payload +0x94
-    be<u32> extra;         // 0x68 n84*0x10 + copy[+8] + 0x90
-    bep<u8> data;          // 0x6c payload +0x98 copy
-    bep<void> level;       // 0x70 the world's current level
+    be<u32> _40;           // 0x40
+    be<f32> _44;           // 0x44
+    be<u32> _48;           // 0x48
+    be<f32> fade_near;     // 0x4c
+    be<f32> fade_far;      // 0x50
+    be<u32> flags;         // 0x54
+    be<u32> pos_count;     // 0x58
+    be<u32> _5c;           // 0x5c
+    be<u32> _60;           // 0x60
+    be<u32> _64;           // 0x64
+    be<u32> extra;         // 0x68
+    bep<u8> data;          // 0x6c
+    bep<void> level;       // 0x70
     be<u32> _74;           // 0x74
 };
 #pragma clang diagnostic push
@@ -72,7 +66,7 @@ GOWC_OFFSET(C13Obj2, data, 0x6c);
 #pragma clang diagnostic pop
 GOWC_SIZE(C13Obj2, 0x78);
 
-// @gow2 0028d6bc @gow2 0028c788  GOW1 c13_obj_construct 0x195c4c
+// @gow2 0028d6bc @gow2 0028c788
 void c13_obj_construct2(C13Obj2* o, u8* p) {
     auto* ring = static_cast<LinkRing*>(mem::pool_alloc(link_pool()));
     ring->prev = ring;
@@ -110,7 +104,7 @@ void c13_obj_construct2(C13Obj2* o, u8* p) {
         flags |= 0x100;
         o->flags = flags;
     }
-    if (!(0.0f <= f32(o->_44))) {   // (GOW2 tests "0 <= x": a NaN is cleared too)
+    if (!(0.0f <= f32(o->_44))) {
         flags |= 0x1000;
         o->_44 = 0.0f;
         o->flags = flags;
@@ -121,7 +115,7 @@ void c13_obj_construct2(C13Obj2* o, u8* p) {
     }
 }
 
-// @gow2 0028f450  slot 0x28 of class 0x11's levels (GOW1 c13_record_load 0x198840)
+// @gow2 0028f450
 ObjHdr* c13_record_load2(ObjClass*, void*, void* payload) {
     auto* p = static_cast<u8*>(payload);
     swap32(p);
@@ -161,10 +155,7 @@ ObjHdr* c13_record_load2(ObjClass*, void*, void* payload) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// ---- the live particle systems: GOW2's are 0x190 bytes (c13_part.h: two halfwords at +0x188)
-
-// @gow2 0028da64 @gow2 0028c3b8  GOW1 c13_part_construct 0x1960a0. GOW2 adds: the halfwords +0x188/+0x18a cleared, and three
-// effects (PRTX_spir20, PRTX_R_Sister01/02, by the server's level's name) get the sound mode 3 of flag 0x80000
+// @gow2 0028da64 @gow2 0028c3b8
 void c13_part_construct2(C13Part* o, const C13Obj2* def, ObjClass* mgr) {
     c13_part_base(o, &def->def, const_cast<HeapArray*>(&def->class8));
     o->_11c = 0.0f;
@@ -183,7 +174,7 @@ void c13_part_construct2(C13Part* o, const C13Obj2* def, ObjClass* mgr) {
     o->_158 = 0;
     o->emitted = 0;
     const auto* d = reinterpret_cast<const C13Obj2*>(o->def.get());
-    o->_164 = u32(s32(u32(d->extra)) / 16 + 0x16);   // (srawi + addze: rounds toward zero)
+    o->_164 = u32(s32(u32(d->extra)) / 16 + 0x16);
     for (int i = 0; i < 16; i++) o->mtx.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
     auto* b = reinterpret_cast<const u8*>(&o->_150);
     const u32 b152 = b[2];
@@ -218,7 +209,7 @@ void c13_part_construct2(C13Part* o, const C13Obj2* def, ObjClass* mgr) {
     if (flags & 0x80000) o->sounds = 3;
 }
 
-// @gow2 0028de34  a system onto the global list (g_007f3fe8, through its ObjHdr +0x14)
+// @gow2 0028de34
 void c13_global_push(ObjHdr* h) {
     u8* link = h ? reinterpret_cast<u8*>(h) + 0x14 : nullptr;
     *reinterpret_cast<be<u32>*>(link) = *reinterpret_cast<be<u32>*>(g_007f3fe8);
@@ -226,7 +217,6 @@ void c13_global_push(ObjHdr* h) {
 }
 
 namespace {
-// what a shared definition (flags 0x8000) hands out instead of a system: a 0x24-byte handle to the one system
 struct C13Handle2 {
     ObjHdr hdr;                    // 0x00
     be<u32> _14;                   // 0x14
@@ -235,11 +225,9 @@ struct C13Handle2 {
     bep<ObjHdr> inner;             // 0x20
 };
 GOWC_SIZE(C13Handle2, 0x24);
-}  // namespace
+}
 
-// @gow2 0028fe50  slot 0x4c (GOW1 c13_obj_alloc 0x199200): a 0x190 system, or for a shared definition a 0x24 handle
-// to its one system (made the first time with the level's slot 0x40 around it; GOW2 also pushes it onto the global
-// list)
+// @gow2 0028fe50
 ObjHdr* c13_obj_alloc2(ObjClass* c, const ObjDef* def) {
     auto* d = reinterpret_cast<C13Obj2*>(const_cast<ObjDef*>(def));
     if (!(u32(d->flags) & 0x8000)) {
@@ -274,8 +262,7 @@ ObjHdr* c13_obj_alloc2(ObjClass* c, const ObjDef* def) {
     return &h->hdr;
 }
 
-// @gow2 0028ea98  slot 0x64 (new in GOW2): a system (type 0) whose definition has flag 0x100000 gets +0x188 = 1;
-// always allowed
+// @gow2 0028ea98
 bool c13_obj_can_activate2(ObjClass*, ObjHdr* o) {
     if (obj_type(u32(o->id)) != 0) return true;
     auto* p = static_cast<C13Part*>(o);
@@ -284,4 +271,4 @@ bool c13_obj_can_activate2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-}  // namespace gowc::engine
+}

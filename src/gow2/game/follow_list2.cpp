@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the follow list (0x5774f0) and its script handle (spawned by
-// game_follow_init2, game_systems2.cpp): each entry is updated every frame and dropped when its update says so.
 #include <cmath>
 #include <cstring>
 
@@ -9,45 +7,43 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::u8 g_005774f0[0x10];        // the list: +0 first, +4 last, +8 count, +0xc the entries' pool
-extern gowc::be<gowc::u32> g_00577518;   // the slot table (level_system.cpp; GOW1 0x53a6b4)
-extern gowc::be<gowc::f32> g_0056baf0;   // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc;   // the first time-scale group's rate
-extern gowc::be<gowc::u32> g_0057795c;   // the followed entry (the hero state +0x3a4)
-// not decompiled yet (GOW2)
+extern gowc::u8 g_005774f0[0x10];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc;
+extern gowc::be<gowc::u32> g_0057795c;
 }
-namespace gowc::game { void handle_release2(gowc::u32 t, gowc::u32 handle); }   // 0x7240c (creature2.cpp)
+namespace gowc::game { void handle_release2(gowc::u32 t, gowc::u32 handle); }
 
 namespace gowc::game {
 
-u8* level_perm_or_innermost2();                                // 0x40cbc (level_system.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);            // 0x256c6c (creature2.cpp)
-f32 ease_hermite_inverse2(f32 y, f32 a, f32 b);                // 0x25b760 (camera_object2.cpp)
-f32 ease_hermite2(f32 t, f32 a, f32 b);                        // 0x25b6d0 (camera_object2.cpp)
+u8* level_perm_or_innermost2();
+s32 model_find_joint2(engine::Model* m, u32 hash);
+f32 ease_hermite_inverse2(f32 y, f32 a, f32 b);
+f32 ease_hermite2(f32 t, f32 a, f32 b);
 
 namespace {
 be<u32>& w32(u8* p, u32 off) { return *reinterpret_cast<be<u32>*>(p + off); }
 be<f32>& f32_at(u8* p, u32 off) { return *reinterpret_cast<be<f32>*>(p + off); }
 
-// a half float (no special values) as the PS3 code widens it: the bits moved into a float's place, times 2^112
 f32 half_to_float(u16 h) {
     const u32 bits = ((u32(h) << 13) & 0x0fffe000u) | ((u32(h) << 16) & 0x80000000u);
     f32 v;
     std::memcpy(&v, &bits, 4);
-    const u32 scale_bits = 0x07800000u;   // 2^-112
+    const u32 scale_bits = 0x07800000u;
     f32 scale;
     std::memcpy(&scale, &scale_bits, 4);
     return v / scale;
 }
 
-// @gow2 00060a80 @gow2 00060f78  an entry's object (+0x18) let go when the entry's +0x24 is negative
+// @gow2 00060a80 @gow2 00060f78
 void follow_entry_release2(u8* e) {
     const u32 obj = w32(e, 0x18);
     if (!obj || s32(u32(w32(e, 0x24))) >= 0) return;
     game::handle_release2(g_00577518, obj);
 }
 
-// @gow2 00060ad4  an entry taken out of the list (next +0, prev +4) and freed into the list's pool
+// @gow2 00060ad4
 void follow_list_remove2(u8* list, u8* e) {
     follow_entry_release2(e);
     if (const u32 prev = w32(e, 4)) w32(ptr<u8>(prev), 0) = u32(w32(e, 0));
@@ -60,19 +56,18 @@ void follow_list_remove2(u8* list, u8* e) {
     w32(list, 8) = u32(w32(list, 8)) - 1;
 }
 
-// @gow2 000611cc  every entry of the follow list taken off (0x60ad4) until its head (+0) is empty
+// @gow2 000611cc
 [[maybe_unused]] void follow_list_clear2(u8* list) {
     while (const u32 e = u32(w32(list, 0))) follow_list_remove2(list, ptr<u8>(e));
 }
-}  // namespace
+}
 
-// @gow2 00060894 @gow2 000610ec  a new entry: unlinked, no handle (+0x18), no joint (+0x1c -1), kind 3 (+0x24), state 0 (+0x48),
-// alpha 1 (+0x50), the vectors and times 0
+// @gow2 00060894 @gow2 000610ec
 void follow_entry_construct2(u8* e) {
     w32(e, 0) = 0u;
     w32(e, 4) = 0u;
-    for (u32 off = 8; off <= 0x14; off += 4) f32_at(e, off) = 0.0f;   // TOC 0x53a138
-    f32_at(e, 0x50) = 1.0f;                                          // TOC 0x53a134
+    for (u32 off = 8; off <= 0x14; off += 4) f32_at(e, off) = 0.0f;
+    f32_at(e, 0x50) = 1.0f;
     w32(e, 0x1c) = 0xffffffffu;
     w32(e, 0x24) = 3u;
     w32(e, 0x48) = 0u;
@@ -85,9 +80,9 @@ void follow_entry_construct2(u8* e) {
     for (u32 off = 0x64; off <= 0x70; off += 4) f32_at(e, off) = 0.0f;
 }
 
-// @gow2 00060918  an entry's fade: a = 0 shows it at once (state 2, +0x5c 1); else a fade in (state 1) of a / b / c
+// @gow2 00060918
 void follow_entry_fade2(f32 a, f32 b, f32 c, u8* e) {
-    if (a == 0.0f) {   // TOC 0x53a138
+    if (a == 0.0f) {
         f32_at(e, 0x5c) = 1.0f;
         w32(e, 0x48) = 2u;
         return;
@@ -100,14 +95,13 @@ void follow_entry_fade2(f32 a, f32 b, f32 c, u8* e) {
     f32_at(e, 0x4c) = 0.0f;
 }
 
-// @gow2 00060fcc  an entry let go: its handle dropped (unless `keep`; released first when its kind is negative);
-// a = 0 ends it at once (state 0), else a fade out (state 3) over a / b / c, from where a fade in had got to
+// @gow2 00060fcc
 void follow_entry_fade_out2(f32 a, f32 b, f32 c, u8* e, u8 keep) {
     if (!keep) {
         if (w32(e, 0x18) && s32(u32(w32(e, 0x24))) < 0) game::handle_release2(g_00577518, w32(e, 0x18));
         w32(e, 0x18) = 0u;
     }
-    if (a == 0.0f) {   // TOC 0x53a138
+    if (a == 0.0f) {
         f32_at(e, 0x5c) = 0.0f;
         w32(e, 0x48) = 0u;
         return;
@@ -120,15 +114,14 @@ void follow_entry_fade_out2(f32 a, f32 b, f32 c, u8* e, u8 keep) {
     w32(e, 0x48) = 3u;
 }
 
-// @gow2 00060c70  an entry from the list's pool (made on the permanent level's heap the first time: 0x20 of 0x74
-// bytes), put in before the first entry of a lower priority (+0x40), else last; null when the pool is out
+// @gow2 00060c70
 u8* follow_list_add2(u8* list, s32 prio) {
     if (!w32(g_005774f0, 0xc)) {
         u8* lvl = level_perm_or_innermost2();
         w32(g_005774f0, 0xc) = addr_of(mem::pool_create(ptr<mem::Heap>(u32(w32(lvl, 0x9c))), 0x74, 0x20, 0, 0x10));
     }
     auto* e = static_cast<u8*>(mem::pool_alloc(ptr<mem::Pool>(u32(w32(g_005774f0, 0xc)))));
-    follow_entry_construct2(e);   // (the PS3 calls it before the null check too)
+    follow_entry_construct2(e);
     if (!e) return e;
     w32(list, 8) = u32(w32(list, 8)) + 1;
     w32(e, 0x40) = u32(prio);
@@ -150,15 +143,13 @@ u8* follow_list_add2(u8* list, s32 prio) {
 }
 
 namespace {
-// a slot table handle's record (table +8 + (h & 0x1ff) * 0xc: the handle, the object, the object's actor); null when
-// the handle is stale
 u8* slot_record2(u32 h) {
     u8* r = ptr<u8>(u32(g_00577518) + (h & 0x1ff) * 0xc + 8);
     return u32(w32(r, 0)) == h ? r : nullptr;
 }
-}  // namespace
+}
 
-// @gow2 000609d8  an entry's object (+0x18: a slot-table handle) as the table has it now (null: none or stale)
+// @gow2 000609d8
 u8* follow_entry_object2(u8* e) {
     const u32 h = w32(e, 0x18);
     if (!h) return nullptr;
@@ -166,9 +157,9 @@ u8* follow_entry_object2(u8* e) {
     return r ? ptr<u8>(u32(w32(r, 4))) : nullptr;
 }
 
-u32 object_level2(u32 obj);   // (records_save2.cpp)
+u32 object_level2(u32 obj);
 
-// @gow2 00060e00  a level goes: the entries whose object lives in it dropped
+// @gow2 00060e00
 void follow_list_level_gone2(u8* list, u32 level) {
     for (u32 n = w32(list, 0); n;) {
         u8* e = ptr<u8>(n);
@@ -178,16 +169,11 @@ void follow_list_level_gone2(u8* list, u32 level) {
     }
 }
 
-// @gow2 00061444  an entry's position now: no joint (-1) its offset; else from its handle's object (none: the last
-// position): a joint of the object's model (-3 the object's own matrix, its world one when it follows a joint; -4
-// the actor's middle: +0xd0 raised by the size's height times +0x3c, kind 4 also setting +0x28 to half the width),
-// the offset added as is (kind 8) or turned by the matrix (a joint with a nonzero offset w: the matrix alone); then
-// the actor's velocity (x and z times +0x30, y times +0x34; at most +0x38 long) led ahead. w 1 (an unknown joint:
-// all 0)
+// @gow2 00061444
 void follow_entry_position2(engine::Vec4* out, u8* e) {
     const s32 joint = s32(u32(w32(e, 0x1c)));
     f32 x = f32_at(e, 0x64), y = f32_at(e, 0x68), z = f32_at(e, 0x6c);
-    auto done = [&]() { *out = engine::Vec4{x, y, z, 1.0f}; };   // TOC 0x53a134
+    auto done = [&]() { *out = engine::Vec4{x, y, z, 1.0f}; };
     if (joint == -1) {
         x = f32_at(e, 8);
         y = f32_at(e, 0xc);
@@ -199,7 +185,6 @@ void follow_entry_position2(engine::Vec4* out, u8* e) {
     u8* rec = slot_record2(h);
     if (!rec || !w32(rec, 4)) return done();
     u8* obj = ptr<u8>(u32(w32(rec, 4)));
-    // the object's first handle with no top bits; its record's actor (the PS3 looks up handle 0 when there is none)
     u32 first = 0;
     if (const u32 l = w32(obj, 0xf4)) {
         for (u32 n = w32(ptr<u8>(l), 0); n != l; n = w32(ptr<u8>(n), 0)) {
@@ -213,7 +198,7 @@ void follow_entry_position2(engine::Vec4* out, u8* e) {
     u8* actor = nullptr;
     if (u8* r2 = slot_record2(first)) actor = ptr<u8>(u32(w32(r2, 8)));
     const bool turn = !(u32(w32(e, 0x24)) & 8);
-    const u8* m = nullptr;   // the matrix the offset is turned by (rows 0..3)
+    const u8* m = nullptr;
     auto mat_at = [](const u8* mm, u32 row, u32 col) { return f32(*reinterpret_cast<const be<f32>*>(mm + row * 0x10 + col * 4)); };
     if (joint >= 0) {
         auto* model = ptr<engine::Model>(u32(w32(obj, 0xfc)));
@@ -224,14 +209,14 @@ void follow_entry_position2(engine::Vec4* out, u8* e) {
         z = mat_at(jm, 3, 2);
         if (turn) {
             m = jm;
-            if (f32(f32_at(e, 0x14)) != 0.0f) x = y = z = 0.0f;   // TOC 0x53a138
+            if (f32(f32_at(e, 0x14)) != 0.0f) x = y = z = 0.0f;
         }
     } else if (joint == -4) {
         if (!actor) {
             if (turn) return done();
         } else {
             const u8* size = actor + 0x120;
-            if (u32(w32(e, 0x24)) & 4) f32_at(e, 0x28) = f32(*reinterpret_cast<const be<f32>*>(size)) * 0.5f;   // TOC 0x53a154
+            if (u32(w32(e, 0x24)) & 4) f32_at(e, 0x28) = f32(*reinterpret_cast<const be<f32>*>(size)) * 0.5f;
             y = std::fmaf(f32(*reinterpret_cast<const be<f32>*>(size + 4)), f32(f32_at(e, 0x3c)), f32(f32_at(actor, 0xd4)));
             z = f32_at(actor, 0xd8);
             x = f32_at(actor, 0xd0);
@@ -247,7 +232,7 @@ void follow_entry_position2(engine::Vec4* out, u8* e) {
         x = mat_at(nm, 3, 0);
         y = mat_at(nm, 3, 1);
         z = mat_at(nm, 3, 2);
-        if (turn) m = nm;   // (the PS3 checks the joint and the stamp again: the same matrix)
+        if (turn) m = nm;
     } else {
         *out = engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f};
         return;
@@ -298,11 +283,9 @@ void follow_entry_position2(engine::Vec4* out, u8* e) {
     done();
 }
 
-// @gow2 00061930  an entry set up from a template effect (0x4c bytes: +0 a self-relative joint name, +4/+6/+8 a half
-// float offset, +0xc..+0x24 times and rates (the rates per 60th: times 16), +0x28 priority, +0x2a kind) on an
-// instance (+0xf4 its handle list: the first's handle; +0xfc its model): the joint (-4: none), then its position now
+// @gow2 00061930
 void follow_entry_setup2(u8* e, u8* in, u8* fx) {
-    const f32 k16 = 16.0f;   // TOC 0x53a158
+    const f32 k16 = 16.0f;
     f32_at(e, 0x28) = f32(f32_at(fx, 0x20)) * k16;
     f32_at(e, 0x2c) = f32(f32_at(fx, 0x24)) * k16;
     w32(e, 0x24) = fx[0x2a];
@@ -341,11 +324,7 @@ void follow_entry_setup2(u8* e, u8* in, u8* fx) {
     f32_at(e, 0x70) = f32(at.w);
 }
 
-// @gow2 00061c50  an entry's frame. Its fade (+0x48: 1 in, 2 on, 3 out, 4 out to a trace, 5 a trace; 0 gone) moves its
-// time (+0x4c) by the step to its length (+0x50) and eases its level (+0x5c) with the slopes +0x54 / +0x58; a fade
-// out that ends drops the entry (0). The point (+0x64, w +0x70) is pulled toward where it should be (0x61444) as far as
-// it lies past the slack (+0x2c). Its weight (+0x60) is 1, or with limits (+0x44: +0x44 near, +0x48 far, by 1/16 of the
-// distance to the followed entry) 1 near, 0 far and linear between. 1: keep it.
+// @gow2 00061c50
 u32 follow_entry_frame2(u8* e) {
     const s32 state = s32(u32(w32(e, 0x48)));
     auto advance = [&]() {
@@ -371,7 +350,7 @@ u32 follow_entry_frame2(u8* e) {
                 w32(e, 0x5c) = 0u;
                 return 0;
             }
-            f32_at(e, 0x5c) = 1e-5f;   // 0x3727c5ac
+            f32_at(e, 0x5c) = 1e-5f;
             w32(e, 0x48) = 5u;
         } else {
             f32_at(e, 0x5c) = 1.0f - ease_hermite2(t / len, f32_at(e, 0x54), f32_at(e, 0x58));
@@ -421,8 +400,8 @@ u32 follow_entry_frame2(u8* e) {
     return 1;
 }
 
-// @gow2 00061f78  the follow handle's run: every entry's frame; an entry whose frame returns 0 is dropped
-void follow_handle_run2(u8* /*handle*/) {
+// @gow2 00061f78
+void follow_handle_run2(u8*) {
     u8* list = g_005774f0;
     for (u8* e = ptr<u8>(u32(w32(list, 0))); e;) {
         u8* next = ptr<u8>(u32(w32(e, 0)));
@@ -431,4 +410,4 @@ void follow_handle_run2(u8* /*handle*/) {
     }
 }
 
-}  // namespace gowc::game
+}

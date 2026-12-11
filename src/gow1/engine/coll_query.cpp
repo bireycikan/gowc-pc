@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level's collision queries (see coll_query.h).
-// The Level type and level_candidates are in level_sets.cpp.
 #include <cmath>
 
 #include "gow1/engine/coll_query.h"
@@ -7,21 +5,17 @@
 
 namespace gowc::engine {
 
-// level_sets.cpp
 struct Level;
-void level_rebuild_pairs(Level* l);                                                     // 0x13de94
-bep<CollisionObj>* level_candidates(Level* l, Vec4 sphere, const be<u32>* mask);        // 0x13df5c
+void level_rebuild_pairs(Level* l);
+bep<CollisionObj>* level_candidates(Level* l, Vec4 sphere, const be<u32>* mask);
 
 namespace {
 
-// The parts of the default level (Level, level_sets.cpp) these queries touch: its collision object
-// array at 0x3c holds, from entry 0x200 on (+0x83c), first the `listed` shapes every query sees, then
-// the candidates of the last search, null-terminated.
-struct LevelQueryState {          // at Level+0x1050
-    be<s32> listed;               // 0x1050 shapes always listed (the sheets)
-    bep<SphereTable> table;       // 0x1054 the table searched
-    be<u32> pairs_dirty;          // 0x1058 the tables are rebuilt before the next search
-    be<u32> cached;               // 0x105c 1 between level_query_begin and level_query_end
+struct LevelQueryState {
+    be<s32> listed;               // 0x1050
+    bep<SphereTable> table;       // 0x1054
+    be<u32> pairs_dirty;          // 0x1058
+    be<u32> cached;               // 0x105c
 };
 GOWC_SIZE(LevelQueryState, 0x10);
 
@@ -32,14 +26,11 @@ bep<CollisionObj>* query_list(ObjClass* level) {
     return reinterpret_cast<bep<CollisionObj>*>(reinterpret_cast<u8*>(level) + 0x83c);
 }
 
-// CollShapeVt query_begin / query_end: the start of a batch of tests around a sphere (the sheet shape
-// 0x1a9908 finds the first node of its tree there) and its end (the sheet's 0x1a71b0 resets it)
 void shape_query_begin(CollShape* s, Vec4 at, f32 r) { s->vt->query_begin(s, at, r); }
 void shape_query_end(CollShape* s) { s->vt->query_end(s); }
 
-// the contact fields every query clears before it starts (CollHit::part is left as it is)
 void clear_hit(CollHit& h) {
-    h.t = 3.40282347e38f;   // (the float at 0x52bbe8)
+    h.t = 3.40282347e38f;
     h.group = 0;
     h.instance = nullptr;
     h.joint = 0;
@@ -48,7 +39,7 @@ void clear_hit(CollHit& h) {
     h.joint2 = 0;
 }
 
-}  // namespace
+}
 
 // @gow1 0013e1d0
 void level_query_begin(ObjClass* level, Vec4 at, f32 r) {
@@ -80,12 +71,6 @@ void level_query_end(ObjClass* level) {
 
 namespace {
 
-// The loop the segment and sphere tests share: every candidate in `sphere` (but the skipped instance)
-// tested by `test(shape)`; the results or'ed, stopping at kCollStop. With query flag 2 the nearest contact
-// (by CollHit::t) is kept and left in g_coll_hit. On the PS3 the kept contact lives in registers that are
-// not set before the first nearer contact; the part word's register held the flag value (2) until then. A
-// shape that reports a contact with t >= FLT_MAX would restore those; the copy of the cleared contact
-// stands in for them.
 template <class Test>
 s32 nearest_hits(ObjClass* level, Vec4 sphere, Test test) {
     CollHit& h = g_coll_hit;
@@ -122,7 +107,7 @@ s32 nearest_hits(ObjClass* level, Vec4 sphere, Test test) {
     return r;
 }
 
-}  // namespace
+}
 
 // @gow1 0013f5f4
 s32 level_hit_segment(ObjClass* level, Vec4 from, Vec4 to) {
@@ -132,7 +117,7 @@ s32 level_hit_segment(ObjClass* level, Vec4 from, Vec4 to) {
     const f32 dx = fx - tx;
     const f32 dz = fz - tz;
     const f32 len2 = std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy));
-    if (!(len2 >= 0.0001f)) return 0;   // (also for NaN)
+    if (!(len2 >= 0.0001f)) return 0;
     const Vec4 sphere{(fx + tx) * 0.5f, (fy + ty) * 0.5f, (fz + tz) * 0.5f, std::sqrt(len2) * 0.5f};
     return nearest_hits(level, sphere, [&](CollShape* sh) {
         return sh->vt->hit_segment(sh, Vec4{fx, fy, fz, 1.0f}, Vec4{tx, ty, tz, 1.0f});
@@ -153,7 +138,7 @@ s32 level_hit_swept_sphere(ObjClass* level, Vec4 from, Vec4 move) {
 
 // @gow1 0013ff28
 s32 level_hit_sphere(ObjClass* level, Vec4 center, f32 radius) {
-    if (!(radius >= 1e-10f)) return 0;   // (the float at 0x4ff528; also for NaN)
+    if (!(radius >= 1e-10f)) return 0;
     const f32 cx = center.x, cy = center.y, cz = center.z;
     return nearest_hits(level, Vec4{cx, cy, cz, radius}, [&](CollShape* sh) {
         return sh->vt->hit_sphere(sh, Vec4{cx, cy, cz, 1.0f}, radius);
@@ -184,18 +169,16 @@ s32 level_touch_spheres(ObjClass* level, Vec4 center, f32 radius) {
 // @gow1 0013d404
 void level_toggle_bit(ObjClass* level, u32 bit) {
     auto& w = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(level) + 0x1060);
-    bit &= 0x3f;   // (slw: shifts of 32..63 give 0)
+    bit &= 0x3f;
     w = u32(w) ^ (bit < 32 ? 1u << bit : 0u);
 }
 
 namespace {
-// CollShapeVt slots 0x34-0x48 (typed as no-arg no-ops in collision.h): the shapes of these classes take
-// the arguments below
 template <class F>
 F listed_slot(CollShape* sh, u32 offset) {
     return reinterpret_cast<F>(reinterpret_cast<void* const*>(sh->vt.get())[offset / 4]);
 }
-}  // namespace
+}
 
 // @gow1 0013d41c
 void level_listed_slot34(ObjClass* level) {
@@ -228,7 +211,7 @@ void level_listed_slot48(ObjClass* level, u32 of) {
 
 // @gow1 0013e834
 s32 level_listed_extent(ObjClass* level, Vec4* min, Vec4* max) {
-    const f32 big = 3.40282347e38f;   // (the float at 0x52bbe8)
+    const f32 big = 3.40282347e38f;
     *min = Vec4{big, big, big, 1.0f};
     *max = Vec4{-big, -big, -big, 1.0f};
     bep<CollisionObj>* list = query_list(level);
@@ -286,7 +269,5 @@ s32 level_touch_bounds(ObjClass* level, Vec4 center, f32 radius) {
     return count;
 }
 
-// segment_closest_points (0x14ce60, GOW2 0x23f658) moved to src/engine/engine/segment_closest.cpp
-
-}  // namespace gowc::engine
+}
 

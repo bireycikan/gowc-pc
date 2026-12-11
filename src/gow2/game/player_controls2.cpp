@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the player's pad channel set (GOW1 src/gow1/rope/rope.cpp
-// RopeJointSet 0x7c454: a channel set on the pads with two matrices; its update slot is player_controls_update).
-// GOW2's is 0x130 bytes on the 0x28-byte channel set, with the description at 0x56bf64 (19 channels).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -12,52 +9,49 @@
 #include <cmath>
 
 extern "C" {
-// GOW2 globals (not named yet)
-extern gowc::u8 g_00822544[];   // (no size: at 0x82253c + 8, not 16-byte aligned) the two pads (data_static_init.cpp)
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block (+0xb4 a turn the controls follow at once)
-extern gowc::be<gowc::f32> g_0056baf0;   // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[]; // the time-scale groups' rates
-gowc::be<gowc::f32> g_controls_turn_time2 = 1.0f;   // @gow2 005434f8 the controls keep the old camera this long (60ths)
-gowc::be<gowc::u32> g_player_placed2;   // @gow2 00577aa0 1: the player was put somewhere (GOW1 g_player_placed)
-gowc::be<gowc::u32> g_pad_channels2;   // @gow2 00577aa4 the player's channel set (the follow camera's pad without a player)
+extern gowc::u8 g_00822544[];
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+gowc::be<gowc::f32> g_controls_turn_time2 = 1.0f;   // @gow2 005434f8
+gowc::be<gowc::u32> g_player_placed2;   // @gow2 00577aa0
+gowc::be<gowc::u32> g_pad_channels2;   // @gow2 00577aa4
 }
 
 namespace gowc::render {
-void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);   // 0x2b7cc0
+void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);
 }
 namespace gowc::engine {
-void channel_set_update2(ChannelSet2* s);   // 0x2b2c6c (channel_set2.cpp)
+void channel_set_update2(ChannelSet2* s);
 struct ChannelSet;
-void channel_set_destruct(ChannelSet* s);   // 0x2b301c (src/gow1/engine/channel_set.cpp)
+void channel_set_destruct(ChannelSet* s);
 }
 namespace gowc::math {
-void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);   // 0x2b77e0 (core/quat.cpp)
+void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);
 }
 
 namespace gowc::game {
 
-// @gow2 00097208  GOW1 player_note_placed 0x7b75c: the player was put somewhere
+// @gow2 00097208
 void player_note_placed2(u32) { g_player_placed2 = 1u; }
 
-// the pads' channel description (GOW2's layout: no analog inputs; 19 button records, each one pad bit to one
-// channel; 19 channel ranges, all 0..1)
 struct PadButton2 {
     u8 pad_bit, channel, _2[2];
-    be<u32> kind;   // 0x04 0
+    be<u32> kind;   // 0x04
 };
 struct PadRange2 {
     be<f32> lo, hi;
     be<u32> _8;
 };
 struct PadDesc2 {
-    bep<const void> inputs;           // 0x00 none
-    be<u32> input_count;              // 0x04 0
-    bep<const PadButton2> buttons;    // 0x08 0x5434fc
-    be<u32> button_count;             // 0x0c 19
-    bep<const PadRange2> ranges;      // 0x10 0x543594
-    be<u32> channels;                 // 0x14 19
-    be<u32> _18;                      // 0x18 0xffff
-    be<u32> _1c;                      // 0x1c 0
+    bep<const void> inputs;           // 0x00
+    be<u32> input_count;              // 0x04
+    bep<const PadButton2> buttons;    // 0x08
+    be<u32> button_count;             // 0x0c
+    bep<const PadRange2> ranges;      // 0x10
+    be<u32> channels;                 // 0x14
+    be<u32> _18;                      // 0x18
+    be<u32> _1c;                      // 0x1c
 };
 GOWC_SIZE(PadDesc2, 0x20);
 
@@ -71,7 +65,7 @@ const PadButton2 k_pad_buttons2[19] = {   // @gow2 005434fc
 #define R {0.0f, 1.0f, 0}
 const PadRange2 k_pad_ranges2[19] = {R, R, R, R, R, R, R, R, R, R, R, R, R, R, R, R, R, R, R};   // @gow2 00543594
 #undef R
-}  // namespace
+}
 
 extern const PadDesc2 g_pad_desc2;
 const PadDesc2 g_pad_desc2 = {nullptr, 0, k_pad_buttons2, 19, k_pad_ranges2, 19, 0xffff, 0};   // @gow2 0056bf64
@@ -83,35 +77,34 @@ struct Vec4 {
 };
 
 struct PlayerControls2 : engine::ChannelSet2 {
-    Vec4 a[4];         // 0x028 identity
-    Vec4 b[4];         // 0x068 identity
-    Vec4 c;            // 0x0a8 0
+    Vec4 a[4];         // 0x028
+    Vec4 b[4];         // 0x068
+    Vec4 c;            // 0x0a8
     u8 _b8[0x20];
-    Vec4 d;            // 0x0d8 0
-    Vec4 e;            // 0x0e8 0
+    Vec4 d;            // 0x0d8
+    Vec4 e;            // 0x0e8
     u8 _f8[0x20];
-    be<u32> _118;      // 0x118 0
-    be<f32> _11c;      // 0x11c 0
+    be<u32> _118;      // 0x118
+    be<f32> _11c;      // 0x11c
 };
-GOWC_SIZE(PlayerControls2, 0x130 - 0x10);   // (the allocation is 0x130)
+GOWC_SIZE(PlayerControls2, 0x130 - 0x10);
 
 void player_controls_update2(PlayerControls2* s);
-void player_controls_destruct2(engine::ChannelSet2* s);   // 0x972dc (below)
-void player_controls_destroy2(engine::ChannelSet2* s);    // 0x9728c (below)
+void player_controls_destruct2(engine::ChannelSet2* s);
+void player_controls_destroy2(engine::ChannelSet2* s);
 using VFn = void (*)();
-const VFn k_player_controls_vt2[] = {   // GOW2 0x511d20
+const VFn k_player_controls_vt2[] = {
     reinterpret_cast<VFn>(player_controls_destruct2), reinterpret_cast<VFn>(player_controls_destroy2), reinterpret_cast<VFn>(player_controls_update2),
     nullptr, nullptr, nullptr,
 };
 
-// @gow2 000972dc @gow2 00097250  slot 0 (GOW1 RopeJointSet's destructor): the set's own table back, the player's channel set
-// (0x577aa4) forgotten, then the channel set's destructor
+// @gow2 000972dc @gow2 00097250
 void player_controls_destruct2(engine::ChannelSet2* s) {
     *reinterpret_cast<be<u32>*>(s) = addr_of(k_player_controls_vt2);
     g_pad_channels2 = 0u;
     engine::channel_set_destruct(reinterpret_cast<engine::ChannelSet*>(s));
 }
-// @gow2 0009728c  slot 1: the destructor, then the set freed
+// @gow2 0009728c
 void player_controls_destroy2(engine::ChannelSet2* s) {
     player_controls_destruct2(s);
     mem::free(s);
@@ -124,7 +117,7 @@ void set(Vec4& v, f32 x, f32 y, f32 z, f32 w) {
     v.w = w;
 }
 
-// @gow2 000976cc  two identity matrices, three zero vectors and the two words
+// @gow2 000976cc
 void player_controls_reset2(PlayerControls2* s) {
     for (int i = 0; i < 4; ++i) set(s->a[i], i == 0, i == 1, i == 2, i == 3);
     for (int i = 0; i < 4; ++i) set(s->b[i], i == 0, i == 1, i == 2, i == 3);
@@ -135,29 +128,26 @@ void player_controls_reset2(PlayerControls2* s) {
     s->_118 = 0;
 }
 
-// @gow2 000977c0 @gow2 00097858  (C1 / C2) GOW1 rope_joint_set_construct 0x7c454
+// @gow2 000977c0 @gow2 00097858
 void player_controls_construct2(PlayerControls2* s, void* owner) {
     engine::channel_set_construct2(s, owner, &g_pad_desc2);
     s->vt = k_player_controls_vt2;
     player_controls_reset2(s);
 }
 
-}  // namespace
+}
 
-// 0x976cc for other files (the controls' type is local here)
 void player_controls_reset2(u8* s) { player_controls_reset2(reinterpret_cast<PlayerControls2*>(s)); }
 
-// @gow2 00097800  the player's channel set on the pads
+// @gow2 00097800
 void player_controls_create2() {
     auto* s = static_cast<PlayerControls2*>(mem::heap_alloc(mem::heap_current(), 0x130, 0x10));
     player_controls_construct2(s, g_00822544);
     g_pad_channels2 = addr_of(s);
 }
 
-// ---- the controls' frame
-
-f32 angle_diff(f32 a, f32 b);              // 0x971cc (src/gow1/game/player_controls.cpp, shared)
-void pad_channels_hold_reset2(u8* p);      // 0x97218 (follow_cam2.cpp)
+f32 angle_diff(f32 a, f32 b);
+void pad_channels_hold_reset2(u8* p);
 
 namespace {
 u8* gbl() { return ptr<u8>(u32(g_00576790)); }
@@ -165,7 +155,6 @@ f32 gbl_f(u32 off) { return *reinterpret_cast<be<f32>*>(gbl() + off); }
 be<f32>& F(PlayerControls2* s, u32 off) { return *reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(s) + off); }
 be<f32>* M(PlayerControls2* s, u32 off) { return reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(s) + off); }
 
-// rows 0..2 of the rotation of quaternion (x, y, z, w), their w left as they are
 void quat_rows(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 xx = x * x2, yy = y * y2, zz = z * z2;
@@ -176,8 +165,6 @@ void quat_rows(f32 x, f32 y, f32 z, f32 w, be<f32>* m) {
     m[8] = xz + wy, m[9] = yz - wx, m[10] = 1.0f - (yy + xx);
 }
 
-// the direction (dx, 0, dz) through the rows of m (+0 .. +0x3c): row1 * 0, then dx * row0, dz * row2, row3 * 0 (in
-// that fused order)
 void through(const be<f32>* m, f32 dx, f32 dz, be<f32>* out) {
     for (int i = 0; i < 4; ++i) {
         f32 t = f32(m[4 + i]) * 0.0f;
@@ -187,11 +174,9 @@ void through(const be<f32>* m, f32 dx, f32 dz, be<f32>* out) {
         out[i] = t;
     }
 }
-}  // namespace
+}
 
-// @gow2 00097318  (GOW1 controls_frame 0x7b944) the camera's frame looking at the hero (+0xc8), then rows 0 / 2 made
-// square to `up` (row 2 = up x row 0, row 0 = row 1 x up, row 1 = row 2 x row 0; row 1 turned over first when the
-// frame's row 2 points against up)
+// @gow2 00097318
 void controls_frame2(PlayerControls2* s, engine::Vec4 up, engine::Mat4* out) {
     const be<f32>* cam = M(s, 0x28);
     const engine::Vec4 eye{cam[12], cam[13], cam[14], cam[15]};
@@ -238,19 +223,13 @@ void controls_frame2(PlayerControls2* s, engine::Vec4 up, engine::Mat4* out) {
 }
 
 namespace {
-// @gow2 00097898  (GOW1 player_controls_update 0x7bc70, the set's slot 2) the controls' frame: the channels; the camera
-// (the follow camera's +0x50); the camera frame square to the hero's up (+0xb8). The stick's frame (+0x68) takes it
-// when nothing holds the old one (+0x118 counts down, or the stick is let go) and the player was not just placed;
-// while held, it turns with the hero's up when that changed by more than 0.5 (the up it was made for, +0x120), and
-// eases towards the camera frame by GBL_Global's +0xb0 degrees a step while the stick turned more than +0xac from
-// where it was (+0x11c). Then the left stick (+0xa8: sin, cos, 0, strength) through that frame (+0xd8) and the right
-// one (+0xe8), and the placed note cleared.
+// @gow2 00097898
 void player_controls_update2(PlayerControls2* s) {
     engine::channel_set_update2(s);
     const auto* cam = reinterpret_cast<const be<f32>*>(ptr<u8>(u32(g_follow_vols2.state)) + 0x50);
     for (int i = 0; i < 16; ++i) M(s, 0x28)[i] = f32(cam[i]);
     const u8* pad = s->owner.get();
-    const be<f32>* l = reinterpret_cast<const be<f32>*>(pad + 0x38);   // +8 angle, +0xc strength, +0x10 sin, +0x14 cos
+    const be<f32>* l = reinterpret_cast<const be<f32>*>(pad + 0x38);
     engine::Mat4 m0;
     controls_frame2(s, engine::Vec4{F(s, 0xb8), F(s, 0xbc), F(s, 0xc0), F(s, 0xc4)}, &m0);
     be<f32>* basis = M(s, 0x68);
@@ -259,7 +238,6 @@ void player_controls_update2(PlayerControls2* s) {
         if (u32(g_player_placed2) == 0)
             for (int i = 0; i < 16; ++i) basis[i] = f32(m0.m[i]);
     } else {
-        // the hero's up turned since the frame was made: the frame turned with it
         const f32 nx = F(s, 0xb8), ny = F(s, 0xbc), nz = F(s, 0xc0);
         const f32 ox = F(s, 0x120), oy = F(s, 0x124), oz = F(s, 0x128);
         f32 cy = std::fmaf(ox, nz, -(oz * nx));
@@ -278,7 +256,7 @@ void player_controls_update2(PlayerControls2* s) {
             const f32 c = math::sin_cos(half, 1);
             const f32 sn = math::sin_cos(half, 0);
             engine::Mat4 rot;
-            for (int i = 0; i < 16; ++i) rot.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;   // (row 3: the PS3 leaves it unset)
+            for (int i = 0; i < 16; ++i) rot.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
             quat_rows(cx * sn, cy * sn, cz * sn, c, rot.m);
             engine::Mat4 t;
             render::mat4_mul(&t, &rot, reinterpret_cast<const engine::Mat4*>(basis));
@@ -319,11 +297,9 @@ void player_controls_update2(PlayerControls2* s) {
     F(s, 0xf4) = f32(r[3]);
     g_player_placed2 = 0u;
 }
-}  // namespace
+}
 
-// @gow2 00097548  the camera changed by a turn a (degrees; the follow camera's turn) or by the matrix mat: with mat the
-// controls' matrix (+0x68) is turned by it; either way (without mat only when GBL_Global's +0xb4 is at least a) the
-// controls keep their old frame for g_controls_turn_time2's frames (+0x118, counted in this frame's steps)
+// @gow2 00097548
 void player_controls_turn2(void* set, f32 a, const u8* mat) {
     auto* s = static_cast<PlayerControls2*>(set);
     if (!mat && !(f32(*ptr<be<f32>>(u32(g_00576790) + 0xb4)) >= a)) return;
@@ -334,4 +310,4 @@ void player_controls_turn2(void* set, f32 a, const u8* mat) {
     std::memcpy(s->b, &out, sizeof out);
 }
 
-}  // namespace gowc::game
+}

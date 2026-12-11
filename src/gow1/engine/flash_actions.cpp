@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Flash action interpreter. A frame's (or a
-// button's) action code is SWF 4 actions: a byte code, from 0x80 a little-endian u16 length and that many
-// bytes of data, ending at a 0 code. Values go through the player's value stack (FlashStack); text values
-// popped are copies in the flash pools, freed after use. Variables are a sprite's own (a 0x165-bucket
-// table of text values) unless a variable source's prefix claims the name ("PS2_" goes to the game);
-// "FSCommand:" URLs go to the source named after it. A target path ("/a/b", "..", "_level0/...") names a
-// sprite from the root or from the sprite the actions run in.
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -22,7 +15,7 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_0069e7e8[0x40];   // +0x30 the variable tables' pool
+extern gowc::u8 g_0069e7e8[0x40];
 }
 
 namespace gowc::engine {
@@ -31,7 +24,6 @@ namespace {
 
 enum : u32 { kText = 0, kFloat = 1, kBool = 5, kInt = 7 };
 
-// fctiwz: toward zero, saturating (NaN gives the most negative)
 s32 fctiwz(f32 v) {
     if (!(v > -2147483648.0f)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
@@ -47,11 +39,7 @@ FlashStackEntry& pop(FlashStack& st) {
     return e;
 }
 
-// push_entry / push_data: moved to src/engine/engine/flash_values.cpp
-
-// float_to_text 0x173a74: moved to src/engine/engine/flash_values.cpp (GOW2 0x268c9c)
-
-// @gow1 00173bb4  text to a float: an optional '-', digits, then '.' and decimals (nothing else checked)
+// @gow1 00173bb4
 f32 text_to_float(const char* s) {
     bool neg = false;
     if (*s == '-') {
@@ -87,7 +75,7 @@ f32 text_to_float(const char* s) {
     return neg ? -f : f;
 }
 
-// @gow1 00173cac  the text at *pos; *pos moves past its terminator, *len (if given) counts it
+// @gow1 00173cac
 const char* read_text(u8** pos, u32* len) {
     u8* const start = *pos;
     u8* p = start;
@@ -97,9 +85,9 @@ const char* read_text(u8** pos, u32* len) {
     return reinterpret_cast<const char*>(start);
 }
 
-}  // namespace
+}
 
-// @gow1 00173cec  a value as a float (text parsed, a bool 0 / 1, anything else 0)
+// @gow1 00173cec
 f32 value_float(u32 type, const void* v) {
     switch (s32(type)) {
     case kFloat: return *static_cast<const be<f32>*>(v);
@@ -112,15 +100,12 @@ f32 value_float(u32 type, const void* v) {
 
 namespace {
 
-// @gow1 00173d74  a variable name's bucket
+// @gow1 00173d74
 u32 var_hash(const char* s) {
     u32 h = 0;
     for (; *s; ++s) h = h * 31 + u8(*s);
     return h % 0x165;
 }
-
-// push_bool 0x173dc0, push_float 0x173e1c, push_text 0x173ed4: moved to src/engine/engine/flash_values.cpp
-//
 
 // @gow1 00173fdc
 f32 pop_float(FlashPlayer* p) {
@@ -128,15 +113,13 @@ f32 pop_float(FlashPlayer* p) {
     return value_float(u32(e.type), p->stack.data + u32(e.off));
 }
 
-}  // namespace
-
-// value_alloc 0x17419c: moved to src/engine/engine/flash_values.cpp
+}
 
 namespace {
 
-}  // namespace
+}
 
-// @gow1 001741c8  the frame with this label (-1: none)
+// @gow1 001741c8
 s32 label_frame(const char* label, FlashSprite* s) {
     const FlashSpriteDef* def = s->def.get();
     const u32 n = def->labels;
@@ -153,7 +136,7 @@ s32 label_frame(const char* label, FlashSprite* s) {
 
 namespace {
 
-// @gow1 001742d0  a label's frame, else the text as a 1-based frame number (0 at least)
+// @gow1 001742d0
 s32 label_or_number(const char* label, FlashSprite* s) {
     const s32 f = label_frame(label, s);
     if (f >= 0) return f;
@@ -161,7 +144,7 @@ s32 label_or_number(const char* label, FlashSprite* s) {
     return n < 0 ? 0 : n;
 }
 
-// @gow1 0017434c  the sprite placed in s with this instance name
+// @gow1 0017434c
 FlashSprite* child_named(const char* name, FlashSprite* s) {
     for (s32 i = 0; s32(u32(s->def->depths)) > i; ++i) {
         FlashObj* o = s->slots.get()[i].obj.get();
@@ -172,7 +155,7 @@ FlashSprite* child_named(const char* name, FlashSprite* s) {
     return nullptr;
 }
 
-// @gow1 00174444  a sprite variable: 0 and its (text) value, or 1 (none)
+// @gow1 00174444
 s32 vars_get(bep<void>* vars, const char* name, u32* type, const void** val) {
     auto* table = static_cast<bep<FlashVar>*>(vars->get());
     if (!table) return 1;
@@ -186,11 +169,7 @@ s32 vars_get(bep<void>* vars, const char* name, u32* type, const void** val) {
     return 1;
 }
 
-// push_value 0x17462c: moved to src/engine/engine/flash_values.cpp
-
-}  // namespace
-
-// value_text 0x17480c: moved to src/engine/engine/flash_values.cpp
+}
 
 namespace {
 
@@ -200,9 +179,7 @@ char* pop_text(FlashPlayer* p) {
     return value_text(u32(e.type), p->stack.data + u32(e.off));
 }
 
-// @gow1 00174944  a sprite property (_x, _y, _xscale, _yscale, _currentframe, _totalframes, _alpha,
-// _visible, _width, _height, _rotation, _target, _framesloaded, _name, _droptarget, _url, _highquality,
-// _focusrect, _soundbuftime) in the static values
+// @gow1 00174944
 void get_property(FlashSprite* s, u32 prop, u32* type, const void** val) {
     TextScratch& t = g_text_scratch;
     auto as_float = [&](f32 v) {
@@ -225,7 +202,7 @@ void get_property(FlashSprite* s, u32 prop, u32* type, const void** val) {
         t.i = s32(s->frame) + 1;
         *val = &t.i;
         break;
-    case 5:   // the definition itself: its first word read as the int
+    case 5:
         *type = kInt;
         *val = s->def.get();
         break;
@@ -234,7 +211,7 @@ void get_property(FlashSprite* s, u32 prop, u32* type, const void** val) {
     case 8: as_float(s->_48); break;
     case 9: as_float(s->_4c); break;
     case 10: as_float(s->rotation); break;
-    case 11: {   // "/parent/.../name": each sprite up the parents put in front (strcpy ends the text there)
+    case 11: {
         *type = kText;
         t.path[0] = 0;
         for (FlashObj* o = s->parent.get(); o; o = o->parent.get()) {
@@ -281,7 +258,7 @@ void get_property(FlashSprite* s, u32 prop, u32* type, const void** val) {
     }
 }
 
-// @gow1 00174db8  the variable source whose prefix starts the name
+// @gow1 00174db8
 FlashVarSource* find_source(FlashPlayer* p, const char* name) {
     for (FlashVarSource* s = p->sources.get(); s; s = s->next.get()) {
         if (std::strncmp(s->prefix.get(), name, u32(s->prefix_len)) == 0) return s;
@@ -289,8 +266,7 @@ FlashVarSource* find_source(FlashPlayer* p, const char* name) {
     return nullptr;
 }
 
-// @gow1 00174e4c  "FSCommand:<prefix>command" handed to that source (vtable slot 2) with the arguments and
-// a new call number; FS_Result__<prefix>_<n> names its result
+// @gow1 00174e4c
 void get_url(FlashSprite* s, const char* url, const char* args) {
     const s32 r = std::strncmp(url, "FSCommand:", 10);
     if (r != 0) return;
@@ -304,9 +280,7 @@ void get_url(FlashSprite* s, const char* url, const char* args) {
     std::sprintf(g_text_scratch.fs_result, "FS_Result__%s_%d", src->prefix.get(), s32(u32(src->_0c)));
 }
 
-}  // namespace
-
-// value_int 0x174f74: moved to src/engine/engine/flash_values.cpp
+}
 
 namespace {
 
@@ -316,8 +290,7 @@ s32 pop_int(FlashPlayer* p) {
     return value_int(u32(e.type), p->stack.data + u32(e.off));
 }
 
-// @gow1 00175078  a target path from sprite o: empty is o; "/..." and "_level<n>..." start at the root;
-// then each '/' part: ".." the parent, "." stays, else the child of that name (null when one is missing)
+// @gow1 00175078
 FlashSprite* resolve(const char* path, FlashSprite* o) {
     FlashPlayer* const p = o->player.get();
     FlashSprite* s = o;
@@ -347,7 +320,7 @@ FlashSprite* resolve(const char* path, FlashSprite* o) {
     return s;
 }
 
-// @gow1 0017521c @gow2-open 0026a790  the first n characters as a target path
+// @gow1 0017521c @gow2-open 0026a790
 FlashSprite* resolve_n(const char* src, s32 n, FlashSprite* o) {
     char buf[0x70];
     std::strncpy(buf, src, u32(n));
@@ -355,11 +328,9 @@ FlashSprite* resolve_n(const char* src, s32 n, FlashSprite* o) {
     return resolve(buf, o);
 }
 
-}  // namespace
+}
 
-// @gow1 00175294  a variable ("target:name" from that sprite): FS_Result (the last command's result name),
-// FS_Result__<prefix>_<n> (the source's result n, vtable slot 3), a source's (slot 0), else the sprite's
-// own; 0 and the value, or 1 (none)
+// @gow1 00175294
 s32 get_variable(FlashSprite* s, const char* name, u32* type, const void** val) {
     if (name[0] == 'F') {
         const s32 r = std::strncmp(name, "FS_Result", 9);
@@ -398,7 +369,7 @@ s32 get_variable(FlashSprite* s, const char* name, u32* type, const void** val) 
 
 namespace {
 
-// @gow1 00175500  a sprite variable set (its value kept as text; the table made on the first one)
+// @gow1 00175500
 s32 vars_set(bep<void>* vars, const char* name, u32 type, const void* v) {
     if (!vars->get()) {
         auto* t = static_cast<bep<FlashVar>*>(
@@ -423,10 +394,9 @@ s32 vars_set(bep<void>* vars, const char* name, u32 type, const void* v) {
     return 0;
 }
 
-}  // namespace
+}
 
-// @gow1 001756b0  a variable set ("target:name"; a source's through slot 1; FS_Result... can't be set);
-// 1: not set
+// @gow1 001756b0
 s32 set_variable(FlashSprite* s, const char* name, u32 type, const void* v) {
     if (name[0] == 'F' && std::strncmp(name, "FS_Result", 9) == 0) return 1;
     if (const char* colon = std::strchr(name, ':')) {
@@ -444,7 +414,7 @@ s32 set_variable(FlashSprite* s, const char* name, u32 type, const void* v) {
 
 namespace {
 
-// @gow1 0017590c  a value as a bool ("true" / "false" any case, else the number; a bool's low byte)
+// @gow1 0017590c
 u8 value_bool(u32 type, const void* v) {
     switch (s32(type)) {
     case kFloat: return *static_cast<const be<f32>*>(v) == 0.0f ? 0 : 1;
@@ -460,7 +430,7 @@ u8 value_bool(u32 type, const void* v) {
     }
 }
 
-// @gow1 00175a30  a sprite property set (the read-only ones ignored; _highquality clamped to 0..2)
+// @gow1 00175a30
 void set_property(FlashSprite* s, u32 prop, u32 type, const void* v) {
     switch (prop) {
     case 0: s->x = value_float(type, v); break;
@@ -490,11 +460,9 @@ u8 pop_bool(FlashPlayer* p) {
 
 s16 le16(const u8* b) { return s16(u16(b[0] | b[1] << 8)); }
 
-}  // namespace
+}
 
-// flash_value_free 0x174080: moved to src/engine/engine/flash_values.cpp
-
-// @gow1 00175c04  one action list run in o's sprite
+// @gow1 00175c04
 void flash_run_action(u8* code, FlashObj* o) {
     FlashSprite* const sprite = sprite_of(o);
     FlashPlayer* const p = sprite->player.get();
@@ -511,7 +479,7 @@ void flash_run_action(u8* code, FlashObj* o) {
         }
         at = pos + len;
         switch (op) {
-        case 0x04:   // NextFrame
+        case 0x04:
             if (target) {
                 const s32 f = s32(target->frame) + 1;
                 if (u32(u32(target->def->frames)) > u32(f)) {
@@ -520,47 +488,47 @@ void flash_run_action(u8* code, FlashObj* o) {
                 }
             }
             break;
-        case 0x05:   // PrevFrame
+        case 0x05:
             if (target && s32(target->frame) != 0) {
                 target->next = s32(target->frame) - 1;
                 if (!u32(target->playing)) target->cmd = 0x82;
             }
             break;
-        case 0x06:   // Play
+        case 0x06:
             if (target) target->cmd = (u32(target->cmd) & 0x80) | 1;
             break;
-        case 0x07:   // Stop
+        case 0x07:
             if (target) target->cmd = (u32(target->cmd) & 0x80) | 2;
             break;
-        case 0x08:   // ToggleQuality
+        case 0x08:
             p->_d34 = u32(p->_d34) ? 0 : 2;
             break;
-        case 0x0a: {   // Add
+        case 0x0a: {
             const f32 b = pop_float(p);
             const f32 a = pop_float(p);
             push_float(st, b + a);
             break;
         }
-        case 0x0b: {   // Subtract
+        case 0x0b: {
             const f32 b = pop_float(p);
             const f32 a = pop_float(p);
             push_float(st, a - b);
             break;
         }
-        case 0x0c: {   // Multiply
+        case 0x0c: {
             const f32 b = pop_float(p);
             const f32 a = pop_float(p);
             push_float(st, b * a);
             break;
         }
-        case 0x0d: {   // Divide
+        case 0x0d: {
             const f32 b = pop_float(p);
             const f32 a = pop_float(p);
             if (b == 0.0f) push_text(st, "#ERROR#", 8);
             else push_float(st, a / b);
             break;
         }
-        case 0x0e: {   // Equals: within 1e-6
+        case 0x0e: {
             const f32 b = pop_float(p);
             const f32 a = pop_float(p);
             const f32 d = a - b;
@@ -569,28 +537,28 @@ void flash_run_action(u8* code, FlashObj* o) {
             push_bool(st, r);
             break;
         }
-        case 0x0f: {   // Less
+        case 0x0f: {
             const f32 b = pop_float(p);
             const f32 a = pop_float(p);
             push_bool(st, b > a ? 1 : 0);
             break;
         }
-        case 0x10: {   // And
+        case 0x10: {
             const u8 b = pop_bool(p);
             const u8 a = pop_bool(p);
             push_bool(st, a ? u32(b != 0) : 0);
             break;
         }
-        case 0x11: {   // Or
+        case 0x11: {
             const u8 b = pop_bool(p);
             const u8 a = pop_bool(p);
             push_bool(st, u8(a | b) != 0);
             break;
         }
-        case 0x12:   // Not
+        case 0x12:
             push_bool(st, pop_bool(p) == 0);
             break;
-        case 0x13: {   // StringEquals
+        case 0x13: {
             char* a = pop_text(p);
             char* b = pop_text(p);
             push_bool(st, std::strcmp(b, a) == 0);
@@ -598,13 +566,13 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(a);
             break;
         }
-        case 0x14: {   // StringLength
+        case 0x14: {
             char* s = pop_text(p);
             push_float(st, f32(s64(std::strlen(s))));
             flash_value_free(s);
             break;
         }
-        case 0x15: {   // StringExtract (1-based)
+        case 0x15: {
             const f32 cntf = pop_float(p);
             const f32 idxf = pop_float(p);
             char* s = pop_text(p);
@@ -631,13 +599,13 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(s);
             break;
         }
-        case 0x17:   // Pop
+        case 0x17:
             pop(st);
             break;
-        case 0x18:   // ToInteger
+        case 0x18:
             push_float(st, f32(fctiwz(pop_float(p))));
             break;
-        case 0x1c: {   // GetVariable ("" when there is no target)
+        case 0x1c: {
             u32 type = kText;
             const void* val = "";
             const FlashStackEntry& e = pop(st);
@@ -645,7 +613,7 @@ void flash_run_action(u8* code, FlashObj* o) {
             push_value(st, type, val);
             break;
         }
-        case 0x1d: {   // SetVariable
+        case 0x1d: {
             const FlashStackEntry& ve = pop(st);
             const u32 vtype = ve.type;
             const u32 voff = ve.off;
@@ -653,12 +621,12 @@ void flash_run_action(u8* code, FlashObj* o) {
             if (target) set_variable(target, reinterpret_cast<const char*>(st.data + noff), vtype, st.data + voff);
             break;
         }
-        case 0x20: {   // SetTarget2 (the value's data taken as the path, whatever its type)
+        case 0x20: {
             const FlashStackEntry& e = pop(st);
             target = resolve(reinterpret_cast<const char*>(st.data + u32(e.off)), sprite);
             break;
         }
-        case 0x21: {   // StringAdd
+        case 0x21: {
             char* a = pop_text(p);
             char* b = pop_text(p);
             const s32 nb = s32(std::strlen(b));
@@ -672,11 +640,11 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(a);
             break;
         }
-        case 0x22: {   // GetProperty (nothing pushed when the target is missing)
+        case 0x22: {
             const s32 prop = pop_int(p);
             char* name = pop_text(p);
             if (FlashSprite* t = resolve(name, sprite)) {
-                u32 type = kText;   // (the PS3 leaves the frame's old values for an unknown property)
+                u32 type = kText;
                 const void* val = "";
                 get_property(t, u32(prop), &type, &val);
                 push_value(st, type, val);
@@ -684,7 +652,7 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(name);
             break;
         }
-        case 0x23: {   // SetProperty
+        case 0x23: {
             char* v = pop_text(p);
             const s32 prop = pop_int(p);
             char* name = pop_text(p);
@@ -693,10 +661,10 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(v);
             break;
         }
-        case 0x26:   // Trace
+        case 0x26:
             flash_value_free(pop_text(p));
             break;
-        case 0x29: {   // StringLess
+        case 0x29: {
             char* a = pop_text(p);
             char* b = pop_text(p);
             push_bool(st, std::strcmp(b, a) < 0);
@@ -704,44 +672,44 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(a);
             break;
         }
-        case 0x30: {   // RandomNumber
+        case 0x30: {
             const s32 n = fctiwz(pop_float(p));
             push_float(st, f32(u32(rng_below(&g_rng, u32(n)))));
             break;
         }
-        case 0x32: {   // CharToAscii
+        case 0x32: {
             char* s = pop_text(p);
             push_float(st, f32(s8(s[0])));
             flash_value_free(s);
             break;
         }
-        case 0x33: {   // AsciiToChar
+        case 0x33: {
             alignas(4) char b[2] = {char(fctiwz(pop_float(p))), 0};
             push_text(st, b, 2);
             break;
         }
-        case 0x34: {   // GetTime: ms since the player started
+        case 0x34: {
             const u32 t = flash_clock();
             const u32 ms = u32((u64(t) + u64(ps2clock::g_clock.total_a)) / 0x24a);
             push_float(st, f32(u32(ms - u32(p->start_ms))));
             break;
         }
-        case 0x81:   // GotoFrame
+        case 0x81:
             if (target) {
                 target->cmd = 0x82;
                 target->next = s32(u32(u16(pos[0] | pos[1] << 8)));
             }
             break;
-        case 0x83: {   // GetURL
+        case 0x83: {
             const char* url = read_text(&pos, nullptr);
             const char* args = read_text(&pos, nullptr);
             if (target) get_url(target, url, args);
             break;
         }
-        case 0x8b:   // SetTarget
+        case 0x8b:
             target = resolve(read_text(&pos, nullptr), sprite);
             break;
-        case 0x8c: {   // GoToLabel
+        case 0x8c: {
             const char* label = read_text(&pos, nullptr);
             if (target) {
                 const s32 f = label_frame(label, target);
@@ -752,13 +720,13 @@ void flash_run_action(u8* code, FlashObj* o) {
             }
             break;
         }
-        case 0x8d: {   // WaitForFrame2 (the target looked up, nothing skipped)
+        case 0x8d: {
             char* s = pop_text(p);
             if (const char* colon = std::strchr(s, ':')) resolve_n(s, s32(colon - s), sprite);
             flash_value_free(s);
             break;
         }
-        case 0x96:   // Push: text or (any other type) a little-endian float
+        case 0x96:
             while (at > pos) {
                 const u8 type = *pos++;
                 if (type == 0) {
@@ -772,10 +740,10 @@ void flash_run_action(u8* code, FlashObj* o) {
                 }
             }
             break;
-        case 0x99:   // Jump
+        case 0x99:
             at += le16(pos);
             break;
-        case 0x9a: {   // GetURL2
+        case 0x9a: {
             char* a = pop_text(p);
             char* b = pop_text(p);
             if (target) get_url(target, a, b);
@@ -783,12 +751,12 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(a);
             break;
         }
-        case 0x9d: {   // If
+        case 0x9d: {
             const s16 off = le16(pos);
             if (pop_bool(p)) at += off;
             break;
         }
-        case 0x9e: {   // Call: a frame's actions run now in that sprite
+        case 0x9e: {
             char* s = pop_text(p);
             FlashSprite* t = target;
             const char* label = s;
@@ -815,7 +783,7 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(s);
             break;
         }
-        case 0x9f: {   // GotoFrame2 (bit 0 of the flag: play)
+        case 0x9f: {
             const u8 play = pos[0];
             char* s = pop_text(p);
             FlashSprite* t = target;
@@ -834,10 +802,10 @@ void flash_run_action(u8* code, FlashObj* o) {
             flash_value_free(s);
             break;
         }
-        default:   // WaitForFrame 0x8a and the rest: nothing
+        default:
             break;
         }
     }
 }
 
-}  // namespace gowc::engine
+}

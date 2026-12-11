@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: an AI creature's brain once it is dead (see
-// foe/ai_brain.h). The brain's fields as this file reads them (A's AiBrainView in game/player.cpp):
-//   +0x08 u64  the creature's state (+0x160) at the last frame
-//   +0x10 u64  the creature's flags (+0x2c0) at the last frame
-//   +0x18 f32  time since death (slot 4 sets 0)
-//   +0x1c u32  1: fx time reached (class 39 off), 2: the death effect found the body's bones
-//   +0x20      the death effect definition (template +0x254 by name; 0: none)
-//   +0x24 f32  fx_time: when the darkening ends and the fade / effect start (template +0x24c)
-//   +0x28 f32  fx_len: how long the fade takes (template +0x250)
 #include <cmath>
 #include <cstdio>
 
@@ -22,17 +13,17 @@
 #include "gow1/rope/creature.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;           // the object handle table
-extern gowc::be<gowc::f32> g_0052b750;       // the frame's scaled step
-extern gowc::be<gowc::u32> g_00539c60;       // the material's "SheetFX" offset (actor.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;   // the MFX template (game_templates.cpp)
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::u32> g_00539c60;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
 }
 
 namespace gowc::game {
-void frame_register_current(const char* name, void* value);   // 0x1bd904 game_start.cpp
+void frame_register_current(const char* name, void* value);
 }
 namespace gowc::engine {
-void actor_set_alpha(Actor* a, f32 alpha);                     // 0x607b8 actor.cpp
+void actor_set_alpha(Actor* a, f32 alpha);
 }
 
 namespace gowc::foe {
@@ -70,7 +61,6 @@ u8* handle_obj(u32 h) {
     return ptr<u8>(u32(fld<be<u32>>(e, 8)));
 }
 
-// every instance hanging under `root` (its scene list), depth first, as the PS3's 16-deep stack walks them
 template <class F>
 void each_child_instance(Instance* root, F f) {
     struct Level {
@@ -98,32 +88,29 @@ void each_child_instance(Instance* root, F f) {
     }
 }
 
-// a level object's frame entered (its manager's slot 0x40; the ObjHdr is at +4 of the C++ object)
 void level_enter(u8* level) {
     auto* hdr = reinterpret_cast<ObjHdr*>(level + 4);
     ObjClass* c = engine::obj_class_of(hdr);
     c->vt->slot_40(c, hdr);
 }
 
-}  // namespace
+}
 
-// instance_tint_models (@gow1 0005f854 @gow2-twin 000621c0): moved to src/engine/foe/instance_tint.cpp
+// @gow1 0005f854 @gow2-twin 000621c0
 
-// @gow1 000621a4  the actor's instance and all its child instances: class 39 deactivated
+// @gow1 000621a4
 void actor_deactivate_c39_tree(Actor* a) {
     engine::instance_deactivate_class(a->instance.get(), 39);
     each_child_instance(a->instance.get(), [](Instance* in) { engine::instance_deactivate_class(in, 39); });
 }
 
-// @gow1 00062514  the actor's instance and all its child instances tinted
+// @gow1 00062514
 void actor_tint_tree(Actor* a, Vec4 tint) {
     instance_tint_models(a->instance.get(), tint);
     each_child_instance(a->instance.get(), [&](Instance* in) { instance_tint_models(in, tint); });
 }
 
-// @gow1 000d4b44  time goes on at the creature's speed (slot 25 eased into 0.75..1, times +0x158); until
-// `start` the models darken from white to black, then the instance tree fades out over `len`. The class 30
-// objects of kind 10 or below are hidden (+0xb4 = 0) each frame. 1 once the fade is over.
+// @gow1 000d4b44
 u32 ai_brain_fade(f32 start, f32 len, game::PlayerBrain* pb, rope::Creature* c) {
     BrainView* b = view(pb);
     const f32 step = g_0052b750;
@@ -142,14 +129,13 @@ u32 ai_brain_fade(f32 start, f32 len, game::PlayerBrain* pb, rope::Creature* c) 
     }
     for (void* link = c->instance->children[engine::child_slot(30)].get(); link;
          link = *static_cast<bep<void>*>(link)) {
-        u8* o = static_cast<u8*>(link) - 0x1c;   // (0 for link 0x14 in the original: never)
+        u8* o = static_cast<u8*>(link) - 0x1c;
         if (((u32(fld<be<u32>>(o, 8)) >> 16) & 0xfff) <= 10) fld<be<u32>>(o, 0xb4) = 0;
     }
     return f32(b->time) > end ? 1 : 0;
 }
 
-// @gow1 000d49bc  the death effect ended: no more target; its instance taken off the body; the object of the
-// body's first live handle (+0xf4 list) gets bits 0..1 of its slot-16 object's +0x1c cleared
+// @gow1 000d49bc
 void ai_brain_fx_end(orb::AnimEffectHandle* e) {
     Instance* in = e->instance.get();
     Instance* owner = in->owner.get();
@@ -169,8 +155,7 @@ void ai_brain_fx_end(orb::AnimEffectHandle* e) {
     if (u8* r = engine::vcall<u8*>(obj, 16)) fld<be<u32>>(r, 0x1c) = u32(fld<be<u32>>(r, 0x1c)) & ~3u;
 }
 
-// @gow1 000d7664  slot 5: one frame of a dead creature. Returns 1 once the fade is over, unless the death
-// effect found the body's bones (then it keeps the body; 0 until the fade is over).
+// @gow1 000d7664
 u32 ai_brain_frame(game::PlayerBrain* pb, rope::Creature* c) {
     BrainView* b = view(pb);
     const u32 flags_now = c->flags;
@@ -213,10 +198,7 @@ u32 ai_brain_frame(game::PlayerBrain* pb, rope::Creature* c) {
     return done ? ((u32(b->flags) ^ 2) >> 1) & 1 : 0;
 }
 
-// ---- the hero's brain (vtable 0x4d2a88, game/player.cpp; one 0x40-byte slot): the same fade, with its times
-// at +0x28 / +0x2c
-
-// @gow1 000d4fbc  slot 5: one frame of the dead hero (the fade only); the state / flags kept as for the AI
+// @gow1 000d4fbc
 u32 player_brain_frame(game::PlayerBrain* pb, rope::Creature* c) {
     BrainView* b = view(pb);
     const u32 state_now = c->state;
@@ -227,8 +209,7 @@ u32 player_brain_frame(game::PlayerBrain* pb, rope::Creature* c) {
     return done;
 }
 
-// @gow1 000d5018  the hero's hurt glow: the first model part's material (+0x108; with its +0x20 >= 0) gets
-// +0x11c = 1 - the creature's slot 25 value; else 0. (The brain is not used.)
+// @gow1 000d5018
 void player_brain_hurt_glow(game::PlayerBrain*, rope::Creature* c) {
     u8* part = nullptr;
     if (void* link = c->instance->children[engine::child_slot(15)].get()) part = static_cast<u8*>(link) - 0x14;
@@ -240,8 +221,7 @@ void player_brain_hurt_glow(game::PlayerBrain*, rope::Creature* c) {
     fld<be<f32>>(part, 0x11c) = 0.0f;
 }
 
-// @gow1 000d5168  the hero lands on a ledge: the ground material's (+0x228) MFX entry plays at the hero's x / z
-// and ground height (+0x21c), facing up, in the ground's set (+0x234). (The brain is not used.)
+// @gow1 000d5168
 void player_brain_land(game::PlayerBrain*, rope::Creature* c) {
     const u32 mat = fld<be<u32>>(c, 0x228);
     if (!mat) return;
@@ -260,4 +240,4 @@ void player_brain_land(game::PlayerBrain*, rope::Creature* c) {
     creature_land_fx(entry, c, ptr<ObjClass>(u32(fld<be<u32>>(c, 0x234))), pos, up);
 }
 
-}  // namespace gowc::foe
+}

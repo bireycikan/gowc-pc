@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the hero's state (0x5775b8) and its start / reset. GOW1 keeps
-// the player's stats in the player block (src/gow1/game/player.cpp player_stats_start 0x78b1c, player_stats_reset
-// 0x789ec, player_reset 0x782ec). GOW2 has a 0x3b4-byte hero state instead: its first 0xa0 bytes have the layout of a
-// save slot record (the save manager keeps four of them, save2.cpp), then a word of state flags, the followed effect
-// (+0x3a4) and the hero's listener (+0x3b0).
-//
-// Items are numbered 1..24 (owned: bit item-1 of `items`). 8 (Gorgon eyes) and 9 (Phoenix feathers) are counts
-// that raise the health and magic levels every GBL_Global +0x15 of them; 4 is a count too (up to 20). The level
-// tables are in GBL_Global: +0 health, +4 magic, +8 the third bar, each a self-relative offset (top 20 bits) to s16
-// values by level.
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -26,138 +16,135 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007eec74[];   // the instances' child-list slots by class (wind2.cpp)
-extern gowc::be<gowc::u32> g_00576658[4];   // the weapon records (+0x18 key, +0x1c flags; creature_aura2.cpp)
-extern gowc::be<gowc::u32> g_00576758;      // set: no control turn on a camera change (follow_cam2.cpp)
-extern gowc::u8 g_005775b8[0x3b4];        // the hero state (HeroState2 below)
-extern gowc::be<gowc::u32> g_005761f4;    // the game object (game_init.cpp)
-extern gowc::be<gowc::u32> g_00576790;    // the "GBL_Global" block (level_system.cpp)
-extern gowc::be<gowc::u32> g_0057678c;    // set: a game continued from a save (the "load" start)
-extern gowc::be<gowc::u32> g_00577968;    // the player (its listener)
-extern gowc::be<gowc::u32> g_00577db0;    // (Internal3 0x28)
-extern gowc::be<gowc::u32> g_00576764;    // (Internal3 0x40, read only)
-extern gowc::be<gowc::u32> g_00576730;    // a tweak block (+4: the hero level row)
-extern gowc::be<gowc::u32> g_00576834;    // set: a bonus start (a finished game's save)
-extern gowc::be<gowc::u32> g_00576830;    // set: another start from the saves
-extern gowc::be<gowc::u32> g_00576788;    // set: every story flag on (a debug start)
-extern gowc::be<gowc::u16> g_005434a0;    // the difficulty
-extern gowc::be<gowc::u32> g_00578158;    // the save's unlocks (save manager +0x2b0)
-extern gowc::be<gowc::s32> g_00577de8;    // the game flow's state
-extern gowc::be<gowc::u32> g_00577e1c;    // set: a save was loaded (not a restart)
-extern gowc::be<gowc::u32> g_00576688;    // set: the rage counters are kept over a reset
-extern gowc::be<gowc::u32> g_00576648;    // a world level whose effect handles a reset releases
-extern gowc::be<gowc::u32> g_0057677c, g_00576784, g_00576774, g_00576770, g_00576778, g_00576780;   // unlock switches
-extern gowc::u8 g_0056bc90[0x30];         // the player vars: +0x28 a float the reset copies
-extern gowc::u8 g_0058da88[0x50];         // a bound object (released by the reset; 0x1150b4)
-extern gowc::u8 g_0058dde0[4];            // a handle (released by the reset; 0x140068)
-extern gowc::be<gowc::u32> g_00577518;    // the handle table
-extern gowc::u8 g_0058d7cc[0x18];         // the golden arm's state: +0..+4 three joints (u16), +8..+0x10 three instances
-extern gowc::u8 g_0058d778[0x54];         // the lightning magic's state: +8..+0x2c nine instances, +0x4c, +0x50
-extern gowc::u8 g_0058da44[0x3c];         // +0 / +4 cleared by the reset
-extern gowc::u8 g_0054ed0c[0x20];         // the time bar's scale block (fates_bar2.cpp): +0 / +4 set to 1 by the reset
-extern gowc::u8 g_0058d5e8[0x188];        // the electric magic's state: +0x180 its command object, +0x184 kept
-extern gowc::u8 g_0058cfc8[0x604];        // the earth magic's state: +0x5f8 its command object, +0x600 kept
-extern gowc::u8 g_0058dad8[0xa0];         // (+0x74 kept) the lightning bolts: +4 five records of 0x10 (+0 instance, +4 handle),
-                                          // +0x54 six instances, +0, +0x6c, +0x70 instances
-extern gowc::u8 g_0058de30[0x438];        // the wind magic's state: +0 an instance, +4 / +8 two objects; +0x434 kept
-extern gowc::u8 g_0058dc30[8];            // +4 a record whose +4 holds an instance
-extern gowc::u8 g_0058ba24[0x40];         // two matrices reset to identity
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::u32> g_00576658[4];
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::u8 g_005775b8[0x3b4];
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_0057678c;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577db0;
+extern gowc::be<gowc::u32> g_00576764;
+extern gowc::be<gowc::u32> g_00576730;
+extern gowc::be<gowc::u32> g_00576834;
+extern gowc::be<gowc::u32> g_00576830;
+extern gowc::be<gowc::u32> g_00576788;
+extern gowc::be<gowc::u16> g_005434a0;
+extern gowc::be<gowc::u32> g_00578158;
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00577e1c;
+extern gowc::be<gowc::u32> g_00576688;
+extern gowc::be<gowc::u32> g_00576648;
+extern gowc::be<gowc::u32> g_0057677c, g_00576784, g_00576774, g_00576770, g_00576778, g_00576780;
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::u8 g_0058da88[0x50];
+extern gowc::u8 g_0058dde0[4];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::u8 g_0058d7cc[0x18];
+extern gowc::u8 g_0058d778[0x54];
+extern gowc::u8 g_0058da44[0x3c];
+extern gowc::u8 g_0054ed0c[0x20];
+extern gowc::u8 g_0058d5e8[0x188];
+extern gowc::u8 g_0058cfc8[0x604];
+extern gowc::u8 g_0058dad8[0xa0];
+extern gowc::u8 g_0058de30[0x438];
+extern gowc::u8 g_0058dc30[8];
+extern gowc::u8 g_0058ba24[0x40];
 extern gowc::u8 g_0058b9e4[0x40];
-extern gowc::u8 g_007f3fa0[0x48];         // a matrix reset to identity, +0x40 a u64 cleared
-extern gowc::be<gowc::u32> g_00578694;    // the effect handle sets by level (a skip map)
-extern gowc::u8 g_0058db78[8];            // the Medusa magic's state: +4 kept
-extern gowc::u8 g_0058cd20[8];            // the Bone sub-weapon (0xe): +0 kept, +4 its object
-extern gowc::u8 g_0058d7f4[0x24c];        // the Hammer sub-weapon (0xf): +0x244 its object, +0x248 kept
-extern gowc::u8 g_0058dc1c[0xc];          // the Olympus sub-weapon (0x11): +4 its instance, +8 kept
-extern gowc::be<gowc::s32> g_00577a24;    // frames the blades' level waits after the aura was put away
-extern gowc::be<gowc::u32> g_00577df0;    // (game flow +0x1c0) set: the blades' level is not asked for
+extern gowc::u8 g_007f3fa0[0x48];
+extern gowc::be<gowc::u32> g_00578694;
+extern gowc::u8 g_0058db78[8];
+extern gowc::u8 g_0058cd20[8];
+extern gowc::u8 g_0058d7f4[0x24c];
+extern gowc::u8 g_0058dc1c[0xc];
+extern gowc::be<gowc::s32> g_00577a24;
+extern gowc::be<gowc::u32> g_00577df0;
 
 }
-namespace gowc::game { void game_flow_save_ask2(gowc::s32 kind); }   // 0xb6fd4 (game_flow2.cpp)
+namespace gowc::game { void game_flow_save_ask2(gowc::s32 kind); }
 namespace gowc::engine {
-s32 anim_record_find_anim2(u8* record, u32 hash, s32 any_kind);   // 0x224c10 (hit_volume2.cpp)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-void anim_player_clip_rate2(f32 rate, Obj* anim, u32 idx);   // 0x20e3ec (anim_clip_evals2.cpp)
-void instance_activate_class2(Instance* in, u32 cls);     // 0x24cd00 (instance2.cpp)
-Instance* instance_from_hash2(u32 hash);                  // 0x24edd8 (instance2.cpp)
-void instance_attach2(Instance* in, Instance* child, s32 joint);   // 0x24caa0 (instance2.cpp)
-void c26_obj_play2(void* emitter, u32 sound);         // 0x2a3f68 (c26_server2.cpp)
-void c26_obj_stop_sound2(void* emitter, u32 sound);   // 0x2a35b0
+s32 anim_record_find_anim2(u8* record, u32 hash, s32 any_kind);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+void anim_player_clip_rate2(f32 rate, Obj* anim, u32 idx);
+void instance_activate_class2(Instance* in, u32 cls);
+Instance* instance_from_hash2(u32 hash);
+void instance_attach2(Instance* in, Instance* child, s32 joint);
+void c26_obj_play2(void* emitter, u32 sound);
+void c26_obj_stop_sound2(void* emitter, u32 sound);
 }
 
-namespace gowc::platform { void trophy_unlock(s32 id); }   // 0x148340
-namespace gowc::render { struct TextureSet; void texture_set_visit(TextureSet*, void*); }   // 0x1489e0 (empty)
-namespace gowc::orb { struct HandleSet; void handle_set_destruct(HandleSet* s); }   // 0xc37dc (GOW1 0xaf42c)
-namespace gowc::foe { void instance_tint_models(engine::Instance* in, engine::Vec4 tint); }   // 0x621c0
+namespace gowc::platform { void trophy_unlock(s32 id); }
+namespace gowc::render { struct TextureSet; void texture_set_visit(TextureSet*, void*); }
+namespace gowc::orb { struct HandleSet; void handle_set_destruct(HandleSet* s); }
+namespace gowc::foe { void instance_tint_models(engine::Instance* in, engine::Vec4 tint); }
 
 namespace gowc::engine {
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-void instance_def_release2(Instance* in);                             // 0x24ea98 (instance_put2.cpp)
-void instance_detach2(Instance* in, Instance* child, u32 keep);       // 0x24d574 (instance_put2.cpp)
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+void instance_def_release2(Instance* in);
+void instance_detach2(Instance* in, Instance* child, u32 keep);
 struct C13Part;
-void c13_part_release2(C13Part* o);                                   // 0x28bfec (c13_frame2.cpp)
-void c13_part_mask(C13Part* o, u32 bits);                             // 0x27c298 (c13_finish.cpp)
-Instance* instance_from_name2(const char* name);                      // 0x24ee58 (instance2.cpp)
-void* find_hashed(u32 hash);                                          // 0x2b26c4 (class_loader.cpp)
-void* skipmap_find(SkipMap* m, const be<u32>* key);                   // 0x3a61e0
-u32 skipmap_remove(SkipMap* m, const be<u32>* key, void* value);      // 0x3a6254
-}  // namespace gowc::engine
-
-namespace gowc::game {
-void hammer_souls_frame_c9();   // 0x111308 (hammer_c9.cpp)
-void creature_play_named2(u8* c, const char* name);   // 0x62548 (rage_titans2.cpp)
-void save_hero_to_record2(u8* player);   // 0x8c814 (save2.cpp)
-void game_pickup_line_show2(f32 t, u8* g, s32 id);   // 0x31d20 (game_object2.cpp)
+void c13_part_release2(C13Part* o);
+void c13_part_mask(C13Part* o, u32 bits);
+Instance* instance_from_name2(const char* name);
+void* find_hashed(u32 hash);
+void* skipmap_find(SkipMap* m, const be<u32>* key);
+u32 skipmap_remove(SkipMap* m, const be<u32>* key, void* value);
 }
 
 namespace gowc::game {
-void anim_ctl_forget2(u8* ctl, u32 anim);   // 0xcf2c0 (blades2.cpp)
-void anim_ctl_add_player2(u8* ctl, u8* player);   // 0xce2f0 (blades2.cpp)
-void hv_anims_follow2(u32 hv);                    // 0xe7cdc (hit_volume2.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);   // 0x256c6c (creature2.cpp)
-s32 anim_record_find_name2(u8* record, const char* name, s32 any_kind);   // 0x224db8 (chest2.cpp)
-void rage_add2(u8* player, f32 v, s32 force);   // 0x8a580 (rage_titans2.cpp)
-void stat_add2(u32 which, s32 n);                // 0xce150 (rage_titans2.cpp)
-void player_hint2(void* p, u32 n);               // 0x8a91c (player_steps2.cpp)
-u32 story_flag_test2(void*, u32 bit);            // 0x89e88 (trophy_watch2.cpp)
-void game_play_sound2(void* gv, s32 slot, const char* sound);   // 0x320c4 (game_object2.cpp)
-void hero_red_orbs_set2(u8* p, u32 orbs);        // 0x8af98 (below)
-void actor_tint_tree2(u8* a, engine::Vec4 tint);   // 0x64340 (creature2.cpp)
-}  // namespace gowc::game
-namespace gowc::game {
-void chained_look_chaos2(u8* e);   // 0xd6ca4 (blades2.cpp): the blades' look off
-void chained_look_god2(u8* e);     // 0xd6da8 (blades2.cpp): the god blades' look on
+void hammer_souls_frame_c9();
+void creature_play_named2(u8* c, const char* name);
+void save_hero_to_record2(u8* player);
+void game_pickup_line_show2(f32 t, u8* g, s32 id);
+}
 
-void prompt_queue_show2(s32 id, f32 t, u32, s32 kind);   // 0xb40a4 (player_steps2.cpp)
-void prompt_queue_held2(s32 id, s32 a, s32 b, s32 c);    // 0xb3ffc (game_flow2.cpp)
+namespace gowc::game {
+void anim_ctl_forget2(u8* ctl, u32 anim);
+void anim_ctl_add_player2(u8* ctl, u8* player);
+void hv_anims_follow2(u32 hv);
+s32 model_find_joint2(engine::Model* m, u32 hash);
+s32 anim_record_find_name2(u8* record, const char* name, s32 any_kind);
+void rage_add2(u8* player, f32 v, s32 force);
+void stat_add2(u32 which, s32 n);
+void player_hint2(void* p, u32 n);
+u32 story_flag_test2(void*, u32 bit);
+void game_play_sound2(void* gv, s32 slot, const char* sound);
+void hero_red_orbs_set2(u8* p, u32 orbs);
+void actor_tint_tree2(u8* a, engine::Vec4 tint);
+}
+namespace gowc::game {
+void chained_look_chaos2(u8* e);
+void chained_look_god2(u8* e);
+
+void prompt_queue_show2(s32 id, f32 t, u32, s32 kind);
+void prompt_queue_held2(s32 id, s32 a, s32 b, s32 c);
 
 struct BloodGlobals;
-extern BloodGlobals g_blood;   // blood_spots.cpp (shared; GOW2 0x58b9c8): +0 the state
+extern BloodGlobals g_blood;
 
-// other GOW2 files
-u8* save_slot_record2(s32 i);                                         // 0xbaa28 (save2.cpp)
-s32 save_highest_flag2();                                             // 0xbaa48 (save2.cpp)
-void save_unlocks_set2(u32 v);                                       // 0xbaa98 (save2.cpp)
-void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);   // 0x62934 (creature2.cpp)
-u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);            // 0x62ae8 (creature2.cpp)
-void actor_wake_tree2(u8* a);                                         // 0x65eac (creature2.cpp)
-void game_prompts_redraw2(u32 g);                                     // 0x31bc0 (game_object2.cpp)
-void game_hero_hud_reset2(u32 g);                                     // 0x2f594 (game_object2.cpp)
-void prompts_reset2();                                                // 0xb62b4 (game_init.cpp)
-void script_counters_reset2();                                        // 0x14e58 (script_entities2.cpp)
-void rage_counters_clear();                                           // 0x442e4 (src/engine/game/level_helpers.cpp)
-void player_controls_reset2(u8* s);                               // 0x976cc (player_controls2.cpp)
-void level_wad_prefill(const char* name);                             // 0x4147c (level_system.cpp)
-// creature2.cpp: the aura (0x18 bytes) and the anim controller
-void aura_release2(u8* a);                                            // 0xd01a8
-u32 aura_put_away2(const u8* a);                                      // 0xd0254
-void aura_put_away_all2(u8* a);                                       // 0xd1100
-u32 aura_attached_to2(u8* a, const char* name);                       // 0xd1188
-void aura_attach2(u8* a, const char* name);                           // 0xd0a1c
-s32 anim_ctl_bank_index2(u8* ac, u32 hash);                           // 0xcecfc
-void hero_weapon_bank_bone2(u32 on, u32 drop);                        // 0xfbef0 (below)
-void hero_weapon_bank_hammer2(u32 on, u32 drop);                      // 0x110854
-void hero_weapon_bank_olympus2(u32 on, u32 drop);                     // 0x11e50c
+u8* save_slot_record2(s32 i);
+s32 save_highest_flag2();
+void save_unlocks_set2(u32 v);
+void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);
+u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);
+void actor_wake_tree2(u8* a);
+void game_prompts_redraw2(u32 g);
+void game_hero_hud_reset2(u32 g);
+void prompts_reset2();
+void script_counters_reset2();
+void rage_counters_clear();
+void player_controls_reset2(u8* s);
+void level_wad_prefill(const char* name);
+void aura_release2(u8* a);
+u32 aura_put_away2(const u8* a);
+void aura_put_away_all2(u8* a);
+u32 aura_attached_to2(u8* a, const char* name);
+void aura_attach2(u8* a, const char* name);
+s32 anim_ctl_bank_index2(u8* ac, u32 hash);
+void hero_weapon_bank_bone2(u32 on, u32 drop);
+void hero_weapon_bank_hammer2(u32 on, u32 drop);
+void hero_weapon_bank_olympus2(u32 on, u32 drop);
 
 namespace {
 
@@ -166,19 +153,18 @@ be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// the hero state (0x5775b8; 4-byte packed: the u64 sits at +0x40 of a 0x3b4-byte block)
 #pragma pack(push, 4)
 struct HeroState2 {
     u8 _00[0x40];
-    be<u64> story_flags;     // 0x40 (game_story_flag_test2 / _set2, trophy_watch2.cpp)
+    be<u64> story_flags;     // 0x40
     u8 _48[8];
     be<u32> _50;             // 0x50
-    be<u32> items;           // 0x54 owned items: bit item-1 (0x400000 / 0x800000 from the unlocks)
+    be<u32> items;           // 0x54
     be<u32> _58;             // 0x58
-    be<f32> health;          // 0x5c (0 in an empty save record)
+    be<f32> health;          // 0x5c
     be<f32> magic;           // 0x60
-    be<f32> bar3;            // 0x64 the third bar
-    be<f32> _68;             // 0x68 100 at a reset
+    be<f32> bar3;            // 0x64
+    be<f32> _68;             // 0x68
     be<u32> _6c;             // 0x6c
     be<s32> orbs;            // 0x70
     be<u16> counts[9];       // 0x74..0x84
@@ -186,20 +172,20 @@ struct HeroState2 {
     u8 magic_level;          // 0x87
     u8 bar3_level;           // 0x88
     u8 _89, _8a, _8b, _8c, _8d, _8e, _8f, _90, _91, _92;   // 0x89
-    u8 last_item;            // 0x93 the last item given (cleared when it is taken)
-    u8 weapon;               // 0x94 the held item (0x11 at a reset)
-    u8 _95;                  // 0x95 1 at a reset
-    u8 eyes;                 // 0x96 Gorgon eyes (item 8)
-    u8 feathers;             // 0x97 Phoenix feathers (item 9)
+    u8 last_item;            // 0x93
+    u8 weapon;               // 0x94
+    u8 _95;                  // 0x95
+    u8 eyes;                 // 0x96
+    u8 feathers;             // 0x97
     u8 _98, _99, _9a, _9b;   // 0x98
-    u8 count4;               // 0x9c item 4's count
-    u8 unlocked;             // 0x9d bits 1..6: unlock switches the save turned on
+    u8 count4;               // 0x9c
+    u8 unlocked;             // 0x9d
     u8 _9e[2];
-    be<u32> state;           // 0xa0 bits: 0x20 the HUD levels changed, 0x40, 0x200, 0x1e00 kept over a reset
+    be<u32> state;           // 0xa0
     u8 _a4[0x300];
-    be<u32> follow;          // 0x3a4 the hero's followed effect (0x57795c)
+    be<u32> follow;          // 0x3a4
     u8 _3a8[8];
-    bep<void> player;        // 0x3b0 the hero's listener (0x577968)
+    bep<void> player;        // 0x3b0
 };
 #pragma pack(pop)
 #pragma clang diagnostic push
@@ -219,16 +205,13 @@ u8* game() { return p8(g_005761f4); }
 u8* gbl() { return p8(g_00576790); }
 u8* creature_of(u8* p) { return p8(w(p, 4)); }
 
-// the self-relative table at `at` (offset in the top 20 bits; none: address 0 is read, as on the PS3)
 u8* rel12(u8* at) {
     const s32 o = s32(u32(w(at, 0)));
     return o ? at + (o >> 12) : nullptr;
 }
-// GBL_Global's level table at +off (0 health, 4 magic, 8 the third bar), entry `level`
 s16 level_value(u32 off, u32 level) {
     return s16(u16(*reinterpret_cast<const be<u16>*>(reinterpret_cast<uintptr_t>(rel12(gbl() + off)) + level * 2)));
 }
-// v held to lo..hi in the PS3's compare order (a NaN gives hi)
 f32 clamp_to(f32 v, f32 lo, f32 hi) {
     if (!(v > lo)) v = lo;
     if (!(v < hi)) v = hi;
@@ -236,7 +219,6 @@ f32 clamp_to(f32 v, f32 lo, f32 hi) {
 }
 bool owned(u32 item) { return (u32(H().items) & (1u << (item - 1))) != 0; }
 
-// the world's (class 0x16) current level's level class, and the world level named `name` in it
 engine::WorldLevel* world_wad_level2(const char* name) {
     u8* wb = reinterpret_cast<u8*>(engine::world_class());
     u8* entry = p8(u32(w(wb, 0x24)) + u32(w(wb, 0x44)) * 0xc);
@@ -244,7 +226,6 @@ engine::WorldLevel* world_wad_level2(const char* name) {
     return engine::level_class_find(ptr<engine::LevelClass>(lk ? lk - 4 : 0), name);
 }
 
-// a 0x3f7 message (the "reset" message) posted to an instance through the post office (class 19)
 void post_reset_message(u32 instance) {
     struct {
         be<u16> type;
@@ -255,7 +236,6 @@ void post_reset_message(u32 instance) {
     engine::message_post2(engine::obj_class_by_index(19), ptr<void>(instance), &msg);
 }
 
-// an object killed: its state bits 1 and 2 set, then its class deactivates it
 void obj_kill(u32 o) {
     auto* h = ptr<engine::ObjHdr>(o);
     h->state = u16(u16(h->state) | 3);
@@ -270,13 +250,9 @@ void instance_release_slot(u8* at) {
     }
 }
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------------------------
-// the effect handles of a level, and the magics' levels
-
-// @gow2 000c38b4  GOW1 orb::handles_release_level 0xaf4f0 with GOW2's additions: the level object's class told
-// (slot 16) first, the post office's slot 17 after
+// @gow2 000c38b4
 void level_handles_release2(u8* level) {
     if (!level) return;
     auto* hdr = reinterpret_cast<engine::ObjHdr*>(level + 4);
@@ -295,25 +271,24 @@ void level_handles_release2(u8* level) {
     po->vt->slot_44(po);
 }
 
-// @gow2 0010e080  (GOW1 magic_lightning_level 0xea3a8's shape) the world level "WAD_R_Perm"
+// @gow2 0010e080
 engine::WorldLevel* level_perm2() { return world_wad_level2("WAD_R_Perm"); }
-// @gow2 0010a484  "WAD_R_M_Elctrc"
+// @gow2 0010a484
 engine::WorldLevel* level_electric2() { return world_wad_level2("WAD_R_M_Elctrc"); }
-// @gow2 001186a4  "WAD_R_M_Medusa"
+// @gow2 001186a4
 engine::WorldLevel* level_medusa2() { return world_wad_level2("WAD_R_M_Medusa"); }
-// @gow2 001082c8  "WAD_R_M_Earth"
+// @gow2 001082c8
 engine::WorldLevel* level_earth2() { return world_wad_level2("WAD_R_M_Earth"); }
-// @gow2 00116160  "WAD_R_M_Lghtn"
+// @gow2 00116160
 engine::WorldLevel* level_lightning2() { return world_wad_level2("WAD_R_M_Lghtn"); }
 
-// @gow2 0010df10  the lightning state's nine instances (+8..+0x28) handed back
+// @gow2 0010df10
 void lightning_instances_release2() {
     if (!w(g_0058d778, 8)) return;
     for (u32 off = 8; off != 0x2c; off += 4) instance_release_slot(g_0058d778 + off);
 }
 
-// @gow2 0010df94  the lightning state's nine instances (+8..+0x28) activated by their class, +0xf8 -1, and attached to
-// the hero's instance at the joints listed from +0x2c (s16 each)
+// @gow2 0010df94
 void lightning_instances_attach2() {
     u8* c = p8(w(p8(u32(g_00577968)), 4));
     auto* hin = ptr<engine::Instance>(u32(w(c, 4)));
@@ -327,11 +302,7 @@ void lightning_instances_attach2() {
     }
 }
 
-// @gow2 0010e844  the lightning state's nine instances made in the "WAD_R_Perm" level (entered with its class's slot
-// 0x40, left with class 22's slot 0x44): goGodModeArm x2, goGodModeArmGlow x2, goGodModeBack, goGodModeLeg x2,
-// goGodModeLegGlow x2 (+8..+0x28); each one's model part (child slot 15) drawn (+0xc0 bit 61 set, +0xc8's cleared,
-// mask 0x40) and the instance deactivated. Then the hero model's joints for them (+0x2c.., s16): l/rHumerus,
-// l/rRadius, vertebrae3, l/rFemur, l/rTibia. Checked against the asm.
+// @gow2 0010e844
 void lightning_instances_make2() {
     u8* lvl = reinterpret_cast<u8*>(level_perm2());
     auto* lh = reinterpret_cast<engine::ObjHdr*>(lvl + 4);
@@ -366,10 +337,7 @@ void lightning_instances_make2() {
     po->vt->slot_44(po);
 }
 
-// @gow2 0010f140  the golden arm's instances (0x58d7cc; called by magic_instances_set2 in player2.cpp): the three
-// "goGoldenShoulder" / "goGoldenArmUpper" / "goGoldenArmLower" instances made, each one's part (link +0xb8 at the
-// draw slot) marked like the lightning's (+0xc0 bit 61 set, +0xc8's cleared, part mask 0x40) and deactivated; the
-// player model's joints rClavicle, rHumerus and rRadius kept at +0 / +2 / +4. Checked against the asm.
+// @gow2 0010f140
 void golden_arm_instances_make2() {
     static const char* const kNames[3] = {"goGoldenShoulder", "goGoldenArmUpper", "goGoldenArmLower"};
     for (u32 i = 0; i < 3; ++i) w(g_0058d7cc, 8 + 4 * i) = addr_of(engine::instance_from_name2(kNames[i]));
@@ -395,8 +363,7 @@ void golden_arm_instances_make2() {
         at<be<u16>>(g_0058d7cc, 2 * i) = u16(model_find_joint2(model, engine::name_hash(kJoints[i], 0)));
 }
 
-// @gow2 0010ebc4  the lightning state's hero colour: with `on` the instances made (when the state allows) and the
-// hero coloured by the item level's colour; off: the instances dropped (state bit 0x200), the colour white
+// @gow2 0010ebc4
 void lightning_state_set2(u32 on) {
     u8* player = reinterpret_cast<u8*>(H().player.get());
     u8* c = creature_of(player);
@@ -417,7 +384,7 @@ void lightning_state_set2(u32 on) {
         u8* body = p8(engine::vcall<u32>(c, 14));
         if (const u32 a = w(body, 4); a && p8(w(p8(a), 4))[0x20] == 1) chained_look_god2(p8(a));
         if (const u32 b = w(body, 8); b && p8(w(p8(b), 4))[0x20] == 1) chained_look_god2(p8(b));
-        f(player, 0x18) = 40.0f;   // TOC 0x53c318
+        f(player, 0x18) = 40.0f;
         if (!u32(g_00576774)) rage_add2(player, -f(e, 0x28), 0);
         H().state = u32(H().state) | 0x200;
         return;
@@ -429,7 +396,7 @@ void lightning_state_set2(u32 on) {
         const u32 obj = w(c, 0x1a0);
         if (void* fx = engine::find_hashed(w(e, 0x40))) engine::c26_obj_stop_sound2(ptr<void>(obj), addr_of(fx));
         alignas(8) be<f32> col[4];
-        for (auto& v : col) v = 1.0f;   // TOC 0x53c2c4
+        for (auto& v : col) v = 1.0f;
         actor_tint_tree2(c, engine::Vec4{f32(col[0]), f32(col[1]), f32(col[2]), f32(col[3])});
         u8* body = p8(engine::vcall<u32>(c, 14));
         if (const u32 a = w(body, 4); a && p8(w(p8(a), 4))[0x20] == 1) chained_look_chaos2(p8(a));
@@ -438,7 +405,7 @@ void lightning_state_set2(u32 on) {
     H().state = u32(H().state) & ~0x200u;
 }
 
-// @gow2 0010ef50  the lightning magic ended: its colour off, its instances dropped, its level's handles released
+// @gow2 0010ef50
 void lightning_end2() {
     lightning_state_set2(0);
     lightning_instances_release2();
@@ -446,30 +413,28 @@ void lightning_end2() {
     w(g_0058d778, 0x50) = 0u;
 }
 
-// @gow2 0010a500  the electric magic ended: its command killed, its level's handles released
+// @gow2 0010a500
 void electric_end2() {
     if (const u32 o = w(g_0058d5e8, 0x180)) obj_kill(o);
     level_handles_release2(reinterpret_cast<u8*>(level_electric2()));
 }
 
-// @gow2 00118720  the Medusa magic's level's handles released
+// @gow2 00118720
 void medusa_end2() { level_handles_release2(reinterpret_cast<u8*>(level_medusa2())); }
 
-// @gow2 00108344  (GOW1 raise_dead_end 0xf6e18's place) the earth magic's command killed, its level's handles
-// released
+// @gow2 00108344
 void earth_end2() {
     if (const u32 o = w(g_0058cfc8, 0x5f8)) obj_kill(o);
     level_handles_release2(reinterpret_cast<u8*>(level_earth2()));
 }
 
-// @gow2 00116118  a bolt record's instance (+0) handed back
+// @gow2 00116118
 void bolt_free2(u8* r) {
     if (const u32 in = w(r, 0)) engine::instance_def_release2(ptr<engine::Instance>(in));
     w(r, 0) = 0u;
 }
 
-// @gow2 001161dc  the lightning bolts ended: each of the five records' target (a live handle +4) back to white and
-// the record freed; the six instances (+0x54) and the three others handed back; the level's handles released
+// @gow2 001161dc
 void bolts_end2() {
     for (u32 i = 0; i < 5; i++) {
         u8* r = g_0058dad8 + 4 + i * 0x10;
@@ -479,7 +444,7 @@ void bolts_end2() {
                 u8* ent = p8(u32(g_00577518) + (h & 0x1ff) * 0xc + 8);
                 if (u32(w(ent, 0)) == h) {
                     if (const u32 o = w(ent, 8)) {
-                        const engine::Vec4 white{1.0f, 1.0f, 1.0f, 1.0f};   // TOC 0x53c594
+                        const engine::Vec4 white{1.0f, 1.0f, 1.0f, 1.0f};
                         foe::instance_tint_models(ptr<engine::Instance>(u32(w(p8(o), 4))), white);
                     }
                 }
@@ -495,13 +460,13 @@ void bolts_end2() {
     level_handles_release2(reinterpret_cast<u8*>(level_lightning2()));
 }
 
-// @gow2 00142a54  1 when 0x58de30's instance or either object is set
+// @gow2 00142a54
 u32 cutscene_objs_live2() {
     if (w(g_0058de30, 0) || w(g_0058de30, 4)) return 1;
     return w(g_0058de30, 8) ? 1u : 0u;
 }
 
-// @gow2 00142f44  0x58de30's instance handed back and its two objects killed
+// @gow2 00142f44
 void cutscene_objs_end2() {
     if (!cutscene_objs_live2()) return;
     instance_release_slot(g_0058de30);
@@ -509,8 +474,7 @@ void cutscene_objs_end2() {
     if (const u32 o = w(g_0058de30, 8)) obj_kill(o);
 }
 
-// @gow2 000d3830  GOW1 blood_spots_clear 0xbf788 (GOW2's state: the part at +0x648, 0x2c0 bytes of emitters at +4,
-// 0x380 of spots at +0x2c4, the live counts at +0x64c / +0x64d)
+// @gow2 000d3830
 void blood_spots_clear2() {
     auto* bg = reinterpret_cast<u8*>(&g_blood);
     u8* s = p8(w(bg, 0));
@@ -522,16 +486,15 @@ void blood_spots_clear2() {
     p8(w(bg, 0))[0x64c] = 0;
 }
 
-// @gow2 001124b8  two words cleared, two floats back to 1
+// @gow2 001124b8
 void hero_fx_scale_reset2() {
     w(g_0058da44, 0) = 0u;
-    f(g_0054ed0c, 4) = 1.0f;   // TOC 0x53c43c
+    f(g_0054ed0c, 4) = 1.0f;
     f(g_0054ed0c, 0) = 1.0f;
     w(g_0058da44, 4) = 0u;
 }
 
-// @gow2 00140068  the object behind the handle at 0x58dde0 told 0x3f7 (with `owner`: only when its level's +0x88 is
-// `owner`); the handle forgotten; outside the flow states 2..7 the hero's creature +0x308 back to +0x30c and woken
+// @gow2 00140068
 void held_object_drop2(u32 owner) {
     const u32 h = w(g_0058dde0, 0);
     u8* ent = p8(u32(g_00577518) + (h & 0x1ff) * 0xc + 8);
@@ -554,18 +517,13 @@ void held_object_drop2(u32 owner) {
     actor_wake_tree2(c);
 }
 
-// @gow2 0011434c  the bound object's (0x58da88) parts (+0x1c.., 12 slots) take its +8 value at their +0xac
+// @gow2 0011434c
 void bound_parts_set2(u8* s) {
     for (u32 off = 0x1c; off < 0x4c; off += 4)
         if (const u32 part = w(s, off)) *ptr<be<f32>>(part + 0xac) = *reinterpret_cast<const be<f32>*>(s + 8);
 }
 
-// @gow2 00114530  the bound object (the Icarus wings, 0x58da88) put away by its state (+0x4d, signed): 1 (coming
-// out): state 5, the value (+8) zeroed and the parts set, its animation player (instance +0xfc model +0x8c) taken off
-// the hero's controller (hero slot 13); 2 (out): the GBL block's +0x324 clip (+8 hash) played on it at -1 blend
-// with the rate +0xc when found, the value zeroed and the parts set, SND_ICARUS_IN on the hero, the clip's handle
-// (+0x44) pointed back at it (the PS3 writes through a zero handle when no clip was found), the player off the
-// controller, the handle kept (+0x14), state 3; other states nothing
+// @gow2 00114530
 void bound_object_stop2(u8* s) {
     const s8 st = s8(s[0x4d]);
     if (st == 1) {
@@ -596,9 +554,7 @@ void bound_object_stop2(u8* s) {
     s[0x4d] = 3;
 }
 
-// @gow2 001150b4  the bound object (0x58da88) let go when it is on (+0x4d): its parts released, its instance's
-// matrix taken as it is now, detached from the hero, its class 15 / 0x20 children off, its object (+0xc) removed and
-// killed, the instance handed back
+// @gow2 001150b4
 void bound_object_release2(u8* s) {
     if (!s[0x4d]) return;
     u8* player = reinterpret_cast<u8*>(H().player.get());
@@ -628,18 +584,15 @@ void bound_object_release2(u8* s) {
 }
 
 namespace {
-// @gow2 001143ac  the bound object's instance (+0x10) has no playing child (the class-17 child list, its objects'
-// +0x160 count, nodes 0x14 into them): 1, else 0
+// @gow2 001143ac
 s32 bound_anim_done2(u8* s) {
     for (u32 node = *ptr<be<u32>>(u32(w(s, 0x10)) + 0xb8 + u32(g_007eec74[17]) * 4); node != 0; node = *ptr<be<u32>>(node))
         if (s32(u32(*ptr<be<u32>>(node - 0x14 + 0x160))) > 0) return 0;
     return 1;
 }
-}  // namespace
+}
 
-// @gow2 0011533c  the bound object's (0x58da88) handle callback, by its state (+0x4d): 1 counts frames (+0x4c) and
-// on the third turns its instance's class 15 / 0x20 children on (state 2); 2 sets the parts; 3 zeroes the value
-// (+8) and sets the parts; 4 the same, first going to 5 when its animations are done; 5 lets it go
+// @gow2 0011533c
 void bound_object_frame2() {
     u8* s = g_0058da88;
     switch (s[0x4d]) {
@@ -665,26 +618,13 @@ void bound_object_frame2() {
 }
 
 namespace {
-// the first object of an instance's class `cls` child list (its link - 0x14), 0 when empty
 u32 child_obj2(u32 in, u32 cls) {
     const u32 link = *ptr<be<u32>>(in + 0xb8 + u32(g_007eec74[cls]) * 4);
     return link ? link - 0x14 : 0u;
 }
-}  // namespace
+}
 
-// @gow2 0011473c  the Icarus wings (0x58da88) brought out (state 1, "coming out": hidden until bound_object_frame2
-// turns their classes 15 / 0x20 on three frames later), made first when needed, by the state (+0x4d, signed):
-// 1: nothing. 0: a class-4 handle (flags 0x1000) running bound_object_frame2; the hero's joint GBL +0x324 +4 and
-// the scale +0x10; state 1, +0x4c 0; with no instance yet (+0x10) one from the hash GBL +0x324 +0: its class 15
-// part's draw block (d = +0x1c +0x20 +0; d +0x54 +0x44 +0x10) kept at +0x18, the part's flag 8 set (+0xc0) and
-// cleared (+0xc8), d's +0x4c object put off when on; up to 12 class 25 children with kind (+8 bits 16..27) <= 10 kept as the
-// parts (+0x1c.., their +0xac 0); the "turbulence" clip played on its class 3 player; its local matrix the scale
-// (no move), touched and attached to the hero at the joint. Then its player added to the hero's controller (slot
-// 13) and the hit volumes' animations made to follow (hero +0x1c0), class 15 / 0x20 off, the draw block's +0x22 0,
-// the value (+8) 0 and the parts set, the handle added to the instance and activated, kept at +0xc.
-// Other states: the draw block's +0x22 0; state 3 also lets go of its clip handle (+0x14, its +0x44 cleared);
-// unless state 2 the player goes back on the hero's controller (`follow`: the hit volumes follow too); then class
-// 15 / 0x20 off and state 1
+// @gow2 0011473c
 void bound_object_bring_out2(u8* s, u32 follow) {
     const s8 st = s8(s[0x4d]);
     if (st == 1) return;
@@ -715,7 +655,7 @@ void bound_object_bring_out2(u8* s, u32 follow) {
     s[0x4d] = 1;
     s[0x4c] = 0;
     if (!w(s, 0x10)) {
-        const f32 z = sc * 0.0f;   // TOC 0x53c524
+        const f32 z = sc * 0.0f;
         engine::Instance* in = engine::instance_from_hash2(w(t, 0));
         w(s, 0x10) = addr_of(in);
         u8* part = p8(child_obj2(addr_of(in), 15));
@@ -744,7 +684,7 @@ void bound_object_bring_out2(u8* s, u32 follow) {
         }
         const s32 clip = anim_record_find_name2(p8(w(p8(child_obj2(w(s, 0x10), 3)), 0x1c)), "turbulence", 0);
         engine::anim_play_clip2(-1.0f, ptr<engine::Obj>(child_obj2(w(s, 0x10), 3)), u32(clip), nullptr, 0, 1, 0);
-        u8* m = p8(w(s, 0x10)) + 0x20;   // the local matrix: the scale, no move
+        u8* m = p8(w(s, 0x10)) + 0x20;
         const f32 rows[16] = {sc, z, z, 0.0f, z, sc, z, 0.0f, z, z, sc, 0.0f, z, z, z, 1.0f};
         for (u32 i = 0; i < 16; i++) {
             if (i == 3 || i == 7 || i == 11) w(m, 4 * i) = 0u;
@@ -769,29 +709,24 @@ void bound_object_bring_out2(u8* s, u32 follow) {
     w(s, 0xc) = addr_of(h);
 }
 
-// @gow2 0028da0c  0x7f3fa0: identity, +0x40 cleared
+// @gow2 0028da0c
 void camera_shake_reset2() {
     u8* m = g_007f3fa0;
-    for (u32 i = 0; i < 16; i++) f(m, 4 * i) = (i % 5) == 0 ? 1.0f : 0.0f;   // TOC 0x53f6c0
+    for (u32 i = 0; i < 16; i++) f(m, 4 * i) = (i % 5) == 0 ? 1.0f : 0.0f;
     at<be<u64>>(m, 0x40) = 0;
 }
 
-// @gow2 0012c2ac  the camera shake reset, two matrices back to identity, the object of 0x58dc30's record told 0x3f7
+// @gow2 0012c2ac
 void hero_cam_reset2() {
     camera_shake_reset2();
     for (u8* m : {g_0058ba24, g_0058b9e4})
-        for (u32 i = 0; i < 16; i++) f(m, 4 * i) = (i % 5) == 0 ? 1.0f : 0.0f;   // TOC 0x53c854
+        for (u32 i = 0; i < 16; i++) f(m, 4 * i) = (i % 5) == 0 ? 1.0f : 0.0f;
     if (const u32 r = w(g_0058dc30, 4)) post_reset_message(w(p8(w(p8(r), 4)), 4));
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the hero state
+void cam_entity_point2(engine::Vec4* out, u32 ent, u8* mode);
 
-void cam_entity_point2(engine::Vec4* out, u32 ent, u8* mode);   // 0x60974 (follow_cam2.cpp)
-
-// @gow2 0008d110  the player in a fight: its actor's group (+0x1c4 -> +0xc) has a target (the +0xe0 handles, +0x1a8
-// of them; the last one found in the slot table counts for a stale one) whose actor has flag 0x80000 (+0xec) and
-// whose tweak block (+0x3ac) has bit 2 at +0xe
+// @gow2 0008d110
 u32 hero_engaged2(u32 player) {
     const u32 actor = w(p8(player), 4);
     if (!actor) return 0;
@@ -807,7 +742,7 @@ u32 hero_engaged2(u32 player) {
             u8* rec = p8(u32(g_00577518) + (h & 0x1ff) * 0xc + 8);
             if (u32(w(rec, 0)) == h) obj = w(rec, 8);
         }
-        if (!obj) continue;   // (the PS3 reads address 4: 0)
+        if (!obj) continue;
         const u32 a = w(p8(obj), 4);
         if (!a || !(u32(w(p8(a), 0xec)) & 0x80000u)) continue;
         if (u16(*reinterpret_cast<be<u16>*>(p8(w(p8(obj), 0x3ac)) + 0xe)) & 2) return 1;
@@ -815,22 +750,21 @@ u32 hero_engaged2(u32 player) {
     return 0;
 }
 
-// @gow2 0008a390  the hero's point: its followed effect's point for the camera
+// @gow2 0008a390
 void hero_point2(engine::Vec4* out) { cam_entity_point2(out, u32(H().follow), nullptr); }
 
-// @gow2 0008a444  the hero's first template effect started; it becomes the followed effect
+// @gow2 0008a444
 void hero_effect_on2(u8* p) {
     if (u8* e = actor_effects_start2(0.0f, 0.0f, 0.0f, creature_of(p), 0)) H().follow = addr_of(e);
 }
 
-// @gow2 0008a48c  the hero's first template effect stopped; no followed effect
+// @gow2 0008a48c
 void hero_effect_off2(u8* p) {
     actor_effects_stop2(0.0f, 0.0f, 0.0f, creature_of(p), 0, 1);
     H().follow = 0u;
 }
 
-// @gow2 0008b4d4  the held item ended (0xf / 0x11 / 0xe); when state bits 0x7c00 were set and its end cleared them,
-// the creature's body (slot 13) +0xd4 back to +0xd0 and its brain (slot 14) +0x14 bit 4
+// @gow2 0008b4d4
 void hero_weapon_end2(u8* p, s32 drop) {
     const u32 was = H().state;
     switch (H().weapon) {
@@ -846,8 +780,7 @@ void hero_weapon_end2(u8* p, s32 drop) {
     w(brain, 0x14) = u32(w(brain, 0x14)) | 4;
 }
 
-// @gow2 0008c3f4  (GOW1 player_reset 0x782ec) the hero reset: the creature told 0x3f7 and reset (slot 3) with its
-// first effect again, every magic's state ended, the counters and prompts cleared, the listener's state cleared
+// @gow2 0008c3f4
 void hero_reset2(u8* p) {
     u8* c = creature_of(p);
     post_reset_message(w(c, 4));
@@ -884,8 +817,7 @@ void hero_reset2(u8* p) {
     game_hero_hud_reset2(g_005761f4);
 }
 
-// @gow2 0008c630  (GOW1 player_stats_reset 0x789ec) the reset, then the state for a new life: health from the level
-// table, magic 0, the counts and levels 0, the held item 0x11; the target off; the bound object and camera reset
+// @gow2 0008c630
 void hero_stats_reset2(u8* p) {
     H().state = u32(H().state) & 0x1e00u;
     hero_reset2(p);
@@ -894,7 +826,7 @@ void hero_stats_reset2(u8* p) {
     f(c, 0x174) = full;
     engine::actor_set_164(reinterpret_cast<engine::Actor*>(c), full);
     HeroState2& h = H();
-    h._68 = 100.0f;   // TOC 0x53a780
+    h._68 = 100.0f;
     h._50 = 0u;
     h.health = f(c, 0x170);
     h.weapon = 0x11;
@@ -926,8 +858,7 @@ void hero_stats_reset2(u8* p) {
     render::texture_set_visit(nullptr, nullptr);
 }
 
-// @gow2 0008a7b0  the health level set (up to 4); a continued game only raises it (a lower one: the creature's
-// health set from the current level instead)
+// @gow2 0008a7b0
 void hero_health_level_set2(u8* p, u32 level) {
     if (level > 4) return;
     if (u32(g_0057678c) && s32(level) < s32(H().health_level)) {
@@ -940,8 +871,7 @@ void hero_health_level_set2(u8* p, u32 level) {
     H().state = u32(H().state) | 0x20;
 }
 
-// @gow2 00089b34  the magic level set (up to 5); a continued game only raises it (a lower one: magic held to the
-// current level's full)
+// @gow2 00089b34
 void hero_magic_level_set2(u8*, u32 level) {
     if (level > 5) return;
     if (u32(g_0057678c) && s32(level) < s32(H().magic_level)) {
@@ -954,7 +884,7 @@ void hero_magic_level_set2(u8*, u32 level) {
     H().state = u32(H().state) | 0x20;
 }
 
-// @gow2 00089890  how many of `item` the hero has (owned items 1; the counted ones their count)
+// @gow2 00089890
 u8 hero_item_count2(u8*, u32 item) {
     if (item > 0x18) return 0;
     switch (item) {
@@ -966,7 +896,7 @@ u8 hero_item_count2(u8*, u32 item) {
     }
 }
 
-// @gow2 00089984  the most of `item` the hero can have
+// @gow2 00089984
 u32 hero_item_max2(u8*, u32 item) {
     if (item > 0x18) return 0;
     switch (item) {
@@ -977,7 +907,7 @@ u32 hero_item_max2(u8*, u32 item) {
     }
 }
 
-// @gow2 00089a50  a per-item byte of the hero state (0 for the others)
+// @gow2 00089a50
 u8 hero_item_byte2(u32 item) {
     if (item > 0x11) return 0;
     switch (item) {
@@ -993,7 +923,7 @@ u8 hero_item_byte2(u32 item) {
     }
 }
 
-// @gow2 00149018  an item newly owned: its trophy (2 -> 3, 3 -> 1, 5 -> 4, 6 -> 7, 16 -> 5)
+// @gow2 00149018
 void hero_item_trophy_new2(u8* p, u32 item, u32, u32, u32 changed) {
     hero_item_count2(p, item);
     hero_item_byte2(item);
@@ -1008,7 +938,7 @@ void hero_item_trophy_new2(u8* p, u32 item, u32, u32, u32 changed) {
     }
 }
 
-// @gow2 00149130  an item given: all Gorgon eyes (0x13) / Phoenix feathers (0x14), more than 19 of item 4 (0x15)
+// @gow2 00149130
 void hero_item_trophy_count2(u8* p, u32 item, u32, u32) {
     const u32 have = hero_item_count2(p, item);
     hero_item_byte2(item);
@@ -1022,7 +952,7 @@ void hero_item_trophy_count2(u8* p, u32 item, u32, u32) {
     }
 }
 
-// @gow2 00089168  (GOW1 player_hud_sync 0x714ac) the hero state copied into the game object's variables
+// @gow2 00089168
 void hero_hud_sync2(u8*) {
     HeroState2& h = H();
     w(game(), 0x70) = h.eyes;
@@ -1032,7 +962,6 @@ void hero_hud_sync2(u8*) {
     w(game(), 0x80) = (u32(h.items) >> 1) & 1;
     w(game(), 0x84) = u32(h.items) & 1;
     w(game(), 0x8c) = (u32(h.items) >> 2) & 1;
-    // items 14 / 15 / 17 are held ones: shown when owned and (+0x95 set or held)
     u32 v = 0;
     if (u32(h.items) & 0x2000) v = h._95 ? 1u : u32(h.weapon == 0xe);
     w(game(), 0x90) = v;
@@ -1051,18 +980,13 @@ void hero_hud_sync2(u8*) {
         for (u32 i = 0; i < 6; i++) w(game(), 0x280 + 4 * i) = (u32(h.items) >> (18 + i)) & 1;
         return;
     }
-    // a continued game: an unlock switch the save turned on shows as 2
     for (u32 i = 0; i < 6; i++)
         w(game(), 0x280 + 4 * i) = (h.unlocked & (2u << i)) ? 2u : (u32(h.items) >> (18 + i)) & 1;
 }
 
-void hero_hud_counts2(u8*);   // 0x89530 (below)
+void hero_hud_counts2(u8*);
 
-// @gow2 0008db88  the hero's stats filled (the pause menu's pad code): health to its most (+0x174), at least one
-// Gorgon eye and Phoenix feather, item 4 one short of its most, the last item 3, every item owned (+0x54 -1), the
-// creature's +0x36c bit 18; the magic and third bar levels at least 1 (telling the game object, +0x64 / +0x68) and
-// their bars full (the GBL rows +4 / +8 by level, held to 0..row). With `full` the blades' level 4 (also the game's
-// +0x25c) and the other weapons' / magics' levels (+0x8b..+0x92) 2, the HUD counts sent on. Checked against the asm.
+// @gow2 0008db88
 void hero_stats_fill2(u8* p, u32 full) {
     u8* c = creature_of(p);
     engine::actor_set_164(reinterpret_cast<engine::Actor*>(c), f(c, 0x174));
@@ -1093,10 +1017,9 @@ void hero_stats_fill2(u8* p, u32 full) {
     hero_hud_counts2(p);
 }
 
-// @gow2 00089530  the counts, levels and item bytes copied into the game object
+// @gow2 00089530
 void hero_hud_counts2(u8*) {
     HeroState2& h = H();
-    // counts[i] (+0x74 + 2i) -> the game's word; the PS3 copies +0x76..+0x84 first, then +0x74
     static const u16 k_counts[9] = {0x238, 0x23c, 0x240, 0x244, 0x24c, 0x250, 0x254, 0x248, 0x258};
     for (u32 i = 1; i < 9; i++) w(game(), k_counts[i]) = u16(h.counts[i]);
     w(game(), k_counts[0]) = u16(h.counts[0]);
@@ -1115,9 +1038,7 @@ void hero_hud_counts2(u8*) {
     w(game(), 0x298) = h.weapon;
 }
 
-// @gow2 0008974c  an item taken away (with `take`; a continued game keeps items 1 and 0x11): the owned bit cleared
-// for the plain items (item 7 also clears the creature's +0x36c bit 0x40000), the HUD synced, and the last given /
-// held item forgotten when no longer owned
+// @gow2 0008974c
 void hero_item_take2(u8* p, u32 item, u32 take, u32) {
     const u32 mask = 1u << (item - 1);
     if (!(u32(H().items) & mask) || !take) return;
@@ -1137,10 +1058,7 @@ void hero_item_take2(u8* p, u32 item, u32 take, u32) {
     if (const u8 b = H().weapon; b && !owned(b)) H().weapon = 0;
 }
 
-// @gow2 0008e0a0  `count` of `item` given (with `note`, the HUD shows it): owned bit set, its trophy, then by item:
-// the magic level 1 (items 1-3, 6, 16), item 4 counted (all 20: unlock 0x100 kept), item 7 the creature's bit, Gorgon
-// eyes / Phoenix feathers counted (every GBL+0x15 a level up, health / magic refilled), item 11 the third bar,
-// items 14 / 15 / 17 held, 19..22 noted
+// @gow2 0008e0a0
 void hero_item_give2(u8* p, u32 item, u32 count, u32 note) {
     if (u32(g_0057678c) && item == 1) return;
     if (!count) return;
@@ -1151,7 +1069,7 @@ void hero_item_give2(u8* p, u32 item, u32 count, u32 note) {
     const u32 now = old | (1u << (item - 1));
     h.items = now;
     hero_item_trophy_new2(p, item, count, note, now != old ? 1u : 0u);
-    s32 kind = -1, a = 0, b = 0, c = 0;   // the HUD note (kind -1: none)
+    s32 kind = -1, a = 0, b = 0, c = 0;
     switch (item > 0x16 ? 0u : item) {
     case 1: case 2: case 3: case 6: case 16:
         if (h.magic_level == 0) {
@@ -1172,7 +1090,7 @@ void hero_item_give2(u8* p, u32 item, u32 count, u32 note) {
             gowc::game::save_hero_to_record2(p);
             game_flow_save_ask2(7);
         } else {
-            gowc::game::game_pickup_line_show2(5.0f, ptr<u8>(u32(g_005761f4)), 9);   // TOC 0x53a89c
+            gowc::game::game_pickup_line_show2(5.0f, ptr<u8>(u32(g_005761f4)), 9);
         }
         break;
     }
@@ -1263,7 +1181,7 @@ void hero_item_give2(u8* p, u32 item, u32 count, u32 note) {
         if (note && kind == 8) {
             s32 n = s32(note);
             if (u32(g_0057678c)) n += 10;
-            prompt_queue_show2(n, 0.0f, 0, a);   // (kind in r5)
+            prompt_queue_show2(n, 0.0f, 0, a);
         } else {
             prompt_queue_held2(kind, a, b, c);
         }
@@ -1271,8 +1189,7 @@ void hero_item_give2(u8* p, u32 item, u32 count, u32 note) {
     hero_item_trophy_count2(p, item, count, note);
 }
 
-// @gow2 0008e75c  an item picked up (a chest's): 0xc the health refilled (the creature's +0x174), 0xd the magic
-// refilled (to its level's top, held 0..top), 0 nothing, else given once with the note
+// @gow2 0008e75c
 void hero_item_pickup2(u8* p, u32 item, u32 note) {
     if (item == 0xc) {
         u8* c = creature_of(p);
@@ -1288,8 +1205,7 @@ void hero_item_pickup2(u8* p, u32 item, u32 note) {
     hero_item_give2(p, item, 1, note);
 }
 
-// @gow2 0008bae4  a continued game's unlock switches (items 0x40000..0x800000 owned) set from the save's +0x9d bits;
-// switch 0x57677c also gives / takes item 1; two or more switches on: trophy 0x1f
+// @gow2 0008bae4
 void hero_unlocks_apply2(u8* p) {
     if (!u32(g_0057678c) && !u32(g_00576834)) return;
     HeroState2& h = H();
@@ -1314,10 +1230,7 @@ void hero_unlocks_apply2(u8* p) {
     if (s32(on) > 1) platform::trophy_unlock(0x1f);
 }
 
-// @gow2 0008e9dc  (GOW1 player_stats_start 0x78b1c's place) a new life: the state reset; a new game starts at health
-// level 4 / magic level 5 with item 1; otherwise the state comes from a save record (the difficulty's, or the
-// highest flagged one; an empty record: the next ones, then defaults), the unlocks applied, the levels and the
-// magic, the plain items given back; then the health, magic and orbs shown and the counts copied to the HUD
+// @gow2 0008e9dc
 void hero_stats_start2(u8* p) {
     HeroState2& h = H();
     h.story_flags = 0;
@@ -1441,10 +1354,7 @@ void hero_stats_start2(u8* p) {
     hero_hud_counts2(p);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the item levels follow the hero's items (GOW1 player_items_frame 0x7a958)
-
-// @gow2 0008d200  the animation bank `bank` taken off the hero's anim controller's bank stack (+0xe2, top index +0xe6)
+// @gow2 0008d200
 void hero_bank_pop2(u32 player, const char* bank) {
     u8* ac = p8(engine::vcall<u32>(creature_of(p8(player)), 13));
     const s32 idx = anim_ctl_bank_index2(ac, engine::name_hash(bank, 0));
@@ -1460,7 +1370,7 @@ void hero_bank_pop2(u32 player, const char* bank) {
     stack[4] = u8(top - 1);
 }
 
-// @gow2 00091190  the animation bank `bank` pushed on the hero's anim controller's bank stack (unless it is on it)
+// @gow2 00091190
 void hero_bank_push2(u32 player, const char* bank) {
     u8* ac = p8(engine::vcall<u32>(creature_of(p8(player)), 13));
     const s32 idx = anim_ctl_bank_index2(ac, engine::name_hash(bank, 0));
@@ -1469,11 +1379,10 @@ void hero_bank_push2(u32 player, const char* bank) {
     for (s32 i = 0; i < n; i++)
         if (s8(stack[i]) == s8(idx)) return;
     stack[4] = u8(n);
-    stack[n] = u8(idx);   // (a signed index, as on the PS3)
+    stack[n] = u8(idx);
 }
 
-// @gow2 0008ca58  the aura's attachment for the held item: the blades' chains without a sub-weapon (state bits
-// 0x1c00), else the Hammer's (0xf), Olympus' (0x11) or the Bone's (0xe)
+// @gow2 0008ca58
 void hero_aura_pick2(u32 player) {
     u8* aura = p8(engine::vcall<u32>(creature_of(p8(player)), 14));
     if (!(u32(H().state) & 0x1c00)) {
@@ -1489,8 +1398,6 @@ void hero_aura_pick2(u32 player) {
 }
 
 namespace {
-// a sub-weapon's animation bank on (state `bit` set, the bank pushed; not while the weapon is kept away) or off (with
-// `drop` the bank popped; the bit cleared); the aura's attachment picked again when the bit changed
 void weapon_bank_set(u32 on, u32 drop, u32 bit, u32 kept, const char* bank) {
     const u32 player = addr_of(H().player.get());
     if (on) {
@@ -1505,27 +1412,25 @@ void weapon_bank_set(u32 on, u32 drop, u32 bit, u32 kept, const char* bank) {
     H().state = u32(H().state) & ~bit;
     hero_aura_pick2(player);
 }
-}  // namespace
+}
 
-// @gow2 000fbef0  the Bone's bank (state bit 0x400)
+// @gow2 000fbef0
 void hero_weapon_bank_bone2(u32 on, u32 drop) { weapon_bank_set(on, drop, 0x400, w(g_0058cd20, 0), "NB_BoneBank"); }
-// @gow2 00110854  the Hammer's bank (0x800)
+// @gow2 00110854
 void hero_weapon_bank_hammer2(u32 on, u32 drop) { weapon_bank_set(on, drop, 0x800, w(g_0058d7f4, 0x248), "NB_HammerBank"); }
-// @gow2 0011e50c  Olympus' bank (0x1000)
+// @gow2 0011e50c
 void hero_weapon_bank_olympus2(u32 on, u32 drop) { weapon_bank_set(on, drop, 0x1000, w(g_0058dc1c, 8), "NB_OlympusBank"); }
 
-// @gow2 000fc000  the sub-weapon level (the Bone's)
+// @gow2 000fc000
 engine::WorldLevel* level_sub_weapon_bone2() { return world_wad_level2("WAD_R_SubWeapon"); }
-// @gow2 00110964  (the Hammer's)
+// @gow2 00110964
 engine::WorldLevel* level_sub_weapon_hammer2() { return world_wad_level2("WAD_R_SubWeapon"); }
-// @gow2 0011e61c  (Olympus')
+// @gow2 0011e61c
 engine::WorldLevel* level_sub_weapon_olympus2() { return world_wad_level2("WAD_R_SubWeapon"); }
-// @gow2 00142d70  "WAD_R_M_Wind"
+// @gow2 00142d70
 engine::WorldLevel* level_wind2() { return world_wad_level2("WAD_R_M_Wind"); }
 
-// The keeps (GOW1 magic::*_keep): kept away (a cut scene, or the other item of the slot, owns the level) ends the item.
-
-// @gow2 001083cc  (GOW1 raise_dead_keep 0xf6ea0, data)
+// @gow2 001083cc
 void earth_keep2(u32 keep) {
     w(g_0058cfc8, 0x600) = keep;
     if (keep) earth_end2();
@@ -1545,7 +1450,7 @@ void medusa_keep2(u32 keep) {
     w(g_0058db78, 4) = keep;
     if (keep) medusa_end2();
 }
-// @gow2 00143048  (GOW1 medusa_head_keep 0xece08, data)
+// @gow2 00143048
 void wind_keep2(u32 keep) {
     w(g_0058de30, 0x434) = keep;
     if (keep) {
@@ -1553,7 +1458,7 @@ void wind_keep2(u32 keep) {
         level_handles_release2(reinterpret_cast<u8*>(level_wind2()));
     }
 }
-// @gow2 000fc07c  the Bone kept away: its bank off, its object killed, its level's handles released
+// @gow2 000fc07c
 void bone_keep2(u32 keep) {
     w(g_0058cd20, 0) = keep;
     if (!keep) return;
@@ -1561,7 +1466,7 @@ void bone_keep2(u32 keep) {
     if (const u32 o = w(g_0058cd20, 4)) obj_kill(o);
     level_handles_release2(reinterpret_cast<u8*>(level_sub_weapon_bone2()));
 }
-// @gow2 001109e0  the Hammer kept away
+// @gow2 001109e0
 void hammer_keep2(u32 keep) {
     w(g_0058d7f4, 0x248) = keep;
     if (!keep) return;
@@ -1569,7 +1474,7 @@ void hammer_keep2(u32 keep) {
     if (const u32 o = w(g_0058d7f4, 0x244)) obj_kill(o);
     level_handles_release2(reinterpret_cast<u8*>(level_sub_weapon_hammer2()));
 }
-// @gow2 0011e698  Olympus kept away: its instance handed back
+// @gow2 0011e698
 void olympus_keep2(u32 keep) {
     w(g_0058dc1c, 8) = keep;
     if (!keep) return;
@@ -1578,7 +1483,7 @@ void olympus_keep2(u32 keep) {
     level_handles_release2(reinterpret_cast<u8*>(level_sub_weapon_olympus2()));
 }
 
-// @gow2 0008ba1c  trophy 0x12 when any of the game's item levels is above the hero state's copy of it
+// @gow2 0008ba1c
 void hero_levels_trophy2() {
     static const struct { u8 at; u16 off; } k[] = {
         {0x8b, 0x260}, {0x8c, 0x264}, {0x8d, 0x268}, {0x8e, 0x270}, {0x8f, 0x274},
@@ -1593,8 +1498,7 @@ void hero_levels_trophy2() {
     }
 }
 
-// @gow2 00089d8c  (GOW1 player_all_upgraded 0x71790 shape) every upgrade bought: the first item level (+0x89) past 3
-// and six more (+0x8b, +0x8d, +0x91, +0x8e, +0x8f, +0x90) past 1; the player passed is not looked at
+// @gow2 00089d8c
 s32 hero_all_upgraded2(u32) {
     const u8* h = g_005775b8;
     if (h[0x89] <= 3) return 0;
@@ -1605,8 +1509,6 @@ s32 hero_all_upgraded2(u32) {
 }
 
 namespace {
-// item slot `slot` holds `want` and is loaded: the first time, the item's keep lifted, the slot started and its wad
-// prefilled; true. Otherwise false.
 bool item_slot_ready(s32 slot, u32 want, void (*keep)(u32), const char* wad) {
     NamedSlot2* it = level_system2().items[slot].get();
     const u32 fl = it->flags;
@@ -1618,13 +1520,9 @@ bool item_slot_ready(s32 slot, u32 want, void (*keep)(u32), const char* wad) {
     }
     return true;
 }
-}  // namespace
+}
 
-// @gow2 0008d340  (GOW1 player_items_frame 0x7a958) the hero's frame step for the item levels: the game's item levels
-// (+0x25c..+0x298) copied into the hero state (+0x89..+0x94), then each item slot follows its item: 0 the blades
-// ("R_Weapon<hero level>_", argument level | hero level << 16), 4 earth, 5 electric or the bolts, 3 Medusa, 2 wind,
-// 1 the held sub-weapon. A slot whose level is loaded with the right argument is started once; otherwise the item
-// is kept away first and its level asked for on a later frame.
+// @gow2 0008d340
 void hero_items_frame2(u32 player) {
     hero_levels_trophy2();
     HeroState2& h = H();
@@ -1641,7 +1539,6 @@ void hero_items_frame2(u32 player) {
     h.weapon = u8(u32(w(g, 0x298)));
     LevelSystem2& l = level_system2();
 
-    // the blades: the hero level's entry in GBL_Global +0xc0 (0x24 bytes each) must allow a per-level weapon (+0x20 bit 1)
     u32 hero_level = u32(s32(l.hero->index));
     u8* tab = rel12(gbl() + 0xc0);
     u32 high = hero_level << 16;
@@ -1675,14 +1572,12 @@ void hero_items_frame2(u32 player) {
         }
     }
 
-    // earth (item 6)
     const u32 earth = hero_item_byte2(6);
     if (!item_slot_ready(4, earth, earth_keep2, "WAD_R_M_Earth")) {
         if (!w(g_0058cfc8, 0x600)) earth_keep2(1);
         else level_item_load2("R_M_Earth", 4, s32(earth));
     }
 
-    // slot 5: electric (item 2, argument | 0x10000) unless the bolts (item 1) are owned without it
     if (u32(g_0057677c) == 0 && ((u32(h.items) & 2) || !(u32(h.items) & 1))) {
         const u32 v = hero_item_byte2(2) | 0x10000u;
         NamedSlot2* it = l.items[5].get();
@@ -1719,21 +1614,18 @@ void hero_items_frame2(u32 player) {
         }
     }
 
-    // Medusa (item 0x10)
     const u32 medusa = hero_item_byte2(0x10);
     if (!item_slot_ready(3, medusa, medusa_keep2, "WAD_R_M_Medusa")) {
         if (!w(g_0058db78, 4)) medusa_keep2(1);
         else level_item_load2("R_M_Medusa", 3, s32(medusa));
     }
 
-    // wind (item 3)
     const u32 wind = hero_item_byte2(3);
     if (!item_slot_ready(2, wind, wind_keep2, "WAD_R_M_Wind")) {
         if (!w(g_0058de30, 0x434)) wind_keep2(1);
         else level_item_load2("R_M_Wind", 2, s32(wind));
     }
 
-    // the held sub-weapon (0xe Bone, 0xf Hammer, 0x11 Olympus): argument its level | the item << 16
     const u8 sub = h.weapon;
     const u32 v = hero_item_byte2(sub) | u32(sub) << 16;
     NamedSlot2* it = l.items[1].get();
@@ -1749,7 +1641,6 @@ void hero_items_frame2(u32 player) {
         level_wad_prefill("WAD_R_SubWeapon");
         return;
     }
-    // the slot's current sub-weapon is kept away first
     switch (s32(it->arg) >> 16) {
     case 0xf:
         if (!w(g_0058d7f4, 0x248)) { hammer_keep2(1); return; }
@@ -1767,21 +1658,18 @@ void hero_items_frame2(u32 player) {
     else if (sub == 0xe) level_item_load2("R_S_Bone", 1, s32(v));
 }
 
-// @gow2 0008c304  a level going: with a player, its actor (+4) told (vt slot 0x24, the level) and the held object of the
-// level dropped
+// @gow2 0008c304
 void hero_level_gone2(engine::ObjClass* level) {
-    const u32 player = *reinterpret_cast<be<u32>*>(g_005775b8 + 0x3b0);   // (0x577968)
+    const u32 player = *reinterpret_cast<be<u32>*>(g_005775b8 + 0x3b0);
     if (!player) return;
     if (const u32 actor = *ptr<be<u32>>(player + 4)) engine::vcall<void>(ptr<void>(actor), 9, level);
     held_object_drop2(addr_of(level));
 }
 
-// @gow2 00089e74  every story flag of the hero state set (the low 60 bits of +0x40); the argument is not read
+// @gow2 00089e74
 void story_flags_set_all2(u8*) { H().story_flags = 0x0fffffffffffffffull; }
 
-// @gow2 0008b62c  the held item (+0x94) taken up again when it is the weapon record 1's (0x576658 + 4: flag 8 in +0x1c,
-// key +0x18 = item << 16 | its byte): its bank on (0xf hammer, 0x11 Olympus, 0xe bone); when that set state bits
-// 0x7c00, the creature's body (slot 13) +0xd4 = +0xd0
+// @gow2 0008b62c
 void hero_weapon_start2(u8* p, s32 drop) {
     const u32 item = H().weapon;
     const u32 b = hero_item_byte2(item);
@@ -1799,7 +1687,7 @@ void hero_weapon_start2(u8* p, s32 drop) {
     at<be<u16>>(body, 0xd4) = u16(at<be<u16>>(body, 0xd0));
 }
 
-// @gow2 0008b600  hero state bits `bits` set; while bits 0x7c00 were set, the held item ended
+// @gow2 0008b600
 void hero_weapon_hide2(u8* p, u32 bits) {
     const u32 st = H().state;
     if (!(st & 0x7c00)) return;
@@ -1807,7 +1695,7 @@ void hero_weapon_hide2(u8* p, u32 bits) {
     hero_weapon_end2(p, 0);
 }
 
-// @gow2 0008b760  hero state bits `bits` cleared; when that cleared the last of 0x6000, the held item is taken up
+// @gow2 0008b760
 void hero_weapon_show2(u8* p, u32 bits) {
     const u32 st = H().state;
     const u32 now = st & ~bits;
@@ -1816,12 +1704,7 @@ void hero_weapon_show2(u8* p, u32 bits) {
     hero_weapon_start2(p, 0);
 }
 
-// @gow2 0008b794  the player's held-item step: the item ends (state bits 0x6000 cleared) in the states that drop it
-// (0x400 with +0x16c 0x20; 0x20 without +0x16c 0x400 / 0x300; 0x800, 0x380, 0x8000, 0x4000), is hidden (bit 0x2000)
-// in those that put it away (+0x16c 4 on a tie whose template's byte 0 bit 0 is clear; 0x400, 0x10, +0x16c 0x80,
-// 0x20, +0x364 0x4000), else shown (and taken up while +0x95 and bits 0x6000 allow). With the item kept and +0x95:
-// items 0x2000 / 0x4000 / 0x10000 owned and the pad's button 2 just pressed set bit 0x8000, else it is cleared; bit
-// 0x800 runs 0x111308.
+// @gow2 0008b794
 void player_weapon_step2(u8* p) {
     u8* c = creature_of(p);
     const u32 st = w(c, 0x168);
@@ -1866,7 +1749,7 @@ void player_weapon_step2(u8* p) {
     if (u32(H().state) & 0x800) hammer_souls_frame_c9();
 }
 
-// @gow2 00089c74  the third bar's level set (up to 4): the game's +0x68 and the hero state's, HUD levels changed
+// @gow2 00089c74
 void hero_bar3_level_set2(u8*, u32 level) {
     if (level > 4) return;
     H().bar3_level = u8(level);
@@ -1874,9 +1757,7 @@ void hero_bar3_level_set2(u8*, u32 level) {
     H().state = u32(H().state) | 0x20;
 }
 
-// @gow2 0001aef0  GOW1 hero_vars_write 0x1b958: the Internal3 table's write (index 0x21 on), on the player (0x577968;
-// none: nothing but 0x28). Owned items: nonzero gives one (0x8e0a0), zero takes it (0x8974c); counted items (8 the
-// eyes, 9 the feathers) are given the difference
+// @gow2 0001aef0
 void internal3_vars_write2(engine::ScriptVarTable*, u16 index, u32 value) {
     u8* p = p8(g_00577968);
     auto own = [&](u32 item) {
@@ -1889,10 +1770,10 @@ void internal3_vars_write2(engine::ScriptVarTable*, u16 index, u32 value) {
         hero_item_give2(p, item, value - hero_item_count2(p, item), 0);
     };
     switch (u16(index - 0x21)) {
-    case 0x00:   // health
+    case 0x00:
         if (p) engine::actor_set_164(reinterpret_cast<engine::Actor*>(creature_of(p)), std::bit_cast<f32>(value));
         break;
-    case 0x02:   // magic, 0 up to its level's top
+    case 0x02:
         if (p) H().magic = clamp_to(std::bit_cast<f32>(value), 0.0f, f32(level_value(4, H().magic_level)));
         break;
     case 0x04: own(1); break;
@@ -1900,14 +1781,14 @@ void internal3_vars_write2(engine::ScriptVarTable*, u16 index, u32 value) {
     case 0x06: own(3); break;
     case 0x07: g_00577db0 = value; break;
     case 0x08: own(0xf); break;
-    case 0x09:   // red orbs (a continued game: not to 0)
+    case 0x09:
         if (!p) break;
         if (u32(g_0057678c) && value == 0) break;
         hero_red_orbs_set2(p, value);
         break;
     case 0x0a: counted(8); break;
     case 0x0b: counted(9); break;
-    case 0x10: {   // the selected magic (1..; a continued game: not the first)
+    case 0x10: {
         if (!p) break;
         const u32 m = value > 5 ? 5u : value - 1;
         if (u32(g_0057678c) && m == 0) break;
@@ -1927,25 +1808,22 @@ void internal3_vars_write2(engine::ScriptVarTable*, u16 index, u32 value) {
     case 0x3e: if (p) hero_magic_level_set2(p, value); break;
     case 0x3f: if (p) hero_bar3_level_set2(p, value); break;
     case 0x47: if (p) H()._8a = u8(value); break;
-    case 0x48:   // the third bar, 0 up to its level's top
+    case 0x48:
         if (p) H().bar3 = clamp_to(std::bit_cast<f32>(value), 0.0f, f32(level_value(8, H().bar3_level)));
         break;
     default: break;
     }
 }
 
-// @gow2 0001a66c  GOW1 hero_vars_read 0x1bd38: the Internal3 table's read (index 0x21 on; 0 for the unused ones and,
-// but for 0x28 / 0x2f / 0x31 / 0x40, without a player): the creature's health and its top, magic and its level's top,
-// the owned items' bits, the counted items, the red orbs, the difficulty, the selected magic (1..), the levels and the
-// third bar
+// @gow2 0001a66c
 void internal3_vars_read2(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     *out = 0u;
     u8* p = p8(g_00577968);
     auto bits = [&](u32 mask) { *out = p ? (u32(H().items) & mask) : 0u; };
     auto top = [&](u32 off, u32 level) { *out = p ? std::bit_cast<u32>(f32(level_value(off, level))) : 0u; };
     switch (u16(index - 0x21)) {
-    case 0x00: *out = p ? u32(w(creature_of(p), 0x170)) : 0u; break;   // health
-    case 0x01: *out = p ? u32(w(creature_of(p), 0x174)) : 0u; break;   // its top
+    case 0x00: *out = p ? u32(w(creature_of(p), 0x170)) : 0u; break;
+    case 0x01: *out = p ? u32(w(creature_of(p), 0x174)) : 0u; break;
     case 0x02: *out = p ? std::bit_cast<u32>(f32(H().magic)) : 0u; break;
     case 0x03: top(4, H().magic_level); break;
     case 0x04: bits(1); break;
@@ -1956,8 +1834,8 @@ void internal3_vars_read2(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     case 0x09: *out = p ? u32(s32(H().orbs)) : 0u; break;
     case 0x0a: *out = p ? u32(hero_item_count2(p, 8)) : 0u; break;
     case 0x0b: *out = p ? u32(hero_item_count2(p, 9)) : 0u; break;
-    case 0x0e: *out = u32(s32(s16(u16(g_005434a0)))); break;   // the difficulty
-    case 0x10: *out = p ? u32(H()._89) + 1 : 1u; break;           // the selected magic
+    case 0x0e: *out = u32(s32(s16(u16(g_005434a0)))); break;
+    case 0x10: *out = p ? u32(H()._89) + 1 : 1u; break;
     case 0x19: bits(0x40); break;
     case 0x1d:
     case 0x1e: *out = 0u; break;
@@ -1978,11 +1856,7 @@ void internal3_vars_read2(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     }
 }
 
-// @gow2 00090290  a continued game's hero state read back from the game object (state 13): counts[1..8] from game
-// +0x23c..+0x258 (the order of the save: +0x23c, +0x240, +0x244, +0x24c, +0x250, +0x254, +0x248, +0x258), counts[0] from
-// +0x238; game +0x234 (the orbs kept, -1: none) set as the red orbs, then -1 and, if that differs from the orbs, the
-// orbs with +0x318 = 2 and the prompts redrawn; state bit 0x20; unlock bits 0x2..0x40 from game +0x280..+0x294 == 2;
-// then the unlocks applied. Checked against the asm.
+// @gow2 00090290
 void hero_state_restore2(u8* p) {
     HeroState2& h = H();
     u8* g = game();
@@ -2010,8 +1884,7 @@ void hero_state_restore2(u8* p) {
     hero_unlocks_apply2(p);
 }
 
-// @gow2 0008af98  the red orbs set (at most 999999); while the tweak block 0x576730 +4 is 0, with bytes 0x89..0x92 clear and
-// orbs plus counts[0] over 2749, the level-up card's sound (once: story flag 0x12) and hint 0x12
+// @gow2 0008af98
 void hero_red_orbs_set2(u8* p, u32 orbs) {
     if (orbs > 999998) orbs = 999999;
     H().orbs = s32(orbs);
@@ -2023,15 +1896,13 @@ void hero_red_orbs_set2(u8* p, u32 orbs) {
     player_hint2(p, 0x12);
 }
 
-// @gow2 0008cc6c  magic spent by the player: `v` scaled by the difficulty row's +8 (GBL +0xc4, 0x38 each), counted
-// in statistic 0xc (rounded: + 0.5, toward zero) and taken off the magic (held to 0 .. its level's top). With the
-// unlock switch g_00576770 on, only a creature with flag 0x4000 (+0x168) pays
+// @gow2 0008cc6c
 void magic_spend2(u8* p, f32 v) {
     if (u32(g_00576770) && !(u32(w(creature_of(p), 0x168)) & 0x4000)) return;
     const u8* row = reinterpret_cast<const u8*>(reinterpret_cast<uintptr_t>(rel12(gbl() + 0xc4)) +
                                                 uintptr_t(s32(s16(u16(g_005434a0))) * 0x38));
     const f32 cost = v * f32(*reinterpret_cast<const be<f32>*>(row + 8));
-    const f32 r = cost + 0.5f;   // fctiwz: toward zero, saturating (NaN the most negative)
+    const f32 r = cost + 0.5f;
     s32 n;
     if (!(r == r) || r <= -2147483648.0f) n = s32(0x80000000u);
     else if (r >= 2147483648.0f) n = 0x7fffffff;
@@ -2044,8 +1915,7 @@ void magic_spend2(u8* p, f32 v) {
     H().magic = m;
 }
 
-// @gow2 0009002c  what an orb paid (orb2.cpp): health (to the top), magic (to its level's top), rage and red orbs,
-// each counted in its statistic with its tutorial hint; the HUD levels marked changed
+// @gow2 0009002c
 void hero_orbs_gain2(u8* p, f32 health, f32 magic, f32 rage, f32 red) {
     if (health > 0.0f) {
         u8* c = creature_of(p);
@@ -2068,7 +1938,7 @@ void hero_orbs_gain2(u8* p, f32 health, f32 magic, f32 rage, f32 red) {
         player_hint2(p, 0x16);
     }
     if (red > 0.0f) {
-        const s32 n = s32(s64(red));   // fctidz, the low word
+        const s32 n = s32(s64(red));
         hero_red_orbs_set2(p, u32(n + s32(H().orbs)));
         stat_add2(4, n);
         u8* g = game();
@@ -2082,9 +1952,7 @@ void hero_orbs_gain2(u8* p, f32 health, f32 magic, f32 rage, f32 red) {
     H().state = u32(H().state) | 0x20;
 }
 
-// @gow2 0008fc8c  the player's combo reward (a hit-count row: +0 red orbs, +2 a second count, +4 a statistic + 7 or
-// -1): both counts kept (+0x184 / +0x188), the red orbs added (statistic 4 by as many), the game object's shown
-// orb count (+0x234) brought up to date (+0x318 = 2 and its prompts redrawn), the row's statistic raised by one
+// @gow2 0008fc8c
 void player_combo_reward2(u8* p, u8* reward) {
     const s32 orbs = s16(u16(*reinterpret_cast<be<u16>*>(reward)));
     *reinterpret_cast<be<s32>*>(p + 0x184) = orbs;
@@ -2102,18 +1970,10 @@ void player_combo_reward2(u8* p, u8* reward) {
     if (st != -1) stat_add2(u32(st - 7), 1);
 }
 
-void magic_instances_set2(u32 on);   // 0x10f314 (player2.cpp)
-void creature_movement_init2(u8* c); // 0x9ca60 (creature2.cpp)
+void magic_instances_set2(u32 on);
+void creature_movement_init2(u8* c);
 
-// @gow2 00095224  (GOW1 player_state_restore 0x79b5c) the player from the snapshot (player_state_snapshot2's) on a
-// restart: the stats reset, the hero state's 0xa0 bytes read back. Unless a save was loaded (0x577e1c) or the rage
-// counters are kept (0x576688) the deaths (+0x58) and the story flags (+0x40) stay as they were; else the deaths are 0.
-// The creature gets the saved matrix (+0x10..+0x4f, slot 5 with the block), its flags (+0x168 / +0x16c from +0x48 /
-// +0x4c) and its max health (+0x174, the GBL health table at the health level). Health: a loaded save keeps it (at
-// least 2); a restart gives at least 25, plus 10 for each death past the third up to the max, but no more than 75
-// unless it was 75 already. Item 7 (+0x54 bit 0x40) sets the creature's +0x36c bit 0x40000, item 5 (0x10) the magic
-// instances; the movement started again; the game's health / magic / third bar / +0x38 / red orb counts shown again
-// (HUD states 2), the state's bit 0x20, then the HUD counts.
+// @gow2 00095224
 void player_state_restore2(const u8* src) {
     u8* hs = g_005775b8;
     u8* pl = p8(u32(g_00577968));
@@ -2180,8 +2040,7 @@ void player_state_restore2(const u8* src) {
     hero_hud_counts2(pl);
 }
 
-// @gow2 00142dec  SCR_WindShowBow's release: one user fewer (0x58de30 +0x430); the last one, with a player, picks
-// the hero's aura again, clears the creature's +0x364 bit 0 and pops the "NB_WindBank" bank. Checked against the asm.
+// @gow2 00142dec
 void scr_wind_show_bow_release2(engine::C4Obj*) {
     u8& users = g_0058de30[0x430];
     users = u8(users - 1);
@@ -2194,11 +2053,7 @@ void scr_wind_show_bow_release2(engine::C4Obj*) {
     hero_bank_pop2(pl, "NB_WindBank");
 }
 
-// @gow2 00143528  SCR_WindShowBow run (with a player): the first run marks the object (+0x2c = 0x4000), sets its
-// release (scr_wind_show_bow_release2) and counts a user (+0x430); the first user attaches "ATT_WindBow" to the
-// creature's aura (slot 14), pushes the "NB_WindBank" bank and points slot 12's object +0x20 against the instance's
-// forward axis (w 0). Each run: the creature's +0x364 bit 0 set (its +0x2e0 vector zeroed when it was clear); the
-// aura is released unless the wind's +0x434 is clear and its cutscene objects live. Checked against the asm.
+// @gow2 00143528
 void scr_wind_show_bow2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     const u32 pl = g_00577968;
@@ -2237,4 +2092,4 @@ void scr_wind_show_bow2(engine::C4Obj* co) {
     aura_release2(engine::vcall<u8*>(c, 14));
 }
 
-}  // namespace gowc::game
+}

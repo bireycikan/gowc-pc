@@ -1,21 +1,3 @@
-// SuperMedo God of War Collection PC - the renderer's SPU program ("Renderer_SPU", SPU ELF 0x495500;
-// "@spu renderer" addresses are its local-store addresses, entry 0x3070). Decompiled from the SPU code with
-// tools/spudis.py and tools/spulift.py.
-//
-// The renderer runs two tasks of it (one per renderer SPURS instance), each reading 0xe0-byte jobs from its
-// own queue (the task argument's first doubleword). The job the PPU sends per draw (type 0, pushed by
-// 0x226ed4) applies one compiled shader pass: the PPU left a hole of the pass's command_size bytes in its
-// command buffer whose first word jumps to itself, so the RSX waits there. The SPU builds the pass's RSX
-// commands (vertex program and constants, the fragment program with its constants patched into a copy of
-// the microcode, textures and samplers), writes the patched microcode to the frame's fragment-program ring,
-// then fills the hole, its first word last: a jump to the commands that follow it.
-//
-// Local store is a host buffer; DMA is memcpy (PS3 addresses are host addresses). The checks the SPU code
-// makes on every transfer (16-byte alignment, at most 16 KB: it halts otherwise) are kept as fatal errors.
-//
-// GOW2's Renderer_SPU (ELF 0x4d7d00, 0xd510 bytes) has this file's code as it is (the job loop, the pass job,
-// the records; checked word by word with work/b69_spuregion.py, LS addresses past 0xa100 are 0x110 later, .bss
-// 0x100 later); its few differences are in renderer_particles.cpp.
 #include <algorithm>
 #include <atomic>
 #include <cstring>
@@ -35,16 +17,10 @@ using namespace gowc::ps3;
 
 namespace {
 
-// ---------------------------------------------------------------- local store, DMA
-
-// the program's .bss buffer at 0xfa00: the job's four input blocks, then the scratch the pass job lays out.
-// type 3 (renderer_particles.cpp) also keeps its state at LS 0x2fa00, so the host buffer covers .bss from 0xfa00.
 constexpr u32 kLsBss = 0xfa00;
-constexpr u32 kBufferSize = 0x20300 + 0x8000;   // (+ room for 8-byte record pointers)
-static_assert(kBufferSize >= kParticleBufferBytes);   // type 3's state at LS 0x2fa00
+constexpr u32 kBufferSize = 0x20300 + 0x8000;
+static_assert(kBufferSize >= kParticleBufferBytes);
 
-// big-endian reads at any alignment (the pass data is packed: the SPU code reads its configurations byte
-// by byte)
 u32 rd32(const u8* p) { return u32(p[0]) << 24 | u32(p[1]) << 16 | u32(p[2]) << 8 | p[3]; }
 u16 rd16(const u8* p) { return u16(p[0] << 8 | p[1]); }
 void wr32(u8* p, u32 v) {
@@ -56,7 +32,6 @@ void wr32(u8* p, u32 v) {
 
 u32 align16(u32 n) { return (n + 15) & ~15u; }
 
-// the SPU's halt checks on a transfer: both addresses 16-aligned, at most 16 KB
 void dma_check(const void* ls, u32 ea, u32 size) {
     if ((reinterpret_cast<uintptr_t>(ls) & 15) || (ea & 15) || size > 0x4000)
         fatal("Renderer_SPU: bad DMA (ls %p, ea %08x, size %x)", ls, ea, size);
@@ -70,7 +45,6 @@ void dma_put(u32 ea, const void* ls, u32 size) {
     std::memcpy(ptr<u8>(ea), ls, size);
 }
 
-// a big-endian word to main memory that another processor polls (the RSX, the PPU)
 void store_release(u32 ea, u32 value) {
     const be<u32> v = value;
     u32 raw;
@@ -78,20 +52,18 @@ void store_release(u32 ea, u32 value) {
     std::atomic_ref<u32>(*ptr<u32>(ea)).store(raw, std::memory_order_release);
 }
 
-// ---------------------------------------------------------------- the job
-
 struct Job {
-    be<u32> type;                // 0x00 0 pass, 1 write a word, 2 quit, 3 GS/VU (0x3828)
-    be<u32> pass;                // 0x04 the pass's data block (PassHeader)
-    be<u32> params;              // 0x08 the shader's parameter records
-    be<u32> pass_consts;         // 0x0c the records set once for the pass
-    be<u32> item_consts;         // 0x10 the records set for this draw
-    be<u32> fp_ucode;            // 0x14 where the patched fragment microcode goes (ring, local memory)
-    be<u32> fp_offset;           // 0x18 its RSX offset
-    be<u32> hole;                // 0x1c the command-buffer hole
-    be<u32> hole_next;           // 0x20 the RSX offset of hole + 4
-    be<u32> seq;                 // 0x24 the PPU's job counter
-    be<u16> pass_size;           // 0x28 sizes of the four blocks above
+    be<u32> type;                // 0x00
+    be<u32> pass;                // 0x04
+    be<u32> params;              // 0x08
+    be<u32> pass_consts;         // 0x0c
+    be<u32> item_consts;         // 0x10
+    be<u32> fp_ucode;            // 0x14
+    be<u32> fp_offset;           // 0x18
+    be<u32> hole;                // 0x1c
+    be<u32> hole_next;           // 0x20
+    be<u32> seq;                 // 0x24
+    be<u16> pass_size;           // 0x28
     be<u16> params_size;         // 0x2a
     be<u16> pass_consts_size;    // 0x2c
     be<u16> item_consts_size;    // 0x2e
@@ -99,17 +71,13 @@ struct Job {
 };
 static_assert(sizeof(Job) == 0xe0);
 
-// type 1: one word to main memory (the PPU's constant ring reads back how far the SPU got)
 struct WriteJob {
-    be<u32> type;    // 0x00 1
+    be<u32> type;    // 0x00
     be<u32> ea;      // 0x04
     be<u32> value;   // 0x08
 };
 
 
-// ---------------------------------------------------------------- command buffer in local store
-
-// the SPU's copy of a CellGcmContextData (begin, end, current, callback) over a local-store buffer
 struct CommandBuffer {
     be<u32>* begin;
     be<u32>* end;
@@ -127,13 +95,9 @@ void command_buffer_init(CommandBuffer* c, be<u32>* buffer, u32 size, u32 callba
 
 void put(CommandBuffer* c, u32 word) { *c->current++ = word; }
 
-// ---------------------------------------------------------------- constant records
-
-// A record is {u32 hash, u32 bytes, data}. The pass job gathers the records of its four sources, the first
-// one of each hash winning, and sorts them by hash; the parameter tables then merge against the list.
 u32 record_hash(const u8* r) { return rd32(r); }
 
-// @spu renderer 0a100  appends the records of [data, data + size) whose hash is not in the list yet
+// @spu renderer 0a100
 void gather_records(const u8* data, u32 size, const u8** list, s32* count) {
     const u8* end = data + size;
     const u8* p = data;
@@ -154,13 +118,11 @@ void gather_records(const u8* data, u32 size, const u8** list, s32* count) {
     }
 }
 
-// @spu renderer 0af48  std::sort of the list by hash (the SPU's introsort instantiation)
+// @spu renderer 0af48
 void sort_records(const u8** first, const u8** last) {
     std::sort(first, last, [](const u8* a, const u8* b) { return record_hash(a) < record_hash(b); });
 }
 
-// The parameter tables are sorted by hash too: one cursor walks the list. Moves *it to the record of
-// 'hash' (returns it) or stops at the first larger one (returns null).
 const u8* find_record(const u8** list_end, const u8**& it, u32 hash) {
     while (list_end > it) {
         const u32 key = record_hash(*it);
@@ -171,12 +133,9 @@ const u8* find_record(const u8** list_end, const u8**& it, u32 hash) {
     return nullptr;
 }
 
-// ---------------------------------------------------------------- the pass job's pieces
+constexpr u32 kSetTextureControl2 = 0x0b00;
 
-constexpr u32 kSetTextureControl2 = 0x0b00;   // NV4097_SET_TEXTURE_CONTROL2 (+4 per unit)
-
-// @spu renderer 0a9a0  the vertex program's uniform constants: SET_TRANSFORM_CONSTANT_LOAD blocks of up to
-// 32 words from the parameter's record
+// @spu renderer 0a9a0
 void put_vertex_constants(CommandBuffer* c, const u8** list, const u8** list_end, const u8* pass) {
     auto* h = reinterpret_cast<const render::PassHeader*>(pass);
     const u8* p = pass + u32(h->vertex_params);
@@ -205,9 +164,7 @@ void put_vertex_constants(CommandBuffer* c, const u8** list, const u8** list_end
     }
 }
 
-// @spu renderer 0a1e0  patches the fragment program's constants into the microcode copy. A table entry is
-// {u32 hash, u16 byte offset into the record's data, u16 count, u16 microcode offsets[count]}: the four
-// words go to every offset, their halves swapped (the RSX's fragment constant layout).
+// @spu renderer 0a1e0
 void patch_fragment_constants(const u8** list, const u8** list_end, const u8* pass, u8* ucode) {
     auto* h = reinterpret_cast<const render::PassHeader*>(pass);
     const u8* p = pass + u32(h->fragment_params);
@@ -233,10 +190,7 @@ void patch_fragment_constants(const u8** list, const u8** list_end, const u8* pa
     }
 }
 
-// @spu renderer 0a430  the samplers: for each sampler parameter whose texture record is set, the texture
-// (cellGcmSetTexture's words, border 1) and four sampler registers. A sampler entry is 12 bytes
-// (render::SamplerParam); the texture record's data is {u32 gamma, u32 clamp s, u32 clamp t,
-// CellGcmTexture} (0x20e28c writes it).
+// @spu renderer 0a430
 void put_samplers(CommandBuffer* c, const u8** list, const u8** list_end, const u8* pass) {
     auto* h = reinterpret_cast<const render::PassHeader*>(pass);
     const u8* p = pass + u32(h->sampler_params);
@@ -244,9 +198,9 @@ void put_samplers(CommandBuffer* c, const u8** list, const u8** list_end, const 
     const u8** it = list;
     while (end > p) {
         const u32 hash = rd32(p);
-        const u32 unit = p[5];   // (the low byte of the u16 unit)
+        const u32 unit = p[5];
         const u32 min_filter = p[6], mag_filter = p[7], convolution = p[8];
-        const u32 wrap_r = p[11];   // (s and t come from the texture record)
+        const u32 wrap_r = p[11];
         p += 12;
         const u8* record = find_record(list_end, it, hash);
         if (!record) continue;
@@ -256,7 +210,6 @@ void put_samplers(CommandBuffer* c, const u8** list, const u8** list_end, const 
         auto* t = reinterpret_cast<const CellGcmTexture*>(data + 12);
         const u8 mipmap = t->mipmap;
 
-        // cellGcmSetTexture (border 1)
         put(c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_TEXTURE_OFFSET + 0x20 * unit, 2));
         put(c, t->offset);
         put(c, (u32(t->location) + 1) | 8 | (u32(t->cubemap) << 2) | (u32(t->dimension) << 4) |
@@ -268,16 +221,13 @@ void put_samplers(CommandBuffer* c, const u8** list, const u8** list_end, const 
         put(c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_TEXTURE_CONTROL1 + 0x20 * unit, 1));
         put(c, t->remap);
 
-        // control 0: enabled, max lod = mipmap levels (8.8 fixed point), 4x anisotropy with mipmaps
         const bool has_mips = mipmap > 1;
         const u32 max_lod = u32(f32(mipmap) * 256.0f) & 0xffff;
         put(c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_TEXTURE_CONTROL0 + 0x20 * unit, 1));
         put(c, 0x80000000u | (max_lod << 7) | (has_mips ? 0x20u : 0u));
-        // address: s and t repeat (1) or clamp to edge (3), r from the sampler, sRGB, zfunc 1
         put(c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_TEXTURE_ADDRESS + 0x20 * unit, 1));
         put(c, (clamp_s == 0 ? 1u : 3u) | (clamp_t == 0 ? 0x100u : 0x300u) | (gamma == 0 ? 0u : 0x700000u) |
                    (wrap_r << 16) | 0x10000000u);
-        // filter: bias 0x1fbe; linear minification becomes linear-mipmap-linear (6) on a mipmapped texture
         const u32 min_word = (has_mips && min_filter == 2) ? 0x61fbeu : (min_filter << 16) | 0x1fbe;
         put(c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_TEXTURE_FILTER + 0x20 * unit, 1));
         put(c, (mag_filter << 24) | (convolution << 13) | min_word);
@@ -286,8 +236,7 @@ void put_samplers(CommandBuffer* c, const u8** list, const u8** list_end, const 
     }
 }
 
-// @spu renderer 0c068  the pass job (see the top of the file). The input blocks are in local store; the
-// scratch after them holds the microcode copy, the command buffer (128-aligned) and the record list.
+// @spu renderer 0c068
 void process_pass(const u8* pass, const u8* params, u32 params_size, const u8* pass_consts, u32 pass_consts_size,
                   const u8* item_consts, u32 item_consts_size, u8* scratch, u32 fp_ea, u32 fp_offset, u32 hole_ea,
                   u32 hole_next) {
@@ -300,7 +249,6 @@ void process_pass(const u8* pass, const u8* params, u32 params_size, const u8* p
     CommandBuffer c;
     command_buffer_init(&c, commands, command_size, 0);
 
-    // the records: this draw's, the pass's, the shader's, then the pass's defaults
     auto* list = reinterpret_cast<const u8**>(reinterpret_cast<u8*>(commands) + ((command_size + 15) & ~15u));
     s32 count = 0;
     gather_records(item_consts, item_consts_size, list, &count);
@@ -310,10 +258,8 @@ void process_pass(const u8* pass, const u8* params, u32 params_size, const u8* p
     const u8** list_end = list + count;
     sort_records(list, list_end);
 
-    // the hole's first word: a jump to the commands after it (stored last)
     put(&c, 0x20000000u | hole_next);
 
-    // the vertex program (cellGcmSetVertexProgram's words): load slot, 8 instructions per method
     const u8* vp = pass + u32(h->vertex_config);
     const be<u32>* vp_ucode = reinterpret_cast<const be<u32>*>(pass + u32(h->vertex_ucode));
     const u16 slot = rd16(vp), instructions = rd16(vp + 2);
@@ -333,16 +279,15 @@ void process_pass(const u8* pass, const u8* params, u32 params_size, const u8* p
     put(&c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_VERTEX_ATTRIB_INPUT_MASK, 1));
     put(&c, rd16(vp + 4));
     put(&c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_TRANSFORM_TIMEOUT, 1));
-    put(&c, vp[6] > 32 ? 0x0030ffffu : 0x0020ffffu);   // by register count
+    put(&c, vp[6] > 32 ? 0x0030ffffu : 0x0020ffffu);
 
     put_vertex_constants(&c, list, list_end, pass);
 
-    // the fragment program: a copy of the microcode with this draw's constants
     if (u32 n = h->fragment_ucode_size) std::memcpy(ucode, pass + u32(h->fragment_ucode), n);
     patch_fragment_constants(list, list_end, pass, ucode);
 
-    const u8* fp = pass + u32(h->fragment_config);   // CellCgbFragmentProgramConfiguration
-    put(&c, CELL_GCM_METHOD(CELL_GCM_NV4097_INVALIDATE_L2, 1));   // the RSX reads programs through the texture cache
+    const u8* fp = pass + u32(h->fragment_config);
+    put(&c, CELL_GCM_METHOD(CELL_GCM_NV4097_INVALIDATE_L2, 1));
     put(&c, 1);
     put(&c, CELL_GCM_METHOD(CELL_GCM_NV4097_SET_SHADER_PROGRAM, 1));
     put(&c, (fp_offset & 0x1fffffff) | (CELL_GCM_LOCATION_LOCAL + 1));
@@ -364,24 +309,18 @@ void process_pass(const u8* pass, const u8* params, u32 params_size, const u8* p
 
     put_samplers(&c, list, list_end, pass);
 
-    // the rest of the hole: NOPs
     const s32 used = s32((c.current - c.begin) * 4);
     if (u32(used) > command_size) {
         log("FATAL ERROR: precalculated command buffer hole size isn't big enough: Calculated: %d Actual: %d!\n",
             command_size, used);
-        return;   // (the PS3 leaves the hole unfilled too: the RSX waits there for good)
+        return;
     }
     const s32 nops = (s32(command_size) - used) / 4;
     for (s32 i = 0; i < nops; ++i) put(&c, 0);
 
-    // the microcode to the ring, fenced before the commands that point the RSX at it
     if (ucode_size) dma_put(fp_ea, ucode, ucode_size);
     std::atomic_thread_fence(std::memory_order_seq_cst);
 
-    // The commands: everything after the hole's first 128-byte line, then that line with the jump word last
-    // (the RSX polls it; one DMA of a line lands at once on the PS3, memcpy does not).
-    // port diagnostic: the hole must still hold the PPU's jump to itself; anything else means its
-    // command-buffer memory was reused before this job ran
     if (const u32 w = std::atomic_ref<u32>(*ptr<u32>(hole_ea)).load(std::memory_order_acquire);
         w != gowc::bswap(0x20000000u | (hole_next - 4)))
         log("[spu] pass job: hole %08x is no longer a hole (%08x)\n", hole_ea, gowc::bswap(w));
@@ -396,11 +335,10 @@ void process_pass(const u8* pass, const u8* params, u32 params_size, const u8* p
     store_release(hole_ea, 0x20000000u | hole_next);
 }
 
-// @spu renderer 03198  ProcessCommand: returns 1 for the quit job
+// @spu renderer 03198
 u32 process_command(const Job* job, u8* buffer) {
     switch (u32(job->type)) {
     case 0: {
-        // the four blocks one after another, each rounded up to 16 bytes
         u8* pass = buffer;
         const u32 pass_size = align16(job->pass_size);
         u8* params = pass + pass_size;
@@ -426,7 +364,7 @@ u32 process_command(const Job* job, u8* buffer) {
     case 2:
         return 1;
     case 3:
-        particle_job(reinterpret_cast<const u8*>(job), buffer);   // (renderer_particles.cpp)
+        particle_job(reinterpret_cast<const u8*>(job), buffer);
         return 0;
     default:
         log("ProcessCommand: %d\n", u32(job->type));
@@ -434,8 +372,7 @@ u32 process_command(const Job* job, u8* buffer) {
     }
 }
 
-// @spu renderer 030b8  The SPU polls its queue (a non-blocking cellSpursLFQueue pop, then a task poll and
-// yield); here the pop blocks.
+// @spu renderer 030b8
 void renderer_task_main(const CellSpursTaskArgument& arg) {
     auto* queue = reinterpret_cast<CellSpursLFQueue*>(uintptr_t(u32(arg.u32v[1])));
     u8* ls = static_cast<u8*>(::operator new(kLsBss + kBufferSize, std::align_val_t(128)));
@@ -453,10 +390,10 @@ void renderer_task_main(const CellSpursTaskArgument& arg) {
     spurs_task::exit(0);
 }
 
-}  // namespace
+}
 
-}  // namespace gowc::spu
+}
 
 namespace gowc::ps3 {
 const SpuProgram spu_renderer = {"Renderer_SPU", GOWC_PICK(0x00495500, 0x004d7d00), spu::renderer_task_main};
-}  // namespace gowc::ps3
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, sound handler support (see sfx.h).
 #include "gow1/scream/sfx.h"
 #include "gow1/scream/handler.h"
 #include "gow1/scream/lfo.h"
@@ -9,9 +8,8 @@
 
 #include "gow1/scream/voice.h"
 
-// other parts of the SCREAM core (relinked by the coordinator)
 namespace gowc::snd {
-}  // namespace gowc::snd
+}
 
 namespace gowc::snd {
 
@@ -69,7 +67,6 @@ s32 find_sound_index(const SFXBlock* b, const SFX* s) {
 // @gow1 003e0310 @gow2 0044a5e0
 u32 block_sound_is_looper(const SFXBlock* b, s32 index) { return b->sounds.get()[index].flags & 1; }
 
-// A positional pan narrowed by distance: centred up to 0xaa, full beyond 0x355 (or if not panned).
 // @gow1 003e0338 @gow2 0044a608
 s32 pan_by_distance(s32 pan, s32 distance) {
     if (distance > 0x355 || pan <= -20000) return pan;
@@ -78,8 +75,6 @@ s32 pan_by_distance(s32 pan, s32 distance) {
     return (pan * (distance - 0xaa)) / 0x2ac;
 }
 
-// The priority a tone's voice gets: tones flagged (flags bits 1..2) lose up to all, a fifth or half of
-// their priority as the sound gets quieter (dry volume plus a quarter of the effect sends below 0x2c8).
 // @gow1 003e03c0 @gow2 0044a690
 s32 tone_priority(const SoundHandler* h, const Tone* t) {
     s32 prio, drop;
@@ -109,13 +104,11 @@ s32 tone_priority(const SoundHandler* h, const Tone* t) {
         fx = fx * k;
     }
     f32 dry = vol * f32(h->vol_scale);
-    s32 loud = s32(std::fmaf(dry, 0.75f, fx));   // fmadds
+    s32 loud = s32(std::fmaf(dry, 0.75f, fx));
     if (loud > 0x2c8) return prio;
     return s8(prio - (drop - (loud * drop) / 0x2c8));
 }
 
-// Whether another instance of sfx may play (1) or not (0). When the limit is reached and the SFX allows
-// it (flags 0x10: quieter than vol; 0x20: oldest), *victim is the instance to stop.
 // @gow1 003e0528 @gow2 0044a7f8
 s32 check_instance_limit(const SFX* sfx, s32 vol, s32 match_sfx, SoundHandler** victim) {
     Handler* h = g_active_head;
@@ -127,7 +120,7 @@ s32 check_instance_limit(const SFX* sfx, s32 vol, s32 match_sfx, SoundHandler** 
         if (handle_kind(h->handle) != kHandlerBlock) continue;
         SoundHandler* sh = static_cast<SoundHandler*>(h);
         if (!((match_sfx && sh->sfx.get() == sfx) || u32(h->data) == addr_of(sfx))) continue;
-        if (h->flags & 4) continue;   // stopping
+        if (h->flags & 4) continue;
         count++;
         if (!best)
             best = sh;
@@ -158,8 +151,6 @@ SoundHandler* alloc_sound_handler(const SFX* sfx, s32 vol, s32 match_sfx) {
     return static_cast<SoundHandler*>(alloc_handler(g_sound_handlers, 0x100, kHandlerBlock, sizeof(SoundHandler), 0));
 }
 
-// A sound's voice ended or was taken: once the sound has no voices and no grains left it is freed, and
-// so is its parent if that was waiting only for this child.
 // @gow1 003e0760 @gow2 0044aa30
 void sound_voice_callback(s32 voice, Handler* h, s32 reason) {
     (void)reason;
@@ -180,8 +171,6 @@ void sound_voice_callback(s32 voice, Handler* h, s32 reason) {
     tick_unlock();
 }
 
-// Recomputes the pitch of every voice of h: stream handlers scale their voices' base pitch by
-// 2^(pitch_mod / 1536); sound handlers combine base + modulation and retune each tone.
 // @gow1 003e08b8 @gow2 0044ab88
 void update_handler_pitch(Handler* h) {
     if (handle_kind(h->handle) == kHandlerVagStream) {
@@ -190,7 +179,7 @@ void update_handler_pitch(Handler* h) {
             f32 scale = powf(2.0f, f32(s16(h->pitch_mod)) / 1536.0f);
             Voice& vo = g_voices[v];
             vo._48 = 0;
-            if (h->flags & 2) continue;   // paused
+            if (h->flags & 2) continue;
             f32 p = scale * f32(vo.base_pitch);
             p = p * 4096.0f;
             synth_set_voice_pitch(v, s32(p));
@@ -213,8 +202,8 @@ void update_handler_pitch(Handler* h) {
         s16 bend = sh->pitch_bend;
         vo._48 = bend;
         vo.detune = s16(h->pitch_mod);
-        if (h->flags & 2) continue;   // paused
-        if (vo.flags & 8) {           // noise voice
+        if (h->flags & 2) continue;
+        if (vo.flags & 8) {
             s32 n = s32(vo.tone->center_note) + (s32(bend) << 5) / 0x7fff;
             if (n < 0)
                 n = 0;
@@ -314,9 +303,6 @@ s32 get_current_grain(u32 handle) {
     return -1;
 }
 
-// Sets Handler::_18/_1a (-1 = 0x400 / 0, -2 = keep the base value) and re-mixes the voices.
-// QUIRK: the new values are stored only while walking the voices, so a handler without voices keeps the
-// old ones.
 // @gow1 003e1080 @gow2 0044b350
 void set_handler_18_1a(u32 handle, s16 a, s16 b, s32 skip_children) {
     Handler* h = get_handler(handle);
@@ -386,7 +372,6 @@ void set_handler_fx(u32 handle, const be<f32>* fx) {
     tick_unlock();
 }
 
-// The voice loop shared by both volume/pan setters: hand the new mix of every voice to the synth.
 static void remix_voices(Handler* h, bool stream, s32 nv, s32 np) {
     SoundHandler* sh = static_cast<SoundHandler*>(h);
     s32 nv16 = s16(nv);
@@ -400,7 +385,7 @@ static void remix_voices(Handler* h, bool stream, s32 nv, s32 np) {
             h->vol = s16(nv);
             sh->pan_base = s16(np);
             s32 tone_pan;
-            if (ptr<SFX>(h->data)->flags & 4)   // pan narrowed by distance (volume as the distance)
+            if (ptr<SFX>(h->data)->flags & 4)
                 tone_pan = pan_by_distance(s16(vo.tone_pan), s32(f32(nv16) * f32(h->vol_scale)));
             else
                 tone_pan = s16(vo.tone_pan);
@@ -412,10 +397,6 @@ static void remix_voices(Handler* h, bool stream, s32 nv, s32 np) {
     }
 }
 
-// Sets volume, pan and Handler::_1e (see the top of sfx.h for -1/-2/0x7fffffff), passes the volume
-// scaled by each child's own volume to the children, and re-mixes the voices.
-// QUIRK: a sound handler's base values are stored once per child (and per voice), so without children or
-// voices only the current values change.
 // @gow1 003e14d8 @gow2 0044b7a8
 void set_handler_vol_pan_x(u32 handle, s32 vol, s32 pan, s32 x, s32 skip_children) {
     Handler* h = get_handler(handle);
@@ -476,7 +457,6 @@ void set_handler_vol_pan_x(u32 handle, s32 vol, s32 pan, s32 x, s32 skip_childre
     tick_unlock();
 }
 
-// set_handler_vol_pan_x without _1e; a stream's default pan (-1) is its own sound_pan.
 // @gow1 003e19b0 @gow2 0044bc80
 void set_handler_vol_pan(u32 handle, s32 vol, s32 pan, s32 skip_children) {
     Handler* h = get_handler(handle);
@@ -527,9 +507,6 @@ void set_handler_vol_pan(u32 handle, s32 vol, s32 pan, s32 skip_children) {
     tick_unlock();
 }
 
-// The SFX's own volume/pan changed (sound editing): every top-level instance takes them, restarts its
-// LFOs and re-mixes and retunes its voices.
-// QUIRK: the LFO restart is passed lfo[0] for every running LFO slot (the PS3 code never advances it).
 // @gow1 003e1e48 @gow2 0044c118
 void refresh_sfx_handlers(const SFX* sfx) {
     tick_lock();
@@ -592,4 +569,4 @@ void set_handler_params_14(u32 handle, const be<u32>* p) {
     tick_unlock();
 }
 
-}  // namespace gowc::snd
+}

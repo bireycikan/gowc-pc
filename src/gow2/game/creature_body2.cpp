@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the creature's body against the world (0x6780c, 0x68c70-0x6a268;
-// GOW1 src/gow1/rope/creature_walltest.cpp 0x46d6c, 0x4798c-0x48d90). The same tests as GOW1 with GOW2's fields: the
-// body box size at +0x120 (wide, row 0) / +0x124 (tall, row 1) / +0x128 (deep, row 2; GOW1 size.x/y/z), +0x140 the
-// height of the upper ring (GOW1 +0x138), +0x134 the point height (GOW1 point.y), the transform at +0x50, +0x184 the
-// tied creature (GOW1 +0x174), +0x274 / +0x278 the query bits (GOW1 +0x240 / +0x244). +0x168 is the motion state
-// (0x10 / 0x20 clinging / on a wall, 0x800 under a ceiling, 0x380 jumping), +0x16c bits 0x100 / 0x200 are GOW1's state
-// bits 20 / 21 (0x200: a flat wall). The returned bits are GOW1's (listed at the top of creature_walltest.cpp):
-// 0x02 front left, 0x04 back left, 0x08 back right, 0x10 front right, 0x20 front, 0x40 left, 0x80 back, 0x100 right.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -15,13 +7,13 @@
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_WALLLOG
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
-extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (a contact's material)
-extern gowc::u8 g_0056bc90[0x30];          // the player vars (+0x28 the default water height, GOW1 0x52bbc0 +0x28)
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::u8 g_0056bc90[0x30];
 }
 
 namespace gowc::game {
-void actor_note_hit2(u8* a, CollHit2* hit);   // 0x6766c (creature2.cpp)
+void actor_note_hit2(u8* a, CollHit2* hit);
 
 namespace {
 template <class T>
@@ -30,7 +22,6 @@ be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// native float vectors for the arithmetic (every operation single precision, as the PPU's)
 struct V4 {
     f32 x, y, z, w;
 };
@@ -47,18 +38,15 @@ V4 add(const V4& a, const V4& b) { return V4{a.x + b.x, a.y + b.y, a.z + b.z, a.
 V4 sub(const V4& a, const V4& b) { return V4{a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w}; }
 V4 neg(const V4& a) { return V4{-a.x, -a.y, -a.z, -a.w}; }
 V4 mul(const V4& a, f32 k) { return V4{a.x * k, a.y * k, a.z * k, a.w * k}; }
-// m * k + a, fused (fmadds)
 V4 madd(const V4& m, f32 k, const V4& a) {
     return V4{std::fmaf(m.x, k, a.x), std::fmaf(m.y, k, a.y), std::fmaf(m.z, k, a.z), std::fmaf(m.w, k, a.w)};
 }
 V4 row(u8* c, int r) { return ld_at(c + 0x50 + 0x10 * r); }
-// the body's half extents: right = (row 0 * -size.x) / 2, front = (-row 2 * size.z) / 2
 V4 half_right(u8* c) { return mul(mul(row(c, 0), -f32(f(c, 0x120))), 0.5f); }
 V4 half_front(u8* c) { return mul(mul(neg(row(c, 2)), f32(f(c, 0x128))), 0.5f); }
 
 u32 surface_flags2(u32 mat) { return mat != 0 ? u32(w(p8(mat + u32(g_00576838)), 0)) : 0u; }
 
-// the query of the body tests: the creature's own instance (+4) skipped, its +0x274 / +0x278 bits mixed in
 void body_query2(u8* c, u32 mask, s32 (*report)()) {
     CollQuery2& q = coll_query2();
     q._20 = 0;
@@ -71,10 +59,9 @@ void body_query2(u8* c, u32 mask, s32 (*report)()) {
     q._10[2] = 0;
     q.data = 0;
 }
-}  // namespace
+}
 
-// @gow2 0006780c  (GOW1 body_report_wall 0x46d6c) the body test's report: contacts facing up (normal.y >= 0.5) are
-// floor, not wall, and are passed over, unless the surface has flag 0x20 (always a wall)
+// @gow2 0006780c
 s32 body_report_wall2() {
     const CollHit2& h = coll_hit2();
     const u32 mat = h.material;
@@ -83,9 +70,7 @@ s32 body_report_wall2() {
     return engine::kCollContinue & 0xb;
 }
 
-// @gow2 00068c70  (GOW1 body_ray 0x4798c) a segment from p to p + d against the collected shapes. A hit on the tied
-// creature's (+0x184) instance does not count (the hit's object's +0x18; no object: 0); otherwise p is pushed back
-// along the hit normal by how far the end went past the surface, the hit is noted (actor_note_hit2): 1.
+// @gow2 00068c70
 u32 body_ray2(u8* c, engine::Vec4* p, engine::Vec4 d) {
     const V4 end = add(ld(*p), ld(d));
     if (level_hit_segment2(u32(g_006b9ce8), *p, vec(end)) == 0) return 0;
@@ -97,7 +82,7 @@ u32 body_ray2(u8* c, engine::Vec4* p, engine::Vec4 d) {
     const V4 n = ld(h.normal);
     const V4 hp = ld(h.point);
     if (static const char* wl = std::getenv("GOWC_WALLLOG");   // PC: test aid
-        wl && ((wl[0] == '3' && (u32(w(c, 0x16c)) & 8)) || (u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)) && ((u32(w(c, 0x168)) & 0x20) || wl[0] == '2')))) {   // (b193: "3" a carried box's hits)
+        wl && ((wl[0] == '3' && (u32(w(c, 0x16c)) & 8)) || (u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)) && ((u32(w(c, 0x168)) & 0x20) || wl[0] == '2')))) {
         const u32 inst = u32(h.shape) != 0 ? u32(w(p8(h.shape), 0x18)) : 0u;
         const u32 def = inst ? u32(w(p8(inst), 0x1c)) : 0u;
         std::fprintf(stderr, "[ray] d %.2f %.2f %.2f at %.2f %.2f %.2f n %.2f %.2f %.2f mat %08x sf %08x inst %08x %s\n", f32(d.x), f32(d.y),
@@ -111,10 +96,7 @@ u32 body_ray2(u8* c, engine::Vec4* p, engine::Vec4 d) {
     return 1;
 }
 
-// @gow2 00072f3c  (GOW1 push_object_walls 0x677b0) a push object's side walls around p: rays from p along the half
-// extents A (right, row 0 x -size.x / 2) and B (front, -row 2 x size.z / 2) and their sums, then four more from p
-// lifted by the box height (row 1 x +0x140), all in one level query of radius 48 at p raised half that height.
-// Bits: 2 B - A, 4 -A - B, 8 A - B, 0x10 A + B, 0x20 B, 0x40 -A, 0x80 -B, 0x100 A; p follows the pushes.
+// @gow2 00072f3c
 u32 push_object_walls2(u8* c, engine::Vec4* p, u32 mask) {
     const V4 a = half_right(c);
     const V4 b = half_front(c);
@@ -143,9 +125,7 @@ u32 push_object_walls2(u8* c, engine::Vec4* p, u32 mask) {
     return r;
 }
 
-// @gow2 00068e50  (GOW1 body_wall_test 0x47b58) the body test of a creature on a wall (+0x168 0x20 without +0x16c
-// 0x300): from a point lifted to the box's middle (+0x140 - size.y / 2 up row 1), rays to the side corners and edges
-// of the box (half height, then a third of it); 0x40 the left side hit, 0x100 the right side. p moves with the pushes.
+// @gow2 00068e50
 u32 body_wall_test2(u8* c, engine::Vec4* p, u32 mask) {
     const f32 sy = f(c, 0x124);
     const f32 lift_k = std::fmaf(sy, -0.5f, f32(f(c, 0x140)));
@@ -174,8 +154,7 @@ u32 body_wall_test2(u8* c, engine::Vec4* p, u32 mask) {
     return bits;
 }
 
-// @gow2 00069354  (GOW1 body_ray_pair 0x48060) rays to two corners (a, b) and then to the middle of the edge between
-// them, that edge first clipped by the level from both ends; nonzero: one of the three hit
+// @gow2 00069354
 u32 body_ray_pair2(u8* c, engine::Vec4* p, engine::Vec4 a, engine::Vec4 b) {
     const u32 r1 = body_ray2(c, p, a);
     const u32 r2 = body_ray2(c, p, b);
@@ -189,18 +168,7 @@ u32 body_ray_pair2(u8* c, engine::Vec4* p, engine::Vec4 a, engine::Vec4 b) {
     return r1 | r3 | r2;
 }
 
-// @gow2 000695e0  (GOW1 creature_body_test 0x482ec; one function to 0x6a268, work/gow2/functions_manual.tsv) the body
-// against the world: rays from p (and for most motions from p lifted by +0x140 along row 1) to the box's corners and
-// sides, pushing p out of what they hit, the query around the box's middle (radius 32, report body_report_wall2).
-//   on the ground (+0x168 & 0x30 clear):
-//     under a ceiling (+0x168 0x800, new in GOW2): from p raised by +0x140 - +0x134, the front edge as one clipped
-//       pair and the back corners; p lowered back;
-//     not `woken`: the front, its corners and the back corners (p left as the pushes moved it);
-//     `woken`: the front edge as a clipped pair, the back corners, then from the lifted point the front corners
-//       (jumping, +0x168 & 0x380: as one clipped pair, 0x20) and the back (0x80);
-//   clinging (0x10 / 0x20) without +0x16c 0x200: the back corners and the sides, from p and from the lifted point;
-//   with +0x16c 0x200 (a flat wall): the front corners and the sides, from p and from the lifted point.
-// After a lifted pass p = the lifted point less the lift. On a wall (+0x168 0x20 without +0x16c 0x300) body_wall_test2.
+// @gow2 000695e0
 u32 creature_body_test2(u8* c, engine::Vec4* p, u32 mask, s32 woken) {
     if ((u32(w(c, 0x168)) & 0x20) && (u32(w(c, 0x16c)) & 0x300) == 0) return body_wall_test2(c, p, mask);
 
@@ -272,17 +240,12 @@ u32 creature_body_test2(u8* c, engine::Vec4* p, u32 mask, s32 woken) {
         if (body_ray2(c, &lifted, vec(r))) bits |= 0x100;
         if (body_ray2(c, &lifted, vec(neg(r)))) bits |= 0x40;
     }
-    st(p, sub(ld(lifted), t));   // NB (p + t) - t: p may move by a rounding step even when nothing hit
+    st(p, sub(ld(lifted), t));
     level_query_end2(level);
     return bits;
 }
 
-// @gow2 0006a7d0  (GOW1 creature_water_test 0x4a3dc; GOW2 has no unused r7 word, `keep` is the only int) water (surface
-// flags 0x02000002) at p: one segment from above p (by h, plus twice the move from `from`, at least 6.4) down to below
-// its feet (+0x134 under p). The surface height goes to +0x250, the material / group to +0x25c / +0x268 (no hit: the
-// default height of 0x56bc90 +0x28, 0, 0). With `keep` 0: 1 while p is at least `h` under the surface (rising: at it or
-// under; else: not above it). With `keep`: p.y goes to `h` under the surface (unless +0x168 bit 7 is clear and p is not
-// deeper) and the vertical speed (+0xe4) stops: 1.
+// @gow2 0006a7d0
 u32 creature_water_test2(u8* c, engine::Vec4* p, engine::Vec4 from, f32 h, u32 keep) {
     const f32 py = p->y;
     const f32 dy = py - f32(from.y);
@@ -315,7 +278,6 @@ u32 creature_water_test2(u8* c, engine::Vec4* p, engine::Vec4 from, f32 h, u32 k
     }
     const CollHit2& hit = coll_hit2();
     const u32 mat = hit.material;
-    // (the PS3 reads the flags before knowing there is a material; a hit always has one)
     if (!(surface_flags2(mat) & 0x02000002u)) return 0;
     const f32 surface = hit.point.y;
     f(c, 0x250) = surface;
@@ -332,4 +294,4 @@ u32 creature_water_test2(u8* c, engine::Vec4* p, engine::Vec4 from, f32 h, u32 k
     return 1;
 }
 
-}  // namespace gowc::game
+}

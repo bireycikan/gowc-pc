@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 39's stencil volumes (see stencil_volume.h)
-// and the alloc / free slots of class 28, the VU batches they draw through.
 #include "gow1/engine/stencil_volume.h"
 
 #include <bit>
@@ -20,11 +18,11 @@
 #include "gow1/render/material.h"
 #include "gow1/render/vu_batch.h"
 
-extern gowc::be<gowc::f32> g_006a24d4[3];   // the level sets' three distances (level_sets.cpp: 0, 16, 30)
+extern gowc::be<gowc::f32> g_006a24d4[3];
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;   // the class being updated
-extern gowc::u8 g_006a0fe4[];               // the viewport list head {next, prev}
-extern gowc::bep<gowc::render::View> g_006a0fe0;   // the view being drawn (server_class.cpp)
+extern gowc::be<gowc::u32> g_006a2508;
+extern gowc::u8 g_006a0fe4[];
+extern gowc::bep<gowc::render::View> g_006a0fe0;
 }
 
 namespace gowc::engine {
@@ -37,31 +35,21 @@ namespace {
 
 be<u32>& word(void* p, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(p) + off); }
 
-// a link of the viewport list (0x6a0fe4)
 struct ViewLink {
     bep<ViewLink> next;   // 0x00
     bep<ViewLink> prev;   // 0x04
     bep<u8> view;         // 0x08
 };
 
-// struct StencilBatchDef moved to stencil_volume.h
+}
 
-// g_empty_class8 moved to src/engine/engine/stencil_volume_make.cpp
-
-// cone_plane_circle (0x19e364) moved to src/engine/engine/stencil_volume_frame.cpp (GOW2 shares it)
-
-}  // namespace
-
-// stencil_volume_counts (0x19d060) moved to src/engine/engine/stencil_volume_make.cpp (GOW2 shares it)
 void stencil_volume_counts(const u8* def, be<s32>* first, be<s32>* second);
 
-// stencil_volume_batch (0x19d15c) moved to src/engine/engine/stencil_volume_make.cpp (GOW2 shares it)
 render::VuBatch* stencil_volume_batch(StencilVolume*, s32 per_batch, s32 batches);
 
-// stencil_volume_construct (0x19d474) moved to src/engine/engine/stencil_volume_make.cpp (GOW2 shares it)
 void stencil_volume_construct(StencilVolume* v, const ObjDef* def);
 
-// @gow1 0019d79c @gow2 00294eec @gow1 0019d3bc @gow2 00294b0c  the batch and its definition go (the definition's class8 array first)
+// @gow1 0019d79c @gow2 00294eec @gow1 0019d3bc @gow2 00294b0c
 void stencil_volume_destruct(StencilVolume* v) {
     if (render::VuBatch* b = v->batch.get()) {
         render::vu_batch_destruct(b);
@@ -74,9 +62,6 @@ void stencil_volume_destruct(StencilVolume* v) {
     obj_detach(reinterpret_cast<Obj*>(v));
 }
 
-// c27_record_load (0x19ee1c) moved to src/engine/engine/c27_record.cpp
-
-// c27_alloc (0x38d544) moved to src/engine/engine/stencil_volume_make.cpp (GOW2 shares it)
 ObjHdr* c27_alloc(ObjClass*, const ObjDef* def);
 
 // @gow1 0038d4fc @gow2 00426558
@@ -89,30 +74,15 @@ void c27_free(ObjClass*, ObjHdr* o) {
 // @gow1 0019d908 @gow2 00295044
 void c27_destroy(ObjClass* c, ObjHdr* o) { obj_class_destroy(c, o); }
 
-// c27_can_deactivate (0x19d854) moved to src/engine/engine/c27_record.cpp (GOW2 shares it)
 bool c27_can_deactivate(ObjClass*, ObjHdr* o);
 
-// c27_can_activate (0x19d8f4) moved to src/engine/engine/c27_record.cpp (GOW2 shares it)
 bool c27_can_activate(ObjClass*, ObjHdr* o);
 
-// c1c_alloc (0x1de440) moved to src/engine/engine/stencil_volume_make.cpp (GOW2 shares them)
 ObjHdr* c1c_alloc(ObjClass*, const ObjDef* def);
 
-// c1c_free (0x1de3f8) moved to src/engine/engine/stencil_volume_make.cpp (GOW2 shares them)
 void c1c_free(ObjClass*, ObjHdr* o);
 
-// stencil_volume_far (0x19d0d8) and stencil_volume_base (0x19d0fc) moved to src/engine/engine/stencil_volume_frame.cpp
-// (GOW2 shares them)
-
-// stencil_volume_frame (0x19e660) and c27_frame_begin (0x19ed60) moved to src/engine/engine/stencil_volume_frame.cpp
-// (GOW2 shares them; GOW2 0x295db0 / 0x2964b0)
-
-// @gow1 0019ef9c  class 39's update (the render frame): with the drawn view (0x6a0fe0) showing the class
-// (+0x48) and having a camera, each volume in the view (mask), not a missed shape test (mode 1), with a
-// shadow (+0xf8), room for its chain in the frame arena and its sphere inside the view's depth range and
-// side planes is drawn once a frame: its batch woken, a new chain, each part's records built by the
-// mode's builder, the record count put in the chain's tag, the arena moved on. Volumes not drawn have
-// their batch put to sleep.
+// @gow1 0019ef9c
 void c27_update_all(ObjClass* c) {
     render::View* view = g_006a0fe0.get();
     auto* vb = reinterpret_cast<u8*>(view);
@@ -179,7 +149,4 @@ void c27_update_all(ObjClass* c) {
     }
 }
 
-// ---- a volume's records (0x38d71c / 0x38e538 / 0x38ef9c): moved to src/engine/engine/stencil_volume_records.cpp
-// (shared with GOW2)
-
-}  // namespace gowc::engine
+}

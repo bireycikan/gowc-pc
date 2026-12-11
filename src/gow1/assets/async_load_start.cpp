@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: AsyncLoad::start (vtable slot 2), which opens the
-// asset file and starts one asynchronous read of all of it.
 #include "gow1/assets/asset_path.h"
 #include "gow1/assets/async_load.h"
 
@@ -11,38 +9,32 @@
 
 namespace gowc::xpath {
 struct XPathStreamFlags;
-u32 stream_flag_31(XPathStreamFlags* self);   // 0x31401c: flags bit 31 (done)
-}  // namespace gowc::xpath
+u32 stream_flag_31(XPathStreamFlags* self);
+}
 
 extern "C" {
-// not decompiled yet (game code): the platform path of an asset name, and a printf into a std::string
 }
 
 namespace gowc::assets {
 
-void async_load_read_done(CellFsAio* aio, s32 err, s32 id, u64 size);   // 0x2c6a58
+void async_load_read_done(CellFsAio* aio, s32 err, s32 id, u64 size);
 
 namespace {
 constexpr s32 kCellFsErrorEnoent = s32(0x80010006);
 
-// storage for a std::string a callee returns by value (it constructs it)
 struct StringResult {
     alignas(ps3std::string) u8 storage[sizeof(ps3std::string)];
     ps3std::string* get() { return reinterpret_cast<ps3std::string*>(storage); }
 };
-}  // namespace
+}
 
-// @gow1 002c7024 @gow2 001ebe24  Marks the request ready (flags bit 28) and, unless it is done (bit 31) or cancelled
-// (bit 30), opens the file under its platform path. A missing file is tried again as "<path>.gz", which
-// sets the gzip flag (bit 29) whatever that open returns. A failed open logs "Asset: %s could not be
-// loaded. Error: %x" and clears the result slot (field_34); otherwise the byte vector is sized to the file
-// and one cellFsAioRead of the whole file is started (async_load_read_done sets build_done).
+// @gow1 002c7024 @gow2 001ebe24
 void async_load_start(AsyncLoad* self) {
     self->flags = u32(self->flags) | 0x10000000u;
     if (xpath::stream_flag_31(reinterpret_cast<xpath::XPathStreamFlags*>(self))) return;
     if ((u32(self->flags) >> 30) & 1) return;
 
-    StringResult path;   // returned by value
+    StringResult path;
     asset_platform_path(path.get(), reinterpret_cast<const ps3std::string*>(&self->name));
 
     s32 err = cellFsOpen(path.get()->c_str(), 0, &self->fd, nullptr, 0);
@@ -66,7 +58,7 @@ void async_load_start(AsyncLoad* self) {
     } else {
         CellFsStat st;
         cellFsFstat(s32(self->fd), &st);
-        self->buffer_size = u32(st.st_size_lo);   // the 64-bit size, cut to 32 bits
+        self->buffer_size = u32(st.st_size_lo);
         self->data.resize(self->buffer_size);
 
         self->aio.fd = u32(s32(self->fd));
@@ -79,4 +71,4 @@ void async_load_start(AsyncLoad* self) {
     std::destroy_at(path.get());
 }
 
-}  // namespace gowc::assets
+}

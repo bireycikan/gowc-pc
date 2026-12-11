@@ -1,16 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the effect-evaluator factories (0x281cb4..0x285c84).
-// The registry (evaluator_registry.cpp) keeps one factory per evaluator type name; each makes its object
-// (mem::alloc, vtable, defaults), then has it read its properties through vt load (slot +0x08) with the
-// loader context {reader, factories, flags 0}. `cursor` points at a running byte offset (guest u32) into
-// the particle's per-instance state block: evaluators with per-particle state (initial random values,
-// accumulators, sample-and-hold) take a word-aligned piece of it and remember its offset.
 #include "gow1/fx/eval.h"
 #include "gow1/fx/fx_vtables.h"
 #include "gow1/fx/fx_factories.h"
 #include "gow1/mem/heap.h"
 
 namespace gowc::component {
-void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);   // 0x2ed3fc
+void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);
 }
 
 namespace gowc::fx {
@@ -25,7 +19,6 @@ u8* eval_new(u32 size, const EvalVt& vt) {
     return self;
 }
 
-// the next word-aligned `size` bytes of the per-particle state block; returns their offset
 u32 eval_reserve(u32 cursor, u32 size) {
     be<u32>* c = ptr<be<u32>>(cursor);
     const u32 at = (u32(*c) + 3) & ~3u;
@@ -42,7 +35,7 @@ EvalBase* eval_load_new(u8* self, void* reader, u32 cursor, void* factories) {
     e->vt->load(e, &ctx, cursor);
     return e;
 }
-}  // namespace
+}
 
 // @gow1 00281cb4 @gow2 001a2504
 EvalBase* cfe_const_create(void* reader, u32 cursor, void* factories) {
@@ -808,4 +801,4 @@ EvalBase* cve_sample_and_hold_create(void* reader, u32 cursor, void* factories) 
     return eval_load_new(self, reader, cursor, factories);
 }
 
-}  // namespace gowc::fx
+}

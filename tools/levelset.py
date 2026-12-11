@@ -1,16 +1,9 @@
-"""SuperMedo GoW Collection decomp: drafts a level-set class manager (the 0x4d17c8 template) from its
-constructor, for src/gow1/engine/level_sets.cpp.
-
-usage: levelset.py <class-index> <ctor-addr> <name>
-Prints the C++ (externs, the default level's table and maker, the set's table, the constructor). Lines of
-the constructor past the template are printed as // ?? comments to translate by hand.
-"""
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GC = os.path.join(ROOT, 'work', 'gow1', 'ghidra_c')
@@ -57,7 +50,6 @@ def ghidra(addr):
 
 
 def toc_refs(src):
-    # ppuVarN[-0xNNN] (TOC entry index) or *(iVar + -0xNNNN) (byte offset)
     out = []
     for m in re.finditer(r'\[-0x([0-9a-f]+)\]|\+ -0x([0-9a-f]+)\)', src):
         if m.group(1):
@@ -72,7 +64,6 @@ RET = {'void': '', 'bool': ' return %s;', 'gowc::u32': ' return %s;', 'void*': '
 
 
 def trivial(addr):
-    """'' / '0' / '1' when the function only returns (that value), else None"""
     try:
         body = [l.strip() for l in ghidra(addr).splitlines() if l.strip() and not l.startswith('//')]
     except OSError:
@@ -106,7 +97,7 @@ def define_trivial(i, a, val):
 
 def main():
     cls, name = int(sys.argv[1], 0), sys.argv[3]
-    if sys.argv[2].startswith('vt='):   # an inlined constructor (a case of 0x1bbf84): table, child slot
+    if sys.argv[2].startswith('vt='):
         final = int(sys.argv[2][3:], 16)
         child = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != '-' else None
         ctor, extra = None, []
@@ -115,7 +106,6 @@ def main():
         src = ghidra(ctor)
         refs = toc_refs(src)
         final = refs[-1] if refs else None
-        # the vt after 0x4d17c8 in the source order
         vts = [r for r in refs if 0x4d0000 <= r < 0x4e0000]
         own = [v for v in vts if v not in (0x4d1770, 0x4d1830, 0x4d17c8, 0x4d5480)]
         if len(own) == 1:
@@ -135,7 +125,7 @@ def main():
     mk = sv[22]
     msrc = ghidra(mk)
     mrefs = [r for r in toc_refs(msrc) if 0x4d0000 <= r < 0x4e0000]
-    if not mrefs:   # the level built by a constructor call (0x3c bytes, a definition on the stack)
+    if not mrefs:
         for c in re.findall(r'fn_([0-9a-f]{8})\(', msrc):
             if c not in ('0016d964', '0016dfe4'):
                 mrefs = [int(x, 16) for x in re.findall(r'PTR_PTR_fn_([0-9a-f]{8})', ghidra(int(c, 16)))]

@@ -1,11 +1,8 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a model_draw piece with no
-// caller left in GOW1: a table of heap blocks freed.
 #include "gow1/mem/heap.h"
 
 namespace gowc::engine {
 
 namespace {
-// a block (+0x10) with a table of `count` (+4) heap pointers (+8) made alongside it
 struct BlockTable {
     be<u32> _00;
     be<s32> count;            // 0x04
@@ -13,9 +10,8 @@ struct BlockTable {
     be<u32> _0c;
     bep<void> block;          // 0x10
 };
-}  // namespace
+}
 
-// Every entry of the table freed and cleared, then the block itself (nothing when there is no block)
 // @gow1 0018d8b8 @gow2 00282dd8
 void block_table_free(void* table) {
     auto* t = static_cast<BlockTable*>(table);
@@ -31,4 +27,4 @@ void block_table_free(void* table) {
     t->block = nullptr;
 }
 
-}  // namespace gowc::engine
+}

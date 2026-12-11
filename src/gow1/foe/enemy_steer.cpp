@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the enemy AI's steering and path walk (the
-// "Patrol" unit's head 0x39c0c-0x3a7c4 and 0x40140-0x4426c, layout in foe/enemy_ai.h).
-//
-// Each think the AI hands its creature a steering record (the creature's slot 10 object, written by
-// enemy_ai_steer 0x4049c): where to move (xyz a unit direction, w the speed 0..1) and where to look. The
-// path walk (0x43a70) finds the patrol path point the creature is on, asks the path search
-// (foe/enemy_path.cpp) for the way to the point it heads for, and steers towards the next point of that way
-// with the steering of its kind of movement: on the ground, climbing / swimming (0x42130), flying, holding on
-// to a rope (0x4377c). The AI's offset (_0c.._18, scaled by the goal's radius) nudges the goal aside; it
-// shrinks while the creature makes progress and is shaken at random when it gets stuck (0x39c0c).
 #include <cmath>
 
 #include "gow1/engine/pc_frames.h"
@@ -18,32 +8,23 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b74c;   // the frame time (seconds)
-extern gowc::be<gowc::u32> g_00539c3c;   // the offset of "bitfield0" in a collision material (level_queue.cpp)
-// not decompiled yet
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::be<gowc::u32> g_00539c3c;
 }
 
 namespace gowc::foe {
 
 using namespace ai_util;
 
-// the path search (enemy_path.cpp)
-void enemy_path_find(f32 width, PatrolSite* s, u16 from, u16 to, be<u16>* out);   // 0x466f8
+void enemy_path_find(f32 width, PatrolSite* s, u16 from, u16 to, be<u16>* out);
 
 namespace {
-// a unit copy of (x, y, z) (unchanged when it has no length): len = sqrt(z*z + (x*x + y*y))
 struct V3 {
     f32 x, y, z;
 };
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------------------------
-// the head
-
-// @gow1 00039c0c  "Get Stuck" (AI1 flag 0x80): 1 when the creature has not come closer to `goal` by a quarter
-// of its template's step (+0xf0, x16 per second) for more than Frames Till Lost thinks in a row (not while
-// a move plays, nor while it climbs / swims tied to something (+0x2c0 0x300) or its state has 0xc / 0x10).
-// Otherwise the distance is kept (_48) and the goal offset shrinks (x0.55).
+// @gow1 00039c0c
 s32 enemy_ai_stuck(EnemyAi* a, Vec4 pos, Vec4 goal) {
     Creature* c = a->creature.get();
     const f32 dy = f32(goal.y) - f32(pos.y), dx = f32(goal.x) - f32(pos.x), dz = f32(goal.z) - f32(pos.z);
@@ -69,8 +50,7 @@ s32 enemy_ai_stuck(EnemyAi* a, Vec4 pos, Vec4 goal) {
     return 0;
 }
 
-// @gow1 00039ef4  a jump wanted: counts the thinks (_80, 0 starts at 1); once count x the frame time passes
-// `after` (seconds) the steering record gets its jump bit (+0x30 bit 0) and the count starts over
+// @gow1 00039ef4
 void enemy_ai_jump_after(f32 after, EnemyAi* a) {
     const u8 n = a->_80;
     if (n == 0) {
@@ -85,10 +65,7 @@ void enemy_ai_jump_after(f32 after, EnemyAi* a) {
     a->_80 = 0;
 }
 
-// @gow1 00039fc8  the steering of a creature tied to the ground (+0x2c0 bit 0, state bit 0): move along `dir`
-// (unit when `dist` > 0); with `brake` it stops within the template's stop distance (+0x174, x16 per second),
-// stands still (w 0) inside `near` and slows down inside its slow distance (+0x178; the speed then lowers
-// the creature's turn damping unless "No Turn Damp Cancel")
+// @gow1 00039fc8
 void enemy_ai_steer_tied(f32 dist, f32 near, EnemyAi* a, Vec4 dir, Vec4* move, Vec4*, s32 brake) {
     u8* td = tdata(a->creature.get());
     *move = dir;
@@ -122,11 +99,10 @@ void enemy_ai_steer_tied(f32 dist, f32 near, EnemyAi* a, Vec4 dir, Vec4* move, V
     move->w = 1.0f;
 }
 
-// @gow1 0003a0d4 @gow2-twin 000450a4 @gow2-twin 0002e05c @gow2-twin 0002e060 @gow2-twin 0002f7a8  (empty)
+// @gow1 0003a0d4 @gow2-twin 000450a4 @gow2-twin 0002e05c @gow2-twin 0002e060 @gow2-twin 0002f7a8
 void enemy_ai_nop_3a0d4() {}
 
-// @gow1 0003a0d8  the hit move the AI waits for (mode 0x400, _3c) is over: no move plays, another one does,
-// or its clip is past 99% (a clip time <= 0 counts as not over)
+// @gow1 0003a0d8
 s32 enemy_ai_hit_wait_done(EnemyAi* a) {
     Creature* c = a->creature.get();
     if (!ctl_of(c)->playing) return 1;
@@ -141,9 +117,7 @@ s32 enemy_ai_hit_wait_done(EnemyAi* a) {
     return t > 0.99f;
 }
 
-// @gow1 0003a2fc  the creature can get at `foe` (creature +0x2c4 abilities: 1 Climb, 8 Fly, 0x10 Balance): a
-// climbing / swimming foe or one on a wire (0x400) needs Climb or Fly, one on a beam (0x80 / 0x100) needs
-// Balance. A Static AI gets at anything.
+// @gow1 0003a2fc
 s32 enemy_ai_can_reach(EnemyAi* a, u8* foe) {
     if (s16(a->tweaks->ai_mode) == kAiModeStatic) return 1;
     const u32 f = fld<be<u32>>(foe, 0x160);
@@ -155,8 +129,7 @@ s32 enemy_ai_can_reach(EnemyAi* a, u8* foe) {
     return 1;
 }
 
-// @gow1 0003a3dc  a collision report: a material with bitfield0 bit 16 sets the word the query's _10[4]
-// points to and is passed over
+// @gow1 0003a3dc
 s32 enemy_ai_report_soft() {
     const u32 mat = engine::g_coll_hit.material;
     if (mat && (u32(*ptr<be<u32>>(mat + u32(g_00539c3c))) & 0x10000)) {
@@ -166,7 +139,7 @@ s32 enemy_ai_report_soft() {
     return 0;
 }
 
-// @gow1 0003a7c4  the goal: the point it heads for (_6a) plus its goal offset (w: the point's)
+// @gow1 0003a7c4
 Vec4* enemy_ai_goal_point(Vec4* out, EnemyAi* a) {
     Vec4 p;
     engine::waypoint_point(&p, a->site->path.get(), a->_6a);
@@ -178,8 +151,7 @@ Vec4* enemy_ai_goal_point(Vec4* out, EnemyAi* a) {
     return out;
 }
 
-// @gow1 0003ac98  a free path slot of g_hero_statics (32 lists of 10 points, 0xffff: free) gets the way from
-// `from` to `to`; its number (0xff: none free)
+// @gow1 0003ac98
 s32 enemy_ai_path_slot(EnemyAi* a, u16 from, u16 to) {
     for (s32 i = 0; i < 32; i++) {
         auto* slot = reinterpret_cast<be<u16>*>(statics() + i * 0x14);
@@ -191,12 +163,7 @@ s32 enemy_ai_path_slot(EnemyAi* a, u16 from, u16 to) {
     return 0xff;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// steering
-
-// @gow1 00040140  towards `t` from the creature (pos: its position, raised to its middle (height x8) when it
-// climbs or swims): raw = t - pos; dir = the same flattened onto the ground (y 0), or for a climber / swimmer
-// onto the plane of its instance (less the part along its row 2); dist = |dir| (xyz)
+// @gow1 00040140
 void enemy_ai_toward(EnemyAi* a, Vec4 t, f32* dist, Vec4* raw, Vec4* dir, Vec4* pos) {
     Creature* c = a->creature.get();
     Instance* in = c->instance.get();
@@ -241,16 +208,11 @@ void enemy_ai_toward(EnemyAi* a, Vec4 t, f32* dist, Vec4* raw, Vec4* dir, Vec4* 
     *dist = std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y)));
 }
 
-// @gow1 00042130  the steering of a climber / swimmer: along the plane of its instance (rows 0 and 1), the
-// part of `dir` on row 0 and the part on row 1 turned onto row 2 (its forward); slower near the goal with
-// `brake`, stopped inside `near` or the template's stop distance (+0x108). Tied to a wall side (+0x2c0
-// 0x100 / 0x200) it rather jumps after the Anticipate Jump Time, sideways; a swimmer at the surface
-// (state 0x400000) stops and looks up or down after `dir`.
+// @gow1 00042130
 void enemy_ai_steer_climb(f32 dist, f32 near, EnemyAi* a, Vec4 dir, Vec4* move, Vec4* look, s32 brake) {
     Creature* c = a->creature.get();
     u8* td = tdata(c);
     const Mat4& m = cur_matrix(c->instance.get());
-    // row 1 (up), row 0 (right), row 2 (forward), each made unit
     f32 ux = m.m[4], uy = m.m[5], uz = m.m[6];
     {
         const f32 len = std::sqrt(std::fmaf(uz, uz, std::fmaf(ux, ux, uy * uy)));
@@ -356,13 +318,7 @@ void enemy_ai_steer_climb(f32 dist, f32 near, EnemyAi* a, Vec4 dir, Vec4* move, 
     look->x = 0.0f;
 }
 
-// @gow1 000425b8  steering towards `p` (its w: the radius the goal offset is scaled by and the arrival
-// distance): 1 when within it. The kind of movement picks the steering: tied to the ground (0x39fc8),
-// climbing / swimming (0x42130), flying (at Flight Height x16 above `p`, slowing near it with `brake`),
-// dangling (state 0x4c: straight at it), on a wire (state 0x400: on a rope it looks along it, else it
-// heads along the flat direction and jumps down steep drops), or walking (Wander / Chase Speed percent,
-// slowing near the goal with `brake`; on a steep climb it jumps when facing it). Last the speed is scaled by
-// the Toward / Away multiplier (percent) after whether it moves towards where it was heading.
+// @gow1 000425b8
 s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
     Creature* c = a->creature.get();
     Instance* in = c->instance.get();
@@ -377,7 +333,6 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
     look->y = 0.0f;
     look->z = 0.0f;
     look->w = 0.0f;
-    // n: the flat direction (unit), or the instance's -row 2 (its local matrix) when there is none
     f32 nx, ny, nz;
     if (dist == 0.0f) {
         nz = -f32(in->local.m[10]);
@@ -389,7 +344,6 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
         nx = r * f32(dir.x);
         ny = r * f32(dir.y);
     }
-    // u: the raw direction (unit)
     const f32 raw_y = raw.y;
     f32 ux = raw.x, uy = raw_y, uz = raw.z;
     {
@@ -413,7 +367,6 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
     } else if (st & 0x20) {
         enemy_ai_steer_climb(dist, near, a, dir, move, look, brake);
     } else if (st & 0x40) {
-        // flying
         const f32 sp = fld<be<f32>>(tdata(c), 0x1b4);
         f32 w = 1.0f;
         if (brake2 && arrived) {
@@ -448,7 +401,6 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
         move->w = 1.0f;
     } else if (st & 0x400) {
         if ((st & 0x20000) || (st & 0x40000)) {
-            // on a wire: along it; a drop of more than 16 that it faces makes it jump
             move->w = 1.0f;
             move->x = nx;
             move->y = ny;
@@ -459,8 +411,6 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
                 arrived = 1;
             }
         } else if (auto* rope = vcall<u8*>(c, 6)) {
-            // on a rope (slot 6): the move becomes the look, it stands; below the goal it looks along the rope
-            // unless it faces away from it, and jumps off when more than 16 from the rope's base
             *look = *move;
             fld<be<u32>>(move, 0xc) = 0u;
             fld<be<u32>>(move, 0x0) = 0u;
@@ -484,8 +434,6 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
             }
         }
     } else if (st & 0x10) {
-        // climbing (not on a wall it is tied to): up its row 2, or down it with a jump when the goal is more
-        // than 8 above
         const Mat4 m = cur_matrix(in);
         const f32 raw_y2 = raw.y;
         f32 x = m.m[8], y = m.m[9], z = m.m[10];
@@ -515,11 +463,9 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
             move->w = 1.0f;
         }
     } else {
-        // walking
         const f32 pct = (u16(a->mode) & 0x22) ? f32(a->tweaks->wander_speed) : f32(a->tweaks->chase_speed);
         f32 w = pct * 0.01f;
         if (dist > 0.0f) {
-            // (the caller's move is scaled here, then overwritten below)
             const f32 r = 1.0f / dist;
             move->w = r * f32(move->w);
             move->x = r * f32(move->x);
@@ -569,10 +515,7 @@ s32 enemy_ai_steer_to(EnemyAi* a, Vec4 p, Vec4* move, Vec4* look, s32 brake) {
     return arrived;
 }
 
-// @gow1 0004377c  the steering of a swimmer under the surface (state 0x20 with 0x400000): off a wire
-// (state 0x400) it just stands looking up or down at the goal; on one it steers to the path point nearest
-// the goal, unless its rope anchor cannot move that way (one step at the template's +0x158 speed: then it
-// stands); then the idle step (0x3dd2c)
+// @gow1 0004377c
 void enemy_ai_steer_surface(EnemyAi* a, Vec4* move, Vec4* look, Vec4 goal, Vec4 pos) {
     Creature* c = a->creature.get();
     const u32 st = state_of(c);
@@ -620,10 +563,7 @@ void enemy_ai_steer_surface(EnemyAi* a, Vec4* move, Vec4* look, Vec4 goal, Vec4 
     enemy_ai_act(a);
 }
 
-// @gow1 00043a70  a step of the path walk to path point `target`: from the point the creature is on, the way
-// there from the path search (its next point when the creature is within that point's width, else the
-// point it is on); then the steering (with `brake` on the last stretch). Getting stuck shakes the goal
-// offset at random (+-0.0125 each axis, kept within length 1). 1: at `target`.
+// @gow1 00043a70
 s32 enemy_ai_path_step(EnemyAi* a, Vec4* move, Vec4* look, u16 target) {
     Creature* c = a->creature.get();
     PatrolSite* s = a->site.get();
@@ -646,7 +586,6 @@ s32 enemy_ai_path_step(EnemyAi* a, Vec4* move, Vec4* look, u16 target) {
     if (on != target) {
         const s32 slot = enemy_ai_path_slot(a, on, target);
         a->slot = u8(slot);
-        // (slot is never 0xff in practice: each walk frees its slot before returning)
         auto* way = reinterpret_cast<be<u16>*>(statics() + slot * 0x14);
         if (u16(way[0]) != 0xffff) {
             const f32 py = pos.y, pz = pos.z, px = pos.x;
@@ -702,17 +641,15 @@ s32 enemy_ai_path_step(EnemyAi* a, Vec4* move, Vec4* look, u16 target) {
     return r ? use == target : 0;
 }
 
-}  // namespace gowc::foe
+}
 
 namespace gowc::foe {
 
-void enemy_ai_post_411(EnemyAi* a);                        // 0x3a9b8 enemy_ai.cpp
-void enemy_ai_go_point(EnemyAi* a, u16 point, u16 next);   // 0x40b88 enemy_ai.cpp
-u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to);   // 0x46830 enemy_path.cpp
+void enemy_ai_post_411(EnemyAi* a);
+void enemy_ai_go_point(EnemyAi* a, u16 point, u16 next);
+u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to);
 
 namespace {
-// a "Patrol%d" path's point i: its "Radius" field (the field is looked up by name each time; without one
-// the offset is -1)
 f32 patrol_radius(u8* path, u32 i) {
     u8* hdr = fld<bep<u8>>(path, 0x20).get();
     const u32 recs = fld<be<u32>>(path, 0x30);
@@ -729,7 +666,6 @@ f32 patrol_radius(u8* path, u32 i) {
     return *ptr<be<f32>>(recs + u32(off) + rec_size * i);
 }
 
-// the steering record (the creature's slot 10 object): move, look, and the move's direction as the facing
 void write_steering(Creature* c, const Vec4& move, const Vec4& look) {
     auto* o = vcall<be<f32>*>(c, 10);
     o[3] = f32(move.w);
@@ -745,10 +681,9 @@ void write_steering(Creature* c, const Vec4& move, const Vec4& look) {
     o[9] = f32(move.y);
     o[10] = f32(move.z);
 }
-}  // namespace
+}
 
-// @gow1 000434cc  mode 0x40, the path walk: towards the point it heads for (_6a, plus the goal offset),
-// braking at it; there it takes the next point of the way to _6c (0x46830), or at _6c the walk ends
+// @gow1 000434cc
 void enemy_ai_walk_path(EnemyAi* a) {
     Creature* c = a->creature.get();
     PatrolSite* s = a->site.get();
@@ -768,9 +703,7 @@ void enemy_ai_walk_path(EnemyAi* a) {
     write_steering(c, move, look);
 }
 
-// @gow1 00042fc8  mode 0x20, the patrol: towards the "Patrol%d" point _68 (plus the goal offset); within
-// its radius (x16) it picks one of the point's links at random (the goal offset cleared; a point without
-// links tells the instance 0x411) and goes on towards that
+// @gow1 00042fc8
 void enemy_ai_patrol_step(EnemyAi* a) {
     Creature* c = a->creature.get();
     const Vec4 pos = cur_pos(c->instance.get());
@@ -820,4 +753,4 @@ void enemy_ai_patrol_step(EnemyAi* a) {
     write_steering(c, move, look);
 }
 
-}  // namespace gowc::foe
+}

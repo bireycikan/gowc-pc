@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath following / child-element
-// collectors used by execute_step.
 #include <cstring>
 
 #include "gow1/xpath/xpath.h"
@@ -29,7 +27,6 @@ static void add_descendants_named(NodeSet* self, TiXmlNode* node, const StdStrin
     }
 }
 
-// Add every element child of `node` (no name filter).
 // @gow1 0031784c @gow2 00367d24
 void node_set_add_child_elements(NodeSet* self, TiXmlNode* node) {
     for (TiXmlElement* e = const_cast<TiXmlElement*>(node_first_child_element(node)); e;
@@ -38,7 +35,6 @@ void node_set_add_child_elements(NodeSet* self, TiXmlNode* node) {
     }
 }
 
-// following:: axis - following siblings of `node` and all of their descendants (name-filtered).
 // @gow1 00317584 @gow2 00367a5c
 void node_set_add_following(NodeSet* self, TiXmlNode* node, const StdString* name) {
     if (!node) return;
@@ -47,7 +43,6 @@ void node_set_add_following(NodeSet* self, TiXmlNode* node, const StdString* nam
         add_named(self, sib, name);
         add_descendants_named(self, sib, name);
     }
-    // Walk up: for each ancestor, take its following siblings + descendants.
     for (TiXmlNode* anc = node->parent.get(); anc; anc = anc->parent.get()) {
         for (TiXmlElement* sib = const_cast<TiXmlElement*>(node_next_sibling_element(anc)); sib;
              sib = const_cast<TiXmlElement*>(node_next_sibling_element(sib))) {
@@ -57,4 +52,4 @@ void node_set_add_following(NodeSet* self, TiXmlNode* node, const StdString* nam
     }
 }
 
-}  // namespace gowc::xpath
+}

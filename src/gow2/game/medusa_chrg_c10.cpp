@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_MedusaHeadChrgEvts's run. Checked
-// against the asm.
-//
-// The Medusa block g_0058db78: +0 the charge scripts running, +0x3c the charge time so far (in frames).
 #include "gowc/types.h"
 #include <bit>
 #include <cmath>
@@ -9,20 +5,20 @@
 #include "gow1/engine/object.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;     // the player
-extern gowc::be<gowc::u32> g_00576790;     // the "GBL_Global" block
-extern gowc::be<gowc::f32> g_0056bafc[3];  // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_0056baf0;     // the frame step (60ths)
-extern gowc::u8 g_0058db78[0x40];          // the Medusa magic's state
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::f32> g_0056bafc[3];
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::u8 g_0058db78[0x40];
 }
 
 namespace gowc::game {
-void anim_ctl_seek_all2(u8* ctl, u32 hash, f32 t);   // 0xcebe0 (hit_volume2.cpp)
-u8 hero_item_byte2(u32 item);                                                             // 0x89a50 (hero_stats2.cpp)
-u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);   // 0xe6a78 (hit_volume2.cpp)
-void move_queue2(f32 t, u8* m, u8* e);                                                    // 0xe3aa8 (hit_volume2.cpp)
-s32 magic_affordable2(u8* p, f32 cost);                                                   // 0x8a270 (player_hud2.cpp)
-void count_58db78_down_c7();                                                              // 0x11853c (vslots_c7.cpp)
+void anim_ctl_seek_all2(u8* ctl, u32 hash, f32 t);
+u8 hero_item_byte2(u32 item);
+u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want);
+void move_queue2(f32 t, u8* m, u8* e);
+s32 magic_affordable2(u8* p, f32 cost);
+void count_58db78_down_c7();
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -36,15 +32,9 @@ f32 half(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
-}  // namespace
+}
 
-// @gow2 00119f60  SCR_MedusaHeadChrgEvts's run. The first run marks the object (+0x2c = 0x4000), sets its release
-// (one charge script fewer, 0x11853c) and counts it; the first of all restarts the charge time (+0x3c). Past the
-// move's (+0x68) +4 track time +0xc the track's end (+0x3c's +0x14, else 0) the player's (+4) slot-13 object gets
-// 0xcebe0 with the end times the Medusa row's (GBL +0xe8, 0x4c bytes by hero item 0x10) +0x44. The charge time
-// grows by the frame; unless the player's +8 +4 +0x28 bit 5 is set the move picks event 0x1d (row +0x48 bit 1, the
-// magic +0x40 affordable and the charge +0x3c reached) or 0x1c, and queues it with the ring's +5 / +6 reset, at 0
-// for an event with flag 0x400, else at the event's half float +0x12.
+// @gow2 00119f60
 void scr_medusa_head_chrg_evts_c10(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     auto& f2c = *reinterpret_cast<be<u16>*>(o + 0x2c);
@@ -82,4 +72,4 @@ void scr_medusa_head_chrg_evts_c10(engine::C4Obj* co) {
     move_queue2(t, m, e);
 }
 
-}  // namespace gowc::game
+}

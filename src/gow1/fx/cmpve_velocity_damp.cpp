@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CMPVEVelocityDamp_modifierPV (vt 0x4d8a18).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,13 +12,13 @@ namespace gowc::fx {
 
 struct CmpveVelocityDamp {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x30115bb3 float
-    SharedPtr<EvalBase> b;           // +0x0c  0x2fa856c4 float
-    u8 flag0;                        // +0x14  0x1682fa23
-    u8 flag1;                        // +0x15  0xda8f812c
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    u8 flag0;                        // +0x14
+    u8 flag1;                        // +0x15
     u8 _16[2];
-    SharedPtr<EvalBase> c;           // +0x18  0xed84fb1e float
-    SharedPtr<EvalBase> d;           // +0x20  0x21898011 float
+    SharedPtr<EvalBase> c;           // +0x18
+    SharedPtr<EvalBase> d;           // +0x20
 };
 GOWC_OFFSET(CmpveVelocityDamp, a, 0x04);
 GOWC_OFFSET(CmpveVelocityDamp, d, 0x20);
@@ -132,4 +131,4 @@ u32 cmpve_velocity_damp_serialize(CmpveVelocityDamp* self, EvalBinWriter* w, voi
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

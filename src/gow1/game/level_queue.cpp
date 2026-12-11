@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level system's command queue (0x37e48, run
-// from the frame start after the scripts' requests) and the small slot helpers around it. One command runs
-// at a time: a load starts the level file and pumps it a slice per frame; on its end the slot takes the
-// level the file made current. Loads go into the heap / nesting level chosen per slot kind (g_types.heap,
-// g_types.ready, g_level_stacks.outer).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -30,41 +25,39 @@
 extern "C" {
 
 
-extern gowc::be<gowc::u32> g_player_obj;          // the player object (+4 its actor)
+extern gowc::be<gowc::u32> g_player_obj;
 }
 
 namespace gowc::engine {
-u32 anim_player_uses_heap(u8* anim, const u8* level);   // 0x1179c4 anim_channel_b.cpp: nonzero, the area may not go yet
+u32 anim_player_uses_heap(u8* anim, const u8* level);
 }
 namespace gowc::render {
-void view_add_camera(View* v, engine::Camera* cam, u32 priority);   // game_view.cpp 0x1a200c
-void view_remove_camera(View* v, engine::Camera* cam);               // game_view.cpp 0x1a2390
-void level_unloaded_nop(engine::ObjClass* level);                    // draw_system.cpp 0x14d3f8
+void view_add_camera(View* v, engine::Camera* cam, u32 priority);
+void view_remove_camera(View* v, engine::Camera* cam);
+void level_unloaded_nop(engine::ObjClass* level);
 }
 
 namespace gowc::boot {
-void legal_screen_end();   // legal_screen.cpp 0xa2528
+void legal_screen_end();
 }
 
-// the collision material record's fields, by name in the default level (offsets into a record)
 extern gowc::be<gowc::u32> g_00539c3c, g_00539c40, g_00539c44, g_00539c48, g_00539c4c, g_00539c50, g_00539c54,
     g_00539c58, g_00539c60;
-extern gowc::bep<void> g_00563984;   // the default level
-extern char g_00505040[];   // the level name the game waits for (0x505040)
+extern gowc::bep<void> g_00563984;
+extern char g_00505040[];
 extern gowc::be<gowc::u32> g_0053b118;
 
 namespace gowc::game {
 
-void groups_frame();   // game_systems.cpp
-void hero_camera_level_gone(engine::ObjClass* level);   // 0x53f40 hero_camera.cpp
-void hero_list_level_gone(engine::ObjClass* level);     // 0x3b23c hero_viewport.cpp
-void player_level_gone(engine::ObjClass* level);        // 0x75374 player.cpp
+void groups_frame();
+void hero_camera_level_gone(engine::ObjClass* level);
+void hero_list_level_gone(engine::ObjClass* level);
+void player_level_gone(engine::ObjClass* level);
 struct MusicPlayer;
-void music_level_gone(MusicPlayer* p, engine::ObjClass* level);   // 0xba838 behaviours.cpp
+void music_level_gone(MusicPlayer* p, engine::ObjClass* level);
 
 namespace {
-// @gow1 0003714c  the collision material fields' offsets (bitfield0-3, SheetFX, PartType, WallHangTimer,
-// Damage, AIDamage)
+// @gow1 0003714c
 void material_fields_find() {
     struct Field {
         be<u32>* at;
@@ -78,13 +71,12 @@ void material_fields_find() {
     for (const Field& f : fields) *f.at = engine::level_bitfield_offset(g_00563984.get(), f.name);
 }
 
-// @gow1 0003540c  the game's per-frame handle: the groups, then the effect handles
+// @gow1 0003540c
 void game_handles_frame() {
     groups_frame();
     orb::handles_update();
 }
 
-// an area slot in use for a loading level slot: its name among the slot's area names
 bool area_wanted(const AreaSlot* a) {
     for (const bep<LevelSlot>& ls : g_level_system.levels) {
         const LevelSlot* l = ls.get();
@@ -95,10 +87,7 @@ bool area_wanted(const AreaSlot* a) {
     return false;
 }
 
-// @gow1 00035d18  a level slot's load ended: the slot started, then its four area names loaded into the
-// area slots (one already there is kept; else a free slot, else one no loading level slot names; the load
-// is posted with an unload of the slot before it), and the area slots no loading level slot names any
-// more unloaded
+// @gow1 00035d18
 void level_slot_loaded(s32 slot) {
     LevelSystem& g = g_level_system;
     u32 taken[4] = {0, 0, 0, 0};
@@ -126,15 +115,13 @@ void level_slot_loaded(s32 slot) {
     }
 }
 
-// the area slot holding a level slot's i-th area name (null: none)
 AreaSlot* area_named(const char* name) {
     for (const bep<AreaSlot>& a : g_level_system.areas)
         if ((u32(a->flags) & kSlotLoading) && sdk::stricmp(name, a->name) == 0) return a.get();
     return nullptr;
 }
 
-// @gow1 000359c8  a starting level slot's level notes the area levels it names (or, with none, the hero's
-// level) as its current levels
+// @gow1 000359c8
 void level_slot_note_areas(s32 slot) {
     LevelSystem& g = g_level_system;
     LevelSlot* l = g.levels[slot].get();
@@ -151,8 +138,7 @@ void level_slot_note_areas(s32 slot) {
     if (found == 0) engine::world_level_note_current(lv, addr_of(g.hero_level.get()));
 }
 
-// @gow1 00035790  each area the starting level slot names: the slot's animation group "ANM_<b>_<slot>" (b its
-// second name for the area) joins the area level's animation "ANM_<b>"
+// @gow1 00035790
 void level_slot_link_anims(s32 slot) {
     LevelSlot* l = g_level_system.levels[slot].get();
     for (u32 i = 0; i < 4; ++i) {
@@ -170,8 +156,7 @@ void level_slot_link_anims(s32 slot) {
     }
 }
 
-// @gow1 000355f4  undoing level_slot_link_anims: each area the leaving slot names gets its animation
-// record's chain head for the slot's group ("ANM_<b>_<slot>") back to what followed the group
+// @gow1 000355f4
 void level_slot_unlink_anims(s32 slot) {
     LevelSlot* l = g_level_system.levels[slot].get();
     for (u32 i = 0; i < 4; ++i) {
@@ -187,13 +172,13 @@ void level_slot_unlink_anims(s32 slot) {
         const u32 record = engine::level_find(reinterpret_cast<u8*>(a->level.get()), buf);
         if (!record) continue;
         const u32 index = *ptr<be<u32>>(group + 8);
-        const u32 next = *ptr<be<u32>>(group + 0x34);   // the group's link (+8 node's +0x2c)
+        const u32 next = *ptr<be<u32>>(group + 0x34);
         auto& head = *ptr<be<u32>>(record + 0x18 + index * 4);
         if (u32(head) != next) head = next;
     }
 }
 
-// @gow1 00035438 @gow2-twin 0003f478  the slot that started is the level the game waited for (0x505040): the wait is over
+// @gow1 00035438 @gow2-twin 0003f478
 void level_slot_wait_done(LevelSlot* slot) {
     if (sdk::stricmp(g_00505040, slot->name) == 0) {
         g_00505040[0] = 0;
@@ -201,19 +186,18 @@ void level_slot_wait_done(LevelSlot* slot) {
     }
 }
 
-// @gow1 0003724c  after the first level is in: the material fields found, the working directory back to
-// the root, and the game's per-frame handle made (order 0x500)
+// @gow1 0003724c
 void level_first_load_done() {
     material_fields_find();
     vfs::change_dir("/");
     c4_handle_spawn(0x500, reinterpret_cast<void*>(game_handles_frame));
 }
-}  // namespace
+}
 
-void script_player_drop();   // script_frame.cpp 0x209a4: the hero's script entity dropped
+void script_player_drop();
 
 struct MusicPlayer;
-MusicPlayer* music_player();   // behaviours.cpp (0x56085c)
+MusicPlayer* music_player();
 
 namespace {
 
@@ -228,7 +212,6 @@ void enter(ObjClass* level) {
     m->vt->slot_40(m, &level->hdr);
 }
 
-// the queue's next command taken off: its index (head before the step)
 s32 take() {
     LevelSystem& g = L();
     const s32 i = g.head;
@@ -243,7 +226,6 @@ LevelSlot* level_slot() { return L().levels[s32(L().current)].get(); }
 AreaSlot* area_slot() { return L().areas[s32(L().current)].get(); }
 ItemSlot* item_slot() { return L().items[s32(L().current)].get(); }
 
-// a level slot emptied (name, level, its _60 and the name lists)
 void level_slot_clear() {
     level_slot()->flags = 0;
     level_slot()->name[0] = 0;
@@ -255,7 +237,6 @@ void level_slot_clear() {
     }
 }
 
-// the hook told about the current level slot (when its argument is set)
 void tell_level_changed() {
     LevelSystem& g = L();
     const s32 arg = level_slot()->arg;
@@ -267,15 +248,12 @@ void loads_into(mem::Heap* heap, u32 ready) {
     engine::g_types.ready = ready;
 }
 
-// an area or level load given up when the loader's level exists, the queue was told to cancel and the
-// loader was not stopped
 bool load_cancelled(engine::LevelFile* l) {
     return l->last_level && u32(L().cancel) != 0 && s32(u32(engine::g_types.stop)) <= 0;
 }
 
 const s32 kArgKeepLoaded = 4;
 
-// a world level's ring of leave callbacks (+0x7c, nodes from the pool 0x699504)
 struct LeaveCallback {
     bfn<void(u32)> fn;   // 0x00
     be<u32> arg;         // 0x04
@@ -283,33 +261,30 @@ struct LeaveCallback {
 struct LeaveRing {
     bep<LeaveRing> next, prev;     // 0x00
     bep<LeaveCallback> callback;   // 0x08
-};   // a level slot argument: the activated level stays loaded
+};
 
-}  // namespace
+}
 
-// the weapon / upgrade levels by item slot (0x52bed4)
 const bep<const char> g_item_level_names[6] = {   // @gow1 0052bed4
     "R_Wpn", "R_Thblt", "R_Rdead", "R_Medhd", "R_Lghtn", "R_Brsrk",
 };
 
-// @gow1 0002c9b4  the save point's level
+// @gow1 0002c9b4
 void game_set_savept_level(Game* game, ObjClass* level) {
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(game) + 0x14a4) = addr_of(level);
 }
 
-// level_deactivate (0x35384) moved to src/engine/game/level_helpers.cpp (shared with GOW2)
-
-// @gow1 00035b0c  a level slot activated with "keep loaded": its _60 forgotten
+// @gow1 00035b0c
 void level_slot_keep(s32 slot) {
     LevelSlot* s = L().levels[slot].get();
     s->_60 = nullptr;
     engine::world_level_empty(reinterpret_cast<engine::WorldLevel*>(s->level.get()));
 }
 
-// @gow1 000351c4  the queue runs again
+// @gow1 000351c4
 void level_queue_resume() { L().paused = 0; }
 
-// @gow1 00035be0  a command queued: at the back, or (unloading an area, kLevelCmdStart) at the front
+// @gow1 00035be0
 void level_post(u32 kind, u32 slot, s32 arg, const char* name) {
     LevelSystem& l = L();
     s32 at;
@@ -336,7 +311,7 @@ void level_post(u32 kind, u32 slot, s32 arg, const char* name) {
     }
 }
 
-// @gow1 000351d4  the queued commands of kinds a, b or c dropped (the later ones move up)
+// @gow1 000351d4
 void level_queue_drop(s32 a, s32 b, s32 c) {
     LevelSystem& l = L();
     const s32 n = l.count;
@@ -371,8 +346,7 @@ void level_queue_drop(s32 a, s32 b, s32 c) {
     l.count = n - removed;
 }
 
-// @gow1 00035484  the queued level loads dropped, and a level slot loading (not active) cancelled unless it
-// loads `keep_a` or `keep_b`
+// @gow1 00035484
 void level_cancel_loads(const char* keep_a, const char* keep_b) {
     level_queue_drop(kLevelCmdLoad, kLevelCmdActivate, 0);
     LevelSystem& l = L();
@@ -387,7 +361,7 @@ void level_cancel_loads(const char* keep_a, const char* keep_b) {
     l.cancel = 1;
 }
 
-// @gow1 00036cb0  back to the shell: the loads dropped, the active level slots cleared, R_Shell loaded
+// @gow1 00036cb0
 void level_back_to_shell() {
     level_cancel_loads(nullptr, nullptr);
     LevelSystem& l = L();
@@ -397,7 +371,7 @@ void level_back_to_shell() {
     l.shell_loaded = 0;
 }
 
-// @gow1 0003668c  with a player: the item slots forget their numbers and the player is stepped
+// @gow1 0003668c
 void level_items_forget() {
     const u32 player = u32(g_player_obj);
     if (!player) return;
@@ -405,33 +379,31 @@ void level_items_forget() {
     player_items_frame(ptr<PlayerCtl>(player));
 }
 
-// @gow1 0003622c  every area slot in use unloaded
+// @gow1 0003622c
 void level_unload_areas() {
     for (s32 i = 0; i < 4; ++i)
         if (u32(L().areas[i]->flags) & kSlotLoading) level_post(kLevelCmdUnloadArea, u32(i), 0, nullptr);
 }
 
-// @gow1 0003617c  the game restarted from the checkpoint: the queued loads dropped (no slot kept), then
-// command 15 (the checkpoint read back in two steps, 15 and 16) queued with `name`
+// @gow1 0003617c
 void level_checkpoint_restart(const char* name) {
     level_cancel_loads(nullptr, nullptr);
     level_post(kLevelCmd15, 0, 0, name);
 }
 
-// @gow1 00036b14  level slot `slot` (when in use) activated again, keeping the old level loaded (arg 4)
+// @gow1 00036b14
 void level_slot_reactivate(s32 slot) {
     if (!(u32(L().levels[slot]->flags) & kSlotLoading)) return;
     level_post(kLevelCmdActivate, u32(slot), 4, nullptr);
 }
 
-// @gow1 00036b4c  level slot `slot` (when in use) gets an activate command with `arg` (0: the slot cleared)
+// @gow1 00036b4c
 void level_slot_post_activate(s32 slot, s32 arg) {
     if (!(u32(L().levels[slot]->flags) & kSlotLoading)) return;
     level_post(kLevelCmdActivate, u32(slot), arg, nullptr);
 }
 
-// @gow1 00036b8c  both level slots emptied (the loads dropped, a slot in use cleared), then `a` loaded into
-// slot 0 and `b` into slot 1 (either may be null), with `arg`
+// @gow1 00036b8c
 void level_load_fresh(const char* a, const char* b, s32 arg) {
     level_cancel_loads(nullptr, nullptr);
     LevelSystem& l = L();
@@ -441,15 +413,14 @@ void level_load_fresh(const char* a, const char* b, s32 arg) {
     if (b) level_post(kLevelCmdLoad, 1, arg, b);
 }
 
-// @gow1 000361c0  item slot 0 unloaded (when in use) and the save point "R_SavePt" loaded again
+// @gow1 000361c0
 void level_savept_reload() {
     if (u32(L().items[0]->flags) & kSlotLoading) level_post(kLevelCmdUnloadItem, 0, 0, nullptr);
     level_post(kLevelCmdLoadSavePt, 0, 0, nullptr);
     L().savept_loaded = 0;
 }
 
-// @gow1 00036d54  the hero level "R_Hero<index>" loaded, unless it is the one in (queued hero loads dropped;
-// another hero unloaded first)
+// @gow1 00036d54
 void level_hero_load(s32 index) {
     level_queue_drop(kLevelCmdLoadHero, kLevelCmdUnloadHero, 0);
     HeroSlot* h = L().hero.get();
@@ -460,8 +431,7 @@ void level_hero_load(s32 index) {
     level_post(kLevelCmdLoadHero, 0, index, nullptr);
 }
 
-// @gow1 00036e70  item slot `slot` (weapon / magic) gets level number `number` (the one loaded unloaded
-// first), unless a load is already pending for it (+6 not -1)
+// @gow1 00036e70
 void level_item_load(s32 slot, s32 number) {
     ItemSlot* it = L().items[slot].get();
     if (s16(u16(it->_06)) != -1) return;
@@ -470,7 +440,7 @@ void level_item_load(s32 slot, s32 number) {
     L().items[slot]->_06 = u16(number);
 }
 
-// @gow1 00035568  the level slot (0 or 1) holding the level `name` (in use), or -1
+// @gow1 00035568
 s32 level_slot_find(const char* name) {
     for (s32 i = 0; i < 2; ++i) {
         LevelSlot* s = L().levels[i].get();
@@ -479,15 +449,13 @@ s32 level_slot_find(const char* name) {
     return -1;
 }
 
-// @gow1 000362a4  the levels `a` and `b` (either may be null) in the two level slots: the loads of other
-// levels dropped, each one not in a slot yet loaded (with `arg`) into a free slot (an active level there
-// cleared first). 1: nothing had to be loaded
+// @gow1 000362a4
 s32 level_load_pair(const char* a, const char* b, s32 arg) {
     LevelSystem& l = L();
-    be<u32> found[2];   // the level is in a slot
+    be<u32> found[2];
     found[1] = 0;
     found[0] = 0;
-    u32 free = 3;       // the slots not holding a or b
+    u32 free = 3;
     for (u32 i = 0; i < 2; ++i) {
         LevelSlot* s = l.levels[i].get();
         if (!(u32(s->flags) & kSlotLoading)) continue;
@@ -505,7 +473,7 @@ s32 level_load_pair(const char* a, const char* b, s32 arg) {
     for (u32 k = 0; k < 2; ++k) {
         const char* name = k == 0 ? a : b;
         if (!name || u32(found[k]) != 0) continue;
-        const u32 slot = (free - 1) & 1;   // slot 0 while it is free
+        const u32 slot = (free - 1) & 1;
         if (u32(l.levels[slot]->flags) & kSlotActive) level_post(kLevelCmdActivate, slot, 0, nullptr);
         free &= ~(1u << slot);
         level_post(kLevelCmdLoad, slot, arg, name);
@@ -514,17 +482,16 @@ s32 level_load_pair(const char* a, const char* b, s32 arg) {
     return nothing;
 }
 
-// @gow1 000364a4  the level `name` loaded next to the shell (R_Shell kept), argument 1
+// @gow1 000364a4
 s32 level_load_with_shell(const char* name) { return level_load_pair(name, "R_Shell", 1); }
 
-// @gow1 000365b8  the HUD's movie started and its memory card buttons found
+// @gow1 000365b8
 void hud_movie_start() {
     game_level_movie_start(g_game_statics.game.get(), "HUD");
     game_memory_card_buttons_find(g_game_statics.game.get(), "HUD");
 }
 
-// @gow1 0003660c  the shell left: its movie stopped, The_Viewport's first camera taken off it, level slot 0
-// cleared, the shell no longer loaded
+// @gow1 0003660c
 void level_shell_leave() {
     game_shell_movie_stop();
     auto* v = static_cast<render::View*>(engine::find_named("The_Viewport"));
@@ -537,19 +504,16 @@ void level_shell_leave() {
     L().shell_loaded = 0;
 }
 
-// @gow1 00035374  a save point's level was loaded
+// @gow1 00035374
 u32 level_savept_loaded() { return L().savept_loaded; }
 
-// @gow1 00035350  the save point's level is loading (its command or its pump runs)
+// @gow1 00035350
 bool level_savept_loading() { return u32(L().command) - kLevelCmdLoadSavePt < 2; }
 
 // @gow1 00035330
 void level_area_drop_hook() { level_queue_drop(kLevelCmdLoadArea, kLevelCmdUnloadArea, kLevelCmdStart); }
 
-// level_unload: src/engine/game/level_helpers.cpp
-
-// @gow1 00037870  the level slot being loaded (and not active yet) unloaded and emptied; with neither
-// slot loading the PS3 code takes "slot 2", the word after levels[] (cancel)
+// @gow1 00037870
 void level_slot_drop_loading() {
     LevelSystem& g = L();
     s32 i;
@@ -572,15 +536,14 @@ void level_slot_drop_loading() {
     }
 }
 
-// @gow1 00037e48 @gow1-inline 00038598 @gow1-inline 00038d1c  the level queue's frame: the running command's step, or the next command started
+// @gow1 00037e48 @gow1-inline 00038598 @gow1-inline 00038d1c
 void level_queue_frame() {
     LevelSystem& g = L();
-    const s32 head = g.head;   // (commands 15 / 16 use the entry taken, read before the step)
+    const s32 head = g.head;
     if (u32(g.paused) != 0) return;
     if (u32(g.command) == 0) {
         if (s32(g.count) == 0) return;
         g.command = u32(g.queue[head].kind);
-        // port debug aid (GOWC_LVLLOG=1): each command taken, with the Levels heap's free bytes
         static const bool lvllog = std::getenv("GOWC_LVLLOG") != nullptr;
         if (lvllog) {
             const LevelCommand& c = g.queue[head];
@@ -738,7 +701,6 @@ void level_queue_frame() {
     case kLevelCmdUnloadArea: {
         g.current = s32(u16(cmd(head).slot));
         if (u32(g.cancel) == 0 && (u32(area_slot()->flags) & kSlotLoading)) {
-            // the area level's leave callbacks run and go; the player may hold on to the area
             ObjClass* lv = area_slot()->level.get();
             auto* ring = reinterpret_cast<LeaveRing*>(reinterpret_cast<u8*>(lv) + 0x7c);
             for (LeaveRing* n = ring->next.get(); n != ring; n = n->next.get()) n->callback->fn(n->callback->arg);
@@ -923,8 +885,6 @@ void level_queue_frame() {
         level_slot()->flags = u32(level_slot()->flags) | kSlotActive;
         level_slot()->level = g.loader->last_level.get();
         level_slot_activate(g.current);
-        // the shell's camera: the first instance in the instance set's default level, of this level,
-        // with a class 9 child goes on The_Viewport
         ObjClass* c1 = g_006cffd0[1].get();
         engine::LevelSet* set = engine::lset(c1);
         ObjClass* base = engine::sub_at(set, set->base_slot);
@@ -988,8 +948,7 @@ void level_queue_frame() {
 }
 
 
-// @gow1 000366fc  what the queued commands will leave in level slot `slot`: the name and flag (arg != 1) of
-// its last load, or nothing after an activate that clears it; 1 when one of them names the slot
+// @gow1 000366fc
 s32 level_command_pending(s32 slot, char* name, u8* flag) {
     LevelSystem& ls = g_level_system;
     s32 found = 0;
@@ -1012,11 +971,9 @@ s32 level_command_pending(s32 slot, char* name, u8* flag) {
     return found;
 }
 
-void game_flow_level_wait();   // 0xa573c game_flow.cpp
+void game_flow_level_wait();
 
-// @gow1 00036f30  a script waits for `level` (Internal3): only a level one of the two slots has (or is
-// queued to have); unless that slot is loading it and it is active already, the game flow waits for it
-// (state 10) and its name is the one waited for (0x505040; level_slot_wait_done ends the wait)
+// @gow1 00036f30
 void level_wait_for(const char* level) {
     char names[2][10];
     u8 flags[2];
@@ -1027,14 +984,13 @@ void level_wait_for(const char* level) {
         ++i;
     }
     const LevelSlot* slot = g_level_system.levels[i].get();
-    const u32 f = u32(slot->flags);   // (read before the null check, as on the PS3)
+    const u32 f = u32(slot->flags);
     if ((f & kSlotLoading) && slot && sdk::stricmp(level, slot->name) == 0 && (f & kSlotActive)) return;
     game_flow_level_wait();
     std::strcpy(g_00505040, level);
 }
 
-// @gow1 00036890  each level slot's level for the save: the queued commands' if they name it, else the slot's
-// own (when loading or in: its name, and its level's bit 2 of +8 when active, else arg != 1)
+// @gow1 00036890
 void level_slots_snapshot(char (*names)[10], u8* flags) {
     for (s32 i = 0; i < 2; ++i) {
         char* name = names[i];
@@ -1054,4 +1010,4 @@ void level_slots_snapshot(char (*names)[10], u8* flags) {
     }
 }
 
-}  // namespace gowc::game
+}

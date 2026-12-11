@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the PS2-style texture (see gs_texture.h).
 #include "gow1/render/gs_texture.h"
 
 #include <bit>
@@ -13,12 +12,10 @@
 #include "gow1/render/vif_packet.h"
 
 extern "C" {
-// the table kind of each bpp (0x6a0fa0 + bpp; set at level setup, the rest of the table stays 0)
-// not decompiled yet (texture server)
-extern gowc::be<gowc::u32> g_006d0a18;               // set: an immediate upload went out
+extern gowc::be<gowc::u32> g_006d0a18;
 }
 
-namespace gowc::boot { void lock_print(const char* name); }   // app_init.cpp 0x1cb254 (a profiler marker, empty)
+namespace gowc::boot { void lock_print(const char* name); }
 
 namespace gowc::render {
 
@@ -35,21 +32,17 @@ u8 table_kind(u8 bpp) {
     }
 }
 
-// floor(log2(v)) + 1, and 1 for v <= 0 (the cntlzw sequence)
 u8 bits_of(s32 v) {
     const u32 x = u32(v ^ (v >> 31));
-    s32 l = x ? 31 - __builtin_clz(x) : -1;   // cntlzw of 0 is 32
+    s32 l = x ? 31 - __builtin_clz(x) : -1;
     if (l < 0) l = 0;
     return u8(l + 1);
 }
 
-}  // namespace
+}
 
-// gif_tag (0x1df830): moved to src/engine/render/gif_tag.cpp (GOW2 uses it)
-
-// callers pass a name as well (r5); the constructor never reads it
 // @gow1 001e0938
-// @gow1 001e00cc  unused clone
+// @gow1 001e00cc
 void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     t->id = (u32(def->id) & 0x0fffffff) | 0x40000000;
     t->state = 0x20;
@@ -58,7 +51,7 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     t->w = u16(u32(def->w));
     t->h = u16(u32(def->h));
     const u32 nf = def->frames;
-    t->frame_h = u16(nf ? u32(def->h) / nf : 0);   // divwu by 0 is undefined on the PPU
+    t->frame_h = u16(nf ? u32(def->h) / nf : 0);
     t->frames = u16(nf);
     t->_54 = 0u;
     t->_34 = 0u;
@@ -92,16 +85,15 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     t->tbw = u8((s32(u16(t->w)) + 0x3f) >> 6);
     if (u32(def->flags) & 2) t->flags = t->flags | kGsTexAlpha;
 
-    // the PSM; other depths leave both unset
     switch (t->bpp) {
     case 4: t->upload_psm = 0x14; t->psm = 0x14; break;
     case 8:
         if (!(t->flags & kGsTexAlpha)) {
-            t->upload_psm = 0;      // sent as PSMCT32
+            t->upload_psm = 0;
             t->psm = 0x13;
         } else {
             t->flags = t->flags | kGsTexHeapTop;
-            t->upload_psm = 0x1b;   // PSMT8H
+            t->upload_psm = 0x1b;
             t->psm = 0x1b;
         }
         break;
@@ -111,16 +103,14 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     default: break;
     }
 
-    // the frames: a GIF IMAGE tag (frame_bytes / 16 quadwords) and the pixels
     const u32 size = u32(frame_bytes + 0x10) * u32(u16(t->frames));
     u8* d = static_cast<u8*>(t->flags & kGsTexHeapTop ? mem::heap_alloc_top(mem::heap_current(), size, 0x10)
                                                        : mem::heap_alloc(mem::heap_current(), size, 0x10));
     t->data = d;
-    if (mem::heap_watch_on()) {   // port debug aid (GOWC_HEAPWATCH)
+    if (mem::heap_watch_on()) {
         mem::heap_watch_tag(d, size, addr_of(t));
         mem::heap_watch_unmark((u64(1) << 32) | addr_of(t));
         mem::heap_watch_mark((u64(3) << 32) | addr_of(t), addr_of(d));
-        // GOWC_TEXDR=n: a hardware write watch on the n-th id-0xc texture's data pointer
         static const int texdr = [] { const char* e = std::getenv("GOWC_TEXDR"); return e ? std::atoi(e) : 0; }();
         static int nth = 0;
         if (texdr && u32(t->id) == 0x4000000cu) {
@@ -133,12 +123,11 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     const u32 step = u32(frame_bytes) & ~3u;
     for (s32 f = 0; f < s32(u16(t->frames)); ++f) {
         gif_tag(reinterpret_cast<be<u32>*>(d), 0, 0, 0, 2, 0, 0, 1, u32(frame_bytes >> 4));
-        std::memcpy(d + 0x10, src, u32(frame_bytes));   // 0x31c028, the libc copy
+        std::memcpy(d + 0x10, src, u32(frame_bytes));
         src += step;
         d += step + 0x10;
     }
 
-    // the buffer width of 8/4-bit textures: 2 pages for narrow tall ones, one more when not a power of two
     u16 uw = t->w, uh = t->h;
     u8 tbw = t->tbw;
     const u8 bpp = t->bpp;
@@ -147,7 +136,7 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
         if (uw & (uw - 1)) t->tbw = u8(t->tbw + 1);
         tbw = t->tbw;
     }
-    if (bpp == 8 && !(t->flags & kGsTexAlpha)) {   // PSMT8 sent as 32-bit: half the size
+    if (bpp == 8 && !(t->flags & kGsTexAlpha)) {
         t->upload_w = u16((uw >> 1) & 0x7fff);
         t->upload_h = u16((uh >> 1) & 0x7fff);
         t->upload_frame_h = u16(u16(t->frame_h) >> 1);
@@ -162,8 +151,6 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     t->block_table = u16(u32(grid[(t->log2_w * 10 + t->log2_h) * 4 + table_kind(bpp)]));
 }
 
-// the VRAM slot goes back unless the texture shares it (alpha textures, unless forced; heap-top ones
-// unless all)
 // @gow1 001df9a4
 void gs_texture_release(GsTexture* t, s32 force, s32 all) {
     t->_40 = 0;
@@ -179,12 +166,9 @@ void gs_texture_release(GsTexture* t, s32 force, s32 all) {
 }
 
 namespace {
-// port diagnostic (not PS3 code): before a texture's data block goes back, its header and its free
-// neighbours are checked; a bad one is printed (texture, data, header words) so a heap corruption shows
-// which block it hit before mem::free trips over it
 void check_data_block(const GsTexture* t) {
     const auto* up = reinterpret_cast<const be<u32>*>(t->data.get());
-    if (mem::is_bp_heap(mem::heap_of(addr_of(up)))) return;   // not a block of ours
+    if (mem::is_bp_heap(mem::heap_of(addr_of(up)))) return;
     const u32 hdr = up[-1];
     const u32 size = hdr & mem::kSizeMask;
 #if !GOWC_MEM_GOW2
@@ -198,7 +182,7 @@ void check_data_block(const GsTexture* t) {
     const char* why = bad ? "header" : "";
     if (!bad) {
         const u32 pf = blk[-1];
-        if ((pf & 0xc0000000) == 0) {   // a free block below: its links must be set
+        if ((pf & 0xc0000000) == 0) {
             const auto* pb = reinterpret_cast<const mem::FreeBlock*>(blk - (pf & mem::kSizeMask));
             if (!pb->next || !pb->prev || u32(pb->size) != pf) bad = true, why = "free block below";
         }
@@ -211,7 +195,7 @@ void check_data_block(const GsTexture* t) {
     if (bad)
         std::fprintf(stderr, "[gs_texture] bad data block (%s): tex %08x id %08x flags %02x data %08x hdr %08x\n",
                      why, addr_of(t), u32(t->id), unsigned(t->flags), addr_of(up), hdr);
-    if (bad && mem::heap_watch_on()) {   // GOWC_HEAPWATCH history
+    if (bad && mem::heap_watch_on()) {
         mem::heap_watch_stack("this dtor");
         if (!mem::heap_watch_marked((u64(1) << 32) | addr_of(t), "earlier dtor of this texture"))
             std::fprintf(stderr, "heapwatch:   no earlier dtor of this texture\n");
@@ -221,12 +205,12 @@ void check_data_block(const GsTexture* t) {
             std::fprintf(stderr, "heapwatch:   no construct of this texture seen\n");
     }
 }
-}  // namespace
+}
 
-// @gow1 001dfcc4 @gow1 001dfd40  (GOW2 0x2d8924 / 0x2d89a0: src/gow2/render/gs_texture2.cpp; its release 0x2d8728 differs)
+// @gow1 001dfcc4 @gow1 001dfd40
 void gs_texture_dtor(GsTexture* t) {
     if (t->data && (t->flags & kGsTexOwnsData)) check_data_block(t);
-    if (mem::heap_watch_on()) {   // port debug aid
+    if (mem::heap_watch_on()) {
         if (t->data) mem::heap_watch_untag(t->data.get());
         mem::heap_watch_mark((u64(1) << 32) | addr_of(t), addr_of(t->data.get()));
     }
@@ -234,20 +218,13 @@ void gs_texture_dtor(GsTexture* t) {
     gs_texture_release(t, 1, 1);
 }
 
-// ---- the VRAM slot pool's bitmaps (256 slots, one bit each, LSB first in each word): +0x00, +0x20,
-// +0x40 and +0x60. A slot is {u16 _00, u16 index, u32 owner, VramPool* pool}.
 namespace {
 bool owns_slot(const GsTexture* t) {
     return t->vram && u32(*reinterpret_cast<const be<u32>*>(t->vram.get() + 4)) == addr_of(t);
 }
-}  // namespace
+}
 
-// vram_pool_clear_60_40 0x1e0e20, vram_pool_clear_20_40 0x1e0e70, vram_pool_copy_60_to_20 0x1e0ec0, vram_pool_set_40_60 0x1e0ee8,
-// vram_pool_set_60 0x1e0f38, gs_texture_lock_42 0x1df95c, gs_texture_lock_40 0x1dfc58, gs_texture_unlock 0x1dfba4: moved to
-// src/engine/render/vram_slot.cpp (GOW2 0x2d9c84.. / 0x2d86e0.. are the same)
-
-// @gow1 001df86c  an 8-bit texture (PSM 0x13 / 0x1b) made PSMT8H: pixels rearranged once (upload psm 0),
-// uploaded at its own size, alpha + heap-top flags
+// @gow1 001df86c
 void gs_texture_make_psmt8h(GsTexture* t) {
     const u16 psm = t->psm;
     if (psm != 0x13 && psm != 0x1b) return;
@@ -264,8 +241,7 @@ void gs_texture_make_psmt8h(GsTexture* t) {
     t->psm = 0x1b;
 }
 
-// @gow1 001e0838  back from PSMT8H: flags 1|8 dropped; a 0x1b upload becomes PSMT8 (0x13) with its pixels
-// moved to a fresh block of the same heap (w * frame_h * bpp/8 + 0x10 bytes)
+// @gow1 001e0838
 void gs_texture_unmake_psmt8h(GsTexture* t) {
     t->flags = t->flags & 0xf6;
     if (t->upload_psm != 0x1b) return;
@@ -275,7 +251,7 @@ void gs_texture_unmake_psmt8h(GsTexture* t) {
     const u32 bytes = u32(t->w) * u32(t->frame_h) * u32(t->bpp >> 3) + 0x10;
     void* d = mem::heap_alloc(mem::heap_current(), bytes, 0x10);
     std::memcpy(d, t->data.get(), bytes);
-    if (mem::heap_watch_on()) {   // port debug aid: the watch follows the move
+    if (mem::heap_watch_on()) {
         mem::heap_watch_untag(t->data.get());
         mem::heap_watch_tag(d, bytes, addr_of(t));
     }
@@ -286,8 +262,8 @@ void gs_texture_unmake_psmt8h(GsTexture* t) {
 
 namespace {
 struct VramSlot {
-    be<s16> base;            // 0x00 its GS block
-    be<u16> index;           // 0x02 its bit in the pool's maps
+    be<s16> base;            // 0x00
+    be<u16> index;           // 0x02
     bep<GsTexture> owner;    // 0x04
     bep<u8> pool;            // 0x08
 };
@@ -307,10 +283,9 @@ void map_set(u8* pool, u32 map, u32 index) {
     be<u32>& w = pool_map(pool, map)[(index >> 5) & 0x7ffffff];
     w = u32(w) | (1u << (index & 0x1f));
 }
-}  // namespace
+}
 
-// @gow1 001e0fdc  a pool of 'count' VRAM slots (room for 'capacity'), each a w x h psm buffer placed in GS
-// memory now; all of them free in every map
+// @gow1 001e0fdc
 void vram_pool_construct(u8* pool, u32 count, s16 w, s16 h, u16 psm, u32 capacity) {
     pool_u32(pool, 0x88) = addr_of(mem::alloc((capacity * 0xc) & ~3u));
     pool_u32(pool, 0x80) = count;
@@ -335,11 +310,7 @@ void vram_pool_construct(u8* pool, u32 count, s16 w, s16 h, u16 psm, u32 capacit
     map_copy(pool, 0x40, 0x00);
 }
 
-// vram_pool_reset 0x1e1398 and vram_pool_take 0x1e1508: moved to src/engine/render/vram_slot.cpp (GOW2
-// 0x2da1f0 / 0x2da360 are the same)
-
-// @gow1 001e1248  @gow1 001e12f0  the pool's slots (12 bytes each at +0x88, count at +0x80) handed back with
-// the pool's three parameters (+0x8c / +0x8e / +0x90), then the slot array freed
+// @gow1 001e1248 @gow1 001e12f0
 void vram_pool_destruct(u8* pool) {
     auto h16 = [pool](u32 off) { return *reinterpret_cast<be<u16>*>(pool + off); };
     for (u32 i = 0; i < u32(*reinterpret_cast<be<u32>*>(pool + 0x80)); ++i) {
@@ -350,48 +321,46 @@ void vram_pool_destruct(u8* pool) {
     if (u32 a = *reinterpret_cast<be<u32>*>(pool + 0x88)) mem::free_checked(ptr<void>(a));
 }
 
-// @gow1 001dfa60  a DMA CNT packet with a GIF A+D list: BITBLTBUF (dbp / dbw / dpsm), TRXPOS 0, TRXREG
-// w x h, TRXDIR host to local, TEXFLUSH
+// @gow1 001dfa60
 void gs_begin_image_transfer(u32 dbp, u32 dbw, u32 dpsm, u32 w, u32 h) {
     vif::begin_dma(0x10000000u);
     *g_0069e1d0.get() = 0u;
     g_0069e1d0 = g_0069e1d0.get() + 1;
     vif::begin_direct();
     be<u32>* p = g_0069e1d0.get();
-    p[0] = 5u;              // NLOOP 5
-    p[1] = 0x10000000u;     // NREG 1
-    p[2] = 0xeu;            // A+D
+    p[0] = 5u;
+    p[1] = 0x10000000u;
+    p[2] = 0xeu;
     p[3] = 0u;
     auto* ad = reinterpret_cast<be<u64>*>(p + 4);
     ad[0] = (u64(dbp) << 32) | (u64(dbw) << 48) | (u64(dpsm) << 56);
-    ad[1] = 0x50u;          // BITBLTBUF
+    ad[1] = 0x50u;
     ad[2] = 0u;
-    ad[3] = 0x51u;          // TRXPOS
+    ad[3] = 0x51u;
     ad[4] = (u64(h) << 32) | u64(w);
-    ad[5] = 0x52u;          // TRXREG
+    ad[5] = 0x52u;
     ad[6] = 0u;
-    ad[7] = 0x53u;          // TRXDIR
+    ad[7] = 0x53u;
     ad[8] = 0xffffffffull;
-    ad[9] = 0x3fu;          // TEXFLUSH
+    ad[9] = 0x3fu;
     g_0069e1d0 = p + 0x18;
     vif::end_direct();
     vif::end_dma();
 }
 
-// @gow1 001dfdbc  the current frame sent to the texture's VRAM slot: the transfer setup, a DMA REF to the
-// frame's GIF IMAGE tag + pixels, then (for frames under 0x80 bytes) TEXFLUSH writes padding the transfer
+// @gow1 001dfdbc
 void gs_texture_send_frame(GsTexture* t) {
     gs_begin_image_transfer(u32(s32(s16(u16(*reinterpret_cast<const be<u16>*>(t->vram.get()))))), t->upload_tbw,
                             t->upload_psm, t->upload_w, t->upload_frame_h);
     u8* data = t->data.get();
     const u32 frame = t->frame;
-    const u32 qwc = (u32(*reinterpret_cast<const be<u32>*>(data)) & 0x7fff) + 1;   // the tag's NLOOP + the tag
+    const u32 qwc = (u32(*reinterpret_cast<const be<u32>*>(data)) & 0x7fff) + 1;
     vif::align16();
     be<u32>* p = g_0069e1d0.get();
-    p[0] = qwc | 0x30000000u;   // REF
+    p[0] = qwc | 0x30000000u;
     p[1] = addr_of(data) + frame * 0x10 + frame * u32(t->row_bytes) * u32(t->frame_h);
     p[2] = 0u;
-    p[3] = qwc | 0x50000000u;   // DIRECT
+    p[3] = qwc | 0x50000000u;
     g_0069e1d0 = p + 4;
     const s32 bytes = s32(u32(t->row_bytes) * u32(t->frame_h) + 0x10);
     if (bytes > 0x7f) return;
@@ -416,15 +385,14 @@ void gs_texture_send_frame(GsTexture* t) {
     for (s32 i = 0; i < pad; ++i) {
         auto* ad = reinterpret_cast<be<u64>*>(g_0069e1d0.get());
         ad[0] = 0xffffffffull;
-        ad[1] = 0x3fu;   // TEXFLUSH
+        ad[1] = 0x3fu;
         g_0069e1d0 = g_0069e1d0.get() + 4;
     }
     vif::end_direct();
     vif::end_dma();
 }
 
-// @gow1 001dffd4 @gow2-twin 002d8d88  the texture made resident: a slot and its current frame sent the first time, later
-// only when the frame changed; 1 when something was sent
+// @gow1 001dffd4 @gow2-twin 002d8d88
 s32 gs_texture_upload(GsTexture* t) {
     if (!(t->flags & kGsTexInVram)) {
         t->uploads = u32(t->uploads) + 1;
@@ -442,8 +410,7 @@ s32 gs_texture_upload(GsTexture* t) {
     return 1;
 }
 
-// @gow1 001e05b4  the texture sent at once through its own 1 KB packet arena (then destroyed); the pixels
-// are freed afterwards, the texture stays resident
+// @gow1 001e05b4
 void gs_texture_upload_immediate(GsTexture* t) {
     auto* a = static_cast<mem::Arena*>(mem::alloc(sizeof(mem::Arena)));
     a->vt = &mem::g_arena_vt;
@@ -469,9 +436,9 @@ void gs_texture_upload_immediate(GsTexture* t) {
     vif::pop_arena();
     a->vt->destroy(a);
     t->flags = t->flags | kGsTexInVram;
-    if (mem::heap_watch_on()) mem::heap_watch_untag(t->data.get());   // port debug aid
+    if (mem::heap_watch_on()) mem::heap_watch_untag(t->data.get());
     mem::free(t->data.get());
     t->data = nullptr;
 }
 
-}  // namespace gowc::render
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: kind 1 model data (see model_data.h).
 #include "gow1/engine/model_data.h"
 
 #include <utility>
@@ -19,15 +18,14 @@ void swap32s(u8* p, u32 count) {
 u32 word(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + off); }
 u16 half(const u8* p, u32 off) { return *reinterpret_cast<const be<u16>*>(p + off); }
 
-// the way back stores the counts with only their low half swapped (the high half is lost)
 void put_count_swapped_low(u8* p) {
     const u32 v = word(p, 0);
     *reinterpret_cast<be<u32>*>(p) = (v & 0xff) << 8 | ((v >> 8) & 0xff);
 }
 
-}  // namespace
+}
 
-// @gow1 001e46c8 @gow2 002dd3cc  two halves, four words
+// @gow1 001e46c8 @gow2 002dd3cc
 void model_data_entry_swap(u8* e) {
     swap16(e);
     swap16(e + 2);
@@ -134,4 +132,4 @@ void model_data_setup(u8* d) {
     }
 }
 
-}  // namespace gowc::engine
+}

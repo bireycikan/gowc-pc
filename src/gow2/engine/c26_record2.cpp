@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 0x15's (GOW1 26's) level records, the sound
-// emitters' definitions (GOW1: src/gow1/engine/c26_record.cpp c26_record_load 0x1af908 / c26_obj_construct
-// 0x1af760). GOW2's object is 0x58 bytes: GOW1's fields to +0x50, then a camera curve (payload +0xe0, by name) and
-// the name hash of "RSE_<record name>" where GOW1 kept the name. A name not found yet becomes a sound reference
-// (type 2, id low 0x15) that is resolved at once.
 #include <cstring>
 #include <utility>
 
@@ -27,20 +22,20 @@ void swap32s(u8* p, u32 n) {
     for (u32 i = 0; i < n; ++i) swap32(p + i * 4);
 }
 
-}  // namespace
+}
 
 struct C26RecordObj2 {
     ObjDef def;            // 0x00
-    be<u32> named[4];      // 0x10 sound definitions by name (0: none)
-    be<f32> a[4];          // 0x20 payload +0xb0
-    be<f32> b[4];          // 0x30 payload +0xc0
-    be<u32> _40;           // 0x40 payload +0xd0
+    be<u32> named[4];      // 0x10
+    be<f32> a[4];          // 0x20
+    be<f32> b[4];          // 0x30
+    be<u32> _40;           // 0x40
     u8 _44, _45;           // 0x44
-    be<u16> _46;           // 0x46 payload +0xd6
-    be<u32> _48;           // 0x48 payload +0xd8
-    be<u32> _4c;           // 0x4c payload +0xdc
-    bep<CameraCurve> curve;   // 0x50 payload +0xe0 by name (0: none)
-    be<u32> rse_hash;      // 0x54 name hash of "RSE_<record name>" (0: no record)
+    be<u16> _46;           // 0x46
+    be<u32> _48;           // 0x48
+    be<u32> _4c;           // 0x4c
+    bep<CameraCurve> curve;   // 0x50
+    be<u32> rse_hash;      // 0x54
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -49,27 +44,27 @@ GOWC_OFFSET(C26RecordObj2, curve, 0x50);
 #pragma clang diagnostic pop
 GOWC_SIZE(C26RecordObj2, 0x58);
 
-// @gow2 002a656c  GOW1 c24_named_init_id 0x1b27d4 (GOW2's id low half is 0x15)
+// @gow2 002a656c
 void c24_named_init_id2(SoundRef* o, u32 type) {
     o->handle = 0;
     o->id = (type << 16) | 0x15;
 }
 
-// @gow2 002a659c @gow2 002a65e4  a sound reference by its name hash (type 2, not resolved yet)
+// @gow2 002a659c @gow2 002a65e4
 void c24_hashed_construct2(SoundRef* o, u32 hash) {
     c24_named_init_id2(o, 2);
     o->hash = hash;
     o->target = nullptr;
 }
 
-// @gow2 002a73c4 @gow2 002a79f0  GOW1 c24_named_construct 0x1b36bc: a sound reference by name
+// @gow2 002a73c4 @gow2 002a79f0
 void c24_named_construct2(SoundRef* o, const char* name) {
     c24_named_init_id2(o, 2);
     o->target = nullptr;
     o->hash = name_hash(name, 0);
 }
 
-// @gow2 002a4e60 @gow2 002a434c  GOW1 c26_obj_construct 0x1af760
+// @gow2 002a4e60 @gow2 002a434c
 // @lib gow2 00372ad8 strcpy
 // @lib gow2 00372eec strncpy
 // @lib gow2 00373190 stricmp
@@ -115,8 +110,7 @@ void c26_obj_construct2(C26RecordObj2* o, u8* p, u8* rec) {
     o->curve = curve[0] ? camera_curve_find(curve) : nullptr;
 }
 
-// @gow2 002a70cc  slot 0x28 of class 0x15's levels (GOW1 c26_record_load 0x1af908). GOW2 swaps the id word twice
-// (it ends as it was).
+// @gow2 002a70cc
 ObjHdr* c26_record_load2(ObjClass*, void* rec, void* payload) {
     auto* p = static_cast<u8*>(payload);
     swap32(p);
@@ -137,4 +131,4 @@ ObjHdr* c26_record_load2(ObjClass*, void* rec, void* payload) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-}  // namespace gowc::engine
+}

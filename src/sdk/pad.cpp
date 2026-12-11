@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - cellPad (libio): the controllers. The PC maps the keyboard and XInput
-// pads onto port 0 (see the getters as they are added).
 #include "sdk/ps3_api.h"
 #include "platform/rsx/gcm_state.h"
 #include "platform/input_bindings.h"
@@ -28,9 +26,9 @@ enum : u32 {
     CELL_PAD_ERROR_INVALID_PARAMETER = 0x80121104,
 };
 
-u32 g_max_connect = 0;   // 0: not initialized
+u32 g_max_connect = 0;
 
-}  // namespace
+}
 
 // @sdk cellPadInit
 s32 cellPadInit(u32 max_connect) {
@@ -48,8 +46,6 @@ s32 cellPadEnd() {
 }
 
 // @sdk cellPadGetInfo2
-// The PC has one pad on port 0 (keyboard / XInput): connected, PS3-conformant with pressure buttons and
-// motion sensors, never intercepted by the system.
 s32 cellPadGetInfo2(CellPadInfo2* info) {
     if (!g_max_connect) return s32(CELL_PAD_ERROR_UNINITIALIZED);
     if (!info) return s32(CELL_PAD_ERROR_INVALID_PARAMETER);
@@ -57,15 +53,14 @@ s32 cellPadGetInfo2(CellPadInfo2* info) {
     info->max_connect = g_max_connect;
     info->now_connect = 1;
     info->system_info = 0;
-    info->port_status[0] = 1;            // CELL_PAD_STATUS_CONNECTED
-    info->device_capability[0] = 0x7;    // PS3 conformity | press mode | sensor mode
-    info->device_type[0] = 0;            // standard
+    info->port_status[0] = 1;
+    info->device_capability[0] = 0x7;
+    info->device_type[0] = 0;
     return 0;
 }
 
 namespace {
 
-// an XInput stick axis (-32768..32767, y up) as a libpad byte (0..255, 0x80 centred, y down when `flip`)
 u16 axis_byte(SHORT v, bool flip) {
     s32 b = (s32(v) + 32768) >> 8;
     if (flip) b = 255 - b;
@@ -74,17 +69,9 @@ u16 axis_byte(SHORT v, bool flip) {
 
 u16 pressure(bool on) { return on ? 0xff : 0; }
 
-// PC input beside XInput, as XInput button bits (so one mapping below serves all three):
-//  - the keyboard while one of the port's windows has the focus: Enter start, Backspace select, arrows the
-//    d-pad, Space / K cross, L circle, J square, I triangle, Q / E L1 / R1, 1 / 3 L2 / R2;
-//  - GOWC_PADSCRIPT (tests): "N+M:button[,button];..." holds the buttons during reads N..N+M-1 of port 0
-//    (one read per game frame), e.g. "1100+6:cross;1300+6:start"; ls_up / ls_down / ls_left / ls_right and
-//    rs_* push a stick all the way (e.g. "2000+300:ls_up" walks forward for 300 frames). W/A/S/D on the
-//    keyboard push the left stick. A step whose number starts with 'f' ("f5000+400:ls_up") counts shown
-//    frames instead (the clock of GOWC_SHOT): the reads run far ahead of the frames while a level loads.
 struct ScriptStep {
-    bool flips;          // 'f' before the number: counted in shown frames (the GOWC_SHOT numbers), not reads
-    bool ms;             // 't' before the number: counted in milliseconds since the first pad read
+    bool flips;
+    bool ms;
     u32 from, count;
     WORD buttons;
     bool l2, r2;
@@ -122,7 +109,6 @@ WORD button_bit(const char* name, size_t n, bool& l2, bool& r2) {
         if (strlen(k.name) == n && !strncmp(k.name, name, n)) return k.bit;
     return 0;
 }
-// a stick axis set to a value: "lx=-12000" (also ly / rx / ry; y up)
 bool stick_value(const char* name, size_t n, ScriptStep& st) {
     if (n < 4 || name[2] != '=') return false;
     SHORT* a = !strncmp(name, "lx", 2) ? &st.lx : !strncmp(name, "ly", 2) ? &st.ly : !strncmp(name, "rx", 2) ? &st.rx
@@ -132,12 +118,11 @@ bool stick_value(const char* name, size_t n, ScriptStep& st) {
     *a = SHORT(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
     return true;
 }
-// "N+M:button[,button];..." into steps (numbers + `base`)
 void parse_script(const char* p, std::vector<ScriptStep>& out, u32 base) {
     while (p && *p) {
         ScriptStep st{};
         char* e;
-        while (*p == ' ' || *p == 10 || *p == 13) ++p;   // spaces / line ends between steps
+        while (*p == ' ' || *p == 10 || *p == 13) ++p;
         if (!*p) break;
         if (*p == 'f') st.flips = true, ++p;
         else if (*p == 't') st.ms = true, ++p;
@@ -150,8 +135,6 @@ void parse_script(const char* p, std::vector<ScriptStep>& out, u32 base) {
             while (*e && *e != ',' && *e != ';' && *e != 10 && *e != 13 && *e != ' ' && *e != '#') ++e;
             if (!stick_dir(b, size_t(e - b), st) && !stick_value(b, size_t(e - b), st))
                 st.buttons |= button_bit(b, size_t(e - b), st.l2, st.r2);
-            // s76: a space or "# comment" ends the button name (the scripts' unique tails were read as part of
-            // the last name, so "0+6:cross # tag" never pressed cross); a comment runs to the step's end
             if (*e == ' ' || *e == '#') {
                 while (*e == ' ') ++e;
                 if (*e == '#') while (*e && *e != ';' && *e != 10 && *e != 13) ++e;
@@ -170,9 +153,6 @@ const std::vector<ScriptStep>& pad_script() {
     }();
     return steps;
 }
-// PC test aid GOWC_RAWPADSCRIPT: the same syntax, but its steps are a controller held in front of the PC
-// controls (they go through the player's bindings and the controls screen, like a real XInput pad, even with
-// GOWC_SCRIPT_ONLY): a remap test presses "b" and sees what B is bound to
 const std::vector<ScriptStep>& raw_pad_script() {
     static const std::vector<ScriptStep> steps = [] {
         std::vector<ScriptStep> out;
@@ -181,8 +161,6 @@ const std::vector<ScriptStep>& raw_pad_script() {
     }();
     return steps;
 }
-// GOWC_PADFILE (tests, live steering): a file read again whenever it changes (checked every 50 ms); its text is a
-// pad script whose numbers count shown frames from the moment the change was seen ("0+6:cross;10+300:ls_up").
 const std::vector<ScriptStep>& pad_file_script() {
     static std::vector<ScriptStep> steps;
     static const char* path = std::getenv("GOWC_PADFILE");
@@ -194,16 +172,11 @@ const std::vector<ScriptStep>& pad_file_script() {
     last_check = now;
     FILE* f = std::fopen(path, "rb");
     if (!f) return steps;
-    // (b189) the whole file: a 4 KB read cut a long attack script, so a later rewrite that only changed its
-    // tail ("# <random>") was never seen and the steps ran out.
     std::string buf;
     char chunk[4096];
     for (size_t got; (got = std::fread(chunk, 1, sizeof chunk, f)) > 0;) buf.append(chunk, got);
     std::fclose(f);
     const size_t n = buf.size();
-    // a writer truncates the file before writing it, so a read can see it empty for a moment;
-    // that dropped every held step (an R2 hold let go of a grab). An empty file counts only when it is still
-    // empty at the next check (clearing the file still stops the steps).
     static bool empty_seen = false;
     if (n == 0 && !last_text.empty() && !empty_seen) {
         empty_seen = true;
@@ -225,12 +198,7 @@ bool own_window_focused() {
     GetWindowThreadProcessId(w, &pid);
     return pid == GetCurrentProcessId();
 }
-// (PC: the keyboard map that was here - Enter start, Backspace select, arrows the d-pad, Space / K cross,
-// L circle, J square, I triangle, Q / E L1 / R1, 1 / 3 L2 / R2, W/A/S/D the left stick - is now the default of the
-// PC controls, platform/input_bindings.cpp, which maps the keyboard and the XInput pad)
 
-// the pad script's buttons as the PS3 sees them: the fixed map the port always had (cross = A, ...), so scripts
-// keep naming PS3 buttons whatever the player bound
 bindings::Ps3Pad script_ps3(const XINPUT_GAMEPAD& g) {
     bindings::Ps3Pad o{};
     const WORD b = g.wButtons;
@@ -265,13 +233,11 @@ bindings::Ps3Pad script_ps3(const XINPUT_GAMEPAD& g) {
     return o;
 }
 
-u32 g_reads = 0;   // reads of port 0 (the script's clock)
+u32 g_reads = 0;
 
-}  // namespace
+}
 
 // @sdk cellPadGetData
-// Port 0 reads the first XInput pad and the keyboard through the PC controls (by default cross = A, circle = B,
-// square = X, triangle = Y, L1/R1 the shoulders, L2/R2 the triggers, select = Back). Without them the pad reads as idle.
 s32 cellPadGetData(u32 port, CellPadData* data) {
     if (!g_max_connect) return s32(CELL_PAD_ERROR_UNINITIALIZED);
     if (!data || port >= g_max_connect) return s32(CELL_PAD_ERROR_INVALID_PARAMETER);
@@ -280,16 +246,13 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
     for (u32 i = 4; i < 8; ++i) data->button[i] = 0x80;
     if (port != 0) return 0;
     XINPUT_STATE st{};
-    // (PC test aid GOWC_SCRIPT_ONLY=1: only the pad script / pad file drive the pad; the keyboard and a real pad are
-    // not read, so typing into the window of a scripted run changes nothing)
     static const bool script_only = [] { const char* e = std::getenv("GOWC_SCRIPT_ONLY"); return e && *e && *e != '0'; }();
     const bool have_pad = !script_only && XInputGetState(0, &st) == ERROR_SUCCESS;
     const u32 read = g_reads++;
-    static const bool pad_log = std::getenv("GOWC_HEROLOG") != nullptr;   // port debug aid: the script clock
+    static const bool pad_log = std::getenv("GOWC_HEROLOG") != nullptr;
     if (pad_log && read % 1000 == 0) std::fprintf(stderr, "padlog read %u\n", read);
-    // the pad script's steps (PS3 buttons, through the port's fixed map: never remapped)
     XINPUT_GAMEPAD sg{};
-    sg.sThumbLY = sg.sThumbRY = -1;   // centred: 0x80 after the y flip, like the idle pad
+    sg.sThumbLY = sg.sThumbRY = -1;
     bool set_lx = false, set_ly = false, set_rx = false, set_ry = false;
     for (const std::vector<ScriptStep>* list : {&pad_script(), &pad_file_script()})
         for (const ScriptStep& s : *list) {
@@ -315,7 +278,6 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
         raw.rx = st.Gamepad.sThumbRX;
         raw.ry = st.Gamepad.sThumbRY;
     }
-    // (the test aid above: its steps held on the raw pad)
     for (const ScriptStep& s : raw_pad_script()) {
         const u32 t = s.flips ? u32(rsx::g.flip_count.load()) : read;
         if (t < s.from || t - s.from >= s.count) continue;
@@ -333,7 +295,6 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
     mp.lx = mp.ly = mp.rx = mp.ry = 0x80;
     if (!script_only || raw_on) {
         if (pc_menu::poll(raw_on ? &raw : nullptr, focused)) {
-            // the controls screen is open: the game sees an idle pad (pad script steps still go through)
         } else {
             mp = bindings::map(raw_on ? &raw : nullptr, focused);
         }
@@ -350,13 +311,12 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
 }
 
 // @sdk cellPadSetActDirect
-// The motors go to the first XInput pad (small motor on/off to the right motor, large to the left).
 s32 cellPadSetActDirect(u32 port, CellPadActParam* param) {
     if (!g_max_connect) return s32(CELL_PAD_ERROR_UNINITIALIZED);
     if (!param || port >= g_max_connect) return s32(CELL_PAD_ERROR_INVALID_PARAMETER);
     if (port == 0) {
         XINPUT_VIBRATION v{};
-        if (gowc::platform::settings::get(gowc::platform::settings::kVibration)) {   // PC setting (Options > Vibration)
+        if (gowc::platform::settings::get(gowc::platform::settings::kVibration)) {
             v.wLeftMotorSpeed = WORD(param->motor[1] * 257);
             v.wRightMotorSpeed = param->motor[0] ? 0xffff : 0;
         }

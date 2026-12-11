@@ -1,17 +1,8 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the TinyXML header code the compiler emitted next
-// to the C++ library instantiations (0x43c040..0x43c0c4, 0x43c158..0x43c188, 0x43d980..0x43dafc).
-//
-// TiXmlNode's To*() conversions (the base versions return null, each node class overrides its own pair to
-// return this), TiXmlBase's destructors and the destructors of the node classes that have no destructor
-// of their own in tinyxml.cpp (Unknown, Text, Comment, Declaration).
 #include "gow1/mem/heap.h"
 #include "gow1/xml/tinyxml.h"
 
 namespace gowc::xml {
 
-// ---------------------------------------------------------------------------------------------- To*()
-
-// TiXmlNode::ToDocument() const .. ToDeclaration(): not that kind of node
 // @gow1 0043c040 @gow2 004813d8
 const TiXmlDocument* node_to_document_c(const TiXmlNode*) { return nullptr; }
 // @gow1 0043c048 @gow2 004813e0
@@ -37,7 +28,6 @@ TiXmlText* node_to_text(TiXmlNode*) { return nullptr; }
 // @gow1 0043c098 @gow2 00481430
 TiXmlDeclaration* node_to_declaration(TiXmlNode*) { return nullptr; }
 
-// The overrides: the node itself
 // @gow1 0043c0a0 @gow2 00481438
 const TiXmlElement* element_to_element_c(const TiXmlNode* self) { return static_cast<const TiXmlElement*>(self); }
 // @gow1 0043c0a4 @gow2 0048143c
@@ -61,9 +51,6 @@ const TiXmlUnknown* unknown_to_unknown_c(const TiXmlNode* self) { return static_
 // @gow1 0043c0c4 @gow2 0048145c
 TiXmlUnknown* unknown_to_unknown(TiXmlNode* self) { return static_cast<TiXmlUnknown*>(self); }
 
-// ---------------------------------------------------------------------------------------------- destructors
-
-// ~TiXmlBase(): nothing but the vtable
 // @gow1 0043c188 @gow2 00481520
 void base_destruct(TiXmlBase* self) { self->vt = &g_base_vt; }
 
@@ -73,7 +60,6 @@ void base_destroy(TiXmlBase* self) {
     mem::free_checked(self);
 }
 
-// ~TiXmlUnknown()
 // @gow1 0043d9c0 @gow2 00482d58
 void unknown_destruct(TiXmlBase* self) {
     self->vt = &g_unknown_vt;
@@ -87,7 +73,6 @@ void unknown_destroy(TiXmlBase* self) {
     mem::free_checked(self);
 }
 
-// ~TiXmlText()
 // @gow1 0043da10 @gow2 00482da8
 void text_destruct(TiXmlBase* self) {
     self->vt = &g_text_vt;
@@ -101,7 +86,6 @@ void text_destroy(TiXmlBase* self) {
     mem::free_checked(self);
 }
 
-// ~TiXmlComment()
 // @gow1 0043da60 @gow2 00482df8
 void comment_destruct(TiXmlBase* self) {
     self->vt = &g_comment_vt;
@@ -115,7 +99,6 @@ void comment_destroy(TiXmlBase* self) {
     mem::free_checked(self);
 }
 
-// ~TiXmlDeclaration(): the three strings in reverse order, then the node
 // @gow1 0043da70 @gow2 00482e08
 void declaration_destruct(TiXmlBase* self) {
     auto* d = static_cast<TiXmlDeclaration*>(self);
@@ -137,4 +120,4 @@ void declaration_destroy(TiXmlBase* self) {
     mem::free_checked(d);
 }
 
-}  // namespace gowc::xml
+}

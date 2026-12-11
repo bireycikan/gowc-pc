@@ -1,26 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the "Enemy1" behaviour (create 0xf83dc, enter 0xf8934, table
-// 0x512410; type object 0x58cc30, pool "hfsmEnemy1") and its enemy AI (constructors 0x463a4 / 0x469b4, table 0x511378).
-// GOW1: src/gow1/foe/enemy1.cpp / enemy_ai.cpp (Enemy1 0x128 bytes, EnemyAi 0x88); GOW2's are 0x15c and 0x9c.
-//
-// The behaviour (0x15c): +4 the AI (0x9c), then 21 states:
-//   root 0xa0 (+4 the opening move, +8 pending, +0xa the path point)
-//   +- wait 0xac (+4 timer, +8, +0xc parent)       GOW1 wait 0x98
-//   |  +- 0xbc (kind 9)  +- 0xc4 (kind 7)  +- 0xcc (the opening move without flag 0x1000)
-//   |  +- 0xd4 (data: the opening move's set)      GOW1 intro 0xa8
-//   |  +- 0xe0 patrol: 0xe8 guard, 0xf0 wander, 0xf8 path        GOW1 0xb4 / 0xbc / 0xc4 / 0xcc
-//   |  +- 0x100 (data) fight: 0x10c, 0x114 (data), 0x120          GOW1 0xd4: 0xe0 / 0xe8 / 0xf4
-//   +- 0x128, 0x130, 0x138, 0x140, 0x148, 0x150 (data)            GOW1 0xfc / 0x104 / 0x10c / 0x114 / 0x11c
-//
-// The behaviour data (0x1c bytes): +0 the AI template's name hash, +4 the "Site%d" number, +7 a stance byte, +8 the
-// opening move's name hash (0: none), +0xc a half (high byte set: 0x48988; 5 / 10: message 0x407), +0xd the patrol
-// kind, +0xe a path point, +0x10 effect bits, +0x14 the start health (-1: statistic 15 bumped), +0x16 the handle
-// kind (1 / 2), +0x17 a byte for kind 1's handle, +0x18 the creature's state byte.
-//
-// The AI (0x9c, Enemy1 +4): +0 table, +4 the creature, +0xc, +0x10 the template's +0x74 block, +0x2c the patrol
-// site, +0x32 the site point nearest the start, +0x38 the AI tweaks (+0 mode byte, +2 flag half), +0x3c the AI
-// template object, +0x40..+0x4c 0, +0x58 team (1 / 2), +0x5c, +0x60 2, +0x64 flags (4: show health), +0x68 1e30,
-// +0x6c 1.0, +0x70 the tweaks' +0x54 x16, +0x74 / +0x76, +0x78 mode half (4), +0x7a, +0x88 the patrol kind, +0x8a a
-// random byte, +0x8b, +0x90 1, +0x91, +0x98 / +0x99 0xff.
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -49,144 +26,139 @@
 #include "gow1/rope/rope.h"
 
 extern "C" {
-extern gowc::u8 g_0058cc30[];          // Enemy1's type object (its dyna descriptor at +4, "hfsmEnemy1")
-extern gowc::u8 g_00576868[0x28c];     // the hero statics: +0x280 the AI list
+extern gowc::u8 g_0058cc30[];
+extern gowc::u8 g_00576868[0x28c];
 
-// the AI's table slots
-// the AI's steps
-extern gowc::be<gowc::u32> g_00577968;          // the player (its +4 the hero creature)
-extern gowc::u8 g_00576b08[0x160];     // the patrol site cache: +0 count, entries {uses, site} at +4, +0x104 changed
-extern gowc::be<gowc::u32> g_0057664c[2];   // the level system's two level slots
-extern gowc::be<gowc::u32> g_00577518;          // the object handle table (GOW1 0x53a6b4)
-extern gowc::be<gowc::u32> g_006b9ce8;          // the default (collision) level
-extern gowc::be<gowc::u32> g_00576838;          // the surface flag table's offset (a contact's material)
-// the think's steps (GOW1 names where the step matches)
-extern gowc::be<gowc::f32> g_00570580;   // a shared timer counted down once a frame by the first AI to think
-extern gowc::be<gowc::u32> g_00570584;   // the frame it was last counted down
-extern gowc::be<gowc::f32> g_0056baf0;   // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[]; // the time-scale groups' rates
-extern gowc::be<gowc::s32> g_00577de8;   // the game flow's state (GOW1 0x53b080)
-extern gowc::be<gowc::u32> g_00576758;   // nonzero: a cut scene (GOW1 game_var0)
-extern gowc::be<gowc::u32> g_005761f4;   // the game object
-extern gowc::be<gowc::u32> g_005753e0;   // the group list (script_vars.cpp)
-extern gowc::u8 g_005753e4[];            // the groups' "Fight" dyna descriptor (unit_inits.cpp)
-extern "C++" { namespace gowc::game { void enemy1_meter_show2(gowc::u8* ai); } }   // 0x452f8 (below)
-extern "C++" { namespace gowc::game { gowc::s32 script_entity_index2(gowc::u32 instance); } }   // 0x21200 (vslots_b173.cpp)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_00576b08[0x160];
+extern gowc::be<gowc::u32> g_0057664c[2];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::f32> g_00570580;
+extern gowc::be<gowc::u32> g_00570584;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::be<gowc::u32> g_005753e0;
+extern gowc::u8 g_005753e4[];
+extern "C++" { namespace gowc::game { void enemy1_meter_show2(gowc::u8* ai); } }
+extern "C++" { namespace gowc::game { gowc::s32 script_entity_index2(gowc::u32 instance); } }
 
-extern gowc::be<gowc::u32> g_00576834;   // set: a bonus start (a finished game's save)
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::be<gowc::u16> g_005434a0;   // the difficulty
+extern gowc::be<gowc::u32> g_00576834;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u16> g_005434a0;
 }
 
-namespace gowc::mem { Heap* heap_of(u32 addr); }   // 0x2624fc
+namespace gowc::mem { Heap* heap_of(u32 addr); }
 
-namespace gowc::game { void reactive_obj_move_stop2(u8* o, u32 set); }   // 0x989d8 (reactive2.cpp)
+namespace gowc::game { void reactive_obj_move_stop2(u8* o, u32 set); }
 namespace gowc::engine { struct C4Obj; }
-namespace gowc::game { void scr_seek_rider2(engine::C4Obj* co); void scr_seek_mount2(engine::C4Obj* co); }   // 0x130ca0 / 0x131100 (seek_mount2.cpp)
+namespace gowc::game { void scr_seek_rider2(engine::C4Obj* co); void scr_seek_mount2(engine::C4Obj* co); }
 namespace gowc::engine {
-void* find_named_hash2(u32 hash, u8* level);               // 0x232f44 (named_find.cpp)
+void* find_named_hash2(u32 hash, u8* level);
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);                     // 0xf8248 (listener_base.cpp)
-extern const BehaviourVt k_behaviour_base_vt2;             // 0x5122c8 (chest2.cpp)
+PushPullData* push_pull_data(Hfsm* h);
+extern const BehaviourVt k_behaviour_base_vt2;
 struct Actor;
-void actor_set_164(Actor* a, f32 v);                       // 0x62228
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-s32 hfsm2_timer_start(Hfsm* h, u32 ms);                    // 0x22ce8c (post_office.cpp)
-void hfsm2_timer_stop(Hfsm* h, s32 i);                     // 0x22db48 (post_office.cpp)
-void anim_player_update2(Obj* anim);                       // 0x20e67c (class3_track2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);                  // 0x24be88 (class3_track2.cpp)
-bool node_update_world(WorldNode* n, u64 stamp);           // 0x24b408
-extern be<u64> g_xform_stamp;                              // 0x56b8b0
-void enemy1_exit_none(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*);   // src/engine/game/hfsm_shared.cpp
-}  // namespace gowc::engine
+void actor_set_164(Actor* a, f32 v);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+s32 hfsm2_timer_start(Hfsm* h, u32 ms);
+void hfsm2_timer_stop(Hfsm* h, s32 i);
+void anim_player_update2(Obj* anim);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+bool node_update_world(WorldNode* n, u64 stamp);
+extern be<u64> g_xform_stamp;
+void enemy1_exit_none(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*);
+}
 
 namespace gowc::foe {
 struct PatrolSite;
 struct EnemyAi;
-void enemy_path_find(f32 width, PatrolSite* s, u16 from, u16 to, be<u16>* out);   // GOW2 0x53734 (src/engine/foe/enemy_path.cpp)
-u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to);                 // GOW2 0x5386c (src/engine/foe/enemy_path.cpp)
-void enemy_ai_steer(EnemyAi* a, engine::Vec4 move, engine::Vec4 look, engine::Vec4 face);   // GOW2 0x4a324 (src/engine/foe/enemy_ai_steer.cpp)
+void enemy_path_find(f32 width, PatrolSite* s, u16 from, u16 to, be<u16>* out);
+u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to);
+void enemy_ai_steer(EnemyAi* a, engine::Vec4 move, engine::Vec4 look, engine::Vec4 face);
 void enemy1_exit_none(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
 void enemy1_child_exit(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
 void enemy1_data_child_exit(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
-}  // namespace gowc::foe
+}
 
 namespace gowc::game {
-u32 hfsm_used_up2(engine::Hfsm* h);   // 0x20b6c (script_spawn2.cpp)
-void creature_release_extra2(u8* c);   // 0x9ba40 (creature2.cpp)
-u8* level_perm_or_innermost2();                            // 0x40cbc (level_system.cpp)
-s32 enemy_ai_block2(u8* a, u32 attacker, u32 data, s32 move, u32 mask);   // 0x4773c (enemy_block2.cpp)
-f32 enemy_ai_damage_rate2(u8* a, s32);                     // 0x467a4 (enemy_block2.cpp)
-s32 sphere_in_view2(engine::Vec4 s);                       // 0x8a670 (follow_cam2.cpp)
-void creature_set_state_byte2(u8* c, u32 v);               // 0x9c27c (creature2.cpp)
-void game_prompts_redraw2(u32 g);                          // 0x31bc0 (game_object2.cpp)
-void hit_volumes_clear2(u8* hv);                           // 0xe56a0 (creature2.cpp)
-void* std_effects_alloc2(u8* level);                       // 0xde344 (passive2.cpp)
-void std_effects_construct2(u8* e);                        // 0xdddb0
-void* creature_alloc2(u8* level);                          // 0x9b938 (creature2.cpp)
-void creature_construct2(u8* c, engine::Obj* owner, u8* tmpl, void* brain, u32 player);   // 0x9f120
-void creature_movement_setup2(f32 scale, f32 shadow, u8* c, u32 flags);   // 0x9ce74
-void creature_movement_init2(u8* c);                       // 0x9ca60
-void actor_wake_tree2(u8* a);                              // 0x65eac
-void actor_tree_deactivate_10_2(u8* a);                    // 0x66144 (creature2.cpp)
-void actor_sleep_tree2(u8* a);                             // 0x65c4c (creature2.cpp)
-void actor_set_alpha2(f32 alpha, u8* a);                   // 0x65964 (creature2.cpp)
-void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);   // 0x62934 (creature2.cpp)
-u32 hit_volumes_has_tag2(u8* hv, const char* name);        // 0xe44dc (creature2.cpp)
-void move_events2(u8* m);                                  // 0xea0ec (move_events2.cpp)
-u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);   // 0x62ae8
-void stat_add2(u32 which, s32 n);                          // 0xce150 (rage_titans2.cpp)
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
-void enemy_ai_gone2(u8* a);                                // 0x46580 (below)
-void actor_hit_volume_unmark2(u8* a);                      // 0x63688 (lightning_bolts2.cpp)
-u32 script_instance_end2(engine::Instance* in);            // 0x20e44 (script_spawn2.cpp)
-u32 body_find_named2(u8* body, u32 hash);                  // 0xe3bcc (reactive2.cpp)
-void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);  // 0xec2e0 (reactive2.cpp)
-f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);   // 0xcedd0
-void hit_volumes_frame2(u8* hv);                           // 0xef69c (hit_volume2.cpp)
-void group_link_set2(u8* l, u8* g);                        // 0xe194c (creature2.cpp)
-bool group_link_fits2(u8* l, u32 n);                       // 0xe1768 (creature2.cpp)
-u8* screen_obj2();                                         // 0x11f528 (camera_object2.cpp)
-void actor_tree_activate_10_2(u8* a);                      // 0x664dc (creature2.cpp)
-void creature_release2(u8* c, u32 wake);                   // 0x9e9c8 (creature2.cpp)
-void stat_add2(u32 which, s32 n);                          // 0xce150 (rage_titans2.cpp)
-void script_entities_in_sphere2(engine::Vec4 sphere, void (*fn)(u8* instance, void* arg), void* arg);   // 0x1bba8
-void actor_hit_volume_mark2(u8* a);                        // 0x636bc (creature2.cpp)
-u8* hv_target2(u8* hv);                                    // 0xe35a0 (hit_volume2.cpp)
-u8* difficulty_row2();                                     // GBL_Global +0xc4 row of the difficulty (creature2.cpp)
-u8* ai_pick2(u8* blk, u8* c, u8* obj);                     // 0x12bb4 (ai_decide2.cpp)
-u8* ai_choose2(f32 dist, u8* blk, u8* leaf, u8* c, u8* obj, u32, u16 room_a, u16 room_b);   // 0x13af4 (ai_decide2.cpp)
+u32 hfsm_used_up2(engine::Hfsm* h);
+void creature_release_extra2(u8* c);
+u8* level_perm_or_innermost2();
+s32 enemy_ai_block2(u8* a, u32 attacker, u32 data, s32 move, u32 mask);
+f32 enemy_ai_damage_rate2(u8* a, s32);
+s32 sphere_in_view2(engine::Vec4 s);
+void creature_set_state_byte2(u8* c, u32 v);
+void game_prompts_redraw2(u32 g);
+void hit_volumes_clear2(u8* hv);
+void* std_effects_alloc2(u8* level);
+void std_effects_construct2(u8* e);
+void* creature_alloc2(u8* level);
+void creature_construct2(u8* c, engine::Obj* owner, u8* tmpl, void* brain, u32 player);
+void creature_movement_setup2(f32 scale, f32 shadow, u8* c, u32 flags);
+void creature_movement_init2(u8* c);
+void actor_wake_tree2(u8* a);
+void actor_tree_deactivate_10_2(u8* a);
+void actor_sleep_tree2(u8* a);
+void actor_set_alpha2(f32 alpha, u8* a);
+void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);
+u32 hit_volumes_has_tag2(u8* hv, const char* name);
+void move_events2(u8* m);
+u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);
+void stat_add2(u32 which, s32 n);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
+void enemy_ai_gone2(u8* a);
+void actor_hit_volume_unmark2(u8* a);
+u32 script_instance_end2(engine::Instance* in);
+u32 body_find_named2(u8* body, u32 hash);
+void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);
+f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);
+void hit_volumes_frame2(u8* hv);
+void group_link_set2(u8* l, u8* g);
+bool group_link_fits2(u8* l, u32 n);
+u8* screen_obj2();
+void actor_tree_activate_10_2(u8* a);
+void creature_release2(u8* c, u32 wake);
+void stat_add2(u32 which, s32 n);
+void script_entities_in_sphere2(engine::Vec4 sphere, void (*fn)(u8* instance, void* arg), void* arg);
+void actor_hit_volume_mark2(u8* a);
+u8* hv_target2(u8* hv);
+u8* difficulty_row2();
+u8* ai_pick2(u8* blk, u8* c, u8* obj);
+u8* ai_choose2(f32 dist, u8* blk, u8* leaf, u8* c, u8* obj, u32, u16 room_a, u16 room_b);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);                               // 0xeeeac (combat_contact2.cpp)
+                 u32 flags);
 
-// @gow2 00046444  (GOW1 enemy_ai_take_damage) the AI's creature takes `damage` from no one: no move, no push, flags
-// 0xf (a friend too, no "can't be hit" checks). (The listener's r4 is the damage, as the PS3 leaves it.)
+// @gow2 00046444
 void enemy_ai_take_damage2(u8* a, s32 damage) {
     u8* c = ptr<u8>(u32(*reinterpret_cast<be<u32>*>(a + 4)));
     u8* hv = ptr<u8>(u32(*reinterpret_cast<be<u32>*>(c + 0x1c0)));
     hv_take_hit2(f32(s64(damage)), hv, u32(damage), 0, -1, -1, 0, engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 0, 0xf);
 }
-}  // namespace gowc::game
+}
 
 namespace gowc::engine {
-void enemy_ai_stand2(u8* a);   // 0x46b20 (below)
-// the AI's sight (below, after the think)
-s32 enemy_ai_can_fight2(u8* a, u8* foe);                   // 0x45130
-s32 enemy_ai_can_reach2(u8* a, u8* foe);                   // 0x4806c
-void enemy_ai_target_look2(u8* a, u8* foe, s32 mode);      // 0x50874
-void enemy_ai_look_grid2(u8* a, u8* foe, s32 mode);        // 0x50d04 (below)
-void enemy_ai_look_around2(u8* a);                         // 0x4b18c
-Vec4* creature_point2(Vec4* out, u8* c);                   // 0x4c23c
-void enemy_ai_seek_site_step2(u8* a);                      // 0x4f33c (below)
-void enemy_ai_seek_target_step2(u8* a);                    // 0x4ec7c (below)
-s32 enemy_ai_hit_wait_done2(u8* a);                       // 0x450a8 (below)
-void enemy_ai_seen2(u8* a, u32 h);                         // 0x457a0
-void enemy_ai_head_to2(u8* a, Vec4 p, const Mat4* m);      // 0x45308
-}  // namespace gowc::engine
+void enemy_ai_stand2(u8* a);
+s32 enemy_ai_can_fight2(u8* a, u8* foe);
+s32 enemy_ai_can_reach2(u8* a, u8* foe);
+void enemy_ai_target_look2(u8* a, u8* foe, s32 mode);
+void enemy_ai_look_grid2(u8* a, u8* foe, s32 mode);
+void enemy_ai_look_around2(u8* a);
+Vec4* creature_point2(Vec4* out, u8* c);
+void enemy_ai_seek_site_step2(u8* a);
+void enemy_ai_seek_target_step2(u8* a);
+s32 enemy_ai_hit_wait_done2(u8* a);
+void enemy_ai_seen2(u8* a, u32 h);
+void enemy_ai_head_to2(u8* a, Vec4 p, const Mat4* m);
+}
 
 namespace gowc::engine {
-void enemy_ai_patrol_from2(u8* a, s32 num);   // 0x4b6ec (below)
-void enemy_ai_chase_on2(u8* a);   // 0x46674 (below)
+void enemy_ai_patrol_from2(u8* a, s32 num);
+void enemy_ai_chase_on2(u8* a);
 namespace {
 template <class T>
 T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
@@ -196,7 +168,7 @@ be<u16>& h16(void* base, u32 off) { return at<be<u16>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 u8* rel(u8* at_) {
     const u32 o = *reinterpret_cast<be<u32>*>(at_);
-    return o ? ptr<u8>(addr_of(at_) + o) : nullptr;   // (32-bit wrap)
+    return o ? ptr<u8>(addr_of(at_) + o) : nullptr;
 }
 using VFn = void (*)();
 template <class R = void, class... A>
@@ -219,36 +191,32 @@ bool enemy1_log() {
     static const int on = std::getenv("GOWC_EN1LOG") ? 1 : 0;
     return on != 0;
 }
-}  // namespace
+}
 
-// ---- the AI
-
-void enemy_ai_destruct2(u8* a);   // 0x4a840 (below)
-void enemy_ai_destroy2(u8* a);    // 0x4a4ec (below)
-void site_release2(u8* s);        // 0x52b58 (below)
+void enemy_ai_destruct2(u8* a);
+void enemy_ai_destroy2(u8* a);
+void site_release2(u8* s);
 
 namespace {
 #define R(fn) reinterpret_cast<VFn>(fn)
-u32 ai_mode_bit_200(u8* ai) { return u16(h16(ai, 0x78)) & 0x200; }   // 0x39c59c
-u32 ai_byte_90(u8* ai) { return ai[0x90]; }                            // 0x39c5ac
-f32 ai_radius(u8* ai) { return f(ai, 0x70); }                         // 0x39c5b4
+u32 ai_mode_bit_200(u8* ai) { return u16(h16(ai, 0x78)) & 0x200; }
+u32 ai_byte_90(u8* ai) { return ai[0x90]; }
+f32 ai_radius(u8* ai) { return f(ai, 0x70); }
 const VFn k_enemy_ai_vt2[] = {R(enemy_ai_destruct2), R(enemy_ai_destroy2), R(game::enemy_ai_damage_rate2), R(ai_mode_bit_200), R(game::enemy_ai_block2),
-                              R(ai_byte_90), R(ai_radius)};   // 0x511378
+                              R(ai_byte_90), R(ai_radius)};
 #undef R
-}  // namespace
+}
 
-// @gow2 0039c59c  slot 3: the mode's bit 0x200 (the creature gone)
-// @gow2 0039c5ac  slot 5: +0x90
-// @gow2 0039c5b4  slot 6: its radius (+0x70)
-// (the three above are the lambdas in k_enemy_ai_vt2)
+// @gow2 0039c59c
+// @gow2 0039c5ac
+// @gow2 0039c5b4
 
-// @gow2 000463a4 @gow2 0004755c  the base (table 0x5113a0 over the listener base 0x5113c8): its words cleared; joins the AI list
-// (hero statics +0x280)
+// @gow2 000463a4 @gow2 0004755c
 void enemy_ai_base_construct2(u8* a) {
-    w(a, 0) = 0x005113c8u;   // (the listener base's table first, as the PS3 does)
+    w(a, 0) = 0x005113c8u;
     w(a, 4) = 0u;
     w(a, 8) = 0u;
-    w(a, 0) = 0x005113a0u;   // (overwritten by the derived constructor)
+    w(a, 0) = 0x005113a0u;
     w(a, 0x10) = 0u;
     w(a, 0x18) = 0u;
     w(a, 0x14) = 0u;
@@ -265,8 +233,7 @@ void enemy_ai_base_construct2(u8* a) {
     w(p8(last), 0) = addr_of(n);
 }
 
-// @gow2 000479a0 @gow2 000478c4  (GOW1 the listener base's part of destruct_body) the base undone: off the AI list (hero statics
-// +0x280; the PS3 goes on with a null node when it is not there), its site (+0x2c) released, the listener base's table
+// @gow2 000479a0 @gow2 000478c4
 void enemy_ai_base_destruct2(u8* a) {
     w(a, 0) = 0x005113a0u;
     u8* head = g_00576868 + 0x280;
@@ -286,14 +253,13 @@ void enemy_ai_base_destruct2(u8* a) {
     w(a, 0) = 0x005113c8u;
 }
 
-// @gow2 000470ac  the base's deleting destructor (table 0x5113a0 slot 1): undone as 0x478c4 (the PS3
-// code inlines it, also with no check for a node not on the list), then freed. Checked against the asm.
+// @gow2 000470ac
 void enemy_ai_base_delete_c17(u8* a) {
     enemy_ai_base_destruct2(a);
     mem::free_checked(a);
 }
 
-// @gow2 00045a24  the AI's start values again: +0x54 / +0x58 0, +0x7a 0, +0x8a a random 0..9
+// @gow2 00045a24
 void enemy_ai_reset2(u8* a) {
     w(a, 0x54) = 0u;
     const s32 r = rng_below(&g_rng, 10);
@@ -302,10 +268,10 @@ void enemy_ai_reset2(u8* a) {
     w(a, 0x58) = 0u;
 }
 
-// @gow2 00045998  +0x8a a random 0..19
+// @gow2 00045998
 void enemy_ai_reroll2(u8* a) { a[0x8a] = u8(rng_below(&g_rng, 0x14)); }
 
-// @gow2 000469b4 @gow2 000468d8  (GOW1 enemy_ai_construct 0x3bbc4) the AI: base, its table, its fields
+// @gow2 000469b4 @gow2 000468d8
 void enemy_ai_construct2(u8* a) {
     enemy_ai_base_construct2(a);
     w(a, 0) = addr_of(k_enemy_ai_vt2);
@@ -337,9 +303,7 @@ void enemy_ai_construct2(u8* a) {
     enemy_ai_reset2(a);
 }
 
-// @gow2 000466d8  (GOW1 enemy_ai_hit_move 0x3b0e4; GOW2 names the move by hash) a hit move: the hit volume set
-// named `hash` in the creature's level (+0xc) started on its body at once (-1; `now` as given); the AI then waits
-// for it (mode bit 0x400; with mode bit 0x20 also flag 0x20), +0x5c the set's first entry, +0x8b 0
+// @gow2 000466d8
 void enemy_ai_hit_move2(u8* a, u32 hash, s32 now) {
     u8* c = p8(w(a, 4));
     u8* set = static_cast<u8*>(find_named_hash2(hash, p8(w(c, 0xc))));
@@ -352,7 +316,7 @@ void enemy_ai_hit_move2(u8* a, u32 hash, s32 now) {
     a[0x8b] = 0;
 }
 
-// @gow2 000457f4  with a target (+0x54): its instance told 0x3f4 with it
+// @gow2 000457f4
 void enemy_ai_drop_target2(u8* a) {
     const u32 t = w(a, 0x54);
     if (!t) return;
@@ -362,10 +326,7 @@ void enemy_ai_drop_target2(u8* a) {
     message_post2(class_by_type(0x13), p8(w(p8(w(a, 4)), 4)), m);
 }
 
-// @gow2 00048988  (message 0x403; GOW1 only sets flag 1) the AI hunts the hero: flag 1 (+0x64) and mode bit 0x800
-// (+0x78); the hit volumes' target (+0x48) is the hero instance's first object handle (0 without a player or one),
-// and when it names a live object its aim point (slot 32, 0) goes to the volumes' +0x20 with +0x5c -1; then the
-// target is dropped (0x457f4)
+// @gow2 00048988
 void enemy_ai_hunt_hero2(u8* a) {
     w(a, 0x64) = u32(w(a, 0x64)) | 1u;
     h16(a, 0x78) = u16(u16(h16(a, 0x78)) | 0x800);
@@ -400,9 +361,7 @@ void enemy_ai_hunt_hero2(u8* a) {
     enemy_ai_drop_target2(a);
 }
 
-// @gow2 00045d18  (GOW1 enemy_ai_set_team 0x3edfc) the instance's team bits: a GoodGuy (tweaks flag 1) is team 1
-// and fights 2, the others the reverse (+0x58 the foes' bit; the target dropped when it changes); then the
-// creature's radius (+0x174) from the template's +8 block (the larger of its two words) and its movement set up
+// @gow2 00045d18
 void enemy_ai_set_team2(u8* a) {
     u8* t = p8(w(a, 0x38));
     u8* c = p8(w(a, 4));
@@ -420,27 +379,24 @@ void enemy_ai_set_team2(u8* a) {
         enemy_ai_drop_target2(a);
     }
     u8* b = rel(p8(w(a, 0x3c)) + 8);
-    f32 r = f(b, 4);   // (the PS3 reads +4 of a null block too)
+    f32 r = f(b, 4);
     const f32 r0 = f(b, 0);
     if (!(r > r0)) r = r0;
     if (f32(f(c, 0x174)) != r) f(c, 0x174) = r;
     game::creature_movement_init2(c);
 }
 
-// ---- the patrol sites (GOW1 enemy_ai.cpp site_*; GOW2 keeps the cache at 0x576b08)
-
 namespace {
 be<s32>& site_count() { return at<be<s32>>(g_00576b08, 0); }
-u8* site_entry(s32 i) { return g_00576b08 + 4 + u32(i) * 8; }   // {+0 uses, +4 site}
+u8* site_entry(s32 i) { return g_00576b08 + 4 + u32(i) * 8; }
 void sites_changed() { w(g_00576b08, 0x104) = u32(render::g_video.frame); }
-// a site's point i's width word (the "Radius" field of the path's records)
 f32 site_point_width(u8* s, u32 i) {
     u8* path = p8(w(s, 0x10));
     return f(p8(u32(w(path, 0x30)) + u32(w(s, 0x14)) + i * u32(w(p8(w(path, 0x20)), 0x4c))), 0);
 }
-}  // namespace
+}
 
-// @gow2 000527c4  (GOW1 site_use 0x3a5b4) one more user of `s`
+// @gow2 000527c4
 void site_use2(u8* s) {
     const s32 n = site_count();
     for (s32 i = 0; i < n; ++i) {
@@ -455,7 +411,7 @@ void site_use2(u8* s) {
     sites_changed();
 }
 
-// @gow2 00052860  (GOW1 site_find 0x3a650) the cached site of a path object (null: none)
+// @gow2 00052860
 u8* site_find2(u8* path) {
     const s32 n = site_count();
     for (s32 i = 0; i < n; ++i) {
@@ -465,7 +421,7 @@ u8* site_find2(u8* path) {
     return nullptr;
 }
 
-// @gow2 00052b58  (GOW1 site_release 0x3ab94) one user less: the last one takes the entry out and frees the site
+// @gow2 00052b58
 void site_release2(u8* s) {
     const s32 n = site_count();
     s32 i = 0;
@@ -482,8 +438,7 @@ void site_release2(u8* s) {
     if (s) mem::free_checked(s);
 }
 
-// @gow2 00044f64  the levels a name is looked for in (`any`: up to two of the level system's slots, by their +0x24
-// bit 8; their +0x14 in out[]); how many
+// @gow2 00044f64
 s32 enemy_levels2(u32 any, be<u32>* out) {
     if (!(any & 1)) return 0;
     u8* l0 = p8(g_0057664c[0]);
@@ -494,8 +449,7 @@ s32 enemy_levels2(u32 any, be<u32>* out) {
     return s32(i + ((u32(w(l1, 0x24)) >> 3) & 1));
 }
 
-// @gow2 002bd4bc  (GOW1 waypoint_find 0x1d0f40) the waypoint "CLI_WYP_<name>": in the current frame / world level,
-// else in each of the `count` levels of `levels` in turn
+// @gow2 002bd4bc
 void* waypoint_find_in2(const char* name, s32 count, const be<u32>* levels) {
     char full[0x60];
     std::snprintf(full, sizeof full, "CLI_WYP_%s", name);
@@ -511,8 +465,7 @@ void* waypoint_find_in2(const char* name, s32 count, const be<u32>* levels) {
     return found;
 }
 
-// @gow2 0004ab6c  the creature's frame (its rows at +0x50; flags +0x168: 0x30 swaps rows 1 / 2, 0x800 also negates
-// the new second row; identity for no creature)
+// @gow2 0004ab6c
 void creature_frame2(u8* c, Mat4* out) {
     auto row = [&](u32 r, u32 off, bool neg) {
         for (u32 k = 0; k < 4; ++k) {
@@ -539,14 +492,12 @@ void creature_frame2(u8* c, Mat4* out) {
     }
 }
 
-// @gow2 00052c4c  (GOW1 site_nearest 0x45c98) the site point nearest p among those at least `width` wide (0xffff:
-// none). A point whose box in the frame m (its width x16 along rows 0 and 2, 64 along row 1) holds p is preferred;
-// once one is found only boxed points can replace it (GOW1's quirk kept)
+// @gow2 00052c4c
 u32 site_nearest2(u8* s, Vec4 p, f32 width, const Mat4* m) {
     u8* path = p8(w(s, 0x10));
     const u32 n = u16(h16(p8(w(path, 0x20)), 0x2e));
     if (n == 0) return 0xffff;
-    f32 best = 3.40282347e38f;   // (0x56bcb8)
+    f32 best = 3.40282347e38f;
     s32 found = -1;
     bool boxed = false;
     for (u32 i = 0; i < n; i = u16(i + 1)) {
@@ -574,9 +525,7 @@ u32 site_nearest2(u8* s, Vec4 p, f32 width, const Mat4* m) {
 }
 
 
-// @gow2 0004aa38  (patrol kind 7, SCR_SeekSite) the AI seeks a site: +0x78 0x8000, the seek bit (+0x64 bit 0) set,
-// the "Site%d" waypoint of the order's number (+0x50's +0x10, a float) found in the levels, and the site point
-// nearest it (any width, the identity frame) the target (+0x74)
+// @gow2 0004aa38
 void enemy_ai_seek_site2(u8* a) {
     h16(a, 0x78) = 0x8000u;
     w(a, 0x64) = u32(w(a, 0x64)) | 1u;
@@ -591,8 +540,7 @@ void enemy_ai_seek_site2(u8* a) {
     id.m[0] = id.m[5] = id.m[10] = id.m[15] = 1.0f;
     h16(a, 0x74) = u16(site_nearest2(p8(w(a, 0x2c)), pos, 0.0f, &id));
 }
-// @gow2 0004b98c  (GOW1 enemy_ai_set_site 0x3d950) the "Site%d" path: shared (cached) or made (its centre and
-// radius from its points), then the point nearest the creature (+0x32) in its frame
+// @gow2 0004b98c
 void enemy_ai_set_site2(u8* a, s32 site) {
     char name[0x18];
     std::snprintf(name, sizeof name, "Site%d", site);
@@ -619,7 +567,7 @@ void enemy_ai_set_site2(u8* a, s32 site) {
                 }
             }
             w(s, 0x14) = u32(field);
-            const f32 big = 3.40282347e38f;   // (0x56bcb8)
+            const f32 big = 3.40282347e38f;
             f32 x0 = big, x1 = -big, y0 = big, y1 = -big, z0 = big, z1 = -big;
             const s32 np = u16(h16(p8(w(path, 0x20)), 0x2e));
             u8* pts = p8(w(path, 0x24));
@@ -660,14 +608,11 @@ void enemy_ai_set_site2(u8* a, s32 site) {
     h16(a, 0x32) = u16(site_nearest2(p8(w(a, 0x2c)), pos, width, &m));
 }
 
-// @gow2 00047d04  (GOW1 enemy_ai_goal_near 0x3d1bc; the goal at +0x1c) the goal: `dir` turned about y by a random
-// angle within +-5 degrees (the first argument is not used; the rotation is done on the basis up x dir, dir x that,
-// dir)
+// @gow2 00047d04
 void enemy_ai_goal_near2(f32, u8* a, Vec4 dir) {
     const f32 dx = dir.x, dy = dir.y, dz = dir.z, dw = dir.w;
     const f32 ang = rng_next(&g_rng) - 0.5f;
     Mat4 m{};
-    // row 0: (0,1,0) x dir, or (1,0,0) x dir when dir is nearly vertical
     f32 r0x = dz - dy * 0.0f, r0y = dx * 0.0f - dz * 0.0f, r0z = dy * 0.0f - dx;
     if (std::fmaf(r0z, r0z, std::fmaf(r0x, r0x, r0y * r0y)) < 0.5f) {
         r0x = dz * 0.0f - dy * 0.0f;
@@ -686,9 +631,7 @@ void enemy_ai_goal_near2(f32, u8* a, Vec4 dir) {
     f(a, 0x20) = f32(m.m[9]);
 }
 
-// @gow2 000498e0  (GOW1 enemy_ai_goal_random 0x405f0; GOW2 takes the creature's own matrix (+0x50) and its flags at
-// +0x168) a random goal offset `radius` long: any direction for a flyer (flag 0x40), in the plane of the matrix's x
-// and y rows for swimmers / climbers (0x20 / 0x10), else in its x-z plane
+// @gow2 000498e0
 void enemy_ai_goal_random2(f32 radius, u8* a) {
     u8* c = p8(w(a, 4));
     const f32 m0 = f(c, 0x50), m1 = f(c, 0x54), m2 = f(c, 0x58);
@@ -730,8 +673,7 @@ void enemy_ai_goal_random2(f32 radius, u8* a) {
     f(a, 0x20) = gy;
 }
 
-// @gow2 00047c74  (GOW1 enemy_ai_goal_point 0x3a7c4; GOW2: the point +0x76, the goal offset +0x1c) the goal: the
-// point it heads for plus its goal offset (w: the point's). Checked against the asm.
+// @gow2 00047c74
 Vec4* enemy_ai_goal_point2(Vec4* out, u8* a) {
     Vec4 p;
     waypoint_point(&p, p8(w(p8(w(a, 0x2c)), 0x10)), u16(h16(a, 0x76)));
@@ -743,9 +685,7 @@ Vec4* enemy_ai_goal_point2(Vec4* out, u8* a) {
     return out;
 }
 
-// @gow2 00049bbc  (GOW1 enemy_ai_go_point 0x40b88; the site at +0x2c, the goal at +0x1c, the last distance at +0x68,
-// the point at +0x76) heads for path point `point` (its width x16 as the radius): from point `next` along the
-// segment's direction, or at random around it when `next` is off the path; a point off the path clears the goal
+// @gow2 00049bbc
 void enemy_ai_go_point2(u8* a, u16 point, u16 next) {
     u8* s = p8(w(a, 0x2c));
     u8* path = p8(w(s, 0x10));
@@ -784,8 +724,7 @@ void enemy_ai_go_point2(u8* a, u16 point, u16 next) {
     h16(a, 0x76) = point;
 }
 
-// @gow2 000515b8  (GOW1 enemy_ai_patrol_off 0x40d90) the path walk off (mode 0x40 cleared); with `resume` and a
-// patrol site it goes on instead from the site point nearest the creature
+// @gow2 000515b8
 void enemy_ai_patrol_off2(u8* a, u32 resume) {
     if (resume) {
         if (u8* s = p8(w(a, 0x2c))) {
@@ -802,24 +741,20 @@ void enemy_ai_patrol_off2(u8* a, u32 resume) {
     h16(a, 0x78) = u16(u16(h16(a, 0x78)) & ~0x40u);
 }
 
-// @gow2 00045664  (GOW1 enemy_ai_release 0x3ab28 shape: GOW2 raises a statistic instead of the trophy count) the
-// creature lets go of what it holds (`keep` is its wake word, 0x9e9c8); with `keep` 0 statistic 0x10 is raised by one
+// @gow2 00045664
 void enemy_ai_release2(u8* a, u32 keep) {
     game::creature_release2(p8(w(a, 4)), keep);
     if (keep == 0) game::stat_add2(0x10, 1);
 }
 
-// @gow2 000459d4  wandering (mode 2) from a random point of its site
+// @gow2 000459d4
 void enemy_ai_wander2(u8* a) {
     h16(a, 0x78) = 2;
     const u32 n = u16(h16(p8(w(p8(w(p8(w(a, 0x2c)), 0x10)), 0x20)), 0x2e));
     h16(a, 0x74) = u16(rng_below(&g_rng, n));
 }
 
-// @gow2 0004bd40  (GOW1 enemy_ai_init 0x3ef60) the creature from the AI template named by `hash` on the HFSM's
-// owner (at its position): a creature (template kind 1) with a standard effect system for a brain; on path `site`
-// (-1: none) at the point nearest the start; scale / shadow / flags from its template; reset (2 when the tweaks'
-// flag 8), its health, the stance byte `b` queued, +0x278 0xa00000; the instance's +0xf8 0; then its team
+// @gow2 0004bd40
 void enemy_ai_init2(u8* a, Obj* owner, s32 site, u32 hash, s32 b) {
     u8* home = reinterpret_cast<u8*>(owner->owner.get());
     u8* m = home + 0x20;
@@ -863,7 +798,7 @@ void enemy_ai_init2(u8* a, Obj* owner, s32 site, u32 hash, s32 b) {
     u8* bl = rel(t + 8);
     f32 r = f(bl, 4);
     const f32 r0 = f(bl, 0);
-    if (!(r0 < r)) r = r0;   // (the larger)
+    if (!(r0 < r)) r = r0;
     f(c, 0x174) = r;
     vc<void>(c, 3, reset);
     actor_set_164(reinterpret_cast<Actor*>(c), f(rel(t + 8), 0));
@@ -884,14 +819,12 @@ void enemy_ai_init2(u8* a, Obj* owner, s32 site, u32 hash, s32 b) {
     f(a, 0x70) = f32(f(tw2, 0x54)) * 16.0f;
 }
 
-// ---- the behaviour
-
 namespace {
 using HandleFn = HfsmState* (*)(HfsmState*, Hfsm*, HfsmMsg*);
 using ExitFn = void (*)(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*);
 #define HF(a) reinterpret_cast<HandleFn>(a)
 #define EF(a) reinterpret_cast<ExitFn>(a)
-}  // namespace
+}
 
 u8* enemy_ai_group2(u8* a);
 void enemy_ai_set_group2(u8* a, u8* g);
@@ -931,49 +864,48 @@ void enemy1_closing_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* ms
 void enemy1_fight_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg);
 
 namespace {
-const BehaviourVt k_enemy1_vt2 = {enemy1_destruct2, enemy1_destroy2, enemy1_enter2};   // 0x512410
+const BehaviourVt k_enemy1_vt2 = {enemy1_destruct2, enemy1_destroy2, enemy1_enter2};
 const HfsmStateVt k_enemy1_states2[21] = {
-    {enemy1_root_handle2, foe::enemy1_exit_none},       // 0x512448 root (0xa0)
-    {enemy1_wait_handle2, enemy1_wait_exit2},               // 0x512458 wait (0xac)
-    {enemy1_bc_handle2, foe::enemy1_child_exit},    // 0x512468 0xbc
-    {enemy1_pass4_handle2, foe::enemy1_child_exit},   // 0x512478 0xc4
-    {enemy1_hidden_handle2, enemy1_hidden_exit2},   // 0x512488 0xcc
-    {enemy1_opening_handle2, enemy1_opening_exit2}, // 0x512498 0xd4 (GOW1 intro)
-    {enemy1_patrol_handle2, foe::enemy1_child_exit},      // 0x5124a8 0xe0 patrol
-    {enemy1_guard_handle2, foe::enemy1_child_exit},      // 0x5124b8 0xe8 guard
-    {enemy1_wander_handle2, foe::enemy1_child_exit},      // 0x5124c8 0xf0 wander
-    {enemy1_path_handle2, enemy1_path_exit2},       // 0x5124d8 0xf8 path
-    {enemy1_fight_handle2, enemy1_fight_exit2},     // 0x5124e8 0x100 fight
-    {enemy1_contact_handle2, foe::enemy1_child_exit},   // 0x5124f8 0x10c (GOW1 0xe0)
-    {enemy1_search_handle2, enemy1_search_exit2},   // 0x512508 0x114 searching (GOW1 0xe8)
-    {enemy1_closing_handle2, enemy1_closing_exit2},  // 0x512518 0x120 (GOW1 0xf4)
-    {enemy1_s128_handle2, enemy1_s128_exit2},             // 0x512528 0x128
-    {enemy1_s130_handle2, foe::enemy1_child_exit},      // 0x512538 0x130
-    {enemy1_s138_handle2, enemy1_s138_exit2},             // 0x512548 0x138
-    {enemy1_s140_handle2, enemy1_s140_exit2},             // 0x512558 0x140
-    {enemy1_state148_handle2, foe::enemy1_child_exit},   // 0x512568 0x148
-    {enemy1_used_handle2, foe::enemy1_data_child_exit},   // 0x512578 0x150 (GOW1 0x11c)
+    {enemy1_root_handle2, foe::enemy1_exit_none},       // 0x512448
+    {enemy1_wait_handle2, enemy1_wait_exit2},               // 0x512458
+    {enemy1_bc_handle2, foe::enemy1_child_exit},    // 0x512468
+    {enemy1_pass4_handle2, foe::enemy1_child_exit},   // 0x512478
+    {enemy1_hidden_handle2, enemy1_hidden_exit2},   // 0x512488
+    {enemy1_opening_handle2, enemy1_opening_exit2}, // 0x512498
+    {enemy1_patrol_handle2, foe::enemy1_child_exit},      // 0x5124a8
+    {enemy1_guard_handle2, foe::enemy1_child_exit},      // 0x5124b8
+    {enemy1_wander_handle2, foe::enemy1_child_exit},      // 0x5124c8
+    {enemy1_path_handle2, enemy1_path_exit2},       // 0x5124d8
+    {enemy1_fight_handle2, enemy1_fight_exit2},     // 0x5124e8
+    {enemy1_contact_handle2, foe::enemy1_child_exit},   // 0x5124f8
+    {enemy1_search_handle2, enemy1_search_exit2},   // 0x512508
+    {enemy1_closing_handle2, enemy1_closing_exit2},  // 0x512518
+    {enemy1_s128_handle2, enemy1_s128_exit2},             // 0x512528
+    {enemy1_s130_handle2, foe::enemy1_child_exit},      // 0x512538
+    {enemy1_s138_handle2, enemy1_s138_exit2},             // 0x512548
+    {enemy1_s140_handle2, enemy1_s140_exit2},             // 0x512558
+    {enemy1_state148_handle2, foe::enemy1_child_exit},   // 0x512568
+    {enemy1_used_handle2, foe::enemy1_data_child_exit},   // 0x512578
 };
-// state i at offset k_state_off[i]; its parent link at +4 (+8 for the ones with a word, +0xc for wait); parent index
 const u16 k_state_off[21] = {0xa0, 0xac, 0xbc, 0xc4, 0xcc, 0xd4, 0xe0, 0xe8, 0xf0, 0xf8, 0x100,
                              0x10c, 0x114, 0x120, 0x128, 0x130, 0x138, 0x140, 0x148, 0x150, 0};
 const u8 k_parent_link[21] = {0, 0xc, 4, 4, 4, 8, 4, 4, 4, 4, 8, 4, 8, 4, 4, 4, 4, 4, 4, 8, 0};
 const s8 k_parent[21] = {-1, 0, 1, 1, 1, 1, 1, 6, 6, 6, 1, 10, 10, 10, 0, 0, 0, 0, 0, 0, -1};
 HfsmState* st(u8* e, u32 off) { return reinterpret_cast<HfsmState*>(e + off); }
-}  // namespace
+}
 
-// @gow2 000f838c  an Enemy1 from its pool of the level's heap
+// @gow2 000f838c
 u8* enemy1_alloc2(u8* level) {
     mem::Pool* pool = dyna_pool_find(g_0058cc30 + 4, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<u8*>(mem::pool_alloc(pool)) : nullptr;
 }
 
-// @gow2 000f8328  back to the "hfsmEnemy1" pool of its heap
+// @gow2 000f8328
 void enemy1_free2(u8* e) {
     if (mem::Pool* pool = dyna_pool_find(g_0058cc30 + 4, mem::heap_of(addr_of(e)))) mem::pool_free(pool, e);
 }
 
-// @gow2 000f83dc  (GOW1 enemy1_create 0xdf5c0) Enemy1's behaviour-type create slot: the AI and the 20 states
+// @gow2 000f83dc
 void* enemy1_create2(behavior::BehaviorType*) {
     u8* e = enemy1_alloc2(world_current_level());
     w(e, 0) = addr_of(&k_enemy1_vt2);
@@ -986,10 +918,7 @@ void* enemy1_create2(behavior::BehaviorType*) {
     return e;
 }
 
-// @gow2 0004a840 @gow2 00047a7c  (GOW1 enemy_ai_destruct 0x3fe60) the AI destroyed: its creature's extra instance released; with
-// "Has Grid" (tweaks +2 bit 0x100) the creature's group link object (+0x1c4 +8, slot 1) and then the creature itself
-// (slot 1) destroyed; a shown health meter (flags +0x64 bit 4; tweaks +0x10 the meter 0..2) taken down (the game's
-// +0x32c.. and +0x1ffc.. words, prompts redrawn) and its +0x20.. word cleared; then the base
+// @gow2 0004a840 @gow2 00047a7c
 void enemy_ai_destruct2(u8* a) {
     w(a, 0) = addr_of(k_enemy_ai_vt2);
     game::creature_release_extra2(p8(w(a, 4)));
@@ -1016,9 +945,7 @@ void enemy_ai_destruct2(u8* a) {
     enemy_ai_base_destruct2(a);
 }
 
-// @gow2 0004a70c  message 0x420: the AI's health meter hidden: +0x64 bit 4 off; the meter slot of the tweak's
-// (+0x38) s8 +0x10 (0..2): when shown (the game's +0x1ffc + 4i) its +0x32c / +0x330 / +0x334 and the shown flag
-// cleared and the prompts redrawn; then its +0x20 / +0x24 / +0x28 cleared
+// @gow2 0004a70c
 void enemy_ai_meter_hide2(u8* a) {
     w(a, 0x64) = u32(w(a, 0x64)) & ~4u;
     u8* g = p8(u32(g_005761f4));
@@ -1032,13 +959,13 @@ void enemy_ai_meter_hide2(u8* a) {
     w(g, i == 0 ? 0x20 : i == 1 ? 0x24 : 0x28) = 0u;
 }
 
-// @gow2 0004a4ec  ... and freed
+// @gow2 0004a4ec
 void enemy_ai_destroy2(u8* a) {
     enemy_ai_destruct2(a);
     mem::free_checked(a);
 }
 
-// @gow2 003a905c  its AI destroyed (slot 0 body 0x4a840), then the base's table
+// @gow2 003a905c
 void enemy1_destruct2(Behaviour* b) {
     u8* e = reinterpret_cast<u8*>(b);
     w(e, 0) = addr_of(&k_enemy1_vt2);
@@ -1046,16 +973,13 @@ void enemy1_destruct2(Behaviour* b) {
     b->vt = &k_behaviour_base_vt2;
 }
 
-// @gow2 003aa3ec  ... and freed
+// @gow2 003aa3ec
 void enemy1_destroy2(Behaviour* b) {
     enemy1_destruct2(b);
     enemy1_free2(reinterpret_cast<u8*>(b));
 }
 
-// @gow2 003aa9b8  (GOW1 enemy1_enter's first part 0xdf7f4) the AI made from the behaviour data: the creature, the
-// patrol kind (+0x88), the state byte; the opening move (+8) wakes it and holds the instance's +0xf8 at 0 (else -1);
-// the start health (or statistic 15); the root's pending flag and path point; effect bits (+0x10); a handle of kind
-// 1 / 2 (+0x16); kinds 5 / 10 tell the instance 0x407 (10: also 0x3f9) and patrol as 0
+// @gow2 003aa9b8
 void enemy1_setup2(u8* root, Hfsm* h, u8* a, HfsmMsg*) {
     Obj* obj = &h->obj;
     u8* d = data_of(h);
@@ -1086,7 +1010,6 @@ void enemy1_setup2(u8* root, Hfsm* h, u8* a, HfsmMsg*) {
     else actor_set_164(reinterpret_cast<Actor*>(p8(w(a, 4))), f32(s32(hp)));
     root[8] = 1;
     h16(root, 0xa) = h16(data_of(h), 0xe);
-    // (0x62ccc) effect slots 0, 1, ... started for each bit of the data's +0x10 word
     {
         u8* c = p8(w(a, 4));
         u32 bits = w(data_of(h), 0x10);
@@ -1099,7 +1022,6 @@ void enemy1_setup2(u8* root, Hfsm* h, u8* a, HfsmMsg*) {
     }
     const s8 hk = s8(data_of(h)[0x16]);
     if (hk == 1 || hk == 2) {
-        // (inlined c4_handle_create2: an empty name, params +0x1e 0x1000)
         u8* o = reinterpret_cast<u8*>(game::c4_handle_create2(0x1000, hk == 1 ? reinterpret_cast<void*>(game::scr_seek_mount2) : reinterpret_cast<void*>(game::scr_seek_rider2)));
         u32 first = 0;
         if (u8* list = p8(w(p8(w(p8(w(a, 4)), 4)), 0xf4))) {
@@ -1128,9 +1050,6 @@ void enemy1_setup2(u8* root, Hfsm* h, u8* a, HfsmMsg*) {
     root[9] = 0;
 }
 
-// (inlined in 0x3ab7f0 and 0x3aa08c) the opening move's set (named by the root's +4) found on the creature's body and
-// kept in the 0xd4 state's word; when found it plays at once: the set started (-1), the stance seeked to its start,
-// the body's frame and the anim player run, the AI's +0x60 1. The wait timer word (+4) is then -1.
 void enemy1_opening_play2(u8* s, u8* a) {
     u8* c = p8(w(a, 4));
     u8* body = p8(w(c, 0x1c0));
@@ -1147,10 +1066,7 @@ void enemy1_opening_play2(u8* s, u8* a) {
     w(p8(w(s, 8)), 4) = 0xffffffffu;
 }
 
-// @gow2 003ab7f0  (GOW1 enemy1_start, inlined in 0xdf7f4 / 0x3659b0) the first state from the wait (`wait`, the
-// behaviour +0xac): the opening move (with tweaks flag 0x1000: its set played at once in 0xd4; else the wait timer
-// stopped, +0x60 3, the actor's class 0x10 objects off, 0xcc), else by the patrol kind (+0x88): 9 -> 0xbc, 7 -> 0xc4,
-// mode 2 or kind 0 -> guard, 5 / 6 -> patrol, 2 / 4 -> path, 1 -> wander, others the wait
+// @gow2 003ab7f0
 HfsmState* enemy1_start2(u8* wait, Hfsm* h, u8* a, HfsmMsg*) {
     u8* e = wait - 0xac;
     u8* tw = p8(w(a, 0x38));
@@ -1216,7 +1132,7 @@ HfsmState* enemy1_start2(u8* wait, Hfsm* h, u8* a, HfsmMsg*) {
     }
 }
 
-// @gow2 000f8934  (GOW1 enemy1_enter 0xdf7f4) set up, the 2 s wait timer, then the first state (0x3ab7f0 inlined)
+// @gow2 000f8934
 HfsmState* enemy1_enter2(Behaviour* b, Hfsm* h, HfsmMsg* msg) {
     u8* e = reinterpret_cast<u8*>(b);
     u8* wait = e + 0xac;
@@ -1226,10 +1142,8 @@ HfsmState* enemy1_enter2(Behaviour* b, Hfsm* h, HfsmMsg* msg) {
     return enemy1_start2(wait, h, e + 4, msg);
 }
 
-// ---- the states
-
 namespace {
-u8* ai_of(Hfsm* h) { return p8(u32(at<be<u32>>(h, 0x2c))) + 4; }   // (the GOW2 HFSM: behaviour +0x2c, state +0x30)
+u8* ai_of(Hfsm* h) { return p8(u32(at<be<u32>>(h, 0x2c))) + 4; }
 HfsmState* cur_state(Hfsm* h) { return ptr<HfsmState>(u32(at<be<u32>>(h, 0x30))); }
 HfsmState* parent_at(HfsmState* self, u32 off) { return ptr<HfsmState>(u32(w(self, off))); }
 HfsmState* to_parent(HfsmState* self, u32 off, Hfsm* h, HfsmMsg* msg) {
@@ -1240,12 +1154,10 @@ void leave(Hfsm* h, HfsmState* next, HfsmMsg* msg) {
     HfsmState* c = cur_state(h);
     c->vt->exit(c, next, h, msg);
 }
-// the object handle table (GOW1 0x53a6b4): the instance a live handle names
 u8* handle_instance(u32 hd) {
     u8* e = p8(u32(g_00577518) + 8 + (hd & 0x1ff) * 12);
     return u32(w(e, 0)) == hd ? p8(w(e, 4)) : nullptr;
 }
-// the first object handle (top bits 0) in an instance's +0xf4 list (0: none)
 u32 first_handle(u8* in) {
     u8* list = p8(w(in, 0xf4));
     if (!list) return 0;
@@ -1253,42 +1165,36 @@ u32 first_handle(u8* in) {
         if (!(u32(w(n, 8)) & 0xe0000000u)) return w(n, 8);
     return 0;
 }
-}  // namespace
+}
 
-void enemy_ai_think_body2(u8* a);   // 0x51940 (below)
-void enemy_ai_wander_step2(u8* a);  // 0x4f9dc (below)
-void enemy_ai_walk_path2(u8* a);    // 0x516ec (below)
-void enemy_ai_patrol_step2(u8* a);  // 0x4d8a4 (below)
-void enemy_ai_hunt_step2(u8* a);    // 0x4f868 (below)
-void enemy_ai_fight_square2(f32 dist, u8* a, u8* foe);   // 0x4e134 (below)
-u8* group_near2(Vec4 p);            // 0x2ef78 (below)
-u8* group_random_member2(u8* g, u32 team);   // 0x2ee84 (below)
-void enemy_ai_first_contact2(u8* a);         // 0x4b43c (below)
-void enemy_ai_resume2(u8* a);                // 0x4664c (below)
-u32 enemy_ai_held_back2(u8* a);     // 0x46514 (below)
-void enemy_ai_steer_stand2(u8* a);  // 0x4a478 (below)
-void enemy_ai_take_pending2(u8* a);           // 0x46d54 (below)
-void enemy_ai_fight_step2(u8* a, u8* foe);    // 0x502e8 (below)
-s32 enemy_ai_act2(u8* a);                     // 0x4856c (below)
-s32 enemy_ai_start_action2(u8* a, u8* tl);    // 0x45524 (below)
+void enemy_ai_think_body2(u8* a);
+void enemy_ai_wander_step2(u8* a);
+void enemy_ai_walk_path2(u8* a);
+void enemy_ai_patrol_step2(u8* a);
+void enemy_ai_hunt_step2(u8* a);
+void enemy_ai_fight_square2(f32 dist, u8* a, u8* foe);
+u8* group_near2(Vec4 p);
+u8* group_random_member2(u8* g, u32 team);
+void enemy_ai_first_contact2(u8* a);
+void enemy_ai_resume2(u8* a);
+u32 enemy_ai_held_back2(u8* a);
+void enemy_ai_steer_stand2(u8* a);
+void enemy_ai_take_pending2(u8* a);
+void enemy_ai_fight_step2(u8* a, u8* foe);
+s32 enemy_ai_act2(u8* a);
+s32 enemy_ai_start_action2(u8* a, u8* tl);
 
-// the AI's think. GOWC_ENEMY_IDLE=1 (a test option while its steps are being decompiled) skips it: the enemies
-// stand where they are placed.
 void enemy_ai_think2(u8* a) {
     static const bool idle = std::getenv("GOWC_ENEMY_IDLE") != nullptr;
     if (idle) return;
     enemy_ai_think_body2(a);
 }
 
-void enemy_ai_snap_home2(u8* a);   // 0x49738 (below)
-// @gow2 000452f8  the health meter shown: the AI's +0x64 bit 4. Checked against the asm.
+void enemy_ai_snap_home2(u8* a);
+// @gow2 000452f8
 void enemy1_meter_show2(u8* ai) { *reinterpret_cast<be<u32>*>(ai + 0x64) = u32(*reinterpret_cast<be<u32>*>(ai + 0x64)) | 4u; }
 
-// @gow2 003a916c  (GOW1 enemy1_root_handle 0x363840) the root: 0x41f / 0x420 show / hide the health meter, 0x403
-// (0x48988) / 0x404 set / clear flag 1, 0x42a / 0x42c start / stop effect slot a-1, 0x433 / 0x434 set / clear the
-// creature's +0x16c bit 0x40000, 0x3f0 kills (10000 damage), 0x3fb is a hit (move a, b) unless the creature is dead
-// (slot 28), or (without +0x364 bit 0x10000) its playing move's creature has no health left or it explodes
-// ("SCR_ExplodeDeath"); 0x42f a, 0x40f damages by a, 0x40e sends it home. (0x3fe does nothing in GOW2.)
+// @gow2 003a916c
 HfsmState* enemy1_root_handle2(HfsmState*, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     switch (u16(msg->type)) {
@@ -1335,7 +1241,7 @@ HfsmState* enemy1_root_handle2(HfsmState*, Hfsm* h, HfsmMsg* msg) {
         break;
     }
     case 0x42f:
-        game::reactive_obj_move_stop2(a, u32(msg->a));   // 0x464c0, the same code
+        game::reactive_obj_move_stop2(a, u32(msg->a));
         break;
     case 0x40f:
         game::enemy_ai_take_damage2(a, s32(u32(msg->a)));
@@ -1349,26 +1255,7 @@ HfsmState* enemy1_root_handle2(HfsmState*, Hfsm* h, HfsmMsg* msg) {
     return nullptr;
 }
 
-// @gow2 003abb88  (GOW1 enemy1_wait_handle 0x365d14) the wait state (the AI's normal life above patrol and fight):
-// each tick (100) the AI thinks, and the root's +9 count runs down (at 0 with no health left and no +0x364 bit
-// 0x10000: the instance told 0x405); the rest of what it takes:
-//   0x412 / 0x405  the creature is gone: out of its group (0x45764 / 0x46580), its class 0x10 objects off;
-//                  0x412: the instance's script ended (0x20e44), its slot 16 object's slot 6; 0x148.
-//                  0x405: 0x150's count 0, asleep, 0x46d54, the script ended; 0x150
-//   0x3ec          (with a site) patrol kind 2, start again
-//   0x3f4 a        its target a is lost, unless a move flagged 0x600000 plays (its moves' events run first,
-//                  once a frame): a group member of the other team is the new target (0x457a0), else (none) the
-//                  path walk resumed and no target; start again
-//   0x3f1 d        (with a site, 0x46514 0, no +0x64 bit 0x80, tweaks without 0x80, mode without 0x100) hit by
-//                  d's instance of the other team: that is the target
-//   0x74 t         its timer t: +0x60 0, the creature's +0x164 back to 1 (with +8 set: out of its group, 0x130)
-//   0x414 ms       the creature's +0x164 at 0.01 for ms
-//   0x3f7          no target, start again
-//   0x3f9          asleep (+0x64 bit 0x100) after one more think; 0x128
-//   0x407          (with a site) stands (0x46b20), no target; 0x138
-//   0x401 k b c    patrol kind k (7 / 9: +0x50 b; 9: target c, else none), kinds 2 / 4 from path point b; start
-//   0x402 a        the patrol site "Site<a>", start again
-//   0x40a a b      a hit (move a, b), out of its group; 0x130
+// @gow2 003abb88
 HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* s = reinterpret_cast<u8*>(self);
     u8* a = ai_of(h);
@@ -1389,19 +1276,14 @@ HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
             static const f32 cap = [] { const char* e = std::getenv("GOWC_FOE_HP"); return e ? f32(std::atof(e)) : 0.0f; }();
             u8* c = p8(w(a, 4));
             if (cap > 0.0f && f32(f(c, 0x170)) > cap) {
-                // (GOWC_FOE_HP_HURT=1: the cut taken as damage (slot 10), so the health marks it crosses show their
-                // markers, as a real hit's would)
                 if (std::getenv("GOWC_FOE_HP_HURT")) engine::vcall<s32>(c, 10, f32(f(c, 0x170)) - cap);
                 else f(c, 0x170) = cap;
             }
         }
         enemy_ai_think2(a);
-        // (frame % 120 < 3 and the frame printed rounded down, so a creature that skips frames
-        // (Theseus in his fight: no line in 2 minutes) is not missed and lands in the same group)
         if (enemy1_log() && (u32(render::g_video.frame) % 120) < 3) {   // PC: test aid, GOWC_EN1LOG
             u8* c = p8(w(a, 4));
             auto* n = reinterpret_cast<engine::WorldNode*>(p8(w(c, 4)));
-            // (the motion state +0x168, +0x16c, the move code (+0x3b0 +0xd0) and the hit volumes' tie +0x4c)
             u8* hv = p8(w(c, 0x1c0));
             std::fprintf(stderr, "en1 at %s %.0f %.0f %.0f hp %.0f f%u st %08x %08x mv %x tie %08x\n",
                          reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)),
@@ -1416,7 +1298,6 @@ HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         u8* c = p8(w(a, 4));
         if (!(f32(f(c, 0x170)) <= 0.0f)) return nullptr;
         if (u32(w(c, 0x364)) & 0x10000u) return nullptr;
-        // (b200 test aid GOWC_DEADLOG=1: an Enemy1 with no health put away by its wait state (0x405, no dead frame))
         if (static const bool dl = std::getenv("GOWC_DEADLOG") != nullptr; dl)
             std::fprintf(stderr, "[gone] 0x405 wait %s c %08x hp %.1f count %u\n",
                          reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)), addr_of(c), f32(f(c, 0x170)), u32(r[9]));
@@ -1494,7 +1375,7 @@ HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         if (u16(h16(a, 0x78)) & 0x100) return nullptr;
         if (!in || u32(w(a, 0x54)) == d) return nullptr;
         const u32 ours = u32(w(p8(w(p8(w(a, 4)), 4)), 0xec)) & 1;
-        if ((u32(w(in, 0xec)) & 1) == ours) return nullptr;   // the same team
+        if ((u32(w(in, 0xec)) & 1) == ours) return nullptr;
         enemy_ai_set_target2(a, first_handle(in));
         return nullptr;
     }
@@ -1564,15 +1445,14 @@ HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, 0xc, h, msg);
 }
 
-// @gow2 003a9dcc  (GOW1 enemy1_guard_handle 0x36426c) guard (kind 0): each tick (100) the AI thinks
+// @gow2 003a9dcc
 HfsmState* enemy1_guard_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 100) return to_parent(self, 4, h, msg);
     enemy_ai_think2(ai_of(h));
     return nullptr;
 }
 
-// @gow2 003a9cf0  (GOW1 enemy1_wander_handle 0x364190) wander (kind 1): 0x409 picks a new wander point; the state
-// is left and entered again
+// @gow2 003a9cf0
 HfsmState* enemy1_wander_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 0x409) return to_parent(self, 4, h, msg);
     leave(h, self, msg);
@@ -1580,10 +1460,7 @@ HfsmState* enemy1_wander_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return reinterpret_cast<HfsmState*>(p8(w(self, 4)) + 0x10);
 }
 
-// @gow2 003aa444  (GOW1 enemy1_path_handle 0x364938) walking the path: 0x411 (the path's end) turns to wander (the
-// patrol's +0x10), or for a Static AI (tweaks kind 3) to guard (+8) with mode 4; 0x409 sets the path up again
-// (walk off, resumed from the site): with no site from the wait state's point (when there is one), and an AI in
-// patrol kind 4 hunts the hero (0x48988); the path again (+0x18)
+// @gow2 003aa444
 HfsmState* enemy1_path_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     u8* patrol = p8(w(self, 4));
@@ -1612,8 +1489,6 @@ HfsmState* enemy1_path_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
 }
 
 namespace {
-// 0x130 / 0x140 on 0x405 (the creature taken out of play): the root's byte +0xb4 cleared, the creature's class 0x10
-// objects off and its tree asleep, its pending action taken, its script instance ended; the root's +0xb0 state next
 HfsmState* enemy1_put_away(HfsmState* self, u8* a) {
     p8(w(self, 4))[0xb4] = 0;
     u8* c = p8(w(a, 4));
@@ -1623,13 +1498,9 @@ HfsmState* enemy1_put_away(HfsmState* self, u8* a) {
     game::script_instance_end2(ptr<engine::Instance>(u32(w(c, 4))));
     return st(p8(w(self, 4)), 0xb0);
 }
-}  // namespace
+}
 
-// @gow2 003aca18  0x130 (dying): each tick (100) the AI thinks, until the creature's current hit volume (+0x1c0 +0xb0)
-// has a dead owner (its +0x30's health +0x170 at most 0) and a record flag (+0x6c byte 4 bit 0) and its clip is played
-// out (time +0xc over the length, the clip +0x3c's +0x14, above 0.99); then, as on 0x412: the class 0x10 objects off,
-// the script instance ended, and the creature's slot-16 object told it is gone (that object's slot 6), into the root's
-// +0xa8 state. 0x405 puts the creature away
+// @gow2 003aca18
 HfsmState* enemy1_s130_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     const u16 type = u16(msg->type);
@@ -1664,8 +1535,7 @@ HfsmState* enemy1_s130_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return st(p8(w(self, 4)), 0xa8);
 }
 
-// @gow2 003ac858  0x140: 0x3fa goes to the root's +0x98 state; 0x405 lets go of what the creature holds (statistic
-// 0x10 raised), tells the scripts 0x416 and puts the creature away (as 0x130 does)
+// @gow2 003ac858
 HfsmState* enemy1_s140_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     if (u16(msg->type) == 0x3fa) {
@@ -1680,18 +1550,15 @@ HfsmState* enemy1_s140_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
 }
 
 namespace {
-// 0x128 / 0x138 back to the start: the wait state (the root +0xc) gets a 2 s timer (its +4, +8 cleared) and the first
-// state is chosen again as from the wait (0x3ab7f0, inlined here by the PS3)
 HfsmState* enemy1_restart(HfsmState* self, Hfsm* h, u8* a, HfsmMsg* msg) {
     u8* wait = p8(w(self, 4)) + 0xc;
     w(wait, 8) = 0u;
     w(wait, 4) = u32(hfsm2_timer_start(h, 2000));
     return enemy1_start2(wait, h, a, msg);
 }
-}  // namespace
+}
 
-// @gow2 003ad26c  0x128: 0x3fa starts again (the wait's timer, the first state chosen again); 0x405 takes the AI out
-// of its group (0x45764) and its fight (0x46580) and puts the creature away (as 0x130 does)
+// @gow2 003ad26c
 HfsmState* enemy1_s128_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     if (u16(msg->type) == 0x3fa) {
@@ -1705,13 +1572,7 @@ HfsmState* enemy1_s128_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return enemy1_put_away(self, a);
 }
 
-// @gow2 0004719c  0x138's tick (the AI holds something: handle +0x3cc of its creature). While the handle names a live
-// instance, that instance shakes: its world translation (+0x50) moved by (rng - 0.5) x / z times the hold's share
-// (+0x5c over the tweaks' +0x64) x 1.6, the transform stamp (0x56b8b0) counted up and given to the instance when it
-// has no parent (+0x60 -1, else its stamp 0), the hold time +0x5c advanced by the frame step, the creature's slot 2
-// told 4; 1 once the hold time is past the tweaks' length. Without one: slot 2 told 1, and 1 when the creature is
-// dead (+0x170 at most 0) with +0x364 bit 0 clear, or when its current hit volume's record (+0x1c0 +0xb0, +0x6c) is
-// not the hold move's (the record table +0x3ac, its +0x54 relative link)
+// @gow2 0004719c
 u32 enemy_ai_hold_over2(u8* a) {
     u8* c = p8(w(a, 4));
     const u32 hd = w(c, 0x3cc);
@@ -1752,8 +1613,7 @@ u32 enemy_ai_hold_over2(u8* a) {
     return same ? 0u : 1u;
 }
 
-// @gow2 003acd04  0x138 (held): each tick (100) once the hold is over (0x4719c) the creature lets go (woken) and it
-// starts again (as 0x128 on 0x3fa); 0x405 as 0x140; 0x3f9 sets flag 0x100 (+0x64) and goes to the root's +0xa0 (0x140)
+// @gow2 003acd04
 HfsmState* enemy1_s138_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     const u16 type = u16(msg->type);
@@ -1776,8 +1636,7 @@ HfsmState* enemy1_s138_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, 4, h, msg);
 }
 
-// @gow2 003a989c  0x128's exit: flag 0x100 (+0x64) cleared, the creature's tree woken and its class 0x10 objects
-// active again; then, unless it is entered again, the parent exits too
+// @gow2 003a989c
 void enemy1_s128_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     w(a, 0x64) = u32(w(a, 0x64)) & ~0x100u;
@@ -1788,8 +1647,7 @@ void enemy1_s128_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow2 003a9834  0x138's exit: the parent's byte +9 set to 2 (each time), then the parent exits too unless 0x138 is
-// entered again
+// @gow2 003a9834
 void enemy1_s138_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     HfsmState* parent = parent_at(self, 4);
     reinterpret_cast<u8*>(parent)[9] = 2;
@@ -1797,7 +1655,7 @@ void enemy1_s138_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow2 003a97bc  0x140's exit: flag 0x100 (+0x64) cleared; then the parent exits too unless it is entered again
+// @gow2 003a97bc
 void enemy1_s140_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     w(a, 0x64) = u32(w(a, 0x64)) & ~0x100u;
@@ -1806,8 +1664,7 @@ void enemy1_s140_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow2 003a960c  the path's exit: unless it ends by 0x3f7, an AI in patrol kind 4 goes back to kind 1 (0 for a
-// Static AI) with flag 1 cleared; then, unless the path is entered again, the parent exits too
+// @gow2 003a960c
 void enemy1_path_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     if (u16(msg->type) != 0x3f7 && u16(h16(a, 0x88)) == 4) {
@@ -1820,11 +1677,7 @@ void enemy1_path_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
 }
 
 
-// @gow2 003aaf70  (GOW1 enemy1_patrol_handle 0x3642e8) patrolling: 0x3ed (told of a foe) and 1000 (a foe seen,
-// ignored with tweaks flag 4) with handle d start a fight when the AI has a site (or is mode 2), 0x46514 says no,
-// and the foe is an object with a +0x1c4 link: the fight state's word is d, the path walk off, d the target. Told:
-// first contact (0x4b43c), the target again, the tweaks' +0x14 hit volume set at once; 0x10c. Seen: the site's own
-// point a (+0x7a), else it heads for b's record a; it resumes; 0x120
+// @gow2 003aaf70
 HfsmState* enemy1_patrol_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     const u16 type = u16(msg->type);
@@ -1868,20 +1721,15 @@ HfsmState* enemy1_patrol_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, 4, h, msg);
 }
 
-// ---- 0xcc: the opening move held back until nobody stands where the enemy appears
-
 namespace {
-// the 0xcc state's sphere query block (on the stack): the point, the radius, the enemy's own instance, "clear"
 struct HiddenQuery {
     f32 x, y, z, r;
     u8* self;
     u32 clear;
 };
-}  // namespace
+}
 
-// @gow2 000f8774  the 0xcc state's sphere callback: another instance (not the enemy's own, not of its +0x1c kind)
-// whose first object handle names a live object: when the vertical chord of the query sphere at the object's (x, z)
-// overlaps its height (+0x124 above its point +0x80) the place is not clear
+// @gow2 000f8774
 void enemy1_hidden_query2(u8* in, void* arg) {
     auto* q = static_cast<HiddenQuery*>(arg);
     if (in == q->self) return;
@@ -1905,10 +1753,10 @@ void enemy1_hidden_query2(u8* in, void* arg) {
     const f32 dz = f32(f(o, 0x88)) - q->z;
     const f32 height = f(o, 0x124);
     const f32 dy2 = dy * dy;
-    const f32 left = dy2 - (std::fmaf(dz, dz, std::fmaf(dx, dx, dy2)) - q->r * q->r);   // r^2 - dx^2 - dz^2
+    const f32 left = dy2 - (std::fmaf(dz, dz, std::fmaf(dx, dx, dy2)) - q->r * q->r);
     if (!(left > 0.0f)) return;
     const f32 s = std::sqrt(left);
-    const f32 lo = -dy - s;   // the chord's ends over the object's point
+    const f32 lo = -dy - s;
     const f32 hi = s - dy;
     if (lo > 0.0f && height > lo) {
         q->clear = 0;
@@ -1922,10 +1770,7 @@ void enemy1_hidden_query2(u8* in, void* arg) {
     if (height < hi) q->clear = 0;
 }
 
-// @gow2 003aa08c  0xcc (the opening move without tweaks flag 0x1000, entered with the wait timer stopped, +0x60 3
-// and the class 0x10 objects off): each tick (100) the instances in a sphere around the creature (radius tweaks +4
-// x16, queried at 4x that) are checked; the class 0x10 objects stay off. While someone is in the way the message goes
-// up. Once clear: the state is left for 0xd4 with the opening move's set playing (as 0x3ab7f0 does). Others go up.
+// @gow2 003aa08c
 HfsmState* enemy1_hidden_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 100) return to_parent(self, 4, h, msg);
     u8* a = ai_of(h);
@@ -1951,8 +1796,7 @@ HfsmState* enemy1_hidden_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return reinterpret_cast<HfsmState*>(opening);
 }
 
-// @gow2 003a9440  leaving 0xcc: the wait timer (2 s) again, the class 0x10 objects on when the instance is active
-// (state bit 4); then the parent's exit unless staying
+// @gow2 003a9440
 void enemy1_hidden_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     u8* wait = p8(w(self, 4));
     w(wait, 4) = u32(hfsm2_timer_start(h, 2000));
@@ -1963,10 +1807,7 @@ void enemy1_hidden_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg
     p->vt->exit(p, next, h, msg);
 }
 
-// @gow2 003a9e48  (GOW1 enemy1_intro_handle 0x364658) 0xd4, the opening move playing: each tick (100), with no set
-// found (or the body's playing move no longer the set's) the instance is told 0x3f7 (start again) after its +0xf8 is
-// let go (AI +0x91); while it plays: once its time (+4 +0xc) is past 0.125 or its link's (+0x3c, +0x14) is under it,
-// +0xf8 is let go; it is let go at once for gosister01 / 02, goskelly00 and gozeusswd. Others go up.
+// @gow2 003a9e48
 HfsmState* enemy1_opening_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 100) return to_parent(self, 8, h, msg);
     u8* a = ai_of(h);
@@ -1996,15 +1837,14 @@ HfsmState* enemy1_opening_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         let_go();
         return to_parent(self, 8, h, msg);
     }
-    const char* name = reinterpret_cast<const char*>(p8(w(inst, 0x1c)) + 8);   // its def's name
+    const char* name = reinterpret_cast<const char*>(p8(w(inst, 0x1c)) + 8);
     if (sdk::stricmp(name, "gosister01") == 0 || sdk::stricmp(name, "gosister02") == 0 ||
         sdk::stricmp(name, "goskelly00") == 0 || sdk::stricmp(name, "gozeusswd") == 0)
         let_go();
     return to_parent(self, 8, h, msg);
 }
 
-// @gow2 003a96c4  (GOW1 enemy1_intro_exit 0x363748) leaving 0xd4: the instance's +0xf8 let go if held (AI +0x91),
-// the AI's flag 0x40 off; then the parent's exit unless staying
+// @gow2 003a96c4
 void enemy1_opening_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     if (a[0x91]) {
@@ -2017,8 +1857,7 @@ void enemy1_opening_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* ms
     p->vt->exit(p, next, h, msg);
 }
 
-// @gow2 003a90a4  (GOW1 enemy1_wait_exit 0x3637d4) leaving the wait: the creature's +0x164 back to 1, its timer
-// (+4) stopped; then the parent's exit (+0xc) unless staying
+// @gow2 003a90a4
 void enemy1_wait_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     f(p8(w(ai_of(h), 4)), 0x164) = 1.0f;
     const s32 t = s32(w(self, 4));
@@ -2031,7 +1870,7 @@ void enemy1_wait_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) 
     p->vt->exit(p, next, h, msg);
 }
 
-// @gow2 00044f2c  the AI's group: its creature's group link's (+0x1c4) group (+0xc); null without either
+// @gow2 00044f2c
 u8* enemy_ai_group2(u8* a) {
     u8* c = p8(w(a, 4));
     if (!c) return nullptr;
@@ -2039,16 +1878,13 @@ u8* enemy_ai_group2(u8* a) {
     return l ? p8(w(l, 0xc)) : nullptr;
 }
 
-// @gow2 00045764  (GOW1 enemy_ai_set_group) the creature's group link moved to group g (null: out of its group)
+// @gow2 00045764
 void enemy_ai_set_group2(u8* a, u8* g) {
     if (u8* l = p8(w(p8(w(a, 4)), 0x1c4))) game::group_link_set2(l, g);
 }
 
 namespace {
-// the handle table's entry of h (its live object at +8 when +0 is h)
 u8* handle_entry(u32 h) { return p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12); }
-// the hit volumes' target point: the aim point (slot 32, 0) of the object handle h names, if it is live, with
-// +0x5c -1
 void hv_aim_at(u8* hv, u32 h) {
     if (h & 0xe0000000u) return;
     u8* e = handle_entry(h);
@@ -2064,7 +1900,6 @@ void hv_aim_at(u8* hv, u32 h) {
     f(hv, 0x2c) = f32(v.w);
     f(hv, 0x5c) = -1.0f;
 }
-// an instance's world point (its world matrix brought up to date when it hangs from a parent)
 Vec4 instance_point(u8* in) {
     const u8* m = in + 0x20;
     if (s16(h16(in, 0x60)) != -1) {
@@ -2075,10 +1910,9 @@ Vec4 instance_point(u8* in) {
     auto rd = [m](u32 off) { return f32(*reinterpret_cast<const be<f32>*>(m + off)); };
     return Vec4{rd(0x30), rd(0x34), rd(0x38), 1.0f};
 }
-}  // namespace
+}
 
-// @gow2 00045a78  (GOW1's inline head of enemy_ai_patrol_from 0x4090c) the AI's patrol number: num -1 keeps the path it
-// has; else +0x34 = num and +0xc the "Patrol<num>" waypoint looked for in the levels. Checked against the asm.
+// @gow2 00045a78
 void enemy_ai_patrol_num2(u8* a, s32 num) {
     if (s16(num) == -1) return;
     char name[0x38];
@@ -2089,10 +1923,7 @@ void enemy_ai_patrol_num2(u8* a, s32 num) {
     w(a, 0xc) = addr_of(waypoint_find_in2(name, n, levels));
 }
 
-// @gow2 0004b6ec  (GOW1 enemy_ai_patrol_from 0x4090c) the "Patrol<num>" path (num -1: the one it has, 0x45a78): mode
-// +0x78 0x20 (0x40 kept), the path point nearest the creature's instance (+0x74), the patrol radius from that point's
-// "Radius" field (x16; without one the offset is -1, GOW1's quirk) for the random goal, and the site point nearest
-// the path point (the creature's width, slot 25, in its frame) at +0x32; +0x8c 0. Checked against the asm.
+// @gow2 0004b6ec
 void enemy_ai_patrol_from2(u8* a, s32 num) {
     h16(a, 0x78) = u16((u16(h16(a, 0x78)) & 0x40) | 0x20);
     enemy_ai_patrol_num2(a, num);
@@ -2102,7 +1933,7 @@ void enemy_ai_patrol_from2(u8* a, s32 num) {
     u8* hdr = p8(w(path, 0x20));
     const s32 n = s32(u32(w(hdr, 0x2c)));
     h16(a, 0x74) = 0xffffu;
-    f32 best = 1.0e32f;   // (0x539e08)
+    f32 best = 1.0e32f;
     for (s32 i = 0; i < n; ++i) {
         u8* q = p8(u32(w(path, 0x24)) + u32(i) * 0x18);
         const f32 dy = f32(me.y) - f32(f(q, 4)), dx = f32(me.x) - f32(f(q, 0)), dz = f32(me.z) - f32(f(q, 8));
@@ -2136,14 +1967,7 @@ void enemy_ai_patrol_from2(u8* a, s32 num) {
     w(a, 0x8c) = 0u;
 }
 
-// @gow2 00048b3c  (GOW1 enemy_ai_set_target 0x3e7c8) the AI fights what handle h names (0: nothing; not for mode 4).
-// A handle naming the camera object (0x11f528 +0x38) means the hero (its instance's first object handle). Changing
-// target: from the old one (live, with a group link) a booked place is given back (tweaks flag 0x40, mode 1, link
-// +0x1a bit 2 clear: the old link's +0x10 less the creature's size +0x3ac +0x1e4) and 0x46d54 runs; a new target in
-// mode 1 with flag 0x40 books a place in its group link when within tweaks +0xc x16 x1.1 and it fits (else +0x98
-// 0xff, bit 2 set). Then +0x54 and the hit volumes' +0x48 take the handle (with the target's aim point); a target
-// in a group (not kind bit 0x800000) puts the AI in mode 0x10 and its group (the target's, or the AI's own, or the
-// one near the creature, which the target's link then takes); none clears mode 0x10, the group and +0x364 bit 1
+// @gow2 00048b3c
 void enemy_ai_set_target2(u8* a, u32 h) {
     u8* tw = p8(w(a, 0x38));
     if (tw[0] == 4) return;
@@ -2230,27 +2054,21 @@ void enemy_ai_set_target2(u8* a, u32 h) {
 
 
 namespace {
-// the live object a handle names (0: none)
 u8* handle_obj2(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = handle_entry(h);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-// every record on the hit volume set's move list (+0xa8) has flag 8 in its byte 4 (an empty list: yes)
 bool moves_all_flag8(u8* hv) {
     u8* head = hv + 0xa8;
     u32 all = 8;
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) all &= p8(w(p8(w(n, 8)), 0x6c))[4];
     return all != 0;
 }
-// the hit volume set's current move record (+0xb0 +0x6c; 0: none)
 u8* hv_move_rec(u8* hv) {
     u8* m = p8(w(hv, 0xb0));
     return m ? p8(w(m, 0x6c)) : nullptr;
 }
-// the health meter (tweaks +0x10: meter 0..2): shown while the hero lives and the game's +0x2020 is 0; its value the
-// creature's health in percent (+0.99, truncated, at most 100). A change of shown sets its state word (+0x32c..:
-// shown 1 / hidden 0) and redraws; a new value while shown sets it 2 and redraws.
 void health_meter_update2(u8* a, u8* c) {
     u32 alive = 0;
     if (const u32 pl = g_00577968) alive = f32(f(p8(w(p8(pl), 4)), 0x170)) > 0.0f ? 1u : 0u;
@@ -2273,25 +2091,20 @@ void health_meter_update2(u8* a, u8* c) {
     }
     value = u32(pct);
 }
-// the creature's update (slot 2) and its slot-12 object's +0x38 bits 0..8, 10, 11 and 13..16 cleared
 void think_end(u8* c) {
     vc(c, 2, 1u);
     u8* o = vc<u8*>(c, 12);
     w(o, 0x38) = u32(w(o, 0x38)) & 0xfffe1200u;
 }
-}  // namespace
+}
 
-// @gow2 000f1624  a fight grid's slot from the "tValidityDisk" pool of the level's heap (+0x9c; null: no pool)
+// @gow2 000f1624
 void* grid_alloc2(u8* level) {
     mem::Pool* pool = dyna_pool_find(game::g_combat_files.disk_desc, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? mem::pool_alloc(pool) : nullptr;
 }
 
-// @gow2 00049318  (GOW1 enemy_ai_grid_place 0x3ce3c) "Has Grid" (tweaks half +2 bit 0x100): the fight grid of the
-// creature's group link (+8, a WatchedXform made on first use) placed around it each think, unless it is in the air
-// (+0x168 & 0x104c): on the joint it stands on (+0x26c's model, joint +0x270; none: 0), upright at its position, or
-// for a climber / swimmer (+0x168 0x20 / 0x10) along the wall normal (+0x240, as row 1) with the centre raised to its
-// middle (slot 24 x 8). GOW2 takes the position from the instance's world matrix when it hangs from a joint.
+// @gow2 00049318
 void enemy_ai_grid_place2(u8* a) {
     if (!(u16(h16(p8(w(a, 0x38)), 2)) & 0x100)) return;
     u8* l = p8(w(p8(w(a, 4)), 0x1c4));
@@ -2331,24 +2144,21 @@ void enemy_ai_grid_place2(u8* a) {
         const f32 x0 = nx * 0.0f, y0 = ny * 0.0f;
         const Vec4 p = pos_of(p8(w(c, 4)));
         const f32 h = vc<f32>(c, 24);
-        b = Mat4{{y0 - nz, std::fmaf(nz, 0.0f, -x0), nx - y0, 0.0f,   //
-                  nx, ny, nz, nw,                                    //
-                  0.0f, 1.0f, 0.0f, 0.0f,                            //
+        b = Mat4{{y0 - nz, std::fmaf(nz, 0.0f, -x0), nx - y0, 0.0f,
+                  nx, ny, nz, nw,
+                  0.0f, 1.0f, 0.0f, 0.0f,
                   f32(p.x) + 0.0f, std::fmaf(h, 8.0f, f32(p.y)), f32(p.z) + 0.0f, f32(p.w) + 0.0f}};
     } else {
         const Vec4 p = pos_of(p8(w(p8(w(a, 4)), 4)));
-        b = Mat4{{1.0f, 0.0f, 0.0f, 0.0f,   //
-                  0.0f, 1.0f, 0.0f, 0.0f,   //
-                  0.0f, 0.0f, 1.0f, 0.0f,   //
+        b = Mat4{{1.0f, 0.0f, 0.0f, 0.0f,
+                  0.0f, 1.0f, 0.0f, 0.0f,
+                  0.0f, 0.0f, 1.0f, 0.0f,
                   p.x, p.y, p.z, p.w}};
     }
     foe::grid_place(reinterpret_cast<game::WatchedXform*>(grid), joint, b);
 }
 
-// @gow2 00045b0c  (GOW1 enemy_ai_cull 0x3f62c) culling: +0x60 3 always culls (+0x90 1). Past the tweaks' cull radius
-// (+0x2c x16) from the hero an enemy whose instance has a class-15 child (and +0x60 not 1) fades out; the first time
-// (+0x90 0) its creature's tree sleeps and, unless +0x60 is 2, the instance is told 0x3f7; it skips the think unless
-// +0x60 is 2. Closer in it fades in over 160 units and, if culled (+0x90) and not held culled (+0x91), wakes again.
+// @gow2 00045b0c
 s32 enemy_ai_cull2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* in = p8(w(c, 4));
@@ -2386,9 +2196,7 @@ s32 enemy_ai_cull2(u8* a) {
     return 0;
 }
 
-// @gow2 00045438  (GOW1 enemy_ai_world_idle 0x3a8dc) plays the World Idle set (tweaks +0x1c, self-relative; none:
-// nothing) at once, unless its record already plays (a creature in state 0x2000 or with no moves queued always
-// starts it)
+// @gow2 00045438
 void enemy_ai_world_idle2(u8* a) {
     u8* set = rel(p8(w(a, 0x38)) + 0x1c);
     if (!set) return;
@@ -2398,20 +2206,15 @@ void enemy_ai_world_idle2(u8* a) {
     game::hit_volumes_set2(-1.0f, hv, set, 1);
 }
 
-// ---- the AI's sight (GOW1 src/gow1/foe/enemy_sight.cpp; GOW2 splits it differently)
-
 namespace {
-// what a look around gathers (the PS3 stack layout: the touch report reads it by these offsets)
 struct SightScan2 {
-    f32 back[4];      // 0x00 the eyes' row 2 negated (unit): ahead
-    be<u32> a;        // 0x10 the AI
-    be<u32> eyes;     // 0x14 the creature's matrix, row 3 at its eyes (a Mat4 on the stack)
-    be<u32> seen[5];  // 0x18 object handles listed
-    s8 last;          // 0x2c the last one (-1: none)
+    f32 back[4];      // 0x00
+    be<u32> a;        // 0x10
+    be<u32> eyes;     // 0x14
+    be<u32> seen[5];  // 0x18
+    s8 last;          // 0x2c
 };
-// the AI's tweaks (+0x38) flag half (+2): 0x200 sees through walls (GOW1 "Omnipotent"), 2 ignores soft blocks
 u32 tweak_flags(u8* a) { return u16(h16(p8(w(a, 0x38)), 2)); }
-// a creature message (0x14 bytes: type, then four words) to the AI's instance
 void post_ai(u8* a, u16 type, u32 w1, u32 w2, u32 w3, u32 w4) {
     u8 m[0x14] = {};
     at<be<u16>>(m, 0) = type;
@@ -2421,7 +2224,6 @@ void post_ai(u8* a, u16 type, u32 w1, u32 w2, u32 w3, u32 w4) {
     w(m, 0x10) = w4;
     message_post2(class_by_type(0x13), p8(w(p8(w(a, 4)), 4)), m);
 }
-// the line-of-sight query: soft materials only flag `soft` (enemy_ai_report_soft2)
 s32 enemy_ai_report_soft2();
 void query_soft2(u8* a, be<u32>* soft, u32 mask) {
     CollQuery2& q = coll_query2();
@@ -2436,8 +2238,7 @@ void query_soft2(u8* a, be<u32>* soft, u32 mask) {
     q.report = enemy_ai_report_soft2;
 }
 
-// @gow2 000452a4  (GOW1 enemy_ai_report_soft 0x3a3dc) a collision report: a material with surface flag 0x10000 sets
-// the word the query's data points to and is passed over
+// @gow2 000452a4
 s32 enemy_ai_report_soft2() {
     const u32 mat = coll_hit2().material;
     if (mat && (u32(w(p8(mat + u32(g_00576838)), 0)) & 0x10000u)) {
@@ -2447,9 +2248,7 @@ s32 enemy_ai_report_soft2() {
     return 0;
 }
 
-// @gow2 000458a8  the way from the creature's position (+0x80) to `p` is clear: a sphere (8 wide climbing or swimming
-// (+0x168 0x20 / 0x10), else 1.6) swept there through the level hits nothing (the caller set the query). An AI that
-// sees through walls (tweaks 0x200): always.
+// @gow2 000458a8
 s32 enemy_ai_clear_to2(u8* a, Vec4 p) {
     if (tweak_flags(a) & 0x200) return 1;
     u8* c = p8(w(a, 4));
@@ -2461,9 +2260,7 @@ s32 enemy_ai_clear_to2(u8* a, Vec4 p) {
     return n == 0 ? 1 : 0;
 }
 
-// @gow2 000475fc  (GOW1 enemy_ai_report_seen 0x3bd08) the look-around's report for each script entity in the sphere:
-// one of the AI's foe teams (+0x58 against the instance's +0xec), not its own target, is listed by its first object
-// handle (the first five)
+// @gow2 000475fc
 void enemy_ai_report_seen2(u8* in, void* arg) {
     auto* s = static_cast<SightScan2*>(arg);
     u8* a = p8(s->a);
@@ -2476,10 +2273,7 @@ void enemy_ai_report_seen2(u8* in, void* arg) {
     s->seen[s->last] = h;
 }
 
-// @gow2 0004ad74  (GOW1 enemy_ai_sight_check 0x3d320) a listed object `h` seen? Its head (+16) within the cone (cos of
-// half the visual degree: `cos_half`) unless the creature climbs or swims; a creature with a group link it can get at;
-// the line from the eyes clear (tweaks 0x200: anyway). Seen, the AI takes it (message 0x3ed); seen through something
-// soft (and the AI does not ignore that, tweaks 2) the AI heads to it and is told 1000 instead
+// @gow2 0004ad74
 s32 enemy_ai_sight_check2(f32 cos_half, SightScan2* s, u32 h) {
     u8* in = handle_instance(h);
     if (!in) return 0;
@@ -2518,20 +2312,17 @@ s32 enemy_ai_sight_check2(f32 cos_half, SightScan2* s, u32 h) {
     enemy_ai_seen2(a, h);
     return 1;
 }
-}  // namespace
+}
 
-// @gow2 000457a0  the AI is shown `h` (its instance told 0x3ed with it: the AI takes it as its target)
+// @gow2 000457a0
 void enemy_ai_seen2(u8* a, u32 h) { post_ai(a, 0x3ed, 0u, 0u, 0u, h); }
 
-// @gow2 00045308  (GOW1 enemy_ai_head_to 0x3bb54) heads for the site point nearest p (+0x7a), boxed in the frame m
+// @gow2 00045308
 void enemy_ai_head_to2(u8* a, Vec4 p, const Mat4* m) {
     h16(a, 0x7a) = u16(site_nearest2(p8(w(a, 0x2c)), p, 0.0f, m));
 }
 
-// @gow2 00045130  (GOW1 enemy_ai_can_fight 0x3a200, more cases) the creature can fight `foe` (+0x168 bits: 0x800 a
-// beam / wire kind (needs 0x800 or flying 0x40), 0x20 / 0x10 swimming / climbing (needs 0x20, 0x40 or 0x10), 0x400
-// (needs 0x400 or 0x40), 0x80 / 0x100 (needs 0x80 or 0x100); a creature on 0x10 only fights one on 0x10; a foe with
-// bit 1 only by one with 1, 2, 8 or 0x40). Tweaks mode 3: anything.
+// @gow2 00045130
 s32 enemy_ai_can_fight2(u8* a, u8* foe) {
     if (p8(w(a, 0x38))[0] == 3) return 1;
     const u32 ff = w(foe, 0x168);
@@ -2558,11 +2349,7 @@ s32 enemy_ai_can_fight2(u8* a, u8* foe) {
     return s32((cf >> 6) & 1);
 }
 
-// @gow2 0004806c  (GOW1 enemy_ai_can_reach 0x3a2fc, more cases) the creature can get at `foe` (its abilities +0x36c:
-// 1 Climb, 4 Fly, 8 Balance, 0x80000 a wire kind). Tweaks mode 3, or a move (or the volume data) with flag 0x10000000
-// (the moves' events run first, once this frame): anything. A foe on 0x800 needs 0x80000 or Fly; climbing / swimming
-// or 0x400 needs Climb or Fly; 0x80 / 0x100 needs Balance. The screen object's (+0x38) foe only while the hero is held
-// (hero +0x168 0x4000).
+// @gow2 0004806c
 s32 enemy_ai_can_reach2(u8* a, u8* foe) {
     if (p8(w(a, 0x38))[0] == 3) return 1;
     u8* c = p8(w(a, 4));
@@ -2595,10 +2382,7 @@ s32 enemy_ai_can_reach2(u8* a, u8* foe) {
     return s32((u32(w(p8(w(p8(pl), 4)), 0x168)) >> 14) & 1);
 }
 
-// @gow2 0004c23c  a creature's point to head for: its position (+0x80); on a beam (0x800), or 0x400 with +0x16c 0x20:
-// raised 16 x its height (slot 24); climbing / swimming (0x20 / 0x10): 8 x its height; one on 0x40 whose definition
-// record (+8, its +4 self-relative) has kind 1: moved back along the row 2 of its hit volumes' target's frame by its
-// listener's slot 6 distance
+// @gow2 0004c23c
 Vec4* creature_point2(Vec4* out, u8* c) {
     out->x = f(c, 0x80);
     out->y = f(c, 0x84);
@@ -2635,9 +2419,7 @@ Vec4* creature_point2(Vec4* out, u8* c) {
     return out;
 }
 
-// @gow2 0004b18c  (GOW1 enemy_ai_look's look-around) the script entities within the "Visual Radius" (tweaks +0x34,
-// x16) round the eyes (the position raised by 12 x the height) of a foe team are listed (0x475fc, up to five), then
-// tried last first (0x4ad74) against the "Visual Degree" cone (tweaks +0x38) until one is seen
+// @gow2 0004b18c
 void enemy_ai_look_around2(u8* a) {
     SightScan2 s;
     s.last = -1;
@@ -2673,13 +2455,8 @@ void enemy_ai_look_around2(u8* a) {
     }
 }
 
-// @gow2 00050874  (GOW1 enemy_ai_look's target half) every tenth look (+0x8a): without a live target the look-around
-// (0x4b18c). With one: the way from the creature to its head (15.2 x its height up) swept (0x458a8, soft materials
-// noted). Mode bits 0x88 clear: a target it cannot fight, a blocked way or one through something soft (unless the AI
-// ignores that) loses it (0x3eb to the instance; a set tagged "SCR_TrigCustIfTarLost" marks the creature). Mode 0x88:
-// a clear way to a fightable target announces it (0x3ea) unless seen through something soft, then the AI heads there.
-// Then a target it cannot get at is dropped (0x457f4), and with a clear way the AI heads to where the target stands.
-void enemy_ai_target_look2(u8* a, u8* /*foe*/, s32 mode) {
+// @gow2 00050874
+void enemy_ai_target_look2(u8* a, u8*, s32 mode) {
     if (a[0x8a] % 10 != 0) return;
     u8* o = handle_obj2(u32(w(a, 0x54)));
     if (!o) {
@@ -2694,7 +2471,6 @@ void enemy_ai_target_look2(u8* a, u8* /*foe*/, s32 mode) {
     const f32 hgt = vc<f32>(o, 24);
     const bool blocked = enemy_ai_clear_to2(a, Vec4{x + 0.0f, std::fmaf(hgt, 15.2f, y), z + 0.0f, ww + 0.0f}) == 0;
     const bool ignore = (tweak_flags(a) & 2) != 0;
-    // the AI heads to where its target stands
     auto head_to_target = [a] {
         if (u8* t = handle_obj2(u32(w(a, 0x54)))) {
             Mat4 m;
@@ -2718,10 +2494,7 @@ void enemy_ai_target_look2(u8* a, u8* /*foe*/, s32 mode) {
     if (!blocked) head_to_target();
 }
 
-// @gow2 00051324  (GOW1 enemy_ai_sight) the AI looks around. An Idle AI (tweaks mode 2) without a foe takes the hero
-// as its target. The others: with a foe in a group whose link has a grid (+8) that 0x45130 accepts, 0x50d04 first;
-// then 0x50874 (the foe or none). Every 10th look (+0x8a) an AI whose group link has bit 2 (+0x1a), not in mode
-// 0x100, whose target's record (its +8, self-relative) has kind 1 (+0xc) runs 0x4b18c. +0x8a counts the looks.
+// @gow2 00051324
 void enemy_ai_sight2(u8* a, u8* foe, s32 mode) {
     if (p8(w(a, 0x38))[0] == 2) {
         if (!foe) {
@@ -2743,16 +2516,7 @@ void enemy_ai_sight2(u8* a, u8* foe, s32 mode) {
     a[0x8a] = u8(a[0x8a] + 1);
 }
 
-// @gow2 00051940  (GOW1 enemy_ai_think 0x4503c) the AI thinks (a tick). A creature it holds (+0x1b8) that is in state
-// 0x2000 and held by another lets go; +0x368 bit 0x80 cleared; +0x16c bit 0x10000 tells the instance 0x405. A shared
-// timer (0x570580) counts down once a frame, the AI's own (+0x80) by the frame's time; then 0x49318, the health meter
-// (flag 4, in play), a move with flag 4 stopped (unless its target's record has bit 0x20) when the creature's sphere is
-// out of view, and the cull (0x45b0c; not while the creature is held). A creature whose record +0xe has bit 0x10 and
-// whose +0x364 has bit 0x40000 (not +0x368 bit 0x8000) just updates. The target (an Idle AI, tweaks mode 2, without one
-// takes the hero), then the mode's step: 0x400 (a hit) waits, 2 wanders, 0x8000 / 0x100 / 0x40 / 4 / 0x20 their
-// steps, 0x80 / 0x200 nothing, 0 tells the instance 0x401, 0x18 (Hunt, tweaks mode 1) hunts (others: 0x406), 0x10
-// fights. An Idle AI faces its -z; a mode-4 AI whose timer ran out starts a move of its +0x10 block; the creature's
-// stand record playing releases it (0x45664). Then the creature updates.
+// @gow2 00051940
 void enemy_ai_think_body2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* hv = p8(w(c, 0x1c0));
@@ -2762,7 +2526,6 @@ void enemy_ai_think_body2(u8* a) {
     }
     w(c, 0x368) = u32(w(c, 0x368)) & ~0x80u;
     if (u32(w(c, 0x16c)) & 0x10000u) {
-        // (b200 test aid GOWC_DEADLOG=1: an AI creature flagged +0x16c 0x10000 put away (0x405, no dead frame))
         if (static const bool dl = std::getenv("GOWC_DEADLOG") != nullptr; dl)
             std::fprintf(stderr, "[gone] 0x405 flag %s c %08x hp %.1f\n",
                          reinterpret_cast<const char*>(p8(w(in, 0x1c) + 8)), addr_of(c), f32(f(c, 0x170)));
@@ -2808,11 +2571,11 @@ void enemy_ai_think_body2(u8* a) {
     u8* foe = handle_obj2(u32(w(a, 0x54)));
     if (u32(g_00576758) == 0) w(a, 0x64) = u32(w(a, 0x64)) & ~2u;
     u8* tw = p8(w(a, 0x38));
-    if (tw[0] == 2 && !foe) {   // an Idle AI watches the hero (the foe stays null this tick)
+    if (tw[0] == 2 && !foe) {
         if (const u32 pl = g_00577968) enemy_ai_seen2(a, first_handle(p8(w(p8(w(p8(pl), 4)), 4))));
     }
     u8* blk = a + 0x10;
-    if (u32(g_00576758) != 0) {   // a cut scene
+    if (u32(g_00576758) != 0) {
         u8* o = vc<u8*>(c, 12);
         w(o, 0x38) = u32(w(o, 0x38)) & 0xfffe1200u;
         if (!(u32(w(a, 0x64)) & 2)) {
@@ -2848,7 +2611,7 @@ void enemy_ai_think_body2(u8* a) {
                 if (p8(w(a, 0x38))[0] == 1) enemy_ai_hunt_step2(a);
                 else post(in, 0x406);
             } else if (foe) {
-                u8* pending = p8(w(blk, 4));   // +0x14
+                u8* pending = p8(w(blk, 4));
                 if (pending) {
                     if (pending[0] == 0 &&
                         ((u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000) || moves_all_flag8(hv))) {
@@ -2872,7 +2635,7 @@ void enemy_ai_think_body2(u8* a) {
         }
     }
     tw = p8(w(a, 0x38));
-    if (tw[0] == 2) {   // faces along its creature's -z
+    if (tw[0] == 2) {
         f32 dx = -f32(f(c, 0x70)), dy = -f32(f(c, 0x74)), dz = -f32(f(c, 0x78));
         const f32 dw = -f32(f(c, 0x7c));
         const f32 len = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
@@ -2895,7 +2658,6 @@ void enemy_ai_think_body2(u8* a) {
             enemy_ai_start_action2(a, nullptr);
         }
     }
-    // the creature's stand record (its +0x3ac +0x54, two self-relative steps) playing: released
     if (u8* st = rel(p8(w(c, 0x3ac)) + 0x54)) {
         if (rel(st) == hv_move_rec(hv)) enemy_ai_release2(a, 1);
     }
@@ -2903,22 +2665,12 @@ void enemy_ai_think_body2(u8* a) {
 }
 
 
-// ---------------------------------------------------------------------------------------------------------
-// the path walk and its steering (GOW1 src/gow1/foe/enemy_steer.cpp). GOW2's creature keeps its
-// rows at +0x50 (row 1 +0x60, row 2 +0x70) and its position at +0x80; its state bits at +0x168, more at +0x16c /
-// +0x364 / +0x368; the template's record at +0x3ac and a float block from its slot 36. The AI's goal offset is at
-// +0x40..+0x4c (GOW1 _0c.._18), the last distance at +0x68 (GOW1 _48), the stuck time at +0x94 (GOW1 counted thinks
-// in _83), the jump time at +0x8c (GOW1 a count in _80), the path slot at +0x99 (GOW1 slot). The steering record is
-// the creature's slot 12 object (GOW1 10). Speeds and multipliers in the tweaks are fractions (GOW1 percents).
-
 namespace {
 f32 frame_step() { return f32(g_0056bafc[0]) * f32(g_0056baf0); }
 be<u16>* way_at(u32 slot) { return reinterpret_cast<be<u16>*>(g_00576868 + slot * 0x14); }
-}  // namespace
+}
 
-// @gow2 0004cb40  (GOW1 enemy_ai_toward 0x40140) towards `t` from the creature's point (0x4c23c): raw = t - pos; dir
-// the same flattened onto the ground (y 0; not when flying, 0x40), or for a climber / swimmer (0x20 / 0x10) onto the
-// plane of its row 2; dist = |dir| (xyz)
+// @gow2 0004cb40
 void enemy_ai_toward2(u8* a, Vec4 t, f32* dist, Vec4* raw, Vec4* dir, Vec4* pos) {
     u8* c = p8(w(a, 4));
     Vec4 p;
@@ -2951,9 +2703,7 @@ void enemy_ai_toward2(u8* a, Vec4 t, f32* dist, Vec4* raw, Vec4* dir, Vec4* pos)
     *dist = std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y)));
 }
 
-// @gow2 000456b4  (GOW1 enemy_ai_path_slot 0x3ac98) a free path slot of the hero statics (32 lists of 10 points,
-// 0xffff: free) gets the way from `from` to `to` over points at least 0.25 wide (GOW1: the creature's width); its
-// number (0xff: none free)
+// @gow2 000456b4
 s32 enemy_ai_path_slot2(u8* a, u16 from, u16 to) {
     for (u32 i = 0; i < 32; ++i) {
         be<u16>* slot = way_at(i);
@@ -2964,10 +2714,7 @@ s32 enemy_ai_path_slot2(u8* a, u16 from, u16 to) {
     return 0xff;
 }
 
-// @gow2 00044d0c  (GOW1 enemy_ai_stuck 0x39c0c) "Get Stuck" (tweaks flag half 0x20): 1 when the creature has not come
-// closer to `goal` by a quarter of its template's step (slot 36 [0], x16 per frame step) for longer than the tweaks'
-// +0x60 seconds (+0x94 the time; not while a move plays, nor while its state has 0xc / 0x10, or 0x20 with +0x364
-// 0x78). Otherwise the distance is kept (+0x68) and the goal offset shrinks (x0.55).
+// @gow2 00044d0c
 s32 enemy_ai_stuck2(u8* a, Vec4 pos, Vec4 goal) {
     u8* c = p8(w(a, 4));
     const f32 dy = f32(goal.y) - f32(pos.y), dx = f32(goal.x) - f32(pos.x), dz = f32(goal.z) - f32(pos.z);
@@ -2997,8 +2744,7 @@ s32 enemy_ai_stuck2(u8* a, Vec4 pos, Vec4 goal) {
     return 0;
 }
 
-// @gow2 00049dd8  (inline in GOW1 enemy_ai_path_step) stuck: the goal offset shaken at random (+-0.0125 each axis),
-// kept within length 1
+// @gow2 00049dd8
 void enemy_ai_shake2(u8* a) {
     const f32 r1 = rng_next(&g_rng);
     const f32 r2 = rng_next(&g_rng);
@@ -3023,9 +2769,7 @@ void enemy_ai_shake2(u8* a) {
     f(a, 0x48) = nz;
 }
 
-// @gow2 00044fc0  (GOW1 enemy_ai_jump_after 0x39ef4) a jump wanted: the time (+0x8c) runs on (a time of 0 just
-// starts); once it passes `after` seconds the steering record (slot 12) gets its jump bit (+0x38 bit 0) and the time
-// starts over
+// @gow2 00044fc0
 void enemy_ai_jump_after2(f32 after, u8* a) {
     const f32 t0 = f(a, 0x8c);
     const f32 t = std::fmaf(f32(g_0056bafc[0]), f32(g_0056baf0), t0);
@@ -3037,8 +2781,7 @@ void enemy_ai_jump_after2(f32 after, u8* a) {
     f(a, 0x8c) = 0.0f;
 }
 
-// @gow2 000467f4  the same timer as 0x44fc0, but the steering record (slot 12) gets bit 0x8000 of
-// its +0x38. Checked against the asm.
+// @gow2 000467f4
 void enemy_ai_timer_8000_c17(f32 after, u8* a) {
     const f32 t0 = f(a, 0x8c);
     const f32 t = std::fmaf(f32(g_0056bafc[0]), f32(g_0056baf0), t0);
@@ -3050,10 +2793,7 @@ void enemy_ai_timer_8000_c17(f32 after, u8* a) {
     f(a, 0x8c) = 0.0f;
 }
 
-// @gow2 00047e68  (GOW1 enemy_ai_steer_tied 0x39fc8) the steering of a creature tied to the ground (state 1 with
-// +0x364 1): along `dir` (divided by `dist`; with no distance back along its row 2, standing); with `brake` it stands
-// inside `near` and slows inside its template's slow distance (slot 36 +0x20, x16 per frame step; then +0x368 0x80
-// unless the tweaks' flag half has 0x400)
+// @gow2 00047e68
 void enemy_ai_steer_tied2(f32 dist, f32 near, u8* a, Vec4 dir, Vec4* move, s32 brake) {
     u8* c = p8(w(a, 4));
     const be<f32>* td = vc<be<f32>*>(c, 36);
@@ -3082,11 +2822,7 @@ void enemy_ai_steer_tied2(f32 dist, f32 near, u8* a, Vec4 dir, Vec4* move, s32 b
     move->w = dist / slow;
 }
 
-// @gow2 00049f00  (GOW1 enemy_ai_steer_climb 0x42130) the steering of a climber (state 0x20): `dir` projected on the
-// creature's rows 0 and 1, unit; it stops within its template record's stop distance (+0xc8, x16 per frame step) or,
-// with `brake`, inside `near` when the goal is within 32 along the frame's row 1; with `brake` it slows inside the
-// lesser of +0xcc / +0xd0 (x16 per step). Tied to a wall side (+0x364 0x78) it waits the tweaks' +0x5c seconds to
-// jump, sideways (8: -row 0, 0x10: +row 0); with +0x16c 0x400 it stops and looks up or down after `dir`.
+// @gow2 00049f00
 void enemy_ai_steer_climb2(f32 dist, f32 near, u8* a, Vec4 dir, Vec4* move, Vec4* look, s32 brake, const Mat4* fr) {
     u8* c = p8(w(a, 4));
     u8* rec = p8(w(c, 0x3ac));
@@ -3156,16 +2892,7 @@ void enemy_ai_steer_climb2(f32 dist, f32 near, u8* a, Vec4 dir, Vec4* move, Vec4
     *look = Vec4{0.0f, s, 0.0f, 1.0f};
 }
 
-// @gow2 0004cd50  (GOW1 enemy_ai_steer_to 0x425b8) steering towards `p` (plus the goal offset scaled by its w; the
-// offset's w makes the arrival distance): 1 when arrived (inside it and within 32 along the frame `fr`'s row 1). The
-// kind of movement picks the steering: tied to the ground (0x47e68), climbing (0x49f00), flying (straight at it,
-// slowing with `brake` inside the template record's +0x160 x16 per step), 0x104c (straight at it), on a wire (0x400:
-// with +0x16c 0x20 / 0x40 along the flat way, jumping down drops of more than 16 it faces; else on a rope (slot 7) it
-// stands looking along the move when above the goal, jumping off more than 16 from it), swimming (0x10: up its row 2,
-// or back down it with a jump when the goal is more than 8 below it along row 1 or the foe it fights swims too), or
-// walking (the tweaks' wander (+0x44, modes 0x22) or chase (+0x48) speed, slowing with `brake`; on a steep climb it
-// jumps when facing it). Last (not climbing / swimming) the speed is scaled by the tweaks' toward (+0x4c) or away
-// (+0x50) multiplier after whether it moves along the flat way.
+// @gow2 0004cd50
 s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const Mat4* fr) {
     const f32 pw = p.w;
     const Vec4 t{std::fmaf(pw, f32(f(a, 0x40)), f32(p.x)), std::fmaf(pw, f32(f(a, 0x44)), f32(p.y)),
@@ -3175,7 +2902,6 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
     Vec4 raw, dir, pos;
     enemy_ai_toward2(a, t, &dist, &raw, &dir, &pos);
     *look = Vec4{0.0f, 0.0f, 0.0f, 0.0f};
-    // n: the flat way (unit), or the instance's -row 2 when there is none
     f32 nx, ny, nz;
     if (dist == 0.0f) {
         u8* in = p8(w(c, 4));
@@ -3194,7 +2920,6 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
         nx = r * f32(dir.x);
         ny = r * f32(dir.y);
     }
-    // u: the raw way (unit)
     const f32 raw_y = raw.y;
     f32 ux = raw.x, uy = raw_y, uz = raw.z;
     {
@@ -3214,7 +2939,7 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
         brake2 = 1;
     }
     const bool inside = dist < near;
-    auto level_with = [&] {   // within 32 along the frame's row 1
+    auto level_with = [&] {
         return std::fabs(std::fmaf(f32(raw.z), f32(fr->m[6]),
                                    std::fmaf(f32(raw.x), f32(fr->m[4]), raw_y * f32(fr->m[5])))) < 32.0f;
     };
@@ -3225,7 +2950,6 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
     } else if (st & 0x20) {
         enemy_ai_steer_climb2(dist, near, a, dir, move, look, brake, fr);
     } else if (st & 0x40) {
-        // flying
         const f32 sp = f(p8(w(c, 0x3ac)), 0x160);
         f32 wv;
         if (!brake2) {
@@ -3261,7 +2985,6 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
             if (raw_y < -16.0f && !(uy >= -0.707f)) enemy_ai_jump_after2(0.0f, a);
             else if (!(dist >= 16.0f)) arrived = 1;
         } else if (vc<u8*>(c, 7)) {
-            // on a rope: the move becomes the look, it stands
             *look = *move;
             *move = Vec4{0.0f, 0.0f, 0.0f, 0.0f};
             if (f32(pos.y) > f32(t.y)) {
@@ -3274,7 +2997,6 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
             }
         }
     } else if (st & 0x10) {
-        // swimming: up its row 2, or back down it with a jump
         bool down;
         u8* foe = handle_obj2(u32(w(a, 0x54)));
         if (foe && ((u32(w(foe, 0x168)) & 0x10) || (u32(w(foe, 0x168)) & 0x20))) {
@@ -3303,10 +3025,9 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
             *move = Vec4{x, y, z, 1.0f};
         }
     } else {
-        // walking
         f32 wv = (u16(h16(a, 0x78)) & 0x22) ? f32(f(tw, 0x44)) : f32(f(tw, 0x48));
         {
-            const f32 r = 1.0f / dist;   // (the caller's move is scaled here, then overwritten below)
+            const f32 r = 1.0f / dist;
             move->w = r * f32(move->w);
             move->x = r * f32(move->x);
             move->y = r * f32(move->y);
@@ -3355,13 +3076,10 @@ s32 enemy_ai_steer_to2(u8* a, Vec4 p, Vec4* move, Vec4* look, s32 brake, const M
     return arrived;
 }
 
-// @gow2 0004ddac  (GOW1 enemy_ai_steer_surface 0x4377c) a swimmer at the surface (state 0x20 with +0x16c 0x400). Off
-// a wire (0x400): with +0x16c 0x400 it swims along its row 2 (back for a goal above it) bent up or down by the height
-// to the goal along its row 1. On a wire it steers straight at the goal (an identity frame), and stands when its rope
-// anchor cannot move one step (the template record's +0x11c x16 per step) that way while it faces away; then the act
+// @gow2 0004ddac
 namespace {
 const Mat4 k_identity2{{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
-}  // namespace
+}
 void enemy_ai_steer_surface2(u8* a, Vec4* move, Vec4* look, Vec4 goal, Vec4 pos) {
     u8* c = p8(w(a, 4));
     if (!(u32(w(c, 0x168)) & 0x400)) {
@@ -3410,11 +3128,7 @@ void enemy_ai_steer_surface2(u8* a, Vec4* move, Vec4* look, Vec4 goal, Vec4 pos)
     enemy_ai_act2(a);
 }
 
-// @gow2 0004e658  (GOW1 enemy_ai_path_step 0x43a70) a step of the path walk to site point `target`: from the point
-// the creature is on (the nearest at least its width wide, in the frame `fr`), the way there (0x456b4; its next
-// point when the creature is within that point's width, else the point it is on); at `target` the arrival distance is
-// at most `width` x16. Stuck: the goal offset is shaken (0x49dd8). Then the steering (with `brake` at `target`); a
-// surface swimmer's own. 1: arrived at `target`, or arrived where no way was needed (or none was found).
+// @gow2 0004e658
 s32 enemy_ai_path_step2(f32 width, u8* a, Vec4* move, Vec4* look, u16 target, const Mat4* fr) {
     u8* c = p8(w(a, 4));
     u8* s = p8(w(a, 0x2c));
@@ -3468,9 +3182,7 @@ s32 enemy_ai_path_step2(f32 width, u8* a, Vec4* move, Vec4* look, u16 target, co
     return use == target ? 1 : direct;
 }
 
-// @gow2 0004f9dc  (GOW1 enemy_ai_wander_step 0x44360) mode 2 (wandering): a step along the site towards the wander
-// point (+0x74; the arrival within 10000 x16, in the frame of the creature it fights, else the world's); arrived, a
-// new wander point (0x459d4); then the steering (src/engine/foe/enemy_ai_steer.cpp)
+// @gow2 0004f9dc
 void enemy_ai_wander_step2(u8* a) {
     Mat4 fr;
     creature_frame2(handle_obj2(u32(w(a, 0x54))), &fr);
@@ -3479,12 +3191,7 @@ void enemy_ai_wander_step2(u8* a) {
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), move, look, move);
 }
 
-// @gow2 0004d8a4  (GOW1 enemy_ai_patrol_step 0x42fc8, reworked) mode 0x20, the patrol: the creature's point
-// (0x4c23c); a restart (+0x64 0x20) takes the patrol from "Patrol%d" +0x34 again (0x4b6ec). Towards point +0x74 of
-// the patrol path (+0xc; nothing past its point count) plus the goal offset: within the point's "Radius" (x16) of
-// the point itself it picks one of the point's links at random (the goal offset cleared; a point without links
-// posts 0x411 to the instance) and goes on towards that. Steering (no brake) in the creature's frame, then
-// enemy_ai_steer (move, look, move).
+// @gow2 0004d8a4
 void enemy_ai_patrol_step2(u8* a) {
     u8* c = p8(w(a, 4));
     Vec4 pos;
@@ -3494,7 +3201,7 @@ void enemy_ai_patrol_step2(u8* a) {
         enemy_ai_patrol_from2(a, s16(u16(h16(a, 0x34))));
     }
     if (!(s32(u32(w(p8(w(p8(w(a, 0xc)), 0x20)), 0x2c))) > s32(u16(h16(a, 0x74))))) return;
-    auto radius_of = [](u8* path, u32 pt) {   // the point's "Radius" field (none: offset -1, as the PS3 reads)
+    auto radius_of = [](u8* path, u32 pt) {
         u8* hdr = p8(w(path, 0x20));
         const s32 nf = s32(u32(w(hdr, 0x40)));
         s32 off = -1;
@@ -3522,7 +3229,7 @@ void enemy_ai_patrol_step2(u8* a) {
         const s32 first1 = s16(u16(h16(rec, 0x12))), first2 = s16(u16(h16(rec, 0x16)));
         u8* links = p8(w(path, 0x2c));
         if (n1 + n2 <= 0) {
-            post(p8(w(c, 4)), 0x411);   // (0x45854)
+            post(p8(w(c, 4)), 0x411);
         } else {
             const s32 r = s32(rng_below(&g_rng, u32(n1 + n2)));
             const s32 idx = n1 > r ? r + first1 : r - n1 + first2;
@@ -3543,10 +3250,7 @@ void enemy_ai_patrol_step2(u8* a) {
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), move, look, move);
 }
 
-// @gow2 000516ec  (GOW1 enemy_ai_walk_path 0x434cc) mode 0x40, the path walk: the creature's place (+0x80), the goal
-// point (0x47c74) and the stuck check; towards the goal with the arrival width of point +0x76 (the site's per-point
-// width field x 16) in the creature's frame, braking; arrived at +0x32 the walk ends (0x515b8), else the next point
-// of the way to +0x32 (0x5386c, at the creature's width, slot 25); then the steering (move, look, move)
+// @gow2 000516ec
 void enemy_ai_walk_path2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* site = p8(w(a, 0x2c));
@@ -3574,8 +3278,7 @@ void enemy_ai_walk_path2(u8* a) {
 }
 
 
-// @gow2 000450a8  (GOW1 enemy_ai_hit_wait_done) 1 when the creature's hit volume set may go on: its template (+0x30) has +0x168 bit 0x2000, its
-// active list (+0xa8) is empty, or every active volume's data (+0x6c) has bit 8 in its byte +4
+// @gow2 000450a8
 s32 enemy_ai_hit_wait_done2(u8* a) {
     u8* hv = p8(w(p8(w(a, 4)), 0x1c0));
     if (u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000) return 1;
@@ -3588,7 +3291,6 @@ s32 enemy_ai_hit_wait_done2(u8* a) {
 }
 
 namespace {
-// an instance's position: its world row 3 when it hangs on a joint (brought up to date), else its local one
 Vec4 instance_pos2(u8* in) {
     const u8* m = in + 0x20;
     if (s16(at<be<u16>>(in, 0x60)) != -1) {
@@ -3597,17 +3299,9 @@ Vec4 instance_pos2(u8* in) {
     }
     return Vec4{f(const_cast<u8*>(m), 0x30), f(const_cast<u8*>(m), 0x34), f(const_cast<u8*>(m), 0x38), f(const_cast<u8*>(m), 0x3c)};
 }
-}  // namespace
+}
 
-// @gow2 0004ec7c  mode 0x100: a step towards the target (+0x54), given up (seek bit +0x64 bit 0 cleared, the target
-// dropped) when it is gone, there is no order (+0x50), it is on +0x16c 0x8000, its slot 28 says no, or either is on
-// +0x168 0x2000; a target with a move flagged 0x600000 (its moves' events run first, once this frame, unless its
-// hit volumes' owner is on 0x2000) must be the hero. The path walk to the site point nearest the target (in its
-// frame); there, inside the order's radius (+0x20, x16) of the target's position: with hit volumes, their handle
-// +0x48 = the first object of the target instance's +0xf4 list (its slot 32 point, when it lives, at the volumes'
-// +0x20 and -1 at +0x5c), then the order's self-relative +0x1c set started now, or with none the instance told
-// 0x401; an order with +1 bit 2 turns the creature to its +0x18 degrees (position kept). Outside: steering to the
-// target's position (brake). The steering last
+// @gow2 0004ec7c
 void enemy_ai_seek_target_step2(u8* a) {
     u8* t = handle_obj2(u32(w(a, 0x54)));
     u8* c = p8(w(a, 4));
@@ -3660,7 +3354,7 @@ void enemy_ai_seek_target_step2(u8* a) {
                 }
                 w(chv, 0x48) = h;
                 if (u8* o = handle_obj2(h)) {
-                    alignas(16) Vec4 v;   // slot 32 returns a vector: its address first (r3), then the object
+                    alignas(16) Vec4 v;
                     auto* vt = ptr<const VFn>(u32(w(o, 0)));
                     reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[32])(&v, o, 0u);
                     *reinterpret_cast<Vec4*>(chv + 0x20) = v;
@@ -3684,12 +3378,7 @@ void enemy_ai_seek_target_step2(u8* a) {
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), move, look, move);
 }
 
-// @gow2 0004f33c  mode 0x8000 (SCR_SeekSite, 0x4aa38): a step towards the order's (+0x50) "Site%d" waypoint. The path
-// walk to the site point (+0x74, in the frame of the target +0x54) first; once there, the creature heads for the
-// waypoint's point 0 until inside its "Radius" (x16; the PS3 reads the word before the records without the field).
-// Inside, with a hit volume set: the order's +0x14 bit 1 puts the creature on the point turned by +0x18 degrees
-// (bit 2 clear: +0x148 0.1 / 1.111 pairs, +0x16c 0x180000), its self-relative +0x1c volume set is set, the seek bit
-// (+0x64 bit 0) cleared, the target dropped and the creature's instance told 0x401 (patrol none). The steering last.
+// @gow2 0004f33c
 void enemy_ai_seek_site_step2(u8* a) {
     char name[0x18];
     std::snprintf(name, sizeof name, "Site%d", s32(f32(f(p8(w(a, 0x50)), 0x10))));
@@ -3753,39 +3442,28 @@ void enemy_ai_seek_site_step2(u8* a) {
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), move, look, move);
 }
 
-// @gow2 0004a478  (GOW1 enemy_ai_steer_stand 0x39e44) mode 4 (standing): the steering (0x4a324) moves and faces
-// against the creature's row 2 (+0x70; w 0), looks at nothing (look w 1)
+// @gow2 0004a478
 void enemy_ai_steer_stand2(u8* a) {
     u8* c = p8(w(a, 4));
     const Vec4 d{-f32(f(c, 0x70)), -f32(f(c, 0x74)), -f32(f(c, 0x78)), 0.0f};
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), d, Vec4{0.0f, 0.0f, 0.0f, 1.0f}, d);
 }
 
-// @gow2 0002fd14  the game object's word +0x2c0 / +0x2d0 / +0x2e0 (by the instance's index 0..2, 0x21200) bit 2; an
-// index past 2: 1
+// @gow2 0002fd14
 u32 game_kind_flag2(u8* g, u32 instance) {
     const u32 k = u32(game::script_entity_index2(instance));
     if (k >= 3) return 1;
     return u32(w(g, 0x2c0 + 0x10 * k)) & 2;
 }
 
-// @gow2 00046514  the AI holds back from fights: its flag word's bit 0 (+0x64); on a bonus start also when the game
-// object's flag for its instance's kind is clear
+// @gow2 00046514
 u32 enemy_ai_held_back2(u8* a) {
     if (u32(g_00576834) && !game_kind_flag2(p8(u32(g_005761f4)), u32(w(p8(w(a, 4)), 4)))) return 1;
     return u32(w(a, 0x64)) & 1;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the creature groups (GOW1 src/gow1/game/game_systems.cpp). GOW2's list (0x5753e0, 0xc bytes) is a
-// frame count and a ring {next, prev}; a group (0x1ac bytes, the "Fight" pool) is {next, prev, centre +8..+0x14,
-// team 1's members +0x18 (50 handles; count +0x1a9), team 2's +0xe0 (50; count +0x1a8)}. GOW1 kept a vector of groups
-// and member pointers.
-
 namespace {
 u8* group_member_obj(u8* g, u32 off, u32 i) { return handle_obj2(u32(w(g, off + 4 * i))); }
-// a member (the instance's team bit +0xec 1: team 1) left: message 0x3f4 (b: its handle) to every live member of the
-// other team, then the list closes up
 void group_remove_at(u8* g, u32 i, u32 off, u32 cnt, u32 other_off, u32 other_cnt) {
     u8 m[0x14] = {};
     at<be<u16>>(m, 0) = 0x3f4;
@@ -3796,14 +3474,14 @@ void group_remove_at(u8* g, u32 i, u32 off, u32 cnt, u32 other_off, u32 other_cn
     std::memmove(g + off + 4 * i, g + off + 4 * i + 4, ((u32(g[cnt]) - i) * 4 - 4) & ~3u);
     g[cnt] = u8(g[cnt] - 1);
 }
-}  // namespace
+}
 
-// @gow2 0002e454  team 1's member i leaves (team 2 told)
+// @gow2 0002e454
 void group_remove_team1_2(u8* g, u32 i) { group_remove_at(g, i, 0x18, 0x1a9, 0xe0, 0x1a8); }
-// @gow2 0002e2cc  team 2's member i leaves (team 1 told)
+// @gow2 0002e2cc
 void group_remove_team2_2(u8* g, u32 i) { group_remove_at(g, i, 0xe0, 0x1a8, 0x18, 0x1a9); }
 
-// @gow2 0002ecd8  (GOW1 group_member_remove 0x2b738) the creature off its team's members (nothing when absent)
+// @gow2 0002ecd8
 void group_member_remove2(u8* g, u8* c) {
     const bool t1 = u32(w(p8(w(c, 4)), 0xec)) & 1;
     const u32 off = t1 ? 0x18 : 0xe0, cnt = t1 ? 0x1a9 : 0x1a8;
@@ -3815,8 +3493,7 @@ void group_member_remove2(u8* g, u8* c) {
     }
 }
 
-// @gow2 0002f068  (GOW1 group_member_add 0x2b45c) the creature onto its team's members (by its instance's first
-// handle) unless it is there already
+// @gow2 0002f068
 void group_member_add2(u8* g, u8* c) {
     u8* in = p8(w(c, 4));
     const bool t1 = u32(w(in, 0xec)) & 1;
@@ -3829,7 +3506,7 @@ void group_member_add2(u8* g, u8* c) {
     w(g, off + 4 * n) = h;
 }
 
-// @gow2 0002ee84  a random live member of team `team` (1, else 2) of the group (0: none, or not live)
+// @gow2 0002ee84
 u8* group_random_member2(u8* g, u32 team) {
     const u32 off = team == 1 ? 0x18 : 0xe0, cnt = team == 1 ? 0x1a9 : 0x1a8;
     const u32 n = g[cnt];
@@ -3837,14 +3514,13 @@ u8* group_random_member2(u8* g, u32 team) {
     return group_member_obj(g, off, rng_below(&g_rng, n));
 }
 
-// @gow2 0002eb24  a group from the "Fight" pool of the level's heap (+0x9c; 0: no pool)
+// @gow2 0002eb24
 u8* group_alloc2(u8* level) {
     mem::Pool* pool = dyna_pool_find(g_005753e4, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<u8*>(mem::pool_alloc(pool)) : nullptr;
 }
 
-// @gow2 0002df90 @gow2 0002ee28  (GOW1 group_register 0x2bc10) a new group put at the end of the ring: its centre 0 (w 1), its
-// member counts 0
+// @gow2 0002df90 @gow2 0002ee28
 void group_register2(u8* g) {
     u8* head = p8(u32(g_005753e0) + 4);
     w(g, 4) = 0u;
@@ -3861,8 +3537,7 @@ void group_register2(u8* g) {
     g[0x1a9] = 0;
 }
 
-// @gow2 0002ef78  (GOW1 group_near 0x2bce8) the group whose centre is nearest to `p` within 320 (the first of equals),
-// else a new group
+// @gow2 0002ef78
 u8* group_near2(Vec4 p) {
     u8* head = p8(u32(g_005753e0) + 4);
     u8* best = nullptr;
@@ -3881,8 +3556,7 @@ u8* group_near2(Vec4 p) {
     return g;
 }
 
-// @gow2 00046a90  (GOW1 enemy_ai_report_1000 0x3b37c) a collision report: the hit shape's instance (+0x18) is told
-// 1000 ("seen") with the AI's site path point (+0x7a), the site path's id, and the AI's target
+// @gow2 00046a90
 s32 enemy_ai_report_1000_2() {
     u8* a = p8(u32(coll_query2().data));
     const u32 shape = coll_hit2().shape;
@@ -3897,8 +3571,7 @@ s32 enemy_ai_report_1000_2() {
     return 0;
 }
 
-// @gow2 0004b43c  (GOW1 enemy_ai_first_contact 0x3f400) first contact with the target: the site path point nearest
-// it (+0x7a), then every actor of the AI's foe team within its alert radius (tweaks +0x30, x16) is told 1000
+// @gow2 0004b43c
 void enemy_ai_first_contact2(u8* a) {
     const u32 h = w(a, 0x54);
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
@@ -3938,8 +3611,7 @@ void enemy_ai_first_contact2(u8* a) {
                         Vec4{f32(f(c, 0x80)), f32(f(c, 0x84)), f32(f(c, 0x88)), f32(f(c, 0x8c))});
 }
 
-// @gow2 0004664c  (GOW1 enemy_ai_resume 0x3b5b8) back to the path point it left: the creature's +0x364 bit 0 off, the
-// wander point (+0x74) becomes the site point (+0x7a), mode bit 8
+// @gow2 0004664c
 void enemy_ai_resume2(u8* a) {
     u8* c = p8(w(a, 4));
     w(c, 0x364) = u32(w(c, 0x364)) & ~1u;
@@ -3947,7 +3619,7 @@ void enemy_ai_resume2(u8* a) {
     h16(a, 0x78) = u16(u16(h16(a, 0x78)) | 8u);
 }
 
-// @gow2 00046674  (patrol kind 9) with a live target (+0x54 naming an object): flags (+0x64) bit 1, mode 0x100
+// @gow2 00046674
 void enemy_ai_chase_on2(u8* a) {
     const u32 h = w(a, 0x54);
     if (h & 0xe0000000u) return;
@@ -3958,7 +3630,6 @@ void enemy_ai_chase_on2(u8* a) {
 }
 
 namespace {
-// the AI's path slot (+0x99) given back to the hero statics (g_00576868, 0x14 each): its first half -1
 void path_slot_free2(u8* a) {
     const u32 k = a[0x99];
     if (k > 0x1f) return;
@@ -3971,10 +3642,9 @@ void parent_exit(HfsmState* self, u32 off, HfsmState* next, Hfsm* h, HfsmMsg* ms
     HfsmState* p = parent_at(self, off);
     p->vt->exit(p, next, h, msg);
 }
-}  // namespace
+}
 
-// @gow2 003a9b50  (GOW1 enemy1_e0_handle 0x364014) 0x10c, in contact: 0x3eb (the target lost) heads for where the
-// target is and resumes, into 0x120 (unless "Don't Reaquire", tweaks flag 4); 0x3ee joins the group a
+// @gow2 003a9b50
 HfsmState* enemy1_contact_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     const u16 type = u16(msg->type);
@@ -3995,7 +3665,7 @@ HfsmState* enemy1_contact_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
                 }
             }
             enemy_ai_resume2(a);
-            return st(reinterpret_cast<u8*>(parent_at(self, 4)), 0x20);   // 0x120
+            return st(reinterpret_cast<u8*>(parent_at(self, 4)), 0x20);
         }
     } else if (type == 0x3ee) {
         enemy_ai_set_group2(a, p8(u32(msg->a)));
@@ -4004,14 +3674,12 @@ HfsmState* enemy1_contact_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return to_parent(self, 4, h, msg);
 }
 
-// @gow2 003ac6bc  state 0x148: the creature gone (0x405, or 0x64 when its slot 2 asked with 2 says 1): left, the
-// root's +0xb4 count 0, its class 0x10 objects off, asleep, the pending action taken, the script ended; on to 0xb0.
-// Anything else goes to the parent (+4)
+// @gow2 003ac6bc
 HfsmState* enemy1_state148_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     const u16 type = u16(msg->type);
     bool gone = type == 0x405;
-    if (!gone && type == 0x64) gone = vc<s32>(p8(w(a, 4)), 2, 2u) == 1;   // (the update, slot 2)
+    if (!gone && type == 0x64) gone = vc<s32>(p8(w(a, 4)), 2, 2u) == 1;
     if (!gone) return to_parent(self, 4, h, msg);
     leave(h, self, msg);
     u8* root = reinterpret_cast<u8*>(parent_at(self, 4));
@@ -4024,10 +3692,7 @@ HfsmState* enemy1_state148_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return st(root, 0xb0);
 }
 
-// @gow2 003ab2b8  (GOW1 enemy1_f4_handle 0x364ff8) 0x120, closing in: 0x3ea is first contact (into 0x10c, the
-// target set again and the tweaks' first set of hit volumes on); 0x409 tells the instance 0x3f7; 0x406 (the foe is
-// gone) starts the search, 0x114: a hunting AI (tweaks kind 1) waits its pause time (+0x58 s) in mode 0x88 with the
-// tweaks' search set of hit volumes (+0x18) on, the others tell the instance 0x3f7
+// @gow2 003ab2b8
 HfsmState* enemy1_closing_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     u8* fight = reinterpret_cast<u8*>(parent_at(self, 4));
@@ -4038,7 +3703,7 @@ HfsmState* enemy1_closing_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         enemy_ai_set_target2(a, w(a, 0x54));
         if (u8* set = rel(p8(w(a, 0x38)) + 0x14))
             game::hit_volumes_set2(-1.0f, p8(w(p8(w(a, 4)), 0x1c0)), set, 0);
-        return st(fight, 0xc);   // 0x10c
+        return st(fight, 0xc);
     }
     case 0x409:
         post(owner_of(h), 0x3f7);
@@ -4056,16 +3721,14 @@ HfsmState* enemy1_closing_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
             post(owner_of(h), 0x3f7);
             w(fight, 0x18) = 0xffffffffu;
         }
-        return st(fight, 0x14);   // 0x114
+        return st(fight, 0x14);
     }
     default:
         return to_parent(self, 4, h, msg);
     }
 }
 
-// @gow2 0004537c  (GOW1 enemy_ai_stop_move 0x3a854, GOW2 its own test) the creature's hit volume set let go of its
-// moves (hit_volumes_clear2): only when the set's controller does not hold it (+0x30 +0x168 bit 0x2000), its ring
-// (+0xa8) is not empty and the current volume (+0xb0) is not the template's stand set (data block +0x54)
+// @gow2 0004537c
 void enemy_ai_stop_move2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* hv = p8(w(c, 0x1c0));
@@ -4079,11 +3742,7 @@ void enemy_ai_stop_move2(u8* a) {
     game::hit_volumes_clear2(hv);
 }
 
-// @gow2 00046b20  (GOW1 enemy_ai_stand 0x3b5e0, GOW2 by hit volume sets) the creature stops and plays its stand
-// set (the template's data block +0x54): its hit volume mark taken off, +0x5c cleared; when the set's controller
-// holds it (+0x30 +0x168 bit 0x2000) or nothing plays (the ring +0xa8 empty) the stand set starts now; else, unless
-// the current volume (+0xb0 +0x6c) is already the stand set, the moves are let go and the stand set (none: nothing)
-// starts. Checked against the asm.
+// @gow2 00046b20
 void enemy_ai_stand2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* stand = rel(p8(w(c, 0x3ac)) + 0x54);
@@ -4102,8 +3761,7 @@ void enemy_ai_stand2(u8* a) {
     game::hit_volumes_set2(-1.0f, hv, stand, 1);
 }
 
-// @gow2 00049738  (GOW1 enemy_ai_snap_home 0x3c6f0, GOW2's basis at the creature's +0x10) message 0x40e: back to
-// where it was placed, the move stopped
+// @gow2 00049738
 void enemy_ai_snap_home2(u8* a) {
     u8* c = ptr<u8>(u32(*reinterpret_cast<be<u32>*>(a + 4)));
     const Mat4 m = *reinterpret_cast<const Mat4*>(c + 0x10);
@@ -4114,10 +3772,7 @@ void enemy_ai_snap_home2(u8* a) {
     actor_set_xform(reinterpret_cast<Actor*>(c), &m);
 }
 
-// @gow2 003ab5a8  (GOW1 enemy1_e8_handle 0x365348) 0x114, searching: its timer (0x74 with its index, +4) ends the
-// search: the instance gets 0x3f7 and, when the tweaks' search set of hit volumes (+0x18) is the one playing, the
-// move stops; the timer index -1. 0x3ea (a foe again) is first contact: the target set again, the tweaks' first set
-// of hit volumes on, into 0x10c. Anything else goes to the parent (+8, the fight)
+// @gow2 003ab5a8
 HfsmState* enemy1_search_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     const u16 type = u16(msg->type);
@@ -4138,13 +3793,12 @@ HfsmState* enemy1_search_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         enemy_ai_set_target2(a, w(a, 0x54));
         if (u8* set = rel(p8(w(a, 0x38)) + 0x14))
             game::hit_volumes_set2(-1.0f, p8(w(p8(w(a, 4)), 0x1c0)), set, 0);
-        return st(reinterpret_cast<u8*>(parent_at(self, 8)), 0xc);   // 0x10c
+        return st(reinterpret_cast<u8*>(parent_at(self, 8)), 0xc);
     }
     return to_parent(self, 8, h, msg);
 }
 
-// @gow2 003aa8c0  0xbc (under wait): 0x3f4 naming the AI's target (+0x54) lets it go: no target, +0x88 0, mode 4,
-// on to the guard state (wait +0x3c); anything else goes to the parent (+4)
+// @gow2 003aa8c0
 HfsmState* enemy1_bc_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     if (u16(msg->type) == 0x3f4 && u32(w(a, 0x54)) && u32(w(a, 0x54)) == u32(msg->a)) {
@@ -4152,16 +3806,15 @@ HfsmState* enemy1_bc_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         enemy_ai_set_target2(a, 0);
         h16(a, 0x88) = 0;
         h16(a, 0x78) = 4;
-        return st(reinterpret_cast<u8*>(parent_at(self, 4)), 0x3c);   // 0xe8 guard
+        return st(reinterpret_cast<u8*>(parent_at(self, 4)), 0x3c);
     }
     return to_parent(self, 4, h, msg);
 }
 
-// @gow2 003a8dec  (GOW1 enemy1_fight_handle 0x3634b4's shape) 0xc4: everything goes to the parent (+4)
+// @gow2 003a8dec
 HfsmState* enemy1_pass4_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) { return to_parent(self, 4, h, msg); }
 
-// @gow2 003a9abc @gow2 003aff00  (GOW1 enemy1_11c_handle 0x363f80; GOW2's hfsm_used_up2) 0x150: after five ticks (100) the instance
-// is told it was used; anything else goes to the parent (+8)
+// @gow2 003a9abc @gow2 003aff00
 HfsmState* enemy1_used_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 100) return to_parent(self, 8, h, msg);
     u8& n = reinterpret_cast<u8*>(self)[4];
@@ -4172,7 +3825,7 @@ HfsmState* enemy1_used_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return nullptr;
 }
 
-// @gow2 003a9a04  (GOW1 enemy1_e8_exit 0x363d38) leaving 0x114: its timer stopped
+// @gow2 003a9a04
 void enemy1_search_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     const s32 t = s32(u32(w(self, 4)));
     if (t != -1) hfsm2_timer_stop(h, t);
@@ -4180,13 +3833,13 @@ void enemy1_search_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg
     parent_exit(self, 8, next, h, msg);
 }
 
-// @gow2 003a9968  (GOW1 0x363c9c) leaving 0x120: its path slot given back
+// @gow2 003a9968
 void enemy1_closing_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     path_slot_free2(ai_of(h));
     parent_exit(self, 4, next, h, msg);
 }
 
-// @gow2 003a9528  (GOW1 enemy1_fight_exit 0x363df0) leaving the fight: its path slot given back, no target
+// @gow2 003a9528
 void enemy1_fight_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     u8* a = ai_of(h);
     path_slot_free2(a);
@@ -4194,10 +3847,7 @@ void enemy1_fight_exit2(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg)
     parent_exit(self, 8, next, h, msg);
 }
 
-// @gow2 003aa65c  (GOW1 enemy1_fight_handle 0x3634b4 passes all on) the fight: 0x3ed (told of a foe) while fighting
-// takes foe d as the new target (the fight's word), the path walk off, first contact, the tweaks' first set of hit
-// volumes on, into 0x10c. (The code after the first contact test also has the "seen" branch of the patrol state,
-// which only 0x3ed reaches, so it is never taken.) Everything else goes to the parent (+8, wait).
+// @gow2 003aa65c
 HfsmState* enemy1_fight_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 0x3ed) return to_parent(self, 8, h, msg);
     u8* a = ai_of(h);
@@ -4210,28 +3860,25 @@ HfsmState* enemy1_fight_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     enemy_ai_set_target2(a, w(a, 0x54));
     if (u8* set = rel(p8(w(a, 0x38)) + 0x14))
         game::hit_volumes_set2(-1.0f, p8(w(p8(w(a, 4)), 0x1c0)), set, 0);
-    return st(fight, 0xc);   // 0x10c
+    return st(fight, 0xc);
 }
 
 namespace {
-// a creature's aim point (its slot 32, asked with 0)
 Vec4 aim_point2(u8* o) {
     Vec4 v;
     void* const* vt = reinterpret_cast<bep<void* const>*>(o)->get();
-    reinterpret_cast<void (*)(Vec4*, u8*, u32)>(vt[32])(&v, o, 0);   // (the result first)
+    reinterpret_cast<void (*)(Vec4*, u8*, u32)>(vt[32])(&v, o, 0);
     return v;
 }
-// the grid's cell mask bit (+0x54 the blocked cells, +0x64 the hidden ones) for `cell` (-1: none)
 bool grid_cell_masked2(u8* g, s32 cell) {
     const s32 q = cell / 32, r = cell - q * 32;
     if (r < 0) return false;
     const u32 b = 1u << r;
     return (u32(w(g, 0x54 + u32(q) * 4)) & b) || (u32(w(g, 0x64 + u32(q) * 4)) & b);
 }
-}  // namespace
+}
 
-// @gow2 000f1674  p lies on the fight grid: within 176 of its middle (row 3) along rows 0 and 2, within 32 along row 1
-// (GOW1 tests only rows 0 and 2, inline)
+// @gow2 000f1674
 s32 grid_on2(u8* g, Vec4 p) {
     auto m = [g](u32 i) { return f32(f(g, 4 + i * 4)); };
     const f32 dy = m(13) - f32(p.y), dx = m(12) - f32(p.x), dz = m(14) - f32(p.z);
@@ -4243,8 +3890,7 @@ s32 grid_on2(u8* g, Vec4 p) {
     return (t <= 32.0f && t >= -32.0f) ? 1 : 0;
 }
 
-// @gow2 0004c43c  (GOW1 enemy_ai_target_far 0x3d7c8) the target (+0x54's instance) stands farther from the creature's
-// point than the tweaks' +0x40 x 16
+// @gow2 0004c43c
 s32 enemy_ai_target_far2(u8* a) {
     const u32 h = w(a, 0x54);
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
@@ -4260,12 +3906,7 @@ s32 enemy_ai_target_far2(u8* a) {
     return d2 > r * r ? 1 : 0;
 }
 
-// @gow2 00050d04  (GOW1 enemy_ai_look_grid 0x41758) the look while it has a fightable foe: only a hunting AI (tweaks
-// kind 1) uses the foe's fight grid (its group link +8); kind 3 only looks (0x50874), the others nothing. In a fight
-// (no 0x88 mode bits) it keeps quiet while it stands on a free cell (or the target is near and it stands on the grid),
-// else looks. Otherwise (0x08 / 0x80), with a clear line between the aim points (nothing soft on it), the site point
-// +0x74 and the creature both on the grid and a free cell: when the grid has a way from its cell to the foe's the
-// creature's instance is told 0x3ea (first contact), else it heads where the target stands
+// @gow2 00050d04
 void enemy_ai_look_grid2(u8* a, u8* foe, s32 mode) {
     const u8 kind = p8(w(a, 0x38))[0];
     if (kind != 1) {
@@ -4285,7 +3926,7 @@ void enemy_ai_look_grid2(u8* a, u8* foe, s32 mode) {
     }
     {
         be<u32> soft;
-        soft = 0u;   // (left unset on the PS3)
+        soft = 0u;
         query_soft2(a, &soft, 0xa00000u);
         const Vec4 ea = aim_point2(c);
         const Vec4 eb = aim_point2(foe);
@@ -4316,8 +3957,7 @@ look:
     enemy_ai_target_look2(a, foe, mode);
 }
 
-// @gow2 0004f868  (GOW1 enemy_ai_hunt_step 0x4426c) mode 0x18 of a hunting AI: a step along the path (0x4e658 in the
-// target's frame); arrived, the instance is told 0x406
+// @gow2 0004f868
 void enemy_ai_hunt_step2(u8* a) {
     u8* in = p8(w(p8(w(a, 4)), 4));
     Mat4 fr;
@@ -4327,7 +3967,7 @@ void enemy_ai_hunt_step2(u8* a) {
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), move, look, move);
 }
 
-// @gow2 0002e014 @gow2 0002dfec  (GOW1 group_unregister) the group out of the ring
+// @gow2 0002e014 @gow2 0002dfec
 void group_unregister2(u8* g) {
     u8* prev = p8(w(g, 4));
     w(prev, 0) = w(g, 0);
@@ -4337,15 +3977,12 @@ void group_unregister2(u8* g) {
     w(g, 4) = 0u;
 }
 
-// @gow2 0002e634  (GOW1 group_free) the group back to the "Fight" pool of its heap
+// @gow2 0002e634
 void group_free2(u8* g) {
     if (mem::Pool* pool = dyna_pool_find(g_005753e4, mem::heap_of(addr_of(g)))) mem::pool_free(pool, g);
 }
 
 namespace {
-// one member list of a group's frame: each live member's position added to the centre, its steering facing (slot 12)
-// set to its row 2 negated (w 0); a handle that no longer names an object is taken off (the count read once, the
-// index kept, as on the PS3)
 void group_frame_list(u8* g, u32 list, u32 count_off, void (*remove)(u8*, u32)) {
     const u32 n = g[count_off];
     u32 live = 0, i = 0;
@@ -4375,11 +4012,9 @@ void group_frame_list(u8* g, u32 list, u32 count_off, void (*remove)(u8*, u32)) 
         }
     }
 }
-}  // namespace
+}
 
-// @gow2 0002e698  (GOW1 group_frame 0x2bdec) a group's frame: its centre (+8) the mean of its members' positions
-// (team 2's list +0xe0 first, then team 1's +0x18; GOW2 keeps handles), each member's facing set to its -z row. A
-// group with no members leaves the ring and goes back to the pool.
+// @gow2 0002e698
 void group_frame2(u8* g) {
     f(g, 8) = 0.0f;
     f(g, 0x10) = 0.0f;
@@ -4400,8 +4035,7 @@ void group_frame2(u8* g) {
     group_free2(g);
 }
 
-// @gow2 0002e0f0  (GOW1 group_join) group b's members moved into a (team 1's list, then team 2's; each move takes
-// the member off b, so with the index going on, as on the PS3, every other one moves this time)
+// @gow2 0002e0f0
 void group_join2(u8* a, u8* b) {
     for (u32 list : {0x18u, 0xe0u}) {
         const u32 count_off = list == 0x18u ? 0x1a9u : 0x1a8u;
@@ -4413,15 +4047,13 @@ void group_join2(u8* a, u8* b) {
                 u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
                 if (u32(w(e, 0)) == h) o = p8(w(e, 8));
             }
-            if (!o) continue;   // (the PS3 reads the link of object 0)
+            if (!o) continue;
             game::group_link_set2(p8(w(o, 0x1c4)), a);
         }
     }
 }
 
 namespace {
-// a hit volume set's moves brought up to this frame (each move's +0x50 stamp; not while the set's owner has +0x168
-// 0x2000), then its volume data's +0x5c ored with every move's +0x2b0, masked
 u32 hv_moves_flags(u8* hv, u32 mask) {
     u8* head = hv + 0xa8;
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
@@ -4437,13 +4069,9 @@ u32 hv_moves_flags(u8* hv, u32 mask) {
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) v |= u32(w(p8(w(n, 8)), 0x2b0)) & mask;
     return v;
 }
-}  // namespace
+}
 
-// @gow2 0004e134  (GOW1 enemy_ai_fight_square 0x3c898) the fight square (tweaks flag 0x40, hunting AIs): one outside
-// it (its group link's +0x1a bit 2) comes in within the radius (tweaks +0xc) x 16 + 16 when its own moves have no
-// flag 0x8000000, the foe's have no 0x1000000 (hit-proof), no cut scene runs and the foe's square has room for its
-// size (template +0x1e4); one inside leaves it beyond 1.5 x the radius x 16, off the foe's fight grid, or when one of
-// those stops holding (its grid cell +0x98 freed)
+// @gow2 0004e134
 void enemy_ai_fight_square2(f32 dist, u8* a, u8* foe) {
     u8* tw = p8(w(a, 0x38));
     if (!(u16(h16(tw, 2)) & 0x40) || tw[0] != 1) return;
@@ -4490,15 +4118,7 @@ void enemy_ai_fight_square2(f32 dist, u8* a, u8* foe) {
 }
 
 
-// ---------------------------------------------------------------------------------------------------------
-// the fight step (GOW1 src/gow1/foe/enemy_attack.cpp). GOW2 keeps the held grid cell at +0x98
-// (GOW1 grid_cell), and its clocks as floats in frame steps: +0x7c inside the cell (GOW1 _72, ms), +0x84 since the
-// last action (GOW1 _76). The waits are scaled by the difficulty's row of GBL table +0xc4 (+0x34); GOW1 compared the
-// tweak times as they are.
-
 namespace {
-// the middle of a fight grid cell: rows (cell / 11 - 5) x 32 along matrix row 0, columns (cell % 11 - 5) x 32 along
-// row 2 (the matrix at +4)
 Vec4 grid_cell_point2(u8* g, s32 cell) {
     auto m = [g](u32 i) { return f32(f(g, 4 + i * 4)); };
     const s32 q = cell / 11;
@@ -4507,7 +4127,6 @@ Vec4 grid_cell_point2(u8* g, s32 cell) {
     const f32 y = std::fmaf(row, m(1), m(13)), x = std::fmaf(row, m(0), m(12)), z = std::fmaf(row, m(2), m(14));
     return Vec4{std::fmaf(col, m(8), x), std::fmaf(col, m(9), y), std::fmaf(col, m(10), z), 0.0f};
 }
-// `pos` stands in the cell around `p`: not above it (row 1) and within 16 along rows 0 and 2
 bool grid_in_cell2(u8* g, Vec4 p, Vec4 pos) {
     auto m = [g](u32 i) { return f32(f(g, 4 + i * 4)); };
     const f32 dy = f32(p.y) - f32(pos.y), dx = f32(p.x) - f32(pos.x), dz = f32(p.z) - f32(pos.z);
@@ -4519,8 +4138,6 @@ bool grid_in_cell2(u8* g, Vec4 p, Vec4 pos) {
 }
 const game::WatchedXform* gxf(u8* g) { return reinterpret_cast<const game::WatchedXform*>(g); }
 f32 step_add(f32 v) { return std::fmaf(f32(g_0056bafc[0]), f32(g_0056baf0), v); }
-// a patrol site's centre (+0..+8) in the world: like a waypoint's point (0x2bd934), through its path's model root and
-// instance when the path moves
 Vec4 site_centre2(u8* s) {
     u8* path = p8(w(s, 0x10));
     const f32 x = f(s, 0), y = f(s, 4), z = f(s, 8);
@@ -4545,23 +4162,15 @@ Vec4 site_centre2(u8* s) {
                 std::fmaf(w0, n[13], std::fmaf(a2, n[9], std::fmaf(a0, n[1], a1 * n[5]))),
                 std::fmaf(w0, n[14], std::fmaf(a2, n[10], std::fmaf(a0, n[2], a1 * n[6]))), 1.0f};
 }
-}  // namespace
+}
 
-// @gow2 0004fb14  (GOW1 enemy_ai_toward_site 0x44418) the path walk (width 2) towards the site point nearest `p` (any
-// width, boxed in the frame `fr`)
+// @gow2 0004fb14
 s32 enemy_ai_toward_site2(u8* a, Vec4* move, Vec4* look, Vec4 p, const Mat4* fr) {
     const u16 t = u16(site_nearest2(p8(w(a, 0x2c)), p, 0.0f, fr));
     return enemy_ai_path_step2(2.0f, a, move, look, t, fr);
 }
 
-// @gow2 0004c58c  (GOW1 enemy_ai_grid_clock 0x3e220) the clocks of the grid cell the AI holds (+0x98; `len`: the
-// distance to the foe). With no cell it takes one near where it stands. Standing in it both clocks run (+0x7c inside,
-// +0x84 since its last action); off it only +0x84, and (outside the square or the target far) a cell that became
-// masked, else any time spent inside, moves the hold to the cell it stands in. Once +0x7c passes the tweaks' +0x68,
-// +0x84 the +0x6c x the difficulty's scale, or the foe comes within +0x3c x 16 (not swimming, not climbing with +0x364
-// 0x78) it acts (0x4856c; inside the square only beyond the second radius x 16 - 16). Outside the square with the
-// target far: having acted it lets go of the cell (+0x364 bit 0 off), else after the wait (+0x6c, inside +0x70, x
-// the scale) it takes a new one. (`move`, `look` and `dir` are not used.)
+// @gow2 0004c58c
 void enemy_ai_grid_clock2(f32 radius, f32 len, u8* a, u8* grid, Vec4*, Vec4*, Vec4 pos, Vec4) {
     u8* c = p8(w(a, 4));
     const u8 lb = p8(w(c, 0x1c4))[0x1a];
@@ -4618,11 +4227,7 @@ void enemy_ai_grid_clock2(f32 radius, f32 len, u8* a, u8* grid, Vec4*, Vec4*, Ve
     }
 }
 
-// @gow2 0004fbc0  (GOW1 enemy_ai_grid_step 0x444ac) the steering to the grid cell the AI holds: none, or standing in a
-// masked cell (it lets go): the path walk to the foe (pos + move, in the target's frame); else towards the cell, by
-// way of the next cell on the grid's way (the arrival kept slow unless that is the held cell; reaching the way's cell
-// the hold is taken anew there), in the grid's frame; standing in it, or the cell outside the patrol site's radius
-// from its centre: no move. (`dir` is not used.)
+// @gow2 0004fbc0
 void enemy_ai_grid_step2(f32 radius, u8* a, u8* grid, Vec4* move, Vec4* look, Vec4 pos, Vec4) {
     u8* s = p8(w(a, 0x2c));
     auto to_foe = [&] {
@@ -4674,13 +4279,7 @@ void enemy_ai_grid_step2(f32 radius, u8* a, u8* grid, Vec4* move, Vec4* look, Ve
     *move = Vec4{0.0f, 0.0f, 0.0f, 0.0f};
 }
 
-// @gow2 000502e8 @gow2-inline 0005053c  (GOW1 enemy_ai_fight_step 0x4498c; 0x5053c is its tail) mode 0x10, the fight: towards the foe (a creature), from the
-// creature's point to the foe's (0x4c23c). Its fight square first (0x4e134); on a wire (0x400) or a swimmer at the
-// surface (0x20 with +0x16c 0x400): that steering. Else the radius (tweaks +8, inside the square +0xc, x 16), and the
-// creature's +0x364 bit 0 (its fight stance) on while it walks (not 0x30 / 0x40 / 0x800, tweaks half +2 without
-// 0x800) and can fight the foe (0x45130; turned on, its +0x2e0 cleared), else off. On the foe's grid (0xf1674) the grid
-// cell's clocks (0x4c58c) and steering (0x4fbc0); with a grid but off it the path walk to the foe (in the target's
-// frame); with no grid only the facing. The creature faces the foe.
+// @gow2 000502e8 @gow2-inline 0005053c
 void enemy_ai_fight_step2(u8* a, u8* foe) {
     u8* c = p8(w(a, 4));
     Vec4 pc, pf;
@@ -4737,9 +4336,7 @@ void enemy_ai_fight_step2(u8* a, u8* foe) {
     foe::enemy_ai_steer(reinterpret_cast<foe::EnemyAi*>(a), d, look, dir);
 }
 
-// @gow2 00046d54  (inline in GOW1 enemy_ai_think) the pending action (+0x14) taken: its shares (+0x10 / +0x12) given
-// back to the target's fight counts (group link +0x12 / +0x14, not below 0), the action pause (+0x80) its +0x14 (a
-// half float) x the difficulty's scale (GBL table +0xc4, +0x30), the pending action cleared
+// @gow2 00046d54
 void enemy_ai_take_pending2(u8* a) {
     u8* pend = p8(w(a, 0x14));
     if (!pend) return;
@@ -4759,19 +4356,16 @@ void enemy_ai_take_pending2(u8* a) {
     f32 v;
     std::memcpy(&v, &bits, 4);
     u8* row = game::difficulty_row2();
-    f(a, 0x80) = (v * 5.19229685853482763e33f) * (row ? f32(f(row, 0x30)) : 1.0f);   // (/ 2^-112)
+    f(a, 0x80) = (v * 5.19229685853482763e33f) * (row ? f32(f(row, 0x30)) : 1.0f);
     w(a, 0x14) = 0u;
 }
 
-// @gow2 000e1834  a group link's owner is hit-proof (its moves' flag 0x1000000) or a cut scene runs
+// @gow2 000e1834
 s32 group_link_proof2(u8* l) {
     return (hv_moves_flags(p8(w(p8(w(l, 4)), 0x1c0)), 0x01000000u) || u32(g_00576758) != 0) ? 1 : 0;
 }
 
-// @gow2 000482f4  (GOW1 enemy_ai_can_act 0x3aea0) free to act: not while the creature's slot-13 object's +0x9c has
-// bit 4, nor while the action pause (+0x80) runs; then when the creature plays no move, or one without flag 4 (its
-// record's +4), or its sphere (the width x 16 around its position) is in view, or (off screen) its target's record has
-// bit 0x20 (+0xe)
+// @gow2 000482f4
 s32 enemy_ai_can_act2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* in = p8(w(c, 4));
@@ -4799,12 +4393,7 @@ s32 enemy_ai_can_act2(u8* a) {
     return (u16(h16(rec, 0xe)) >> 5) & 1;
 }
 
-// @gow2 0004856c  (GOW1 enemy_ai_act 0x3dd2c) the action: with a live target of its team (+0x58 against the target
-// instance's +0xec) that is an object, free to act (0x482f4) and its moves all done (or the creature held, 0x2000),
-// the decision tree picks a leaf (+0x18, 0x12bb4); with a group, a target group link and a leaf, the creature alive
-// (+0x170, or +0x364 0x10000) the leaf's action by the distance and the room left in the target's fight counts
-// (+0x12 below +0x16, +0x14 below +0x18; none while the target is locked (+0x1a bit 0), hit-proof or a cut scene
-// runs; inside the square the first only for Idle AIs) is taken (+0x14) and started (0x45524). 1: it acted
+// @gow2 0004856c
 s32 enemy_ai_act2(u8* a) {
     const u32 h = w(a, 0x54);
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
@@ -4833,7 +4422,6 @@ s32 enemy_ai_act2(u8* a) {
     const f32 dy = f32(f(c, 0x84)) - f32(f(obj, 0x84)), dx = f32(f(c, 0x80)) - f32(f(obj, 0x80)),
               dz = f32(f(c, 0x88)) - f32(f(obj, 0x88));
     const f32 dist = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
-    // the room left in a count (cur) below its most (max)
     auto room = [tl](u32 cur, u32 max) -> u16 {
         if (tl[0x1a] & 1) return 0;
         if (group_link_proof2(tl) || u32(g_00576758) != 0) return 0;
@@ -4850,9 +4438,7 @@ s32 enemy_ai_act2(u8* a) {
     return enemy_ai_start_action2(a, tl);
 }
 
-// @gow2 00045524  the pending action (+0x14) started: its shares added to the target's fight counts (group link `tl`
-// +0x12 / +0x14, when given), the action pause (+0x80) its +0x14 x the difficulty's scale; a move set action (kind
-// 0) puts its set (+0x18) on the creature's hit volumes. 1: there was one
+// @gow2 00045524
 s32 enemy_ai_start_action2(u8* a, u8* tl) {
     u8* pend = p8(w(a, 0x14));
     if (!pend) return 0;
@@ -4869,24 +4455,23 @@ s32 enemy_ai_start_action2(u8* a, u8* tl) {
     return 1;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::game {
-using namespace gowc::engine;   // (the file's helpers)
+using namespace gowc::engine;
 
 
-// @gow2 00099914  (GOW1 creature_free_308) the creature's +0x1c4 link let go (its table's slot 1) and cleared
+// @gow2 00099914
 void creature_free_1c4_2(u8* c) {
     if (u8* l = p8(w(c, 0x1c4))) vc<void>(l, 1);
     w(c, 0x1c4) = 0u;
 }
 
-// @gow2 00046580  (GOW1 enemy_ai_gone 0x3b4c0) the creature is gone (mode 0x200): with Has Grid (tweaks +2 bit 0x100)
-// its grid helper (+0x1c4's +8) goes, then the +0x1c4 link; its effects stopped; statistic 0x10 counted
+// @gow2 00046580
 void enemy_ai_gone2(u8* a) {
     at<be<u16>>(a, 0x78) = u16(0x200);
     if (u16(at<be<u16>>(p8(w(a, 0x38)), 2)) & 0x100) {
-        if (u8* l = p8(w(p8(w(a, 4)), 0x1c4)))   // (the PS3 reads +8 of a null link too)
+        if (u8* l = p8(w(p8(w(a, 4)), 0x1c4)))
             if (u8* g = p8(w(l, 8))) vc<void>(g, 1);
     }
     creature_free_1c4_2(p8(w(a, 4)));
@@ -4894,15 +4479,13 @@ void enemy_ai_gone2(u8* a) {
     stat_add2(0x10, 1);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
-u32 object_level2(u32 obj);                          // (records_save2.cpp)
-void actor_show_marker2(u8* a, u32 on, s32 which);   // 0x66874 (creature2.cpp)
+u32 object_level2(u32 obj);
+void actor_show_marker2(u8* a, u32 on, s32 which);
 
-// @gow2 00046ec8  a level goes: every AI of the list (hero statics +0x280) has its actor told (slot 9, the level);
-// then its site (+0x2c, by its path +0x10 +0x18) released and forgotten (+0x30 -1), its +0xc object (+0x18)
-// forgotten, and its actor's marker taken down, each when it lives in that level
+// @gow2 00046ec8
 void enemy_ai_level_gone2(engine::ObjClass* level) {
     const u32 lv = addr_of(level);
     u8* head = g_00576868 + 0x280;
@@ -4920,4 +4503,4 @@ void enemy_ai_level_gone2(engine::ObjClass* level) {
     }
 }
 
-}  // namespace gowc::game
+}

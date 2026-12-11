@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the first TinyXML translation unit (0x2f2df8..0x2f50e0).
-//
-// It starts with TinyXPath's action_store (the list of actions the XPath parser produces) and holds the
-// small TinyXML methods: child/sibling navigation, attribute list links, handles, the Print functions of the
-// simple nodes. The vtables and the TinyXML globals are defined here too.
 #include <cstdio>
 #include <cstring>
 
@@ -14,28 +9,24 @@ using gowc::xml::TiXmlBase;
 using gowc::xml::TiXmlNode;
 
 extern "C" {
-// <iostream> static objects (C++ library, not decompiled yet)
-extern gowc::u8 g_008106aa;                 // this file's ios_base::Init object
-extern gowc::u8 g_008106ab;                 // this file's _Winit object
-extern gowc::be<gowc::u64> g_00924bb0;      // init counters of two template static members (locale ids)
+extern gowc::u8 g_008106aa;
+extern gowc::u8 g_008106ab;
+extern gowc::be<gowc::u64> g_00924bb0;
 extern gowc::be<gowc::u64> g_00924bb8;
 extern gowc::be<gowc::u32> g_00924bc0;
 extern gowc::be<gowc::u32> g_00924bc4;
 }
 
-// TinyXML's attribute/document virtuals that sit in the 0x443188 block (sdk/ps3std/tinyxml_vt_440.cpp)
 namespace gowc::ps3std {
-void attribute_destruct_vt(xml::TiXmlBase* self);                          // 0x443b60 ~TiXmlAttribute
-void attribute_destroy(xml::TiXmlBase* self);                              // 0x443a10 deleting destructor
-void document_destruct(xml::TiXmlBase* self);                              // 0x443ab4 ~TiXmlDocument
-void document_destroy(xml::TiXmlBase* self);                               // 0x443190 deleting destructor
-const xml::TiXmlDocument* document_to_document_const(const xml::TiXmlNode* self);   // 0x443188
-xml::TiXmlDocument* document_to_document(xml::TiXmlNode* self);                     // 0x44318c
-}  // namespace gowc::ps3std
+void attribute_destruct_vt(xml::TiXmlBase* self);
+void attribute_destroy(xml::TiXmlBase* self);
+void document_destruct(xml::TiXmlBase* self);
+void document_destroy(xml::TiXmlBase* self);
+const xml::TiXmlDocument* document_to_document_const(const xml::TiXmlNode* self);
+xml::TiXmlDocument* document_to_document(xml::TiXmlNode* self);
+}
 
 namespace gowc::xml {
-
-// ---------------------------------------------------------------------------------------------- vtables
 
 namespace {
 void pure_dtor(TiXmlBase*) { sdk::pure_virtual_called(); }
@@ -50,7 +41,7 @@ TiXmlNode* pure_clone(const TiXmlNode*) {
     return nullptr;
 }
 void pure_stream_in(TiXmlNode*, StdIStream*, StdString*) { sdk::pure_virtual_called(); }
-}  // namespace
+}
 
 const TiXmlBaseVt g_base_vt = {   // @gow1 004d9fd0 @gow2 00518b88
     base_destruct, base_destroy, pure_print, pure_parse, pure_stream_out,
@@ -109,8 +100,6 @@ const TiXmlNodeVt g_document_vt = {   // @gow1 004da068 @gow2 00518c20
     document_clone, document_stream_in,
 };
 
-// ---------------------------------------------------------------------------------------------- globals
-
 const Entity g_entity[NUM_ENTITY] = {   // @gow1 00534954 @gow2 0056f9a0
     {"&amp;", 5, '&'}, {"&lt;", 4, '<'}, {"&gt;", 4, '>'}, {"&quot;", 6, '\"'}, {"&apos;", 6, '\''},
 };
@@ -136,7 +125,6 @@ const char* const g_error_string[TIXML_ERROR_STRING_COUNT] = {   // @gow1 005349
 
 bool g_condense_white_space = true;   // @gow1 0052bb58 @gow2 0056bc28
 
-// bytes in a UTF-8 sequence, by its first byte (0x80..0xc1 are not lead bytes: 1)
 const s32 g_utf8_byte_table[256] = {   // @gow1 00479f04
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,   // 0x00
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,   // 0x10
@@ -158,9 +146,6 @@ const s32 g_utf8_byte_table[256] = {   // @gow1 00479f04
 
 const u32 g_first_byte_mark[7] = {0x00, 0x00, 0xc0, 0xe0, 0xf0, 0xf8, 0xfc};   // @gow1 00479ee8 @gow2 004beb58
 
-// ---------------------------------------------------------------------------------------------- action_store
-
-// ~action_store: deletes every item, then the list
 // @gow1 002f2df8 @gow2 00343cb0 @gow1 002f2eec @gow2 00343da4
 void action_store_destruct(ActionStore* self) {
     if (s32(self->size) == 0) return;
@@ -177,7 +162,6 @@ void action_store_destruct(ActionStore* self) {
 // @gow1 002f2fe4 @gow2 00343e9c
 void action_store_add(ActionStore* self, s32 action, s32 nb_arg_1, s32 nb_arg_2, const char* literal) {
     if (s32(self->size) == s32(self->alloc)) {
-        // grow by 100 entries
         u32 new_alloc = u32(self->size) + 100;
         u32 bytes = (new_alloc & 0x3fffffff) * 4;
         auto* new_list = static_cast<bep<ActionItem>*>(mem::alloc(bytes));
@@ -210,9 +194,6 @@ void action_store_get(ActionStore* self, s32 entry, s32* action, s32* nb_arg_1, 
     str_assign(literal, &item->literal);
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlNode
-
-// Delete all the children
 // @gow1 002f37d0 @gow2 00344688
 void node_clear(TiXmlNode* self) {
     TiXmlNode* node = self->firstChild;
@@ -225,7 +206,6 @@ void node_clear(TiXmlNode* self) {
     self->firstChild = nullptr;
 }
 
-// Adds node (owned from now on) as the last child
 // @gow1 002f3854 @gow2 0034470c
 TiXmlNode* node_link_end_child(TiXmlNode* self, TiXmlNode* node) {
     TiXmlNode* last = self->lastChild;
@@ -242,7 +222,6 @@ TiXmlNode* node_link_end_child(TiXmlNode* self, TiXmlNode* node) {
     return node;
 }
 
-// Inserts a clone of add_this before before_this (a child of self)
 // @gow1 002f3898 @gow2 00344750
 TiXmlNode* node_insert_before_child(TiXmlNode* self, TiXmlNode* before_this, const TiXmlNode* add_this) {
     if (!before_this || before_this->parent.get() != self) return nullptr;
@@ -260,7 +239,6 @@ TiXmlNode* node_insert_before_child(TiXmlNode* self, TiXmlNode* before_this, con
     return node;
 }
 
-// Inserts a clone of add_this after after_this (a child of self)
 // @gow1 002f3958 @gow2 00344810
 TiXmlNode* node_insert_after_child(TiXmlNode* self, TiXmlNode* after_this, const TiXmlNode* add_this) {
     if (!after_this || after_this->parent.get() != self) return nullptr;
@@ -278,7 +256,6 @@ TiXmlNode* node_insert_after_child(TiXmlNode* self, TiXmlNode* after_this, const
     return node;
 }
 
-// Replaces the child replace_this (deleted) with a clone of with_this
 // @gow1 002f3a18 @gow2 003448d0
 TiXmlNode* node_replace_child(TiXmlNode* self, TiXmlNode* replace_this, const TiXmlNode* with_this) {
     if (replace_this->parent.get() != self) return nullptr;
@@ -301,7 +278,6 @@ TiXmlNode* node_replace_child(TiXmlNode* self, TiXmlNode* replace_this, const Ti
     return node;
 }
 
-// Unlinks and deletes the child remove_this
 // @gow1 002f3b20 @gow2 003449d8
 bool node_remove_child(TiXmlNode* self, TiXmlNode* remove_this) {
     if (remove_this->parent.get() != self) return false;
@@ -319,7 +295,6 @@ bool node_remove_child(TiXmlNode* self, TiXmlNode* remove_this) {
     return true;
 }
 
-// The child after previous, or the first child if previous is null
 // @gow1 002f3bd8 @gow2 00344a90
 const TiXmlNode* node_iterate_children(const TiXmlNode* self, const TiXmlNode* previous) {
     return previous ? previous->next.get() : self->firstChild.get();
@@ -378,7 +353,6 @@ TiXmlDocument* node_get_document(TiXmlNode* self) {
     return nullptr;
 }
 
-// First child / last child / sibling whose value equals value
 // @gow1 002f453c @gow2 003453f4
 const TiXmlNode* node_first_child(const TiXmlNode* self, const char* value) {
     for (const TiXmlNode* node = self->firstChild; node; node = node->next) {
@@ -443,14 +417,11 @@ TiXmlNode* node_previous_sibling(TiXmlNode* self, const char* value) {
     return nullptr;
 }
 
-// operator<<(std::ostream&, const TiXmlNode&)
 // @gow1 002f3fb4 @gow2 00344e6c
 StdOStream* ostream_put_node(StdOStream* out, const TiXmlNode* base) {
     stream_out(base, out);
     return out;
 }
-
-// ---------------------------------------------------------------------------------------------- TiXmlBase
 
 // @gow1 002f464c @gow2 00345504 @gow1 002f46d4 @gow2 0034558c
 void string_to_buffer_construct(StringToBuffer* self, const StdString* str) {
@@ -464,9 +435,6 @@ void string_to_buffer_destruct(StringToBuffer* self) {
     if (self->buffer) mem::free_checked(self->buffer);
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlAttribute
-
-// The next / previous attribute; the sentinel (empty name and value) ends the list
 // @gow1 002f3f00 @gow2 00344db8
 const TiXmlAttribute* attribute_next(const TiXmlAttribute* self) {
     const TiXmlAttribute* next = self->next;
@@ -541,9 +509,6 @@ const TiXmlAttribute* attribute_set_find(const TiXmlAttributeSet* self, const St
     return nullptr;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlElement
-
-// The value of the first child if that is a text node
 // @gow1 002f4df8 @gow2 00345cb0
 const char* element_get_text(const TiXmlElement* self) {
     const TiXmlNode* child = self->firstChild;
@@ -554,9 +519,6 @@ const char* element_get_text(const TiXmlElement* self) {
     return nullptr;
 }
 
-// ---------------------------------------------------------------------------------------------- printing
-
-// fprintf(cfile, "    ") per level; the compiler turned it into fwrite
 static void print_indent(File* cfile, s32 depth) {
     for (s32 i = 0; i < depth; ++i) fn_0031bb88("    ", 1, 4, cfile);
 }
@@ -574,7 +536,7 @@ void comment_print(const TiXmlBase* self, File* cfile, s32 depth) {
 }
 
 // @gow1 002f48bc @gow2 00345774
-void declaration_print(const TiXmlBase* self, File* cfile, s32 /*depth*/) {
+void declaration_print(const TiXmlBase* self, File* cfile, s32) {
     auto* decl = static_cast<const TiXmlDeclaration*>(self);
     fn_0031bb88("<?xml ", 1, 6, cfile);
     if (!decl->version.empty()) fn_00324568(cfile, "version=\"%s\" ", decl->version.c_str());
@@ -583,9 +545,6 @@ void declaration_print(const TiXmlBase* self, File* cfile, s32 /*depth*/) {
     fn_0031bb88("?>", 1, 2, cfile);
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlDocument
-
-// Each top-level node on its own line
 // @gow1 002f4d60 @gow2 00345c18
 void document_print(const TiXmlBase* self, File* cfile, s32 depth) {
     for (const TiXmlNode* node = static_cast<const TiXmlNode*>(self)->firstChild; node; node = node->next) {
@@ -594,7 +553,6 @@ void document_print(const TiXmlBase* self, File* cfile, s32 depth) {
     }
 }
 
-// Streams the nodes up to and including the root element (the stream input reads one element only)
 // @gow1 002f4cbc @gow2 00345b74
 void document_stream_out(const TiXmlBase* self, StdOStream* out) {
     for (const TiXmlNode* node = static_cast<const TiXmlNode*>(self)->firstChild; node; node = node->next) {
@@ -614,8 +572,6 @@ bool document_save_file(const TiXmlDocument* self, File* fp) {
     return true;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlHandle
-
 // @gow1 002f4f90 @gow2 00345e48
 TiXmlHandle* handle_first_child(TiXmlHandle* ret, const TiXmlHandle* self) {
     TiXmlNode* child = self->node ? self->node->firstChild.get() : nullptr;
@@ -623,7 +579,6 @@ TiXmlHandle* handle_first_child(TiXmlHandle* ret, const TiXmlHandle* self) {
     return ret;
 }
 
-// The index-th child (0 = first)
 // @gow1 002f4f2c @gow2 00345de4
 TiXmlHandle* handle_child(TiXmlHandle* ret, const TiXmlHandle* self, s32 index) {
     if (self->node) {
@@ -637,8 +592,6 @@ TiXmlHandle* handle_child(TiXmlHandle* ret, const TiXmlHandle* self, s32 index) 
     ret->node = nullptr;
     return ret;
 }
-
-// ---------------------------------------------------------------------------------------------- static init
 
 // @gow1 002f4fcc @gow2 00345e84
 void static_init_and_destruction_small(int initialize, int priority) {
@@ -663,4 +616,4 @@ void xml_small_static_init() { static_init_and_destruction_small(1, 0xffff); }
 // @gow1 002f50c0 @gow2 00345f78
 void xml_small_static_term() { static_init_and_destruction_small(0, 0xffff); }
 
-}  // namespace gowc::xml
+}

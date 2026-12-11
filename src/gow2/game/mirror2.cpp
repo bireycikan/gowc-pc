@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_Mirror's state and callbacks (GOW1: game_view.cpp
-// mirror_construct / mirror_destruct / scr_mirror_*). GOW2's mirror also gives the owner's model its world joints,
-// hooks its destruct into the object's +0x44 callback, and clears each source slot as it takes the source off its
-// game view. The sources themselves: src/engine/game/mirror_source.cpp (shared).
-// The class-4 object in GOW2: state +4, owner +0x18, delay +0x2a, run +0x3c, +0x44 a callback, release +0x48,
-// type state +0x50, data +0x54 (its words at +0x5c).
 #include "gowc/types.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/c4_object.h"
@@ -12,38 +6,36 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::u8 g_007f2e44[];   // the game views (two slots; GOW1 0x6a0fec)
-void scr_mirror_run2(gowc::engine::C4Obj* o);   // 0x418d48 (vslots_hi2.cpp)
+extern gowc::u8 g_007f2e44[];
+void scr_mirror_run2(gowc::engine::C4Obj* o);
 }
 
 namespace gowc::engine {
-void model_alloc_world_joints2(Model* m);                 // 0x257a44 (model2.cpp)
-void c13_part_set_layer_mode2(u8* o, s32 mode);           // 0x27c3e4 (trail2.cpp)
+void model_alloc_world_joints2(Model* m);
+void c13_part_set_layer_mode2(u8* o, s32 mode);
 }
 
 namespace gowc::game {
 
-struct GameView;      // src/gow2/game/game_view2.cpp
-struct ViewSource;    // src/engine/game/mirror_source.cpp
-void game_view_remove_source(GameView* g, ViewSource* src);   // 0x236484 (src/engine/game/mirror_source.cpp)
+struct GameView;
+struct ViewSource;
+void game_view_remove_source(GameView* g, ViewSource* src);
 
 namespace {
 template <class T> T& fld(u8* p, u32 off) { return *reinterpret_cast<T*>(p + off); }
 
-// the mirror's state (0x14 bytes, the object's +0x50)
 struct Mirror2 {
-    be<u32> fade;                    // 0x00 the type's first word
-    be<u32> keep_bit7;               // 0x04 its second
-    bep<u8> model;                   // 0x08 the owner's first class-15 object (a C13Part)
-    bep<ViewSource> sources[2];      // 0x0c one per game view
+    be<u32> fade;                    // 0x00
+    be<u32> keep_bit7;               // 0x04
+    bep<u8> model;                   // 0x08
+    bep<ViewSource> sources[2];      // 0x0c
 };
 GOWC_SIZE(Mirror2, 0x14);
 
 bep<GameView>* game_views2() { return reinterpret_cast<bep<GameView>*>(g_007f2e44); }
-}  // namespace
+}
 
-// @gow2 00236584 @gow2 0023661c @gow2 00236620  (GOW1 mirror_destruct 0x14425c; 0x23661c / 0x236620 are branches to
-// it) its sources taken off the game views, each slot cleared
+// @gow2 00236584 @gow2 0023661c @gow2 00236620
 void mirror_destruct2(Mirror2* m) {
     for (u32 i = 0; i < 2; ++i) {
         GameView* g = game_views2()[i].get();
@@ -54,15 +46,13 @@ void mirror_destruct2(Mirror2* m) {
     }
 }
 
-// @gow2 00236624  the object's +0x44 callback: its mirror's sources taken off
+// @gow2 00236624
 void mirror_object_unhook2(engine::C4Obj* obj) {
     mirror_destruct2(ptr<Mirror2>(u32(fld<be<u32>>(reinterpret_cast<u8*>(obj), 0x50))));
 }
 
-// @gow2 00235f90  (identical code: a second copy)
-// @gow2 00235e1c  (GOW1 mirror_construct 0x143bd0) the owner's model gets its world joints; then as GOW1: the model
-// with the mirror's two words, its sound level 0, bit 61 cleared in both flag words, its layers set to mode 0 and its
-// mask rebuilt; the object's +0x44 callback set to mirror_object_unhook2
+// @gow2 00235f90
+// @gow2 00235e1c
 void mirror_construct2(Mirror2* m, engine::C4Obj* obj, const be<u32>* words) {
     u8* o = reinterpret_cast<u8*>(obj);
     u8* owner = ptr<u8>(u32(fld<be<u32>>(o, 0x18)));
@@ -83,7 +73,7 @@ void mirror_construct2(Mirror2* m, engine::C4Obj* obj, const be<u32>* words) {
     fld<bfn<void(engine::C4Obj*)>>(o, 0x44) = mirror_object_unhook2;
 }
 
-// @gow2 00418c74 @gow2 00418c18  (GOW1 scr_mirror_release 0x381ce0) the state destructed and freed
+// @gow2 00418c74 @gow2 00418c18
 void scr_mirror_release2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     if (auto* m = ptr<Mirror2>(u32(fld<be<u32>>(o, 0x50)))) {
@@ -94,11 +84,9 @@ void scr_mirror_release2(engine::C4Obj* obj) {
 }
 
 struct MirrorState;
-void mirror_update(MirrorState* m);   // 0x236c44 (src/engine/game/mirror_source.cpp)
+void mirror_update(MirrorState* m);
 
-// @gow2 00418d54  (GOW1 scr_mirror_first_run 0x381dcc) SCR_Mirror's first run: the state made from the object's
-// words; with state bit 2 and the owner not hidden (bit 0), later runs go to scr_mirror_run2 and, unless the object
-// waits, the update runs now
+// @gow2 00418d54
 void scr_mirror_first_run2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     if (!u32(fld<be<u32>>(o, 0x50))) {
@@ -115,4 +103,4 @@ void scr_mirror_first_run2(engine::C4Obj* obj) {
     mirror_update(ptr<MirrorState>(u32(fld<be<u32>>(o, 0x50))));
 }
 
-}  // namespace gowc::game
+}

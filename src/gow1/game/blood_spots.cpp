@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "/GlobGame/BloodSpots" tweaks: the blood spray
-// (0x50e81c) and the six particle systems it uses (names at 0x560974, reloaded when changed).
 #include <cstring>
 
 #include "gow1/vfs/variables.h"
@@ -16,43 +14,39 @@
 #include <cmath>
 
 namespace gowc::engine {
-void c13_part_release(void* part);   // 0x1959dc c13_record.cpp
+void c13_part_release(void* part);
 }
 
 extern "C" {
 extern gowc::u8 g_0052b760[0x4];
-extern gowc::be<gowc::f32> g_0052b750;          // the frame's scaled step (1/60 s = 1)
-extern gowc::be<gowc::u32> g_00563984;          // the default level
-extern gowc::be<gowc::u32> g_00539c40;          // offset of the flag word in a collision material record
-extern gowc::bep<void> g_0053a6b4;              // the object handle table (level_loader.cpp)
-// not decompiled yet
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::be<gowc::u32> g_00539c40;
+extern gowc::bep<void> g_0053a6b4;
 }
 
 namespace gowc::game {
 
 namespace {
 
-// a blood emitter: follows an instance (by handle) or one of its joints and drops a spot every frame
-// while its time lasts
 struct BloodEmitter {
-    engine::Vec4 dir;                          // 0x00 local spray direction (w used: a full 4D transform)
-    engine::Vec4 pos;                          // 0x10 local position
-    be<u32> handle;                     // 0x20 the instance's object handle
-    be<s16> joint;                      // 0x24 -1: the instance's own matrix
-    be<u16> time;                       // 0x26 ms left
+    engine::Vec4 dir;                          // 0x00
+    engine::Vec4 pos;                          // 0x10
+    be<u32> handle;                     // 0x20
+    be<s16> joint;                      // 0x24
+    be<u16> time;                       // 0x26
     u8 active;                          // 0x28
     u8 _29[3];
 };
 GOWC_SIZE(BloodEmitter, 0x2c);
 
-// a falling drop of blood; where it lands a decal particle burst is made
 struct BloodSpot {
     engine::Vec4 vel;                          // 0x00
     engine::Vec4 pos;                          // 0x10
-    engine::Vec4 start;                        // 0x20 where it was dropped
-    be<u16> time;                       // 0x30 ms left
+    engine::Vec4 start;                        // 0x20
+    be<u16> time;                       // 0x30
     u8 active;                          // 0x32
-    u8 kind;                            // 0x33 picks the particle system pair (light/dark)
+    u8 kind;                            // 0x33
 };
 GOWC_SIZE(BloodSpot, 0x34);
 
@@ -62,10 +56,10 @@ extern const BloodSpotsVt g_blood_spots_vt;
 
 struct BloodSpots {
     bep<const BloodSpotsVt> vt;         // 0x00
-    BloodEmitter emitters[16];          // 0x04 a ring starting at `first_emitter`
+    BloodEmitter emitters[16];          // 0x04
     BloodSpot spots[16];                // 0x2c4
     bep<engine::ObjHdr> systems[6];     // 0x604
-    bep<engine::Obj> parts[6];          // 0x61c first child of each system
+    bep<engine::Obj> parts[6];          // 0x61c
     u8 live_emitters;                   // 0x634
     u8 live_spots;                      // 0x635
     u8 first_emitter;                   // 0x636
@@ -75,7 +69,7 @@ GOWC_SIZE(BloodSpots, 0x638);
 
 struct BloodSpotsVt {
     void (*dtor)(BloodSpots* self);      // 0x00
-    void (*destroy)(BloodSpots* self);   // 0x04 dtor + free
+    void (*destroy)(BloodSpots* self);   // 0x04
 };
 
 // @gow1 000bf8b8 @gow1 000bf8c4
@@ -88,31 +82,30 @@ void blood_spots_destroy(BloodSpots* s) {
 
 const BloodSpotsVt g_blood_spots_vt = {blood_spots_dtor, blood_spots_destroy};   // @gow1 004d2968
 
-}  // namespace
+}
 
-// the "/GlobGame/BloodSpots" tweaks
 struct BloodParams {
-    be<s16> fall_time;            // 0x00 "Fall Time" ms a spot falls
+    be<s16> fall_time;            // 0x00
     u8 _02[2];
-    be<f32> offset;               // 0x04 "Offset" decal lift along the normal
-    be<f32> cone;                 // 0x08 "Cone" degrees
-    be<f32> impulse;              // 0x0c "Impulse"
-    be<f32> gravity;              // 0x10 "Gravity"
-    be<f32> nominal_distance;     // 0x14 "Nominal Distance"
-    be<f32> nominal_particles;    // 0x18 "Nominal Particles"
-    be<f32> nominal_size;         // 0x1c "Nominal Size"
-    be<s16> emit_time;            // 0x20 "Emit Time"
+    be<f32> offset;               // 0x04
+    be<f32> cone;                 // 0x08
+    be<f32> impulse;              // 0x0c
+    be<f32> gravity;              // 0x10
+    be<f32> nominal_distance;     // 0x14
+    be<f32> nominal_particles;    // 0x18
+    be<f32> nominal_size;         // 0x1c
+    be<s16> emit_time;            // 0x20
     u8 _22[2];
-    be<f32> clamp_spread_size;    // 0x24 "Clamp Spread Size"
-    be<f32> clamp_part_size;      // 0x28 "Clamp Part Size"
-    be<s32> clamp_num_part;       // 0x2c "Clamp Num Part"
+    be<f32> clamp_spread_size;    // 0x24
+    be<f32> clamp_part_size;      // 0x28
+    be<s32> clamp_num_part;       // 0x2c
 };
 GOWC_SIZE(BloodParams, 0x30);
 BloodParams g_blood_params = {1300, {}, 0.1f, 25.0f, 1.0f, 18.0f, 8.0f, 36.0f, 3.0f, 300, {}, 1.3f, 0.65f, 10};   // @gow1 0050e81c
 
 struct BloodGlobals {
-    bep<BloodSpots> state;        // 0x00 made by the first reload
-    char names[6][0x18];          // 0x04 the particle systems: 1 light, 1 dark, 2 light, ...
+    bep<BloodSpots> state;        // 0x00
+    char names[6][0x18];          // 0x04
 };
 GOWC_SIZE(BloodGlobals, 0x94);
 BloodGlobals g_blood = {};   // @gow1 00560970 @gow2 0058b9c8
@@ -122,7 +115,7 @@ bep<BloodSpots>& blood_state() { return g_blood.state; }
 char* blood_name(u32 i) { return g_blood.names[i]; }
 
 
-}  // namespace
+}
 
 // @gow1 0015be1c @gow1 0015bf38
 void c4_handle_def_init(C4HandleDef* d, u16 a, u16 b, u16 c, u16 e, void* cb, const u32* xform, const void* src,
@@ -148,8 +141,8 @@ void c4_handle_def_init(C4HandleDef* d, u16 a, u16 b, u16 c, u16 e, void* cb, co
     d->buf_size = 0;
 }
 
-void blood_spots_update();   // 0xc1620
-void blood_spots_kill();     // 0xbf640
+void blood_spots_update();
+void blood_spots_kill();
 
 // @gow1 000c018c @gow1 000c0000
 void blood_spots_construct(BloodSpots* s) {
@@ -159,7 +152,6 @@ void blood_spots_construct(BloodSpots* s) {
     engine::ObjClass* c4 = g_006cffd0[4];
     auto* o = c4->vt->create(c4, reinterpret_cast<const engine::ObjDef*>(&def));
     if (def.buf) mem::free_checked(def.buf.get());
-    // +0x30: the handle's end callback
     *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(o) + 0x30) = reinterpret_cast<void*>(blood_spots_kill);
     for (int i = 0; i < 6; ++i) {
         s->systems[i] = nullptr;
@@ -186,7 +178,7 @@ void blood_spots_clear() {
     s->live_emitters = 0;
 }
 
-// @gow1 000c0318  the six particle-system names: instantiate each and keep its first class-19 child
+// @gow1 000c0318
 void blood_spots_reload(vfs::Var*) {
     if (!blood_state()) {
         auto* s = static_cast<BloodSpots*>(mem::alloc(sizeof(BloodSpots)));
@@ -220,7 +212,7 @@ void blood_spots_reload(vfs::Var*) {
     }
 }
 
-// @gow1 000bf8d0  (the names' first chars are cleared first)
+// @gow1 000bf8d0
 void blood_spots_vars_init() {
     vfs::Var* v;
     vfs::make_dir("/GlobGame/BloodSpots");
@@ -256,7 +248,7 @@ void blood_spots_vars_init() {
     vfs::set_handler(v, blood_spots_reload);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
@@ -265,7 +257,6 @@ namespace {
 using particle::ParticleWriter;
 using particle::writer_field;
 
-// one column of a row-vector times 4x4 row-major matrix product (the PS3's fmadds chain)
 inline f32 xform(const be<f32>* m, int c, const engine::Vec4& v) {
     return std::fmaf(f32(v.w), f32(m[12 + c]),
                      std::fmaf(f32(v.z), f32(m[8 + c]), std::fmaf(f32(v.x), f32(m[c]), f32(v.y) * f32(m[4 + c]))));
@@ -273,15 +264,15 @@ inline f32 xform(const be<f32>* m, int c, const engine::Vec4& v) {
 
 inline f32 len3(f32 x, f32 y, f32 z) { return std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y))); }
 
-}  // namespace
+}
 
-// @gow1 000bf640 @gow2 000d36dc  the class-4 handle's +0x30 callback: the blood spots go
+// @gow1 000bf640 @gow2 000d36dc
 void blood_spots_kill() {
     if (BloodSpots* s = blood_state()) s->vt->destroy(s);
     blood_state() = nullptr;
 }
 
-// @gow1 000bf6a4  a spot is dropped into the first free slot (none free: nothing)
+// @gow1 000bf6a4
 void blood_spot_drop(BloodSpots* s, const engine::Vec4& pos, const engine::Vec4& vel) {
     for (BloodSpot& sp : s->spots) {
         if (sp.active) continue;
@@ -295,8 +286,7 @@ void blood_spot_drop(BloodSpots* s, const engine::Vec4& pos, const engine::Vec4&
     }
 }
 
-// @gow1 000c0708  every live emitter whose instance still exists drops a spot from its (joint's) world
-// matrix; an emitter ends when its time runs out or its instance is gone
+// @gow1 000c0708
 void blood_emitters_update(BloodSpots* s) {
     u32 alive = 0;
     for (u32 i = 0; i < 16; ++i) {
@@ -306,7 +296,6 @@ void blood_emitters_update(BloodSpots* s) {
         if (!e.active) continue;
         bool gone = true;
         const u32 handle = e.handle;
-        // the object handle table: entries of {handle, instance, obj} after an 8-byte header
         const auto* entry = ptr<be<u32>>(addr_of(g_0053a6b4.get()) + 8 + (handle & 0x1ff) * 12);
         if (u32(entry[0]) == handle && u32(entry[1]) != 0) {
             auto* in = ptr<engine::Instance>(u32(entry[1]));
@@ -332,7 +321,6 @@ void blood_emitters_update(BloodSpots* s) {
             dir.z = xform(m.m, 2, e.dir) * impulse * 16.0f;
             dir.w = xform(m.m, 3, e.dir) * impulse * 16.0f;
             blood_spot_drop(s, pos, dir);
-            // (the PS3 adds the loop index to the ring start here)
             s->first_emitter = u8((i + s->first_emitter + 1) & 0xf);
             gone = false;
         }
@@ -347,9 +335,7 @@ void blood_emitters_update(BloodSpots* s) {
     }
 }
 
-// @gow1 000c0b28  every falling spot moves (gravity); when its path hits the level (collision category
-// 0x80000000, mask 0x0d330042) on a material without flag 4 it ends in a burst of decal particles from its
-// kind's light or dark system (material flag 8), spread around the hit along the surface
+// @gow1 000c0b28
 void blood_spots_fall(BloodSpots* s) {
     BloodParams& p = g_blood_params;
     u32 alive = 0;
@@ -386,7 +372,6 @@ void blood_spots_fall(BloodSpots* s) {
             const engine::CollHit& h = engine::g_coll_hit;
             const f32 px = h.point.x, py = h.point.y, pz = h.point.z;
             const f32 nx = h.normal.x, ny = h.normal.y, nz = h.normal.z;
-            // the distance fallen (a drop of 16 or more counts as 16 * sqrt(dy / 16) in y)
             f32 dy = f32(sp.start.y) - py;
             const f32 ex0 = f32(sp.start.x) - px, ez0 = f32(sp.start.z) - pz;
             f32 dist, ratio;
@@ -407,7 +392,6 @@ void blood_spots_fall(BloodSpots* s) {
             f32 spread = f32(p.clamp_spread_size) * 16.0f;
             if (dist * cone <= spread) spread = dist * cone;
 
-            // d = the fall direction, u = n x d, w = u x n (each normalized unless zero)
             f32 dx = vx, dyv = vy, dz = vz;
             if (const f32 l = len3(dx, dyv, dz); l != 0.0f) {
                 const f32 k = 1.0f / l;
@@ -443,9 +427,8 @@ void blood_spots_fall(BloodSpots* s) {
                 const f32 a = (r2 - 0.5f) + (r2 - 0.5f);
                 const f32 b = r1 - 0.5f;
                 const f32 dn = std::fabs(std::fmaf(dz, nz, std::fmaf(dx, nx, dyv * ny)));
-                const f32 c = std::fmaf(r1, 1.0f - dn, dn);   // more spread on a glancing hit
+                const f32 c = std::fmaf(r1, 1.0f - dn, dn);
                 const f32 offset = p.offset;
-                // a random turn about the normal: q = (n sin(h), cos(h))
                 const f32 half = std::fmaf(engine::rng_next(&engine::g_rng), 6.28f, -3.14f) * 0.5f;
                 const f32 qw = math::sin_cos(half, 1);
                 const f32 sh = math::sin_cos(half, 0);
@@ -459,7 +442,6 @@ void blood_spots_fall(BloodSpots* s) {
                 const f32 m01 = xy - wz2, m10 = wz2 + xy, m12 = yz - wx2, m21 = yz + wx2;
                 const f32 m02 = xz + wy2, m20 = xz - wy2;
 
-                // the particle's position: the hit, spread along u and w, lifted along the normal
                 const f32 ox = std::fmaf(offset * nx, 16.0f,
                                          std::fmaf(spread, (b * wx) + (b * wx), std::fmaf(c, spread * (a * ux), px)));
                 const f32 oy = std::fmaf(offset * ny, 16.0f,
@@ -471,8 +453,7 @@ void blood_spots_fall(BloodSpots* s) {
                 f1[2] = oz;
                 f1[1] = oy;
                 const f32 scale = std::fmaf(r4, 0.75f, 0.25f);
-                const f32 zero_term = m12 * 0.0f;   // (the PS3 adds this to every component)
-                // the decal's two edges: u and w turned by q
+                const f32 zero_term = m12 * 0.0f;
                 const f32 ex = size * (std::fmaf(m02, uz, std::fmaf(m00, ux, m01 * uy)) + zero_term);
                 const f32 ey = size * (std::fmaf(m12, uz, std::fmaf(m10, ux, m11 * uy)) + zero_term);
                 const f32 ez = size * (std::fmaf(m22, uz, std::fmaf(m20, ux, m21 * uy)) + zero_term);
@@ -516,14 +497,13 @@ void blood_spots_fall(BloodSpots* s) {
     }
 }
 
-// @gow1 000c1620  the blood spots' frame (the class-4 handle's run callback)
+// @gow1 000c1620
 void blood_spots_update() {
     blood_emitters_update(blood_state());
     blood_spots_fall(blood_state());
 }
 
-// (for blood_spots_b.cpp 0xc0544: the state word and its constructor, BloodSpots being file-local)
 bep<void>& blood_state_word() { return *reinterpret_cast<bep<void>*>(&g_blood.state); }
 void blood_spots_construct_ext(void* s) { blood_spots_construct(static_cast<BloodSpots*>(s)); }
 
-}  // namespace gowc::game
+}

@@ -1,11 +1,3 @@
-"""SuperMedo GoW Collection decomp: relink GOW2 static initializers that are decompiled now.
-
-usage: gow2_ctors.py [--apply]
-src/gow2/boot/static_init.cpp calls a placeholder fn_XXXXXXXX for every .ctors entry not decompiled yet. When a
-GOW2 function X is tagged `@gow2 X` elsewhere (shared GOW1 C++ after gow2_tag.py, or src/gow2 code), the call is
-replaced by the C++ function under that tag (qualified with its namespace) and the placeholder declaration by a
-forward declaration. Functions in an anonymous namespace or declared static are reported, not relinked.
-"""
 import os
 import re
 import sys
@@ -21,7 +13,6 @@ TOKS = re.compile(r'namespace\s*([\w:]*)\s*\{|\{|\}')
 
 
 def namespaces_at(src):
-    """the namespaces open at the end of src ('' = anonymous), by brace matching outside comments/strings"""
     stack = []
     for m in TOKS.finditer(CODE.sub(' ', src)):
         t = m.group(0)
@@ -67,6 +58,30 @@ def find_defs(want):
     return out
 
 
+EXTERN_C = '\nextern "C" {\n'
+LINKED = re.compile(r'^    ::[\w:]+\(\);   // @gow2(?:-open)? ([0-9a-f]{8})\b', re.M)
+
+
+def link_entry(text, a, ns, fn):
+    q = '::' + ns + '::' + fn if ns else '::' + fn
+    text = re.sub(r'^    fn_%s\(\);.*$' % a, '    %s();   // @gow2 %s' % (q, a), text, flags=re.M)
+    text = text.replace('void fn_%s();\n' % a, '')
+    decl = 'namespace %s { void %s(); }\n' % (ns, fn) if ns else 'void %s();\n' % fn
+    if decl not in text:
+        k = text.index(EXTERN_C)
+        text = text[:k].rstrip('\n') + '\n' + decl + text[k:]
+    return text
+
+
+def unlink_entry(text, a):
+    text = re.sub(r'^    ::[\w:]+\(\);   // @gow2(?:-open)? %s\b.*$' % a, '    fn_%s();' % a, text, flags=re.M)
+    decl = 'void fn_%s();\n' % a
+    if decl not in text:
+        k = text.index(EXTERN_C) + len(EXTERN_C)
+        text = text[:k] + decl + text[k:]
+    return text
+
+
 def main():
     text = open(SI, encoding='utf-8').read()
     calls = re.findall(r'^    fn_([0-9a-f]{8})\(\);', text, re.M)
@@ -79,29 +94,16 @@ def main():
         if hidden:
             print('not relinked (static / anonymous namespace): %s %s::%s in %s' % (a, ns, fn, path))
             continue
-        q = '::' + ns + '::' + fn if ns else '::' + fn
-        print('relink %s -> %s (%s)' % (a, q, path))
-        text = re.sub(r'^    fn_%s\(\);   // (.*?)( \(open\))?$' % a,
-                      lambda m: '    %s();   // @gow2 %s; %s' % (q, a, m.group(1)), text, flags=re.M)
-        text = text.replace('void fn_%s();\n' % a, '')
-        decl = 'namespace %s { void %s(); }\n' % (ns, fn) if ns else 'void %s();\n' % fn
-        if decl not in text:
-            k = text.index('\n// not decompiled yet (GOW2)')
-            text = text[:k].rstrip('\n') + '\n' + decl + text[k:]
+        print('relink %s -> %s::%s (%s)' % (a, ns, fn, path))
+        text = link_entry(text, a, ns, fn)
         n += 1
-    # the other way: a relinked entry whose GOW2 address is no longer tagged (closed) anywhere else
-    linked = re.findall(r'^    ::[\w:]+\(\);   // @gow2(?:-open)? ([0-9a-f]{8});', text, re.M)
+    linked = LINKED.findall(text)
     still = find_defs(set(linked))
     for a in linked:
-        if a in still and not re.search(r'^    ::[\w:]+\(\);   // @gow2-open %s;' % a, text, re.M):
+        if a in still and not re.search(r'^    ::[\w:]+\(\);   // @gow2-open %s\b' % a, text, re.M):
             continue
         print('unlink %s (not tagged @gow2 outside static_init.cpp now)' % a)
-        text = re.sub(r'^    ::[\w:]+\(\);   // @gow2(?:-open)? %s; (.*)$' % a,
-                      lambda m: '    fn_%s();   // %s (open)' % (a, m.group(1)), text, flags=re.M)
-        decl = 'void fn_%s();\n' % a
-        if decl not in text:
-            k = text.index('// not decompiled yet (GOW2)\nextern "C" {\n') + len('// not decompiled yet (GOW2)\nextern "C" {\n')
-            text = text[:k] + decl + text[k:]
+        text = unlink_entry(text, a)
         n += 1
     if '--apply' in sys.argv and n:
         open(SI, 'w', encoding='utf-8', newline='\n').write(text)

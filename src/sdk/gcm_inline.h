@@ -1,20 +1,6 @@
-// SuperMedo God of War Collection PC - libgcm command writers (the part of libgcm that lives in the game).
-//
-// libgcm builds RSX command buffers with inline functions and a few out-of-line ones the games linked
-// statically (GOW1 0x234be0-0x23746c, GOW2 0x2ef5b0-0x2f1e3c, the same code). Each function here writes
-// exactly the words Sony's writes in the same order: a header (count << 18) | method followed by the
-// arguments. Tagged ones were checked word by word against the game's own copy (@lib lines give both
-// addresses); "unverified" ones follow the RSX method definitions and the libgcm documentation but have no
-// copy in the games to compare with. See docs/GCM.md for how to map inlined sequences in the renderer to
-// these calls, and the method list.
-//
-// The writers work on a PS3-layout CellGcmContextData (begin/end/current are big-endian 32-bit pointers;
-// command words are stored big-endian) and call the context callback when the words do not fit, like
-// libgcm. Values are native (floats as host floats), pointers are native pointers to game memory.
 #pragma once
 #include "sdk/ps3_api.h"
 
-// ---------------------------------------------------------------- constants
 enum : gowc::u32 {
     CELL_GCM_LOCATION_LOCAL = 0,
     CELL_GCM_LOCATION_MAIN = 1,
@@ -27,9 +13,9 @@ enum : gowc::u32 {
     CELL_GCM_WINDOW_PIXEL_CENTER_HALF = 0,
     CELL_GCM_WINDOW_PIXEL_CENTER_INTEGER = 1,
 
-    CELL_GCM_SURFACE_PITCH = 1,          // surface type
+    CELL_GCM_SURFACE_PITCH = 1,
     CELL_GCM_SURFACE_SWIZZLE = 2,
-    CELL_GCM_SURFACE_CENTER_1 = 0,       // antialias
+    CELL_GCM_SURFACE_CENTER_1 = 0,
     CELL_GCM_SURFACE_X1R5G5B5_Z1R5G5B5 = 1, CELL_GCM_SURFACE_X1R5G5B5_O1R5G5B5 = 2, CELL_GCM_SURFACE_R5G6B5 = 3,
     CELL_GCM_SURFACE_X8R8G8B8_Z8R8G8B8 = 4, CELL_GCM_SURFACE_X8R8G8B8_O8R8G8B8 = 5, CELL_GCM_SURFACE_A8R8G8B8 = 8,
     CELL_GCM_SURFACE_B8 = 9, CELL_GCM_SURFACE_G8B8 = 10, CELL_GCM_SURFACE_F_W16Z16Y16X16 = 11,
@@ -51,7 +37,6 @@ enum : gowc::u32 {
     CELL_GCM_TRANSFER_LOCAL_TO_LOCAL = 2, CELL_GCM_TRANSFER_MAIN_TO_MAIN = 3,
 };
 
-// error codes (cellGcm*)
 enum : gowc::u32 {
     CELL_GCM_ERROR_FAILURE = 0x802100ff,
     CELL_GCM_ERROR_NO_IO_PAGE_TABLE = 0x80210001,
@@ -61,15 +46,12 @@ enum : gowc::u32 {
     CELL_GCM_ERROR_ADDRESS_OVERWRAP = 0x80210005,
 };
 
-// RSX methods (byte offsets; docs/GCM.md has the full list with what the PC renderer does with each)
 enum : gowc::u32 {
-    // NV406E (host FIFO)
     CELL_GCM_NV406E_SET_REFERENCE = 0x0050,
     CELL_GCM_NV406E_SET_CONTEXT_DMA_SEMAPHORE = 0x0060,
     CELL_GCM_NV406E_SEMAPHORE_OFFSET = 0x0064,
     CELL_GCM_NV406E_SEMAPHORE_ACQUIRE = 0x0068,
     CELL_GCM_NV406E_SEMAPHORE_RELEASE = 0x006c,
-    // NV4097 (3D)
     CELL_GCM_NV4097_SET_CONTEXT_DMA_COLOR_B = 0x018c,
     CELL_GCM_NV4097_SET_CONTEXT_DMA_COLOR_A = 0x0194,
     CELL_GCM_NV4097_SET_CONTEXT_DMA_ZETA = 0x0198,
@@ -161,25 +143,22 @@ enum : gowc::u32 {
     CELL_GCM_NV4097_SET_SHADER_PACKER = 0x1fec,
     CELL_GCM_NV4097_SET_VERTEX_ATTRIB_INPUT_MASK = 0x1ff0,
     CELL_GCM_NV4097_SET_VERTEX_ATTRIB_OUTPUT_MASK = 0x1ff4,
-    // NV0039 (memory to memory)
     CELL_GCM_NV0039_SET_CONTEXT_DMA_BUFFER_IN = 0x2184,
     CELL_GCM_NV0039_OFFSET_IN = 0x230c,
-    // driver (GCM_FLIP_COMMAND etc.)
     CELL_GCM_FLIP_COMMAND = 0xfeac,
 };
 
 constexpr gowc::u32 CELL_GCM_METHOD(gowc::u32 method, gowc::u32 count) { return (count << 18) | method; }
 constexpr gowc::u32 CELL_GCM_METHOD_NI(gowc::u32 method, gowc::u32 count) { return 0x40000000u | (count << 18) | method; }
-constexpr gowc::u32 CELL_GCM_JUMP(gowc::u32 offset) { return 0x20000000u | offset; }   // old-style jump (what libgcm writes)
+constexpr gowc::u32 CELL_GCM_JUMP(gowc::u32 offset) { return 0x20000000u | offset; }
 constexpr gowc::u32 CELL_GCM_CALL(gowc::u32 offset) { return offset | 2; }
 constexpr gowc::u32 CELL_GCM_RETURN = 0x00020000;
 constexpr gowc::u32 CELL_GCM_DMA_LOCAL = 0xfeed0000, CELL_GCM_DMA_MAIN = 0xfeed0001;
 
-// ---------------------------------------------------------------- structures the writers read
 namespace gowc::ps3 {
 
 struct CellGcmSurface {
-    u8 type;                 // 0x00 CELL_GCM_SURFACE_PITCH / SWIZZLE
+    u8 type;                 // 0x00
     u8 antialias;            // 0x01
     u8 colorFormat;          // 0x02
     u8 colorTarget;          // 0x03
@@ -199,9 +178,9 @@ GOWC_OFFSET(CellGcmSurface, depthOffset, 0x2c);
 GOWC_OFFSET(CellGcmSurface, x, 0x38);
 
 struct CellGcmTexture {
-    u8 format;               // 0x00 CELL_GCM_TEXTURE_* | LN | UN
+    u8 format;               // 0x00
     u8 mipmap;               // 0x01
-    u8 dimension;            // 0x02 1, 2, 3
+    u8 dimension;            // 0x02
     u8 cubemap;              // 0x03
     be<u32> remap;           // 0x04
     be<u16> width, height, depth;   // 0x08
@@ -213,7 +192,6 @@ struct CellGcmTexture {
 GOWC_SIZE(CellGcmTexture, 24);
 GOWC_OFFSET(CellGcmTexture, offset, 0x14);
 
-// cgb (Cg binary) program configurations, as the runtime fills them
 struct CellCgbVertexProgramConfiguration {
     be<u16> instructionSlot;
     be<u16> instructionCount;
@@ -224,7 +202,7 @@ struct CellCgbVertexProgramConfiguration {
 GOWC_SIZE(CellCgbVertexProgramConfiguration, 8);
 
 struct CellCgbFragmentProgramConfiguration {
-    be<u32> offset;               // 0x00 ucode offset (RSX local or io)
+    be<u32> offset;               // 0x00
     be<u32> attributeInputMask;   // 0x04
     be<u16> texCoordsInputMask;   // 0x08
     be<u16> texCoords2D;          // 0x0a
@@ -236,18 +214,15 @@ struct CellCgbFragmentProgramConfiguration {
 };
 GOWC_SIZE(CellCgbFragmentProgramConfiguration, 0x18);
 
-}  // namespace gowc::ps3
+}
 
-// The libgcm current context. libgcm's own global (the cellGcm* calls without a context use it).
-// @gow1 007fd500 / @gow2 00826d5c (defined in src/sdk/gcm.cpp)
+// @gow1 007fd500 @gow2 00826d5c
 extern "C" gowc::bep<gowc::ps3::CellGcmContextData> gCellGcmCurrentContext;
 
 namespace gowc::gcm {
-void wait_briefly();   // the 30 us sleep libgcm's wait loops use (src/sdk/gcm.cpp)
+void wait_briefly();
 }
 
-// ---------------------------------------------------------------- writers
-// All take the context first, like the out-of-line copies in the games.
 using gowc::u8;
 using gowc::u16;
 using gowc::u32;
@@ -261,10 +236,9 @@ using gowc::ps3::CellCgbVertexProgramConfiguration;
 
 namespace gowc::gcm {
 inline u32 fbits(f32 f) { u32 v; std::memcpy(&v, &f, 4); return v; }
-// the next n words of the context (after cellGcmReserveMethodSize)
 inline be<u32>* cur(CellGcmContextData* ctx) { return ctx->current.get(); }
 inline void advance(CellGcmContextData* ctx, be<u32>* p) { ctx->current = p; }
-}  // namespace gowc::gcm
+}
 
 // @lib gow1 00235cdc cellGcmReserveMethodSize
 // @lib gow2 002f06ac cellGcmReserveMethodSize
@@ -274,7 +248,6 @@ inline s32 cellGcmReserveMethodSize(CellGcmContextData* ctx, u32 count) {
 }
 
 namespace gowc::gcm {
-// one method with one argument: reserve 2 words
 inline void method1(CellGcmContextData* ctx, u32 m, u32 v) {
     cellGcmReserveMethodSize(ctx, 2);
     be<u32>* p = cur(ctx);
@@ -289,9 +262,7 @@ inline void method1_unsafe(CellGcmContextData* ctx, u32 m, u32 v) {
     advance(ctx, p + 2);
 }
 inline void measure(CellGcmContextData* ctx, u32 words) { ctx->current = ctx->current.get() + words; }
-}  // namespace gowc::gcm
-
-// ---- init / flush / flip
+}
 
 // @lib gow1 00234de8 cellGcmInit
 // @lib gow2 002ef7b8 cellGcmInit
@@ -302,8 +273,6 @@ inline s32 cellGcmInit(u32 cmdSize, u32 ioSize, void* ioAddress) {
 // @lib gow1 00234dc0 cellGcmSetDefaultCommandBuffer @lib gow2 002ef790 cellGcmSetDefaultCommandBuffer
 inline void cellGcmSetDefaultCommandBuffer() { _cellGcmFunc15(&gCellGcmCurrentContext); }
 
-// Lets the RSX run up to ctx->current (ctx is in io-mapped memory). The store to put is a release: every
-// command word before it is visible to the RSX thread first.
 // @lib gow1 00234ec0 cellGcmFlush
 // @lib gow2 002ef890 cellGcmFlush
 inline void cellGcmFlush(CellGcmContextData* ctx) {
@@ -344,10 +313,7 @@ inline void cellGcmSetJumpCommandUnsafe(CellGcmContextData* ctx, u32 offset) {
     gowc::gcm::advance(ctx, p + 1);
 }
 
-// ---------------------------------------------------------------- the user command buffer (GOW1 links these
-// but never calls them)
-// libgcm's context for a buffer the game supplies (defined in src/sdk/gcm.cpp)
-extern "C" CellGcmContextData g_gcm_user_context;   // 0x7fd4f0
+extern "C" CellGcmContextData g_gcm_user_context;
 
 // @lib gow1 00234b98 cellGcmSetCurrentBuffer @lib gow2 002ef568 cellGcmSetCurrentBuffer
 inline void cellGcmSetCurrentBuffer(gowc::be<u32>* addr, u32 size) {
@@ -360,12 +326,11 @@ inline void cellGcmSetCurrentBuffer(gowc::be<u32>* addr, u32 size) {
 inline void cellGcmSetUserCallback(gowc::ps3::CellGcmContextCallback* callback) {
     g_gcm_user_context.callback = callback;
 }
-// @lib gow1 00234b7c the @lib gow2 002ef54c the current context's next command word
+// @lib gow1 00234b7c the @lib gow2 002ef54c the
 inline gowc::be<u32>* gcm_current_command() { return gCellGcmCurrentContext->current.get(); }
-// @lib gow1 00234d80 the @lib gow2 002ef750 the context's callback for count more words
+// @lib gow1 00234d80 the @lib gow2 002ef750 the
 inline s32 gcm_call_callback(CellGcmContextData* ctx, u32 count) { return ctx->callback(ctx, count); }
-// @lib gow1 00234e28 the @lib gow2 002ef7f8 the RSX sent back to io offset 0x1000 (a jump, put moved there, get waited for), then
-// the default FIFO sizes set again
+// @lib gow1 00234e28 the @lib gow2 002ef7f8 the
 inline void gcm_restart_default_fifo(CellGcmContextData* ctx) {
     cellGcmSetJumpCommand(ctx, 0x1000);
     gowc::ps3::CellGcmControl* ctrl = cellGcmGetControlRegister();
@@ -373,19 +338,19 @@ inline void gcm_restart_default_fifo(CellGcmContextData* ctx) {
     while (gowc::bswap(__atomic_load_n(&ctrl->get.raw, __ATOMIC_ACQUIRE)) != 0x1000) gowc::gcm::wait_briefly();
     cellGcmSetDefaultFifoSize(cellGcmGetDefaultCommandWordSize(), cellGcmGetDefaultSegmentWordSize());
 }
-inline void cellGcmSetCallCommand(CellGcmContextData* ctx, u32 offset) {   // unverified (no copy in the games)
+inline void cellGcmSetCallCommand(CellGcmContextData* ctx, u32 offset) {
     cellGcmReserveMethodSize(ctx, 1);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
     p[0] = CELL_GCM_CALL(offset);
     gowc::gcm::advance(ctx, p + 1);
 }
-inline void cellGcmSetReturnCommand(CellGcmContextData* ctx) {   // unverified
+inline void cellGcmSetReturnCommand(CellGcmContextData* ctx) {
     cellGcmReserveMethodSize(ctx, 1);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
     p[0] = CELL_GCM_RETURN;
     gowc::gcm::advance(ctx, p + 1);
 }
-inline void cellGcmSetNopCommand(CellGcmContextData* ctx, u32 count) {   // unverified
+inline void cellGcmSetNopCommand(CellGcmContextData* ctx, u32 count) {
     cellGcmReserveMethodSize(ctx, count);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
     for (u32 i = 0; i < count; i++) p[i] = 0u;
@@ -404,7 +369,7 @@ inline void cellGcmSetWaitLabel(CellGcmContextData* ctx, u8 index, u32 value) {
     gowc::gcm::advance(ctx, p + 4);
 }
 
-inline void cellGcmSetWriteCommandLabel(CellGcmContextData* ctx, u8 index, u32 value) {   // unverified
+inline void cellGcmSetWriteCommandLabel(CellGcmContextData* ctx, u8 index, u32 value) {
     cellGcmReserveMethodSize(ctx, 4);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
     p[0] = CELL_GCM_METHOD(CELL_GCM_NV406E_SEMAPHORE_OFFSET, 1);
@@ -414,7 +379,6 @@ inline void cellGcmSetWriteCommandLabel(CellGcmContextData* ctx, u8 index, u32 v
     gowc::gcm::advance(ctx, p + 4);
 }
 
-// The back end swaps bytes 0 and 2 of the value back (libgcm stores it swizzled)
 // @lib gow1 00235174 cellGcmSetWriteBackEndLabel
 // @lib gow2 002efb44 cellGcmSetWriteBackEndLabel
 inline void cellGcmSetWriteBackEndLabel(CellGcmContextData* ctx, u8 index, u32 value) {
@@ -427,7 +391,7 @@ inline void cellGcmSetWriteBackEndLabel(CellGcmContextData* ctx, u8 index, u32 v
     gowc::gcm::advance(ctx, p + 4);
 }
 
-inline void cellGcmSetWriteTextureLabel(CellGcmContextData* ctx, u8 index, u32 value) {   // unverified
+inline void cellGcmSetWriteTextureLabel(CellGcmContextData* ctx, u8 index, u32 value) {
     cellGcmReserveMethodSize(ctx, 4);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
     p[0] = CELL_GCM_METHOD(CELL_GCM_NV4097_SET_SEMAPHORE_OFFSET, 1);
@@ -437,7 +401,6 @@ inline void cellGcmSetWriteTextureLabel(CellGcmContextData* ctx, u8 index, u32 v
     gowc::gcm::advance(ctx, p + 4);
 }
 
-// Waits (on the RSX) until the last flip is on screen
 // @lib gow1 00235e50 cellGcmSetWaitFlip
 // @lib gow2 002f0820 cellGcmSetWaitFlip
 inline void cellGcmSetWaitFlip(CellGcmContextData* ctx) { cellGcmSetWaitLabel(ctx, 1, 0); }
@@ -459,8 +422,6 @@ inline s32 cellGcmSetFlipWithWaitLabel(CellGcmContextData* ctx, u32 id, u32 labe
     _cellGcmSetFlipCommandWithWaitLabel(ctx, id, labelIndex, labelValue);
     return 0;
 }
-
-// ---- surfaces, clears
 
 // @lib gow1 002360c0 cellGcmSetSurfaceWindow
 // @lib gow2 002f0a90 cellGcmSetSurfaceWindow
@@ -504,7 +465,6 @@ inline void cellGcmSetSurfaceWindow(CellGcmContextData* ctx, const CellGcmSurfac
     p[31] = (h - ((h >> 12) & 1)) | (origin << 12) | (pixelCenter << 16);
     gowc::gcm::advance(ctx, p + 32);
 }
-// libgcm's cellGcmSetSurface: bottom-left origin, half-pixel centers (unverified: neither game calls it)
 inline void cellGcmSetSurface(CellGcmContextData* ctx, const CellGcmSurface* s) {
     cellGcmSetSurfaceWindow(ctx, s, CELL_GCM_WINDOW_ORIGIN_BOTTOM, CELL_GCM_WINDOW_PIXEL_CENTER_HALF);
 }
@@ -516,7 +476,7 @@ inline void cellGcmSetClearSurface(CellGcmContextData* ctx, u32 mask) {
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
     p[0] = CELL_GCM_METHOD(CELL_GCM_NV4097_CLEAR_SURFACE, 1);
     p[1] = mask;
-    p[2] = CELL_GCM_METHOD(0x0100, 1);   // NV4097_NO_OPERATION
+    p[2] = CELL_GCM_METHOD(0x0100, 1);
     p[3] = 0u;
     gowc::gcm::advance(ctx, p + 4);
 }
@@ -528,8 +488,6 @@ inline void cellGcmSetClearColor(CellGcmContextData* ctx, u32 color) { gowc::gcm
 // @lib gow1 00235434 cellGcmSetClearDepthStencil
 // @lib gow2 002efe04 cellGcmSetClearDepthStencil
 inline void cellGcmSetClearDepthStencil(CellGcmContextData* ctx, u32 value) { gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_ZSTENCIL_CLEAR_VALUE, value); }
-
-// ---- fixed-function state (one method each)
 
 // @lib gow1 0023524c cellGcmSetAlphaFunc
 // @lib gow2 002efc1c cellGcmSetAlphaFunc
@@ -636,7 +594,6 @@ inline void cellGcmSetScissor(CellGcmContextData* ctx, u16 x, u16 y, u16 w, u16 
     gowc::gcm::advance(ctx, p + 3);
 }
 
-// scale/offset: 4 floats each (native)
 // @lib gow1 00235ea4 cellGcmSetViewport
 // @lib gow2 002f0874 cellGcmSetViewport
 inline void cellGcmSetViewport(CellGcmContextData* ctx, u16 x, u16 y, u16 w, u16 h, f32 zmin, f32 zmax, const f32 scale[4],
@@ -649,7 +606,7 @@ inline void cellGcmSetViewport(CellGcmContextData* ctx, u16 x, u16 y, u16 w, u16
     p[3] = CELL_GCM_METHOD(CELL_GCM_NV4097_SET_CLIP_MIN, 2);
     p[4] = gowc::gcm::fbits(zmin);
     p[5] = gowc::gcm::fbits(zmax);
-    for (int k = 0; k < 2; k++) {   // libgcm writes the transform twice
+    for (int k = 0; k < 2; k++) {
         gowc::be<u32>* q = p + 6 + 9 * k;
         q[0] = CELL_GCM_METHOD(CELL_GCM_NV4097_SET_VIEWPORT_OFFSET, 8);
         for (int i = 0; i < 4; i++) q[1 + i] = gowc::gcm::fbits(offset[i]);
@@ -667,7 +624,7 @@ inline void cellGcmSetBlendFuncUnsafe(CellGcmContextData* ctx, u16 sfcolor, u16 
     p[2] = u32(dfcolor) | (u32(dfalpha) << 16);
     gowc::gcm::advance(ctx, p + 3);
 }
-inline void cellGcmSetBlendFunc(CellGcmContextData* ctx, u16 sfcolor, u16 dfcolor, u16 sfalpha, u16 dfalpha) {   // unverified
+inline void cellGcmSetBlendFunc(CellGcmContextData* ctx, u16 sfcolor, u16 dfcolor, u16 sfalpha, u16 dfalpha) {
     cellGcmReserveMethodSize(ctx, 3);
     cellGcmSetBlendFuncUnsafe(ctx, sfcolor, dfcolor, sfalpha, dfalpha);
 }
@@ -675,14 +632,13 @@ inline void cellGcmSetBlendFunc(CellGcmContextData* ctx, u16 sfcolor, u16 dfcolo
 // @lib gow1 00236e6c cellGcmSetDepthMaskUnsafe
 // @lib gow2 002f183c cellGcmSetDepthMaskUnsafe
 inline void cellGcmSetDepthMaskUnsafe(CellGcmContextData* ctx, u32 enable) { gowc::gcm::method1_unsafe(ctx, CELL_GCM_NV4097_SET_DEPTH_MASK, enable); }
-inline void cellGcmSetDepthMask(CellGcmContextData* ctx, u32 enable) { gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_DEPTH_MASK, enable); }   // unverified
+inline void cellGcmSetDepthMask(CellGcmContextData* ctx, u32 enable) { gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_DEPTH_MASK, enable); }
 
 // @lib gow1 00236eb4 cellGcmSetBlendEnableUnsafe
 // @lib gow2 002f1884 cellGcmSetBlendEnableUnsafe
 inline void cellGcmSetBlendEnableUnsafe(CellGcmContextData* ctx, u32 enable) { gowc::gcm::method1_unsafe(ctx, CELL_GCM_NV4097_SET_BLEND_ENABLE, enable); }
-inline void cellGcmSetBlendEnable(CellGcmContextData* ctx, u32 enable) { gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_BLEND_ENABLE, enable); }   // unverified
+inline void cellGcmSetBlendEnable(CellGcmContextData* ctx, u32 enable) { gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_BLEND_ENABLE, enable); }
 
-// unverified one-method writers (RSX method definitions; the games inline these, see docs/GCM.md)
 inline void cellGcmSetBlendEnableMrt(CellGcmContextData* ctx, u32 mrt1, u32 mrt2, u32 mrt3) {
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_BLEND_ENABLE_MRT, (mrt1 << 1) | (mrt2 << 2) | (mrt3 << 3));
 }
@@ -713,7 +669,7 @@ inline void method3(CellGcmContextData* ctx, u32 m, u32 a, u32 b, u32 c) {
     p[3] = c;
     advance(ctx, p + 4);
 }
-}  // namespace gowc::gcm
+}
 inline void cellGcmSetStencilFunc(CellGcmContextData* ctx, u32 func, s32 ref, u32 mask) {
     gowc::gcm::method3(ctx, CELL_GCM_NV4097_SET_STENCIL_FUNC, func, u32(ref), mask);
 }
@@ -737,7 +693,6 @@ inline void cellGcmSetPolygonOffset(CellGcmContextData* ctx, f32 factor, f32 uni
     p[2] = gowc::gcm::fbits(units);
     gowc::gcm::advance(ctx, p + 3);
 }
-// GOW1 0x20c580 inlines this one (with 0xFFFF0000 | ... as the sample mask)
 inline void cellGcmSetAntiAliasingControl(CellGcmContextData* ctx, u32 enable, u32 alphaToCoverage, u32 alphaToOne, u32 sampleMask) {
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_ANTI_ALIASING_CONTROL, enable | (alphaToCoverage << 4) | (alphaToOne << 8) | (sampleMask << 16));
 }
@@ -761,8 +716,6 @@ inline void cellGcmSetVertexData4f(CellGcmContextData* ctx, u8 index, const f32 
     for (int i = 0; i < 4; i++) p[1 + i] = gowc::gcm::fbits(v[i]);
     gowc::gcm::advance(ctx, p + 5);
 }
-
-// ---- programs
 
 // @lib gow1 002370bc cellGcmSetFragmentProgramLoadLocation
 // @lib gow2 002f1a8c cellGcmSetFragmentProgramLoadLocation
@@ -793,9 +746,6 @@ inline void cellGcmSetFragmentProgramLoad(CellGcmContextData* ctx, const CellCgb
     cellGcmSetFragmentProgramLoadLocation(ctx, conf, CELL_GCM_LOCATION_LOCAL);
 }
 
-// Unverified: the vertex program upload runs on the SPUs in GOW1 (Renderer_SPU); the word count matches the
-// game's measure function (0x236fa0) but the TRANSFORM_TIMEOUT value is a guess (the PC renderer ignores it).
-// ucode: the program's 16-byte instructions as big-endian words in game memory.
 inline void cellGcmSetVertexProgramLoad(CellGcmContextData* ctx, const CellCgbVertexProgramConfiguration* conf, const void* ucode) {
     u32 slot = conf->instructionSlot, count = conf->instructionCount;
     const gowc::be<u32>* src = static_cast<const gowc::be<u32>*>(ucode);
@@ -818,8 +768,6 @@ inline void cellGcmSetVertexProgramLoad(CellGcmContextData* ctx, const CellCgbVe
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_TRANSFORM_TIMEOUT, conf->registerCount <= 32 ? 0x0020ffffu : 0x0030ffffu);
 }
 
-// Unverified (no copy in the games); `words` 32-bit values (4 per constant), native floats, from register
-// `baseConst` on. Same word count as the game's measure function 0x236fe0.
 inline void cellGcmSetVertexProgramParameterBlock(CellGcmContextData* ctx, u32 baseConst, u32 words, const f32* value) {
     for (u32 done = 0; done < words;) {
         u32 n = words - done < 32 ? words - done : 32;
@@ -832,8 +780,6 @@ inline void cellGcmSetVertexProgramParameterBlock(CellGcmContextData* ctx, u32 b
         done += n;
     }
 }
-
-// ---- textures, vertex arrays
 
 // @lib gow1 002372dc cellGcmSetTextureBorder
 // @lib gow2 002f1cac cellGcmSetTextureBorder
@@ -856,7 +802,6 @@ inline void cellGcmSetTextureBorder(CellGcmContextData* ctx, u8 index, const Cel
 // @lib gow2 002f0a68 cellGcmSetTexture
 inline void cellGcmSetTexture(CellGcmContextData* ctx, u8 index, const CellGcmTexture* t) { cellGcmSetTextureBorder(ctx, index, t, 1); }
 
-// unverified texture state writers (bit layout as the PC renderer decodes it)
 inline void cellGcmSetTextureControl(CellGcmContextData* ctx, u8 index, u32 enable, u16 minlod, u16 maxlod, u8 maxaniso) {
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_TEXTURE_CONTROL0 + 0x20u * index,
                        (enable << 31) | ((u32(minlod) & 0xfff) << 19) | ((u32(maxlod) & 0xfff) << 7) | (u32(maxaniso) << 4));
@@ -886,15 +831,13 @@ inline void cellGcmSetVertexDataArray(CellGcmContextData* ctx, u8 index, u16 fre
     gowc::gcm::advance(ctx, p + 4);
 }
 
-// ---- draws
-
 // @lib gow1 002363a8 cellGcmSetDrawArrays
 // @lib gow2 002f0d78 cellGcmSetDrawArrays
 inline void cellGcmSetDrawArrays(CellGcmContextData* ctx, u8 mode, u32 first, u32 count) {
     u32 c = count - 1;
     cellGcmReserveMethodSize(ctx, 8);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
-    p[0] = CELL_GCM_METHOD_NI(CELL_GCM_NV4097_INVALIDATE_VERTEX_FILE, 3);   // 0x400c1714
+    p[0] = CELL_GCM_METHOD_NI(CELL_GCM_NV4097_INVALIDATE_VERTEX_FILE, 3);
     p[1] = 0u;
     p[2] = 0u;
     p[3] = 0u;
@@ -904,7 +847,7 @@ inline void cellGcmSetDrawArrays(CellGcmContextData* ctx, u8 mode, u32 first, u3
     p[7] = ((c & 0xff) << 24) | first;
     gowc::gcm::advance(ctx, p + 8);
     u32 next = first + (c & 0xff) + 1;
-    u32 n = c >> 8;   // further batches of 256 vertices
+    u32 n = c >> 8;
     for (u32 k = n / 0x7ff; k; k--) {
         cellGcmReserveMethodSize(ctx, 0x800);
         p = gowc::gcm::cur(ctx);
@@ -922,12 +865,11 @@ inline void cellGcmSetDrawArrays(CellGcmContextData* ctx, u8 mode, u32 first, u3
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_BEGIN_END, 0);
 }
 
-// indices: an RSX offset (location LOCAL or MAIN), type CELL_GCM_DRAW_INDEX_ARRAY_TYPE_32 / _16
 // @lib gow1 002366e4 cellGcmSetDrawIndexArray
 // @lib gow2 002f10b4 cellGcmSetDrawIndexArray
 inline void cellGcmSetDrawIndexArray(CellGcmContextData* ctx, u8 mode, u32 count, u8 type, u8 location, u32 indices) {
     u32 off = indices & 0x1fffffffu;
-    u32 lead = ((off + 0x7f) & ~0x7fu) - off;   // indices before the next 128-byte boundary
+    u32 lead = ((off + 0x7f) & ~0x7fu) - off;
     lead = type == CELL_GCM_DRAW_INDEX_ARRAY_TYPE_32 ? lead >> 2 : lead >> 1;
     cellGcmReserveMethodSize(ctx, 7);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
@@ -968,14 +910,13 @@ inline void cellGcmSetDrawIndexArray(CellGcmContextData* ctx, u8 mode, u32 count
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_BEGIN_END, 0);
 }
 
-// data: `count` 32-bit words of vertex data, in the order of the enabled attributes (native values)
 // @lib gow1 00236ad0 cellGcmSetDrawInlineArray
 // @lib gow2 002f14a0 cellGcmSetDrawInlineArray
 inline void cellGcmSetDrawInlineArray(CellGcmContextData* ctx, u8 mode, u32 count, const void* data) {
     const u32* src = static_cast<const u32*>(data);
     cellGcmReserveMethodSize(ctx, 6);
     gowc::be<u32>* p = gowc::gcm::cur(ctx);
-    p[0] = CELL_GCM_METHOD_NI(CELL_GCM_NV4097_INVALIDATE_VERTEX_FILE, 3);   // 0x400c1714
+    p[0] = CELL_GCM_METHOD_NI(CELL_GCM_NV4097_INVALIDATE_VERTEX_FILE, 3);
     p[1] = 0u;
     p[2] = 0u;
     p[3] = 0u;
@@ -995,7 +936,6 @@ inline void cellGcmSetDrawInlineArray(CellGcmContextData* ctx, u8 mode, u32 coun
     gowc::gcm::method1(ctx, CELL_GCM_NV4097_SET_BEGIN_END, 0);
 }
 
-// ---- memory transfer (NV0039), unverified word order (the RSX acts on BUFFER_NOTIFY, written last)
 inline void cellGcmSetTransferData(CellGcmContextData* ctx, u8 mode, u32 dstOffset, s32 dstPitch, u32 srcOffset, s32 srcPitch,
                                    s32 bytesPerRow, s32 rowCount) {
     u32 in = (mode == CELL_GCM_TRANSFER_MAIN_TO_LOCAL || mode == CELL_GCM_TRANSFER_MAIN_TO_MAIN) ? CELL_GCM_DMA_MAIN : CELL_GCM_DMA_LOCAL;
@@ -1017,17 +957,14 @@ inline void cellGcmSetTransferData(CellGcmContextData* ctx, u8 mode, u32 dstOffs
         p[4] = u32(dstPitch);
         p[5] = u32(bytesPerRow);
         p[6] = u32(rows);
-        p[7] = 0x101u;   // 1-byte input and output increments
-        p[8] = 0u;       // BUFFER_NOTIFY: starts the copy
+        p[7] = 0x101u;
+        p[8] = 0u;
         gowc::gcm::advance(ctx, p + 9);
         srcOffset += u32(srcPitch * rows);
         dstOffset += u32(dstPitch * rows);
         rowCount -= rows;
     }
 }
-
-// ---- size measurement: these only advance `current` by the size the real writer would use (the games
-// call them on a scratch context to size command buffers). Names of the first two are not known.
 
 // @lib gow1 00236efc gcmMeasureOneWord
 // @lib gow2 002f18cc gcmMeasureOneWord

@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the GlobalData and LevelData script variables
-// (0x18538-0x186b4, 0x19520, 0x1959c, 0x1af10, 0x1bd04) and the two level script types that declare them
-// (0x1db40 LevelData, 0x1dd90 GlobalData).
-//
-// A declaring object names `count` variables (its _4a) from index `first` (its _48) of its level's record:
-// the names follow its own name (a type byte, then the name, each). GlobalData variables are kept by name
-// across levels (at most 0x80, strings 16 bytes); LevelData ones are per record (at most 0x4ff in all). The
-// scripts reach a variable by its index in the record of the object whose code runs (eval_obj).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -15,8 +7,8 @@
 
 namespace gowc::game {
 
-void pending_add(LevelScriptObj* o, s32 priority);         // script_triggers.cpp 0x19ca0
-u32 handler_instance_kept(LevelScriptObj* o);              // script_triggers.cpp 0x1a964
+void pending_add(LevelScriptObj* o, s32 priority);
+u32 handler_instance_kept(LevelScriptObj* o);
 
 namespace {
 
@@ -35,16 +27,15 @@ u32 eval(LevelScriptObj* o, ScriptParam& p, u32 kind) {
     return u32(p.value);
 }
 
-// the declaring types' parameters after the base ones: the priority, then 16 initialisers
 struct DeclareParams {
-    ScriptParam priority;   // 0xa8 int
-    ScriptParam init[16];   // 0xb0 run for their effect
+    ScriptParam priority;   // 0xa8
+    ScriptParam init[16];   // 0xb0
 };
 DeclareParams& declare_params(LevelScriptObj* o) { return *reinterpret_cast<DeclareParams*>(o + 1); }
 
-}  // namespace
+}
 
-// @gow1 00018538  a record's GlobalData indexes reserved up to first + count
+// @gow1 00018538
 void global_reserve(VisitedRecord* r, s32 first, s32 count) {
     if (s32(r->words[5]) == 0) r->words[4] = u32(sv().global_next);
     if (first + count <= s32(r->words[5])) return;
@@ -52,7 +43,7 @@ void global_reserve(VisitedRecord* r, s32 first, s32 count) {
     sv().global_next = count + first + s32(r->words[4]);
 }
 
-// @gow1 00019520  ... LevelData ones
+// @gow1 00019520
 void level_reserve(VisitedRecord* r, s32 first, s32 count) {
     if (s32(r->words[7]) == 0) r->words[6] = u32(sv().level_next);
     if (s32(r->words[7]) < first + count) {
@@ -62,14 +53,13 @@ void level_reserve(VisitedRecord* r, s32 first, s32 count) {
     }
 }
 
-// @gow1 0001959c  a record's GlobalData index named: the entry of that name, else the first free one (a
-// string one gets the next text slot)
+// @gow1 0001959c
 void global_declare(VisitedRecord* r, s32 index, const char* name, u8 type) {
     be<s16>& slot = sv().global_index[index + s32(r->words[4])];
     if (s16(slot) >= 0) return;
     u32 strings = 0;
     for (u32 i = 0;; ++i) {
-        if (i >= 0x80) {   // (the PS3 goes on past the table, printing this for every entry)
+        if (i >= 0x80) {
             std::puts("Too many GlobalData variables!");
             return;
         }
@@ -91,7 +81,7 @@ void global_declare(VisitedRecord* r, s32 index, const char* name, u8 type) {
     }
 }
 
-// @gow1 00018648  a record's LevelData index named
+// @gow1 00018648
 void level_declare(VisitedRecord* r, s32 index, const char* name, u8 type) {
     sv().levels[index + s32(r->words[6])].name_type = (addr_of(name) << 2) | (type & 3);
 }
@@ -99,17 +89,15 @@ void level_declare(VisitedRecord* r, s32 index, const char* name, u8 type) {
 // @gow1 00018578
 void global_defaults_set(u32 on) { sv().global_defaults = on; }
 
-// @gow1 00018584  the running object's GlobalData variable `index`
+// @gow1 00018584
 GlobalVar* global_var(u32 index) {
     return &sv().globals[s16(sv().global_index[index + u32(record_of_running().words[4])])];
 }
 
-// @gow1 00018678  ... LevelData variable
+// @gow1 00018678
 LevelVar* level_var(u32 index) { return &sv().levels[index + u32(record_of_running().words[6])]; }
 
-// the tables' slots
-
-// @gow1 000185dc  (a string: its text)
+// @gow1 000185dc
 void global_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     GlobalVar* g = global_var(index);
     if (g->type != engine::kScriptString) {
@@ -119,7 +107,7 @@ void global_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     *out = addr_of(&sv().global_strings[0][0] + u32(g->value));
 }
 
-// @gow1 0001af10  while defaults are given only the first write counts (and is kept as the default)
+// @gow1 0001af10
 void global_data_write(engine::ScriptVarTable*, u16 index, u32 value) {
     GlobalVar* g = global_var(index);
     if (u32(sv().global_defaults) != 0) {
@@ -143,8 +131,6 @@ void global_data_write(engine::ScriptVarTable*, u16 index, u32 value) {
 // @gow1 000186b4 @gow2-open 000178ac
 void level_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     *out = u32(level_var(index)->value);
-    // port debug aid: GOWC_VARGET=1 prints a LevelData read (absolute slot) when its value
-    // differs from the last one printed for that slot
     static const bool varget = std::getenv("GOWC_VARGET") != nullptr;
     if (varget) {
         static u32 seen[0x500];
@@ -164,18 +150,17 @@ void level_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out) {
 // @gow1 0001bd04 @gow2-open 0001b684
 void level_data_write(engine::ScriptVarTable*, u16 index, u32 value) {
     level_var(index)->value = value;
-    static const bool varget = std::getenv("GOWC_VARGET") != nullptr;   // port debug aid
+    static const bool varget = std::getenv("GOWC_VARGET") != nullptr;
     if (varget)
         std::fprintf(stderr, "varput LD slot %u (i%u) = %d\n", u32(index) + u32(record_of_running().words[6]), u32(index),
                      s32(value));
 }
 
-// @gow1 0034d880  (no functions)
+// @gow1 0034d880
 void var_table_no_call(engine::ScriptVarTable*, u16, be<u32>*, be<u32>*) {}
 
 namespace {
 
-// the names after the object's own: a type byte and a name each
 template <typename Declare>
 void declare_all(LevelScriptObj* o, Declare declare) {
     const s16 first = s16(u16(o->rec_4a));
@@ -195,9 +180,9 @@ void run_inits(LevelScriptObj* o) {
     for (auto& p : d.init) eval(o, p, engine::kScriptNone);
 }
 
-}  // namespace
+}
 
-// @gow1 0001db40  LevelData: 0 declared (waits for its level at priority + 1000); 1 its initialisers run
+// @gow1 0001db40
 void level_data_message(LevelScriptObj* o, void*, s32 what) {
     if (what == 0) {
         level_reserve(&g_visited_records[s16(o->record)], s16(u16(o->rec_4a)), u16(o->rec_4c));
@@ -208,7 +193,7 @@ void level_data_message(LevelScriptObj* o, void*, s32 what) {
     if (what == 1 && handler_instance_kept(o) != 0) run_inits(o);
 }
 
-// @gow1 0001dd90  GlobalData: the same, at its priority, the initialisers giving the defaults
+// @gow1 0001dd90
 void global_data_message(LevelScriptObj* o, void*, s32 what) {
     if (what == 0) {
         global_reserve(&g_visited_records[s16(o->record)], s16(u16(o->rec_4a)), u16(o->rec_4c));
@@ -223,4 +208,4 @@ void global_data_message(LevelScriptObj* o, void*, s32 what) {
     }
 }
 
-}  // namespace gowc::game
+}

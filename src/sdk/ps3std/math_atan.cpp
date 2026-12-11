@@ -1,32 +1,29 @@
-// SuperMedo God of War Collection PC - Dinkumware atan2 + atan reduction kernel.
 #include <cmath>
 #include <cstring>
 
 #include "gowc/types.h"
 
 extern "C" {
-gowc::s16 fn_0031a394(gowc::f64* px);   // dtest_classify
+gowc::s16 fn_0031a394(gowc::f64* px);
 }
 
 namespace gowc::ps3std {
 
-// Octant addends: index = flags & 7 (π·{0, 1/6, 1/2, 1/3, 1/2, 2/3, 1, 5/6}).
 static const f64 kAtanOctant[8] = {
     0.0,
-    0.5235987755982989,    // π/6
-    1.5707963267948966,    // π/2
-    1.0471975511965979,    // π/3
-    1.5707963267948966,    // π/2
-    2.0943951023931957,    // 2π/3
-    3.141592653589793,     // π
-    2.6179938779914944,    // 5π/6
+    0.5235987755982989,
+    1.5707963267948966,
+    1.0471975511965979,
+    1.5707963267948966,
+    2.0943951023931957,
+    3.141592653589793,
+    2.6179938779914944,
 };
 
-static constexpr f64 kTanPi12 = 0.2679491924311227;   // 2 - √3
+static constexpr f64 kTanPi12 = 0.2679491924311227;
 static constexpr f64 kSqrt3 = 1.732050807568877;
-static constexpr f64 kAtanTiny = 7.450580596923828e-09;  // 2^-27
+static constexpr f64 kAtanTiny = 7.450580596923828e-09;
 
-// Polynomial atan kernel; `flags` carries octant / sign bits from atan2.
 // @gow1 0031a148 @gow2 002ed6b8
 f64 atan_kernel(f64 x, u32 flags) {
     if (x > kTanPi12) {
@@ -35,7 +32,6 @@ f64 atan_kernel(f64 x, u32 flags) {
     }
     if (x < -kAtanTiny || kAtanTiny < x) {
         f64 x2 = x * x;
-        // numerator / denominator from the PS3 Dinkumware coefficients
         f64 num = x * x2 * (x2 * (x2 * 0.06383198950003616 + 0.6365876669047934) + 1.515627596569103) + x;
         f64 den = x2 * (x2 * (x2 * (x2 * 0.005066661382569808 + 0.1878662719730893) + 1.052907976872526) +
                         1.848960929902436) +
@@ -54,7 +50,6 @@ static u64 d_signbit(f64 v) {
     return u >> 63;
 }
 
-// atan2(y, x) - PPU args in f1=y, f2=x.
 // @gow1 00319400 @gow2 002ebf58
 f64 atan2_d(f64 y, f64 x) {
     f64 y_cls = y;
@@ -95,7 +90,7 @@ f64 atan2_d(f64 y, f64 x) {
     return atan_kernel(ratio, flags);
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::f64 fn_0031a148(gowc::f64 x, gowc::u32 flags) { return gowc::ps3std::atan_kernel(x, flags); }

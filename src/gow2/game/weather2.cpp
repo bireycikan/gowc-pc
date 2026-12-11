@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_Weather's frame (GOW1 src/gow1/fx/weather.cpp
-// weather_frame 0x9db70; the same code, but the wind's step here is the frame step times the time group 0 rate).
-// The state (0x98, made by 0x142634): +0 the box's place, +0x10 how far it moved this frame, +0x20 the place kept,
-// +0x30 / +0x40 the box low / high, +0x50 the object's place, +0x60 / +0x70 the area low / high, +0x80 the
-// definition (+0 the kind, +4.. the wind), +0x84 the particle system's instance, +0x88 its particle part,
-// +0x90 the fade, +0x94 the box's size.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -14,25 +8,25 @@
 #include "gow1/particle/particle_writer.h"
 
 extern "C" {
-extern gowc::game::FollowVols2 g_follow_vols2;   // 0x576c6c (+0 the follow camera's state: +8 its node, +0xc its view)
-extern gowc::be<gowc::f32> g_0056baf0;           // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];         // the time-scale groups' rates
-extern gowc::u8 g_0056c4f0[0x90];                // the six weather kinds (0x18 each; +0x14 nonzero: the box follows the camera)
-extern gowc::be<gowc::u32> g_007eec74[];         // the instances' child-list slots by class
+extern gowc::game::FollowVols2 g_follow_vols2;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::u8 g_0056c4f0[0x90];
+extern gowc::be<gowc::u32> g_007eec74[];
 }
 
 namespace gowc::media {
-void random_vec4(be<f32>* out);   // 0x2b7a08 (gow1/platform/random_vec.cpp)
+void random_vec4(be<f32>* out);
 }
 namespace gowc::engine {
-void* find_named(const char* name);                   // 0x2b27b4 (gow1/engine/class_loader.cpp)
-ObjClass* c4_obj_parent_level(ObjHdr* o);             // 0x24eed8 (instance_level.cpp)
-extern be<u64> g_xform_stamp;                         // 0x56b8b0
+void* find_named(const char* name);
+ObjClass* c4_obj_parent_level(ObjHdr* o);
+extern be<u64> g_xform_stamp;
 }
 
 namespace gowc::game {
 
-extern const engine::C13PartFrameFn g_plankton_frame2;   // 0x141518's descriptor (weather_plankton2.cpp)
+extern const engine::C13PartFrameFn g_plankton_frame2;
 
 namespace {
 
@@ -43,12 +37,9 @@ bool part_active(engine::ObjHdr* o) { return u16(o->state) & engine::kObjStateAc
 void part_on(engine::ObjHdr* o) { engine::ObjClass* c = engine::obj_class_of(o); c->vt->activate(c, o); }
 void part_off(engine::ObjHdr* o) { engine::ObjClass* c = engine::obj_class_of(o); c->vt->deactivate(c, o); }
 
-}  // namespace
+}
 
-// @gow2 00141c28  SCR_Weather's frame: the box placed (at the object, faded out past twice its diagonal over 64
-// units; or in front of the camera, on while its centre is within half box + area of the object), the particle
-// part switched on / off, the system's instance moved there, and the wind (definition +4.., x16) taken off this
-// frame's move. Checked against the asm.
+// @gow2 00141c28
 void weather_frame2(u32 state, engine::C4Obj*) {
     const u32 cam = u32(g_follow_vols2.state);
     if (!cam) return;
@@ -96,7 +87,7 @@ void weather_frame2(u32 state, engine::C4Obj*) {
             f(s, 0x90) = t;
             on = true;
         } else {
-            f(s, 0x90) = 1.0f;   // (also a NaN)
+            f(s, 0x90) = 1.0f;
             on = false;
         }
         if (on && !part_active(part)) part_on(part);
@@ -148,7 +139,6 @@ namespace {
 u8* p8(u32 a) { return ptr<u8>(a); }
 be<u32>& wr(u8* p, u32 off) { return *reinterpret_cast<be<u32>*>(p + off); }
 
-// the object a child link of an instance (its class's list slot) points into (the link is 0x14 in; none: null)
 engine::ObjHdr* child_of_class(u8* in, u32 cls) {
     const u32 link = w(in, 0xb8 + u32(g_007eec74[cls]) * 4);
     return link ? ptr<engine::ObjHdr>(link - 0x14) : nullptr;
@@ -156,11 +146,10 @@ engine::ObjHdr* child_of_class(u8* in, u32 cls) {
 
 bool hdr_active(engine::ObjHdr* o) { return u16(*reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(o) + 4)) & 4; }
 
-// @gow2 0014116c  SCR_Weather's +0x38 callback: nothing
+// @gow2 0014116c
 void weather_nothing2(engine::C4Obj*) {}
 
-// @gow2 00142590  SCR_Weather's +0x44 callback: unless its level is going (+8 bit 1), the particle part (state
-// +0x88) is switched off when on. Checked against the asm.
+// @gow2 00142590
 void weather_part_off2(engine::C4Obj* o) {
     auto* lvl = reinterpret_cast<u8*>(engine::c4_obj_parent_level(reinterpret_cast<engine::ObjHdr*>(o)));
     if (u16(*reinterpret_cast<be<u16>*>(lvl + 8)) & 2) return;
@@ -168,16 +157,13 @@ void weather_part_off2(engine::C4Obj* o) {
     if (hdr_active(part)) part_off(part);
 }
 
-// one step of the particle random generator (inlined): x * 65536 + 0.5 truncated, times 75, mod 65537, / 65536
 f32 stir(f32 x) {
     const s32 n = s32(std::fmaf(x, 65536.0f, 0.5f));
     const s32 m = s32(u32(n) * 75u);
     return f32(m % 65537) * (1.0f / 65536.0f);
 }
 
-// @gow2 001411d4  (GOW1 weather_snow_init 0xa1f08) the plankton kind's start: every particle of the part (its
-// whole count, +0x15c) at a random place in the box (low +0x30 .. high +0x40, all four components; a generator
-// seeded by random_vec4), at rest, born now. Checked against the asm.
+// @gow2 001411d4
 void weather_plankton_init2(u8* s) {
     f32 lo[4], size[4];
     for (u32 k = 0; k < 4; ++k) {
@@ -204,11 +190,11 @@ void weather_plankton_init2(u8* s) {
         vel[2] = 0.0f;
         vel[0] = 0.0f;
         vel[1] = 0.0f;
-        n = particle::writer_advance(wr);   // (memcpy: @lib gow2 0036ade0)
+        n = particle::writer_advance(wr);   // @lib gow2 0036ade0
     }
 }
 
-}  // namespace
+}
 
 // PC: kind 2 (plankton) is called by name, as the kinds hold PS3 function descriptors
 // @gow2 00142634 @gow2 00142170
@@ -242,7 +228,7 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     wr(s, 0x84) = addr_of(sys);
     engine::ObjHdr* part = child_of_class(sys, 17);
     wr(s, 0x88) = addr_of(part);
-    if (part) {   // (the PS3 writes through a null part)
+    if (part) {
         wr(reinterpret_cast<u8*>(part), 0x184) = state;
         wr(reinterpret_cast<u8*>(part), 0x180) = kind == 2 ? addr_of(&g_plankton_frame2) : w(k, 8);
     }
@@ -265,10 +251,9 @@ void weather_state2(u32 state, engine::C4Obj* co, u32 words) {
     f(s, 0x50) = x; f(s, 0x54) = y; f(s, 0x58) = z; f(s, 0x5c) = ww;
     f(s, 0x60) = x - ax; f(s, 0x64) = y - ay; f(s, 0x68) = z - az; f(s, 0x6c) = ww + 0.0f;
     f(s, 0x70) = ax + x; f(s, 0x74) = ay + y; f(s, 0x78) = az + z; f(s, 0x7c) = ww + 0.0f;
-    // the kind's start: {+0 the function (bit 0: a virtual slot), +4 the this adjust}
     if (kind == 2) weather_plankton_init2(p8(state + w(k, 4)));
     wr(o, 0x44) = bfn<void(engine::C4Obj*)>::to_addr(weather_part_off2);
     wr(o, 0x38) = bfn<void(engine::C4Obj*)>::to_addr(weather_nothing2);
 }
 
-}  // namespace gowc::game
+}

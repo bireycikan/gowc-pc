@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: main() and its file.
 #include "gow1/boot/boot.h"
 #include "gow1/engine/object.h"
 #include "gow1/render/gs_layout.h"
@@ -9,65 +8,61 @@
 #include "gow1/platform/media.h"
 #include "gow1/sound/sound_init.h"
 
-// not decompiled yet
 extern "C" {
-extern gowc::be<gowc::u32> g_00539c68;   // ProgressiveScan: the 480p mode chosen
-extern gowc::be<gowc::u32> g_0053b07c;   // the 480p choice the display mode was last set for
-extern gowc::be<gowc::u32> g_0052b280;   // set: the display mode changed
+extern gowc::be<gowc::u32> g_00539c68;
+extern gowc::be<gowc::u32> g_0053b07c;
+extern gowc::be<gowc::u32> g_0052b280;
 extern gowc::be<gowc::u16> g_0052b4d4;
-extern gowc::be<gowc::s32> g_0053b080;   // the game flow state (0xb: playing)
+extern gowc::be<gowc::s32> g_0053b080;
 extern gowc::be<gowc::u32> g_0053b084;
-extern gowc::u8 g_006d0430[0x6c];        // the two display modes (+4: 720p, +0x38: 480p)
+extern gowc::u8 g_006d0430[0x6c];
 }
-extern gowc::be<gowc::u32> g_player_obj;   // the player object (game/player.cpp)
+extern gowc::be<gowc::u32> g_player_obj;
 
-namespace gowc::render { void draw_rings_mark_pending(engine::ObjClass* c); }   // 0x19b790 src/engine/render/frame_tables.cpp
+namespace gowc::render { void draw_rings_mark_pending(engine::ObjClass* c); }
 namespace gowc::game {
-void script_requests_run();   // script_requests.cpp 0x292b0
-void level_queue_frame();     // level_queue.cpp 0x37e48
+void script_requests_run();
+void level_queue_frame();
 }
 namespace gowc::engine {
-void main_loop();       // main_loop.cpp 0x1bdf08
-void main_shutdown();   // main_loop.cpp 0x1bdf54
+void main_loop();
+void main_shutdown();
 struct LevelSet;
 }
 namespace gowc::render {
-void texture_vram_drop(engine::LevelSet* set);                         // 0x184760 texture_vram.cpp
-void texture_vram_rebuild(engine::LevelSet* set, u32 mask, s32 reclaim);   // 0x1862e0 texture_vram.cpp
+void texture_vram_drop(engine::LevelSet* set);
+void texture_vram_rebuild(engine::LevelSet* set, u32 mask, s32 reclaim);
 }
 
 namespace gowc::boot {
 
-void platform_boot_hook();   // app_init.cpp
-void app_setup();            // app_init.cpp
+void platform_boot_hook();
+void app_setup();
 
 s32 g_argc;        // @gow1 006d049c
 char** g_argv;     // @gow1 006d04a0
 
-void spurs_setup();   // src/engine/boot/spurs_setup.cpp
+void spurs_setup();
 
-void legal_screen_load();   // legal_screen.cpp
+void legal_screen_load();
 
-extern be<u32> g_loading_no_overlay;   // legal_screen.cpp 0x53b050
-extern be<u32> g_loading_hidden;       // legal_screen.cpp 0x53b054
+extern be<u32> g_loading_no_overlay;
+extern be<u32> g_loading_hidden;
 
-// @gow1 000a224c  nonzero when the game draws its own frames instead of the loading frame (the overlay-only
-// flag or the hidden flag set)
+// @gow1 000a224c
 u32 loading_frames_off() {
     if (u32(g_loading_no_overlay) != 0) return 1;
     return s32(g_loading_hidden) != 0 ? 1 : 0;
 }
 
-void lock_print(const char* name);   // app_init.cpp
+void lock_print(const char* name);
 
-// @gow1 000a2ae0  the game's part of the frame start: a changed 480p choice resets the display mode and
-// rebuilds the screen layout (in the level heap); then the scripts' requests (0x292b0), the level queue (0x37e48) and, in the
-// states that run it, the player's frame step (0x7a958)
+// @gow1 000a2ae0
 void game_frame_start() {
     if (u32(g_0053b07c) != u32(g_00539c68)) {
         lock_print("480P Toggle Lock");
         const auto* mode = reinterpret_cast<const render::DisplayMode*>(g_006d0430 + (u32(g_00539c68) == 0 ? 4 : 0x38));
-        render::video_set_display_mode(mode);   // (the PS3 passes 1, unused)
+        render::video_set_display_mode(mode);
         engine::ObjClass* c12 = g_006cffd0[12].get();
         g_0052b280 = 1;
         mem::heap_push(ptr<mem::Heap>(u32(render::g_gs_vram.heap)));
@@ -85,25 +80,25 @@ void game_frame_start() {
                       state == 0x12 || (state == 4 && !game::level_savept_loading());
     if (runs && u32(g_player_obj) != 0) game::player_items_frame(ptr<game::PlayerCtl>(u32(g_player_obj)));
 }
-}  // namespace gowc::boot
+}
 namespace gowc::vfs {
 void init();
 }
 namespace gowc::engine {
-void frame_stack_init();    // subsystems.cpp
+void frame_stack_init();
 void rb_node_pool_init();
 void pad_init();
 void script_types_register();
 void sine_table_init();
 void tweak_templates_init();
 void frame_timing_update();
-}  // namespace gowc::engine
+}
 namespace gowc::game {
-void game_init();   // game_init.cpp
+void game_init();
 }
 namespace gowc::boot {
 
-// @gow1 001bdf78  the subsystems, in order
+// @gow1 001bdf78
 void subsystems_init() {
     engine::frame_stack_init();
     engine::rb_node_pool_init();
@@ -134,9 +129,8 @@ int game_main(int argc, char** argv) {
     return 0;
 }
 
-// __static_initialization_and_destruction(1, 0xffff) of main's file: nothing to construct
 // @gow1-inline 0016691c @gow2-twin 0025c4e0
 // @gow1 00166920 @gow2-twin 000108ac @gow2-twin 000fbea4 @gow2-twin 00233a6c
 void main_static_init() {}
 
-}  // namespace gowc::boot
+}

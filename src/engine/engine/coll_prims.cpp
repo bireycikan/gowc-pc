@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the collision primitives (segment
-// against sphere / cylinder, plane intersections). Moved here from
-// src/gow1/engine/collision.cpp (GOW2's collide_meshes 0x25f5c4 and its face report 0x25e9d8 call them).
 #include <cmath>
 
 #include "gow1/engine/collision.h"
@@ -14,10 +11,8 @@ inline void store(Vec4& d, f32 x, f32 y, f32 z, f32 w) {
     d.z = z;
     d.w = w;
 }
-}  // namespace
+}
 
-// First contact of the segment p..p+d with the sphere (c, r), entering from outside: 1 and hit.t
-// (plus point and normal when fill_hit) or 0.
 // @gow1 00169768 @gow2 0025e4ec
 s32 coll_segment_sphere(Vec4 p, Vec4 d, Vec4 c, f32 r, s32 fill_hit) {
     const f32 px = p.x, py = p.y, pz = p.z;
@@ -28,7 +23,7 @@ s32 coll_segment_sphere(Vec4 p, Vec4 d, Vec4 c, f32 r, s32 fill_hit) {
     const f32 ox = px - cx;
     const f32 oz = pz - cz;
     const f32 k = oz * oz + (ox * ox + oy * oy) - r2;
-    if (k < 0.0f) return 0;   // starts inside
+    if (k < 0.0f) return 0;
     const f32 a = dz * dz + (dx * dx + dy * dy);
     const f32 b = oz * dz + (ox * dx + oy * dy);
     const f32 disc = b * b - k * a;
@@ -56,8 +51,6 @@ s32 coll_segment_sphere(Vec4 p, Vec4 d, Vec4 c, f32 r, s32 fill_hit) {
     return 1;
 }
 
-// The line where planes a and b meet (planes are n.p = w): a point on it (w = 1) and its unit direction.
-// 0 when the planes are parallel.
 // @gow1 001698e4 @gow2 0025e668
 s32 coll_plane_plane(Vec4 a, Vec4 b, Vec4* point, Vec4* dir) {
     const f32 ax = a.x, ay = a.y, az = a.z, aw = a.w;
@@ -73,7 +66,6 @@ s32 coll_plane_plane(Vec4 a, Vec4 b, Vec4* point, Vec4* dir) {
     const f32 y2 = cy * cy;
     const f32 x2 = cx * cx;
     constexpr f32 kEps = 1e-10f;
-    // solve in the coordinate plane the line crosses most steeply
     f32 x, y, z, inv;
     if (z2 > y2 && z2 > x2 && z2 > kEps) {
         z = 0.0f;
@@ -108,7 +100,6 @@ s32 coll_plane_plane(Vec4 a, Vec4 b, Vec4* point, Vec4* dir) {
     return 1;
 }
 
-// The point where three planes meet (w = 1), or 0.
 // @gow1 00169af4 @gow2 0025e878
 s32 coll_three_planes(Vec4 a, Vec4 b, Vec4 c, Vec4* out) {
     Vec4 p, d;
@@ -122,20 +113,17 @@ s32 coll_three_planes(Vec4 a, Vec4 b, Vec4 c, Vec4* out) {
     return 1;
 }
 
-// First contact of the segment p..p+d with the infinite cylinder of radius r around the line through c
-// along the unit axis: 1 and hit.t (plus point and normal when fill_hit), or 0.
 // @gow1 0016b5c4 @gow2 0025e268
 s32 coll_segment_cylinder(Vec4 p, Vec4 d, Vec4 c, Vec4 axis, f32 r, s32 fill_hit) {
     const f32 px = p.x, py = p.y, pz = p.z;
     const f32 dx = d.x, dy = d.y, dz = d.z;
     const f32 cx = c.x, cy = c.y, cz = c.z;
     const f32 ax = axis.x, ay = axis.y, az = axis.z;
-    // n = d x axis
     const f32 ny0 = ax * dz - az * dx;
     const f32 nz0 = ay * dx - ax * dy;
     const f32 nx0 = az * dy - ay * dz;
     const f32 len = std::sqrt(nz0 * nz0 + (nx0 * nx0 + ny0 * ny0));
-    if (len < 1e-10f) return 0;   // parallel to the axis
+    if (len < 1e-10f) return 0;
     const f32 oy = py - cy;
     const f32 ox = px - cx;
     const f32 oz = pz - cz;
@@ -162,10 +150,10 @@ s32 coll_segment_cylinder(Vec4 p, Vec4 d, Vec4 c, Vec4 axis, f32 r, s32 fill_hit
         const f32 hz = t * dz + pz;
         store(g_coll_hit.point, hx, hy, hz, 1.0f);
         const f32 qx = hx - cx, qy = hy - cy, qz = hz - cz;
-        const f32 uz = qx * ay - qy * ax;   // u = q x axis
+        const f32 uz = qx * ay - qy * ax;
         const f32 uy = qz * ax - qx * az;
         const f32 ux = qy * az - qz * ay;
-        f32 y = ux * az - uz * ax;          // normal = axis x u (q without its axial part)
+        f32 y = ux * az - uz * ax;
         f32 x = uz * ay - uy * az;
         f32 z = uy * ax - ux * ay;
         const f32 nl = std::sqrt(z * z + (x * x + y * y));
@@ -181,4 +169,4 @@ s32 coll_segment_cylinder(Vec4 p, Vec4 d, Vec4 c, Vec4 axis, f32 r, s32 fill_hit
     return 1;
 }
 
-}  // namespace gowc::engine
+}

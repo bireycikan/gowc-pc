@@ -1,12 +1,7 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath token_syntax_decoder::o_recognize
-// (0x311880) plus the tiny lex helpers it needs (0x314cc0 / 0x314cd0).
-//
-// Structure follows TinyXPath xpath_syntax.cpp; xpath_sub immediates are from this binary's
-// v_action sites (scan of li r5 in 0x311880..0x313eec).
 #include "gow1/xpath/xpath.h"
 
 extern "C" {
-extern gowc::u32 g_0047a304[];  // byte→lex-class table @ 0x47a304
+extern gowc::u32 g_0047a304[];
 }
 
 namespace gowc::xpath {
@@ -35,11 +30,10 @@ enum : s32 {
     kLexColonColon = 0x1f,
 };
 
-// xpath_sub values emitted by this build
 enum : s32 {
     kSubLocAbs = 0x1c,
     kSubLocRel = 0x1b,
-    kSubAbsSlashRel = 0,    // filled via i_get_action_counter in binary; use 0 placeholder when unknown
+    kSubAbsSlashRel = 0,
     kSubRelStep = 0x05,
     kSubEqEqual = 0x21,
     kSubEqNotEqual = 0x22,
@@ -71,7 +65,6 @@ struct XPathToken {
     u8 _pad0[4];
     be<s32> lex;              // +0x04
     bep<XPathToken> next;     // +0x08
-    // literal string follows in the real token; QName / primary read it via token APIs still extern
 };
 
 struct TokenSyntaxDecoder {
@@ -148,7 +141,7 @@ static bool recognize_axis_specifier(TokenSyntaxDecoder* self, bool o_final) {
     s32 lex = cur_lex(self);
     if (lex == kLexAt) {
         advance(self);
-        if (o_final) v_action(self, kXcAxisSpecifier, 0x12);  // 'at' form (executor pushes 1)
+        if (o_final) v_action(self, kXcAxisSpecifier, 0x12);
         return true;
     }
     if (lex >= 0 && lex_is_axis_name(lex)) {
@@ -159,8 +152,8 @@ static bool recognize_axis_specifier(TokenSyntaxDecoder* self, bool o_final) {
         return true;
     }
     if (o_final) {
-        v_action(self, 10 /*abbreviated_axis_specifier*/, 1);
-        v_action(self, kXcAxisSpecifier, 0 /*empty*/);
+        v_action(self, 10, 1);
+        v_action(self, kXcAxisSpecifier, 0);
     }
     return true;
 }
@@ -168,10 +161,9 @@ static bool recognize_axis_specifier(TokenSyntaxDecoder* self, bool o_final) {
 static bool recognize_step(TokenSyntaxDecoder* self, bool o_final) {
     if (!cur(self)) return false;
     s32 lex = cur_lex(self);
-    // abbreviated step: . / ..
     if (lex == kLexDot || lex == kLexDoubleDot) {
         if (!token_recognize(self, 12, o_final)) return false;
-        if (o_final) v_action(self, kXcStep, 0 /*abbrev*/);
+        if (o_final) v_action(self, kXcStep, 0);
         return true;
     }
     if (!recognize_axis_specifier(self, o_final)) return false;
@@ -184,7 +176,7 @@ static bool recognize_step(TokenSyntaxDecoder* self, bool o_final) {
         if (!token_recognize(self, kXcPredicate, o_final)) return false;
         ++npred;
     }
-    if (o_final) v_action(self, kXcStep, 0 /*full*/, s32(npred));
+    if (o_final) v_action(self, kXcStep, 0, s32(npred));
     return true;
 }
 
@@ -195,13 +187,13 @@ static bool recognize_relative(TokenSyntaxDecoder* self, bool o_final) {
     if (lex == kLexSlash) {
         advance(self);
         if (!token_recognize(self, kXcRelativeLocationPath, o_final)) return false;
-        if (o_final) v_action(self, kXcRelativeLocationPath, 0 /*rel_step*/, mark);
+        if (o_final) v_action(self, kXcRelativeLocationPath, 0, mark);
         return true;
     }
     if (lex == kLexDoubleSlash) {
         advance(self);
         if (!token_recognize(self, kXcRelativeLocationPath, o_final)) return false;
-        if (o_final) v_action(self, kXcRelativeLocationPath, 0 /*double_slash*/, mark);
+        if (o_final) v_action(self, kXcRelativeLocationPath, 0, mark);
         return true;
     }
     if (o_final) v_action(self, kXcRelativeLocationPath, kSubRelStep, mark);
@@ -219,16 +211,15 @@ static bool recognize_absolute(TokenSyntaxDecoder* self, bool o_final) {
         self->current = freeze;
         if (has_rel) {
             token_recognize(self, kXcRelativeLocationPath, o_final);
-            if (o_final) v_action(self, kXcAbsoluteLocationPath, 0 /*slash_rel*/, mark);
+            if (o_final) v_action(self, kXcAbsoluteLocationPath, 0, mark);
         } else if (o_final) {
-            v_action(self, kXcAbsoluteLocationPath, 0 /*slash*/, mark);
+            v_action(self, kXcAbsoluteLocationPath, 0, mark);
         }
         return true;
     }
     if (lex == kLexDoubleSlash) {
-        // abbreviated absolute - rule 0xa in this build
         if (!token_recognize(self, 10, o_final)) return false;
-        if (o_final) v_action(self, kXcAbsoluteLocationPath, 0 /*abbrev*/, mark);
+        if (o_final) v_action(self, kXcAbsoluteLocationPath, 0, mark);
         return true;
     }
     return false;
@@ -253,7 +244,6 @@ static bool recognize_or(TokenSyntaxDecoder* self, bool o_final) {
         advance(self);
         if (!token_recognize(self, kXcAndExpr, o_final)) return false;
         if (o_final) v_action(self, kXcOrExpr, kSubOrOp);
-        // Bluepoint emits the same 0x2c for further 'or's (open-source while-more)
         while (cur_lex(self) == kLexOr) {
             advance(self);
             if (!token_recognize(self, kXcAndExpr, o_final)) return false;
@@ -392,7 +382,6 @@ bool token_recognize(TokenSyntaxDecoder* self, s32 rule, bool o_final) {
         advance(self);
         return true;
     case kXcNodeTest:
-        // name-test is the common path; node()/text()/comment()/pi() still TODO
         return token_recognize(self, kXcNameTest, o_final);
     case kXcPredicate:
         return recognize_predicate(self, o_final);
@@ -406,8 +395,6 @@ bool token_recognize(TokenSyntaxDecoder* self, s32 rule, bool o_final) {
         return true;
     case kXcPrimaryExpr:
     case kXcFunctionCall:
-        // primary / function still have large backtracking in the binary; keep undecompiled-quality
-        // by failing closed until those blocks are transcribed
         if (o_final) action_fail(self);
         return false;
     case kXcUnionExpr:
@@ -450,13 +437,12 @@ bool token_recognize(TokenSyntaxDecoder* self, s32 rule, bool o_final) {
         return recognize_unary(self, o_final);
     case kXcNameTest:
     case kXcXmlQName:
-        // QName / NCName / '*' - binary cases at 0x3127dc / 0x312738; accept any non-op NCName-ish
         if (!cur(self)) return false;
         if (o_final) v_action(self, rule, 0);
         advance(self);
         return true;
-    case 10:  // abbreviated absolute / axis helpers
-    case 12:  // abbreviated step
+    case 10:
+    case 12:
         if (!cur(self)) return false;
         advance(self);
         if (o_final) v_action(self, rule, 0);
@@ -467,4 +453,4 @@ bool token_recognize(TokenSyntaxDecoder* self, s32 rule, bool o_final) {
     }
 }
 
-}  // namespace gowc::xpath
+}

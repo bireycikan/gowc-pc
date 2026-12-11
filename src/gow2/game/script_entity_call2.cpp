@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Entity variable table's functions (GOW1
-// src/gow1/game/script_start.cpp entity_vars_call 0x1efb8) and the script movie requests they make (GOW1 movie_request
-// 0x1eda0 / movie_play 0x1ef44, script_requests.cpp script_movie_cancel 0x18c0c). GOW2 keeps the table's fade and
-// argument words in the table itself (g_005751c0: +4.. the collected arguments, +0x24 their count, +0x28.. the fade's
-// colour, +0x34 frame, +0x38 frames, +0x3c mode), the movie bytes in the script variables block (g_00570588 +0x170
-// waiting, +0x171 kind, +0x172 name) and the request words as separate globals. It has 19 functions (GOW1 17):
-// 8 collects its arguments, 17 hashes a name, 18 gives the only collected argument.
 #include <cstdio>
 #include <cstdlib>
 #include <bit>
@@ -22,24 +15,24 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_00570588[0x364];       // the script variables block: +0x170 movie waiting, +0x171 its kind, +0x172 its name
-extern gowc::be<gowc::u32> g_00575190;   // a waiting script call (GOW1 _dc)
-extern gowc::be<gowc::u32> g_0057519c;   // the front end asked for (GOW1 req_new_game)
-extern gowc::be<gowc::u32> g_005751a8;   // the movie is asked for (GOW1 movie_request)
-extern gowc::be<gowc::u32> g_005751ac;   // the movie's stage (GOW1 movie_stage)
-extern gowc::be<gowc::u32> g_005751bc;   // the heap the movie plays from (GOW1 movie_flags)
-extern gowc::be<gowc::u32> g_005752c0;   // the level start flag (GOW1 _d8)
-extern gowc::be<gowc::u32> g_005752c4;   // the script waits for the movie's end (GOW1 _e0)
-extern gowc::u8 g_005751c0[];           // the Entity table: +0x7c.. the running object's three arguments
-extern gowc::be<gowc::u32> g_00572178;   // the object whose code runs (GOW1 eval_obj)
-extern gowc::u8 g_00543398[];            // +0x50 (GOW1 g_pandora_00505028)
-extern gowc::be<gowc::f32> g_0056baec;   // the frame step
-extern gowc::u8 g_005761f8[];            // the level system
+extern gowc::u8 g_00570588[0x364];
+extern gowc::be<gowc::u32> g_00575190;
+extern gowc::be<gowc::u32> g_0057519c;
+extern gowc::be<gowc::u32> g_005751a8;
+extern gowc::be<gowc::u32> g_005751ac;
+extern gowc::be<gowc::u32> g_005751bc;
+extern gowc::be<gowc::u32> g_005752c0;
+extern gowc::be<gowc::u32> g_005752c4;
+extern gowc::u8 g_005751c0[];
+extern gowc::be<gowc::u32> g_00572178;
+extern gowc::u8 g_00543398[];
+extern gowc::be<gowc::f32> g_0056baec;
+extern gowc::u8 g_005761f8[];
 
 }
 
 namespace gowc::platform {
-void trophy_unlock(s32 id);   // 0x148340
+void trophy_unlock(s32 id);
 }
 
 namespace gowc::game {
@@ -62,7 +55,6 @@ s32 fctiwz(f32 x) {
     if (x <= -2147483648.0f) return s32(0x80000000u);
     return s32(x);
 }
-// the fade's length in frames; a fade already running keeps its progress in proportion
 void fade_set_frames(u8* t, f32 seconds) {
     // PC: at an unlocked frame rate the length is in 60 Hz frames
     const s32 n = fctiwz(seconds * engine::g_pc_frames2 / f32(g_0056baec));
@@ -76,7 +68,6 @@ void fade_set_frames(u8* t, f32 seconds) {
     word(t, 0x34) = u32(s32(u32(n) * u32(old - s32(u32(word(t, 0x34))))) / old);
 }
 
-// class 1's default level's first instance level link (GOW1 instance_set_count's walk), raw words
 u32 instance_levels_first(u32 c1) {
     const u32 base = w32(w32(c1 + 0x24) + w32(c1 + 0x44) * 12);
     const u32 k = w32(base + w32(c1 + 0xd4) * 4);
@@ -84,17 +75,15 @@ u32 instance_levels_first(u32 c1) {
 }
 u32 instance_level_of_link(u32 link) { return link == 8 ? 0 : link - 0xc; }
 
-}  // namespace
+}
 
-// @gow2-inline (0x1f438)  GOW1 instance_set_count: the instance levels' _70, added up
 u32 instance_set_count2(engine::ObjClass* set) {
     u32 n = 0;
     for (u32 k = instance_levels_first(addr_of(set)); k; k = w32(k)) n += w32(instance_level_of_link(k) + 0x70);
     return n;
 }
 
-// @gow2 00255984  GOW1 instance_set_nth 0x15fb50: the i-th instance of class 1's default level's instance levels, in the
-// pre-order of the level's tree (root +0x28, children rings at +0xb4, ring nodes +8 the instance; 0: none)
+// @gow2 00255984
 engine::Instance* instance_set_nth2(engine::ObjClass* set, u32 i) {
     u32 k = instance_levels_first(addr_of(set));
     if (!k) return nullptr;
@@ -132,7 +121,7 @@ engine::Instance* instance_set_nth2(engine::ObjClass* set, u32 i) {
     return nullptr;
 }
 
-// @gow2 00148c2c  GOW1 trophy_movie 0xfe4a4: the movies that unlock a trophy
+// @gow2 00148c2c
 void trophy_movie2(const char* name) {
     if (sdk::strnicmp(name, "DeathAthena", 0xb) == 0) return platform::trophy_unlock(0x19);
     if (sdk::strnicmp(name, "SeparatePhoenix", 0xe) == 0) return platform::trophy_unlock(0x1a);
@@ -141,7 +130,7 @@ void trophy_movie2(const char* name) {
     if (sdk::strnicmp(name, "Bog20TempleSlide", 0xe) == 0) platform::trophy_unlock(0xe);
 }
 
-// @gow2 00018030  GOW1 script_movie_cancel 0x18c0c: the movie request dropped (a playing movie stopped)
+// @gow2 00018030
 void script_movie_cancel2() {
     if (!media::movie_idle()) media::movie_stop();
     movie_name()[0] = 0;
@@ -152,17 +141,14 @@ void script_movie_cancel2() {
     g_005751a8 = 0;
 }
 
-// @gow2 000403d8  GOW1 level_slot_post_activate 0x36b4c: level slot `slot` (when in use) gets an activate command
-// (the PS3 reads the word before the slots for -1: the hero level)
+// @gow2 000403d8
 void level_slot_post_activate2(s32 slot, s32 arg) {
     const u32 s = w32(addr_of(g_005761f8) + 0x454 + u32(slot) * 4);
     if (!(w32(s + 0x24) & kSlot2Loading)) return;
     level_post2(1, slot, arg, nullptr);
 }
 
-// @gow2 0001ee28  GOW1 movie_request 0x1eda0: a movie asked for by name (mode: its kind), not the one already named;
-// with more than ~3.3 MB free in the Levels heap it is requested at once, else the level slot the running object's
-// level is not in is activated away first
+// @gow2 0001ee28
 void movie_request2(const char* name, s32 mode) {
     if (name[0] == 0) return;
     if (sdk::stricmp(movie_name(), name) == 0) return;
@@ -173,7 +159,7 @@ void movie_request2(const char* name, s32 mode) {
     LevelSystem2& ls = level_system2();
     mem::Heap* heap = ls.levels_heap.get();
     g_005751bc = addr_of(heap);
-    if (std::getenv("GOWC_LVLLOG"))   // (n1 test aid: a movie that makes room by putting the other level slot away)
+    if (std::getenv("GOWC_LVLLOG"))
         std::fprintf(stderr, "[movie] request %s mode %d: Levels heap largest free %08x (needs > 0034b44f)%s\n", name, mode,
                      u32(mem::heap_largest_free(heap, 8)), s32(mem::heap_largest_free(heap, 8)) > 0x34b44f ? "" : ": the other slot put away");
     if (s32(mem::heap_largest_free(heap, 8)) > 0x34b44f) {
@@ -193,7 +179,7 @@ void movie_request2(const char* name, s32 mode) {
     *reinterpret_cast<be<s32>*>(g_00543398 + 0x50) = -1;
 }
 
-// @gow2 0001efcc  GOW1 movie_play 0x1ef44: a movie played now; `wait` 1: the script waits for its end
+// @gow2 0001efcc
 void movie_play2(const char* name, s32 mode, u32 wait) {
     if (name[0] != 0) movie_request2(name, mode);
     if (movie_name()[0] == 0) return;
@@ -202,9 +188,8 @@ void movie_play2(const char* name, s32 mode, u32 wait) {
     g_00570588[0x170] = 1;
 }
 
-// @gow2 000178e4  the variable table's collected arguments: a count popped, then count - keep values into the table's
-// +4.. (the last on top goes last); the count kept at +0x24 and given back (`max` is not checked)
-s32 entity_args_collect2(u8* t, s32 keep, s32 /*max*/, be<u32>* stack) {
+// @gow2 000178e4
+s32 entity_args_collect2(u8* t, s32 keep, s32, be<u32>* stack) {
     auto* s = reinterpret_cast<engine::ScriptStack*>(stack);
     const u32 n = u32(s->v[--s->n]);
     word(t, 0x24) = n;
@@ -212,26 +197,25 @@ s32 entity_args_collect2(u8* t, s32 keep, s32 /*max*/, be<u32>* stack) {
     return s32(u32(word(t, 0x24)));
 }
 
-// @gow2 0001f040  GOW1 entity_vars_call 0x1efb8: the Entity table's functions (slot 0x0c), 19 of them, the arguments on
-// the value stack (the last on top), the result in `out` (0 unless one is given)
+// @gow2 0001f040
 void entity_vars_call2(engine::ScriptVarTable* table, u16 index, be<u32>* out, be<u32>* stack) {
     Args a{reinterpret_cast<engine::ScriptStack*>(stack)};
     auto* t = reinterpret_cast<u8*>(table);
     *out = 0;
     switch (index) {
-    case 0: {   // the smaller (the second when they compare equal or unordered)
+    case 0: {
         const f32 y = a.popf();
         const u32 x = a.pop();
         *out = y > std::bit_cast<f32>(x) ? x : bits_of(y);
         return;
     }
-    case 1: {   // the larger
+    case 1: {
         const f32 y = a.popf();
         const u32 x = a.pop();
         *out = y >= std::bit_cast<f32>(x) ? bits_of(y) : x;
         return;
     }
-    case 2: {   // clamp(x, lo, hi)
+    case 2: {
         const u32 hi = a.pop();
         const f32 lo = a.popf();
         const f32 x = a.popf();
@@ -239,16 +223,16 @@ void entity_vars_call2(engine::ScriptVarTable* table, u16 index, be<u32>* out, b
         *out = m >= std::bit_cast<f32>(hi) ? hi : bits_of(m);
         return;
     }
-    case 3: {   // a random value in [lo, hi)
+    case 3: {
         const f32 hi = a.popf();
         const f32 lo = a.popf();
         *out = bits_of(std::fma(engine::rng_next(&engine::g_rng), hi - lo, lo));
         return;
     }
-    case 4:   // square root
+    case 4:
         *out = bits_of(std::sqrt(a.popf()));
         return;
-    case 5: {   // the screen fades in from a colour over a time (not while already fading in)
+    case 5: {
         const f32 time = a.popf();
         const f32 b = a.popf();
         const f32 g = a.popf();
@@ -261,14 +245,14 @@ void entity_vars_call2(engine::ScriptVarTable* table, u16 index, be<u32>* out, b
         fade_set_frames(t, time);
         return;
     }
-    case 6: {   // ... and out again (only after a fade in)
+    case 6: {
         const f32 time = a.popf();
         if (u32(word(t, 0x3c)) != 1) return;
         word(t, 0x3c) = 2;
         fade_set_frames(t, time);
         return;
     }
-    case 7: {   // the instance of that name (a "go" prefix of its name skipped), else 0
+    case 7: {
         const char* name = ptr<const char>(a.pop());
         engine::ObjClass* c1 = engine::obj_class_by_index(1);
         const u32 n = instance_set_count2(c1);
@@ -284,41 +268,41 @@ void entity_vars_call2(engine::ScriptVarTable* table, u16 index, be<u32>* out, b
         }
         return;
     }
-    case 8:   // the arguments collected, one more dropped
+    case 8:
         entity_args_collect2(t, 1, 8, stack);
         --a.s->n;
         return;
     case 9:
     case 10:
     case 11:
-    case 12: {   // the running object's argument 0..2
+    case 12: {
         const u32 k = a.pop();
         if (k > 2) return;
         *out = u32(word(g_005751c0, 0x7c + k * 4));
         return;
     }
-    case 13:   // a movie played (mode 0, no wait)
+    case 13:
         movie_play2(ptr<const char>(a.pop()), 0, 0);
         return;
-    case 14: {   // a movie asked for: flag 0 -> mode 2, else 0
+    case 14: {
         const s32 flag = s32(a.pop());
         const char* name = ptr<const char>(a.pop());
         movie_request2(name, flag == 0 ? 2 : 0);
         return;
     }
-    case 15:   // back to the game's start
+    case 15:
         g_0057519c = 1;
         return;
-    case 16: {   // a movie asked for with a mode
+    case 16: {
         const s32 mode = s32(a.pop());
         const char* name = ptr<const char>(a.pop());
         movie_request2(name, mode);
         return;
     }
-    case 17:   // a name's hash
+    case 17:
         *out = engine::name_hash(ptr<const char>(a.pop()), 0);
         return;
-    case 18:   // the arguments collected: the only one, else -1
+    case 18:
         entity_args_collect2(t, 0, 8, stack);
         *out = u32(word(t, 0x24)) == 1 ? u32(word(t, 4)) : 0xffffffffu;
         return;
@@ -327,4 +311,4 @@ void entity_vars_call2(engine::ScriptVarTable* table, u16 index, be<u32>* out, b
     }
 }
 
-}  // namespace gowc::game
+}

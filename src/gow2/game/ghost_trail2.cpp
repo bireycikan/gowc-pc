@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_GhostTrail. GOW1's is
-// src/gow1/game/ghost_trail_b.cpp; the state (ghost_trail.h), the spline, the reset and the chain's measure are
-// shared (and the run state, which calls GOW2's frame here). GOW2 differs in two ways:
-//   - the script object's layout: the head joint is +0x2e, the enter callback +0x38, the run +0x3c, the release
-//     +0x48 and the state +0x50 (GOW1 +0x46, +0x34, +0x2c, +0x30, +0x4c);
-//   - the trail follows a scaled head: the scale is the length of the head joint's first row; the path's spacing
-//     (8), the chain's distances and the rotation rows of the sampled matrices are all multiplied by it, and the
-//     local matrices are made under the inverse of the head's own (not orthonormalized) matrix.
-// GOW2's slerp (math::quat_slerp2) flips its second quaternion in place, so the code hands it copies.
 #include <cmath>
 
 #include "gow1/core/quat.h"
@@ -19,7 +10,7 @@
 
 namespace gowc::engine { struct C4Obj; }
 namespace gowc::math {
-void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);   // 0x2b77e0 (core/quat.cpp)
+void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);
 }
 
 namespace gowc::game {
@@ -42,14 +33,11 @@ Model* trail_model(GhostTrail* g) {
 be<f32>* rot(GhostTrail* g, s32 i) { return g->rots.get() + 4 * i; }
 be<f32>* point(GhostTrail* g, s32 i) { return g->points.get() + 4 * i; }
 
-// GOW2's slerp on a copy of b
 void slerp(f32 t, be<f32>* out, const be<f32>* a, const be<f32>* b) {
     be<f32> bc[4] = {b[0], b[1], b[2], b[3]};
     math::quat_slerp2(t, 0.0f, out, a, bc);
 }
 
-// the rotation matrix of the quaternion q (x, y, z, w) times `scale`, the rows' fourth words scale * 0, with the
-// position row p
 void quat_pos_matrix_scaled(Mat4* out, const be<f32>* q, const f32 p[4], f32 scale) {
     const f32 x = q[0], y = q[1], z = q[2], w = q[3];
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
@@ -74,10 +62,8 @@ void quat_pos_matrix_scaled(Mat4* out, const be<f32>* q, const f32 p[4], f32 sca
     out->m[5] = (1.0f - (zz + xx)) * scale;
 }
 
-}  // namespace
+}
 
-// The rotation spline (GOW1 trail_quat_spline 0x64b5c): the Barry-Goldman pyramid of slerps (t + 1, t, t - 1; then
-// (t + 1) / 2, t / 2; then t), each slerp on copies.
 // @gow2 0010c434
 be<f32>* trail_quat_spline2(be<f32>* out, f32 t, const be<f32>* q0, const be<f32>* q1, const be<f32>* q2,
                             const be<f32>* q3) {
@@ -92,12 +78,9 @@ be<f32>* trail_quat_spline2(be<f32>* out, f32 t, const be<f32>* q0, const be<f32
     return out;
 }
 
-// (C4Obj::enter, +0x38) the level entered: the path starts over at the head
 // @gow2 0010c9c4
 void ghost_trail_enter2(u8* o) { ghost_trail_reset(state_of(o)); }
 
-// SCR_GhostTrail's state (GOW1 ghost_trail_construct 0x655e0): as GOW1, with the head joint from +0x2e and the
-// enter callback at +0x38.
 // @gow2 0010cf6c @gow2 0010ce98
 void ghost_trail_construct2(GhostTrail* g, u8* o) {
     g->instance = ptr<engine::Instance>(u32(fld<be<u32>>(o, 0x18)));
@@ -113,9 +96,6 @@ void ghost_trail_construct2(GhostTrail* g, u8* o) {
     fld<bfn<void(u8*)>>(o, 0x38) = ghost_trail_enter2;
 }
 
-// The matrix at distance s down the path for a head of size `scale` (GOW1 ghost_trail_sample 0x65788): before the
-// newest point (s < 0) between the head and that point, else on the splines at s / (8 * scale) (the first stretch
-// extrapolated back from the second); the rotation rows scaled.
 // @gow2 0010d040
 Mat4* ghost_trail_sample2(Mat4* out, GhostTrail* g, f32 s, f32 scale, const Mat4* head) {
     if (s < 0.0f) {
@@ -147,10 +127,6 @@ Mat4* ghost_trail_sample2(Mat4* out, GhostTrail* g, f32 s, f32 scale, const Mat4
     return out;
 }
 
-// The frame (GOW1 ghost_trail_update 0x65d28): the head's scale is the length of its first row; for every 8 * scale
-// units the head moved since the newest point a new point (and rotation) is pushed; then each chain joint's local
-// matrix (under the inverse of the head's matrix) is set from the path at its scaled distance, and the model's world
-// matrices are made stale.
 // @gow2 0010d628
 void ghost_trail_update2(GhostTrail* g) {
     Model* m = trail_model(g);
@@ -208,21 +184,19 @@ void ghost_trail_update2(GhostTrail* g) {
     m->stamp = 0;
 }
 
-// The frame, then the owner's class 15 child (its glow) gets 1.5 times the chain's length at +0x12c (GOW1 +0x128).
 // @gow2 0010dc1c
 void ghost_trail_frame2(GhostTrail* g) {
     ghost_trail_update2(g);
     void* link = g->instance->children[engine::child_slot(15)].get();
-    // NB the PS3 writes through a null object (address 0x12c) when there is no class 15 child
     if (!link) return;
     u8* glow = reinterpret_cast<u8*>(engine::obj_from_link(link));
     *reinterpret_cast<be<f32>*>(glow + 0x12c) = f32(g->length) * 1.5f;
 }
 
-// @gow2 003b5954  (+0x3c, the run)
+// @gow2 003b5954
 void scr_ghost_trail_run2(u8* o) { ghost_trail_run_state(state_of(o)); }
 
-// @gow2 003b559c  (+0x48, the release) the state destroyed
+// @gow2 003b559c
 void scr_ghost_trail_release2(u8* o) {
     if (GhostTrail* g = state_of(o)) {
         ghost_trail_dtor(g);
@@ -231,8 +205,7 @@ void scr_ghost_trail_release2(u8* o) {
     fld<be<u32>>(o, 0x50) = 0u;
 }
 
-// @gow2 003b5960  SCR_GhostTrail's first run (GOW1 0x3555cc): the state made, the release set, and (when the object
-// runs: active and its owner not off) the run set and done now unless delayed
+// @gow2 003b5960
 void scr_ghost_trail_first_run2(engine::C4Obj* obj) {
     u8* o = reinterpret_cast<u8*>(obj);
     if (u32(fld<be<u32>>(o, 0x50)) == 0) {
@@ -248,4 +221,4 @@ void scr_ghost_trail_first_run2(engine::C4Obj* obj) {
     ghost_trail_run_state(state_of(o));
 }
 
-}  // namespace gowc::game
+}

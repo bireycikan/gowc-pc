@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 19's render frame begin (slot 0x6c of the class
-// 33 server 0x4d5da8). Every live particle system drops the particles that grew too old (oldest first: a
-// block at a time), moves the rest one frame, and keeps a bounding sphere per block for the draw. Class 30's
-// force objects (subtype 12) of the system's owner move the particles instead of the plain motion
-// (position += velocity * time) when there are any; a system with a frame function hands it all of this.
-//
-// Positions and velocities are two particle fields (format bytes 1 and 2; see particle_writer.h). With the
-// stream-1 copy flag (format[0xb] bit 0) stream 1 has two copies: the frame reads the copy of the last frame
-// (C13Part +0x158) and writes the one of this frame (g_006d0a24).
 #include "engine/render/draw_passes_shared.h"
 #include <bit>
 #include <cmath>
@@ -21,68 +12,58 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_0052b564;            // g_006d0a24 at the last c13 frame begin (level_sets.cpp)
-extern gowc::be<gowc::u32> g_006d0a24;            // which stream-1 copy this frame writes
-extern gowc::be<gowc::f32> g_0052b750;            // the frame's scaled step
-extern gowc::be<gowc::u32> g_006a2508;            // the class being updated
-extern gowc::u8 g_006a2114[0x384];                // the forces of the system being moved (ForceTable)
-extern gowc::bep<gowc::render::View> g_006a0fe0;   // the view being drawn (server_class.cpp)
-extern gowc::be<gowc::u32> g_006a0ff4;              // its packet
-extern gowc::be<gowc::u32> g_006a0ffc;              // 1: its draw tables are the second set
-extern gowc::be<gowc::u32> g_006a24a4;              // the frame's draw tables (draw_system.cpp)
-extern gowc::be<gowc::u32> g_006a0fd8;              // the render server's 40 KB scratch buffer ...
-extern gowc::be<gowc::u32> g_006a0fdc;              // ... and the bytes of it used this frame
+extern gowc::be<gowc::u32> g_0052b564;
+extern gowc::be<gowc::u32> g_006d0a24;
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::u32> g_006a2508;
+extern gowc::u8 g_006a2114[0x384];
+extern gowc::bep<gowc::render::View> g_006a0fe0;
+extern gowc::be<gowc::u32> g_006a0ff4;
+extern gowc::be<gowc::u32> g_006a0ffc;
+extern gowc::be<gowc::u32> g_006a24a4;
+extern gowc::be<gowc::u32> g_006a0fd8;
+extern gowc::be<gowc::u32> g_006a0fdc;
 }
 
 namespace gowc::engine {
 
 using particle::ParticleBlock;
 
-// ForceSphereFn / ForceChainFn / ForceChainEndFn, ForceEntry: moved to src/engine/engine/c13_motion.h
-
 struct ForceTable {
-    u8 busy;                // 0x00 nonzero: no particle frame at all
+    u8 busy;                // 0x00
     u8 _01[3];
     ForceEntry e[16];       // 0x04
 };
 GOWC_SIZE(ForceTable, 0x384);
-// force_entry_make 0x1d60e0: moved to src/engine/engine/c13_motion.cpp (GOW2 0x235584)
 
 
 namespace {
 
-constexpr u32 kSubForce = 12;   // ObjHdr::id bits 16..27 of a class-30 force object
-
-// Sphere, sphere_of, sphere_merge: src/engine/engine/c13_motion.h; rsqrt_est / sphere_grow: c13_motion.cpp
+constexpr u32 kSubForce = 12;
 
 be<f32>* f4(u8* p) { return reinterpret_cast<be<f32>*>(p); }
 
-}  // namespace
-
-// particles_place_new 0x1d65dc and particles_move 0x1d676c: moved to src/engine/engine/c13_motion.cpp (GOW2 0x235a80 / 0x235c10)
+}
 
 namespace {
 
 ParticleBlock* block_at(u32 a) { return ptr<ParticleBlock>(a); }
 
-// the manager's shared free list (+0x50: {free list, pool})
 be<u32>* shared_free_list(ObjClass* mgr) {
     return (*reinterpret_cast<bep<be<u32>>*>(reinterpret_cast<u8*>(mgr) + 0x50)).get();
 }
 mem::Pool* shared_pool(ObjClass* mgr) { return ptr<mem::Pool>(u32(shared_free_list(mgr)[1])); }
-// field_stride: src/engine/engine/c13_motion.h
 
-}  // namespace
+}
 
-// @gow1 0019776c  a block back to the shared pool (when it is the pool's)
+// @gow1 0019776c
 void c13_block_return(ObjClass* mgr, u8* block) {
     if (mem::pool_owns(shared_pool(mgr), block)) mem::pool_free(shared_pool(mgr), block);
 }
 
-// @gow1 0019998c  class 19's render frame begin (see the top of the file)
+// @gow1 0019998c
 void c13_server_frame_begin(ObjClass* mgr) {
     if (u32(g_0052b564) != u32(g_006d0a24)) {
-        // a new frame: the blocks freed during the last one go back to the pool
         for (u32 b = shared_free_list(mgr)[0]; b != 0; b = shared_free_list(mgr)[0]) {
             const u32 next = block_at(b)->next;
             c13_block_return(mgr, ptr<u8>(b));
@@ -93,9 +74,8 @@ void c13_server_frame_begin(ObjClass* mgr) {
     const f32 step = g_0052b750;
     if (ft.busy != 0) return;
 
-    // the sphere of the last block (registers on the PS3: the caller's until the first block)
     Sphere bounds = {0.0f, 0.0f, 0.0f, 0.0f};
-    alignas(16) u8 scratch[0x100] = {};   // what a field on base 2 reads and writes
+    alignas(16) u8 scratch[0x100] = {};
 
     for (ObjLink* l = mgr->active.get(); l;) {
         auto* p = reinterpret_cast<C13Part*>(obj_from_active_link(l));
@@ -111,11 +91,10 @@ void c13_server_frame_begin(ObjClass* mgr) {
         const u8* fmt = c13_format(p);
         const bool copies = (fmt[0xb] & 1) != 0;
         const C13Obj* def = c13_def(p);
-        const s32 age_words = (fmt[0] & 3) < 2 ? s32(fmt[9 + (fmt[0] & 3)]) * 4 : 0;   // the age field's stride
+        const s32 age_words = (fmt[0] & 3) < 2 ? s32(fmt[9 + (fmt[0] & 3)]) * 4 : 0;
 
         bool aged = false;
         if ((u32(def->flags) & 0x1000) == 0 && age_words != 0) {
-            // drop the particles born more than the definition's life ago (their age field at or below)
             const f32 cut_off = f32(def->_44) - step;
             const u32 age_off = fmt[0] & 0xfc;
             const u32 stride = u32(age_words) * 4;
@@ -128,13 +107,12 @@ void c13_server_frame_begin(ObjClass* mgr) {
                 if (first < end) {
                     const f32 limit = f32(blk->birth) - cut_off;
                     u8* rec = ptr<u8>(b) + 0x30 + copy * u32(s16(blk->qwords)) * 16 + u32(first * age_words) * 4 + age_off;
-                    if (f32(*f4(rec)) > limit) break;   // the oldest is alive: so is the rest
+                    if (f32(*f4(rec)) > limit) break;
                     s32 i = first + 1;
                     for (rec += stride; i < end; ++i, rec += stride) {
                         if (limit < f32(*f4(rec))) break;
                     }
                     if (i < end) {
-                        // the block lives on from particle i: its seed skips the dropped particles' draws
                         if (u32(def->pos_count) != 0) {
                             alignas(16) be<f32> seed[4];
                             const f32 in[4] = {blk->seed[0], blk->seed[1], blk->seed[2], blk->seed[3]};
@@ -151,7 +129,7 @@ void c13_server_frame_begin(ObjClass* mgr) {
                     }
                     dropped = i - first;
                 }
-                p->emitted = s32(p->emitted) - dropped;   // the whole block is dead
+                p->emitted = s32(p->emitted) - dropped;
                 p->block_head = blk->next;
                 c13_part_free_node(mgr, ptr<u8>(b));
                 b = next;
@@ -179,7 +157,6 @@ void c13_server_frame_begin(ObjClass* mgr) {
             continue;
         }
 
-        // the forces on the system: class 30's force objects of its owner
         s32 forces = 0;
         Instance* owner = p->owner.get();
         for (u32 link = addr_of(owner->children[child_slot(0x1e)].get()); link != 0;) {
@@ -201,11 +178,9 @@ void c13_server_frame_begin(ObjClass* mgr) {
             blk->_2a = end;
             const s32 first = blk->_28;
             const f32 t = blk->birth;
-            const s32 old_n = mark - first;   // particles of earlier frames
-            const s32 new_n = end - mark;     // born since
+            const s32 old_n = mark - first;
+            const s32 new_n = end - mark;
 
-            // the field bases: [0]/[4] the scratch area, [1] this frame's stream-1 copy, [2] stream 0,
-            // [3] the last frame's copy (both the one copy without the flag)
             u8* base[5];
             u8* data = ptr<u8>(b) + 0x30;
             const u32 qw = u32(s16(blk->qwords));
@@ -222,8 +197,8 @@ void c13_server_frame_begin(ObjClass* mgr) {
             const u8 pc = fmt[1], vc = fmt[2];
             const u32 pos_at = u32(pos_qw * first + (pc >> 4)) * 16;
             const u32 vel_at = u32(vel_qw * first + (vc >> 4)) * 16;
-            u8* pos_src = base[(pc & 3) + 2] + pos_at;   // read from the last frame's copy
-            u8* pos_dst = base[2 - (pc & 3)] + pos_at;   // written to this frame's
+            u8* pos_src = base[(pc & 3) + 2] + pos_at;
+            u8* pos_dst = base[2 - (pc & 3)] + pos_at;
             u8* vel_src = base[(vc & 3) + 2] + vel_at;
             u8* vel_dst = base[2 - (vc & 3)] + vel_at;
             u8* pos_src_new = pos_src + u32(pos_qw * old_n) * 16;
@@ -231,7 +206,7 @@ void c13_server_frame_begin(ObjClass* mgr) {
             u8* vel_src_new = vel_src + u32(vel_qw * old_n) * 16;
             u8* vel_dst_new = vel_dst + u32(vel_qw * old_n) * 16;
             g_006a2508 = 5;
-            u8* chain = static_cast<u8*>(mem::g_mem.scratch.get());   // 0x69dd64, the scratch block
+            u8* chain = static_cast<u8*>(mem::g_mem.scratch.get());
 
             alignas(16) Vec4 out_old, out_new;
             Sphere s = bounds;
@@ -285,28 +260,24 @@ void c13_server_frame_begin(ObjClass* mgr) {
 }
 
 
-// ---- class 19's draw (the update_all of the class 33 server, per view)
-
 namespace {
 
-// a 0x1c-byte draw entry from the render server's scratch buffer, linked at the tail of a draw list
 struct DrawEntry {
-    be<u32> key;              // 0x00 0x40000000 | kind
-    be<u16> kind;             // 0x04 0x20: a particle system
+    be<u32> key;              // 0x00
+    be<u16> kind;             // 0x04
     u8 _06[2];
-    bep<DrawEntry> next;      // 0x08 (links point at +8)
+    bep<DrawEntry> next;      // 0x08
     bep<DrawEntry> prev;      // 0x0c
     bep<void> object;         // 0x10
-    be<u32> packet;           // 0x14 the view's packet
+    be<u32> packet;           // 0x14
     bep<render::View> view;   // 0x18
 };
 GOWC_SIZE(DrawEntry, 0x1c);
 
 struct DrawList {
-    bep<u8> head;   // a DrawEntry's +8
+    bep<u8> head;
     bep<u8> tail;
 };
-// g_006a24a4: per set (two: the view's first pass and the rest) 5 layers x 7 kinds: counts, then lists
 struct DrawTables {
     be<u32> counts[2 * 35];   // 0x000
     DrawList lists[2 * 35];   // 0x118
@@ -334,21 +305,15 @@ void draw_list_add(render::View* view, u32 table, void* object, u32 kind, u32 pa
     list.tail = link;
 }
 
-// the camera's world matrix (rebuilt when stale)
 const Mat4* camera_world_of(Camera* cam) {
     if (s16(cam->joint) == kJointNone) return &cam->local;
     if (u64(cam->stamp) != u64(g_xform_stamp)) node_update_world(cam, g_xform_stamp);
     return &cam->world;
 }
 
-}  // namespace
+}
 
-// part_shader_hook 0x19fac8: src/engine/render/draw_passes_shared.cpp
-
-// @gow1 00197860  every visible particle system of the view being drawn goes into the view's draw lists
-// (layer +0xd4, kind +0x170), unless its sphere (+0x11c, radius +0x128) is outside the view's depth range or
-// its side planes (systems flagged bit 62, or whose definition says 0x8000, or with a negative radius are
-// always drawn)
+// @gow1 00197860
 void c13_server_update_all(ObjClass* mgr) {
     render::View* view = g_006a0fe0.get();
     auto* ring = reinterpret_cast<render::ViewLink*>(&view->cameras);
@@ -380,7 +345,7 @@ void c13_server_update_all(ObjClass* mgr) {
                     cam->projection = inv;
                     cam->dirty = 1;
                 }
-                const be<f32>* v = cam->projection.m;   // world -> camera
+                const be<f32>* v = cam->projection.m;
                 const f32 cw = std::fmaf(z, v[11], std::fmaf(x, v[3], y * v[7])) + f32(v[15]);
                 const f32 cz = std::fmaf(z, v[10], std::fmaf(x, v[2], y * v[6])) + f32(v[14]);
                 const f32 rw = radius * cw;
@@ -401,4 +366,4 @@ void c13_server_update_all(ObjClass* mgr) {
     }
 }
 
-}  // namespace gowc::engine
+}

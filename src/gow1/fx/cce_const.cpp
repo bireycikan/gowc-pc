@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEConst_color (vt 0x4d8d18).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,7 +11,7 @@ namespace gowc::fx {
 
 struct CceConst {
     bep<const void> vt;   // +0x00
-    be<f32> r, g, b, a;   // +0x04 .. +0x10  property 0xdcb67730
+    be<f32> r, g, b, a;   // +0x04 .. +0x10
 };
 GOWC_OFFSET(CceConst, r, 0x04);
 GOWC_SIZE(CceConst, 0x14);
@@ -86,4 +85,4 @@ u32 cce_const_serialize(CceConst* self, EvalBinWriter* w, void* helper) {
     u32 start = eval_serialize_header(self, 0x14, w, helper);
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

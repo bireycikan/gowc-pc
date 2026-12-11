@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the light target (see light_target.h),
-// 0x142760-0x142ca4, 0x1434dc and its table 0x4d4968 (0x3819f4 / 0x381afc).
 #include "gow1/game/light_target.h"
 #include "gow1/core/trig.h"
 #include "gow1/engine/frame_registry.h"
@@ -12,16 +10,16 @@
 #include <cmath>
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00563a1c;   // the light target
+extern gowc::be<gowc::u32> g_00563a1c;
 }
 
 namespace gowc::engine {
 struct LightTarget;
-void light_target_view_depth(LightTarget* t, render::View* v);   // 0x142844 server_class.cpp
+void light_target_view_depth(LightTarget* t, render::View* v);
 }
 
 namespace gowc::game {
-void fog_settings_add_vars(u8* fog, const char* dir);   // 0x1428c8 light_target_b.cpp
+void fog_settings_add_vars(u8* fog, const char* dir);
 
 using engine::Vec4;
 using render::RenderCmd;
@@ -35,7 +33,7 @@ bool vec_differs(const Vec4& a, const Vec4& b) {
     return f32(a.x) != f32(b.x) || f32(a.y) != f32(b.y) || f32(a.z) != f32(b.z) || f32(a.w) != f32(b.w);
 }
 
-// @gow1 003819f4  the four arenas destroyed
+// @gow1 003819f4
 void light_target_dtor(RenderCmd* self) {
     auto* t = static_cast<LightTarget*>(self);
     for (auto& a : t->arenas)
@@ -49,8 +47,7 @@ void light_target_destroy(RenderCmd* self) {
     mem::free(self);
 }
 
-// @gow1 00142bdc  the view's depth range from the light set; bit 0 of +0x68 follows bit 3 of the video
-// mode, and a change of it (or the set's changed bit, then cleared) makes the command pending
+// @gow1 00142bdc
 u32 light_target_pending(RenderCmd* self, View* view) {
     auto* t = static_cast<LightTarget*>(self);
     LightSet* s = t->set.get();
@@ -70,7 +67,6 @@ void light_target_slot_4(RenderCmd*, u32 b, void* a) {
     fog_settings_add_vars(static_cast<u8*>(a), ptr<const char>(b));
 }
 
-// the light target's table (0x4d4968): pending takes the view the draw passes on
 struct LightTargetVt {
     void (*dtor)(RenderCmd*);
     void (*destroy)(RenderCmd*);
@@ -79,7 +75,6 @@ struct LightTargetVt {
     void (*slot_4)(RenderCmd*, u32, void*);
 };
 
-// fctidz: truncation toward 0 (saturating; NaN gives the minimum)
 s64 trunc_s64(f32 v) {
     if (std::isnan(v)) return INT64_MIN;
     if (v >= 9223372036854775808.0f) return INT64_MAX;
@@ -87,7 +82,6 @@ s64 trunc_s64(f32 v) {
     return s64(v);
 }
 
-// the four corner coordinates moved by a whole number so the first one is in [0, 8]
 void wrap_corners(be<f32>* c) {
     if (f32(c[0]) < 0.0f) {
         const f32 k = f32(u32(trunc_s64(-f32(c[0])) + 1));
@@ -101,24 +95,21 @@ void wrap_corners_high(be<f32>* c) {
     }
 }
 
-constexpr f32 kTwoPi = 6.28318405f;   // TOC 0x4ff5ec (0x40c90fd8)
+constexpr f32 kTwoPi = 6.28318405f;
 
-// @gow1 00142ca4  the fog layer of this frame's light set. Off (and the view's depth range back to the full
-// 524287) when no fog set it this frame. A textured layer scrolls with the camera's turn since the last
-// frame (the scale +0x48 times a turn of the view's field of view), spins by its +0x44 / +0x58 and is
-// scaled about its centre; the corners stay within [0, 8]. Then the layer is drawn (0x151c84).
+// @gow1 00142ca4
 void light_target_draw(RenderCmd* self, View* view) {
     auto* t = static_cast<LightTarget*>(self);
     LightSet* s = t->set.get();
     if (s32(s->stamp) != s32(render::g_video.frame)) {
-        if (f32(view->zscale) != 524287.0f) {   // TOC 0x4ff5b4
+        if (f32(view->zscale) != 524287.0f) {
             view->zscale = 524287.0f;
             view->dirty = 1;
         }
         return;
     }
     const u32 layered = (u32(s->flags) >> 1) & 1;
-    be<f32> layers[3];   // sp+0x70: the layered fog's three floats (not set otherwise: the PS3 passes its stack)
+    be<f32> layers[3];
     bool on;
     if (layered) {
         layers[0] = f32(s->f4c);
@@ -131,9 +122,8 @@ void light_target_draw(RenderCmd* self, View* view) {
     }
     if (reinterpret_cast<const LightTargetVt*>(t->vt.get())->pending(self, view)) t->flags = u32(t->flags) & ~2u;
     if (on) {
-        be<f32> u[4] = {0.0f, 0.0f, 0.0f, 0.0f}, v[4] = {0.0f, 0.0f, 0.0f, 0.0f};   // sp+0x7c / sp+0x8c
+        be<f32> u[4] = {0.0f, 0.0f, 0.0f, 0.0f}, v[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         if (s->texture.get()) {
-            // the camera's turn: its world matrix times last frame's view matrix
             engine::Camera* cam = engine::view_camera(view);
             const engine::Mat4* world = &cam->local;
             if (s16(cam->joint) != engine::kJointNone) {
@@ -165,7 +155,6 @@ void light_target_draw(RenderCmd* self, View* view) {
             const f32 b = s->angle;
             const f32 cos_a = math::sin_cos(b, 1), sin_a = math::sin_cos(b, 0);
             for (int i = 0; i < 4; ++i) {
-                // the corner turned about the centre by the spin, plus the scroll turned by the angle
                 const f32 off_u = std::fmaf(cos_a, f32(s->scroll_u), -(sin_a * f32(s->scroll_v)));
                 const f32 dv = f32(s->v[i]) - cv;
                 const f32 dui = f32(s->u[i]) - cu;
@@ -196,7 +185,6 @@ void light_target_draw(RenderCmd* self, View* view) {
             s->scroll_u = 0.0f;
             s->scroll_v = 0.0f;
         }
-        // (without a texture the PS3 passes its uninitialized corners; here they are 0)
         render::fog_layer_draw(s->texture.get(), layered, s16(s->mode), u, v, layers, s);
     }
     if (t->set.get() != &t->own) {
@@ -214,10 +202,9 @@ mem::DoubleArena* light_arena(u32 size) {
     return a;
 }
 
-}  // namespace
+}
 
-// @gow1 00142760  the light set's colour, depth range, mode and word 0x38 (each change sets bit 0 of the
-// flags, bit 1 is cleared); stamped with this frame
+// @gow1 00142760
 void light_set_colour(LightSet* s, Vec4 colour, u32 word_38, u32 depth, s32 mode) {
     if (vec_differs(s->colour, colour)) {
         s->colour = colour;
@@ -239,7 +226,7 @@ void light_set_colour(LightSet* s, Vec4 colour, u32 word_38, u32 depth, s32 mode
     s->stamp = u32(s32(render::g_video.frame));
 }
 
-// @gow1 00142a20  the layered fog's three colours and floats (each change sets bit 0); bit 1 set
+// @gow1 00142a20
 void light_set_layers(f32 a, f32 b, f32 c, LightSet* s, Vec4 colour, Vec4 v10, Vec4 v20) {
     if (vec_differs(s->colour, colour)) {
         s->colour = colour;
@@ -268,8 +255,7 @@ void light_set_layers(f32 a, f32 b, f32 c, LightSet* s, Vec4 colour, Vec4 v10, V
     s->flags = u32(s->flags) | 2;
 }
 
-// @gow1 001434dc  the light target made in `level` (entered for it): the viewport's view bits, an identity
-// matrix, four arenas and its own light set; linked in draw group 2, slot 5 at priority 0x7100
+// @gow1 001434dc
 void light_target_create(u8* level) {
     auto* vp = static_cast<View*>(engine::find_named("The_Viewport"));
     auto* hdr = reinterpret_cast<engine::ObjHdr*>(level + 4);
@@ -314,7 +300,7 @@ void light_target_create(u8* level) {
     t->arenas[2] = light_arena(0x3c0);
     t->arenas[3] = light_arena(0x2100);
     for (u32 i = 0; i < 16; ++i) t->xform.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
-    if (t->set.get() != &t->own) {   // (the field is not cleared first: any other value)
+    if (t->set.get() != &t->own) {
         t->set = &t->own;
         t->flags = u32(t->flags) | 2;
     }
@@ -324,4 +310,4 @@ void light_target_create(u8* level) {
     render::draw_link(reinterpret_cast<render::DrawSystem*>(g_006cffd0[2].get()), 2, 5, 0x7100, t);
 }
 
-}  // namespace gowc::game
+}

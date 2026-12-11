@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - Dinkumware ceil / floor / modf (double + float ABI).
 #include "gow1/libm/libm.h"
 #include <cstring>
 
@@ -18,7 +17,6 @@ f64 ceil_d(f64 x) {
     return t;
 }
 
-// float ceil; arg/result travel as doubles in the PPU ABI.
 // @gow1 003195fc @gow2 002ec254
 f64 ceil_f(f64 x) {
     f32 f = f32(x);
@@ -43,26 +41,23 @@ f64 floor_f(f64 x) {
     return f64(f);
 }
 
-// Split into truncated integer (stored at *iptr) and fraction return.
 // @gow1 00319774 @gow2 002ec588
 f64 modf_d(f64 x, f64* iptr) {
     *iptr = x;
     s16 r = fn_0031a208(iptr, 0);
     if (r < 0) return x - *iptr;
     if (r <= 1) {
-        // zero or inf: return +-0 matching the sign of x
         u64 bits;
         std::memcpy(&bits, &x, sizeof(bits));
-        u64 z = bits & (1ull << 63);   // signed zero
+        u64 z = bits & (1ull << 63);
         f64 out;
         std::memcpy(&out, &z, sizeof(out));
         return out;
     }
-    // NaN: leave *iptr as NaN, return NaN (x)
     return x;
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::f64 fn_00319584(gowc::f64 x) { return gowc::ps3std::ceil_d(x); }

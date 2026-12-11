@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - GOW1 SCREAM: glue over next-synth (0x3d4348..0x3d4e50).
 #include "gow1/scream/synth.h"
 #include <cstdio>
 #include <cstdlib>
@@ -10,7 +9,6 @@
 
 namespace gowc::snd {
 
-// other parts of the SCREAM core (relinked by the coordinator)
 extern "C" {
 }
 
@@ -22,7 +20,6 @@ void synth_set_sample_base(u32 base) {
 
 // @gow1 003d4358 @gow2 00464d90 @gow2 00464d94 @gow2 00464d98 @gow2 00464d9c @gow2 0043e628
 void synth_voice_setting_nop(s32 voice, s32 value) {
-    // the voice start code calls it with a 0..63 value; the PS3 build has nothing behind it
     (void)voice;
     (void)value;
 }
@@ -35,7 +32,6 @@ const char* synth_name() {
 // @gow1 003d4368 @gow2 0043e638
 void synth_wait_idle() {
     while (nsynth::voice_mixer_busy() != 0) {
-        // the PS3 code spins 256 nops between the polls
         for (volatile s32 i = 0; i < 0x100; i = i + 1) {
         }
     }
@@ -74,7 +70,7 @@ void tick_lock() {
 
 // @gow1 003d44b0 @gow2 0043e780
 u32 synth_voice_position(u32 voice) {
-    s32 position = 0;   // left 0 when the voice number is out of range / not sounding
+    s32 position = 0;
     nsynth::voice_position(voice, &position, nullptr);
     return u32(position);
 }
@@ -102,7 +98,6 @@ s32 synth_voice_active(u32 voice) {
 // @gow1 003d45d0 @gow2 0043e8a0
 void synth_set_voice_pitch(u32 voice, s32 pitch) {
     if (g_531a24 & 2) {
-        // time scale on: the pitch follows g_531a20
         nsynth::voice_set_pitch(voice, float(pitch) * g_531a20 * (1.0f / 4096.0f));
     } else {
         nsynth::voice_set_pitch(voice, float(pitch) * (1.0f / 4096.0f));
@@ -120,7 +115,6 @@ void synth_update_voice_pitch(s32 voice) {
         u16 p = tone_note_to_pitch(tone->center_note, tone->center_fine, u16(note), s16(fine));
         pitch = float(p) * (1.0f / 4096.0f);
     } else if (v->state == kVoiceStream) {
-        // a stream voice keeps its pitch (no time scale applied here, unlike synth_set_voice_pitch)
         pitch = v->base_pitch;
     } else {
         pitch = 1.0f;
@@ -174,14 +168,12 @@ void synth_voice_key_off(u32 voice) {
 
 // @gow1 003d4938 @gow2 0043ec08
 void synth_set_voice_adsr(u32 voice, u16 adsr1, u16 adsr2) {
-    // adsr1: bit 15 exponential attack, 8..14 attack rate, 4..7 decay rate, 0..3 sustain level;
-    // adsr2: 13..15 sustain mode, 6..12 sustain rate, bit 5 exponential release, 0..4 release rate
     u32 flags = (adsr1 >> 15) & 1;
     switch (adsr2 & 0xe000) {
     case 0x8000: flags |= 4; break;
     case 0xc000: flags |= 2; break;
     case 0x0000: flags |= 6; break;
-    default: break;   // 0x2000, 0x4000, 0x6000, 0xa000, 0xe000: no sustain bits
+    default: break;
     }
     if (adsr2 & 0x20) flags |= 8;
     nsynth::voice_set_adsr(voice, (adsr1 >> 8) & 0x7f, (adsr1 >> 4) & 0xf, adsr1 & 0xf, (adsr2 >> 6) & 0x7f,
@@ -211,8 +203,8 @@ void synth_set_voice_filter(u32 voice, const SynthFilter* f) {
 // @gow1 003d4ad8 @gow2 0043eda8
 void synth_start_voice_sample(u32 voice, u32 start, u32 size, s32 format, u32 loop) {
     u32 kind;
-    u32 length;          // in samples
-    s32 loop_sample;     // -1 = one-shot
+    u32 length;
+    s32 loop_sample;
     if (format == kSamplePcm16) {
         length = size >> 1;
         kind = 1;
@@ -233,7 +225,6 @@ void synth_start_voice_sample(u32 voice, u32 start, u32 size, s32 format, u32 lo
         return;
     }
     nsynth::voice_key_off(s32(voice));
-    // reset the voice's filters and gain stage
     for (s32 band = 0; band < 4; band++) {
         nsynth::voice_set_band_filter(voice, band, 0, 0.0f, 1000.0f, 0.0f);
     }
@@ -250,7 +241,6 @@ void synth_start_voice_sample_looped(u32 voice, u32 start, u32 size, s32 format)
 
 // @gow1 003d4cf0 @gow2 0043efc0
 void synth_start_voice_bank_sample(u32 voice, u32 offset, u32 size, s32 format, u32 loop) {
-    // only the start is rebased; the caller's loop point is passed as it is
     synth_start_voice_sample(voice, offset + g_812380, size, format, loop);
 }
 
@@ -291,4 +281,4 @@ s32 synth_start(u32 flags, s32 a, s32 b) {
     return 1;
 }
 
-}  // namespace gowc::snd
+}

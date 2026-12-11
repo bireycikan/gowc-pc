@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the PS2-style VU pass-list draws
-// and fillers of GOW1 src/gow1/render/draw_passes_b.cpp, as GOW2 has them. None has a caller in the PS3 build.
-// Differences from GOW1: the draw system's block moved (0x7f436c: +0x18 the 0x30-byte pass object, +0x1c which VU
-// buffer is next, +0x20 the two buffer addresses, +0x28 the microcode table); the register cache's current index is
-// a byte (0x7f0794 +0x10); a model's chunk table has a u16 count at +4 and its offsets from +8; a material keeps
-// its part count as a byte at +0x40 and its parts from +0x54; a part has its flags at +0x3c and its shader at
-// +0x44; the object record's UV animation record is at +0x8c; the pass's joint scale is g_model_pass +0x10.
-// Each checked against the asm.
 #include <cmath>
 
 #include "gowc/game.h"
@@ -16,21 +8,21 @@
 #include "engine/render/draw_passes_shared.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f436c;      // the VU double-buffer upload's start (0x1010 once written)
-extern gowc::be<gowc::u32> g_007f4384;      // a 0x30-byte object with empty methods (GOW1 0x6a24c0)
-extern gowc::be<gowc::u32> g_007f4388;      // which of the two VU buffer addresses is next (GOW1 0x6a24b0)
-extern gowc::be<gowc::u32> g_007f438c[2];   // the two VU buffer addresses (GOW1 0x6a24b4)
-extern gowc::be<gowc::u32> g_007f4394;      // the microcode table (GOW1 0x6a24bc)
-extern gowc::be<gowc::u32> g_007f07a8;      // cleared before the VU buffer upload (GOW1 0x69e1c8)
-extern gowc::u8 g_007f0794[0x14];           // four register caches and the current one's index (s8 at +0x10)
-extern gowc::be<gowc::u32> g_007f2e4c;      // the view being drawn (GOW1 0x6a0fe0)
-extern gowc::be<gowc::u32> g_007f2e50;      // the draw set of the view being drawn (GOW1 0x6a0ffc)
-extern gowc::be<gowc::u32> g_007f2e60;      // the render server's frame scratch (GOW1 0x6a0fd8) ...
-extern gowc::be<gowc::u32> g_007f2e64;      // ... and the bytes of it used this frame (GOW1 0x6a0fdc)
+extern gowc::be<gowc::u32> g_007f436c;
+extern gowc::be<gowc::u32> g_007f4384;
+extern gowc::be<gowc::u32> g_007f4388;
+extern gowc::be<gowc::u32> g_007f438c[2];
+extern gowc::be<gowc::u32> g_007f4394;
+extern gowc::be<gowc::u32> g_007f07a8;
+extern gowc::u8 g_007f0794[0x14];
+extern gowc::be<gowc::u32> g_007f2e4c;
+extern gowc::be<gowc::u32> g_007f2e50;
+extern gowc::be<gowc::u32> g_007f2e60;
+extern gowc::be<gowc::u32> g_007f2e64;
 }
 
 namespace gowc::engine {
-void material_anim_late2(u8* mat);   // 0x2858dc (model_draw2.cpp)
+void material_anim_late2(u8* mat);
 }
 
 namespace gowc::render {
@@ -39,12 +31,11 @@ namespace {
 
 u32 word(u32 addr, u32 off) { return *ptr<be<u32>>(addr + off); }
 
-// a draw node of a chain (0x18 bytes from the frame's node arena; GOW1 draw_passes_b.cpp DrawNode)
 struct DrawNode2 {
     be<u32> next;     // 0x00
-    be<u32> chunk;    // 0x04 the mesh chunk
-    be<u32> source;   // 0x08 the pass's draw record
-    be<u32> part;     // 0x0c the model part
+    be<u32> chunk;    // 0x04
+    be<u32> source;   // 0x08
+    be<u32> part;     // 0x0c
     be<f32> fade;     // 0x10
     u8 lod;           // 0x14
     u8 strip;         // 0x15
@@ -59,7 +50,6 @@ DrawNode2* new_node2() {
     return ptr<DrawNode2>(used + u32(g_007f2e60));
 }
 
-// One chunk of a model linked into the pass list's table of this draw set, last part first (GOW1 link_chunk).
 void link_chunk2(u8* obj, u8* model, u32 i, u32 chunk, PassListView* list, u32 blend, f32 fade, u32 lod_base,
                  u8 second) {
     u8* base = list ? reinterpret_cast<u8*>(list) + 4 : nullptr;
@@ -113,14 +103,12 @@ PassListView* chunk_list2(u32 chunk, f32 fade) {
     return list_b();
 }
 
-}  // namespace
+}
 
-// ==== the VU buffer uploads
-
-// @gow2 00292f04  the two VU buffers marked empty (GOW1 vu_buffers_mark 0x19bb60)
+// @gow2 00292f04
 void vu_buffers_mark2() {
     vif::begin_dma(0x10000000);
-    vif::put_word(0x01000101);   // STCYCL 1, 1
+    vif::put_word(0x01000101);
     for (int i = 0; i < 2; ++i) {
         const u32 t = 1 - u32(g_007f4388);
         g_007f4388 = t;
@@ -131,7 +119,7 @@ void vu_buffers_mark2() {
     vif::end_dma();
 }
 
-// @gow2 00293008  before a pass-list draw (GOW1 vu_buffers_reset 0x19bc64)
+// @gow2 00293008
 void vu_buffers_reset2() {
     if (u32(g_007f436c) != 0x1010) {
         g_007f07a8 = 0;
@@ -144,9 +132,7 @@ void vu_buffers_reset2() {
     vu_buffers_mark2();
 }
 
-// ==== the pass-list draws
-
-// @gow2 002bf1bc  one chain drawn twice, variants 0 and 1 (GOW1 pass_list_draw_chain 0x1a1bd4)
+// @gow2 002bf1bc
 void pass_list_draw_chain2(PassListView* p, u32 group, u32 kind, u32 slot) {
     vu_buffers_reset2();
     const u64 first[2] = {0x3f8000000000ff00ull, 1};
@@ -157,19 +143,18 @@ void pass_list_draw_chain2(PassListView* p, u32 group, u32 kind, u32 slot) {
     p->vt->flush(p, group, kind, slot, 1);
 }
 
-// @gow2 00292704  both lists' chains of slot base + extra between their GS state and its reset (GOW1
-// pass_lists_draw_slot 0x19c21c)
-void pass_lists_draw_slot2(void* /*draw system*/, u32 group, u32 kind, u32 base, s32 extra) {
+// @gow2 00292704
+void pass_lists_draw_slot2(void*, u32 group, u32 kind, u32 base, s32 extra) {
     const u32 slot = base + u32(extra);
     if (pass_list_chain_empty(list_b(), group, slot) != 0 && pass_list_chain_empty(list_a(), group, slot) != 0)
         return;
     pass_obj_begin(ptr<void>(u32(g_007f4384)));
     const u64 state[10] = {
-        u64(u32(g_video.color_fmt)) << 24 | (u64(u32(g_video.offsets[1])) | 1ull << 32), 0x4e,   // ZBUF_2
-        0x50000, 0x47,                                                                       // TEST_2
-        0x8000000068ull, 0x42,                                                               // ALPHA_2
-        gs_frame(0xffff00ffull), 0x4c,                                                       // FRAME_1
-        0, 0x46,                                                                             // COLCLAMP
+        u64(u32(g_video.color_fmt)) << 24 | (u64(u32(g_video.offsets[1])) | 1ull << 32), 0x4e,
+        0x50000, 0x47,
+        0x8000000068ull, 0x42,
+        gs_frame(0xffff00ffull), 0x4c,
+        0, 0x46,
     };
     gs_regs(5, state);
     pass_list_draw_chain2(list_b(), group, kind, slot);
@@ -179,10 +164,7 @@ void pass_lists_draw_slot2(void* /*draw system*/, u32 group, u32 kind, u32 base,
     pass_obj_end(ptr<void>(u32(g_007f4384)), extra);
 }
 
-// ==== texture layers
-
-// @gow2 00297650  the layer's registers into the current register cache, each marked dirty (GOW1 tex_layer_regs_set
-// 0x19fe98; the cache index a byte)
+// @gow2 00297650
 void tex_layer_regs_set2(TexLayer* l, u32 base, u64 bits, u64 mask) {
     u32 regs_addr;
     tex_layer_state(l, &regs_addr, bits, mask);
@@ -203,10 +185,8 @@ void tex_layer_regs_set2(TexLayer* l, u32 base, u64 bits, u64 mask) {
     }
 }
 
-// ==== the pass-list fillers
-
-// @gow2 00287848  every chunk of the model linked into the pass lists (GOW1 pass_lists_add_model 0x1915d0)
-void pass_lists_add_model2(f32 fade, void* /*server*/, u8* obj, u32 lod_base, u8* model, u32 /*unused*/,
+// @gow2 00287848
+void pass_lists_add_model2(f32 fade, void*, u8* obj, u32 lod_base, u8* model, u32,
                            u8 second) {
     const u32 blend = obj_blend2(obj);
     const u32 n = *ptr<be<u16>>(addr_of(model) + 4);
@@ -217,8 +197,8 @@ void pass_lists_add_model2(f32 fade, void* /*server*/, u8* obj, u32 lod_base, u8
     }
 }
 
-// @gow2 0028836c  the chunks whose bounding spheres are in the view (GOW1 pass_lists_add_model_culled 0x192a40)
-void pass_lists_add_model_culled2(f32 fade, void* /*server*/, u8* obj, u32 lod_base, u8* model, u32 /*unused*/,
+// @gow2 0028836c
+void pass_lists_add_model_culled2(f32 fade, void*, u8* obj, u32 lod_base, u8* model, u32,
                                   const be<f32>* m) {
     const u32 blend = obj_blend2(obj);
     const u32 n = *ptr<be<u16>>(addr_of(model) + 4);
@@ -241,4 +221,4 @@ void pass_lists_add_model_culled2(f32 fade, void* /*server*/, u8* obj, u32 lod_b
     }
 }
 
-}  // namespace gowc::render
+}

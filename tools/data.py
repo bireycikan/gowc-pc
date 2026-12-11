@@ -1,17 +1,10 @@
-"""SuperMedo GoW Collection decomp: show initialized data the code refers to.
-
-usage: data.py gow1 <addr> [count]      words at addr: hex, as float, and what they point to
-       data.py gow1 --vt <addr> [count] a vtable: each entry's function (OPD descriptor -> code address)
-       data.py gow1 --str <addr>        the C string at addr
-Names come from work/<game>/names.tsv and names_src.tsv (decompiled code tags).
-"""
 import os
 import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf', 'gamesel': 'GAMESEL.elf', 'eboot': 'EBOOT.elf'}
 

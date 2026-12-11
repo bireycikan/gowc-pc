@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a view's per-frame packet (0xf0 bytes from the top of the
-// frame arena; GOW1 view_packet.cpp). The render server's frame makes one per live view, twice (the second with
-// the near plane 0.005 further out). GOW2 keeps GOW1's projection terms, scissor and XY offset, but builds only the
-// GIF packet (one A+D tag with SCISSOR_1 and XYOFFSET_1 under a VIF UNPACK), and notes the view at +0xe8. A view's
-// matrices count as stale when its camera's +0x100 has bit 0 or 1 (GOW1: +0x100 or +0x104 nonzero).
 #include <cstring>
 
 #include "gow1/engine/view_packet.h"
@@ -13,8 +8,8 @@
 #include "gow1/render/vif_packet.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f4388;      // which of the two VU buffer addresses is next (GOW1 0x6a24b0)
-extern gowc::be<gowc::u32> g_007f438c[2];   // the two VU buffer addresses, reset to 0x24b, 0xf6 (GOW1 0x6a24b4)
+extern gowc::be<gowc::u32> g_007f4388;
+extern gowc::be<gowc::u32> g_007f438c[2];
 }
 
 namespace gowc::engine {
@@ -23,7 +18,6 @@ using render::View;
 
 namespace {
 
-// the view's matrices are current (its camera's too)
 void view_refresh2(View* v) {
     auto* head = reinterpret_cast<render::ViewLink*>(&v->cameras);
     render::ViewLink* l = v->cameras.next.get();
@@ -33,26 +27,22 @@ void view_refresh2(View* v) {
     }
 }
 
-// clamped into [0, n - 1] (a negative value first to 0; signed compares)
 s32 clamp_index(s32 v, s32 n) {
     if (v < 0) v = 0;
     return v < n ? v : n - 1;
 }
 
-// the arena the packet is written through (a stack object on the PS3; static here so the arena stack's 32-bit
-// pointers can hold it)
 mem::DoubleArena g_gif_arena2;
 
-// the next VU buffer address (the two alternate)
 u32 next_vu_buffer() {
     const u32 t = 1 - u32(g_007f4388);
     g_007f4388 = t;
     return g_007f438c[t];
 }
 
-}  // namespace
+}
 
-// @gow2 0029bd54 @gow2 0029b4b4  (GOW1 view_packet_build 0x1a4f5c)
+// @gow2 0029bd54 @gow2 0029b4b4
 void view_packet_build2(ViewPacket* p, View* v) {
     p->view = v;
     view_refresh2(v);
@@ -65,7 +55,6 @@ void view_packet_build2(ViewPacket* p, View* v) {
     view_refresh2(v);
     view_packet_set_cull(p, &v->tan_x, v->screen_scale);
 
-    // the viewport in frame pixels
     const u32 w = render::g_video.render_w, h = render::g_video.render_h;
     const f32 fw = f32(w), fh = f32(h);
     const s32 x0 = s32(fw * f32(v->vp_x0));
@@ -76,7 +65,7 @@ void view_packet_build2(ViewPacket* p, View* v) {
     const s64 oy = s64(0x800 - ((y1 + y0) >> 1));
     p->xyoffset = u64(ox) | (u64(oy) << 36);
     s32 sx0, sx1, sy0, sy1;
-    if (u32(v->_3a4) != 0) {   // the whole frame
+    if (u32(v->_3a4) != 0) {
         sx0 = 0;
         sx1 = s32(w) - 1;
         sy0 = 0;
@@ -89,11 +78,10 @@ void view_packet_build2(ViewPacket* p, View* v) {
     }
     p->scissor = u64(u32(sx0)) | (u64(u32(sx1)) << 16) | (u64(u32(sy0)) << 32) | (u64(u32(sy1)) << 48);
 
-    // the GIF packet: one A+D tag (EOP, NREG 1) with SCISSOR_1 (0x40) and XYOFFSET_1 (0x18), under an UNPACK
     g_007f438c[0] = 0x24b;
     g_007f438c[1] = 0xf6;
     g_007f4388 = 0;
-    mem::DoubleArena* a = &g_gif_arena2;   // (inlined DoubleArena constructor over the packet's 0x80 bytes)
+    mem::DoubleArena* a = &g_gif_arena2;
     a->vt = &mem::g_arena_vt;
     a->flags = 0;
     for (auto& m : a->marks) m = -1;
@@ -122,20 +110,19 @@ void view_packet_build2(ViewPacket* p, View* v) {
     render::vif::end_gif();
     render::vif::end_unpack();
     render::vif::align16();
-    std::memcpy(p->gif, render::vif::arena_start(), addr_of(render::vif::cursor()) - addr_of(render::vif::arena_start()));   // 0x36ade0 memcpy
+    std::memcpy(p->gif, render::vif::arena_start(), addr_of(render::vif::cursor()) - addr_of(render::vif::arena_start()));
     render::vif::align16();
     render::vif::pop_arena();
     p->gif_data = p->gif;
     p->gif_head = p->gif_area;
     *reinterpret_cast<be<u16>*>(p->gif_area) = u16(next_vu_buffer());
 
-    // (inlined DoubleArena destructor)
     a->vt = &mem::g_double_arena_vt;
     a->vt = &mem::g_arena_vt;
     if (u32(a->flags) & mem::kArenaOwnsBuffer) mem::free(a->base.get());
 }
 
-// @gow2 0029c5f4  (GOW1 view_packet_new 0x1a5afc) a new packet for the view, from the top of the frame arena
+// @gow2 0029c5f4
 u32 view_packet_new2(View* v) {
     view_refresh2(v);
     mem::Arena* a = render::g_video.arena.get();
@@ -145,4 +132,4 @@ u32 view_packet_new2(View* v) {
     return addr_of(p);
 }
 
-}  // namespace gowc::engine
+}

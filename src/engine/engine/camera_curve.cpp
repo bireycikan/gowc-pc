@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: camera curves (moved from
-// src/gow1/engine/camera.cpp).
 #include <cmath>
 #include <cstring>
 
@@ -16,9 +14,8 @@ inline void swap32(u8* p) {
     v = bswap32(v);
     std::memcpy(p, &v, 4);
 }
-}  // namespace
+}
 
-// an empty function at the start of the file
 // @gow1 0016e01c
 void camera_curve_nop() {}
 
@@ -28,8 +25,8 @@ void camera_curve_swap(CameraCurve* c) {
     swap32(p);
     swap32(p + 4);
     u32 n = c->count;
-    for (u32 i = n * 16, o = 0x10; i != 0; --i, o += 4) swap32(p + o);   // the matrices
-    for (u32 i = n, o = 0x10 + n * 0x40; i != 0; --i, o += 4) swap32(p + o);   // the knots
+    for (u32 i = n * 16, o = 0x10; i != 0; --i, o += 4) swap32(p + o);
+    for (u32 i = n, o = 0x10 + n * 0x40; i != 0; --i, o += 4) swap32(p + o);
 }
 
 // @gow1 0016e10c @gow2 00263958
@@ -38,7 +35,7 @@ CameraCurve* camera_curve_find(const char* name) {
     auto* c = static_cast<CameraCurve*>(find_named(name));
     if (!c) return nullptr;
     u32 n = c->count;
-    if (n > 0x10000) {   // still little-endian
+    if (n > 0x10000) {
         camera_curve_swap(c);
         n = c->count;
     }
@@ -48,8 +45,6 @@ CameraCurve* camera_curve_find(const char* name) {
     return c;
 }
 
-// Samples every segment 16 times (the last one 17, to reach its end) and returns the point closest to p
-// (w = 1) with its curve parameter in out->w; out->w = -1 and the rest untouched when the curve is empty.
 // @gow1 0016e1b0 @gow2 002639fc
 void camera_curve_closest(Vec4* out, const CameraCurve* c, Vec4 p) {
     const f32 px = p.x, py = p.y, pz = p.z;
@@ -95,4 +90,4 @@ void camera_curve_closest(Vec4* out, const CameraCurve* c, Vec4 p) {
     out->w = best_t;
 }
 
-}  // namespace gowc::engine
+}

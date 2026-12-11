@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - string helpers after memmove (strchr/strstr/strtok/…).
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -50,7 +49,6 @@ char* strstr_impl(const char* hay, const char* needle) {
 // @lib gow1 0031ed68 strtok @lib gow2 0036db20 strtok
 char* strtok_impl(char* s, const char* delim) { return std::strtok(s, delim); }
 
-// Later copy used by strtok / iostream (0x32d0f0).
 // @lib gow1 0032d0f0 strspn @lib gow2 0037bea8 strspn
 u32 strspn_impl(const char* s, const char* accept) {
     return s ? u32(std::strspn(s, accept ? accept : "")) : 0;
@@ -64,9 +62,8 @@ u32 strtoul_impl(const char* s, char** end, s32 base) {
     return u32(std::strtoul(s ? s : "", end, base));
 }
 
-// String getc/ungetc style helper used by scanf.
 // @gow1 0031e98c @gow2 0036d744
-u32 scan_getc(u8** pp, u32 /*unused*/, s32 do_get) {
+u32 scan_getc(u8** pp, u32, s32 do_get) {
     u8* p = *pp;
     if (do_get == 0) {
         *pp = p - 1;
@@ -77,7 +74,7 @@ u32 scan_getc(u8** pp, u32 /*unused*/, s32 do_get) {
     return u32(*p);
 }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::u32 fn_0031ea30(const char* s, const char* reject) {
@@ -99,7 +96,7 @@ gowc::s32 fn_0031e9cc(const char* s, const char* fmt, ...) {
 }
 
 gowc::s32 fn_0031eaa0(const char* s) { return gowc::ps3std::atoi_impl(s); }
-gowc::u32 fn_0031ee4c(const char* s, char** end, gowc::s32 base, gowc::u32* /*err*/) {
+gowc::u32 fn_0031ee4c(const char* s, char** end, gowc::s32 base, gowc::u32*) {
     return gowc::ps3std::strtoul_impl(s, end, base);
 }
 gowc::u32 fn_0031e98c(gowc::u8** pp, gowc::u32 a, gowc::s32 do_get) {

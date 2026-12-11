@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath node_set (unit 137, 0x316088..).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -6,7 +5,7 @@
 #include "gow1/xpath/xpath.h"
 
 extern "C" {
-int fn_0031dac4(const char* s);                               // puts
+int fn_0031dac4(const char* s);
 }
 
 namespace gowc::xpath {
@@ -16,7 +15,6 @@ using gowc::xml::node_first_child_element;
 using gowc::xml::node_next_sibling_element;
 using gowc::xml::to_element;
 
-// qsort item: node pointer + is_attrib byte (8 bytes)
 struct NodeSetSortItem {
     bep<void> node;   // 0x00
     u8 is_attrib;     // 0x04
@@ -38,10 +36,9 @@ void node_set_dump(NodeSet* self) {
             gowc::log("   [%d] : Node : %s\n", s32(i), node->value.c_str());
         }
     }
-    gowc::log("%s\n", "-- end node set --");   // puts
+    gowc::log("%s\n", "-- end node set --");
 }
 
-// Compare by TiXmlBase::userData (TinyXPath's document-order stamp). Attributes compare equal (0).
 // @gow1 003166a0 @gow2 00366b78
 s32 node_set_compare(const void* a, const void* b) {
     const auto* left = static_cast<const NodeSetSortItem*>(a);
@@ -129,7 +126,6 @@ void node_set_add_children(NodeSet* self, TiXmlNode* parent, const char* name) {
     TiXmlElement* child = node_first_child_element(parent);
     if (!child) return;
     if (name == nullptr) {
-        // the binary unrolls two adds per iteration
         do {
             node_set_add(self, child, 0);
             child = node_next_sibling_element(child);
@@ -202,4 +198,4 @@ walk_children:
     }
 }
 
-}  // namespace gowc::xpath
+}

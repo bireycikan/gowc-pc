@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CMPVETurbulence_modifierPV (vt 0x4d8a78).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,9 +11,9 @@ namespace gowc::fx {
 
 struct CmpveTurbulence {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x2fcf838e
-    SharedPtr<EvalBase> b;           // +0x0c  0xa48e3ab0
-    SharedPtr<EvalBase> c;           // +0x14  0xcfa6377b
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
 };
 GOWC_OFFSET(CmpveTurbulence, a, 0x04);
 GOWC_OFFSET(CmpveTurbulence, c, 0x14);
@@ -112,4 +111,4 @@ u32 cmpve_turbulence_serialize(CmpveTurbulence* self, EvalBinWriter* w, void* he
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the visited-levels table reset when Pandora's temple
-// is entered (A's behaviours.cpp visited_level_enter calls it when Pand00B is entered
-// right after Pand00A). Table 0x5615d0: a count, then 0x78 entries of {name[12], save stream id}.
 #include <cstring>
 
 #include "gow1/game/script_entities.h"
@@ -10,7 +7,7 @@ extern "C" gowc::u8 g_005615d0[0x784];
 
 namespace gowc::game {
 
-void tu_000b6060_clear_pair();   // 0xb6164 game_start.cpp
+void tu_000b6060_clear_pair();
 
 namespace {
 struct VisitedEntry {
@@ -18,12 +15,8 @@ struct VisitedEntry {
     be<s32> id;        // +0x0c
 };
 static_assert(sizeof(VisitedEntry) == 0x10);
-}  // namespace
+}
 
-// Only the last two levels stay: their names move to entries 0 and 1 (with no saved state, id -1), all the
-// others are emptied and the count becomes 2. The first record's level is entry 0 when it is the first of
-// those names (case-blind), else entry 1, and the second record takes the other one. Then the save stream's
-// pair is cleared.
 // @gow1 000dbf74
 void visited_levels_keep_last_two() {
     auto* count = reinterpret_cast<be<u32>*>(g_005615d0);
@@ -45,5 +38,5 @@ void visited_levels_keep_last_two() {
     tu_000b6060_clear_pair();
 }
 
-}  // namespace gowc::game
+}
 

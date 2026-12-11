@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: bitmap fonts (see font.h).
 #include "gow1/render/font.h"
 
 #include <cmath>
@@ -18,14 +17,11 @@
 #include "gow1/render/gfx.h"
 #include "gow1/render/model_shader.h"
 
-// not decompiled yet
 extern "C" {
-// the default shader's path, its parameter hashes (+0x20 g_ColorTexture, +0x24 g_Color, set by the static
-// initializer in shader_hashes.cpp) and the path's construction guard (+0x28)
 extern gowc::u8 g_007d9470[0x2c];
-extern gowc::u8 g_007d94a0[0x2c];   // Movie.fx path + hashes + construction guard (+0x28)
+extern gowc::u8 g_007d94a0[0x2c];
 
-extern gowc::u8 g_007d94d0[0x24000];   // the font's immediate vertex scratch
+extern gowc::u8 g_007d94d0[0x24000];
 }
 
 namespace gowc::render {
@@ -45,9 +41,9 @@ void font_shader_begin_pass(Shader*, s32, const DrawEntry*) {}
 // @gow1 003c3f5c
 void font_shader_end_pass(Shader*, s32, const DrawEntry*) {}
 
-}  // namespace
+}
 
-// @gow1 0021484c @gow2 00167d6c  @gow1 0021447c @gow2 0016799c
+// @gow1 0021484c @gow2 00167d6c @gow1 0021447c @gow2 0016799c
 void font_shader_destruct(Shader* self) {
     auto* s = static_cast<FontShader*>(self);
     s->vt = &g_font_shader_vt;
@@ -63,7 +59,7 @@ void font_shader_destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-}  // namespace
+}
 
 const ShaderVt g_font_shader_vt = {   // @gow1 004d8128 @gow2 00513020
     font_shader_destruct, font_shader_destroy, shader_write_no_parameters, font_shader_set_constants,
@@ -80,7 +76,7 @@ void movie_shader_begin_pass(Shader*, s32, const DrawEntry*) {}
 // @gow1 003c3f6c
 void movie_shader_end_pass(Shader*, s32, const DrawEntry*) {}
 
-// @gow1 002153ec @gow2 00320194  @gow1 0021500c @gow2 0031fdb4
+// @gow1 002153ec @gow2 00320194 @gow1 0021500c @gow2 0031fdb4
 void movie_shader_destruct(Shader* self) {
     auto* s = static_cast<FontShader*>(self);
     s->vt = &g_movie_shader_vt;
@@ -94,7 +90,7 @@ void movie_shader_destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-}  // namespace
+}
 
 const ShaderVt g_movie_shader_vt = {   // @gow1 004d8160 @gow2 00518470
     movie_shader_destruct, movie_shader_destroy, shader_write_no_parameters, movie_shader_set_constants,
@@ -102,18 +98,17 @@ const ShaderVt g_movie_shader_vt = {   // @gow1 004d8160 @gow2 00518470
     movie_shader_end_pass, shader_draw, shader_value_passthrough,
 };
 
-// @gow1 0020e6ec @gow2 0016416c  the shader's vertex attribute map: one stream per attribute (a nibble each) and the
-// attributes its program reads
+// @gow1 0020e6ec @gow2 0016416c
 void shader_set_vertex_map(Shader* s, u64 streams, u16 attributes) {
     const be<u64> st = streams;
     const be<u16> at = attributes;
-    const be<u16> pad = 0;   // (the PS3 copies two bytes of stack garbage here)
+    const be<u16> pad = 0;
     std::memcpy(s->vertex_map, &st, 8);
     std::memcpy(s->vertex_map + 8, &at, 2);
     std::memcpy(s->vertex_map + 10, &pad, 2);
 }
 
-// @gow1 0020e1b0 @gow2 0016400c  the technique of 'path' built with 'defines' becomes the output state's current one
+// @gow1 0020e1b0 @gow2 0016400c
 void output_state_use(u8* state, ShaderPath* path, const char* defines) {
     const u32 hash = crc::crc32_name_table(defines);
     CompiledTechnique* t = shader_cache_get(state, path, hash, defines);
@@ -127,34 +122,29 @@ void shader_use_technique(Shader*, ShaderPath* path, const char* defines) {
 
 namespace {
 
-// one inlined libgcm method: when the words do not fit and the callback fails, it is not written
 void method_or_skip(CellGcmContextData* ctx, u32 method, u32 value) {
     if (ctx->end.get() < ctx->current.get() + 2 && ctx->callback(ctx, 2) != 0) return;
     gcm::method1_unsafe(ctx, method, value);
 }
 
-// blending on with {source, destination} factors (one reservation of 5 words, its result not checked)
 void blend_on(CellGcmContextData* ctx, u16 sfactor, u16 dfactor) {
     if (ctx->end.get() < ctx->current.get() + 5) ctx->callback(ctx, 5);
     cellGcmSetBlendEnableUnsafe(ctx, 1);
     cellGcmSetBlendFuncUnsafe(ctx, sfactor, dfactor, sfactor, dfactor);
 }
 
-}  // namespace
+}
 
-// @gow1 00214a40 @gow2 00167f60  (slot 0x1c) the render states of the blend mode, and the Default.fx technique for the
-// shader's options
-void font_shader_bind(Shader* self, u32 /*entry*/) {
+// @gow1 00214a40 @gow2 00167f60
+void font_shader_bind(Shader* self, u32) {
     auto* s = static_cast<FontShader*>(self);
     auto* path = reinterpret_cast<ShaderPath*>(g_007d9470);
     u8& guard = g_007d9470[0x28];
     if (!guard) {
         shader_path_construct(path, "$/enginesupport/shaders/Default.fx");
         guard = 1;
-        // (its destructor 0x214428 is registered with atexit: not needed by the port)
     }
-    shader_set_vertex_map(s, u64(5) << 32, 0x101);   // attribute 0 <- positions, attribute 8 <- texcoord 0
-    // blend modes: 0 opaque, 1 alpha, 2 additive, 3 premultiplied alpha (others: the states stay)
+    shader_set_vertex_map(s, u64(5) << 32, 0x101);
     constexpr u16 kOne = 1, kSrcAlpha = 0x302, kOneMinusSrcAlpha = 0x303;
     const s32 mode = s32(u32(s->_94));
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
@@ -179,14 +169,13 @@ void font_shader_bind(Shader* self, u32 /*entry*/) {
         break;
     }
     method_or_skip(gCellGcmCurrentContext.get(), CELL_GCM_NV4097_SET_DEPTH_TEST_ENABLE, s->_98);
-    // CONSTCOLOR: the optional constant colour is set (the PS3 tests a function descriptor's address: 1)
     const char* defines = core::int_format("TEXTURE=%d;CONSTCOLOR=%d;HASCOLOR=%d;TRANSFORM=%d", s->texture ? 1 : 0,
                                            s->has_7c ? 1 : 0, s->has_90, s->_99);
     shader_use_technique(s, path, defines);
 }
 
-// @gow1 002155f0 @gow2 00320398  (slot 0x1c) Movie.fx: the same blend modes as the font shader, plus IS448
-void movie_shader_bind(Shader* self, u32 /*entry*/) {
+// @gow1 002155f0 @gow2 00320398
+void movie_shader_bind(Shader* self, u32) {
     auto* s = static_cast<FontShader*>(self);
     auto* path = reinterpret_cast<ShaderPath*>(g_007d94a0);
     u8& guard = g_007d94a0[0x28];
@@ -227,16 +216,13 @@ void movie_shader_bind(Shader* self, u32 /*entry*/) {
 
 namespace {
 
-// the texture (clamped) and the colour (white unless set; squared in the linear mode 1) under the shader's
-// {g_ColorTexture, g_Color} hashes, then the base class's records
 void textured_set_constants(Shader* self, const be<u32>* hashes, s32 pass, const DrawEntry* item, u32 kind,
                             u32 mode, ConstWriter* w) {
     auto* s = static_cast<FontShader*>(self);
     auto* texture = reinterpret_cast<Texture*>(s->texture.get());
     if (!texture) texture = gfx_fallback_texture(g_gfx);
-    const_writer_put_texture(w, hashes[0], texture, 1, 1, 0);   // g_ColorTexture
+    const_writer_put_texture(w, hashes[0], texture, 1, 1, 0);
     f32 r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
-    // (the PS3 also tests the address of the colour optional's is_initialized descriptor, never null)
     if (s->has_7c) {
         r = s->color[0];
         g = s->color[1];
@@ -249,49 +235,46 @@ void textured_set_constants(Shader* self, const be<u32>* hashes, s32 pass, const
         b = b * b;
     }
     const be<f32> color[4] = {r, g, b, a};
-    const_writer_put16(w, hashes[1], color);   // g_Color
+    const_writer_put16(w, hashes[1], color);
     shader_set_constants(self, pass, item, kind, mode, w);
 }
 
-}  // namespace
+}
 
-// @gow1 0021467c @gow2 00167b9c  (slot 0x0c) the font shader's records (hashes at g_007d9470 +0x20)
+// @gow1 0021467c @gow2 00167b9c
 void font_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u32 kind, u32 mode, ConstWriter* w) {
     textured_set_constants(self, reinterpret_cast<const be<u32>*>(g_007d9470 + 0x20), pass, item, kind, mode, w);
 }
 
-// @gow1 0021521c @gow2 0031ffc4  (slot 0x0c) the movie shader's records (hashes at g_007d94a0 +0x20)
+// @gow1 0021521c @gow2 0031ffc4
 void movie_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u32 kind, u32 mode, ConstWriter* w) {
     textured_set_constants(self, reinterpret_cast<const be<u32>*>(g_007d94a0 + 0x20), pass, item, kind, mode, w);
 }
 
-// @gow1 002145ec @gow2 00167b0c  @gow1 00214634 @gow2 00167b54  the font shader's hashes; @gow1 0021518c @gow2 0031ff34  @gow1 002151d4 @gow2 0031ff7c  the movie shader's
-// (the same two names)
+// @gow1 002145ec @gow2 00167b0c @gow1 00214634 @gow2 00167b54 @gow1 0021518c @gow2 0031ff34 @gow1 002151d4 @gow2 0031ff7c
 void textured_shader_hashes_construct(be<u32>* out) {
     out[0] = crc::crc32_name("g_ColorTexture");
     out[1] = crc::crc32_name("g_Color");
 }
 
-// @gow1 003c3f60 @gow2 003ce088  the colour optional's is_initialized (only its descriptor's address is tested)
+// @gow1 003c3f60 @gow2 003ce088
 bool optional_is_initialized(const u8* optional) { return *optional != 0; }
 
-// The function-local static shader paths' destructors (registered with atexit; the port never runs them):
-// @gow1 002138e0  GOWShader.fx (g_007d7298 +8)  @gow1 00213934 @gow2 0017ff00  FlashUI.fx (+0x2060)
-// @gow1 00214428 @gow2 00167948  Default.fx (g_007d9470)       @gow1 00214fb8 @gow2 0031fd60  Movie.fx (g_007d94a0)
-// @gow1 00200594 @gow2 00182e34  blur particle path (g_00812038)  @gow2 0017ea9c  (g_006b6490 +4)  @gow1 002011b4 @gow2 00183a54  particle path (g_00812058)
-// and the render passes' effects in the renderer state (render_passes.cpp pass_path, R = g_renderer_state +
-// 0x30000): @gow1 001553ec ShadowVolume.fx (R+0x45a8)  @gow1 00155444 ApplyShadow.fx (R+0x45d0)
-// @gow1 0015549c CameraFilter.fx (R+0x47a0)  @gow1 001554f4 FSWarp.fx (R+0x4750)  @gow1 0015554c @gow2 00244fe4 Fade.fx (R+0x4840)
-// @gow1 001555a4 Fog.fx (R+0x4778)  @gow1 001555fc Lensflare.fx (R+0x4600)  @gow1 00155654 SkyboxBloom.fx (R+0x4868)
-// @gow1 001556ac Blur.fx (R+0x47c8)  @gow1 00155704 Resolve.fx (R+0x4890)  @gow1 00151bd4 Upsample.fx (R+0x47f0)
-// @gow1 00151c2c Downsample.fx (R+0x4818)
-// GOW2's other copies (the path's R offset, +0x30000): @gow2 0024458c (R+0x47a8) @gow2 002445e4 (R+0x47f8)
-// @gow2 00244f34 (R+0x4590) @gow2 00244f8c (R+0x45b8) @gow2 0024503c (R+0x4820) @gow2 00245094 (R+0x45e8)
-// @gow2 002450ec (R+0x4860) @gow2 00245144 (R+0x4780) @gow2 0024519c (R+0x47d0) @gow2 002451f4 (R+0x4758)
-// @gow2 0024524c (R+0x4880)
+// @gow1 002138e0 @gow1 00213934 @gow2 0017ff00
+// @gow1 00214428 @gow2 00167948 @gow1 00214fb8 @gow2 0031fd60
+// @gow1 00200594 @gow2 00182e34 @gow2 0017ea9c @gow1 002011b4 @gow2 00183a54
+// @gow1 001553ec @gow1 00155444
+// @gow1 0015549c @gow1 001554f4 @gow1 0015554c @gow2 00244fe4
+// @gow1 001555a4 @gow1 001555fc @gow1 00155654
+// @gow1 001556ac @gow1 00155704 @gow1 00151bd4
+// @gow1 00151c2c
+// @gow2 0024458c @gow2 002445e4
+// @gow2 00244f34 @gow2 00244f8c @gow2 0024503c @gow2 00245094
+// @gow2 002450ec @gow2 00245144 @gow2 0024519c @gow2 002451f4
+// @gow2 0024524c
 void static_shader_path_destruct(ShaderPath* path) { game::tidy(&path->path, true); }
 
-// @gow1 00215438 @gow2 003201e0  @gow1 00215058 @gow2 0031fe00  the movie shader: a font shader with its own vtable and the IS448 option
+// @gow1 00215438 @gow2 003201e0 @gow1 00215058 @gow2 0031fe00
 void movie_shader_construct(FontShader* s, u8 is_448) {
     SharedPtr<ShaderEffect> no_effect;
     no_effect.px = nullptr;
@@ -308,7 +291,7 @@ void movie_shader_construct(FontShader* s, u8 is_448) {
     s->_94 = 0;
 }
 
-// @gow1 00214898 @gow2 00167db8  @gow1 002144c8 @gow2 001679e8
+// @gow1 00214898 @gow2 00167db8 @gow1 002144c8 @gow2 001679e8
 void font_shader_construct(FontShader* s) {
     SharedPtr<ShaderEffect> no_effect;
     no_effect.px = nullptr;
@@ -342,8 +325,7 @@ void read_string(game::StdString* out, core::Reader* r) {
 
 namespace {
 
-// a count, then the elements (0x3c7c40 for u16, 0x3c7600 for u32; inlined for the first two tables)
-// @gow1 003c7c40 @gow2 003d12b0  @gow1 003c7600 @gow2 003d0c70
+// @gow1 003c7c40 @gow2 003d12b0 @gow1 003c7600 @gow2 003d0c70
 template <class T>
 void read_vector(ps3std::vector<T>* v, core::Reader* r) {
     const u32 count = core::read_be<be<u32>>(r);
@@ -351,9 +333,9 @@ void read_vector(ps3std::vector<T>* v, core::Reader* r) {
     for (u32 i = 0; i < count; ++i) v->push_back(core::read_be<T>(r));
 }
 
-}  // namespace
+}
 
-// @gow1 0021e56c @gow2 0017026c  @gow1 0021dcc4 @gow2 0016f9c4
+// @gow1 0021e56c @gow2 0017026c @gow1 0021dcc4 @gow2 0016f9c4
 void font_construct(Font* f, core::Reader* r) {
     f->vt = &g_font_vt;
     f->_04 = core::read_be<be<u32>>(r);
@@ -380,7 +362,6 @@ void font_construct(Font* f, core::Reader* r) {
     f->_a0.construct();
     read_vector(&f->_a0, r);
 
-    // the texture page, by name through the renderer's package loader
     game::StdString name;
     read_string(&name, r);
     assets::PackageLoader* loader = g_gfx->loader.get();
@@ -414,9 +395,9 @@ void vec_dtor(ps3std::vector<T>* v) {
     if (v->first) mem::free_checked(v->first.get());
     v->construct();
 }
-}  // namespace
+}
 
-// @gow1 0021d9b8 @gow2 0016f6b8  @gow1 0021ca3c @gow2 0016e73c  shader, the texture handle, then the glyph tables last to first
+// @gow1 0021d9b8 @gow2 0016f6b8 @gow1 0021ca3c @gow2 0016e73c
 void font_destruct(Font* f) {
     f->vt = &g_font_vt;
     if (SharedCount* pn = f->shader.pn.get()) shared_release(pn);
@@ -444,7 +425,7 @@ void font_destroy(Font* f) {
 void font_factory(const assets::AssetFactoryParams* p, bep<assets::AssetObject>* result) {
     core::Reader r;
     core::mem_reader_construct(&r, p->data.get(), p->size, 0);
-    core::read_be<be<u32>>(&r);   // the header (not checked)
+    core::read_be<be<u32>>(&r);
     core::read_be<be<u32>>(&r);
     auto* f = static_cast<Font*>(mem::alloc(sizeof(Font)));
     font_construct(f, &r);
@@ -476,7 +457,6 @@ void lookup_code(const ps3std::vector<Key>& keys, const ps3std::vector<be<u16>>&
     *out = values.first.get()[it - first];
 }
 
-// one glyph as two triangles (0x18-byte vertices: xyz, packed colour, uv)
 struct FontVert {
     be<f32> x, y, z;
     be<u32> color;
@@ -492,7 +472,6 @@ void emit_glyph(FontVert* v, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32
     v[5] = {x0, y0, 0.0f, color, u0, v0};
 }
 
-// 3D: the 2D y axis is world Z, Y is 0
 void emit_glyph_xz(FontVert* v, f32 x0, f32 z0, f32 x1, f32 z1, f32 u0, f32 v0, f32 u1, f32 v1, u32 color) {
     v[0] = {x0, 0.0f, z0, color, u0, v1};
     v[1] = {x0, 0.0f, z1, color, u0, v0};
@@ -512,7 +491,7 @@ void lock_bind_font_texture(Font* font) {
     tex->vt->bind(tex, 0);
 }
 
-}  // namespace
+}
 
 // @gow1 0021bbcc @gow2 0016d8cc
 u8 font_next_code(Font* font, const char* text, be<u16>* code, be<u32>* advance) {
@@ -597,7 +576,7 @@ u8 font_next_code(Font* font, const char* text, be<u16>* code, be<u32>* advance)
     return 1;
 }
 
-// @gow1 0021bb64 @gow2 0016d864  @gow1 0021bb10 @gow2 0016d810
+// @gow1 0021bb64 @gow2 0016d864 @gow1 0021bb10 @gow2 0016d810
 void font_style_init(FontTextStyle* s, s32 scale_pct, u32 line_pct) {
     s->_14 = 0;
     s->font = 0;
@@ -608,7 +587,7 @@ void font_style_init(FontTextStyle* s, s32 scale_pct, u32 line_pct) {
     s->line = f32(line_pct) / 100.0f;
 }
 
-// @gow1 0021c058 @gow2 0016dd58  #f switches font, #w the width scale, #x the x scale; a line counts once it has a glyph
+// @gow1 0021c058 @gow2 0016dd58
 s32 font_measure_text(const char* text, be<f32>* size, bep<Font>* fonts, const FontTextStyle* style) {
     if (!text) return 0;
     const f32 line = style->line;
@@ -636,7 +615,7 @@ s32 font_measure_text(const char* text, be<f32>* size, bep<Font>* fonts, const F
             font_i = c & 0xff;
         } else if (c == 0x0a) {
             cur = 0.0f;
-            height = std::fma(line, f32(font->_0c), height);   // PPU fmadds
+            height = std::fma(line, f32(font->_0c), height);
         } else if (c > 0x1f) {
             if (first) height = std::fma(line, f32(font->_0c), height);
             first = false;
@@ -651,7 +630,7 @@ s32 font_measure_text(const char* text, be<f32>* size, bep<Font>* fonts, const F
     return 1;
 }
 
-// @gow1 0021c2f8 @gow2 0016dff8  (no callers)
+// @gow1 0021c2f8 @gow2 0016dff8
 void font_measure_world(const char* text, be<f32>* out, be<f32>* size, bep<Font>* fonts, u32 flags, s32 scale_pct,
                         u32 line_pct) {
     FontTextStyle style;
@@ -659,7 +638,7 @@ void font_measure_world(const char* text, be<f32>* out, be<f32>* size, bep<Font>
     out[0] = 0.0f;
     size[1] = 0.0f;
     size[0] = 0.0f;
-    style._14 = 0;   // the inlined font_style_init
+    style._14 = 0;
     style.font = 0;
     style.x_scale = 1.0f;
     const f32 scale = f32(scale_pct) / 100.0f;
@@ -907,4 +886,4 @@ void font_draw_scaled(const char* text, const f32* pos, u32, Font** fonts, u32 f
     if (triangles) flush();
 }
 
-}  // namespace gowc::render
+}

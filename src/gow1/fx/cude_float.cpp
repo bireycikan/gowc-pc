@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CUDEFloat_userData (vt 0x4d8800).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -13,8 +12,8 @@ namespace gowc::fx {
 
 struct CudeFloat {
     bep<const void> vt;         // +0x00
-    game::StdString name;       // +0x04  property 0x387380ba
-    SharedPtr<EvalBase> child;  // +0x20  property 0xdcb67730
+    game::StdString name;       // +0x04
+    SharedPtr<EvalBase> child;  // +0x20
 };
 GOWC_OFFSET(CudeFloat, name, 0x04);
 GOWC_OFFSET(CudeFloat, child, 0x20);
@@ -67,7 +66,6 @@ static void reader_assign_string(game::StdString* dst, core::Reader* r) {
     game::destruct(&tmp);
 }
 
-// In-place name reset used by CUDEFloat construction paths.
 // @gow1 002b89ec @gow2 001d923c
 void cude_float_set_name_float(CudeFloat* self) {
     self->vt = reinterpret_cast<const void*>(&g_cude_float_vt);
@@ -146,4 +144,4 @@ u32 cude_float_serialize(CudeFloat* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

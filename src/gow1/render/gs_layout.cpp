@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 and GOW2: the PS2 GS memory layout (see gs_layout.h).
 #include "gow1/render/gs_layout.h"
 
 #include <cstring>
@@ -19,26 +18,23 @@ namespace {
 GsBlockTable* tables() { return g_gs_vram.tables; }
 be<s32>& table_slot(s32 log2w, s32 log2h, s32 kind) { return g_gs_vram.table_index[log2w][log2h][kind]; }
 
-// the page shapes: 8 x 4 blocks (32-bit, 8-bit) or 4 x 8 blocks (16-bit, 4-bit)
 struct PageShape {
-    s32 shift;        // log2 page width
+    s32 shift;
     s32 page_h;
-    s32 col_px;       // block width
-    s32 row_px;       // block height
+    s32 col_px;
+    s32 row_px;
     bool eight_cols;
 };
-constexpr PageShape kCT32 = {6, 32, 8, 8, true};      // PSMCT32/24, Z32/24, T8H, T4HL/HH
-constexpr PageShape kT8 = {7, 64, 16, 16, true};      // PSMT8
-constexpr PageShape kCT16 = {6, 64, 16, 8, false};    // PSMCT16/16S, Z16/16S
-constexpr PageShape kT4 = {7, 128, 32, 16, false};    // PSMT4
+constexpr PageShape kCT32 = {6, 32, 8, 8, true};
+constexpr PageShape kT8 = {7, 64, 16, 16, true};
+constexpr PageShape kCT16 = {6, 64, 16, 8, false};
+constexpr PageShape kT4 = {7, 128, 32, 16, false};
 
-// the mask of the first m columns' top blocks, m a run of low bits
 u32 spread_cols(u32 m, bool eight) {
     if (eight) return (m & 3) | ((m << 2) & 0x30) | ((m << 12) & 0x30000) | ((m << 14) & 0x300000);
     return (m & 1) | ((m << 1) & 4) | ((m << 6) & 0x100) | ((m << 7) & 0x400);
 }
 
-// one word per page, row by row; the count: last row's start + its pages (rows * stride)
 s32 fill(be<u32>* t, s32 w, s32 h, const PageShape& s, s32 stride) {
     static constexpr u32 kRowShift8[4] = {0, 2, 8, 10};
     static constexpr u32 kRowShift4[8] = {0, 1, 4, 5, 16, 17, 20, 21};
@@ -55,7 +51,6 @@ s32 fill(be<u32>* t, s32 w, s32 h, const PageShape& s, s32 stride) {
             const s32 rw = w - x;
             u32 cols = full;
             if (rw < page_w) {
-                // the last page: whole blocks only, a sliver narrower than a block takes the first
                 const u32 m = 0xffu >> (8 - rw / s.col_px);
                 cols = m ? spread_cols(m, s.eight_cols) : 1;
             }
@@ -69,10 +64,10 @@ s32 fill(be<u32>* t, s32 w, s32 h, const PageShape& s, s32 stride) {
     return count;
 }
 
-}  // namespace
+}
 
 // @gow1 001849cc @gow2 0027a048
-be<u32>* gs_block_table(s16 w, s16 h, u32 psm, be<s32>* count, s32 /*unused*/, s32 use_scratch) {
+be<u32>* gs_block_table(s16 w, s16 h, u32 psm, be<s32>* count, s32, s32 use_scratch) {
     be<u32>* t;
     if (use_scratch == 0) {
         t = static_cast<be<u32>*>(mem::heap_alloc(mem::heap_current(), 0x400, 8));
@@ -80,7 +75,6 @@ be<u32>* gs_block_table(s16 w, s16 h, u32 psm, be<s32>* count, s32 /*unused*/, s
         g_006a2508 = 4u;
         t = static_cast<be<u32>*>(mem::g_mem.scratch.get());
     }
-    // zeroes (pages of 64 x 32) + 1 words, at most 0x100, whatever the format
     const s32 pw = (s32(w) + 0x3f) >> 6;
     s32 n = pw * ((s32(h) + 0x1f) >> 5) + 1;
     if (n > 0x100) n = 0x100;
@@ -107,7 +101,7 @@ be<u32>* gs_block_table(s16 w, s16 h, u32 psm, be<s32>* count, s32 /*unused*/, s
     return t;
 }
 
-// @gow1 00185f80 @gow2 0027abf4  (GOW2 has no PSMT4HL/HH buffers)
+// @gow1 00185f80 @gow2 0027abf4
 s32 vram_claim(u32 base, s16 w, s16 h, u16 psm) {
     be<s32> n;
     be<u32>* t = gs_block_table(w, h, psm, &n, 0, 1);
@@ -157,11 +151,10 @@ s32 vram_place(s16 w, s16 h, u16 psm, be<s32>* end) {
         default: break;
         }
     }
-    if (end) *end = base + (s32(n) << 5);   // also when nothing was found (-1 + size)
+    if (end) *end = base + (s32(n) << 5);
     return base;
 }
 
-// one table per (power-of-two w, h up to 512, 4/8/16/32-bit); textures of the same block layout share one
 // @gow1 0018514c @gow2 0027a7e8
 void gs_block_tables_init() {
     g_gs_vram.table_count = 0;
@@ -187,7 +180,6 @@ void gs_block_tables_init() {
                 }
                 e.table = gs_block_table(s16(s32(e.w)), s16(s32(e.h)), u16(u32(e.psm)), &e.count, 1, 0);
 
-                // an earlier table with the same words?
                 const s32 c = e.count;
                 s32 m = 0;
                 for (; m < n; ++m) {
@@ -210,7 +202,6 @@ void gs_block_tables_init() {
         }
     }
 
-    // the tables themselves are not kept
     for (s32 t = 0; t < s32(g_gs_vram.table_count); ++t) {
         mem::free(tables()[t].table.get());
         tables()[t].table = nullptr;
@@ -223,8 +214,6 @@ void gs_layout_init() {
 #if GOWC_GAME == 1
     std::memset(g_gs_vram.maps, 0, sizeof g_gs_vram.maps);
 #else
-    // the two maps and the four cursors cleared, and a 128 x 128 buffer placed before the frame buffers are
-    // marked
     for (u32 i = 0; i < 0x200; ++i) {
         g_gs_vram.maps[1][i] = 0u;
         g_gs_vram.maps[0][i] = 0u;
@@ -235,7 +224,6 @@ void gs_layout_init() {
     g_gs_vram.cursors[0] = 0u;
     g_gs_vram.page_80 = vram_place(0x80, 0x80, u16(u32(g_video.fmt_14)), nullptr);
 #endif
-    // the colour/depth buffers (video offsets are pages: << 5 makes blocks)
     vram_claim(u32(g_video.offsets[0]) << 5, s16(u32(g_video.render_w)), s16(u32(g_video.render_h)),
                u16(u32(g_video.fmt_18)));
     vram_claim(u32(g_video.offsets[2]) << 5, s16(u32(g_video.display_w)), s16(u32(g_video.display_h)),
@@ -249,11 +237,10 @@ void gs_layout_init() {
 }
 
 #if GOWC_GAME == 1
-void vram_pool_copy_60_to_20(u8* pool);   // 0x1e0ec0 (gs_texture.cpp)
+void vram_pool_copy_60_to_20(u8* pool);
 #endif
 
-// @gow1 00184884 @gow2 00279f00  each VRAM pool's map 0x60 becomes its map 0x20 (moved from engine/server_class.cpp,
-// )
+// @gow1 00184884 @gow2 00279f00
 void vram_pools_copy() {
     for (s32 i = 0; i < s32(g_gs_vram.table_count); ++i) {
         if (u32(g_gs_vram.table_pools[i]) == 0) continue;
@@ -261,10 +248,9 @@ void vram_pools_copy() {
 #if GOWC_GAME == 1
         vram_pool_copy_60_to_20(pool);
 #else
-        // (GOW2 0x2d9d24, the same function: gs_texture.cpp is not built for gow2 and is not to be split while works in it, so its one line is written out here; move it to src/engine/render/vram_slot.cpp later)
         for (u32 k = 0; k < 8; ++k) reinterpret_cast<be<u32>*>(pool + 0x20)[k] = u32(reinterpret_cast<be<u32>*>(pool + 0x60)[k]);
 #endif
     }
 }
 
-}  // namespace gowc::render
+}

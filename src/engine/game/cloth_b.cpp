@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (moved from src/gow1/game/cloth_b.cpp, GOW2 has the same code over its Cloth layout): SCR_cloth pieces with no caller left in either game: one
-// point pushed out of the collision spheres, and the grid subdivided in both directions or in its rows only
-// (src/engine/game/cloth.cpp has the column subdivision 0x11a14c the set-up uses).
 #include <cmath>
 #include <cstring>
 
@@ -8,15 +5,13 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006a2508;   // the scratch area's user (cloth.cpp)
+extern gowc::be<gowc::u32> g_006a2508;
 }
 
 namespace gowc::game {
 
 using engine::Vec4;
 
-// One point (and its previous position) pushed out of every collision sphere it is inside, onto the
-// sphere's surface at its data radius; w moves the same way
 // @gow1 00119844 @gow2 002e1e78
 void cloth_point_collide_spheres(Cloth* c, ClothPoint* p) {
     const s32 n = c->sphere_count;
@@ -46,10 +41,9 @@ void cloth_point_collide_spheres(Cloth* c, ClothPoint* p) {
 
 namespace {
 
-// the grid and its point flags copied to the scratch area; returns where the flags went
 u8* grid_to_scratch(Cloth* c, u8** tmp_out) {
     g_006a2508 = 3;
-    u8* tmp = static_cast<u8*>(mem::g_mem.scratch.get());   // 0x69dd64
+    u8* tmp = static_cast<u8*>(mem::g_mem.scratch.get());
     u8* old_flags = tmp + s32(c->count) * 0x20;
     std::memcpy(tmp, c->points.get(), u32(s32(c->count)) * 0x20);
     std::memcpy(old_flags, c->point_flags.get(), u32(s32(c->count)) * 4);
@@ -57,7 +51,6 @@ u8* grid_to_scratch(Cloth* c, u8** tmp_out) {
     return old_flags;
 }
 
-// the grid's rest lengths and point flags placed after its count points
 void grid_relayout(Cloth* c, s32 count) {
     c->count = count;
     u8* base = reinterpret_cast<u8*>(c->points.get());
@@ -65,12 +58,10 @@ void grid_relayout(Cloth* c, s32 count) {
     c->point_flags = reinterpret_cast<be<u32>*>(base + count * 0x20 + count * 0x10);
 }
 
-// a point (position and previous position) copied word for word
 void point_copy(be<u32>* dst, const be<u32>* src) {
     for (u32 k = 0; k < 8; ++k) dst[k] = u32(src[k]);
 }
 
-// point q set to the mean of a and b (position and previous position both), w first as the PS3 stores
 void point_mean(be<f32>* q, const be<f32>* a, const be<f32>* b) {
     const f32 w = (f32(a[3]) + f32(b[3])) * 0.5f;
     const f32 x = (f32(a[0]) + f32(b[0])) * 0.5f;
@@ -86,7 +77,6 @@ void point_mean(be<f32>* q, const be<f32>* a, const be<f32>* b) {
     q[6] = z;
 }
 
-// the new odd rows (1, 3, ..) each the mean of the rows above and below, not pinned
 void odd_rows_fill(Cloth* c, s32 old_rows, s32 cols) {
     auto* p = reinterpret_cast<be<f32>*>(c->points.get());
     be<u32>* flags = c->point_flags.get();
@@ -101,11 +91,8 @@ void odd_rows_fill(Cloth* c, s32 old_rows, s32 cols) {
     }
 }
 
-}  // namespace
+}
 
-// Every row and every column doubled: the grid copied to the scratch area, the old points laid out at the
-// even rows and columns (pins renumbered), a new point between each two of a row (their mean), then the odd
-// rows as the means of the rows around them; _e10 and the subdivision doubled, the cell area quartered
 // @gow1 00119954 @gow2 002e1f4c
 void cloth_subdivide_grid(Cloth* c) {
     u8* tmp;
@@ -135,7 +122,6 @@ void cloth_subdivide_grid(Cloth* c) {
         auto* q = reinterpret_cast<be<f32>*>(dst);
         for (s32 i = 1; i < cols - 1; i += 2) {
             be<f32>* m = q + i * 8;
-            // the PS3 order: y, z, w, x from the points left (m - 8) and right (m + 8)
             const f32 y = (f32(m[9]) + f32(m[-7])) * 0.5f;
             const f32 z = (f32(m[10]) + f32(m[-6])) * 0.5f;
             const f32 w = (f32(m[11]) + f32(m[-5])) * 0.5f;
@@ -155,8 +141,6 @@ void cloth_subdivide_grid(Cloth* c) {
     c->cell_area = f32(c->cell_area) * 0.25f;
 }
 
-// Every row doubled: the old rows at the even rows (pins renumbered), the odd rows the means of the rows
-// around them; _e10 doubled, the cell area halved
 // @gow1 00119dd4 @gow2 002e2408
 void cloth_subdivide_rows(Cloth* c) {
     u8* tmp;
@@ -187,4 +171,4 @@ void cloth_subdivide_rows(Cloth* c) {
     c->cell_area = f32(c->cell_area) * 0.5f;
 }
 
-}  // namespace gowc::game
+}

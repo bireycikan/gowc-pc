@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the buffered reader (see reader.h).
 #include "sdk/cxxrt.h"
 #include "gow1//core/reader.h"
 
@@ -6,8 +5,7 @@
 
 #include "gow1/mem/heap.h"
 
-// not decompiled yet
-namespace gowc::core { void mem_reader_destroy(gowc::core::Reader* r); }   // 0x3fd048 (B)
+namespace gowc::core { void mem_reader_destroy(gowc::core::Reader* r); }
 extern "C" {
 }
 
@@ -29,7 +27,7 @@ u32 mem_reader_fill(Reader*, u8*, u32) { return 0; }
 
 const ReaderVt g_mem_reader_vt = {mem_reader_destruct, gowc::core::mem_reader_destroy, mem_reader_fill};   // @gow1 004d85a0 @gow2 00513340
 
-}  // namespace
+}
 
 // @gow1 0010e420 @gow2 00185050 @gow1 0010e448 @gow2 00185078
 void reader_construct(Reader* r, u8* buf, u32 size, bool owns) {
@@ -42,7 +40,7 @@ void reader_construct(Reader* r, u8* buf, u32 size, bool owns) {
     r->end = size;
 }
 
-// @gow1 0010e584 @gow2 001851b4  @gow1 0010e548 @gow2 00185178
+// @gow1 0010e584 @gow2 001851b4 @gow1 0010e548 @gow2 00185178
 void reader_destruct(Reader* r) {
     r->vt = &g_reader_vt;
     if (r->owns_buf) mem::free_checked(r->buf.get());
@@ -128,11 +126,11 @@ void mem_reader_destruct(Reader* r) {
     reader_destruct(r);
 }
 
-}  // namespace gowc::core
+}
 
 namespace gowc::core {
 
-// @gow1 0027242c @gow2 0019367c @gow1 002723f8 @gow2 00193648  sixteen raw bytes (an id or a key)
+// @gow1 0027242c @gow2 0019367c @gow1 002723f8 @gow2 00193648
 void read_16(u8* out, Reader* r) { reader_read(r, out, 0x10); }
 
-}  // namespace gowc::core
+}

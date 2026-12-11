@@ -1,11 +1,7 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, the globals (see scream.h).
-// Function-pointer tables whose initial values are SCREAM functions live with those functions:
-// g_lfo_wave_funcs (lfo), g_mem_alloc / g_mem_free (memory), g_print_func (handler), g_grain_handlers (grain).
 #include "gow1/scream/scream.h"
 
 namespace gowc::snd {
 
-// ---- initialized data (0x531900..0x5328d4)
 be<s32> g_group_volume[32] = {   // @gow1 00531900 @gow2 0056cbb0
     0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400,
     0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400, 0x400,
@@ -25,7 +21,7 @@ be<s32> g_531a1c = 1;                     // @gow1 00531a1c @gow2 0056cccc
 be<f32> g_531a20 = 1.0f;                  // @gow1 00531a20 @gow2 0056ccd0
 be<u32> g_531a24 = 1;                     // @gow1 00531a24 @gow2 0056ccd4
 char g_stream_root[16] = "/app_home";     // @gow1 00531a30 @gow2 0056cce0
-be<s16> g_cos_table[513] = {   // @gow1 00531a40 @gow2 0056ccf0 (entry 512 = 0 comes from the zero fill)
+be<s16> g_cos_table[513] = {   // @gow1 00531a40 @gow2 0056ccf0
     32767, 32766, 32766, 32765, 32764, 32763, 32761, 32759, 32757, 32754, 32751, 32748,
     32744, 32740, 32736, 32732, 32727, 32722, 32717, 32711, 32705, 32699, 32692, 32685,
     32678, 32670, 32662, 32654, 32646, 32637, 32628, 32618, 32609, 32599, 32588, 32578,
@@ -193,7 +189,6 @@ be<u32> g_finetune_table[128] = {   // @gow1 005326d4 @gow2 0056d984
     0x0000871f, 0x0000872e, 0x0000873e, 0x0000874e, 0x0000875d, 0x0000876d, 0x0000877d, 0x0000878c,
 };
 
-// ---- bss
 GroupDucker g_group_duckers[32];          // @gow1 00812078 @gow2 0083b5f8
 be<u32> g_812380;                         // @gow1 00812380 @gow2 0083b900
 bep<SoundCallbacks> g_sound_callbacks;    // @gow1 00812384 @gow2 0083b904
@@ -250,4 +245,4 @@ VoiceFlags g_voices_reserved;              // @gow1 00949068 @gow2 009725e8
 VoiceFlags g_voices_949080;               // @gow1 00949080 @gow2 00972600
 ScreamMutex g_mutexes[8];                  // @gow1 00949098 @gow2 00972618
 
-}  // namespace gowc::snd
+}

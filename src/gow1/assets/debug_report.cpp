@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: debug reporting helpers (see debug_report.h).
 #include "gow1/assets/debug_report.h"
 
 #include <cstdio>
@@ -9,8 +8,8 @@
 namespace gowc::assets {
 
 namespace {
-constexpr const char* kEmpty = "";   // 0x482af0
-}  // namespace
+constexpr const char* kEmpty = "";
+}
 
 // @gow1 00102c3c @gow2 0019490c
 void debug_break() {}
@@ -18,7 +17,7 @@ void debug_break() {}
 // @gow1 0010aa40 @gow2 000442dc @gow2 000c9d20 @gow2 000f76d4 @gow2 000f79ec @gow2 000f7ec8 @gow2 000f825c @gow2 000f8d14 @gow2 000f99c8 @gow2 000f9ebc @gow2 000fa568 @gow2 000fae28 @gow2 000fb378 @gow2 00118534 @gow2 001f1c28
 u8 report_ignored() { return 1; }
 
-// @gow1 0010aa48 @gow2 001f1c30  the new log hook (core::g_log_hook) stored, the old one returned
+// @gow1 0010aa48 @gow2 001f1c30
 u32 set_log_hook(u32 hook) {
     const u32 old = core::g_log_hook.addr;
     core::g_log_hook.addr = hook;
@@ -45,8 +44,6 @@ u32 set_verify_handler(u32 handler) {
 }
 
 namespace {
-// "%s(%d): %s%s%s%s%s%s\n": the expression and a space when there is one, the message, then ">>> " and the
-// extra text when both are given (an empty extra when not)
 void print_failure(const char* fmt, const char* file, s32 line, const char* expr, const char* msg,
                    const char* extra) {
     const char* sep = kEmpty;
@@ -60,7 +57,7 @@ void print_failure(const char* fmt, const char* file, s32 line, const char* expr
     }
     core::log_printf(fmt, file, line, expr, sep, msg, kEmpty, arrow, extra);
 }
-}  // namespace
+}
 
 // @gow1 0010aa90 @gow2 001f1c78
 s32 verify_failed(const char* file, s32 line, const char* expr, const char* msg, const char* extra) {
@@ -81,10 +78,10 @@ s32 default_verify_handler(const char* msg) {
 
 bfn<s32(const char* msg)> g_verify_handler = default_verify_handler;   // @gow1 0052cf54 @gow2 0056c8b8
 
-// @gow1 0010ac70 @gow2 001f1e58  (printed as msg, then name)
+// @gow1 0010ac70 @gow2 001f1e58
 void report_fatal(const char* name, const char* msg) { core::log_printf("%s\n%s\n", msg, name); }
 
-// @gow1 0010ac9c @gow2 001f1e84  src appended (strncat) while *len is under cap, cut to the room left; *len grows by it
+// @gow1 0010ac9c @gow2 001f1e84
 void append_bounded(char* dst, s32 cap, be<s32>* len, const char* src) {
     const s32 have = *len;
     if (!(have < cap)) return;
@@ -94,7 +91,7 @@ void append_bounded(char* dst, s32 cap, be<s32>* len, const char* src) {
     *len = s32(n) + have;
 }
 
-// @gow1 0010ad60 @gow2 001f1f48  formatted (16 KB buffer) and given to the first hook, else printed
+// @gow1 0010ad60 @gow2 001f1f48
 void vreport_first(const char* fmt, va_list ap) {
     char line[0x4018];
     std::vsprintf(line, fmt, ap);
@@ -102,7 +99,7 @@ void vreport_first(const char* fmt, va_list ap) {
     core::log_printf("%s", line);
 }
 
-// @gow1 0010ae00 @gow2 001f1fe8  the same through core::g_log_hook
+// @gow1 0010ae00 @gow2 001f1fe8
 void vreport(const char* fmt, va_list ap) {
     char line[0x4018];
     std::vsprintf(line, fmt, ap);
@@ -118,4 +115,4 @@ void report_first(const char* fmt, ...) {
     va_end(ap);
 }
 
-}  // namespace gowc::assets
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "Player" behaviour (create 0xe03d0, enter
-// 0xe0494, its states 0x368104..0x3688d4) and the hero's construction (0x751b0, 0x7b2c8): the hero is a
-// creature (rope/creature.h) on the "Sold" template entry the player stats name, driven by a pad brain.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -56,124 +53,116 @@ namespace gowc::game { void player_ctl_destruct(PlayerCtl* p); }
 namespace gowc::game { void player_ctl_destroy(PlayerCtl* p); }
 namespace gowc::game { struct PlayerBrain; void player_brain_destruct(PlayerBrain* b); }
 namespace gowc::game { struct PlayerBrain; void player_brain_destroy(PlayerBrain* b); }
-namespace gowc::game { struct PlayerCtl; void trophy_stat_raised(PlayerCtl* p, u32 stat, u32 count, u32 b, u32 new_level); void trophy_stat_topped(PlayerCtl* p, u32 stat, u32 count, u32 b); }   // 0xfe614 0xfe71c (B)
-namespace gowc::game { void brain_base_destroy(gowc::bep<const void>* s); }   // 0x36055c (B)
-namespace gowc::game { void brain_base_destruct(gowc::bep<const void>* s); }   // 0x36058c (B)
+namespace gowc::game { struct PlayerCtl; void trophy_stat_raised(PlayerCtl* p, u32 stat, u32 count, u32 b, u32 new_level); void trophy_stat_topped(PlayerCtl* p, u32 stat, u32 count, u32 b); }
+namespace gowc::game { void brain_base_destroy(gowc::bep<const void>* s); }
+namespace gowc::game { void brain_base_destruct(gowc::bep<const void>* s); }
 extern "C" {
-// not decompiled yet (trophy_watch claim): the trophy watch told of an item given, before (with
-// whether its owned bit is new) and after
 }
 namespace gowc::game {
-void prompt_queue_show(s32 id, f32 time, u32 flag, u32 arg);            // 0xa286c game_start.cpp
-void prompt_queue_held(s32 id, u32 arg, s32 hint_a, s32 hint_b);        // 0xa27c8 game_start.cpp
-f32 player_health_full(PlayerCtl* p);                                   // 0x72118 below
+void prompt_queue_show(s32 id, f32 time, u32 flag, u32 arg);
+void prompt_queue_held(s32 id, u32 arg, s32 hint_a, s32 hint_b);
+f32 player_health_full(PlayerCtl* p);
 }
 namespace gowc::engine { struct HfsmState; struct Hfsm; struct HfsmMsg; }
-namespace gowc::game { engine::HfsmState* player_s1ec_handle(engine::HfsmState* self, engine::Hfsm* h, engine::HfsmMsg* msg); }   // 0x36865c player_s1ec_b.cpp
-namespace gowc::game { engine::HfsmState* player_idle_handle(engine::HfsmState* self, engine::Hfsm* h, engine::HfsmMsg* msg); }   // 0x3683d0 src/engine/game/hfsm_shared.cpp
-namespace gowc::game { void player_rage_release(PlayerCtl* p); void player_rage_attach(PlayerCtl* p); }   // 0x76f10   // 0x77afc player_rage_b.cpp
+namespace gowc::game { engine::HfsmState* player_s1ec_handle(engine::HfsmState* self, engine::Hfsm* h, engine::HfsmMsg* msg); }
+namespace gowc::game { engine::HfsmState* player_idle_handle(engine::HfsmState* self, engine::Hfsm* h, engine::HfsmMsg* msg); }
+namespace gowc::game { void player_rage_release(PlayerCtl* p); void player_rage_attach(PlayerCtl* p); }
 namespace gowc::game { void hero_bubbles_frame(f32 step, u32 arg, engine::C13Part* part); }
 extern "C" {
-// not decompiled yet
-extern gowc::be<gowc::u32> g_00563984;                    // the default level (collision queries)
-extern gowc::u8 g_00505050[];                             // the difficulty (s16)
-extern gowc::u8 g_00539c04[];                             // per difficulty, 12 bytes: +0 the hero's hit scale
-extern gowc::u8 g_00539bec[0x4c];                         // the global game vars (globgame_vars.cpp)
-extern gowc::u8 g_0053aaa4[0x294];                        // the player's state (0x53a710 + 0x394)
-extern gowc::be<gowc::f32> g_0052b750;                    // the frame step (60ths)
-extern gowc::u8 g_00505120[];                             // the control tween (player_vars.cpp)
-extern gowc::u8 g_0052bbc0[0x2c];                          // +0x28 copied into the controller (ai_scripts.cpp)
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::u8 g_00505050[];
+extern gowc::u8 g_00539c04[];
+extern gowc::u8 g_00539bec[0x4c];
+extern gowc::u8 g_0053aaa4[0x294];
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::u8 g_00505120[];
+extern gowc::u8 g_0052bbc0[0x2c];
 
 void game_flow_death();
-extern gowc::be<gowc::s32> g_0053b080;                    // the game flow state (0xb: playing)
+extern gowc::be<gowc::s32> g_0053b080;
 extern gowc::be<gowc::u32> g_0053b084;
-extern gowc::be<gowc::f32> g_0052b74c;                    // the frame time (seconds)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053afa0;   // the Sold (creature) template
-extern gowc::u8 g_006d0754[];                              // the pads
-extern gowc::be<gowc::u32> g_hero_cam;                     // the hero camera (hero_camera.cpp)
-extern gowc::be<gowc::u32> g_cam_follow_flags;             // the followed definition's flags (hero_camera.cpp)
-extern gowc::be<gowc::u32> g_00539c60;                     // the material's "SheetFX" offset (actor.cpp)
-extern gowc::be<gowc::u32> g_00539c3c;                     // the material's "bitfield0" offset (level_queue.cpp)
-extern gowc::be<gowc::u32> g_00539c40;                     // the material's "bitfield1" offset
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;    // the MFX template (game_templates.cpp)
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053afa0;
+extern gowc::u8 g_006d0754[];
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::u32> g_cam_follow_flags;
+extern gowc::be<gowc::u32> g_00539c60;
+extern gowc::be<gowc::u32> g_00539c3c;
+extern gowc::be<gowc::u32> g_00539c40;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
 }
 
-gowc::be<gowc::u32> g_player_obj;   // @gow1 0053ad38 the player object (its listener: +4 the hero creature)
-gowc::u8 g_player_block_630[8];    // @gow1 0053ad40 player block +0x630 (+0x634: the grab repeat)
-gowc::u8 g_player_block_658[8];    // @gow1 0053ad68 player block +0x658 (the rumble hint, +0x65c: the attack repeat)
-gowc::u8 g_player_placed;   // @gow1 0053ae10 (a byte) 1: the player was put somewhere (0x7b75c); 0x7bc70 clears it
+gowc::be<gowc::u32> g_player_obj;   // @gow1 0053ad38
+gowc::u8 g_player_block_630[8];    // @gow1 0053ad40
+gowc::u8 g_player_block_658[8];    // @gow1 0053ad68
+gowc::u8 g_player_placed;   // @gow1 0053ae10
 
 namespace gowc::engine { struct C4Obj; }
 namespace gowc::foe {
-void scr_ares_sky_first_run(engine::C4Obj* o);   // 0x3605f4 scr_ares_sky.cpp (the brain base's slot 6 too)
+void scr_ares_sky_first_run(engine::C4Obj* o);
 }
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);                       // 0x1af2f0 level_sets.cpp
-void c26_obj_stop_sound(C26Obj* o, const ObjDef* sound);       // 0x1aea30 level_sets.cpp
-void c26_obj_stop(C26Obj* o);                                  // 0x1b04a0 level_sets.cpp
-void c26_obj_play_named(C26Obj* o, const char* name);          // 0x1af494 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
+void c26_obj_stop_sound(C26Obj* o, const ObjDef* sound);
+void c26_obj_stop(C26Obj* o);
+void c26_obj_play_named(C26Obj* o, const char* name);
 }
 
 namespace gowc::render {
-void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);   // 0x1cbe10 view.cpp
+void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);
 }
 
 namespace gowc::magic {
-void rock_statue_break();   // 0xfc1ec turn_to_rock.cpp
+void rock_statue_break();
 }
 
 namespace gowc::rope {
 struct RopeJointSet;
-void rope_joint_set_construct(RopeJointSet* s, void* owner);   // 0x7c454 rope.cpp
-void* creature_alloc();                                         // 0x81618 bar_soldier.cpp
-void creature_set_scale(f32 sc, f32 shadow, Creature* s, u32 flags2);   // 0x83ff8 bar_soldier.cpp
-void creature_apply_template(Creature* s);                               // 0x83cc0 bar_soldier.cpp
-}  // namespace gowc::rope
-extern "C" gowc::be<gowc::u32> g_0053b124;   // nonzero: the restore is a new game's (a saved game loaded)
+void rope_joint_set_construct(RopeJointSet* s, void* owner);
+void* creature_alloc();
+void creature_set_scale(f32 sc, f32 shadow, Creature* s, u32 flags2);
+void creature_apply_template(Creature* s);
+}
+extern "C" gowc::be<gowc::u32> g_0053b124;
 
 namespace gowc::engine {
 HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);
 void hfsm_state_exit_none(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*);
-}  // namespace gowc::engine
+}
 
 namespace gowc::game {
-u32 script_instance_died(engine::Instance* in);   // 0x203b8 script_spawn.cpp
+u32 script_instance_died(engine::Instance* in);
 
-// @gow1 00074774  the hero's combat controller (the creature's slot 12) given move `move`; `stop` first
-// stops the one running
+// @gow1 00074774
 void player_combat_move(PlayerCtl* p, s32 move, s32 stop) {
     auto* combat = engine::vcall<CombatCtl*>(p->creature.get(), 12);
     if (stop != 0) combat_ctl_stop(combat);
     combat_ctl_set_move(reinterpret_cast<CombatCtl*>(combat), s16(move));
 }
 
-void hero_handle_run(engine::C4Obj* o);   // 0x352454 hero_camera.cpp
+void hero_handle_run(engine::C4Obj* o);
 
 using engine::Hfsm;
 using engine::HfsmMsg;
 using engine::HfsmState;
 
 struct PlayerStatsTweaks;
-extern PlayerStatsTweaks g_player_stats_tweaks;   // 0x53a710 effects_misc.cpp
-bep<engine::ObjHdr> g_player_handle;            // @gow1 0053ae04 the hero's class 4 handle
+extern PlayerStatsTweaks g_player_stats_tweaks;
+bep<engine::ObjHdr> g_player_handle;            // @gow1 0053ae04
 
-void player_brain_after(PlayerBrain* b, rope::Creature* c);   // 0xd65fc below
-f32 player_damage_scale(PlayerCtl* p);                         // 0x750a4 below
+void player_brain_after(PlayerBrain* b, rope::Creature* c);
+f32 player_damage_scale(PlayerCtl* p);
 namespace {
 using VFn = void (*)();
 template <class T>
 T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 u8* stats() { return reinterpret_cast<u8*>(&g_player_stats_tweaks); }
-// a byte of the PS3's player block at 0x53a710 + off: the stats tweaks (0x53a710, 0x394 bytes) and the
-// player's state (0x53aaa4) are one block there and two globals here
 u8* sv(u32 off) { return player_block_at(off); }
 
 extern const VFn k_watched_xform_vt[];
 
-// watched_xform_dtor (0xd90d4): moved to src/engine/game/watched_xform.cpp
-
-// @gow1 000d909c @gow2-open 003a6b14 @gow2-open 000f15cc  unregistered, then back to the fight grid's pool
+// @gow1 000d909c @gow2-open 003a6b14 @gow2-open 000f15cc
 void watched_xform_destroy(WatchedXform* w) {
     *reinterpret_cast<bep<const void>*>(w) = k_watched_xform_vt;
     watched_xform_unregister(w);
@@ -192,15 +181,13 @@ const VFn k_player_ctl_vt[] = {reinterpret_cast<VFn>(gowc::game::player_ctl_dest
                                reinterpret_cast<VFn>(engine::listener_slot_3), reinterpret_cast<VFn>(engine::listener_slot_4),
                                reinterpret_cast<VFn>(engine::listener_slot_5), reinterpret_cast<VFn>(engine::listener_slot_6)};   // @gow1 004d1f38
 
-// the brains' pools (0x560a30): [0] the AI brains' (0x30 slots), [1] the player brain's (one 0x40 slot)
 struct BrainPools {
     bep<mem::Pool> ai;
     bep<mem::Pool> player;
 };
-}  // namespace
+}
 
 BrainPools g_brain_pools;   // @gow1 00560a30
-// tables destructors store (game/hero_bubbles_b.cpp, game/player_b.cpp)
 extern const void* const g_player_brain_vt;
 extern const void* const g_player_brain_base_vt;
 extern const void* const g_watched_xform_vt;
@@ -210,59 +197,50 @@ const void* const g_player_brain_base_vt = k_brain_base_vt;
 const void* const g_watched_xform_vt = k_watched_xform_vt;
 const void* const g_player_ctl_vt = k_player_ctl_vt;
 
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+u8* level_perm_or_innermost();
 
-// ---- the watched transform
-
-// watched_xform_construct (0xd97b8): moved to src/engine/game/watched_xform.cpp
-
-// ---- the AI brains' pool
-
-// @gow1 000d4cf8  the AI brains' pool destroyed (no caller found in the binary)
+// @gow1 000d4cf8
 void ai_brain_pool_destroy() {
     mem::pool_destroy(g_brain_pools.ai.get());
     g_brain_pools.ai = nullptr;
 }
 
-// @gow1 000d4d34  the player brains' pool destroyed (no caller found in the binary)
+// @gow1 000d4d34
 void player_brain_pool_destroy() {
     mem::pool_destroy(g_brain_pools.player.get());
     g_brain_pools.player = nullptr;
 }
 
-// @gow1 000d4d70  0x20 slots of 0x30 bytes (8 more at a time) on the level's heap
+// @gow1 000d4d70
 void ai_brain_pool_create() {
     if (g_brain_pools.ai) return;
     u8* level = level_perm_or_innermost();
     g_brain_pools.ai = mem::pool_create(at<bep<mem::Heap>>(level, 0x74).get(), 0x30, 0x20, 8, 0x10);
 }
 
-// @gow1 000d4eb0  (the size argument is not used)
+// @gow1 000d4eb0
 u8* ai_brain_alloc(u32) {
     if (!g_brain_pools.ai) ai_brain_pool_create();
     return static_cast<u8*>(mem::pool_alloc(g_brain_pools.ai.get()));
 }
 
-// ---- the AI brain (0x30 bytes, vtable 0x4d2a68 over the brain base)
-
-void brain_base_construct(PlayerBrain* b);   // 0xd4880
+void brain_base_construct(PlayerBrain* b);
 
 namespace {
-// the AI brain's fields past the base
 struct AiBrainView {
     u8 _00[0x18];
-    be<f32> time;          // 0x18 0 (slot 4)
+    be<f32> time;          // 0x18
     be<u32> flags;         // 0x1c
-    bep<void> fx;          // 0x20 the creature template's +0x254 named object (slot 4; null: none)
-    be<f32> fx_time;       // 0x24 the template's +0x24c
-    be<f32> fx_arg;        // 0x28 the template's +0x250
+    bep<void> fx;          // 0x20
+    be<f32> fx_time;       // 0x24
+    be<f32> fx_arg;        // 0x28
     be<u32> _2c;
 };
 static_assert(sizeof(AiBrainView) == 0x30);
 
 // @gow1 003605a8 @gow2-twin 003a73f4 @gow2-twin 003a75dc @gow2-twin 003ad7cc @gow2-twin 003b41f4 @gow2-twin 004122ac
 void ai_brain_dtor(PlayerBrain* b) { b->vt = k_brain_base_vt; }
-// @gow1 00360598 @gow2-open 003a75b8 @gow2-open 003a77c4 @gow2-open 003ad8a8 @gow2-open 003b40bc  (0xd4e50 inlined: back to the AI brains' pool)
+// @gow1 00360598 @gow2-open 003a75b8 @gow2-open 003a77c4 @gow2-open 003ad8a8 @gow2-open 003b40bc
 // @gow1-inline 000d4e50
 void ai_brain_destroy(PlayerBrain* b) {
     b->vt = k_brain_base_vt;
@@ -272,7 +250,7 @@ void ai_brain_destroy(PlayerBrain* b) {
 void ai_brain_slot_2(PlayerBrain*, rope::Creature*) {}
 // @gow1 000d49b8
 void ai_brain_slot_3(PlayerBrain*) {}
-// @gow1 000d50dc  slot 4: the creature it drives: its template's effect (+0x254, by name) and its two values
+// @gow1 000d50dc
 void ai_brain_attach(PlayerBrain* pb, rope::Creature* c) {
     auto* b = reinterpret_cast<AiBrainView*>(pb);
     const u8* holder = *reinterpret_cast<const bep<u8>*>(reinterpret_cast<const u8*>(c) + 0x2fc);
@@ -286,21 +264,19 @@ void ai_brain_attach(PlayerBrain* pb, rope::Creature* c) {
     std::memcpy(&b->fx_time, t + 0x24c, 4);
     std::memcpy(&b->fx_arg, (*reinterpret_cast<const bep<u8>*>(holder + 8)).get() + 0x250, 4);
 }
-}  // namespace
+}
 
 const VFn k_ai_brain_vt[] = {reinterpret_cast<VFn>(ai_brain_dtor), reinterpret_cast<VFn>(ai_brain_destroy),
                              reinterpret_cast<VFn>(ai_brain_slot_2), reinterpret_cast<VFn>(ai_brain_slot_3),
                              reinterpret_cast<VFn>(ai_brain_attach), reinterpret_cast<VFn>(foe::ai_brain_frame)};   // @gow1 004d2a68
 
-// @gow1 000d497c @gow1 000d4940  an AI brain: the base, then its effect cleared
+// @gow1 000d497c @gow1 000d4940
 void ai_brain_construct(u8* brain) {
     auto* b = reinterpret_cast<PlayerBrain*>(brain);
     brain_base_construct(b);
     b->vt = k_ai_brain_vt;
     reinterpret_cast<AiBrainView*>(brain)->fx = nullptr;
 }
-
-// ---- the pad brain
 
 // @gow1 000d4de0
 void player_brain_pool_create() {
@@ -309,7 +285,7 @@ void player_brain_pool_create() {
     g_brain_pools.player = mem::pool_create(at<bep<mem::Heap>>(level, 0x74).get(), 0x40, 1, 0, 0x10);
 }
 
-// @gow1 000d4f20  (the size argument is not used)
+// @gow1 000d4f20
 PlayerBrain* player_brain_alloc(u32) {
     if (!g_brain_pools.player) player_brain_pool_create();
     return static_cast<PlayerBrain*>(mem::pool_alloc(g_brain_pools.player.get()));
@@ -318,14 +294,14 @@ PlayerBrain* player_brain_alloc(u32) {
 // @gow1 000d4e80
 void player_brain_free(void* b) { mem::pool_free(g_brain_pools.player.get(), b); }
 
-// @gow1 000d4880 @gow1 000d489c  the brain base (C1 / C2)
+// @gow1 000d4880 @gow1 000d489c
 void brain_base_construct(PlayerBrain* b) {
     b->_1c = 0;
     b->vt = k_brain_base_vt;
     for (auto& v : b->_08) v = 0;
 }
 
-// @gow1 000d48b8 @gow1 000d48fc  (C1 / C2)
+// @gow1 000d48b8 @gow1 000d48fc
 void player_brain_construct(PlayerBrain* b) {
     brain_base_construct(b);
     b->node = nullptr;
@@ -335,7 +311,6 @@ void player_brain_construct(PlayerBrain* b) {
 }
 
 namespace {
-// a named instance made and activated (null: no such definition), at its origin
 engine::Instance* spawn_named_fx(const char* name) {
     engine::Instance* in = nullptr;
     if (auto* def = static_cast<const engine::ObjDef*>(engine::find_named(name))) {
@@ -344,7 +319,7 @@ engine::Instance* spawn_named_fx(const char* name) {
         engine::ObjClass* ic = engine::obj_class_of(in);
         ic->vt->activate(ic, in);
     }
-    in->local.m[12] = 0.0f;   // (a missing one is written at 0x50 on the PS3 too)
+    in->local.m[12] = 0.0f;
     in->local.m[13] = 0.0f;
     in->local.m[14] = 0.0f;
     in->local.m[15] = 1.0f;
@@ -355,11 +330,10 @@ engine::Obj* first_emitter(engine::Instance* in) {
     void* link = in->children[engine::child_slot(19)].get();
     return link ? engine::obj_from_link(link) : nullptr;
 }
-// the emitter's frame function (a PS3 OPD: the particle system's +0x180 points at it)
 const engine::C13PartFrameFn g_bubbles_frame = {reinterpret_cast<void (*)(gowc::f32 step, gowc::u32 arg, gowc::engine::C13Part* part)>(gowc::game::hero_bubbles_frame)};
 const char* const k_bubble_joints[] = {"lMetatarsal", "rMetatarsal", "pelvis", "lwrist", "rwrist", "neck",
                                        nullptr};   // @gow1 0052cf28
-}  // namespace
+}
 
 // @gow1 000d7310 @gow1 000d6dc4
 void hero_bubbles_construct(HeroBubbles* b, rope::Creature* c) {
@@ -375,7 +349,7 @@ void hero_bubbles_construct(HeroBubbles* b, rope::Creature* c) {
     for (u32 i = 0; k_bubble_joints[i]; i++) b->joints[i] = engine::model_find_joint(m, engine::name_hash(k_bubble_joints[i], 0));
 }
 
-// @gow1 000d6fc8 @gow1 000d716c  (C1 / C2)
+// @gow1 000d6fc8 @gow1 000d716c
 void hero_ripples_construct(HeroRipples* r, rope::Creature* c) {
     r->creature = c;
     r->fx = spawn_named_fx("goRipples");
@@ -393,14 +367,12 @@ void obj_set_active(engine::ObjHdr* h, bool on) {
 }
 bool obj_active(const engine::ObjHdr* h) { return u16(h->state) & engine::kObjStateActive; }
 
-// @gow1 000d523c @gow2-twin 000df094  every particle the bubbles' system holds (+0x15c) restarted one step back, still
-// (the body moved to src/engine/game/hero_water_fx.cpp)
+// @gow1 000d523c @gow2-twin 000df094
 void hero_bubbles_fill(HeroBubbles* b) {
     engine::hero_bubbles_fill_part(reinterpret_cast<engine::C13Part*>(b->emitter.get()));
 }
 
-// @gow1 000d53cc @gow2-open 000df3b4  the bubbles shown while their amount (+0x20) reaches 1 or +0x28 asks for them (filled
-// when they come up), else put away (their particles let go); +0x28 is cleared
+// @gow1 000d53cc @gow2-open 000df3b4
 void hero_bubbles_update(HeroBubbles* b) {
     auto* fx = reinterpret_cast<engine::ObjHdr*>(b->fx.get());
     if (f32(b->_20) >= 1.0f || s32(b->_28) > 0) {
@@ -415,7 +387,7 @@ void hero_bubbles_update(HeroBubbles* b) {
     b->_28 = 0;
 }
 
-// @gow1 000d564c @gow2-open 000df578  the ripples shown while their system has particles (+0x160), else put away
+// @gow1 000d564c @gow2-open 000df578
 void hero_ripples_update(HeroRipples* r) {
     auto* fx = reinterpret_cast<engine::ObjHdr*>(r->fx.get());
     if (at<be<u32>>(r->emitter.get(), 0x160) != 0u) {
@@ -426,14 +398,12 @@ void hero_ripples_update(HeroRipples* r) {
     }
 }
 
-// @gow1 000d63a0 @gow2-twin 000e02d0  `rate` more ripples (the fraction kept in +0x10): each born now at `pos`, still, facing
-// x and z (the body moved to src/engine/game/hero_water_fx.cpp)
+// @gow1 000d63a0 @gow2-twin 000e02d0
 void hero_ripples_emit(f32 rate, HeroRipples* r, engine::Vec4 pos) {
     engine::hero_ripples_emit_part(rate, &at<be<f32>>(r, 0x10), reinterpret_cast<engine::C13Part*>(r->emitter.get()), pos);
 }
 
-// @gow1 00052334  +0x88 of the level the hero camera's current definition (+0x1b8 of its entry +0x708)
-// lives in
+// @gow1 00052334
 u8* hero_cam_level_88() {
     u8* cam = ptr<u8>(u32(g_hero_cam));
     const s32 i = s32(at<be<s32>>(cam, 0x708));
@@ -449,15 +419,12 @@ void body_play_named(rope::Creature* c, const char* name) {
 
 f32 len3(f32 x, f32 y, f32 z) { return std::sqrt(std::fma(z, z, std::fma(x, x, y * y))); }
 
-// port debug aid (GOWC_WARP "where" / "probe"): an instance's definition name (+0x1c def, name at +0xc)
 const char* port_inst_name(engine::Instance* in) {
     if (!in) return "-";
     const u32 def = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c));
     return def ? ptr<const char>(def + 0xc) : "-";
 }
 
-// port debug aid (GOWC_WARP "trig"): the trigger shapes a script point query finds (as
-// entity_frame's level_hit_point with the script mask +0x1044), one name per shape
 struct PortTrigBox { const char* name; s32 part; u32 n; f32 lo[3], hi[3]; };
 PortTrigBox g_port_trig[64];
 u32 g_port_trig_n = 0;
@@ -483,55 +450,41 @@ s32 port_trig_report() {
     return engine::kCollContinue;
 }
 
-}  // namespace
+}
 
-// @gow1 000d65fc  slot 3, after the creature's frame: what changed in its motion state (+0x160) and flags
-// (+0x2c0) since the last frame: the landing effect and sound, the kick charge loop, the double jump's
-// effect, the jump voice (or the jump out of the water), the camera going under water (its sounds) or not,
-// the breath after a dive, the ledge landing; then the bubbles (more the faster it swims) and the ripples
-// at the water line (+0x21c)
-static u32 g_warp_landing_skip = 0;   // port debug aid (work/a_warp.txt warps)
+// @gow1 000d65fc
+static u32 g_warp_landing_skip = 0;
 void player_brain_after(PlayerBrain* b, rope::Creature* c) {
     const u32 st = c->state;
     const u32 fl = c->flags;
-    static const bool hero_log = std::getenv("GOWC_HEROLOG") != nullptr;   // port debug aid: the hero's state
+    static const bool hero_log = std::getenv("GOWC_HEROLOG") != nullptr;
     static u32 hero_log_n = 0;
-    static const u32 hero_log_every = [] {   // GOWC_HEROLOG=n: every n-th frame (no number: 30)
+    static const u32 hero_log_every = [] {
         const char* e = std::getenv("GOWC_HEROLOG");
         const u32 n = e ? u32(std::atoi(e)) : 0;
         return n >= 1 ? n : 30u;
     }();
-    // port debug aid: GOWC_KILLHERO=n sets the hero's health (+0x164) to 0 once, at the n-th brain frame
     static const s32 kill_at = [] { const char* e = std::getenv("GOWC_KILLHERO"); return e ? std::atoi(e) : -1; }();
     static u32 brain_n = 0;
     if (kill_at >= 0 && brain_n++ == u32(kill_at)) {
         *reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(c) + 0x164) = 0.0f;
         std::fprintf(stderr, "killhero: health 0 at brain frame %d\n", kill_at);
     }
-    // port debug aid: GOWC_GOD=1 fills the hero's health back up (actor_set_164 to +0x168) below 30
     static const bool god = std::getenv("GOWC_GOD") != nullptr;
     if (god && f32(*reinterpret_cast<const be<f32>*>(reinterpret_cast<const u8*>(c) + 0x164)) < 30.0f &&
         f32(*reinterpret_cast<const be<f32>*>(reinterpret_cast<const u8*>(c) + 0x164)) > 0.0f)
         engine::actor_set_164(reinterpret_cast<engine::Actor*>(c), f32(c->_168));
-    // port debug aid: GOWC_MAGIC=1 fills the magic (+0x3f0 = g_0053aaa4 +0x5c) back to its top
-    // (the stats' +0x14 + 4 * the magic level +0x40b) when it is below half
     static const bool magic_fill = std::getenv("GOWC_MAGIC") != nullptr;
     if (magic_fill) {
         auto& m = *reinterpret_cast<be<f32>*>(g_0053aaa4 + 0x5c);
         const f32 top = *reinterpret_cast<const be<f32>*>(stats() + 0x14 + 4 * u32(g_0053aaa4[0x77]));
         if (f32(m) < top * 0.5f) m = top;
     }
-    // port debug aid: GOWC_WARP=<file>: whenever the file's text changes to "x y z", the hero is put
-    // at that position once (checked every 60 brain frames)
     static u32 warp_n = 0;
-    // "glide x0 y0 z0 x1 y1 z1 n": the hero is put on the line from the first point to the second
-    // over n brain frames, one step a frame, with the script follow sweep left on (a warp skips it), so the
-    // trigger planes the line crosses fire in order as when walking / climbing through them
     static f32 glide[6];
     static s32 glide_n = 0, glide_i = 0;
     static f32 glide_at[3];
     if (glide_i > 0 && glide_i < glide_n) {
-        // the game put the hero somewhere else (a level swap's player_place_at, a checkpoint): the glide stops
         const engine::Mat4& gl = c->instance->local;
         if (len3(f32(gl.m[12]) - glide_at[0], f32(gl.m[13]) - glide_at[1], f32(gl.m[14]) - glide_at[2]) > 150.0f) {
             std::fprintf(stderr, "warp: glide stopped, the hero was moved to %.1f %.1f %.1f\n", f32(gl.m[12]),
@@ -564,16 +517,10 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
             std::fclose(f);
             float x, y, z;
             float m0, m1, n0, n1, stp, top;
-            // "map x0 x1 z0 z1 step ytop": the first solid floor under ytop (600 deep, water and the hero
-            // skipped) on that grid, one stderr line per row ("-" = nothing); the hero is not moved
             if (s32 oe = 0; std::strcmp(buf, last) != 0 && std::sscanf(buf, "orbs %d %f %f %f", &oe, &x, &y, &z) == 4) {
-                // "orbs N DX DY DZ" (test aid): the orbs of the N-th OrbEmitter instance already made (the
-                // level's chests / foes made them; numbers 0..999 looked up) at the hero's position + (DX, DY, DZ), as a
-                // chest gives them (chest_give_orbs), to see the orbs and their trails; N >= 1000: emitter N - 1000
-                // giving ten red (weapon) orbs only, from the offset point to the hero
                 std::strcpy(last, buf);
                 const bool red = oe >= 1000;
-                const bool stay = oe >= 2000;   // N >= 2000: red ones that stay at the point
+                const bool stay = oe >= 2000;
                 if (red) oe -= stay ? 2000 : 1000;
                 vfs::TweakTemplate* tt = g_0053b63c.get();
                 vfs::TemplateInstance* em = nullptr;
@@ -601,15 +548,11 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                              em ? s32(oet->templates[2]) : 0, em ? f32(oet->emitter_radius) : 0.0f,
                              em ? f32(oet->target_radius) : 0.0f);
             } else if (s32 gs = 0, gn = 0; std::strcmp(buf, last) != 0 && std::sscanf(buf, "give %d %d", &gs, &gn) == 2) {
-                // "give STAT N": N of the player's stat / item STAT (magics 3..7) as a pickup
-                // would add them (player_item_add 0x7346c)
                 std::strcpy(last, buf);
                 auto* pc = ptr<PlayerCtl>(u32(g_player_obj));
                 if (pc) player_item_add(pc, u32(gs), gn, 0);
                 std::fprintf(stderr, "give: stat %d +%d -> level %u\n", gs, gn, pc ? player_item_level(pc, u32(gs)) : 0u);
             } else if (std::strcmp(buf, last) != 0 && std::strncmp(buf, "sheets", 6) == 0) {
-                // "sheets": the default level's entered list (count +0x1050, entries from +0x83c:
-                // each world level's +0x19c collision object, its +0x48 shape and +0x4c)
                 std::strcpy(last, buf);
                 const u32 dl = u32(g_00563984);
                 const u32 n = u32(*ptr<be<u32>>(dl + 0x1050));
@@ -621,7 +564,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                     std::fprintf(stderr, "\n");
                 }
             } else if (std::strcmp(buf, last) != 0 && std::strncmp(buf, "bpdump", 6) == 0) {
-                // "bpdump": the BP heap's totals and live blocks (GOWC_BPLOG=1 adds the allocating stacks)
                 std::strcpy(last, buf);
                 mem::bp_watch_dump("warp file");
             } else if (u32 map_mask = 0x02000002u; std::strcmp(buf, last) != 0 &&
@@ -632,7 +574,7 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                     for (float mx = m0; mx <= m1; mx += stp) {
                         engine::CollQuery& q = engine::g_coll_query;
                         q._00 = 0xff94e00cu;
-                        q.mask = map_mask;   // water skipped (optional 7th hex arg: other mask, e.g. 2000042 also skips the 0x40 sheets)
+                        q.mask = map_mask;
                         q.report = nullptr;
                         q.flags = 2;
                         for (int i = 0; i < 6; ++i) q._10[i] = 0;
@@ -646,8 +588,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                     std::fprintf(stderr, "\n");
                 }
             } else if (std::strcmp(buf, last) != 0 && std::strncmp(buf, "where ", 6) == 0) {
-                // "where TEXT ...": every class-1 instance whose definition's name holds TEXT: its address,
-                // header word (+4), flags, position and world position (at most 40 lines)
                 std::strcpy(last, buf);
                 char names[128];
                 std::strcpy(names, buf + 6);
@@ -660,14 +600,12 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                         const char* nm = port_inst_name(in);
                         if (!std::strstr(nm, n)) continue;
                         ++shown;
-                        // kflags = +0xec, the push object kind flags (0x1000: a crank can be wound)
                         std::fprintf(stderr, "where %s: %s inst %08x hdr %08x iflags %08x kflags %08x at %.1f %.1f %.1f world %.1f %.1f %.1f\n",
                                      n, nm, addr_of(in), u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(in) + 4)),
                                      u32(in->flags), u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(in) + 0xec)),
                                      f32(in->local.m[12]), f32(in->local.m[13]), f32(in->local.m[14]),
                                      f32(in->world.m[12]), f32(in->world.m[13]), f32(in->world.m[14]));
                         if (engine::Model* md = in->model.get()) {
-                            // joints brought up to date first, as script_entity_pos does
                             if (u64(md->stamp) != u64(engine::g_xform_stamp)) engine::model_update(md, engine::g_xform_stamp);
                             const u32 wj = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(md) + 0x8c));
                             const u32 nj = u16(md->num_joints);
@@ -685,7 +623,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 }
                 std::fprintf(stderr, "where: %u instances, %u shown\n", n_in, shown);
             } else if (u32 aa = 0; std::strcmp(buf, last) != 0 && std::sscanf(buf, "anim %x", &aa) == 1 && aa) {
-                // "anim ADDR": an anim player's channels, tracks and evaluators
                 std::strcpy(last, buf);
                 auto w = [](u32 a) { return u32(*ptr<be<u32>>(a)); };
                 auto f = [](u32 a) { return f32(*ptr<be<f32>>(a)); };
@@ -708,7 +645,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 }
             } else if (std::strcmp(buf, last) != 0 &&
                        std::sscanf(buf, "probe %f %f %f", &m0, &n0, &top) == 3) {
-                // "probe x z ytop": the first solid thing under ytop (600 deep) and the instance that owns it
                 std::strcpy(last, buf);
                 engine::CollQuery& q = engine::g_coll_query;
                 q._00 = 0xff94e00cu;
@@ -730,8 +666,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
             } else if (float t0, t1, t2, t3, t4, t5, t6, t7; std::strcmp(buf, last) != 0 &&
                        std::sscanf(buf, "trig %f %f %f %f %f %f %f %f", &t0, &t1, &t2, &t3, &t4, &t5, &t6, &t7) == 8 &&
                        t4 > 0.0f && t7 > 0.0f) {
-                // "trig x0 x1 z0 z1 step y0 y1 ystep": the script trigger shapes on that grid
-                // (point queries as entity_frame makes them)
                 std::strcpy(last, buf);
                 auto& lw = *reinterpret_cast<be<u32>*>(ptr<u8>(u32(g_00563984)) + 0x1054);
                 const u32 lw_old = lw;
@@ -753,7 +687,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                             ++pts;
                         }
                 lw = lw_old;
-                // one line per trigger shape found: its name / part, points inside, and the box they span
                 for (u32 i = 0; i < g_port_trig_n; ++i) {
                     const PortTrigBox& b = g_port_trig[i];
                     std::fprintf(stderr, "trig %s/%d n %u x %.0f..%.0f y %.0f..%.0f z %.0f..%.0f\n", b.name, b.part,
@@ -762,10 +695,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 std::fprintf(stderr, "trig: %u points, %u shapes\n", pts, g_port_trig_n);
             } else if (float g0, g1, g2, g3, g4, g5, g6; std::strcmp(buf, last) != 0 &&
                        std::sscanf(buf, "rings %f %f %f %f %f %f %f", &g0, &g1, &g2, &g3, &g4, &g5, &g6) == 7) {
-                // "rings cx y0 cz r n m dy": m rings (heights y0, y0 + dy, ...) of n segments from r
-                // out (around the vertical axis through cx cz) in toward the axis, all in one frame; per ring one
-                // line with the angles (degrees, atan2(z, x)) whose first hit is a material with bitfield0 bit 24
-                // (the hdes01c roller horns)
                 std::strcpy(last, buf);
                 static u32 rings_n = 0;
                 const s32 rn = s32(g4), rm = s32(g5);
@@ -794,11 +723,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 ++rings_n;
             } else if (float s0, s1, s2, s3, s4, s5, sdx = 0, sdy = 0, sdz = 0, sn = 1; std::strcmp(buf, last) != 0 &&
                        std::sscanf(buf, "seg %f %f %f %f %f %f %f %f %f %f", &s0, &s1, &s2, &s3, &s4, &s5, &sdx, &sdy, &sdz, &sn) >= 6) {
-                // "seg x0 y0 z0 x1 y1 z1 [dx dy dz n]": the first solid thing along that segment (any direction,
-                // e.g. a wall) and the instance that owns it, with the hit normal; with dx dy dz n
-                // n segments, each moved by dx dy dz from the one before
-                // "seg cx cy cz r -1 n": a ring of n segments from r out (around the vertical
-                // axis through cx cy cz) in toward that axis
                 std::strcpy(last, buf);
                 const bool ring = s4 == -1.0f && s5 >= 1.0f && sn == 1.0f;
                 const f32 rcx = s0, rcy = s1, rcz = s2, rr = s3;
@@ -828,8 +752,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                     } else {
                         const engine::CollHit& h = engine::g_coll_hit;
                         auto* hin = static_cast<engine::Instance*>(h.instance.get());
-                        // the material's bitfield0 / 1: bitfield0 bit 3 or 4 = climbable
-                        // (creature_climb_test 0x4a6a8)
                         const u32 mt = u32(h.material);
                         const u32 bf0 = mt ? u32(*ptr<be<u32>>(mt + u32(g_00539c3c))) : 0u;
                         const u32 bf1 = mt ? u32(*ptr<be<u32>>(mt + u32(g_00539c40))) : 0u;
@@ -850,15 +772,12 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 std::fprintf(stderr, "warp: glide from %.1f %.1f %.1f to %.1f %.1f %.1f in %d frames\n", gl[0], gl[1], gl[2],
                              gl[3], gl[4], gl[5], glide_n);
             } else if (char vn[32] = {}; std::strcmp(buf, last) != 0 && std::strncmp(buf, "gdump", 5) == 0) {
-                // "gdump": every named GlobalData variable and its value
                 std::strcpy(last, buf);
                 for (u32 i = 0; i < 0x80; ++i) {
                     GlobalVar& g = g_script_variables.globals[i];
                     if (g.name[0]) std::fprintf(stderr, "gdump %u %.16s = %d (type %u)\n", i, g.name, s32(u32(g.value)), u32(g.type));
                 }
             } else if (s32 vv = 0; std::strcmp(buf, last) != 0 && std::sscanf(buf, "gset %31s %d", vn, &vv) == 2) {
-                // "gset NAME V": the GlobalData variable of that name set to V (as a story step
-                // from another level would have left it)
                 std::strcpy(last, buf);
                 bool found = false;
                 for (u32 i = 0; i < 0x80; ++i) {
@@ -870,13 +789,11 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 }
                 std::fprintf(stderr, "gset %s = %d: %s\n", vn, vv, found ? "set" : "no such GlobalData");
             } else if (u32 ls = 0; std::strcmp(buf, last) != 0 && std::sscanf(buf, "lset %u %d", &ls, &vv) == 2 && ls < 0x500) {
-                // "lset SLOT V": the LevelData variable at absolute slot SLOT (as GOWC_VARGET prints)
                 std::strcpy(last, buf);
                 g_script_variables.levels[ls].value = u32(vv);
                 std::fprintf(stderr, "lset LD slot %u = %d\n", ls, vv);
             } else if (std::strcmp(buf, last) != 0 && std::sscanf(buf, "%f %f %f", &x, &y, &z) == 3) {
                 std::strcpy(last, buf);
-                // as player_place_at 0x282a8 does it: the basis (+8) set, then the actor's slot 5 (placed)
                 auto* a = reinterpret_cast<u8*>(c);
                 engine::Mat4 place;
                 std::memcpy(&place, a + 0x48, sizeof place);
@@ -885,12 +802,10 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 place.m[14] = z;
                 std::memcpy(a + 8, &place, sizeof place);
                 engine::vcall<void>(a, 5, &place);
-                // out of the water states (0x80..0x200) into a plain fall, still: a warp from the water would
-                // otherwise keep the swim's buoyancy and rise for ever
                 c->vel = engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f};
                 if (st & 0x380) rope::creature_stand(c, 2);
                 std::fprintf(stderr, "warp: hero to %.1f %.1f %.1f\n", x, y, z);
-                g_warp_landing_skip = 3;   // the placed hero has no ground material yet (+0x220 0)
+                g_warp_landing_skip = 3;
             }
         }
     }
@@ -914,7 +829,7 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                      ev ? u32(*ptr<be<u32>>(ev)) : 0u, ev ? u32(*ptr<be<u32>>(ev + 0x30)) : 0u,
                      ev ? u32(*ptr<be<u32>>(ev + 0x3c)) : 0u);
     }
-    if (g_warp_landing_skip != 0) {   // port debug aid: no landing effect right after a warp
+    if (g_warp_landing_skip != 0) {
         --g_warp_landing_skip;
         if (u32(c->_220) == 0) at<be<u64>>(b, 8) = u64(at<be<u64>>(b, 8)) & ~u64(0xc);
     }
@@ -938,7 +853,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
             engine::c26_obj_stop_sound(reinterpret_cast<engine::C26Obj*>(c->body.get()), s);
     }
     if ((fl & 8) && !(prev_fl & 8)) {
-        // the double jump: its effect 8 up and 8 behind the hero
         engine::Mat4 off{};
         off.m[0] = 1.0f;
         off.m[5] = 1.0f;
@@ -954,7 +868,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
     }
     if ((st & 4) && !(prev_st & 4))
         body_play_named(c, (prev_st & 0x380) ? "SND_JUMPOUTWATER" : "SND_HERO_JUMPVOC");
-    // the camera under water (its definition's flag 0x8000): the node's underwater sounds (+0xce: playing)
     auto* node = reinterpret_cast<engine::C26Obj*>(b->node.get());
     const bool sounding = s8(at<u8>(node, 0xce)) > 0;
     if (!(u32(g_cam_follow_flags) & 0x8000)) {
@@ -983,7 +896,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
     }
     if (HeroRipples* rip = b->ripples.get()) {
         if (ledge || (st & 0x380)) {
-            // at the water line: more the faster the hero moves; out of the water they fade over half a second
             const f32 dt = g_0052b750;
             f32 surface = *reinterpret_cast<const be<f32>*>(&c->_21c);
             f32 since = 0.0f, left = 0.5f;
@@ -1015,7 +927,7 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
 
 
 namespace {
-// @gow1 000d7514  slot 2: the creature it drives gets its water effects and an empty class 26 node (once)
+// @gow1 000d7514
 void player_brain_bind(PlayerBrain* b, rope::Creature* c) {
     if (!b->bubbles) {
         auto* o = static_cast<HeroBubbles*>(mem::alloc(sizeof(HeroBubbles)));
@@ -1037,19 +949,16 @@ void player_brain_bind(PlayerBrain* b, rope::Creature* c) {
     b->node = n;
 }
 
-// @gow1 000d4f90 @gow1-inline 000d4fac  slot 4: the creature it drives (two speeds from its template)
+// @gow1 000d4f90 @gow1-inline 000d4fac
 void player_brain_attach(PlayerBrain* b, rope::Creature* c) {
     b->_18 = 0;
     b->_28 = at<be<f32>>(c->tmpl->dir_block.get(), 0x24c);
     b->_2c = at<be<f32>>(c->tmpl->dir_block.get(), 0x250);
 }
-}  // namespace
-
-// ---- the hero
+}
 
 // @gow1 000751b0 @gow1 00073f54
 void player_ctl_construct(PlayerCtl* p) {
-    // (the listener base 0x4d13f0 first, then the Player listener's table)
     p->vt = k_player_ctl_vt;
     p->creature = nullptr;
     p->_0c = 0;
@@ -1059,11 +968,9 @@ void player_ctl_construct(PlayerCtl* p) {
 }
 
 struct CreatureStance;
-void stance_reset(CreatureStance* s);   // 0xbcc90 creature_stance.cpp
+void stance_reset(CreatureStance* s);
 
-// @gow1 00075374  a level goes: the hero creature lets go of what it had from it (the three targets at
-// +0x22c / +0x230 / +0x234, its rope, its combat and stance when their heap is the level's); a statue
-// breaks
+// @gow1 00075374
 void player_level_gone(engine::ObjClass* level) {
     PlayerCtl* p = ptr<PlayerCtl>(u32(g_player_obj));
     if (!p) return;
@@ -1093,14 +1000,12 @@ void player_level_gone(engine::ObjClass* level) {
             c->_234 = 0;
             c->_228 = 0;
         }
-        // its rope (slot 6): let go when the rope's instance is in the level
         if (u8* rope = engine::vcall<u8*>(c, 6)) {
             engine::ObjClass* c1 = g_006cffd0[1];
             auto* in = ptr<engine::ObjHdr>(u32(*reinterpret_cast<const be<u32>*>(rope + 4)));
             auto* lvl = static_cast<u8*>(c1->vt->slot_50(c1, in));
             if (u32(*reinterpret_cast<const be<u32>*>(lvl + 0x88)) == lv) rope::creature_rope_let_go(c, 0);
         }
-        // its stance (slot 11): its animation's heap (+0xc4, +0x3c) the level's (+0x74)
         u8* st = engine::vcall<u8*>(c, 11);
         if (u32 a = *reinterpret_cast<const be<u32>*>(st + 0xc4)) {
             mem::Heap* h = mem::heap_of(u32(*reinterpret_cast<const be<u32>*>(ptr<u8>(a) + 0x3c)));
@@ -1113,15 +1018,13 @@ void player_level_gone(engine::ObjClass* level) {
     magic::rock_statue_break();
 }
 
-// the camera targets (camera_target.cpp)
 struct CamTarget;
-void cam_targets_clear();                                  // 0x5e00c
-CamTarget* cam_target_create(void* instance, s32 joint);   // 0x5dee8
+void cam_targets_clear();
+CamTarget* cam_target_create(void* instance, s32 joint);
 
 bep<CamTarget> g_player_cam_target;   // @gow1 0053ad3c
 
-// @gow1 00077018  every camera target dropped; the hero's target on its instance's position, 24 up, with
-// its settings 1.6 / 16 / 1
+// @gow1 00077018
 void player_camera_init(PlayerCtl*, engine::Instance* in) {
     cam_targets_clear();
     u8* t = reinterpret_cast<u8*>(cam_target_create(in, -4));
@@ -1136,26 +1039,20 @@ void player_camera_init(PlayerCtl*, engine::Instance* in) {
     *reinterpret_cast<be<f32>*>(t + 0x3c) = 1.6f;
 }
 
-// the player resets' callees elsewhere
-void level_perm_wad_prefill(u8* level);   // 0x373d0 level_loader.cpp
-void blood_spots_clear();        // 0xbf788 blood_spots.cpp
-void prompts_reset();            // 0xa2f64 game_start.cpp
-void script_counters_reset();    // 0x15a60 ai_scripts.cpp
-void trophy_watch_reset();       // 0xfe370 trophy_watch.cpp
+void level_perm_wad_prefill(u8* level);
+void blood_spots_clear();
+void prompts_reset();
+void script_counters_reset();
+void trophy_watch_reset();
 
 namespace {
 
-// the player stats' (0x53a710) fields used here. The PS3 code reaches the next global, the player's state
-// 0x53aaa4 (= 0x53a710 + 0x394), through the same base register; the port's globals are not laid out
-// back to back, so offsets from 0x394 on go to g_0053aaa4.
 template <class T> T& st(u32 off) {
     if (off >= 0x394) return *reinterpret_cast<T*>(g_0053aaa4 + (off - 0x394));
     return *reinterpret_cast<T*>(stats() + off);
 }
-// the game object's (0x539730) words
 be<u32>& gw(u32 off) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(g_game_statics.game.get()) + off); }
 
-// a game variable (+off) set to v; a change marks its slot (+off + 0x200) 2 and redraws the prompts
 void game_var_set(u32 off, u32 v) {
     if (u32(gw(off)) == v) return;
     gw(off) = v;
@@ -1163,17 +1060,15 @@ void game_var_set(u32 off, u32 v) {
     game_prompts_redraw(g_game_statics.game.get());
 }
 
-}  // namespace
+}
 
-// @gow1 0003999c  the first global game var (0x539bec; set: the controls are not turned with the camera)
+// @gow1 0003999c
 s32 game_var0() { return reinterpret_cast<be<s32>*>(g_00539bec)[0]; }
 
-// @gow1 0007b75c  the player was put somewhere (0x7bc70 reads it); the argument is not used
+// @gow1 0007b75c
 void player_note_placed(u32) { g_player_placed = 1; }
 
-// @gow1 0007b76c  a camera change turns the controls (the joint set's +0x60, turn: the change, null: none):
-// while the blend is short (at most "Control Tween Threshold", 0x505120 +0) or there is a turn, the controls are
-// held for a second's frames (+0x100)
+// @gow1 0007b76c
 void player_control_tween(u8* js, f32 blend, const engine::Mat4* turn) {
     auto frames = [] { return s32(1.0f / f32(g_0052b750)); };
     if (!turn) {
@@ -1188,8 +1083,7 @@ void player_control_tween(u8* js, f32 blend, const engine::Mat4* turn) {
     *m = r;
 }
 
-// @gow1 00039a5c @gow2-open 0004475c  one of the two control locks (the global game vars 1 and 2) set; var 0 tells if either is
-// on; with both off the camera holds the controls two more frames
+// @gow1 00039a5c @gow2-open 0004475c
 void controls_lock_set(s32 which, s32 on) {
     auto* v = reinterpret_cast<be<s32>*>(g_00539bec);
     v[0] = 0;
@@ -1201,9 +1095,7 @@ void controls_lock_set(s32 which, s32 on) {
     cam_controls_hold(2);
 }
 
-// @gow1 00072168  the rage meter (+0x3f4) moved by v, unless the rage is on (+0xc bit 2) or the level's rage
-// is off (+0x88, 0x48 per level of +0x411): kept in 0..100, and crossing the level's threshold (+0x2c4)
-// upwards marks the rage ready (+0xc bit 0x40)
+// @gow1 00072168
 void player_rage_add(PlayerCtl* p, f32 v) {
     const u32 flags = p->_0c;
     if (flags & 2) return;
@@ -1217,13 +1109,9 @@ void player_rage_add(PlayerCtl* p, f32 v) {
     st<be<f32>>(0x3f4) = m;
 }
 
-// rage_counters_clear (0x399ac) moved to src/engine/game/level_helpers.cpp (GOW2 shares it)
 void rage_counters_clear();
 
-// @gow1 00077c6c  the rage (controller bit 1) on or off: on, 0x76f10, the stats' sound (+0x2cc) on the
-// creature's class 26 node (+0x18c), the instance tinted by the rage level's colour (+0x74 + 0x48 * level),
-// the aura effects lit (0xc33d8) and +0x50 = 40; off, 0x77afc, the sound stopped, the tint back to white and
-// the aura effects put out (0xc33c4)
+// @gow1 00077c6c
 void player_rage_set(PlayerCtl* p, u32 on) {
     rope::Creature* c = p->creature;
     if (on) {
@@ -1265,9 +1153,7 @@ void player_rage_set(PlayerCtl* p, u32 on) {
     p->_0c = u32(p->_0c) & ~2u;
 }
 
-// @gow1 00071aa0  1 on the middle difficulties (1, 2) when the death count (+0x3dc) is a multiple of the
-// stats' +0x40 (5): the death screen then also offers the easier difficulty. (`player` is not used. divwu by
-// 0 has no defined result on the PPC; a 0 period is taken here as "no multiple" unless the count is 0.)
+// @gow1 00071aa0
 u32 player_death_offer(u32 player) {
     (void)player;
     if (u32(u16(u16(*reinterpret_cast<const be<u16>*>(g_00505050)) - 1)) > 1) return 0;
@@ -1277,16 +1163,13 @@ u32 player_death_offer(u32 player) {
     return rest == 0 ? 1 : 0;
 }
 
-// @gow1 000716b0  an item's level (magic 3..7: the stats' +0x40c..+0x410; anything else 0)
+// @gow1 000716b0
 u32 player_item_level(PlayerCtl*, u32 item) {
     if (item - 3 > 4) return 0;
     return st<u8>(0x409 + item);
 }
 
-// @gow1 000750a4  the hero's damage scale (listener slot 2): the difficulty's hero hit scale (0x539c04 + 0) times
-// the stats' scale for the costume (game var +0x1c4: +0x204 + 0x20 each); flag 2 of +0xc (magic) times the
-// level's magic scale (+0x94, 0x48 per level of +0x411); flag 0x20 (the Berserk Blade) times its stage's
-// scale, else unless flag 8 the level's blade scale (+0x84)
+// @gow1 000750a4
 f32 player_damage_scale(PlayerCtl* p) {
     const u32 flags = p->_0c;
     const s32 diff = s16(*reinterpret_cast<const be<u16>*>(g_00505050));
@@ -1303,8 +1186,7 @@ f32 player_damage_scale(PlayerCtl* p) {
     return scale;
 }
 
-// @gow1 0007174c  a magic level up (+0x40b, at most 5): the game's MagicLevel (+0x58) shown, the HUD
-// marked for a redraw (+0x1b0); false when already at the top
+// @gow1 0007174c
 bool player_magic_level_up(PlayerCtl* p) {
     const u8 lv = st<u8>(0x40b);
     if (lv > 4) return false;
@@ -1314,29 +1196,22 @@ bool player_magic_level_up(PlayerCtl* p) {
     return true;
 }
 
-// @gow1 0007346c  `count` of item/stat `stat` given to the hero (the scripts' hero variables): b is a
-// script prompt number. Below its top, the item's owned bit (+0x416 bit stat - 1) is set and the trophy
-// watch told first; then by stat: 3..6 (magics) the first magic gives magic level 1 and a new one is
-// selected (+0x412); 9 sets the creature's flags 0x200020; 10 / 11 (health / magic orbs, +0x413 / +0x414,
-// capped at the top) raise the health / magic level (+0x40a at most 4, +0x40b at most 5) by the whole
-// steps of the stats' +0x44 crossed and queue held prompt 3 / 4; 14 (+0x415) always counts up
-// (bit 13 set even at the top) and queues held prompt 8 (or, with b, flash prompt b) while within the top.
-// The game's item words (+0x60..+0x80) follow the stats, and the trophy watch is told again.
+// @gow1 0007346c
 void player_item_add(PlayerCtl* p, u32 stat, s32 count, s32 b) {
     if (count == 0) return;
     auto bits = [] { return u32(st<be<u16>>(0x416)); };
-    s32 held = 0;         // the held prompt to queue (0 none)
-    u32 arg = 0;          // its argument and hints
+    s32 held = 0;
+    u32 arg = 0;
     s32 hint_a = 0;
     s32 hint_b = 0;
-    bool eyes = false;    // stat 14: counted up (also at its top)
+    bool eyes = false;
     if (u32(player_stat_get(p, stat)) < player_stat_max(p, stat)) {
         const u32 old = bits();
         const u32 now = u16(old | (1u << (stat - 1)));
         st<be<u16>>(0x416) = u16(now);
         game::trophy_stat_raised(p, stat, u32(count), u32(b), now != old ? 1 : 0);
         switch (stat) {
-        case 3: case 4: case 5: case 6:   // a magic
+        case 3: case 4: case 5: case 6:
             if (st<u8>(0x40b) == 0) {
                 st<u8>(0x40b) = 1;
                 gw(0x58) = 1u;
@@ -1349,7 +1224,7 @@ void player_item_add(PlayerCtl* p, u32 stat, s32 count, s32 b) {
             fl = (u32(fl) & 0xffdfffdfu) | 0x200020u;
             break;
         }
-        case 10: {   // health orbs: health levels
+        case 10: {
             const u32 per = st<be<u32>>(0x44);
             const u8 before = st<u8>(0x413);
             st<u8>(0x413) = u8(count + before);
@@ -1376,7 +1251,7 @@ void player_item_add(PlayerCtl* p, u32 stat, s32 count, s32 b) {
             held = 3;
             break;
         }
-        case 11: {   // magic orbs: magic levels
+        case 11: {
             const u32 per = st<be<u32>>(0x44);
             const u8 before = st<u8>(0x414);
             st<u8>(0x414) = u8(count + before);
@@ -1404,7 +1279,7 @@ void player_item_add(PlayerCtl* p, u32 stat, s32 count, s32 b) {
         case 14:
             eyes = true;
             break;
-        default:   // 7, 8, 12, 13 and others: nothing more
+        default:
             break;
         }
     } else {
@@ -1444,8 +1319,7 @@ void player_item_add(PlayerCtl* p, u32 stat, s32 count, s32 b) {
     game::trophy_stat_topped(p, stat, u32(count), u32(b));
 }
 
-// @gow1 00071790  everything upgraded (trophy 0x1e): the health / magic upgrades (+0x411) past 3, and every
-// weapon and magic (+0x40c..+0x410) past level 1
+// @gow1 00071790
 bool player_all_upgraded(PlayerCtl*) {
     if (st<u8>(0x411) <= 3) return false;
     for (u32 o = 0x40c; o <= 0x410; ++o)
@@ -1453,11 +1327,11 @@ bool player_all_upgraded(PlayerCtl*) {
     return true;
 }
 
-// @gow1 0007afe8  the armour pieces (deactivated, their model parts masked off) and the body joints
+// @gow1 0007afe8
 void player_find_armour(PlayerCtl* p) {
     static const char* const kArmour[8] = {"goBreastPlate", "goHelmet",         "goShoulderGuardR", "goBracerR",
                                            "goGrieveR",     "goShoulderGuardL", "goBracerL",        "goGrieveL"};
-    auto* w = reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(p) + 0x24);   // 0x24..0x40 the pieces
+    auto* w = reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(p) + 0x24);
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(p) + 0x48) = 0u;
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(p) + 0x44) = 0u;
     for (int i = 0; i < 8; ++i) w[i] = addr_of(engine::instance_from_name(kArmour[i]));
@@ -1480,19 +1354,17 @@ void player_find_armour(PlayerCtl* p) {
     static const char* const kJoints[8] = {"vertebrae4", "head",     "rHumerus", "rRadius",
                                            "rTibia",     "lHumerus", "lRadius",  "lTibia"};
     engine::Model* m = p->creature->instance->model.get();
-    auto* j = reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(p) + 0x14);   // 0x14..0x22
+    auto* j = reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(p) + 0x14);
     for (int i = 0; i < 8; ++i) j[i] = u16(engine::model_find_joint(m, engine::name_hash(kJoints[i], 0)));
 }
 
-// @gow1 00072118  the hero's full health: the stats' table entry by the health level (+0x40a), or the
-// creature's own (+0x168) while the controller's bit 3 is set
+// @gow1 00072118
 f32 player_health_full(PlayerCtl* p) {
     if (u32(p->_0c) & 8) return f32(p->creature->_168);
     return f32(st<be<f32>>(u32(st<u8>(0x40a)) * 4));
 }
 
-// @gow1 000782ec  the hero reset (a respawn): the creature told 0x3f7 and reset, the powers ended, the
-// level's effect handles, blood spots, prompts and script counters dropped, the controller's state cleared
+// @gow1 000782ec
 void player_reset(PlayerCtl* p) {
     rope::Creature* c = p->creature;
     struct {
@@ -1507,7 +1379,7 @@ void player_reset(PlayerCtl* p) {
     magic::rock_statue_break();
     engine::vcall<void>(c, 3, 1u);
     engine::actor_wake(c);
-    orb::handles_release_level(g_level_system.hero_level.get());   // 0x539ba8 (s73: was an unwritten stub)
+    orb::handles_release_level(g_level_system.hero_level.get());
     blood_spots_clear();
     player_rage_set(p, 0);
     magic::raise_dead_end();
@@ -1538,8 +1410,7 @@ void player_reset(PlayerCtl* p) {
     trophy_watch_reset();
 }
 
-// @gow1 000789ec  the reset, then the stats for a new life: full health, the counters, magic and the
-// level tables back to 0 (+0x3f4: 100); the "goTargetLK" target off
+// @gow1 000789ec
 void player_stats_reset(PlayerCtl* p) {
     player_reset(p);
     rope::Creature* c = p->creature;
@@ -1562,7 +1433,7 @@ void player_stats_reset(PlayerCtl* p) {
     }
 }
 
-// @gow1 000714ac  the stats' levels and owned items copied into the game's variables
+// @gow1 000714ac
 void player_hud_sync(PlayerCtl*) {
     for (u32 i = 0; i < 6; ++i) gw(0x1d4 + 4 * i) = u32(st<be<u16>>(0x3fe + 2 * i));
     gw(0x54) = u32(st<u8>(0x40a));
@@ -1570,7 +1441,7 @@ void player_hud_sync(PlayerCtl*) {
     for (u32 i = 0; i < 6; ++i) gw(0x1ec + 4 * i) = u32(st<u8>(0x40c + i));
 }
 
-// @gow1 00078b1c  a new life: the stats reset, the game's health / magic / orb counts shown, the hero alive
+// @gow1 00078b1c
 void player_stats_start(PlayerCtl* p) {
     st<u8>(0x3e8) = 0;
     st<be<u32>>(0x3e0) = 0u;
@@ -1596,9 +1467,7 @@ void player_stats_start(PlayerCtl* p) {
     player_hud_sync(p);
 }
 
-// @gow1 0007b2c8  the hero: the joint set on the pads, the bone lengths, the creature on the stats' Sold
-// entry with the pad brain (health from the stats, scale 1 / shadow 10), its second body, the per-frame
-// handle, the "goTargetLK" target (off), a class 26 node, the head joint; the parts woken
+// @gow1 0007b2c8
 void player_bind(PlayerCtl* p, engine::Obj* owner) {
     auto* in = ptr<engine::Instance>(u32(at<be<u32>>(owner, 0x18)));
     at<be<u32>>(in, 0xec) = u32(at<be<u32>>(in, 0xec)) | 1;
@@ -1661,14 +1530,7 @@ void player_bind(PlayerCtl* p, engine::Obj* owner) {
     engine::instance_wake_parts(in);
 }
 
-// @gow1 0007a3a4  the hero's frame (the move states' message 0x64): with the hero camera made and the game
-// playing (state 0xb: the play time counted unless the controls are off, +0x10) or paused-running (0x53b084,
-// state 0xe): the stats' frame, the pads' frame into the controls (their joint set gets the ground's up and
-// the instance's position first), the move and facing they give handed to the creature (+0x2c8 / +0x2d8,
-// unless controls are locked), then the creature's update (arg 1; 4 when `arg` is set) unless it is held
-// (state bit 28). While playing, the rage meter fills by the frame's step and the hero's speed up to its
-// level's limit, and a hero low on health counts toward a hint (or, falling dead, resets his moves). Then the
-// camera is told about water / ledges (+0x860), and the rest of the per-frame pieces run.
+// @gow1 0007a3a4
 void player_frame(PlayerCtl* p, u32 arg) {
     u8* cam = ptr<u8>(u32(at<be<u32>>(g_player_handle.get(), 0x4c)));
     if (!cam) return;
@@ -1697,13 +1559,13 @@ void player_frame(PlayerCtl* p, u32 arg) {
         mw = at<be<f32>>(js, 0xdc);
         mz = at<be<f32>>(js, 0xd8);
         my = at<be<f32>>(js, 0xd4);
-    } else {   // no stick: the creature's own forward (-row 2)
+    } else {
         mx = -f32(c->xf.m[8]);
         my = -f32(c->xf.m[9]);
         mz = -f32(c->xf.m[10]);
         mw = 0.0f;
     }
-    {   // port debug aid (GOWC_HEROLOG): the pad's left stick bytes, the controls' stick and move
+    {
         static const bool hero_log = std::getenv("GOWC_HEROLOG") != nullptr;
         static u32 n = 0;
         if (hero_log && (n++ % 30) == 0) {
@@ -1782,18 +1644,16 @@ void player_frame(PlayerCtl* p, u32 arg) {
     }
 }
 
-// ---- the Player behaviour
-
 namespace {
 PlayerCtl* ctl_of(Hfsm* h) { return &static_cast<Player*>(h->behaviour.get())->ctl; }
 
-// @gow1 00368234  the root takes message 0x41e (its argument kept)
+// @gow1 00368234
 HfsmState* player_root_handle(HfsmState*, Hfsm* h, HfsmMsg* msg) {
     if (u32(msg->type) == 0x41e) ctl_of(h)->_88 = u32(msg->a);
     return nullptr;
 }
 
-// @gow1 00368108  leaving the move state puts the creature's speed and its animation's rate back to 1
+// @gow1 00368108
 void player_move_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     auto* s = static_cast<PlayerMoveState*>(self);
     PlayerCtl* p = ctl_of(h);
@@ -1809,8 +1669,6 @@ void player_move_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     }
 }
 
-// the hero's death (0x3f0 / 0x405 / 0x40a): the states left down to the move state, the health 0, the class
-// 17 parts put to sleep, the group link dropped and the instance's script told; then to state 0x1f8
 HfsmState* player_move_die(PlayerMoveState* s, PlayerCtl* p) {
     rope::Creature* c = p->creature;
     engine::Instance* in = c->instance.get();
@@ -1821,11 +1679,7 @@ HfsmState* player_move_die(PlayerMoveState* s, PlayerCtl* p) {
     return reinterpret_cast<HfsmState*>(reinterpret_cast<u8*>(s->parent.get()) + 0x30);
 }
 
-// @gow1 003688d4  the move state's messages: 0x64 a frame (counted, 0x7a3a4); 0x74 an animation done
-// (the one 0x414 started: speed back to 1, else the group link's low bits cleared); 0x414 a timed animation
-// (speed 0.01 while it plays); 0x407 a grab (the combat move set to the player's +0x72 one, state 0x1ec);
-// 0x3fb / 0x40a a hit (0x74774); 0x3f9 / 0x3fa / 0x3f7 the controller's +0x10 on / off; 0x3f0 / 0x405 /
-// 0x40a death. Anything else goes to the root.
+// @gow1 003688d4
 HfsmState* player_move_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* s = static_cast<PlayerMoveState*>(self);
     PlayerCtl* p = ctl_of(h);
@@ -1900,8 +1754,6 @@ HfsmState* player_move_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     }
 }
 
-// player_idle_handle (0x3683d0, GOW2 0x3b1e5c) moved to src/engine/game/hfsm_shared.cpp
-
 // @gow1 003681a4
 void player_idle_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     if (next == self) return;
@@ -1909,7 +1761,7 @@ void player_idle_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow1 00368300  leaving 0x1ec clears the low two bits of the creature's slot-15 object's +0x1a
+// @gow1 00368300
 void player_s1ec_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     auto* o = static_cast<u8*>(engine::vcall<void*>(ctl_of(h)->creature.get(), 15));
     o[0x1a] = u8(o[0x1a] & ~3u);
@@ -1918,7 +1770,7 @@ void player_s1ec_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     parent->vt->exit(parent, next, h, msg);
 }
 
-// @gow1 00368258  leaving 0x1f8 wakes the hero's class 17 parts again
+// @gow1 00368258
 void player_s1f8_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
     engine::instance_activate_class(ctl_of(h)->creature->instance.get(), 0x11);
     if (next == self) return;
@@ -1928,7 +1780,7 @@ void player_s1f8_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg) {
 
 Player* player_of_root(HfsmState* root) { return reinterpret_cast<Player*>(reinterpret_cast<u8*>(root) - 0x1c8); }
 
-// @gow1 00368434  0x1f8: 0x64 runs 0x7a3a4; 0x3f7 goes back to idle (the move state reset)
+// @gow1 00368434
 HfsmState* player_s1f8_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     PlayerCtl* p = ctl_of(h);
     const u32 type = msg->type;
@@ -1955,7 +1807,7 @@ const engine::HfsmStateVt k_player_idle_vt = {player_idle_handle, player_idle_ex
 const engine::HfsmStateVt k_player_s1ec_vt = {player_s1ec_handle, player_s1ec_exit};                      // @gow1 004d3290
 const engine::HfsmStateVt k_player_s1f8_vt = {player_s1f8_handle, player_s1f8_exit};               // @gow1 004d32a0
 
-// @gow1 00368568  (the listener's dtor, then the behaviour base)
+// @gow1 00368568
 void player_destruct(engine::Behaviour* b) {
     auto* pl = static_cast<Player*>(b);
     gowc::game::player_ctl_destruct(&pl->ctl);
@@ -1968,7 +1820,7 @@ void player_destroy(engine::Behaviour* b) {
     mem::free(b);
 }
 
-// @gow1 000e0494  the hero is made; the move state reset; idle first
+// @gow1 000e0494
 HfsmState* player_enter(engine::Behaviour* b, Hfsm* h, HfsmMsg*) {
     auto* pl = static_cast<Player*>(b);
     player_bind(&pl->ctl, &h->obj);
@@ -1983,9 +1835,9 @@ HfsmState* player_enter(engine::Behaviour* b, Hfsm* h, HfsmMsg*) {
 }
 
 const engine::BehaviourVt k_player_vt = {player_destruct, player_destroy, player_enter};   // @gow1 004d3228
-}  // namespace
+}
 
-// @gow1 000e03d0  Player's behaviour-type create slot
+// @gow1 000e03d0
 void* player_create(behavior::BehaviorType*) {
     auto* pl = static_cast<Player*>(mem::heap_alloc(mem::heap_current(), sizeof(Player), 0x10));
     pl->vt = &k_player_vt;
@@ -2004,7 +1856,6 @@ void* player_create(behavior::BehaviorType*) {
 
 namespace {
 
-// the level `name` ("WAD_R_..") under the world's (class 27) current default level
 u8* item_wad_level(const char* name) {
     auto* world = static_cast<engine::World*>(static_cast<engine::ClassSet*>(static_cast<void*>(g_006cffd0[27].get())));
     const engine::Bank& bank = world->banks.get()[u32(world->bank)];
@@ -2013,9 +1864,6 @@ u8* item_wad_level(const char* name) {
     return reinterpret_cast<u8*>(engine::level_class_find(base, name));
 }
 
-// item slot `slot` holds level `number` and is loaded (bit 1): the first time (bit 2 not set yet) the
-// magic's keep is lifted (keep(0)), bit 2 set and the level's WAD info prefilled. Otherwise: kept away ->
-// kept away again (keep(1)); else its level is loaded.
 void item_slot_frame(s32 slot, s32 number, be<u32>& kept, void (*keep)(u32), const char* wad) {
     ItemSlot* it = g_level_system.items[slot].get();
     if ((u32(it->flags) & 2) && s32(s16(u16(it->number))) == number) {
@@ -2029,13 +1877,9 @@ void item_slot_frame(s32 slot, s32 number, be<u32>& kept, void (*keep)(u32), con
     else level_item_load(slot, number);
 }
 
-}  // namespace
+}
 
-// @gow1 0007a958  once a frame while the game runs: the item levels follow the game's weapon and magic levels
-// (game words +0x1ec..+0x200 copied into the player's state +0x78..+0x7d). The blades (slot 0, number =
-// +0x200's low byte): loaded and current, the first time the hero's aura bit 0 is cleared, bit 2 set and
-// "WAD_R_Wpn" prefilled; otherwise an aura already put away is released and the blades' level loaded, else
-// the aura is put away. Then the magic slots 1..5 (thunderbolt, raise dead, medusa, lightning, berserk).
+// @gow1 0007a958
 void player_items_frame(PlayerCtl* p) {
     u8* ps = g_0053aaa4 + 0x78;
     ps[0] = u8(u32(gw(0x1ec)));
@@ -2046,7 +1890,7 @@ void player_items_frame(PlayerCtl* p) {
     ps[5] = u8(u32(gw(0x200)));
     const s32 blades = s32(u32(gw(0x200)) & 0xff);
     auto* actor = reinterpret_cast<engine::Actor*>(p->creature.get());
-    auto* aura = reinterpret_cast<CreatureAura* (*)(engine::Actor*)>(actor->vt.get()[13])(actor);   // slot 0x34
+    auto* aura = reinterpret_cast<CreatureAura* (*)(engine::Actor*)>(actor->vt.get()[13])(actor);
     ItemSlot* w = g_level_system.items[0].get();
     const u32 wflags = w->flags;
     if ((wflags & 2) && s32(s16(u16(w->number))) == blades) {
@@ -2070,9 +1914,7 @@ void player_items_frame(PlayerCtl* p) {
 }
 
 
-// @gow1 00079e54  the player for the save: the state block (+0x48 cleared first) with the orbs still flying
-// counted in (health to the actor's max, magic to the level's max, red orbs to 60000), the actor's matrix
-// (+0x00) and its flags without 0xc400 (+0x40)
+// @gow1 00079e54
 void player_state_snapshot(u8* dst) {
     u8* actor = ptr<u8>(u32(*ptr<be<u32>>(u32(g_player_obj) + 4)));
     *reinterpret_cast<be<u32>*>(g_0053aaa4 + 0x48) = 0u;
@@ -2099,12 +1941,7 @@ void player_state_snapshot(u8* dst) {
 }
 
 
-// @gow1 00079310  the player back from the save's state block (player_state_snapshot's 0x90 bytes): the
-// stats reset, the block copied in (+0x48 / +0x50 keep their values on a checkpoint restart, a loaded save
-// clears +0x48); the creature gets the saved matrix (slot 5 with the block), flags (+0x40) and max health.
-// Health: a loaded save keeps it (at least 2); a restart gives at least 25, plus 10 for each death past
-// the third (+0x48) up to the max, but no more than 75 unless it was 75 already. The game's health / magic
-// / red orb counts are shown again, the player's +0x1b0 set, the HUD values synced.
+// @gow1 00079310
 void player_state_restore(const u8* src) {
     auto* p = ptr<PlayerCtl>(u32(g_player_obj));
     const u32 deaths = st<be<u32>>(0x3dc);
@@ -2172,14 +2009,14 @@ void player_state_restore(const u8* src) {
     player_hud_sync(p);
 }
 
-}  // namespace gowc::game
+}
 
-extern "C" gowc::u8 g_0053ad48[0x1c];   // player block +0x638: the Bonus template, then the auto-aim pick
+extern "C" gowc::u8 g_0053ad48[0x1c];
 
 namespace gowc::game {
 
 struct PlayerStatsState;
-extern PlayerStatsState g_player_stats_state;   // 0x53ad70 effects_misc.cpp (0xa0 bytes)
+extern PlayerStatsState g_player_stats_state;
 
 u8* player_block_at(u32 off) {
     if (off < 0x394) return reinterpret_cast<u8*>(&g_player_stats_tweaks) + off;
@@ -2188,12 +2025,10 @@ u8* player_block_at(u32 off) {
     if (off < 0x630) return reinterpret_cast<u8*>(&g_player_cam_target) + (off - 0x62c);
     if (off < 0x638) return g_player_block_630 + (off - 0x630);
     if (off < 0x654) return g_0053ad48 + (off - 0x638);
-    // +0x654 (0x53ad64) is g_player_stats_pool, a host pointer here: not reachable as a PS3 word
     if (off >= 0x658 && off < 0x660) return g_player_block_658 + (off - 0x658);
-    // +0x6f4 (0x53ae04) is g_player_handle, not the stats state's +0x94 (0x78eb0 reads it there)
     if (off >= 0x6f4 && off < 0x6f8) return reinterpret_cast<u8*>(&g_player_handle) + (off - 0x6f4);
     if (off >= 0x660 && off < 0x700) return reinterpret_cast<u8*>(&g_player_stats_state) + (off - 0x660);
     gowc::fatal("player block offset 0x%x has no global here", off);
 }
 
-}  // namespace gowc::game
+}

@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a contact between two creatures' collision shapes (the "CombatFile" unit 0xca234-0xd906c, layout in foe/combat_ctl.h).
-//
-// The combat controller makes every creature's shapes report their contacts to combat_collision_report
-// (0xd2d00, the g_coll_query callback). Each contact is handed to combat_contact twice, once per side: the
-// side whose material was hit is the victim, the other the attacker. When the attacker's playing move has a
-// hit event (CombatHitEvent) for the attacker's shape kind that has not hit this victim yet, the victim takes
-// it: blocked (the victim's controller plays a block, the attacker reacts with link kind 0x16) or dealt
-// (combat_deal_hit: contact effects and blood, the damage on the victim's actor, messages and the script
-// event 0x40f) followed by the victim's reaction (combat_react) and the attacker's follow-up (link kind 0x11).
-// Two other pairings go elsewhere: instance flag 0x100000 (a kind-2 handle owner, breakable.cpp's 0x4f6bc)
-// and 0x400000 (chest.cpp's 0x6c694).
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -27,22 +16,21 @@
 #include "gow1/render/view.h"
 #include "gow1/vfs/tweak_template.h"
 
-namespace gowc::engine { struct BreakRecord; u32 breakable_attacked(BreakRecord* r, u8* attacker, s32 kind); struct Chest; u32 chest_attacked(Chest* c, u8* attacker, s32 kind); }   // 0x4f6bc breakable.cpp
+namespace gowc::engine { struct BreakRecord; u32 breakable_attacked(BreakRecord* r, u8* attacker, s32 kind); struct Chest; u32 chest_attacked(Chest* c, u8* attacker, s32 kind); }
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                       // the object handle table
-extern gowc::be<gowc::u32> g_player_obj;                 // the player object (player.cpp)
-extern gowc::be<gowc::u32> g_hero_cam;                   // the hero camera (hero_camera.cpp)
-extern gowc::be<gowc::u32> g_00539c40;                   // the material's flags word offset (bit 0: can be hit)
-extern gowc::be<gowc::u32> g_00539c4c;                   // the material's shape kind word offset
-extern gowc::be<gowc::u32> g_00539c60;                   // the material's "SheetFX" offset (actor.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;   // the MFX template (game_templates.cpp)
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::u32> g_00539c40;
+extern gowc::be<gowc::u32> g_00539c4c;
+extern gowc::be<gowc::u32> g_00539c60;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
 
-// not decompiled yet (units)
 }
 
 namespace gowc::game {
-void camera_shake_start(u8* camera, s32 ref);   // 0x510e4 force_feedback.cpp
-void blood_spurt_start(u32 handle, s16 joint, engine::Vec4 dir, engine::Vec4 pos);   // 0xc0544 blood_spots_b.cpp
+void camera_shake_start(u8* camera, s32 ref);
+void blood_spurt_start(u32 handle, s16 joint, engine::Vec4 dir, engine::Vec4 pos);
 }
 
 namespace gowc::foe {
@@ -64,8 +52,6 @@ T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base
 
 u32 inst_flags(Instance* in) { return fld<be<u32>>(in, 0xec); }
 
-// the object a handle's table entry holds when the entry is still that handle's (no kind test: the callers
-// test the kind themselves; handle 0 reads entry 0 like any other)
 u8* handle_entry_obj(u32 h, bool* live) {
     u8* e = ptr<u8>(addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12);
     *live = u32(fld<be<u32>>(e, 0)) == h;
@@ -77,7 +63,6 @@ u8* handle_obj(u32 h) {
     return handle_entry_obj(h, &live);
 }
 
-// the first handle of kind `kind` (top three bits) in the instance's handle list (+0xf4), 0 without one
 u32 first_handle(Instance* in, u32 kind) {
     auto* head = ptr<ObjLink>(u32(fld<be<u32>>(in, 0xf4)));
     if (!head) return 0;
@@ -102,7 +87,6 @@ f32 half(u16 h) {
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
 
-// v times the matrix (rows), summed y, x, z, w as the PS3 does
 Vec4 row_times(const Vec4& v, const Mat4& m) {
     Vec4 r;
     for (int c = 0; c < 4; ++c) {
@@ -115,7 +99,6 @@ Vec4 row_times(const Vec4& v, const Mat4& m) {
     return r;
 }
 
-// a controller's listener mode (its creature's +0x19c, slot 3) and its creature's +0x164 as an integer
 s32 ctl_mode(Actor* a) { return s16(vcall<u32>(a->listener.get(), 3)); }
 s32 ctl_health(Actor* a) { return s32(f32(a->_164)); }
 
@@ -135,11 +118,9 @@ void pop_set() {
     world->vt->slot_44(world);
 }
 
-}  // namespace
+}
 
-// @gow1 000c9d78  the playing move's hit event for the attacker's shape kind whose window holds the move's
-// point (0..1), only on the target when it says so (flag 1), and not yet in the controller's hit records for
-// this victim. Null when the records are full (more than 31) or no move plays
+// @gow1 000c9d78
 const CombatHitEvent* combat_hit_event(CombatCtl* c, u32 victim, s32 kind) {
     const s32 n = c->slot;
     if (n > 31) return nullptr;
@@ -148,7 +129,7 @@ const CombatHitEvent* combat_hit_event(CombatCtl* c, u32 victim, s32 kind) {
     f32 len = 0.0f;
     if (u8* clip = ptr<u8>(u32(fld<be<u32>>(ev, 0x3c)))) len = fld<be<f32>>(clip, 0x1c);
     f32 frac = f32(fld<be<f32>>(ev, 0xc)) / len;
-    if (frac <= 0.0f)   // NaN: 1 (ble is false for NaN)
+    if (frac <= 0.0f)
         frac = 0.0f;
     else if (!(frac < 1.0f))
         frac = 1.0f;
@@ -173,7 +154,7 @@ const CombatHitEvent* combat_hit_event(CombatCtl* c, u32 victim, s32 kind) {
     return nullptr;
 }
 
-// @gow1 000c9f10  the hit event e hit `victim` in this move (a new hit record)
+// @gow1 000c9f10
 void combat_note_hit(CombatCtl* c, u32 victim, const CombatHitEvent* e) {
     const s32 i = c->slot;
     fld<be<u32>>(c, 0xb0 + i * 8) = addr_of(e);
@@ -181,34 +162,32 @@ void combat_note_hit(CombatCtl* c, u32 victim, const CombatHitEvent* e) {
     c->slot = s8(c->slot + 1);
 }
 
-// @gow1 000c9f68  one more of the controller's hits blocked, in this frame
+// @gow1 000c9f68
 void combat_count_blocked(CombatCtl* c) {
     ++c->_9e;
     c->_a8 = render::g_video.frame;
 }
 
-// @gow1 000c9f84  one more hit given, in this frame
+// @gow1 000c9f84
 void combat_count_hit(CombatCtl* c) {
     ++c->_9d;
     c->_a4 = render::g_video.frame;
 }
 
-// @gow1 000c9fa0  one more kill, in this frame
+// @gow1 000c9fa0
 void combat_count_kill(CombatCtl* c) {
     ++c->_9c;
     c->_a0 = render::g_video.frame;
 }
 
-// @gow1 000c9fbc  the damage scale of the controller's creature (its listener's slot 2)
+// @gow1 000c9fbc
 f32 combat_damage_scale(CombatCtl* c) { return vcall<f32>(c->creature->listener.get(), 2); }
 
-// @gow1 000cf2d8  a push in the frame of the line between the two (its horizontal direction n, the side
-// s = n x up): s * push.x + up * push.y + n * push.z (push = three half-floats scaled by the combat file's
-// +0x38..+0x40; w = line.w * push.z). The line's y is not used
+// @gow1 000cf2d8
 Vec4* combat_push(Vec4* out, CombatCtl* c, Vec4 line, const be<u16>* push) {
     const f32 x = line.x, z = line.z, w = line.w;
     f32 len = std::sqrt(std::fmaf(z, z, std::fmaf(x, x, 0.0f)));
-    f32 nx = x, ny = 0.0f, nz = z, ny0 = 0.0f;   // ny0: ny * 0 as the PS3 keeps it
+    f32 nx = x, ny = 0.0f, nz = z, ny0 = 0.0f;
     if (len != 0.0f) {
         const f32 inv = 1.0f / len;
         ny = inv * 0.0f;
@@ -239,8 +218,7 @@ Vec4* combat_push(Vec4* out, CombatCtl* c, Vec4 line, const be<u16>* push) {
     return out;
 }
 
-// @gow1 000cf464  push the controller's creature (slot 9) by combat_push divided by its mass (slot 22) * 16;
-// _2c = _30 = 1, _34 = 0
+// @gow1 000cf464
 void combat_push_apply(CombatCtl* c, Vec4 line, const be<u16>* push) {
     Vec4 v;
     combat_push(&v, c, line, push);
@@ -252,14 +230,13 @@ void combat_push_apply(CombatCtl* c, Vec4 line, const be<u16>* push) {
     c->_30 = 1.0f;
 }
 
-// @gow1 000a6d8c  the MFX entry's camera shake (+0x1e, -1: none) on the hero camera
+// @gow1 000a6d8c
 void mfx_camera_shake(u8* entry) {
     const s16 shake = fld<be<s16>>(entry, 0x1e);
     if (shake > -1) game::camera_shake_start(ptr<u8>(u32(g_hero_cam)), shake);
 }
 
-// @gow1 000a6f2c  the MFX entry's contact effect (+0x24, a hash found with `set` pushed) at pos facing up,
-// following `parent`'s joint, its emitters' rate scaled; and its camera shake
+// @gow1 000a6f2c
 void mfx_contact_effect(f32 rate, u8* entry, Vec4 pos, Vec4 up, ObjClass* set, Instance* parent, s32 joint) {
     if (!fld<be<u32>>(entry, 0x24)) return;
     push_set(set);
@@ -272,20 +249,12 @@ void mfx_contact_effect(f32 rate, u8* entry, Vec4 pos, Vec4 up, ObjClass* set, I
     pop_set();
 }
 
-// @gow1 000a6cf0  the MFX entry's blood (flag 2): a blood spot on the handle's joint (normal and point in the
-// joint's frame)
+// @gow1 000a6cf0
 void mfx_blood(u8* entry, u32 handle, s16 joint, Vec4 normal, Vec4 at) {
     if (u32(fld<be<u32>>(entry, 0x18)) & 2) game::blood_spurt_start(handle, joint, normal, at);
 }
 
-// @gow1 000cde0c  the attacker's hit event e lands on the victim; returns the reaction flags for combat_react
-// (2 the victim reacts, 3 it died, 6 its actor's damage call asked for more). In order: a 0x3f1 message (the
-// victim's shape kind and the attacker's handle) to the victim; contact effects (flag 2): e's own MFX entry
-// at the contact (+0x16) and the victim material's entry at the closest point of its bones (rate 1 on the
-// attacker's target, else 1/8) with blood on the target; the player's hit count; event 24's 0x414 message
-// (arg_b * 1000) to both; the damage (e->damage * the attacker's scale) added to the victim controller's _64
-// and given to the victim's actor (slot 8) unless both are team-flagged (instance flags & 3); script event
-// 0x40f (damage, the victim's +0x164). A player-team victim hit by a foe-team attacker with flag 8 takes nothing
+// @gow1 000cde0c
 u32 combat_deal_hit(s32 kind, Instance* attacker, CombatCtl* actl, u16 attacker_joint, Instance* victim,
                     Actor* vactor, CombatCtl* vctl, u32 material, u16 victim_joint, CollHit* hit,
                     const CombatHitEvent* e) {
@@ -308,7 +277,6 @@ u32 combat_deal_hit(s32 kind, Instance* attacker, CombatCtl* actl, u16 attacker_
             const Vec4 pos = hit->point;
             ObjClass* c1 = g_006cffd0[1].get();
             u8* lvl = static_cast<u8*>(c1->vt->slot_50(c1, reinterpret_cast<ObjHdr*>(victim)));
-            // the joint goes as an unsigned 16-bit value here (-1 arrives as 65535), unlike the calls below
             mfx_contact_effect(1.0f, entry, pos, vec(-f32(n.x), -f32(n.y), -f32(n.z), -f32(n.w)),
                                ptr<ObjClass>(u32(fld<be<u32>>(lvl, 0x88))), victim, s32(u32(victim_joint)));
         }
@@ -353,7 +321,6 @@ u32 combat_deal_hit(s32 kind, Instance* attacker, CombatCtl* actl, u16 attacker_
         engine::message_post(sys, victim, &m2);
     }
 
-    // port debug aid: GOWC_PLAYER_DMG=n multiplies the damage of the player's hits (not on the PS3)
     static const f32 player_dmg = [] { const char* s = std::getenv("GOWC_PLAYER_DMG"); return s ? f32(std::atof(s)) : 1.0f; }();
     const f32 dmg = f32(e->damage) * combat_damage_scale(actl) *
                     (s32(u32(actl->creature->state)) < 0 ? player_dmg : 1.0f);
@@ -378,9 +345,7 @@ u32 combat_deal_hit(s32 kind, Instance* attacker, CombatCtl* actl, u16 attacker_
     return r;
 }
 
-// @gow1 000d1d58  the victim's reaction to a hit (flags from combat_deal_hit): a link of kind 0xe (it died,
-// e's death reaction), 0x15 (flag 4) or 0xd, played at once; then the push for its state (on the ground
-// push_ground, in the air push_air)
+// @gow1 000d1d58
 void combat_react(CombatCtl* c, u32 flags, s32 a, s32 b, s32 y, const CombatHitEvent* e, Vec4 line) {
     const CombatLink* l;
     if (flags & 1)
@@ -397,8 +362,7 @@ void combat_react(CombatCtl* c, u32 flags, s32 a, s32 b, s32 y, const CombatHitE
         combat_push_apply(c, line, e->push_air);
 }
 
-// @gow1 000d2004  the controller's block handler (+0x38, slot 0) takes the hit (attacker, the attacker's move
-// id, x): its queued move plays. Not without a handler or while flag 0x40 holds
+// @gow1 000d2004
 s32 combat_try_block(CombatCtl* c, Instance* attacker, u16 move_id, u16 x) {
     u8* h = c->move_slot.get();
     if (!h || (u32(c->flags) & 0x40)) return 0;
@@ -408,7 +372,6 @@ s32 combat_try_block(CombatCtl* c, Instance* attacker, u16 move_id, u16 x) {
 }
 
 
-// port debug aid (GOWC_HITLOG): the creature contacts that deal a hit
 static void hit_log(Instance* v, Instance* a, s32 kind, s32 dmg) {
     static const bool on = std::getenv("GOWC_HITLOG") != nullptr;
     static u32 n = 0;
@@ -418,9 +381,7 @@ static void hit_log(Instance* v, Instance* a, s32 kind, s32 dmg) {
                  addr_of(v), v ? inst_flags(v) : 0, addr_of(a), a ? inst_flags(a) : 0, kind, dmg);
 }
 
-// @gow1 000d20b4  one side of a contact: `victim`'s material was touched by `attacker`'s shape of `kind` (an
-// instance flagged 0x300 stands for its owner, +0x18). 1 when the attacker's follow-up after a dealt hit was
-// asked for (whether or not one was found), else 0
+// @gow1 000d20b4
 s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker, s32 kind, u16 attacker_joint,
                    CollHit* hit) {
     const s32 mkind = *ptr<be<s32>>(material + u32(g_00539c4c));
@@ -449,7 +410,7 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     auto* vactor = reinterpret_cast<Actor*>(handle_obj(vh));
     auto* aactor = reinterpret_cast<Actor*>(handle_obj(first_handle(attacker, 0)));
     CombatCtl* actl = vcall<CombatCtl*>(aactor, 12);
-    {   // TEMP s79: any contact of the main Hydra head (listener 250)
+    {
         static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
         static u32 n79 = 0;
         auto lid = [](Actor* a) { return a && a->listener ? s32(s16(vcall<u32>(a->listener.get(), 3))) : -1; };
@@ -465,17 +426,17 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
         vctl->stamp = render::g_video.frame;
         combat_events_update(vctl);
     }
-    {   // TEMP s67: the grab's (Kratos move 200) contacts
+    {
         static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
         if (lg && (s32(actl->move_id) == 200 || s32(actl->move_id) == 800) && s32(u32(aactor->state)) < 0)
             std::fprintf(stderr, "s67grab f%u m%d vh %x target %x kind %d mkind %d vflags %x base %x vmove %d var0 %d e %d slot %d mat %d\n",
                          u32(render::g_video.frame), s32(actl->move_id), vh, u32(actl->target), kind, mkind, u32(vctl->flags), u32(fld<be<u32>>(vctl->combat_file.get(), 0x30)), s32(vctl->move_id),
                          s32(game::game_var0()), combat_hit_event(actl, vh, kind) ? 1 : 0, s32(actl->slot),
                          s32(*ptr<be<u32>>(material + u32(g_00539c40)) & 1));
-        static const bool s77tgt = std::getenv("GOWC_S77_TGT") != nullptr;   // TEMP s77 debug aid: 800 takes
-        if (s77tgt && s32(actl->move_id) == 800 && u32(actl->target) == 0 && s32(u32(aactor->state)) < 0)   // the
-            actl->target = vh;                                                // touched creature as its target
-        static bool s77once = false;   // TEMP s77: move 800's hit records, once
+        static const bool s77tgt = std::getenv("GOWC_S77_TGT") != nullptr;
+        if (s77tgt && s32(actl->move_id) == 800 && u32(actl->target) == 0 && s32(u32(aactor->state)) < 0)
+            actl->target = vh;
+        static bool s77once = false;
         if (lg && !s77once && s32(actl->move_id) == 800 && s32(u32(aactor->state)) < 0) {
             s77once = true;
             u8* mv = actl->move.get();
@@ -487,7 +448,7 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
                              s32(he->reaction));
             }
         }
-        static u32 s68n = 0;   // TEMP s68: the stunned head's side of a contact with Kratos
+        static u32 s68n = 0;
         if (lg && s32(u32(vactor->state)) < 0 && s32(actl->move_id) >= 110 && s32(actl->move_id) <= 116 && s68n++ < 3000)
             std::fprintf(stderr, "s68rev f%u amove %d kind %d mkind %d vflags %x kmove %d e %d a1b0 %d\n", u32(render::g_video.frame),
                          s32(actl->move_id), kind, mkind, u32(vctl->flags), s32(vctl->move_id),
@@ -498,7 +459,6 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     const CombatHitEvent* e = combat_hit_event(actl, vh, kind);
     if (!e) return 0;
 
-    // the line from the attacker to the victim; with flag 4 the attacker's row 2 pulled back along it
     Instance* ai = aactor->instance.get();
     Instance* vi = vactor->instance.get();
     f32 lx = f32(vi->local.m[12]) - f32(ai->local.m[12]);
@@ -532,7 +492,7 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     };
     bool blocked;
     if (vctl->playing && s8(fld<u8>(vctl->move.get(), 0x13)) == 1) {
-        blocked = true;   // the victim's move blocks
+        blocked = true;
     } else {
         const u16 amf = fld<be<u16>>(actl->move.get(), 0xe);
         blocked = !(u32(vctl->flags) & 0x40) && !(amf & 2) &&
@@ -547,7 +507,6 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     }
     combat_push_apply(vctl, line, e->push_block);
     if (u16(fld<be<u16>>(actl->move.get(), 0xe)) & 2) {
-        // a move that cannot be blocked: dealt anyway
         deal();
         const CombatLink* l = combat_pick_link(actl, 0x11, -1, vctl->_1b0, ctl_mode(vactor), ctl_health(vactor), -1);
         if (!l) return 0;
@@ -564,10 +523,7 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     return 0;
 }
 
-// @gow1 000d2d00  the g_coll_query report callback of creature shapes: both sides of the contact in g_coll_hit
-// (the hit shape's instance, material and joint against the querying instance's, _30 and joint2), each side
-// with the other's shape kind (a kind 2 on an instance flagged 0x200 counts as 3; both tests read the hit
-// instance's flags). Keeps the query going
+// @gow1 000d2d00
 s32 combat_collision_report() {
     CollHit& hit = engine::g_coll_hit;
     const u32 mat_a = hit.material;
@@ -585,9 +541,7 @@ s32 combat_collision_report() {
     return engine::kCollContinue;
 }
 
-// @gow1 000d1b50  a hit from outside a move (a projectile, a shock wave): its push picked by the creature's
-// state (+0x160 bits 0..1: the first of the impulse's two half-float triples; bits 0x4c: the second; else
-// none), then combat_hit with no attacker. The damage dealt.
+// @gow1 000d1b50
 f32 combat_hit_by(CombatCtl* c, f32 damage, s32 a, s32 b, const be<u16>* impulses, engine::Vec4 line, s32 mask,
                   s32 kind) {
     const u32 state = c->creature->state;
@@ -597,7 +551,7 @@ f32 combat_hit_by(CombatCtl* c, f32 damage, s32 a, s32 b, const be<u16>* impulse
     return combat_hit(c, damage, a, b, -1, push, mask, kind);
 }
 
-// @gow1 000d1cb8  the reaction link (kind 0x10) for (a, b) played at once: the queue emptied first
+// @gow1 000d1cb8
 void combat_react_now(CombatCtl* c, s32 a, s32 b) {
     const CombatLink* l = combat_pick_link(c, 0x10, -1, a, b, -1, -1);
     if (!l) return;
@@ -607,18 +561,17 @@ void combat_react_now(CombatCtl* c, s32 a, s32 b) {
     combat_play_queued(c);
 }
 
-// @gow1 000d1f78  without flag 0x40, a move slot whose slot 1 says so plays what is queued
+// @gow1 000d1f78
 void combat_refresh(CombatCtl* c) {
     u8* slot = c->move_slot.get();
     if (!slot || (u32(c->flags) & 0x40)) return;
     if (engine::vcall<u32>(slot, 1)) combat_play_queued(c);
 }
 
-// @gow1 000a70f0  the MFX entries the hits use made ready (10..60 by tens, 500..502, 505..507, 510, 520, 521);
-// no callers
+// @gow1 000a70f0
 void hit_mfx_preload() {
     static const u16 kEntries[] = {10, 20, 30, 40, 50, 60, 500, 501, 502, 505, 506, 507, 510, 520, 521};
     for (u16 e : kEntries) vfs::template_instance(g_0053b180.get(), e, true);
 }
 
-}  // namespace gowc::foe
+}

@@ -1,7 +1,3 @@
-// SuperMedo RSX: fragment program (NV40-class microcode) -> HLSL pixel shader.
-// Instructions are 16 bytes (4 words, 16-bit halves swapped). An instruction that reads a
-// constant is followed by 16 bytes of inline constant data; those values are fed through a constant buffer
-// at draw time so one compiled shader serves every set of constants.
 #include "platform/rsx/shaders.h"
 #include <algorithm>
 #include <cstdlib>
@@ -65,7 +61,7 @@ struct Gen {
         if (type == 0) v = reg(idx, fp16);
         else if (type == 1) {
             uint32_t a = (in.dst >> 13) & 0xf;
-            if ((in.s2 >> 30) & 1) a = ((in.s2 >> 19) & 0x7ff) + 4;   // indexed input (rare): treated as a direct index
+            if ((in.s2 >> 30) & 1) a = ((in.s2 >> 19) & 0x7ff) + 4;
             v = input(a);
         } else if (type == 2) {
             uint32_t k;
@@ -75,7 +71,6 @@ struct Gen {
         } else v = "float4(0, 0, 0, 0)";
         uint32_t sx = (s >> 9) & 3, sy = (s >> 11) & 3, sz = (s >> 13) & 3, sw = (s >> 15) & 3;
         if (!(sx == 0 && sy == 1 && sz == 2 && sw == 3)) { v += "."; v += SW[sx]; v += SW[sy]; v += SW[sz]; v += SW[sw]; }
-        // source precision modifier (in SRC1), applied before abs (saturate) or after (clamps)
         uint32_t pm = (in.s1 >> (19 + 3 * n)) & 7;
         bool abs_ = n == 0 ? (in.s0 >> 29) & 1 : (s >> 18) & 1;
         if (pm == 4) v = "saturate(" + v + ")";
@@ -87,7 +82,6 @@ struct Gen {
         return v;
     }
 
-    // per-component execution condition from SRC0 (or "" = always, "false" = never)
     std::string cond(const Inst& in) {
         bool lt = (in.s0 >> 18) & 1, eq = (in.s0 >> 19) & 1, gt = (in.s0 >> 20) & 1;
         if (lt && eq && gt) return "";
@@ -120,13 +114,13 @@ struct Gen {
             fetch = T + ".SampleGrad(" + S + ", " + coord + ", (" + gx + ")" + sel + ", (" + gy + ")" + sel + ")";
         } else fetch = T + ".Sample(" + S + ", " + coord + ")";
         std::string r = "texfix(" + fetch + ", " + std::to_string(t) + ")";
-        if ((in.dst >> 21) & 1) r = "(" + r + " * 2.0 - 1.0)";   // expand (_bx2)
+        if ((in.dst >> 21) & 1) r = "(" + r + " * 2.0 - 1.0)";
         return "texop_(" + std::to_string(t) + ")" + pre + " r_ = " + r + ";";
     }
 
     void emit(const Inst& in, uint32_t off) {
         uint32_t op = in.op();
-        uint32_t coff = off + 16;   // inline constant follows the instruction
+        uint32_t coff = off + 16;
         std::string c = cond(in);
         auto s0 = [&] { return src(in, 0, coff); };
         auto s1 = [&] { return src(in, 1, coff); };
@@ -219,7 +213,7 @@ struct Gen {
         else if (prec == 1) line("    " + v + " = clamp16(" + v + ");");
         else if (prec == 2) line("    " + v + " = clamp(" + v + ", -2.0, 2.0);");
         else if (prec == 3) line("    " + v + " = clamp(" + v + ", -1.0, 1.0);");
-        uint32_t mask = (d >> 9) & 15;   // bit0 x .. bit3 w
+        uint32_t mask = (d >> 9) & 15;
         auto put = [&](const std::string& dst) {
             std::string s = "   ";
             for (int k = 0; k < 4; k++) {
@@ -242,7 +236,6 @@ struct Gen {
     }
 };
 
-// walk the program: returns size in bytes, collects inline-constant offsets
 uint32_t scan(const uint8_t* p, std::vector<uint32_t>* consts, uint64_t* hash) {
     uint64_t h = 0xcbf29ce484222325ull;
     uint32_t off = 0;
@@ -294,7 +287,7 @@ float4 texfix(float4 v, uint t) {
 }
 )";
 
-} // namespace
+}
 
 uint64_t hash_fp(const uint8_t* p, const FpKey& key, uint32_t* size_out, std::vector<uint32_t>* consts) {
     uint64_t h;
@@ -309,12 +302,12 @@ bool g_fp_debug_enable = true;
 
 FpProgram translate_fp(const uint8_t* p, const FpKey& key) {
     Gen g{p, key};
-    std::vector<uint32_t> close_else, close_end;   // pending byte offsets
-    struct Pending { uint32_t off; int kind; };      // 0 = else, 1 = end if, 2 = end loop
+    std::vector<uint32_t> close_else, close_end;
+    struct Pending { uint32_t off; int kind; };
     std::vector<Pending> pend;
     uint32_t off = 0;
     for (int n = 0; n < 4096; n++) {
-        for (;;) {   // close / switch blocks that end here (innermost first)
+        for (;;) {
             bool any = false;
             for (int i = int(pend.size()) - 1; i >= 0; i--) {
                 if (pend[i].off != off) continue;
@@ -406,10 +399,9 @@ FpProgram translate_fp(const uint8_t* p, const FpKey& key) {
     s += "    o.c1 = " + outreg(2, 4) + ";\n";
     s += "    o.c2 = " + outreg(3, 6) + ";\n";
     s += "    o.c3 = " + outreg(4, 8) + ";\n";
-    if (const char* dbg = getenv("GOWC_FP_DEBUG"); dbg && g_fp_debug_enable) {   // 1 solid, 2 tc0, 3 tc1, 4 tc5, 5 col0, 6 rgb, 7 alpha, 8 tex0, 9 tex0 lod
+    if (const char* dbg = getenv("GOWC_FP_DEBUG"); dbg && g_fp_debug_enable) {
         static const char* dbg_out[] = {"float4(1, 0, 1, 1)", "float4(frac(i.tc0.xy), 0, 1)", "float4(abs(i.tc1.xyz), 1)",
                                         "float4(abs(i.tc5.xyz), 1)", "float4(in_col0.xyz, 1)", "float4(o.c0.xyz, 1)", "o.c0.wwww",
-                                        // 8: unit 0 sampled at tc0; 9: its LOD / 8 (r) and frac(tc0) (gb) (programs with a tex0 only)
                                         "float4(texfix(tex0.Sample(smp0, i.tc0.xy * tex_scale[0].xy), 0).xyz, 1)",
                                         "float4(tex0.CalculateLevelOfDetail(smp0, i.tc0.xy * tex_scale[0].xy) / 8.0, frac(i.tc0.xy), 1)"};
         s += std::string("    o.c0 = ") + dbg_out[std::clamp(atoi(dbg), 1, 9) - 1] + "; o.c1 = o.c0;\n";
@@ -432,4 +424,4 @@ FpProgram translate_fp(const uint8_t* p, const FpKey& key) {
     return r;
 }
 
-}  // namespace gowc::rsx
+}

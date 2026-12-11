@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, banks (see bank.h).
 #include "gow1/scream/bank.h"
 
 #include <cstring>
@@ -13,11 +12,10 @@
 namespace gowc::snd {
 
 namespace {
-constexpr u32 kMidiDIMM = 0x44494d4d;   // 'MMID' exported little-endian
-constexpr u32 kMidiDIM = 0x2044494d;    // 'MID ' exported little-endian
-constexpr u32 kMidiEMA = 0x20454d41;    // 'AME ' exported little-endian
+constexpr u32 kMidiDIMM = 0x44494d4d;
+constexpr u32 kMidiDIM = 0x2044494d;
+constexpr u32 kMidiEMA = 0x20454d41;
 
-// relocates an offset field to a pointer
 inline void reloc(be<u32>& field, u32 base) { field = u32(field) + base; }
 template <class T>
 inline void reloc(bep<T>& field, u32 base) { field.addr = u32(field.addr) + base; }
@@ -25,7 +23,7 @@ inline void reloc(bep<T>& field, u32 base) { field.addr = u32(field.addr) + base
 inline void call_bank_event(void* bank, s32 loaded) {
     if (g_sound_callbacks && g_sound_callbacks->bank_event) g_sound_callbacks->bank_event(bank, loaded);
 }
-}  // namespace
+}
 
 // @gow1 003d6ac8 @gow2 00440d98
 void init_banks() {
@@ -60,7 +58,7 @@ u32 get_block_sram_size(const SFXBlock* b) { return b->sram_size; }
 // @gow1 003d6c38 @gow2 00440f08
 s32 is_sound_bank_loaded(const void* bank) {
     u32 a = addr_of(bank);
-    if (a - 1 >= 0xfffffffeu) return 0;   // null or -1
+    if (a - 1 >= 0xfffffffeu) return 0;
     for (SoundBank* b = g_sound_banks; b; b = b->next)
         if (b == bank) return 1;
     return 0;
@@ -75,7 +73,6 @@ s32 is_block_loaded(const void* block) {
     return 0;
 }
 
-// compares the 8-character name as two words
 // @gow1 003d6cf8 @gow2 00440fc8
 SFXBlock* find_block_by_name8(const char name[8]) {
     for (SFXBlock* b = g_blocks2; b; b = b->next) {
@@ -121,7 +118,6 @@ MidiBlock* find_midi_block(u32 id) {
     return nullptr;
 }
 
-// Appends without clearing m->next (the callers do).
 // @gow1 003d6f00 @gow2 004411d0
 void add_midi_block(MidiBlock* m) {
     if (!g_midi_blocks) {
@@ -147,9 +143,9 @@ void* default_mem_alloc(u32, u32, u32) {
 // @gow1 003d6f90 @gow2 00441260
 void detach_midi(MidiBlock* m) {
     for (SoundBank* b = g_sound_banks; b; b = b->next) {
-        for (s32 i = 0; i < s16(b->num_sounds); i++) {   // the count is read again every time
+        for (s32 i = 0; i < s16(b->num_sounds); i++) {
             BankSound* s = &b->sounds[i];
-            if (u32(s32(s->type)) - 4 > 1 || s->midi.get() != m) continue;   // MIDI and AME sounds
+            if (u32(s32(s->type)) - 4 > 1 || s->midi.get() != m) continue;
             tick_lock();
             stop_sounds_of(addr_of(&b->sounds[i]), 1, 0);
             tick_unlock();
@@ -158,11 +154,10 @@ void detach_midi(MidiBlock* m) {
     }
 }
 
-// The search for the previous block has no null check: m must be in the list (or be its head).
 // @gow1 003d70b0 @gow2 00441380 @gow1 003d71f8 @gow2 004414c8
 void unload_midi(MidiBlock* m) {
     if (g_unloading_multi_midi == 0) detach_midi(m);
-    if (u32(m->data_id) == kMidiDIMM) {   // an MMID: unload its blocks first
+    if (u32(m->data_id) == kMidiDIMM) {
         g_unloading_multi_midi = 1;
         for (s32 i = 0; i < m->num_blocks; i++) unload_midi(m->blocks[i]);
         g_unloading_multi_midi = 0;
@@ -180,7 +175,7 @@ void unload_midi(MidiBlock* m) {
 
 // @gow1 003d7200 @gow2 004414d0
 void unload_all_midi() {
-    for (MidiBlock* m = g_midi_blocks; m;) {   // the MMIDs first
+    for (MidiBlock* m = g_midi_blocks; m;) {
         if (u32(m->data_id) != kMidiDIMM) {
             m = m->next;
             continue;
@@ -212,7 +207,6 @@ void add_block_812400(SFXBlock* b) { append_block(b, &g_812400); }
 // @gow1 003d7350 @gow2 00441620
 void add_block(SFXBlock* b) { append_block(b, &g_blocks2); }
 
-// Turns the offsets of a loaded bank header into pointers and links it in.
 // @gow1 003d7358 @gow2 00441628
 s32 relocate_bank(SFXBlock* b) {
     u32 base = addr_of(b);
@@ -223,7 +217,7 @@ s32 relocate_bank(SFXBlock* b) {
         sb->flags = u32(sb->flags) | kBlockRelocated;
         reloc(sb->programs, base);
         reloc(sb->tones, base);
-        for (s32 i = 0; i < s16(sb->num_tones); i++) {   // the samples: offsets into the sample data
+        for (s32 i = 0; i < s16(sb->num_tones); i++) {
             be<u32>* vag = ptr<be<u32>>(base + tones + u32(i) * 0x18 + 0x10);
             *vag = u32(*vag) + u32(sb->vag_data);
         }
@@ -251,14 +245,14 @@ s32 relocate_bank(SFXBlock* b) {
     b->flags = flags | kBlockRelocated;
     Grain* g = ptr<Grain>(grains);
     for (s32 i = 0; i < s16(b->num_grains); i++, g++) {
-        if (g->type != kGrainTone && g->type != kGrainStream) continue;   // types 1 and 45 hold a Tone
+        if (g->type != kGrainTone && g->type != kGrainStream) continue;
         be<u32>* vag = ptr<be<u32>>(addr_of(b->grain_data.get()) + grain_data_offset(g) + 0x10);
         *vag = u32(*vag) + u32(b->vag_data);
     }
     for (s32 i = 0; i < s16(b->num_sounds); i++) {
         SFX* s = ptr<SFX>(base + sounds + u32(i) * 12);
         s->grains.addr = grains + u32(s->grains.addr);
-        s->flags = u16(s->flags) & ~0x4000;   // not played yet
+        s->flags = u16(s->flags) & ~0x4000;
         grains = u32(b->_20);
     }
     if (flags & kBlockHasNames) {
@@ -310,10 +304,9 @@ s32 relocate_midi(MidiBlock* m) {
             sub->parent = m;
         }
     }
-    return 1;   // other ids too
+    return 1;
 }
 
-// Links every sound of the SoundBanks to its bank and its MIDI block.
 // @gow1 003d78c8 @gow2 00441b98
 void resolve_banks() {
     for (SoundBank* b = g_sound_banks; b; b = b->next) {
@@ -350,7 +343,7 @@ SFXBlock* setup_bank_file(u8* file) {
         return nullptr;
     }
     SFXBlock* b = ptr<SFXBlock>(base + u32(f[2]));
-    if (u32(b->flags) & kBlockRelocated) {   // loaded before: only link it in again
+    if (u32(b->flags) & kBlockRelocated) {
         add_block(b);
         return b;
     }
@@ -446,7 +439,6 @@ void unload_block(SFXBlock* b) {
         tick_unlock();
         return;
     }
-    // the file was loaded by read_bank_file: its header word 0 is 3
     u32 a = addr_of(b) - u32(s32(s16(b->header_offset)));
     if (u32(*ptr<be<u32>>(a)) != 3) {
         a &= ~0xfu;
@@ -460,7 +452,7 @@ void unload_block(SFXBlock* b) {
 // @gow1 003d8010 @gow2 004422e0
 void unload_bank(SFXBlock* b) {
     s32 err = 0x14;
-    if (addr_of(b) - 1 <= 0xfffffffdu) {   // not null or -1
+    if (addr_of(b) - 1 <= 0xfffffffdu) {
         if (u32(b->data_id) == kBlockSBlk) {
             unload_block(b);
             return;
@@ -469,7 +461,6 @@ void unload_bank(SFXBlock* b) {
             call_bank_event(b, 0);
             tick_lock();
             if (u32(b->flags) & kBlockHasMidi) {
-                // the bank header sits at 0x20 in its file; the MIDI chunk is the file's third chunk
                 u8* file = reinterpret_cast<u8*>(b) - 0x20;
                 u8* chunk = file + u32(*reinterpret_cast<be<u32>*>(file + 0x18));
                 unload_midi(ptr<MidiBlock>(addr_of(chunk) + u32(*reinterpret_cast<be<u32>*>(chunk + 8))));
@@ -519,7 +510,6 @@ s32 bank_file_seek(s32 offset, s32 from_chunk) {
     return file_seek(g_bank_fd, 0, 1);
 }
 
-// Reads a MIDI chunk at the current position of the open file.
 // @gow1 003d8398 @gow2 00442668
 MidiBlock* read_midi_chunk() {
     be<u32> h[4];
@@ -546,14 +536,13 @@ MidiBlock* read_midi_chunk() {
     return static_cast<MidiBlock*>(buf);
 }
 
-// The size of the file: the end of the chunk with the largest offset.
 // @gow1 003d8518 @gow2 004427e8
 u32 bank_file_size() {
     if (g_bank_fd < 0) return 0;
     struct {
         be<u32> version;
         be<s32> num_chunks;
-        be<u32> chunk[3][2];   // offset, size (more than 3 chunks would read past the header)
+        be<u32> chunk[3][2];
     } h;
     bank_file_seek(0, 0);
     if (bank_file_read(&h, 0x20) != 0x20) return 0;
@@ -569,7 +558,6 @@ u32 bank_file_size() {
     return end;
 }
 
-// setup_bank_file returning null (a bad header) is not checked: the stores below then write near 0.
 // @gow1 003d8650 @gow2 00442920
 SFXBlock* read_bank_file() {
     u32 size = bank_file_size();
@@ -586,7 +574,7 @@ SFXBlock* read_bank_file() {
     }
     SFXBlock* b = setup_bank_file(buf);
     b->header_offset = s16(addr_of(b) - addr_of(buf));
-    b->flags = u32(b->flags) & ~kBlockUserMemory;   // SCREAM owns this memory
+    b->flags = u32(b->flags) & ~kBlockUserMemory;
     return b;
 }
 
@@ -635,4 +623,4 @@ fnp<void*(u32 size, u32 use, u32 flags)> g_mem_alloc = default_mem_alloc;
 // @gow1 00531e68 @gow2 0056d118
 fnp<void(void* p)> g_mem_free = default_mem_free;
 
-}  // namespace gowc::snd
+}

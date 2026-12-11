@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - a read-only ISO 9660 disc image (sdk/iso_image.h).
 #include "sdk/iso_image.h"
 
 #include <windows.h>
@@ -13,7 +12,7 @@ namespace gowc::iso {
 
 namespace {
 
-constexpr uint64_t kSector = 2048;   // directory records never cross a 2048-byte sector
+constexpr uint64_t kSector = 2048;
 
 uint32_t le32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | uint32_t(p[3]) << 24; }
 
@@ -49,7 +48,6 @@ void put_utf8(std::string& out, uint32_t c) {
     }
 }
 
-// a record's name: Joliet names are UCS-2 big-endian; the ";1" version and a lone trailing '.' are dropped
 std::string record_name(const uint8_t* r, bool joliet) {
     const int n = r[32];
     const uint8_t* s = r + 33;
@@ -57,7 +55,7 @@ std::string record_name(const uint8_t* r, bool joliet) {
     if (joliet) {
         for (int i = 0; i + 1 < n; i += 2) {
             uint32_t c = uint32_t(s[i]) << 8 | s[i + 1];
-            if (c >= 0xd800 && c < 0xdc00 && i + 3 < n) {   // a surrogate pair (UTF-16 writers)
+            if (c >= 0xd800 && c < 0xdc00 && i + 3 < n) {
                 const uint32_t c2 = uint32_t(s[i + 2]) << 8 | s[i + 3];
                 if (c2 >= 0xdc00 && c2 < 0xe000) {
                     c = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
@@ -74,12 +72,11 @@ std::string record_name(const uint8_t* r, bool joliet) {
     return out;
 }
 
-// 7 bytes: years since 1900, month, day, hour, minute, second, offset from GMT in 15-minute steps
 int64_t record_time(const uint8_t* t) {
     int y = 1900 + t[0];
     const int m = t[1], d = t[2];
     if (m < 1 || m > 12 || d < 1 || d > 31) return 0;
-    y -= m <= 2;   // days from 1970-01-01 (the civil-calendar count: eras of 400 years)
+    y -= m <= 2;
     const int era = (y >= 0 ? y : y - 399) / 400;
     const unsigned yoe = unsigned(y - era * 400);
     const unsigned doy = unsigned((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1);
@@ -88,7 +85,7 @@ int64_t record_time(const uint8_t* t) {
     return days * 86400 + t[3] * 3600 + t[4] * 60 + t[5] - int64_t(int8_t(t[6])) * 15 * 60;
 }
 
-}  // namespace
+}
 
 bool Image::open(const fs::path& file, std::string* error) {
     file_ = file;
@@ -108,8 +105,6 @@ bool Image::open(const fs::path& file, std::string* error) {
         ~Closer() { CloseHandle(h); }
     } closer{h};
 
-    // the volume descriptors from sector 16: 1 primary, 2 supplementary (Joliet when its escape sequence is
-    // %/@, %/C or %/E), 255 the end of the set
     uint8_t vd[kSector];
     uint8_t pvd_root[34]{}, jol_root[34]{};
     bool have_pvd = false, have_jol = false;
@@ -137,7 +132,6 @@ bool Image::open(const fs::path& file, std::string* error) {
     entries_.push_back(std::move(root));
     by_path_.emplace("", 0);
 
-    // the tree, breadth first; each directory's extent read whole
     std::vector<std::pair<uint32_t, std::string>> queue{{0u, std::string()}};
     std::unordered_set<uint64_t> seen;
     std::vector<uint8_t> buf;
@@ -145,27 +139,27 @@ bool Image::open(const fs::path& file, std::string* error) {
         const uint32_t di = queue[qi].first;
         const std::string dpath = queue[qi].second;
         const Extent ex = entries_[di].extents[0];
-        if (!seen.insert(ex.offset).second) continue;   // (a loop in a broken image)
+        if (!seen.insert(ex.offset).second) continue;
         if (ex.size > (64u << 20)) return fail("The image's file system is damaged (a huge directory).");
         buf.assign(size_t(ex.size), 0);
         if (ex.size && !read_at(h, ex.offset, buf.data(), uint32_t(ex.size)))
             return fail("The image could not be read. Is the file complete?");
-        uint32_t pending = UINT32_MAX;   // a multi-extent file still taking extents
+        uint32_t pending = UINT32_MAX;
         for (size_t o = 0; o < buf.size();) {
             const uint8_t len = buf[o];
-            if (len == 0) {   // the rest of this sector is padding
+            if (len == 0) {
                 o = (o / kSector + 1) * kSector;
                 continue;
             }
             if (len < 34 || o + len > buf.size() || 33 + size_t(buf[o + 32]) > len) break;
             const uint8_t* r = &buf[o];
             o += len;
-            if (r[32] == 1 && (r[33] == 0 || r[33] == 1)) continue;   // "." and ".."
+            if (r[32] == 1 && (r[33] == 0 || r[33] == 1)) continue;
             const uint8_t flags = r[25];
             const uint64_t at = le32(r + 2) * block, size = le32(r + 10);
             std::string name = record_name(r, joliet);
             if (name.empty()) continue;
-            if (pending != UINT32_MAX && entries_[pending].name == name) {   // the file's next extent
+            if (pending != UINT32_MAX && entries_[pending].name == name) {
                 entries_[pending].extents.push_back({at, size});
                 entries_[pending].size += size;
                 if (!(flags & 0x80)) pending = UINT32_MAX;
@@ -205,7 +199,7 @@ int64_t Image::read(void* h, const Entry& e, uint64_t off, void* buf, uint64_t n
     if (e.dir || off >= e.size) return 0;
     n = std::min(n, e.size - off);
     auto* out = static_cast<uint8_t*>(buf);
-    uint64_t done = 0, base = 0;   // base: the file offset where extent x starts
+    uint64_t done = 0, base = 0;
     for (const Extent& x : e.extents) {
         if (done == n) break;
         const uint64_t pos = off + done;
@@ -223,7 +217,7 @@ int64_t Image::read(void* h, const Entry& e, uint64_t off, void* buf, uint64_t n
                 done += got;
                 in += got;
                 want -= got;
-                if (got < chunk) return int64_t(done);   // the image ends early (a cut-off file)
+                if (got < chunk) return int64_t(done);
             }
         }
         base += x.size;
@@ -231,4 +225,4 @@ int64_t Image::read(void* h, const Entry& e, uint64_t off, void* buf, uint64_t n
     return int64_t(done);
 }
 
-}  // namespace gowc::iso
+}

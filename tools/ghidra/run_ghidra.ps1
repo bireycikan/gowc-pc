@@ -1,5 +1,3 @@
-# SuperMedo GoW Collection decomp: import + analyze + export pseudo-C with headless Ghidra.
-# usage: powershell -File tools\ghidra\run_ghidra.ps1 gow1|gow2
 param([string]$G)
 $cfg = @{
   gow1 = @{ elf = 'GOW1.elf'; toc = '502968'; ts = '4fa968'; te = '504dd0' }

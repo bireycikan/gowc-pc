@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the screen effects' base, constructors, destructors and
-// tables (effects.h). Each subclass first gets an in-between table (its own dtor / destroy, the base's nop apply)
-// and then its final one, as the PS3 constructors do.
 #include "gow2/render/effects.h"
 
 #include <cstdio>
@@ -11,37 +8,35 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f0e78[5];   // the effect of each kind: 0 CameraFilter, 1 Fog, 2 FSWarp, 3 Bloom, 4 CameraSway
-extern gowc::bep<gowc::mem::Pool> g_007f0e8c;   // the effects' key nodes (0x14 bytes, 0x40 a block)
-extern gowc::bep<gowc::mem::Pool> g_007f0e90;   // the second list's nodes (0x24 bytes, 4 a block)
-extern gowc::be<gowc::f32> g_0056baec;          // the frame's step in seconds (GOW1 0x52b750)
-// not decompiled yet (GOW2): the effects' draws
+extern gowc::be<gowc::u32> g_007f0e78[5];
+extern gowc::bep<gowc::mem::Pool> g_007f0e8c;
+extern gowc::bep<gowc::mem::Pool> g_007f0e90;
+extern gowc::be<gowc::f32> g_0056baec;
 
 }
 
 namespace gowc::engine {
-u32 name_hash_or0(const char* name);              // 0x232dc0 (src/gow2/engine/named_find.cpp)
-void* find_named_hash2(u32 hash, u8* level);      // 0x232f44
+u32 name_hash_or0(const char* name);
+void* find_named_hash2(u32 hash, u8* level);
 }
 
 namespace gowc::game {
-f32 ease_hermite2(f32 t, f32 a, f32 b);   // 0x25b6d0 (src/gow2/game/camera_object2.cpp)
+f32 ease_hermite2(f32 t, f32 a, f32 b);
 }
 
 namespace gowc::render {
 
-void spare_target_restore();   // main_loop_passes_b.cpp (0x24295c)
-void fog_apply2(RenderCmd* cmd, View* view);   // 0x2c3c38 (fog_apply2.cpp)
-void bloom_apply2(RenderCmd* cmd, View* view);  // 0x2c5df8 (bloom2.cpp)
-void fswarp_apply2(RenderCmd* cmd, View* view); // 0x2cca9c (fswarp2.cpp)
-void camera_filter_apply2(RenderCmd* cmd, View* view);   // 0x2c766c (camera_filter2.cpp)
-void spare_target_save();      // (0x2429a0)
+void spare_target_restore();
+void fog_apply2(RenderCmd* cmd, View* view);
+void bloom_apply2(RenderCmd* cmd, View* view);
+void fswarp_apply2(RenderCmd* cmd, View* view);
+void camera_filter_apply2(RenderCmd* cmd, View* view);
+void spare_target_save();
 
 namespace {
 
 using mem::DoubleArena;
 
-// an effect's arena: a double arena of `half` bytes a frame, not registered for the frame flip
 DoubleArena* effect_arena_new(u32 half) {
     auto* a = static_cast<DoubleArena*>(mem::alloc(sizeof(DoubleArena)));
     a->vt = &mem::g_arena_vt;
@@ -82,9 +77,8 @@ void spare_target_dtor(RenderCmd* c);
 void spare_target_destroy(RenderCmd* c);
 void spare_target_apply(RenderCmd* c, View* v);
 
-}  // namespace
+}
 
-// the base effect's table: the render command's own functions
 const RenderCmdVt g_render_effect_vt = {render_cmd_dtor, render_cmd_destroy, render_cmd_apply_nop,
                                         render_cmd_pending};   // @gow2 00512a70
 const RenderCmdVt g_bloom_base_vt = {bloom_base_dtor, bloom_base_destroy, render_cmd_apply_nop,
@@ -103,9 +97,7 @@ const RenderCmdVt g_fswarp_vt = {fswarp_dtor, fswarp_destroy, fswarp_apply2, ren
 const RenderCmdVt g_spare_target_vt = {spare_target_dtor, spare_target_destroy, spare_target_apply,
                                        render_cmd_pending};   // @gow2 00517878
 
-// ---- the base
-
-// @gow2 002782a8  every key node back to its pool
+// @gow2 002782a8
 void render_effect_keys_clear(RenderEffect* e) {
     for (EffectKey* n = e->keys.get(); n; n = e->keys.get()) {
         EffectKey* prev = n->prev.get();
@@ -120,8 +112,7 @@ void render_effect_keys_clear(RenderEffect* e) {
     }
 }
 
-// @gow2 002783a0  a keyed value for this frame: the keys an earlier frame set are cleared first (+0x30 the frame they
-// were set in); the node goes before the first one with a greater key (equal keys keep their order)
+// @gow2 002783a0
 EffectKey* render_effect_key_add(RenderEffect* e, s32 key, u32 owner, f32 value) {
     const u32 frame = u32(g_video.frame);
     if (u32(e->_30) != frame) {
@@ -156,22 +147,20 @@ EffectKey* render_effect_key_add(RenderEffect* e, s32 key, u32 owner, f32 value)
 }
 
 namespace {
-// a node of the second list: a keyed value that fades in, holds, then fades out and goes (0x24 bytes)
 struct EffectRamp {
     bep<EffectRamp> next;    // 0x00
     bep<EffectRamp> prev;    // 0x04
     be<u32> owner;           // 0x08
     be<s32> key;             // 0x0c
-    be<f32> ease_a, ease_b;  // 0x10 the ease's slopes
-    be<f32> length;          // 0x18 the fade's seconds
+    be<f32> ease_a, ease_b;  // 0x10
+    be<f32> length;          // 0x18
     be<f32> time;            // 0x1c
-    be<u32> state;           // 0x20 0 fading in, 1 on, 2 fading out
+    be<u32> state;           // 0x20
 };
 GOWC_SIZE(EffectRamp, 0x24);
-}  // namespace
+}
 
-// @gow2 00278914  each ramp of the second list keys its value for this frame: fading in (eased up to 1, then on),
-// on (1), fading out (1 - the ease; at its end the node goes back to its pool and keys nothing)
+// @gow2 00278914
 void render_effect_ramps2(RenderEffect* e) {
     auto& head = *reinterpret_cast<bep<EffectRamp>*>(&e->list2);
     auto& tail = *reinterpret_cast<bep<EffectRamp>*>(&e->list2_tail);
@@ -207,8 +196,7 @@ void render_effect_ramps2(RenderEffect* e) {
     }
 }
 
-// @gow2 00278654  a ramp of (owner, key) starts fading in: none when one that is not fading out is
-// there; else a new node (pool 0x7f0e90) at the second list's tail
+// @gow2 00278654
 void render_effect_ramp_start2(RenderEffect* e, u32 owner, s32 key, f32 length, f32 ease_a, f32 ease_b) {
     auto& head = *reinterpret_cast<bep<EffectRamp>*>(&e->list2);
     auto& tail = *reinterpret_cast<bep<EffectRamp>*>(&e->list2_tail);
@@ -230,7 +218,7 @@ void render_effect_ramp_start2(RenderEffect* e, u32 owner, s32 key, f32 length, 
     tail = n;
 }
 
-// @gow2 00278bfc @gow2 00278d38  (the render command first, then the effect: the pools are made by the first effect)
+// @gow2 00278bfc @gow2 00278d38
 void render_effect_construct(RenderEffect* e, u32 mask) {
     e->next = nullptr;
     e->prev = nullptr;
@@ -253,19 +241,16 @@ void render_effect_construct(RenderEffect* e, u32 mask) {
 // @gow2 00278294
 void render_effect_claim(RenderEffect* e, u32 kind) { g_007f0e78[kind] = addr_of(e); }
 
-// ---- references to effects by name
-
 namespace {
-// a registered reference to an effect (type 0xd): its kind and, once bound, the effect
 struct EffectRef {
-    be<u32> type;     // 0x00 0xd
-    be<s32> kind;     // 0x04 an index into the effect of each kind (0x7f0e78)
-    be<u32> effect;   // 0x08 0: not bound yet
-    be<u32> _0c;      // 0x0c class 0x16's slot 0x48 value
+    be<u32> type;     // 0x00
+    be<s32> kind;     // 0x04
+    be<u32> effect;   // 0x08
+    be<u32> _0c;      // 0x0c
 };
-}  // namespace
+}
 
-// @gow2 00278224  a reference bound: its kind's effect, and class 0x16's slot 0x48 value
+// @gow2 00278224
 void effect_ref_bind2(void* p) {
     auto* r = static_cast<EffectRef*>(p);
     r->effect = u32(g_007f0e78[s32(r->kind)]);
@@ -273,9 +258,7 @@ void effect_ref_bind2(void* p) {
     r->_0c = c->vt->slot_48(c);
 }
 
-// @gow2 00278508  an object by name: in `level` (else the current frame / world), else the one registered under
-// the name's hash; an unbound effect reference found that way is bound first (in a level: the level's class slot
-// 0x40 on it, then class 0x16's slot 0x44)
+// @gow2 00278508
 u32 effect_find2(const char* name, engine::ObjClass* level) {
     u32 r = level ? engine::level_find(reinterpret_cast<u8*>(level), name) : addr_of(engine::find_named(name));
     if (r) return r;
@@ -295,8 +278,7 @@ u32 effect_find2(const char* name, engine::ObjClass* level) {
     return addr_of(f);
 }
 
-// @gow2 00278abc  effect_find2 by name hash: in `level` (else the current frame / world), else the one registered
-// under the hash; an unbound effect reference found that way is bound first (as effect_find2)
+// @gow2 00278abc
 u32 effect_find_hash2(u32 hash, engine::ObjClass* level) {
     u32 r = level ? engine::level_find_hash(reinterpret_cast<u8*>(level), hash) : addr_of(engine::find_hashed(hash));
     if (r) return r;
@@ -315,8 +297,6 @@ u32 effect_find_hash2(u32 hash, engine::ObjClass* level) {
     }
     return addr_of(f);
 }
-
-// ---- Bloom
 
 // @gow2 002c5524
 void bloom_params_construct(BloomParams* p) {
@@ -368,9 +348,7 @@ void bloom_destroy(RenderCmd* c) {
     bloom_dtor(c);
     mem::free(c);
 }
-}  // namespace
-
-// ---- CameraFilter
+}
 
 namespace {
 void tint_construct(EffectTint* t, u32 _8c) {
@@ -381,7 +359,7 @@ void tint_construct(EffectTint* t, u32 _8c) {
     t->_88 = 1.0f;
     t->_8c = _8c;
 }
-}  // namespace
+}
 
 // @gow2 002c74c8 @gow2 002c7218
 void camera_filter_construct(void* fx, u32 mask) {
@@ -416,11 +394,9 @@ void camera_filter_destroy(RenderCmd* c) {
     camera_filter_dtor(c);
     mem::free(c);
 }
-}  // namespace
+}
 
-// ---- Fog
-
-// @gow2 002c4da0 @gow2 002c481c  (0x2c481c: the other copy, the same code but the register save order)
+// @gow2 002c4da0 @gow2 002c481c
 void fog_construct(void* fx, u32 mask) {
     auto* f = static_cast<Fog*>(fx);
     render_effect_construct(f, mask);
@@ -461,8 +437,6 @@ void fog_construct(void* fx, u32 mask) {
     f->_110[0] = -1;
     f->_110[1] = -1;
     f->_110[2] = -1;
-    // both palettes: grey with alpha 0x80 falling by one every two entries, in the PS2 CSM1 order (entries
-    // 8..15 and 16..23 of every 32 swapped), after a 0x10-byte header
     for (u32 i = 0; i < 0x100; i++) {
         const u32 c = ((0x80u - (i >> 1)) << 24) | 0x808080u;
         u32 off = ((i & 7) + (i & ~0x1fu)) * 4 + 0x10;
@@ -497,11 +471,9 @@ void fog_destroy(RenderCmd* c) {
     fog_dtor(c);
     mem::free(c);
 }
-}  // namespace
+}
 
-// ---- FSWarp
-
-// @gow2 002c803c  the 10-byte state FSWarp's first buffer holds
+// @gow2 002c803c
 void warp_state_construct(u8* s) {
     s[4] = 0;
     s[8] = 0;
@@ -514,13 +486,13 @@ void warp_state_construct(u8* s) {
     s[5] = 1;
 }
 
-// @gow2 002c7c38 @gow2 002cb16c  0x50 bytes of zeros with 1 at +0x3c
+// @gow2 002c7c38 @gow2 002cb16c
 void warp_block_construct(be<f32>* w) {
     for (int i = 0; i < 0x13; i++) w[i] = 0.0f;
     w[0xf] = 1.0f;
 }
 
-// @gow2 002cc8a4 @gow2 002cc6ac  (the stores through self-relative fields are 0x42d684..0x42d6f0, one per field)
+// @gow2 002cc8a4 @gow2 002cc6ac
 // @gow2-inline 0042d684 @gow2-inline 0042d690 @gow2-inline 0042d69c @gow2-inline 0042d6a8 @gow2-inline 0042d6b4
 // @gow2-inline 0042d6c0 @gow2-inline 0042d6cc @gow2-inline 0042d6d8 @gow2-inline 0042d6e4 @gow2-inline 0042d6f0
 void warp_buffers_construct(WarpBuffers* w) {
@@ -541,7 +513,7 @@ void warp_buffers_construct(WarpBuffers* w) {
     w->ready = 0;
 }
 
-// @gow2 002ca8ec @gow2 002cafb0  the first four were alloc'd (free_checked), the rest heap_alloc'd
+// @gow2 002ca8ec @gow2 002cafb0
 void warp_buffers_destruct(WarpBuffers* w) {
     for (int i = 0; i < 4; i++)
         if (u8* p = self_rel_get(w->rel[i])) mem::free_checked(p);
@@ -549,7 +521,7 @@ void warp_buffers_destruct(WarpBuffers* w) {
         if (u8* p = self_rel_get(w->rel[i])) mem::free(p);
 }
 
-// @gow2 002c8420  every grid cell to zero offsets and a grey colour
+// @gow2 002c8420
 void fswarp_grid_reset(FSWarp* w) {
     const s32 n = s32(w->cols) * s32(w->rows);
     for (s32 i = 0; i < n; i++) {
@@ -610,9 +582,7 @@ void fswarp_destroy(RenderCmd* c) {
     fswarp_dtor(c);
     mem::free(c);
 }
-}  // namespace
-
-// ---- the spare-target command
+}
 
 // @gow2 002cdf4c @gow2 002cdca0
 void spare_target_cmd_construct(void* fx, u32 mask) {
@@ -639,14 +609,13 @@ void spare_target_destroy(RenderCmd* c) {
     spare_target_dtor(c);
     mem::free(c);
 }
-// @gow2 002cdbb8  video mode bit 0x40: the spare target goes back into the colour target (once: the command is
-// pending again); otherwise, when the command is pending, the colour target is saved to the spare one
+// @gow2 002cdbb8
 void spare_target_apply(RenderCmd* c, View*) {
     auto* s = static_cast<SpareTargetCmd*>(c);
     const u32 bit = u32(g_video.mode) & 0x40;
     if (bit) {
         s->save = 0;
-        spare_target_restore();   // (the PS3 code passes restored != 0, which restore does not read)
+        spare_target_restore();
         s->flags = u32(s->flags) | 2;
         s->restored = 1;
     } else if (s->vt->pending(s)) {
@@ -656,25 +625,20 @@ void spare_target_apply(RenderCmd* c, View*) {
     }
     if (u32(s->save)) spare_target_save();
 }
-}  // namespace
-
-// ---- the effects' script objects (SCR_Bloom / SCR_FSWarp / SCR_CameraFilter / SCR_Fog, class 4): their first
-// callback makes their data (+0x44, little-endian in the level file) big-endian
+}
 
 namespace {
 u32 bswap32(u32 v) { return (v >> 24) | ((v >> 8) & 0xff00u) | ((v << 8) & 0xff0000u) | (v << 24); }
 u8* script_data(void* o) { return ptr<u8>(u32(*reinterpret_cast<be<u32>*>(static_cast<u8*>(o) + 0x44))); }
-// the words from byte `from` to byte `to` (inclusive) of the data swapped
 void swap_words(u8* d, u32 from, u32 to) {
     for (u32 off = from; off <= to; off += 4) {
         auto* w = reinterpret_cast<u32*>(d + off);
         *w = bswap32(*w);
     }
 }
-}  // namespace
+}
 
-// @gow2 002787fc  the data's head is an effect reference: registered in the current frame as "FSE_" and the
-// object's name past its first four characters, its four words made big-endian, and bound to its kind's effect
+// @gow2 002787fc
 // @lib gow2 00373638 sprintf
 void effect_script_setup2(void* o) {
     char name[0x20];
@@ -685,22 +649,22 @@ void effect_script_setup2(void* o) {
     effect_ref_bind2(d);
 }
 
-// @gow2 004262d8  SCR_Bloom's setup: the reference, then the words 0x10..0x58
+// @gow2 004262d8
 void bloom_script_setup2(void* o) {
     effect_script_setup2(o);
     swap_words(script_data(o), 0x10, 0x58);
 }
 
-// @gow2 00425904  SCR_FSWarp's setup: the reference only (an empty function, 0x2cb168, then gets the data)
+// @gow2 00425904
 void fswarp_script_setup2(void* o) { effect_script_setup2(o); }
 
-// @gow2 0042612c  SCR_CameraFilter's setup: the reference, then the words 0x10..0x4c
+// @gow2 0042612c
 void camera_filter_script_setup2(void* o) {
     effect_script_setup2(o);
     swap_words(script_data(o), 0x10, 0x4c);
 }
 
-// @gow2 00425e64  SCR_Fog's (and SCR_LayeredFog's) setup: the reference, then the words 0x10..0x5c and 0x78..0x80
+// @gow2 00425e64
 void fog_script_setup2(void* o) {
     effect_script_setup2(o);
     u8* d = script_data(o);
@@ -708,22 +672,15 @@ void fog_script_setup2(void* o) {
     swap_words(d, 0x78, 0x80);
 }
 
-// ---- the effects' script objects' callbacks (class 4 runs; GOW2 only). The object keeps a 4-byte state (+0x50): the
-// effect reference its setup registered ("FSE_" and the name), found on the first run. Each kind has its own copy
-// of the three functions, differing only in the callbacks the run installs.
-
 namespace {
 u32 w32o(const u8* o, u32 off) { return *reinterpret_cast<const be<u32>*>(o + off); }
 void set32o(u8* o, u32 off, u32 v) { *reinterpret_cast<be<u32>*>(o + off) = v; }
 
-// the reference's effect (+8) keyed on (key 0, the reference, 1.0)
 void effect_script_key(u8* o) {
     u8* ref = ptr<u8>(w32o(ptr<u8>(w32o(o, 0x50)), 0));
     render_effect_key_add(ptr<RenderEffect>(w32o(ref, 8)), 0, addr_of(ref), 1.0f);
 }
 
-// the run: the state made on the first run; the release (+0x48) set; an active object whose owner (+0x18) is not
-// paused (its +4 bit 0) gets the activate callback (+0x3c) and, unless it waits (+0x2a < 0), its key
 void effect_script_run(u8* o, void (*release)(engine::C4Obj*), void (*activate)(engine::C4Obj*)) {
     if (w32o(o, 0x50) == 0) {
         auto* d = static_cast<be<u32>*>(mem::alloc(4));
@@ -741,33 +698,33 @@ void effect_script_run(u8* o, void (*release)(engine::C4Obj*), void (*activate)(
     if (s16(*reinterpret_cast<const be<u16>*>(o + 0x2a)) < 0) return;
     effect_script_key(o);
 }
-}  // namespace
+}
 
-// @gow2 004257a8 @gow2 00425940 @gow2 0042597c @gow2 004259b8  the activate callback: the effect keyed again
+// @gow2 004257a8 @gow2 00425940 @gow2 0042597c @gow2 004259b8
 void effect_script_activate2(engine::C4Obj* o) { effect_script_key(reinterpret_cast<u8*>(o)); }
 
-// @gow2 004257e4 @gow2 0042582c @gow2 00425874 @gow2 004258bc  the release: the state freed
+// @gow2 004257e4 @gow2 0042582c @gow2 00425874 @gow2 004258bc
 void effect_script_release2(engine::C4Obj* o) {
     u8* b = reinterpret_cast<u8*>(o);
     if (const u32 d = w32o(b, 0x50)) mem::free_checked(ptr<void>(d));
     set32o(b, 0x50, 0);
 }
 
-// @gow2 00425c18  SCR_Bloom's run
+// @gow2 00425c18
 void bloom_script_run2(engine::C4Obj* o) {
     effect_script_run(reinterpret_cast<u8*>(o), effect_script_release2, effect_script_activate2);
 }
-// @gow2 00425d20  SCR_FSWarp's run
+// @gow2 00425d20
 void fswarp_script_run2(engine::C4Obj* o) {
     effect_script_run(reinterpret_cast<u8*>(o), effect_script_release2, effect_script_activate2);
 }
-// @gow2 00425a08  SCR_CameraFilter's run
+// @gow2 00425a08
 void camera_filter_script_run2(engine::C4Obj* o) {
     effect_script_run(reinterpret_cast<u8*>(o), effect_script_release2, effect_script_activate2);
 }
-// @gow2 00425b10  SCR_Fog's (and SCR_LayeredFog's) run
+// @gow2 00425b10
 void fog_script_run2(engine::C4Obj* o) {
     effect_script_run(reinterpret_cast<u8*>(o), effect_script_release2, effect_script_activate2);
 }
 
-}  // namespace gowc::render
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_SonicScream (registered in tmove2.cpp; GOW1's is
-// scr_sonic_scream 0xf9940 in src/gow1/magic/sonic_scream.cpp). GOW2 names the mouth joint by a hash (+0x2c), keeps
-// the query's block on the stack (q.data) and pushes through slot 11; the cone test is GOW1's (0xefae8) with the
-// vectors in another order.
 #include <cmath>
 
 #include "gow1/core/trig.h"
@@ -12,16 +8,16 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;      // the object handle table (12-byte entries from +8: handle, instance, object)
-extern gowc::be<gowc::u32> g_006b9ce8;      // the default level
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
 }
 
 namespace gowc::game {
-s32 model_find_joint2(engine::Model* m, u32 hash);   // 0x256c6c (creature2.cpp)
+s32 model_find_joint2(engine::Model* m, u32 hash);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);   // 0xeeeac (combat_contact2.cpp)
+                 u32 flags);
 
 namespace {
 template <class T>
@@ -30,26 +26,22 @@ be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 f32 f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// the live object of a handle (top bits clear, the table entry still holding it), else null
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(u32(w(e, 8))) : nullptr;
 }
-// an instance's world matrix (brought up to date when it hangs from a parent)
 u8* instance_world(u8* in) {
     if (s16(at<be<u16>>(in, 0x60)) == -1) return in + 0x20;
     if (u64(at<be<u64>>(in, 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(in), engine::g_xform_stamp);
     return in + 0x70;
 }
-// a model's joint j world matrix (the model brought up to date first)
 u8* joint_world(engine::Model* m, s32 j) {
     if (u64(m->stamp) != u64(engine::g_xform_stamp)) engine::model_update(m, engine::g_xform_stamp);
     return reinterpret_cast<u8*>(m->world_joints.get() + j);
 }
 
-// the scream's block (q.data): the mouth, the cone's apex and axis, the template, the cone's cosine
 struct ScreamBlock2 {
     engine::Vec4 origin;   // 0x00
     engine::Vec4 apex;     // 0x10
@@ -57,11 +49,9 @@ struct ScreamBlock2 {
     be<u32> tweak;         // 0x30
     be<f32> cone_cos;      // 0x34
 };
-}  // namespace
+}
 
-// @gow2 00118310  (GOW1 cone_test 0xefae8, the same body; GOW2 passes origin, dir, p) nonzero: the upright segment
-// from p, `len` long, touches the cone at `origin` along `dir` whose half angle has cosine `cos` (p itself inside: at
-// once; else the quadratic along +y). Checked against the asm (tools/gow2_diff.py: only the argument slots differ).
+// @gow2 00118310
 u32 cone_test2(f32 cos, f32 len, engine::Vec4 origin, engine::Vec4 dir, engine::Vec4 p) {
     const f32 dy = f32(p.y) - f32(origin.y);
     const f32 dx = f32(p.x) - f32(origin.x);
@@ -100,11 +90,7 @@ u32 cone_test2(f32 cos, f32 len, engine::Vec4 origin, engine::Vec4 dir, engine::
     return t2 > len ? 0 : 1;
 }
 
-// @gow2 0013e014  (CollQuery report; GOW1 scream_report 0xf9084) SCR_SonicScream's sphere query: the hit shape's
-// instance's first live object (its handle list +0xf4), when its upright segment (slot 24 x 16 tall) touches the
-// cone, is pushed away from the mouth, harder the nearer (the template's near +0x20 / far +0x24 strengths over its
-// range +0x14; byte +0x28 bit 7: level only), times the frame's step, over its mass (slot 23), through slot 11; an
-// object with +0x16c bit 2 and hit volumes first takes a 0-damage hit (team 2). Goes on (0xb). Checked against the asm.
+// @gow2 0013e014
 s32 scream_report2() {
     const u32 shape = coll_hit2().shape;
     u8* in = p8(shape ? u32(*ptr<be<u32>>(shape + 0x18)) : 0u);
@@ -150,10 +136,7 @@ s32 scream_report2() {
     return 0xb;
 }
 
-// @gow2 0013dc20  (GOW1 scr_sonic_scream 0xf9940) SCR_SonicScream (runs every frame; template +0x6c): a sphere query
-// (radius 8 x the range +0x14, about the mouth: the joint hashed at +0x2c, else three quarters up the creature) whose
-// report (scream_report2) pushes the objects in the cone along the template's axis (scream_axis) away; the cone's
-// half angle is atan((+0x18 - +0x1c) / +0x14), its apex +0x1c / that x 16 behind the mouth. Checked against the asm.
+// @gow2 0013dc20
 void scr_sonic_scream2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* obj = handle_obj(w(o, 0x64));
@@ -205,4 +188,4 @@ void scr_sonic_scream2(engine::C4Obj* co) {
     level_touch_bounds2(range * 8.0f, u32(g_006b9ce8), engine::Vec4{cx, cy, cz, range * 16.0f});
 }
 
-}  // namespace gowc::game
+}

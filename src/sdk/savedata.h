@@ -1,12 +1,10 @@
-// SuperMedo God of War Collection PC - cellSaveData (the PS3 save data utility): the structures the game's
-// callbacks fill, in the PS3 layout (big-endian, 32-bit pointers).
 #pragma once
 #include "gowc/types.h"
 
 namespace gowc {
 
 struct CellSaveDataCBResult {
-    be<s32> result;            // 0x00 kCellSaveDataCb*
+    be<s32> result;            // 0x00
     be<u32> progressBarInc;    // 0x04
     be<s32> errNeedSizeKB;     // 0x08
     bep<char> invalidMsg;      // 0x0c
@@ -25,7 +23,6 @@ enum : s32 {
     kCellSaveDataCbErrInvalid = -5,
 };
 
-// cellSaveData* return codes
 enum : u32 {
     kCellSaveDataErrorCbResult = 0x8002b401,
     kCellSaveDataErrorAccess = 0x8002b402,
@@ -62,9 +59,8 @@ struct CellSaveDataSystemFileParam {
 };
 static_assert(sizeof(CellSaveDataSystemFileParam) == 0x610);
 
-// a file of the directory (0x38 bytes)
 struct CellSaveDataFileStat {
-    be<u32> fileType;          // 0x00 kCellSaveDataFileType*
+    be<u32> fileType;          // 0x00
     char reserved1[4];
     be<u64> size;              // 0x08
     be<s64> atime, mtime, ctime;   // 0x10
@@ -87,7 +83,7 @@ struct CellSaveDataStatGet {
     be<u32> isNewData;                     // 0x004
     CellSaveDataDirStat dir;               // 0x008
     CellSaveDataSystemFileParam getParam;  // 0x040
-    be<u32> bind;                          // 0x650 0x100 / 0x200: made on another console / by another user
+    be<u32> bind;                          // 0x650
     be<s32> sizeKB;                        // 0x654
     be<s32> sysSizeKB;                     // 0x658
     be<u32> fileNum;                       // 0x65c
@@ -105,7 +101,7 @@ struct CellSaveDataStatSet {
 static_assert(sizeof(CellSaveDataStatSet) == 0x0c);
 
 struct CellSaveDataFileGet {
-    be<u32> excSize;           // 0x00 bytes the last operation moved
+    be<u32> excSize;           // 0x00
     char reserved[64];
 };
 static_assert(sizeof(CellSaveDataFileGet) == 0x44);
@@ -118,7 +114,7 @@ enum : u32 {
 };
 
 struct CellSaveDataFileSet {
-    be<u32> fileOperation;     // 0x00 kCellSaveDataFileOp*
+    be<u32> fileOperation;     // 0x00
     bep<void> reserved;        // 0x04
     be<u32> fileType;          // 0x08
     u8 secureFileId[16];       // 0x0c
@@ -133,7 +129,7 @@ static_assert(sizeof(CellSaveDataFileSet) == 0x30);
 using CellSaveDataStatCallback = void (*)(CellSaveDataCBResult*, CellSaveDataStatGet*, CellSaveDataStatSet*);
 using CellSaveDataFileCallback = void (*)(CellSaveDataCBResult*, CellSaveDataFileGet*, CellSaveDataFileSet*);
 
-}  // namespace gowc
+}
 
 extern "C" {
 gowc::s32 cellSaveDataAutoLoad2(gowc::u32 version, const char* dirName, gowc::u32 errDialog,

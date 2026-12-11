@@ -1,46 +1,38 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: HeroBreak's `follow` state
-// (hero_break.cpp): messages 0x40c / 0x3f7 / 0x3f1 move it to `broken` (0x3f1 also posts 0x405 to the hero),
-// and every frame (message 100) its node is turned so its up axis follows the first pad's left stick
-// tilt, the hero placed on it.
 #include <cmath>
 
 #include "gow1/engine/object.h"
 #include "gow1/game/hfsm.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;   // the player object (player.cpp): +4 its creature
-extern gowc::u8 g_006d0754[];              // the pads (+0x20 / +0x21 the first pad's left stick)
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::u8 g_006d0754[];
 }
 
 namespace gowc::engine {
 
 struct Actor;
-void actor_set_xform(Actor* a, const Mat4* m);   // 0x60db4 actor.cpp
+void actor_set_xform(Actor* a, const Mat4* m);
 
 namespace {
 
-// the Hfsm's owner (its Obj's +0x18): the node the hero stands on
 WorldNode* follow_node(Hfsm* h) {
     return ptr<WorldNode>(u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0x1c)));
 }
 
-// the node's world matrix (brought up to date) when it follows a joint, else its local one
 const Mat4* node_matrix(WorldNode* n) {
     if (s16(n->joint) == kJointNone) return &n->local;
     if (u64(n->stamp) != u64(g_xform_stamp)) node_update_world(n, g_xform_stamp);
     return &n->world;
 }
 
-// the hero creature
 u32 hero_creature() { return u32(*ptr<be<u32>>(u32(g_player_obj) + 4)); }
 
-}  // namespace
+}
 
-// @gow1 00366c20  HeroBreak follow: handle
+// @gow1 00366c20
 HfsmState* hero_break_follow_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     const u16 type = msg->type;
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
-    // `broken` sits 0xc past the root state
     auto broken = [&] { return reinterpret_cast<HfsmState*>(reinterpret_cast<u8*>(parent) + 0xc); };
     if (type == 0x40c || type == 0x3f7) {
         HfsmState* cur = h->state.get();
@@ -65,7 +57,6 @@ HfsmState* hero_break_follow_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     const f32 m0 = m->m[0], m1 = m->m[1], m2 = m->m[2];
     const f32 t0 = m->m[12], t1 = m->m[13], t2 = m->m[14], t3 = m->m[15];
 
-    // the up axis: (tilt x, 1, tilt z), the stick's bytes around 128 over 2000
     const f32 a = (128.0f - f32(g_006d0754[0x20])) / 2000.0f;
     const f32 c = (128.0f - f32(g_006d0754[0x21])) / 2000.0f;
     f32 ux = a, uy = 1.0f, uz = c;
@@ -75,7 +66,6 @@ HfsmState* hero_break_follow_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         ux = a * uy;
         uz = c * uy;
     }
-    // the side axis: up x the node's first row
     f32 sz = std::fmaf(uy, m0, -(ux * m1));
     f32 sx = std::fmaf(uz, m1, -(uy * m2));
     f32 sy = std::fmaf(ux, m2, -(uz * m0));
@@ -86,7 +76,6 @@ HfsmState* hero_break_follow_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         sx = sx * k;
         sy = sy * k;
     }
-    // the first row again: side x up
     f32 fz = std::fmaf(sy, ux, -(sx * uy));
     f32 fx = std::fmaf(sz, uy, -(sy * uz));
     f32 fy = std::fmaf(sx, uz, -(sz * ux));
@@ -107,5 +96,5 @@ HfsmState* hero_break_follow_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return nullptr;
 }
 
-}  // namespace gowc::engine
+}
 

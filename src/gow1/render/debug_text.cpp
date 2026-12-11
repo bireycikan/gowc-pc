@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the renderer's debug text queue (see debug_text.h).
 #include "gow1/render/debug_text.h"
 #include "gow1/render/video.h"
 #include "gowc/game.h"
@@ -16,8 +15,7 @@ DebugTextQueue& debug_text_queue() {
     return *reinterpret_cast<DebugTextQueue*>(g_renderer_state + GOWC_PICK(0x30d04, 0x30d3c));
 }
 
-// @gow1 0014eeac @gow2 00241de0  everything queued, scaled to the screen layout: text at (x, y); boxes flipped to y-up
-// (height - y + 4) and clamped to the debug space. A queue that is empty is not reset.
+// @gow1 0014eeac @gow2 00241de0
 void debug_text_flush() {
     DebugTextQueue& q = debug_text_queue();
     if (s32(q.count) == 0) return;
@@ -49,4 +47,4 @@ void debug_text_flush() {
     q.strings_used = 0;
 }
 
-}  // namespace gowc::render
+}

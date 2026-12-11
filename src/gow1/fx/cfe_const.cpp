@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFEConst_float (vt 0x4d9378).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,7 +11,7 @@ namespace gowc::fx {
 
 struct CfeConst {
     bep<const void> vt;   // +0x00
-    be<f32> value;        // +0x04  property 0xdcb67730
+    be<f32> value;        // +0x04
 };
 GOWC_OFFSET(CfeConst, value, 0x04);
 GOWC_SIZE(CfeConst, 0x08);
@@ -83,5 +82,5 @@ u32 cfe_const_serialize(CfeConst* self, EvalBinWriter* w, void* helper) {
     return eval_serialize_header(self, 8, w, helper) + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}
 

@@ -1,13 +1,3 @@
-// SuperMedo GoW Collection decomp: GOW2's SCR_TurnToRock script run (0x1401d4, registered in tmove2.cpp) and the run
-// it hands over to (0x13fe34). Each checked against the asm.
-//
-// A creature turning to stone: once its animation control's clip time (+0xac -> +0x20) is past the template's +0x10
-// the stone effect named by its definition (+0x5c self-relative name) is put where the creature is (in the creature's
-// level when it is held by the hero: +0x16c bit 0x200000, the holder +0x17c), and the run goes on as
-// turn_to_rock_end2: at clip time 0.99 the creature's tint is reset and, when it has a stone object (slot 29), that
-// object's first handle becomes the hero's held object (0x58dde0) when the creature is the hero's own; without one a
-// creature that is not the hero is told 0x405.
-
 #include <cstring>
 
 #include "gow1/engine/c4_object.h"
@@ -15,22 +5,22 @@
 #include "gow2/game/effect_handle2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the handle table
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::u8 g_0058dde0[4];           // the hero's held object's handle (hero_stats2.cpp)
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_0058dde0[4];
 }
 
 namespace gowc::engine {
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-u32 level_find(u8* level, const char* name);                        // 0x2baed8 (class_loader.cpp)
-}  // namespace gowc::engine
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+u32 level_find(u8* level, const char* name);
+}
 
 namespace gowc::orb {
-void fx_handle_construct_named2(FxHandle2* h, const char* name, u32 flags);   // 0xc7dfc (effect_handle2.cpp)
-}  // namespace gowc::orb
+void fx_handle_construct_named2(FxHandle2* h, const char* name, u32 flags);
+}
 
 namespace gowc::game {
-void actor_tint_tree2(u8* a, engine::Vec4 tint);   // 0x64340 (creature2.cpp)
+void actor_tint_tree2(u8* a, engine::Vec4 tint);
 
 namespace {
 template <class T>
@@ -42,10 +32,7 @@ u8* handle_obj(u32 h) {
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-// the object's virtual slot at PS3 byte offset `off` (n1: through engine::vcall; the object's table is the port's
-// host table of function pointers, not PS3 words)
 template <class R, class... A> R vslot(u8* o, u32 off, A... a) { return engine::vcall<R>(o, off / 4, a...); }
-// the animation control's clip time (slot 13 -> +0xac -> +0x20), `none` without one
 bool clip_time(u8* o, f32* t) {
     u8* ctl = vslot<u8*>(o, 0x34);
     if (!ctl) return false;
@@ -53,14 +40,14 @@ bool clip_time(u8* o, f32* t) {
     if (u8* c = p8(w(ctl, 0xac))) *t = at<be<f32>>(c, 0x20);
     return true;
 }
-constexpr u32 kHeld = 0x200000u;   // +0x16c: held by the hero
-}  // namespace
+constexpr u32 kHeld = 0x200000u;
+}
 
-// @gow2 0013fe34  SCR_TurnToRock's second run (see the file comment); one shot at clip time 0.99
+// @gow2 0013fe34
 void turn_to_rock_end2(engine::C4Obj* co) {
     u8* s = reinterpret_cast<u8*>(co);
     u8* o = handle_obj(w(s, 0x64));
-    if (!o) return;   // (the PS3 goes on with a null object)
+    if (!o) return;
     if (u32(w(o, 0x16c)) & kHeld) w(p8(u32(g_00577968)), 0x18) = 0u;
     u8* ctl = vslot<u8*>(o, 0x34);
     if (!ctl || !w(ctl, 0xac) || !(f32(at<be<f32>>(p8(w(ctl, 0xac)), 0x20)) > 0.99f)) return;
@@ -85,12 +72,11 @@ void turn_to_rock_end2(engine::C4Obj* co) {
     at<be<u16>>(s, 0x2a) = 0xffff;
 }
 
-// @gow2 001401d4  SCR_TurnToRock run (see the file comment): the hero's held creature also clears the hero's +0x18
-// and sets its +0x34 to the hit volumes' +0xb0 -> +0x68 each frame
+// @gow2 001401d4
 void scr_turn_to_rock2(engine::C4Obj* co) {
     u8* s = reinterpret_cast<u8*>(co);
     u8* o = handle_obj(w(s, 0x64));
-    if (!o) return;   // (the PS3 goes on with a null object)
+    if (!o) return;
     if (u32(w(o, 0x16c)) & kHeld) {
         u8* hero = p8(u32(g_00577968));
         w(hero, 0x18) = 0u;
@@ -109,9 +95,8 @@ void scr_turn_to_rock2(engine::C4Obj* co) {
         engine::ObjClass* c22 = engine::class_by_type(22);
         if (!(u32(w(o, 0x16c)) & kHeld)) {
             fx = orb::fx_handle_alloc2(p8(c22->vt->slot_48(c22)));
-            if (fx) orb::fx_handle_construct_named2(fx, name, 0);   // (the PS3 does not check fx)
+            if (fx) orb::fx_handle_construct_named2(fx, name, 0);
         } else {
-            // the holder's instance (no check of the handle's top bits, as the PS3)
             const u32 h = w(o, 0x17c);
             u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
             u8* hi = u32(w(e, 0)) == h ? p8(w(e, 4)) : nullptr;
@@ -131,7 +116,6 @@ void scr_turn_to_rock2(engine::C4Obj* co) {
             c22->vt->slot_44(c22);
         }
         if (fx && s32(u32(fx->flags)) >= 0) {
-            // the effect's local matrix = the creature's; its stamp touched
             u8* fi = reinterpret_cast<u8*>(fx->instance.get());
             std::memcpy(fi + 0x20, in + 0x20, 0x40);
             const u64 st = u64(engine::g_xform_stamp) + 1;
@@ -142,4 +126,4 @@ void scr_turn_to_rock2(engine::C4Obj* co) {
     at<bep<void>>(s, 0x3c) = reinterpret_cast<void*>(turn_to_rock_end2);
 }
 
-}  // namespace gowc::game
+}

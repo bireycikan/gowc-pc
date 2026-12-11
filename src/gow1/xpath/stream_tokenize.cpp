@@ -1,12 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath token_syntax_decoder::
-// v_tokenize_expression (0x317a50). Merges adjacent single-char tokens into !=, ::, //, .., <=, >=.
 #include "gow1/mem/heap.h"
 #include "gow1/xpath/xpath.h"
 
 namespace gowc::xpath {
 
 struct XPathToken {
-    bep<char> text;           // +0x00  owned literal ("..", "//", …)
+    bep<char> text;           // +0x00
     be<s32> lex;              // +0x04
     bep<XPathToken> next;     // +0x08
     bep<XPathToken> prev;     // +0x0c
@@ -36,7 +34,6 @@ static void replace_pair(TokenList* list, XPathToken* cur, s32 new_lex, char c0,
     buf[2] = 0;
     cur->text = buf;
     cur->lex = new_lex;
-    // unlink nxt from the list
     XPathToken* after = nxt->next.get();
     cur->next = after;
     if (after) after->prev = cur;
@@ -69,29 +66,27 @@ void stream_tokenize_expression(void* decoder) {
         s32 b = nxt->lex;
         bool merged = false;
         if (a < 0x1c) {
-            // single-char starters that combine with the next token
-            if (a == 8 /*dot*/ && b == 8) {
-                replace_pair(list, cur, 0x21 /*..*/, '.', '.');
+            if (a == 8 && b == 8) {
+                replace_pair(list, cur, 0x21, '.', '.');
                 merged = true;
-            } else if (a == 6 /*slash*/ && b == 6) {
-                replace_pair(list, cur, 0x20 /*//*/, '/', '/');
+            } else if (a == 6 && b == 6) {
+                replace_pair(list, cur, 0x20, '/', '/');
                 merged = true;
-            } else if (a == 0xb /*colon*/ && b == 0xb) {
-                replace_pair(list, cur, 0x1f /*::*/, ':', ':');
+            } else if (a == 0xb && b == 0xb) {
+                replace_pair(list, cur, 0x1f, ':', ':');
                 merged = true;
-            } else if (a == 0x15 /*<*/ && b == 0x17 /*=*/) {
-                replace_pair(list, cur, 0x23 /*<=*/, '<', '=');
+            } else if (a == 0x15 && b == 0x17) {
+                replace_pair(list, cur, 0x23, '<', '=');
                 merged = true;
-            } else if (a == 0x16 /*>*/ && b == 0x17) {
-                replace_pair(list, cur, 0x24 /*>=*/, '>', '=');
+            } else if (a == 0x16 && b == 0x17) {
+                replace_pair(list, cur, 0x24, '>', '=');
                 merged = true;
-            } else if (a == 0x1b /*!*/ && b == 0x17) {
-                replace_pair(list, cur, 0x22 /*!=*/, '!', '=');
+            } else if (a == 0x1b && b == 0x17) {
+                replace_pair(list, cur, 0x22, '!', '=');
                 merged = true;
             }
         }
         if (merged) {
-            // stay on the merged token so the next iteration looks at its new neighbour
             list->current = cur;
             continue;
         }
@@ -99,4 +94,4 @@ void stream_tokenize_expression(void* decoder) {
     }
 }
 
-}  // namespace gowc::xpath
+}

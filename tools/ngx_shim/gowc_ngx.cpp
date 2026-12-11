@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: gowc_ngx.dll, the MSVC shim around NVIDIA's NGX library
-// (DLSS Super Resolution / DLAA). Interface: src/platform/rsx/ngx_shim_api.h. Build: work/k5/build_ngx_shim.sh
-// (MSVC, /MD, links third_party/dlss/lib/nvsdk_ngx_d.lib). Uses the SDK's documented calls only (nvsdk_ngx.h,
-// nvsdk_ngx_helpers.h / _d3d.h).
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <d3d12.h>
@@ -20,8 +16,8 @@
 namespace {
 
 gowc_ngx_log_fn g_log = nullptr;
-NVSDK_NGX_Parameter* g_caps = nullptr;     // capability parameters (from NVSDK_NGX_D3D12_GetCapabilityParameters)
-NVSDK_NGX_Parameter* g_params = nullptr;   // parameters for create / evaluate
+NVSDK_NGX_Parameter* g_caps = nullptr;
+NVSDK_NGX_Parameter* g_params = nullptr;
 NVSDK_NGX_Handle* g_feature = nullptr;
 bool g_inited = false;
 std::wstring g_exe_dir;
@@ -50,7 +46,7 @@ NVSDK_NGX_PerfQuality_Value perf_value(int q) {
     }
 }
 
-}  // namespace
+}
 
 extern "C" {
 
@@ -66,8 +62,7 @@ __declspec(dllexport) int gowc_ngx_init(ID3D12Device* dev, const wchar_t* exe_di
     info.PathListInfo.Length = 1;
     info.LoggingInfo.LoggingCallback = ngx_log;
     info.LoggingInfo.MinimumLoggingLevel = NVSDK_NGX_LOGGING_LEVEL_OFF;
-    info.LoggingInfo.DisableOtherLoggingSinks = true;   // no NGX log files beside the game
-    // a project id of our own (no NVIDIA application id): the documented path for custom engines
+    info.LoggingInfo.DisableOtherLoggingSinks = true;
     NVSDK_NGX_Result r = NVSDK_NGX_D3D12_Init_with_ProjectID("8d1c6f2e-3b7a-4e95-9c40-5a2f17e3b6d1", NVSDK_NGX_ENGINE_TYPE_CUSTOM,
                                                              "1.0", data_dir ? data_dir : g_exe_dir.c_str(), dev, &info);
     if (NVSDK_NGX_FAILED(r)) {
@@ -108,7 +103,7 @@ __declspec(dllexport) int gowc_ngx_init(ID3D12Device* dev, const wchar_t* exe_di
 
 __declspec(dllexport) int gowc_ngx_render_size(uint32_t out_w, uint32_t out_h, int quality, uint32_t* render_w, uint32_t* render_h) {
     if (!g_caps) return 0;
-    if (quality == 0) { *render_w = out_w; *render_h = out_h; return 1; }   // DLAA: native
+    if (quality == 0) { *render_w = out_w; *render_h = out_h; return 1; }
     unsigned int ow = 0, oh = 0, xw = 0, xh = 0, nw = 0, nh = 0;
     float sharp = 0;
     NVSDK_NGX_Result r = NGX_DLSS_GET_OPTIMAL_SETTINGS(g_caps, out_w, out_h, perf_value(quality), &ow, &oh, &xw, &xh, &nw, &nh, &sharp);
@@ -155,7 +150,7 @@ __declspec(dllexport) int gowc_ngx_evaluate(ID3D12GraphicsCommandList* cl, const
     NVSDK_NGX_D3D12_DLSS_Eval_Params p{};
     p.Feature.pInColor = e->color;
     p.Feature.pInOutput = e->output;
-    p.Feature.InSharpness = 0.0f;   // (DLSS's own sharpening is deprecated)
+    p.Feature.InSharpness = 0.0f;
     p.pInDepth = e->depth;
     p.pInMotionVectors = e->motion;
     p.InJitterOffsetX = e->jitter_x;
@@ -188,4 +183,4 @@ __declspec(dllexport) void gowc_ngx_shutdown(ID3D12Device* dev) {
     g_inited = false;
 }
 
-}  // extern "C"
+}

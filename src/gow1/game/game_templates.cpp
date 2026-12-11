@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the tweak templates game_init() makes on the game heap
-// (0x6d0954): camera effects, orbs, arrows, attachments, ropes, ... Each lists the tweakable fields of its
-// object as {name, kind, offset}; the PS3 builds a sample object on the stack only to take the offsets.
 #include "gow1/foe/combat_ctl.h"
 #include "gow1/fx/thing_on_a_spring.h"
 #include "gow1/magic/medusa_head.h"
@@ -21,90 +18,88 @@
 #include "gow1/game/cloth.h"
 #include "gow1/game/chest.h"
 #include "gow1/game/template_kinds_b.h"
-// B's functions (relinked from their fn_ bridges)
-namespace gowc::vfs { void template_instance_drop_ref(TweakTemplate* t, u16 ref); }   // 0x1ca738 vfs_b.cpp
+namespace gowc::vfs { void template_instance_drop_ref(TweakTemplate* t, u16 ref); }
 namespace gowc::game {
-void cloth_instance_destroy(vfs::TemplateInstance* inst);    // 0x37d81c game_templates_b2.cpp
-void wad_info_group_extra_dtor(vfs::TweakTemplate* t);        // 0x361470 game_templates_b2.cpp
-void wad_info_group_extra_destroy(vfs::TweakTemplate* t);     // 0x361484
-extern const vfs::TemplateInstanceVt k_wad_info_sample_vt;   // 0x4d2d68 game_templates_b.cpp
-void wad_info_group_instance_dtor(vfs::TemplateInstance* inst);     // 0xde678 game_templates_b.cpp
-void wad_info_group_instance_destroy(vfs::TemplateInstance* inst);  // 0xde5bc
-void wad_info_instance_dtor(vfs::TemplateInstance* inst);           // 0xde884
-void wad_info_instance_destroy(vfs::TemplateInstance* inst);        // 0xde1b4
-void attachment_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void bonus_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void brkb_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void camera_dof_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void camera_filter_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void camera_shake_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void csm_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void fog_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void force_feedback_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void game_instance_destruct(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void game_template_destroy(gowc::vfs::TweakTemplate* t);   // game_templates_b.cpp
-void game_template_dtor(gowc::vfs::TweakTemplate* t);   // game_templates_b.cpp
-void game_template_free_instance(gowc::vfs::TweakTemplate* t, gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void push_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void sky_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void tandf_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
-void time_warp_blur_instance_destroy(gowc::vfs::TemplateInstance* i);   // game_templates_b.cpp
+void cloth_instance_destroy(vfs::TemplateInstance* inst);
+void wad_info_group_extra_dtor(vfs::TweakTemplate* t);
+void wad_info_group_extra_destroy(vfs::TweakTemplate* t);
+extern const vfs::TemplateInstanceVt k_wad_info_sample_vt;
+void wad_info_group_instance_dtor(vfs::TemplateInstance* inst);
+void wad_info_group_instance_destroy(vfs::TemplateInstance* inst);
+void wad_info_instance_dtor(vfs::TemplateInstance* inst);
+void wad_info_instance_destroy(vfs::TemplateInstance* inst);
+void attachment_instance_destroy(gowc::vfs::TemplateInstance* i);
+void bonus_instance_destroy(gowc::vfs::TemplateInstance* i);
+void brkb_instance_destroy(gowc::vfs::TemplateInstance* i);
+void camera_dof_instance_destroy(gowc::vfs::TemplateInstance* i);
+void camera_filter_instance_destroy(gowc::vfs::TemplateInstance* i);
+void camera_shake_instance_destroy(gowc::vfs::TemplateInstance* i);
+void csm_instance_destroy(gowc::vfs::TemplateInstance* i);
+void fog_instance_destroy(gowc::vfs::TemplateInstance* i);
+void force_feedback_instance_destroy(gowc::vfs::TemplateInstance* i);
+void game_instance_destruct(gowc::vfs::TemplateInstance* i);
+void game_template_destroy(gowc::vfs::TweakTemplate* t);
+void game_template_dtor(gowc::vfs::TweakTemplate* t);
+void game_template_free_instance(gowc::vfs::TweakTemplate* t, gowc::vfs::TemplateInstance* i);
+void push_instance_destroy(gowc::vfs::TemplateInstance* i);
+void sky_instance_destroy(gowc::vfs::TemplateInstance* i);
+void tandf_instance_destroy(gowc::vfs::TemplateInstance* i);
+void time_warp_blur_instance_destroy(gowc::vfs::TemplateInstance* i);
 }
 
-extern gowc::bep<gowc::vfs::TweakTemplate> g_balance_meter_template;   // the BalanceMeter template (foe/balance_meter.cpp)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_balance_meter_template;
 
-namespace gowc::rope { vfs::TemplateInstance* rope_template_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num); }   // rope.cpp
-namespace gowc::rope { void rope_template_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* i); }   // rope.cpp
-namespace gowc::game { void balance_meter_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }   // 0x36a2b8 (B)
-namespace gowc::game { void play_fx_instance_dtor(gowc::vfs::TemplateInstance* i); }   // 0x36d19c (B)
-namespace gowc::game { void play_fx_instance_destroy(gowc::vfs::TemplateInstance* i); }   // 0x36d4e0 (B)
-namespace gowc::game { vfs::TemplateInstance* balance_meter_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num); }   // 0x36a09c (B)
+namespace gowc::rope { vfs::TemplateInstance* rope_template_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num); }
+namespace gowc::rope { void rope_template_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* i); }
+namespace gowc::game { void balance_meter_add_dir(gowc::vfs::TweakTemplate* t, const char* p, const char* n, gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void play_fx_instance_dtor(gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { void play_fx_instance_destroy(gowc::vfs::TemplateInstance* i); }
+namespace gowc::game { vfs::TemplateInstance* balance_meter_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num); }
 extern "C" {
-// the templates' tables, not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b658;   // the ForceFeedback template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00560a18;   // the CombatFileSet template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561e58;   // the WadInfoGroup template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561e5c;   // the WadInfo template
-extern gowc::be<gowc::u32> g_00563760;   // set when a Cloth instance is made
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00563764;   // the Cloth template
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b658;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00560a18;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561e58;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561e5c;
+extern gowc::be<gowc::u32> g_00563760;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00563764;
 extern gowc::bep<gowc::vfs::TweakTemplate> g_0053afa0;
-extern gowc::bep<void> g_0053533c;      // the DTre template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00535134;   // the AI1 template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b638;   // the Translate template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ad48;   // the Bonus template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6a4;   // the CameraShake template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6b0;   // the Fog template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a690;   // the CameraFilter template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6a0;   // the TimeWarpBlur template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a698;   // the CameraDOF template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b634;   // the Orb template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c;   // the OrbEmitter template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b618;   // the Arrow template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;   // the ArrowEmitter template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0056096c;   // the Attachment template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;   // the MFX template
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ae18;   // the Rope template
+extern gowc::bep<void> g_0053533c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00535134;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b638;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ad48;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6a4;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6b0;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a690;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6a0;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a698;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b634;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b63c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b618;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0056096c;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ae18;
 }
 
 namespace gowc::game {
-extern mem::Pool* g_soldier_template_pool;   // ai_scripts.cpp 0x535130
+extern mem::Pool* g_soldier_template_pool;
 
-extern bep<mem::Pool> g_aim_joint_pools[4];   // effects_misc.cpp (also the template instances' pools)
-extern mem::Pool* g_sky_pool;                 // effects_misc.cpp 0x53b17c, MFX instances too
-extern mem::Pool* g_windup_pool;              // effects_misc.cpp 0x53a708, Push instances
-extern mem::Pool* g_tu_00046d6c_pool;         // hero_viewport.cpp 0x53a094, Brkb instances
-extern mem::Pool* g_music_playlist_pool;      // behaviours.cpp 0x560964, Attachment instances too
-extern mem::Pool* g_magic_pool;               // behaviours.cpp 0x562260, PlayFX instances too
-extern mem::Pool* g_grow_adult_pool;          // behaviours.cpp 0x561eb4, Concussion instances too
-extern mem::Pool* g_balance_meter_pool;       // behaviours.cpp 0x561ea8, GrowChar instances too
-extern mem::Pool* g_timed_press_pool;         // behaviours.cpp 0x561f20, SubTrack instances too
-extern mem::Pool* g_player_stats_pool;        // effects_misc.cpp 0x53ad64, Bonus instances too
-extern mem::Pool* g_tu_00092efc_pool;         // effects_misc.cpp 0x53af9c, Sold instances too
-extern mem::Pool* g_fog_pool;                 // effects_misc.cpp 0x53a6a8, Fog instances too
-extern bep<mem::Pool> g_tu_000a9104_pools[2]; // effects_misc.cpp 0x53b608, Arrow [0] / ArrowEmitter [1]
-extern bep<mem::Pool> g_arrow_pools[3];       // effects_misc.cpp 0x53b620: [0] Translate, [1] OrbEmitter, [2] Orb
-extern bep<mem::Pool> g_pandora_pools[3];     // behaviours.cpp 0x561e48, WadInfo [0] / WadInfoGroup [1]
-extern be<u32> g_wad_info_prefilling;         // behaviours.cpp 0x561e54
+extern bep<mem::Pool> g_aim_joint_pools[4];
+extern mem::Pool* g_sky_pool;
+extern mem::Pool* g_windup_pool;
+extern mem::Pool* g_tu_00046d6c_pool;
+extern mem::Pool* g_music_playlist_pool;
+extern mem::Pool* g_magic_pool;
+extern mem::Pool* g_grow_adult_pool;
+extern mem::Pool* g_balance_meter_pool;
+extern mem::Pool* g_timed_press_pool;
+extern mem::Pool* g_player_stats_pool;
+extern mem::Pool* g_tu_00092efc_pool;
+extern mem::Pool* g_fog_pool;
+extern bep<mem::Pool> g_tu_000a9104_pools[2];
+extern bep<mem::Pool> g_arrow_pools[3];
+extern bep<mem::Pool> g_pandora_pools[3];
+extern be<u32> g_wad_info_prefilling;
 
 struct ConcussionStatics {
     bep<mem::Pool> pool_b;
@@ -112,16 +107,14 @@ struct ConcussionStatics {
     u8 sequences[6][5];
     u8 _unk_26[0x36];
 };
-extern ConcussionStatics g_concussion;   // behaviours.cpp 0x561ec4
+extern ConcussionStatics g_concussion;
 
 struct GazePools {
     bep<mem::Pool> pool_b;
     bep<mem::Pool> pool_a;
 };
-extern GazePools g_gaze_pools;           // behaviours.cpp 0x5620f4
+extern GazePools g_gaze_pools;
 
-// ---- template instances: every template's slot 0x10 has this shape, with its own allocator, tables and
-// defaults; instances keep a change stamp (render::g_video.frame when one of their variables changes)
 namespace {
 
 struct InstanceKind {
@@ -138,8 +131,8 @@ vfs::TemplateInstance* make_instance(vfs::TweakTemplate* t, const char* path, co
     inst->ref_num = u16(ref_num);
     inst->vt = k.vt;
     std::memset(inst->_04, 0, sizeof inst->_04);
-    inst->dir_block = nullptr;   // (the base instance's +8 / +0xc cleared too: a pool block holds old data,
-    inst->dir_pool = nullptr;    //  and the destructor frees +8 into +0xc's pool when set; e.g. 0xdde08)
+    inst->dir_block = nullptr;
+    inst->dir_pool = nullptr;
     inst->uses = 0;
     vfs::instance_dir_create(path, name, t, inst, k.dir_vt);
     char full[0x80];
@@ -150,8 +143,6 @@ vfs::TemplateInstance* make_instance(vfs::TweakTemplate* t, const char* path, co
     return inst;
 }
 
-// slot 0x14 of every game template (the same shape in each): another directory for an instance (one more
-// use), then its defaults set again
 void add_instance_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst,
                       const InstanceKind& k) {
     inst->uses = u16(u16(inst->uses) + 1);
@@ -161,8 +152,6 @@ void add_instance_dir(vfs::TweakTemplate* t, const char* path, const char* name,
     k.init(inst, full);
 }
 
-// slot 0x14 of the templates whose instances keep their values (CameraDOF, CameraFilter, TimeWarpBlur, Sold):
-// the same, but nothing is set again (the "path/name" is still formatted, then unused)
 void add_instance_dir_only(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst,
                            const vfs::InstanceDirVt* dir_vt) {
     inst->uses = u16(u16(inst->uses) + 1);
@@ -180,7 +169,6 @@ void stamp(vfs::TemplateInstance* inst, u32 offset) {
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(inst) + offset) = u32(render::g_video.frame);
 }
 
-// an instance directory table: the base's slots, the type's destructors and change slot
 constexpr vfs::InstanceDirVt instance_dir_vt(void (*dtor)(vfs::Object*), void (*destroy)(vfs::Object*),
                                              void (*changed)(vfs::InstanceDir*)) {
     return {{dtor, destroy, vfs::object_set_name, vfs::object_set_hash, vfs::instance_dir_remove_at,
@@ -189,7 +177,7 @@ constexpr vfs::InstanceDirVt instance_dir_vt(void (*dtor)(vfs::Object*), void (*
             changed};
 }
 
-}  // namespace
+}
 
 namespace {
 
@@ -201,12 +189,10 @@ vfs::TweakTemplate* new_template(const char* name, const vfs::TweakTemplateVt* v
     return t;
 }
 u32 h(const char* n) { return engine::name_hash_cased(n, 0); }
-void template_slot_0c(vfs::TweakTemplate*) {}   // (0x34c798: nothing)
+void template_slot_0c(vfs::TweakTemplate*) {}
 
-}  // namespace
+}
 
-// slot 0x08 of every game template (the same code in each): an instance's use dropped; the last one drops
-// the instance from the template
 // @gow1 0035f998 @gow1 0037d2f4 @gow1 003527d4 @gow1 003546c4 @gow1 00352818 @gow1 00352790 @gow1 0035285c
 // @gow1 0035cba4 @gow1 0035cb60 @gow1 0035b738 @gow1 0035b77c @gow1 0035f490 @gow1 0036a028 @gow1 0035afa4
 // @gow1 0035771c @gow1 0035cbe8 @gow1 00356e70 @gow1 0034c908 @gow1 003595e8 @gow1 00360eb8 @gow1 00360e74 @gow1 0036e418 @gow1 0036e3d4 @gow1 0036e390 @gow1 0036dc74 @gow1 0036d46c @gow1 0036cc28 @gow1 0036c490 @gow1 0036b5ec @gow1 0036b548 @gow1 0036ade0 @gow1 0036a948 @gow1 0036995c @gow1 0035e778 @gow1 0035e6d4 @gow1 0035a674 @gow1 003565f8 @gow1 00355f68 @gow1 00355880 @gow1 0034f864
@@ -220,9 +206,8 @@ void template_instance_drop(vfs::TweakTemplate* t, vfs::TemplateInstance* inst) 
 
 namespace {
 
-}  // namespace
+}
 
-// ---- CameraShake instances (0x28 bytes): 4 fields from 0x14, a change stamp at 0x24
 namespace {
 
 // @gow1 0005ec40
@@ -237,7 +222,7 @@ void camera_shake_init(vfs::TemplateInstance* inst, const char*) {
     f[2] = 0.0f;
 }
 
-// @gow1 00352664  @gow1-inline 0005e8c0
+// @gow1 00352664 @gow1-inline 0005e8c0
 void camera_shake_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0x24); }
 // @gow1 00353a40
 void camera_shake_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
@@ -251,20 +236,20 @@ const vfs::InstanceDirVt k_camera_shake_dir_vt =
 
 const InstanceKind k_camera_shake_kind = {camera_shake_alloc, &k_camera_shake_instance_vt, &k_camera_shake_dir_vt,
                                    camera_shake_init};
-// @gow1 00352d94  slot 0x10
+// @gow1 00352d94
 vfs::TemplateInstance* camera_shake_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_camera_shake_kind);
 }
-// @gow1 003528a0  slot 0x14
+// @gow1 003528a0
 void camera_shake_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_camera_shake_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_camera_shake_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(camera_shake_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(camera_shake_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1a10
-// @gow1 0005f6b4  the "CameraShake" tweak template, made on the heap at 0x6d0954
+// @gow1 0005f6b4
 void camera_shake_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("CameraShake", &k_camera_shake_vt);
@@ -306,20 +291,20 @@ const vfs::InstanceDirVt k_fog_dir_vt =
     instance_dir_vt(fog_dir_destruct, fog_dir_destroy, fog_dir_changed);   // @gow1 004d1ba0
 
 const InstanceKind k_fog_kind = {fog_alloc, &k_fog_instance_vt, &k_fog_dir_vt, fog_init};
-// @gow1 00354800  slot 0x10
+// @gow1 00354800
 vfs::TemplateInstance* fog_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_fog_kind);
 }
-// @gow1 00354a44  slot 0x14
+// @gow1 00354a44
 void fog_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_fog_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_fog_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(fog_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(fog_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1b78
-// @gow1 000646f4  the "Fog" tweak template, made on the heap at 0x6d0954
+// @gow1 000646f4
 void fog_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Fog", &k_fog_vt);
@@ -366,13 +351,13 @@ const vfs::TemplateInstanceVt k_camera_filter_instance_vt = {gowc::game::game_in
 const vfs::InstanceDirVt k_camera_filter_dir_vt =
     instance_dir_vt(camera_filter_dir_destruct, camera_filter_dir_destroy, camera_filter_dir_changed);   // @gow1 004d19a8
 
-// @gow1 00352f68  slot 0x10
+// @gow1 00352f68
 vfs::TemplateInstance* camera_filter_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {camera_filter_alloc, &k_camera_filter_instance_vt, &k_camera_filter_dir_vt,
                                    camera_filter_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 00353680  slot 0x14
+// @gow1 00353680
 void camera_filter_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir_only(t, path, name, inst, &k_camera_filter_dir_vt);
 }
@@ -419,13 +404,13 @@ const vfs::TemplateInstanceVt k_time_warp_blur_instance_vt = {gowc::game::game_i
 const vfs::InstanceDirVt k_time_warp_blur_dir_vt =
     instance_dir_vt(time_warp_blur_dir_destruct, time_warp_blur_dir_destroy, time_warp_blur_dir_changed);   // @gow1 004d18b8
 
-// @gow1 003532a8  slot 0x10
+// @gow1 003532a8
 vfs::TemplateInstance* time_warp_blur_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {time_warp_blur_alloc, &k_time_warp_blur_instance_vt, &k_time_warp_blur_dir_vt,
                                    time_warp_blur_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 00353524  slot 0x14
+// @gow1 00353524
 void time_warp_blur_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir_only(t, path, name, inst, &k_time_warp_blur_dir_vt);
 }
@@ -453,21 +438,21 @@ const vfs::TemplateInstanceVt k_camera_dof_instance_vt = {gowc::game::game_insta
 const vfs::InstanceDirVt k_camera_dof_dir_vt =
     instance_dir_vt(camera_dof_dir_destruct, camera_dof_dir_destroy, camera_dof_dir_changed);   // @gow1 004d1930
 
-// @gow1 00353108  slot 0x10
+// @gow1 00353108
 vfs::TemplateInstance* camera_dof_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {camera_dof_alloc, &k_camera_dof_instance_vt, &k_camera_dof_dir_vt, camera_dof_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 00353d20  slot 0x14
+// @gow1 00353d20
 void camera_dof_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir_only(t, path, name, inst, &k_camera_dof_dir_vt);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_camera_filter_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(camera_filter_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(camera_filter_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1980
-// @gow1 0005eef4  the "CameraFilter" tweak template, made on the heap at 0x6d0954
+// @gow1 0005eef4
 void camera_filter_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("CameraFilter", &k_camera_filter_vt);
@@ -487,7 +472,7 @@ void camera_filter_template_init() {
 
 static const vfs::TweakTemplateVt k_time_warp_blur_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(time_warp_blur_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(time_warp_blur_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1890
-// @gow1 0005f35c  the "TimeWarpBlur" tweak template, made on the heap at 0x6d0954
+// @gow1 0005f35c
 void time_warp_blur_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("TimeWarpBlur", &k_time_warp_blur_vt);
@@ -511,7 +496,7 @@ void time_warp_blur_template_init() {
 
 static const vfs::TweakTemplateVt k_camera_dof_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(camera_dof_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(camera_dof_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1908
-// @gow1 0005f190  the "CameraDOF" tweak template, made on the heap at 0x6d0954
+// @gow1 0005f190
 void camera_dof_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("CameraDOF", &k_camera_dof_vt);
@@ -573,20 +558,20 @@ const vfs::InstanceDirVt k_orb_dir_vt =
     instance_dir_vt(orb_dir_destruct, orb_dir_destroy, orb_dir_changed);   // @gow1 004d2590
 
 const InstanceKind k_orb_kind = {orb_alloc, &k_orb_instance_vt, &k_orb_dir_vt, orb_init};
-// @gow1 0035d450  slot 0x10
+// @gow1 0035d450
 vfs::TemplateInstance* orb_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_orb_kind);
 }
-// @gow1 0035d700  slot 0x14
+// @gow1 0035d700
 void orb_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_orb_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_orb_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(orb_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(orb_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2568
-// @gow1 000b1e9c  the "Orb" tweak template, made on the heap at 0x6d0954
+// @gow1 000b1e9c
 void orb_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Orb", &k_orb_vt);
@@ -662,20 +647,20 @@ const vfs::InstanceDirVt k_orb_emitter_dir_vt =
 
 const InstanceKind k_orb_emitter_kind = {orb_emitter_alloc, &k_orb_emitter_instance_vt, &k_orb_emitter_dir_vt,
                                    orb_emitter_init};
-// @gow1 0035d200  slot 0x10
+// @gow1 0035d200
 vfs::TemplateInstance* orb_emitter_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_orb_emitter_kind);
 }
-// @gow1 0035d87c  slot 0x14
+// @gow1 0035d87c
 void orb_emitter_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_orb_emitter_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_orb_emitter_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(orb_emitter_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(orb_emitter_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d25e0
-// @gow1 000b18c4  the "OrbEmitter" tweak template, made on the heap at 0x6d0954
+// @gow1 000b18c4
 void orb_emitter_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("OrbEmitter", &k_orb_emitter_vt);
@@ -751,16 +736,16 @@ void arrow_init(vfs::TemplateInstance* inst, const char*) {
     *reinterpret_cast<be<s32>*>(p + 0x158) = -1;
     *reinterpret_cast<be<s32>*>(p + 0x15c) = -1;
 }
-// @gow1 0035b63c  @gow1-inline 000aa14c
+// @gow1 0035b63c @gow1-inline 000aa14c
 void arrow_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0x18c); }
 // @gow1 0035bec4
 void arrow_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
 // @gow1 0035c274
 void arrow_dir_destroy(vfs::Object* o) { vfs::instance_dir_destroy(o); }
 
-// @gow1 0035ba2c  (the base destructor inlined)
+// @gow1 0035ba2c
 void arrow_instance_dtor(vfs::TemplateInstance* inst) { vfs::instance_destruct(inst); }
-// @gow1 0035b9d4  then the Arrow pool element freed
+// @gow1 0035b9d4
 void arrow_instance_destroy(vfs::TemplateInstance* inst) {
     vfs::instance_destruct(inst);
     orb::arrow_free(inst);
@@ -771,20 +756,20 @@ const vfs::InstanceDirVt k_arrow_dir_vt =
     instance_dir_vt(arrow_dir_destruct, arrow_dir_destroy, arrow_dir_changed);   // @gow1 004d2480
 
 const InstanceKind k_arrow_kind = {arrow_alloc, &k_arrow_instance_vt, &k_arrow_dir_vt, arrow_init};
-// @gow1 0035bcf0  slot 0x10
+// @gow1 0035bcf0
 vfs::TemplateInstance* arrow_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_arrow_kind);
 }
-// @gow1 0035b858  slot 0x14
+// @gow1 0035b858
 void arrow_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_arrow_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_arrow_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(arrow_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(arrow_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2458
-// @gow1 000aaa14  the "Arrow" tweak template, made on the heap at 0x6d0954
+// @gow1 000aaa14
 void arrow_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Arrow", &k_arrow_vt);
@@ -851,16 +836,16 @@ void arrow_emitter_init(vfs::TemplateInstance* inst, const char*) {
     *reinterpret_cast<be<f32>*>(p + 0x24) = 0.1f;
     *reinterpret_cast<be<s32>*>(p + 0x14) = 0;
 }
-// @gow1 0035b634  (0xaa0a0)
+// @gow1 0035b634
 void arrow_emitter_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0x28); }
 // @gow1 0035c1c8
 void arrow_emitter_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
 // @gow1 0035c0ec
 void arrow_emitter_dir_destroy(vfs::Object* o) { vfs::instance_dir_destroy(o); }
 
-// @gow1 0035b810  (the base destructor inlined)
+// @gow1 0035b810
 void arrow_emitter_instance_dtor(vfs::TemplateInstance* inst) { vfs::instance_destruct(inst); }
-// @gow1 0035b680  then the ArrowEmitter pool element freed
+// @gow1 0035b680
 void arrow_emitter_instance_destroy(vfs::TemplateInstance* inst) {
     vfs::instance_destruct(inst);
     orb::arrow_emitter_free(inst);
@@ -872,20 +857,20 @@ const vfs::InstanceDirVt k_arrow_emitter_dir_vt =
 
 const InstanceKind k_arrow_emitter_kind = {arrow_emitter_alloc, &k_arrow_emitter_instance_vt, &k_arrow_emitter_dir_vt,
                                    arrow_emitter_init};
-// @gow1 0035bb1c  slot 0x10
+// @gow1 0035bb1c
 vfs::TemplateInstance* arrow_emitter_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_arrow_emitter_kind);
 }
-// @gow1 0035bf70  slot 0x14
+// @gow1 0035bf70
 void arrow_emitter_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_arrow_emitter_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_arrow_emitter_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(arrow_emitter_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(arrow_emitter_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d24d0
-// @gow1 000aa810  the "ArrowEmitter" tweak template, made on the heap at 0x6d0954
+// @gow1 000aa810
 void arrow_emitter_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("ArrowEmitter", &k_arrow_emitter_vt);
@@ -931,20 +916,20 @@ const vfs::InstanceDirVt k_attachment_dir_vt =
 
 const InstanceKind k_attachment_kind = {attachment_alloc, &k_attachment_instance_vt, &k_attachment_dir_vt,
                                    attachment_init};
-// @gow1 0035f570  slot 0x10
+// @gow1 0035f570
 vfs::TemplateInstance* attachment_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_attachment_kind);
 }
-// @gow1 0035f314  slot 0x14
+// @gow1 0035f314
 void attachment_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_attachment_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_attachment_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(attachment_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(attachment_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2908
-// @gow1 000bf28c  the "Attachment" tweak template, made on the heap at 0x6d0954
+// @gow1 000bf28c
 void attachment_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Attachment", &k_attachment_vt);
@@ -977,7 +962,7 @@ void attachment_template_init() {
 
 static const vfs::TweakTemplateVt k_balance_meter_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::balance_meter_make), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::balance_meter_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d3428
-// @gow1 000e2e24  the "BalanceMeter" tweak template, made on the heap at 0x6d0954
+// @gow1 000e2e24
 void balance_meter_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("BalanceMeter", &k_balance_meter_vt);
@@ -992,7 +977,6 @@ void balance_meter_template_init() {
     mem::heap_pop();
 }
 
-// ---- MFX instances (0x44 bytes): flags at 0x18, strings from 0x24, a stamp at 0x14
 namespace {
 
 // @gow1 000a6dfc
@@ -1025,20 +1009,20 @@ const vfs::InstanceDirVt k_mfx_dir_vt =
     instance_dir_vt(mfx_dir_destruct, mfx_dir_destroy, mfx_dir_changed);   // @gow1 004d23c8
 
 const InstanceKind k_mfx_kind = {mfx_alloc, &k_mfx_instance_vt, &k_mfx_dir_vt, mfx_init};
-// @gow1 0035b018  slot 0x10
+// @gow1 0035b018
 vfs::TemplateInstance* mfx_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_mfx_kind);
 }
-// @gow1 0035b234  slot 0x14
+// @gow1 0035b234
 void mfx_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_mfx_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_mfx_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(mfx_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(mfx_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d23a0
-// @gow1 000a8098  the "MFX" tweak template, made on the heap at 0x6d0954
+// @gow1 000a8098
 void mfx_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("MFX", &k_mfx_vt);
@@ -1069,7 +1053,6 @@ void mfx_template_init() {
     mem::heap_pop();
 }
 
-// ---- CSM / TAndF / Push / Brkb instances: slot 0x10 of the templates in game_systems.cpp
 namespace {
 
 
@@ -1194,9 +1177,9 @@ void brkb_init(vfs::TemplateInstance* inst, const char*) {
 void csm_dir_changed(vfs::InstanceDir*) {}
 // @gow1 00355f1c
 void tandf_dir_changed(vfs::InstanceDir*) {}
-// @gow1 003565a8  @gow1-inline 000701f4
+// @gow1 003565a8 @gow1-inline 000701f4
 void push_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0x10c); }
-// @gow1 0034f640  @gow1-inline 0004e640
+// @gow1 0034f640 @gow1-inline 0004e640
 void brkb_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0x30); }
 
 // @gow1 00355cf0
@@ -1229,41 +1212,41 @@ const vfs::TemplateInstanceVt k_brkb_instance_vt = {gowc::game::game_instance_de
 const vfs::InstanceDirVt k_brkb_dir_vt =
     instance_dir_vt(brkb_dir_destruct, brkb_dir_destroy, brkb_dir_changed);   // @gow1 004d1560
 
-}  // namespace
+}
 
 const InstanceKind k_csm_kind = {csm_alloc, &k_csm_instance_vt, &k_csm_dir_vt, csm_init};
-// @gow1 00355918  slot 0x10
+// @gow1 00355918
 vfs::TemplateInstance* csm_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_csm_kind);
 }
-// @gow1 00355b44  slot 0x14
+// @gow1 00355b44
 void csm_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_csm_kind);
 }
 const InstanceKind k_tandf_kind = {tandf_alloc, &k_tandf_instance_vt, &k_tandf_dir_vt, tandf_init};
-// @gow1 00356000  slot 0x10
+// @gow1 00356000
 vfs::TemplateInstance* tandf_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_tandf_kind);
 }
-// @gow1 0035622c  slot 0x14
+// @gow1 0035622c
 void tandf_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_tandf_kind);
 }
 const InstanceKind k_push_kind = {push_alloc, &k_push_instance_vt, &k_push_dir_vt, push_init};
-// @gow1 00356864  slot 0x10
+// @gow1 00356864
 vfs::TemplateInstance* push_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_push_kind);
 }
-// @gow1 00356690  slot 0x14
+// @gow1 00356690
 void push_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_push_kind);
 }
 const InstanceKind k_brkb_kind = {brkb_alloc, &k_brkb_instance_vt, &k_brkb_dir_vt, brkb_init};
-// @gow1 0034f690  slot 0x10
+// @gow1 0034f690
 vfs::TemplateInstance* brkb_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_brkb_kind);
 }
-// @gow1 0034f930  slot 0x14
+// @gow1 0034f930
 void brkb_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_brkb_kind);
 }
@@ -1518,41 +1501,41 @@ const vfs::TemplateInstanceVt k_eye_attack_instance_vt = {eye_attack_inst_destru
 const vfs::InstanceDirVt k_eye_attack_dir_vt =
     instance_dir_vt(eye_attack_dir_destruct, eye_attack_dir_destroy, eye_attack_dir_changed);   // @gow1 004d3720
 
-}  // namespace
+}
 
-// @gow1 0036d248  slot 0x10
+// @gow1 0036d248
 vfs::TemplateInstance* play_fx_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {play_fx_alloc, &k_play_fx_instance_vt, &k_play_fx_dir_vt, play_fx_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0036ae54  slot 0x10
+// @gow1 0036ae54
 vfs::TemplateInstance* concussion_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {concussion_alloc, &k_concussion_instance_vt, &k_concussion_dir_vt, concussion_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0036b950  slot 0x10
+// @gow1 0036b950
 vfs::TemplateInstance* repeat_press_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {repeat_press_alloc, &k_repeat_press_instance_vt, &k_repeat_press_dir_vt,
                                    repeat_press_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0036bb68  slot 0x10
+// @gow1 0036bb68
 vfs::TemplateInstance* timed_press_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {timed_press_alloc, &k_timed_press_instance_vt, &k_timed_press_dir_vt,
                                    timed_press_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0036a6a4  slot 0x10
+// @gow1 0036a6a4
 vfs::TemplateInstance* grow_char_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {grow_char_alloc, &k_grow_char_instance_vt, &k_grow_char_dir_vt, grow_char_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0036c2bc  slot 0x10
+// @gow1 0036c2bc
 vfs::TemplateInstance* sub_track_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {sub_track_alloc, &k_sub_track_instance_vt, &k_sub_track_dir_vt, sub_track_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0036c948  slot 0x10
+// @gow1 0036c948
 vfs::TemplateInstance* eye_attack_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {eye_attack_alloc, &k_eye_attack_instance_vt, &k_eye_attack_dir_vt, eye_attack_init};
     return make_instance(t, path, name, ref_num, k);
@@ -1560,7 +1543,7 @@ vfs::TemplateInstance* eye_attack_make(vfs::TweakTemplate* t, const char* path, 
 
 static const vfs::TweakTemplateVt k_rope_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::rope::rope_template_make), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::rope::rope_template_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2028
-// @gow1 0007d338  the "Rope" tweak template, made on the heap at 0x6d0954
+// @gow1 0007d338
 void rope_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Rope", &k_rope_vt);
@@ -1589,7 +1572,6 @@ void rope_template_init() {
     mem::heap_pop();
 }
 
-// ---- Translate instances (0x2c bytes): ten template ids from 0x14
 namespace {
 extern const vfs::TemplateInstanceVt k_translate_instance_vt;
 // @gow1 0035cfe4
@@ -1614,21 +1596,21 @@ const vfs::TemplateInstanceVt k_translate_instance_vt = {translate_inst_destruct
 const vfs::InstanceDirVt k_translate_dir_vt =
     instance_dir_vt(translate_dir_destruct, translate_dir_destroy, translate_dir_changed);   // @gow1 004d2680
 
-// @gow1 0035d02c  slot 0x10
+// @gow1 0035d02c
 vfs::TemplateInstance* translate_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {orb::translate_alloc, &k_translate_instance_vt, &k_translate_dir_vt,
                                    orb::translate_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 0035cc2c  slot 0x14
+// @gow1 0035cc2c
 void translate_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, {orb::translate_alloc, &k_translate_instance_vt, &k_translate_dir_vt, orb::translate_init});
 }
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_translate_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(translate_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(translate_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2658
-// @gow1 000b1730  the "Translate" tweak template: ten template ids, "Template 0".."Template 9"
+// @gow1 000b1730
 void translate_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Translate", &k_translate_vt);
@@ -1666,20 +1648,20 @@ const vfs::InstanceDirVt k_bonus_dir_vt =
     instance_dir_vt(bonus_dir_destruct, bonus_dir_destroy, bonus_dir_changed);   // @gow1 004d1fa0
 
 const InstanceKind k_bonus_kind = {bonus_alloc, &k_bonus_instance_vt, &k_bonus_dir_vt, bonus_init};
-// @gow1 00356ee4  slot 0x10
+// @gow1 00356ee4
 vfs::TemplateInstance* bonus_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_bonus_kind);
 }
-// @gow1 00357110  slot 0x14
+// @gow1 00357110
 void bonus_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_bonus_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_bonus_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(bonus_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(bonus_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d1f78
-// @gow1 000779b4  the "Bonus" tweak template
+// @gow1 000779b4
 void bonus_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Bonus", &k_bonus_vt);
@@ -1691,18 +1673,16 @@ void bonus_template_init() {
     mem::heap_pop();
 }
 
-// ---- AI1 instances (0xb8 bytes, the soldier template pool 0x535130)
 namespace {
 // @gow1 00010838
 void* ai1_alloc() {
     if (!g_soldier_template_pool) g_soldier_template_pool = vfs::pool_for(0xb8);
     return mem::pool_alloc(g_soldier_template_pool);
 }
-// @gow1 00010808  (GOW2 has twelve copies, 0x18654..0x18864, each freeing into its own entity pool:
-// src/gow2/game/entity_pools2.cpp)
+// @gow1 00010808
 void ai1_free(void* p) { mem::pool_free(g_soldier_template_pool, p); }
 
-// @gow1 000108b4  the defaults (the instance's own number kept at +0x98)
+// @gow1 000108b4
 void ai1_init(vfs::TemplateInstance* inst, const char*) {
     auto* p = reinterpret_cast<u8*>(inst);
     auto w = [p](u32 o) -> be<u32>& { return *reinterpret_cast<be<u32>*>(p + o); };
@@ -1760,8 +1740,7 @@ void ai1_init(vfs::TemplateInstance* inst, const char*) {
     w(0xb4) = 0;
 }
 
-// @gow1 00010758  (via 0x34c838, the directory's change slot) the soldier template (+0x24) and decision
-// tree (+0x38, its tree at +0x14) instances looked up again, the stamp taken
+// @gow1 00010758
 void ai1_changed(u8* p) {
     auto w = [p](u32 o) -> be<u32>& { return *reinterpret_cast<be<u32>*>(p + o); };
     if (s32(u32(w(0x24))) != -1) w(0x14) = addr_of(vfs::template_instance(g_0053afa0.get(), u16(u32(w(0x24))), true));
@@ -1797,20 +1776,20 @@ const vfs::InstanceDirVt k_ai1_dir_vt =
     instance_dir_vt(ai1_dir_destruct, ai1_dir_destroy, ai1_dir_changed);   // @gow1 004d0e08
 
 const InstanceKind k_ai1_kind = {ai1_alloc, &k_ai1_instance_vt, &k_ai1_dir_vt, ai1_init};
-// @gow1 0034c9bc  slot 0x10
+// @gow1 0034c9bc
 vfs::TemplateInstance* ai1_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_ai1_kind);
 }
-// @gow1 0034cbf0  slot 0x14
+// @gow1 0034cbf0
 void ai1_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_ai1_kind);
 }
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_ai1_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(ai1_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(ai1_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d0de0
 
-// @gow1 00010a10 @gow1-inline 00010c14  the "AI1" tweak template (the PS3's stack sample also frees its pool list at the end; the static one has none), made on the heap at 0x6d0954
+// @gow1 00010a10 @gow1-inline 00010c14
 void ai1_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("AI1", &k_ai1_vt);
@@ -1961,16 +1940,16 @@ void sold_apply(vfs::TemplateInstance* inst, void* blob, s32 n) {
 // @gow1 00099bb4
 void* sold_alloc() { return lazy_pool(g_tu_00092efc_pool, 0x18); }
 void sold_init(vfs::TemplateInstance*, const char*) {}
-// @gow1 00359588  @gow1-inline 00099b14 (0x99b14: the stamp at 0x14)
+// @gow1 00359588 @gow1-inline 00099b14
 void sold_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0x14); }
 // @gow1 00359af0
 void sold_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
 // @gow1 00359a14
 void sold_dir_destroy(vfs::Object* o) { vfs::instance_dir_destroy(o); }
 
-// @gow1 0035981c  the "Sold" instance's destructor: the base one (table 0x4d2250, then 0x4d0dc8)
+// @gow1 0035981c
 void sold_instance_destruct(vfs::TemplateInstance* inst) { vfs::instance_destruct(inst); }
-// @gow1 00359590  ... and the instance given back to the unit's pool (fx::sold_instance_delete)
+// @gow1 00359590
 void sold_instance_destroy(vfs::TemplateInstance* inst) {
     vfs::instance_destruct(inst);
     fx::sold_instance_delete(inst);
@@ -1981,22 +1960,22 @@ const vfs::TemplateInstanceVt k_sold_instance_vt = {sold_instance_destruct, sold
 const vfs::InstanceDirVt k_sold_dir_vt =
     instance_dir_vt(sold_dir_destruct, sold_dir_destroy, sold_dir_changed);   // @gow1 004d2290
 
-// @gow1 0035965c  slot 0x10
+// @gow1 0035965c
 vfs::TemplateInstance* sold_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {sold_alloc, &k_sold_instance_vt, &k_sold_dir_vt, sold_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 00359864  slot 0x14
+// @gow1 00359864
 void sold_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir_only(t, path, name, inst, &k_sold_dir_vt);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_sold_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(sold_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(sold_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2268
 
-// @gow1 00099cd4  the "Sold" tweak template, made on the heap at 0x6d0954
+// @gow1 00099cd4
 void sold_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Sold", &k_sold_vt);
@@ -2007,27 +1986,25 @@ void sold_template_init() {
     mem::heap_pop();
 }
 
-// ---- Cloth instances (0x164 bytes): the simulation's tweaks from 0x14, 0x30 point weights at 0x30, the
-// debug flags at 0x150, the cloth told of changes at 0x160
 namespace {
 
 // @gow1 0011912c
 void cloth_init(vfs::TemplateInstance* inst, const char*) {
     auto* p = reinterpret_cast<u8*>(inst);
     auto f = [p](u32 o) -> be<f32>& { return *reinterpret_cast<be<f32>*>(p + o); };
-    f(0x14) = 2.6f;    // ClothMassMin
-    f(0x18) = 4.5f;    // ClothMassMax
-    f(0x20) = 0.45f;   // CollisionBounce
-    f(0x28) = 0.5f;    // MotionResponceGround
-    f(0x2c) = 0.33f;   // MotionResponceAir
-    f(0x24) = 1.25f;   // CollisionSphereScale
-    f(0x1c) = 1.0f;    // DampGravity
+    f(0x14) = 2.6f;
+    f(0x18) = 4.5f;
+    f(0x20) = 0.45f;
+    f(0x28) = 0.5f;
+    f(0x2c) = 0.33f;
+    f(0x24) = 1.25f;
+    f(0x1c) = 1.0f;
     for (u32 i = 0; i < 0x30; ++i) f(0x30 + 4 * i) = 1.0f;
     for (u32 o = 0x150; o <= 0x160; o += 4) *reinterpret_cast<be<u32>*>(p + o) = 0;
     g_00563760 = 1;
 }
 void* cloth_alloc() { return mem::pool_alloc(vfs::pool_for(0x164)); }
-// @gow1 0037da14  the tweaks changed: the instance's cloth (if any) told
+// @gow1 0037da14
 void cloth_dir_changed(vfs::InstanceDir* d) {
     vfs::TemplateInstance* inst = d->instance.get();
     const u32 cloth = *reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(inst) + 0x160);
@@ -2043,21 +2020,21 @@ const vfs::InstanceDirVt k_cloth_dir_vt =
     instance_dir_vt(cloth_dir_destruct, cloth_dir_destroy, cloth_dir_changed);   // @gow1 004d40e8
 
 const InstanceKind k_cloth_kind = {cloth_alloc, &k_cloth_instance_vt, &k_cloth_dir_vt, cloth_init};
-// @gow1 0037d110  slot 0x10
+// @gow1 0037d110
 vfs::TemplateInstance* cloth_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_cloth_kind);
 }
-// @gow1 0037d64c  slot 0x14
+// @gow1 0037d64c
 void cloth_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_cloth_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_cloth_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(cloth_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(cloth_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d40c0
 
-// @gow1 0011a490  the "Cloth" tweak template, made on the heap at 0x6d0954
+// @gow1 0011a490
 void cloth_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("Cloth", &k_cloth_vt);
@@ -2081,12 +2058,12 @@ void cloth_template_init() {
     template_add_f32(t, h("MotionResponceAir"), b, b + 0x2c);
     template_end_group(t);
     char name[32];
-    for (int i = 0; i < 48; ++i) {   // "Strand 00 Motion".."Strand 47 Motion"
+    for (int i = 0; i < 48; ++i) {
         std::sprintf(name, "Strand %c%c Motion", '0' + i / 10, '0' + i % 10);
         template_add_f32(t, h(name), b, b + 0x30 + 4 * i);
     }
     template_end_group(t);
-    for (int i = 0; i < 24; ++i) {   // "Sphere 00".."Sphere 23"
+    for (int i = 0; i < 24; ++i) {
         std::sprintf(name, "Sphere %c%c", '0' + i / 10, '0' + i % 10);
         template_add_f32(t, h(name), b, b + 0xf0 + 4 * i);
     }
@@ -2103,7 +2080,7 @@ GOWC_SIZE(WadInfoGroupExtra, 0xc);
 
 // @gow1 00360cd0 @gow2-twin 003aed68 @gow2-twin 003b4054
 void wad_info_group_extra_slot_08(vfs::TweakTemplate*) {}
-// @gow1 00360d68  (called as (self, InstanceDir*): vcall slot_08(self, dir->instance))
+// @gow1 00360d68
 void wad_info_group_extra_slot_0c(vfs::TweakTemplate* t, vfs::InstanceDir* d) {
     reinterpret_cast<void (*)(vfs::TweakTemplate*, vfs::TemplateInstance*)>(t->vt->slot_08)(t, d->instance.get());
 }
@@ -2129,7 +2106,7 @@ void wad_info_group_init(vfs::TemplateInstance* inst, const char*) {
 
 // @gow1 000ddd30 @gow1 000ddcfc
 void wad_info_group_sample(u8* sample) {
-    *reinterpret_cast<bep<const vfs::TemplateInstanceVt>*>(sample) = &k_wad_info_sample_vt;   // 0x4d2d68
+    *reinterpret_cast<bep<const vfs::TemplateInstanceVt>*>(sample) = &k_wad_info_sample_vt;
     std::memset(sample + 4, 0, 74);
 }
 
@@ -2171,11 +2148,11 @@ const vfs::InstanceDirVt k_wad_info_group_dir_vt =
 
 const InstanceKind k_wad_info_group_kind = {wad_info_group_alloc, &k_wad_info_group_instance_vt, &k_wad_info_group_dir_vt,
                                    wad_info_group_init};
-// @gow1 00361588  slot 0x10
+// @gow1 00361588
 vfs::TemplateInstance* wad_info_group_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_wad_info_group_kind);
 }
-// @gow1 0036129c  slot 0x14
+// @gow1 0036129c
 void wad_info_group_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_wad_info_group_kind);
 }
@@ -2259,19 +2236,19 @@ const vfs::TemplateInstanceVt k_wad_info_instance_vt = {wad_info_instance_dtor, 
 const vfs::InstanceDirVt k_wad_info_dir_vt =
     instance_dir_vt(wad_info_dir_destruct, wad_info_dir_destroy, wad_info_dir_changed);   // @gow1 004d2d30
 
-// @gow1 00360efc  slot 0x10
+// @gow1 00360efc
 vfs::TemplateInstance* wad_info_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     static const InstanceKind k = {wad_info_alloc, &k_wad_info_instance_vt, &k_wad_info_dir_vt, wad_info_init};
     return make_instance(t, path, name, ref_num, k);
 }
-// @gow1 00361118  slot 0x14
+// @gow1 00361118
 void wad_info_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, {wad_info_alloc, &k_wad_info_instance_vt, &k_wad_info_dir_vt, wad_info_init});
 }
 
-}  // namespace
+}
 
-// @gow1 000de264  Extra GO hashes + 5 groups × 74 GO hashes into the world's instance cache
+// @gow1 000de264
 void wad_info_prefill(vfs::TemplateInstance* wad) {
     g_wad_info_prefilling = 1;
     auto* p = reinterpret_cast<u8*>(wad);
@@ -2293,7 +2270,7 @@ void wad_info_prefill(vfs::TemplateInstance* wad) {
 
 static const vfs::TweakTemplateVt k_wad_info_group_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(wad_info_group_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(wad_info_group_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2d78
-// @gow1 000de724  the "WadInfoGroup" tweak template: 74 names "GO 0 Name".."GO 73 Name"
+// @gow1 000de724
 void wad_info_group_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("WadInfoGroup", &k_wad_info_group_vt);
@@ -2311,7 +2288,7 @@ void wad_info_group_template_init() {
 
 static const vfs::TweakTemplateVt k_wad_info_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(wad_info_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(wad_info_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2d08
-// @gow1 000de92c  the "WadInfo" tweak template: six extra game objects (name, cap) and five group indices
+// @gow1 000de92c
 void wad_info_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("WadInfo", &k_wad_info_vt);
@@ -2340,14 +2317,14 @@ namespace {
 void combat_file_set_release(vfs::TemplateInstance* inst);
 extern const vfs::TemplateInstanceVt k_combat_file_set_instance_vt;
 
-// @gow1 000cd6cc @gow1 000ca2c4  (two identical copies) its CombatFiles dropped, then the base destructor
+// @gow1 000cd6cc @gow1 000ca2c4
 void combat_file_set_dtor(vfs::TemplateInstance* inst) {
     inst->vt = &k_combat_file_set_instance_vt;
     combat_file_set_release(inst);
     vfs::instance_destruct(inst);
 }
 
-// @gow1 000cd660  and back to its pool
+// @gow1 000cd660
 void combat_file_set_destroy(vfs::TemplateInstance* inst) {
     combat_file_set_dtor(inst);
     foe::combat_file_set_free(inst);
@@ -2362,7 +2339,7 @@ void combat_file_set_construct(vfs::TemplateInstance* inst) {
     inst->vt = &k_combat_file_set_instance_vt;
     inst->uses = 0;
     std::memset(inst->_04, 0, sizeof inst->_04);
-    inst->dir_block = nullptr;   // the base instance's +8 / +0xc cleared too (PS3 zeroes +4..+0xc)
+    inst->dir_block = nullptr;
     inst->dir_pool = nullptr;
     for (int i = 0; i < 8; ++i) {
         *reinterpret_cast<be<u32>*>(p + 0x44 + 4 * i) = 0;
@@ -2394,7 +2371,7 @@ void combat_file_set_init(vfs::TemplateInstance* inst, const char*) {
     *reinterpret_cast<be<f32>*>(p + 0x3c) = 1.0f;
 }
 
-// @gow1 000c99f4  drop CombatFile instances held at +0x44
+// @gow1 000c99f4
 void combat_file_set_release(vfs::TemplateInstance* inst) {
     auto* p = reinterpret_cast<u8*>(inst);
     auto* tmpl = g_weapon_attachments.combat_file.get();
@@ -2434,21 +2411,21 @@ const vfs::InstanceDirVt k_combat_file_set_dir_vt =
 
 const InstanceKind k_combat_file_set_kind = {combat_file_set_alloc, &k_combat_file_set_instance_vt, &k_combat_file_set_dir_vt,
                                    combat_file_set_init};
-// @gow1 0035ff18  slot 0x10
+// @gow1 0035ff18
 vfs::TemplateInstance* combat_file_set_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_combat_file_set_kind);
 }
-// @gow1 00360178  slot 0x14
+// @gow1 00360178
 void combat_file_set_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_combat_file_set_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_combat_file_set_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(combat_file_set_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(combat_file_set_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d29a8
 
-// @gow1 000cd72c  the "CombatFileSet" tweak template (its sample object is built by 0xc98ac), made on the heap at 0x6d0954
+// @gow1 000cd72c
 static void combat_file_set_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("CombatFileSet", &k_combat_file_set_vt);
@@ -2502,7 +2479,7 @@ u8* follow_off(u8* t, u32 i) {
     return e + rd16(e);
 }
 
-// @gow1 000c952c  already-swapped flag at +0x12
+// @gow1 000c952c
 void cf_swap_hit(u8* p) {
     if (p[0x12] & 0x80) return;
     p[0x12] = u8(p[0x12] | 0x80);
@@ -2514,7 +2491,7 @@ void cf_swap_hit(u8* p) {
     swap16(p + 0xc);
 }
 
-// @gow1 000c95e0  already-swapped marker 0xFEEF at +0x22
+// @gow1 000c95e0
 void cf_swap_move_data(u8* p) {
     if (rd16(p + 0x22) == 0xfeef) return;
     swap32(p);
@@ -2523,7 +2500,7 @@ void cf_swap_move_data(u8* p) {
     p[0x23] = 0xef;
 }
 
-// @gow1 000cc828  one 0x18-byte move and the tables it points at
+// @gow1 000cc828
 void cf_swap_move(u8* rec) {
     swap32(rec);
     swap16(rec + 4);
@@ -2598,10 +2575,10 @@ void combat_file_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
 // @gow1 0036047c
 void combat_file_dir_destroy(vfs::Object* o) { vfs::instance_dir_destroy(o); }
 
-// @gow1 0035fcfc  the base destructor (nothing of its own)
+// @gow1 0035fcfc
 void combat_file_dtor(vfs::TemplateInstance* inst) { vfs::instance_destruct(inst); }
 
-// @gow1 0035fca4  and back to its pool
+// @gow1 0035fca4
 void combat_file_destroy(vfs::TemplateInstance* inst) {
     vfs::instance_destruct(inst);
     foe::combat_file_free(inst);
@@ -2614,22 +2591,22 @@ const vfs::InstanceDirVt k_combat_file_dir_vt =
 
 const InstanceKind k_combat_file_kind = {combat_file_alloc, &k_combat_file_instance_vt, &k_combat_file_dir_vt,
                                    combat_file_init};
-// @gow1 0035fd44  slot 0x10
+// @gow1 0035fd44
 vfs::TemplateInstance* combat_file_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_combat_file_kind);
 }
-// @gow1 0035fa80  slot 0x14
+// @gow1 0035fa80
 void combat_file_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_combat_file_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_combat_file_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy,
     TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(combat_file_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(combat_file_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2a08
 
-// @gow1 000ca858  the "CombatFile" tweak template, made on the heap at 0x6d0954
+// @gow1 000ca858
 static void combat_file_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("CombatFile", &k_combat_file_vt);
@@ -2640,7 +2617,7 @@ static void combat_file_template_init() {
     mem::heap_pop();
 }
 
-// @gow1 000cdaf0  the combat file templates
+// @gow1 000cdaf0
 void combat_templates_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     combat_file_set_template_init();
@@ -2648,8 +2625,6 @@ void combat_templates_init() {
     mem::heap_pop();
 }
 
-// ---- ForceFeedback instances (0xa4 bytes): its fields from 0x14, a change stamp at 0xa0
-// the instances' pool (0 = the general heap); 0xb53a4 (effects_misc.cpp) sets it at static init
 bep<mem::Pool> g_force_feedback_pool;   // @gow1 0053b648
 
 namespace {
@@ -2657,7 +2632,6 @@ namespace {
 // @gow1 000b5684
 void* force_feedback_alloc() { return pool_alloc_for(g_force_feedback_pool, 0xa4); }
 
-// the defaults (0x4745f0), as stored big-endian
 const u8 kForceFeedbackDefaults[0x88] = {
     0x42, 0x70, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x01, 0x3f, 0x80, 0x00, 0x00, 0x43, 0x56, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -2670,14 +2644,14 @@ const u8 kForceFeedbackDefaults[0x88] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-// @gow1 000b5320  the defaults; Duration 0.5
+// @gow1 000b5320
 void force_feedback_init(vfs::TemplateInstance* inst, const char*) {
     auto* p = reinterpret_cast<u8*>(inst);
     std::memcpy(p + 0x14, kForceFeedbackDefaults, sizeof kForceFeedbackDefaults);
     *reinterpret_cast<be<f32>*>(p + 0x9c) = 0.5f;
 }
 
-// @gow1 0035de64  (0xb5394)
+// @gow1 0035de64
 void force_feedback_dir_changed(vfs::InstanceDir* d) { stamp(d->instance, 0xa0); }
 // @gow1 0035e548
 void force_feedback_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
@@ -2685,27 +2659,27 @@ void force_feedback_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o)
 void force_feedback_dir_destroy(vfs::Object* o) { vfs::instance_dir_destroy(o); }
 
 const vfs::TemplateInstanceVt k_force_feedback_instance_vt = {gowc::game::game_instance_destruct, gowc::game::force_feedback_instance_destroy,
-    vfs::instance_nothing};   // @gow1 004d2730 (then 0x34c7e8)
+    vfs::instance_nothing};   // @gow1 004d2730
 const vfs::InstanceDirVt k_force_feedback_dir_vt =
     instance_dir_vt(force_feedback_dir_destruct, force_feedback_dir_destroy, force_feedback_dir_changed);   // @gow1 004d2770
 
 const InstanceKind k_force_feedback_kind = {force_feedback_alloc, &k_force_feedback_instance_vt, &k_force_feedback_dir_vt,
                                    force_feedback_init};
-// @gow1 0035dfb8  slot 0x10
+// @gow1 0035dfb8
 vfs::TemplateInstance* force_feedback_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     return make_instance(t, path, name, ref_num, k_force_feedback_kind);
 }
-// @gow1 0035e1e0  slot 0x14
+// @gow1 0035e1e0
 void force_feedback_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     add_instance_dir(t, path, name, inst, k_force_feedback_kind);
 }
 
-}  // namespace
+}
 
 static const vfs::TweakTemplateVt k_force_feedback_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(force_feedback_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(force_feedback_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d2748
 
-// @gow1 000b5b70 @gow1 000b605c  the "ForceFeedback" tweak template, made on the heap at 0x6d0954 (0xb605c: a thunk)
+// @gow1 000b5b70 @gow1 000b605c
 void force_feedback_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("ForceFeedback", &k_force_feedback_vt);
@@ -2742,7 +2716,6 @@ void force_feedback_template_init() {
     mem::heap_pop();
 }
 
-// Accessors for game_templates_b2.cpp (template_kinds_b.h)
 TemplateKindExt eye_attack_kind_ext() { return {&k_eye_attack_instance_vt, &k_eye_attack_dir_vt, eye_attack_init}; }
 TemplateKindExt play_fx_kind_ext() { return {&k_play_fx_instance_vt, &k_play_fx_dir_vt, play_fx_init}; }
 TemplateKindExt repeat_press_kind_ext() { return {&k_repeat_press_instance_vt, &k_repeat_press_dir_vt, repeat_press_init}; }
@@ -2752,4 +2725,4 @@ TemplateKindExt sub_track_kind_ext() { return {&k_sub_track_instance_vt, &k_sub_
 TemplateKindExt grow_char_kind_ext() { return {&k_grow_char_instance_vt, &k_grow_char_dir_vt, nullptr}; }
 TemplateKindExt cloth_kind_ext() { return {&k_cloth_instance_vt, &k_cloth_dir_vt, nullptr}; }
 
-}  // namespace gowc::game
+}

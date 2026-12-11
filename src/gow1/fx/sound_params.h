@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - declarations of the evaluator functions A decompiled in
-// sound/param_nodes.cpp and sound/param_eval.cpp (they have no header yet) that B's fx vtables and
-// the evaluator registry point at. Written from the definitions; the structs
-// are A's (defined in those .cpp files) and only named here.
 #pragma once
 
 #include "gowc/types.h"
@@ -120,7 +116,7 @@ u32 param_const_three();
 u32* param_copy3(u32* out, const u32* src);
 u32* param_copy4(u32* out, const u32* src);
 void param_dual_stamp_write(ParamDualStamp* o, ParamEvalCtx* ctx);
-void param_eval_child_to_float(const ParamChildAt20* o, void* /*unused*/, f32* out);
+void param_eval_child_to_float(const ParamChildAt20* o, void*, f32* out);
 void param_eval_stamp(ParamEvalStamp* o, ParamEvalCtx* ctx);
 void param_eval_two_vecs(ParamTwoVec* o, void* ctx, f32* out_a, f32* out_b);
 void param_eval_write(ParamEvalWrite* o, ParamEvalCtx* ctx);
@@ -238,10 +234,10 @@ f64 param_time_evaluate(const ParamTimeObj* o, const TimeEvalCtx* ctx);
 void param_time_nop();
 f32* param_vec_binop(f32* out, ParamVecOp* o, void* ctx);
 f64 param_vec_distance(ParamTwoVec* o, void* ctx);
-s32 param_vec_lerp_add(f32 scale, ParamVecLerp* o, void* ctx, void*, void*, void*, f32* out);   // out in r8
+s32 param_vec_lerp_add(f32 scale, ParamVecLerp* o, void* ctx, void*, void*, void*, f32* out);
 f32* param_vec_rand_range(f32* out, ParamTwoVec* o, ParamEvalCtx* ctx);
 void* param_vec_sample_hold(void* out, ParamVecSampleHold* o, ParamEvalCtx* ctx);
-s32 param_vec_scale_add(f32 scale, ParamOneVec* o, void* ctx, void*, void*, void*, f32* out);   // out in r8
+s32 param_vec_scale_add(f32 scale, ParamOneVec* o, void* ctx, void*, void*, void*, f32* out);
 void param_vec_stamp_write(ParamVecStamp* o, ParamEvalCtx* ctx);
 
-}  // namespace gowc::sound
+}

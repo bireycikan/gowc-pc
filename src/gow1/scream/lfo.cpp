@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, LFOs (see lfo.h).
 #include "gow1/scream/lfo.h"
 
 #include "gow1/scream/sfx.h"
@@ -8,7 +7,6 @@ namespace gowc::snd {
 // @gow1 003d6128 @gow2 004403f8
 s32 lfo_wave_off(LFOTracker*, s32) { return 0; }
 
-// One cycle is 0x800 phase units; g_cos_table holds a quarter wave.
 // @gow1 003d6130 @gow2 00440400
 s32 lfo_wave_cosine(LFOTracker*, s32 phase) {
     if (phase <= 0x200) return g_cos_table[phase];
@@ -19,7 +17,7 @@ s32 lfo_wave_cosine(LFOTracker*, s32 phase) {
 
 // @gow1 003d61d0 @gow2 004404a0
 s32 lfo_wave_square(LFOTracker* lfo, s32 phase) {
-    return phase < s32(u32(lfo->_18)) ? 0x7fff : -0x7fff;   // _18 = duty phase
+    return phase < s32(u32(lfo->_18)) ? 0x7fff : -0x7fff;
 }
 
 // @gow1 003d61f8 @gow2 004404c8
@@ -40,13 +38,12 @@ s32 lfo_step(LFOTracker* lfo, s32 ticks) {
     s32 old = s32(u32(lfo->_0c));
     s32 now = s32(u32(old) + u32(ticks) * u32(lfo->_10));
     lfo->_0c = u32(now);
-    if (now > 0x7ffffff) lfo->_0c = u32(now) - 0x8000000u;   // one cycle = 0x800 << 16 (signed compare)
+    if (now > 0x7ffffff) lfo->_0c = u32(now) - 0x8000000u;
     s32 v = g_lfo_wave_funcs[u16(lfo->_00)](lfo, old >> 16);
     if (lfo->_04 & 1) v = -v;
     return v;
 }
 
-// Does not clear lfo->next.
 // @gow1 003d6360 @gow2 00440630
 void lfo_remove(LFOTracker* lfo) {
     lfo->_05 &= ~1;
@@ -86,7 +83,7 @@ s32 lfo_add(LFOTracker* lfo) {
 // @gow1 003d64d8 @gow2 004407a8
 void lfo_calc_range(LFOTracker* lfo) {
     switch (lfo->_02) {
-        case 1: {   // volume: scaled by the volume of the sound
+        case 1: {
             SFX* sfx = reinterpret_cast<SFX*>(static_cast<std::uintptr_t>(u32(lfo->handler->data)));
             if (!sfx) {
                 lfo->range = 0;
@@ -96,9 +93,9 @@ void lfo_calc_range(LFOTracker* lfo) {
             }
             break;
         }
-        case 2: lfo->range = s32(u16(lfo->_06) * 0xb4) >> 10; break;      // pan, degrees
-        case 3: lfo->range = s32(u16(lfo->_06) * 0x17d0) >> 10; break;    // pitch modulation
-        case 4: lfo->range = s32(u16(lfo->_06) * 0x7fff) >> 10; break;    // pitch bend
+        case 2: lfo->range = s32(u16(lfo->_06) * 0xb4) >> 10; break;
+        case 3: lfo->range = s32(u16(lfo->_06) * 0x17d0) >> 10; break;
+        case 4: lfo->range = s32(u16(lfo->_06) * 0x7fff) >> 10; break;
         default: break;
     }
     lfo->_24 = 0;
@@ -133,14 +130,14 @@ u32 lfo_update(LFOTracker* lfo) {
             if (s16(sh->pb_mod) != m) { sh->pb_mod = s16(m); r = 2; }
             break;
         }
-        case 5: {   // modulate the rate of another LFO of the sound
+        case 5: {
             LFOTracker* t = &sh->lfo[lfo->_03];
             s32 v = lfo_step(lfo, g_531e44);
             u32 depth = ((u32(t->_14) >> 8) * u16(lfo->_06)) >> 10;
             t->_10 = u32(t->_14) + (u32(s32(u32(v) * depth) >> 15) << 8);
             break;
         }
-        case 6: {   // modulate the depth of another LFO of the sound
+        case 6: {
             LFOTracker* t = &sh->lfo[lfo->_03];
             s32 v = lfo_step(lfo, g_531e44);
             u32 depth = (u32(t->_08) * u16(lfo->_06)) >> 10;
@@ -165,7 +162,6 @@ void lfo_run() {
     }
 }
 
-// Random wave: one random value per half cycle.
 // @gow1 003d6918 @gow2 00440be8
 s32 lfo_wave_random(LFOTracker* lfo, s32 phase) {
     if (phase > 0x3ff) {
@@ -185,7 +181,7 @@ s32 lfo_wave_random(LFOTracker* lfo, s32 phase) {
 // @gow1 003d6a08 @gow2 00440cd8
 void lfo_start(LFOTracker* lfo) {
     lfo->owner = lfo->handler->handle;
-    if (s16(lfo->_00) == 5) {   // random wave: pick the first value now
+    if (s16(lfo->_00) == 5) {
         s32 a = rand16();
         s32 b = rand16();
         lfo->_1c = 1;
@@ -202,4 +198,4 @@ fnp<s32(LFOTracker* lfo, s32 phase)> g_lfo_wave_funcs[6] = {
     lfo_wave_off, lfo_wave_cosine, lfo_wave_square, lfo_wave_triangle, lfo_wave_saw, lfo_wave_random,
 };
 
-}  // namespace gowc::snd
+}

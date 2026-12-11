@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- SuperMedo God of War Collection PC: the exes' manifest (res/*.rc). Common Controls 6, for the game-copy
-     dialogs (platform/game_copy.cpp: the task dialog). -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <dependency>
     <dependentAssembly>

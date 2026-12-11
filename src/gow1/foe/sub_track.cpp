@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_SubTrack (0xe8960-0xe9d9c; the flash
-// and the frame hook after it, 0xe9dbc / 0xeac38, are A's game/sub_track.cpp). A creature burrowed under the
-// ground follows its target (the instance of the handle at its control's +0x80): each frame it moves
-// "Speed" towards it along the floor, its heading turning by "Turn Factor", its "IconGOName" effect (the
-// mound) riding along; a line straight down finds the floor, a line along the move checks nothing is in the
-// way. Under the target ("Under Radius") it waits "Pre Rise Time", then rises: the creature gets its
-// transform back and is let go (0x5f990). It rises too after "Track Time" or when a line test fails.
-// The command's words: +0x60 the creature's handle, +0x68 the SubTrack template reference, +0x4c the state.
 #include <cmath>
 #include "gow1/foe/actor_util.h"
 #include "gow1/foe/foe.h"
@@ -22,15 +14,14 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-// not decompiled yet
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f24;   // the SubTrack template (script_commands.cpp)
-extern gowc::bep<void> g_0053a6b4;                       // the object handle table
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;     // the collision world
-extern gowc::be<gowc::f32> g_0052b750;                   // the frame time
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561f24;
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::game {
-extern mem::Pool* g_timed_press_pool;   // 0x561f20 behaviours.cpp: really the SubTrack template's pool
+extern mem::Pool* g_timed_press_pool;
 }
 
 namespace gowc::foe {
@@ -46,35 +37,31 @@ namespace {
 template <class T>
 T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base) + off); }
 
-// the SubTrack template's fields (layout in script_commands.cpp)
 struct SubTrack {
     u8 _00[0x14];
-    be<f32> track_time;      // 0x14 "Track Time"
-    be<f32> pre_rise;        // 0x18 "Pre Rise Time"
-    be<f32> speed;           // 0x1c "Speed"
-    be<f32> turn;            // 0x20 "Turn Factor"
-    be<f32> under_radius;    // 0x24 "Under Radius"
-    be<u32> flags;           // 0x28 bit 0: "No Y Move"
-    char icon[1];            // 0x2c "IconGOName" (empty: none)
+    be<f32> track_time;      // 0x14
+    be<f32> pre_rise;        // 0x18
+    be<f32> speed;           // 0x1c
+    be<f32> turn;            // 0x20
+    be<f32> under_radius;    // 0x24
+    be<u32> flags;           // 0x28
+    char icon[1];            // 0x2c
 };
 
-// a command's state (0x20 bytes, from the heap)
 struct SubTrackRun {
-    Vec4 dir;                // 0x00 the heading (y: 0; w: the target's w - the creature's)
+    Vec4 dir;                // 0x00
     bep<const SubTrack> tmpl;   // 0x10
-    be<u32> effect;          // 0x14 the IconGOName effect's handle (0: none)
-    be<f32> time;            // 0x18 seconds tracked
-    be<f32> rise;            // 0x1c seconds under the target
+    be<u32> effect;          // 0x14
+    be<f32> time;            // 0x18
+    be<f32> rise;            // 0x1c
 };
 static_assert(sizeof(SubTrackRun) == 0x20);
 
-// a handle's table entry {handle, instance, object} (null: another handle's)
 u8* handle_entry(u32 h) {
     const u32 e = addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12;
     return u32(*ptr<be<u32>>(e)) == h ? ptr<u8>(e) : nullptr;
 }
 
-// an instance's matrix: its world one when it follows a joint (brought up to date), else its local one
 const Mat4* xform_of(Instance* in) {
     if (s16(in->joint) == -1) return &in->local;
     if (u64(in->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(in, engine::g_xform_stamp);
@@ -99,15 +86,14 @@ void set_row(Mat4& m, int r, const Vec4& v) {
 
 Vec4 row(const Mat4& m, int r) { return v4(m.m[r * 4 + 0], m.m[r * 4 + 1], m.m[r * 4 + 2], m.m[r * 4 + 3]); }
 
-// @gow1 000e8960 @gow1 000e89b4  (identical) the effect told to end (its object's +4 |= 1)
+// @gow1 000e8960 @gow1 000e89b4
 void stop_effect(SubTrackRun* s) {
     u8* e = handle_entry(s->effect);
     if (!e) return;
     if (u8* obj = ptr<u8>(u32(fld<be<u32>>(e, 8)))) fld<be<u32>>(obj, 4) = u32(fld<be<u32>>(obj, 4)) | 1;
 }
 
-// @gow1 000e8a68 @gow1 000e8f38  (identical) a state for the template reference `ref`: the IconGOName effect
-// made (at identity) when named, its handle kept when it took
+// @gow1 000e8a68 @gow1 000e8f38
 void sub_track_init(SubTrackRun* s, u32 ref) {
     auto* t = reinterpret_cast<const SubTrack*>(vfs::template_instance(g_00561f24.get(), u16(ref), true));
     s->effect = 0;
@@ -123,8 +109,7 @@ void sub_track_init(SubTrackRun* s, u32 ref) {
     s->time = 0.0f;
 }
 
-// @gow1 000e9298  the rise: the creature's transform is its instance's (orthonormalized), it is let go, its
-// +0x13c scale's z / w are 1 (+0x14c 0), state bit 30 set, 0x61be0; the effect ends; +0x240 = 3
+// @gow1 000e9298
 void sub_track_rise(SubTrackRun* s, u8* c) {
     auto* a = reinterpret_cast<Actor*>(c);
     Mat4 m;
@@ -140,7 +125,7 @@ void sub_track_rise(SubTrackRun* s, u8* c) {
     fld<be<u32>>(c, 0x240) = 3;
 }
 
-// @gow1 000e94e0  one frame of the tracking (see the top). NB the creature is not checked.
+// @gow1 000e94e0
 void sub_track_update(SubTrackRun* s, u8* c) {
     auto* a = reinterpret_cast<Actor*>(c);
     u8* ctl = vcall<u8*>(c, 12);
@@ -163,7 +148,6 @@ void sub_track_update(SubTrackRun* s, u8* c) {
     const f32 r = f32(t->under_radius) * 16.0f;
     const f32 d2 = std::fmaf(dz, dz, std::fmaf(dx, dx, 0.0f));
     if (!(r * r <= d2)) {
-        // under the target: waiting to rise
         if (f32(t->pre_rise) < f32(s->rise)) sub_track_rise(s, c);
         s->rise = f32(s->rise) + f32(g_0052b750);
         s->time = f32(s->time) + f32(g_0052b750);
@@ -174,7 +158,6 @@ void sub_track_update(SubTrackRun* s, u8* c) {
     const f32 step = f32(g_0052b750) * 16.0f * f32(t->speed);
     f32 mx, my, mz;
     if (dist >= step) {
-        // a step along the heading, turned towards the target
         const f32 turn = t->turn;
         const f32 keep = 1.0f - turn;
         f32 nx = std::fmaf(turn, dx / dist, keep * f32(s->dir.x));
@@ -193,7 +176,6 @@ void sub_track_update(SubTrackRun* s, u8* c) {
         my = step * f32(s->dir.y);
         mz = step * f32(s->dir.z);
     } else {
-        // the rest of the way at once
         f32 ux = dx, uy = 0.0f, uz = dz;
         if (dist != 0.0f) {
             const f32 inv = 1.0f / dist;
@@ -213,7 +195,6 @@ void sub_track_update(SubTrackRun* s, u8* c) {
     const f32 ny = py + my;
     const f32 nz = pz + mz;
 
-    // the floor under the new position (48 up to 48 down)
     engine::CollQuery& q = engine::g_coll_query;
     q._00 = 0x80000000;
     q._10[5] = 0;
@@ -233,7 +214,6 @@ void sub_track_update(SubTrackRun* s, u8* c) {
     const f32 h = vcall<f32>(c, 23) * 8.0f;
     if (!(u32(t->flags) & 1)) ybase = hy;
 
-    // nothing in the way at the creature's height (three steps either side)
     const Vec4 from = v4((px + 0.0f) - mx * 3.0f, (py + h) - my * 3.0f, (pz + 0.0f) - mz * 3.0f, w);
     const Vec4 to = v4(mx * 3.0f + (hx + 0.0f), my * 3.0f + (ybase + h), mz * 3.0f + (hz + 0.0f), (hw + 0.0f) + 0.0f);
     if (gowc::engine::level_hit_segment(gowc::ptr<gowc::engine::ObjClass>(level), from, to) != 0) {
@@ -242,7 +222,6 @@ void sub_track_update(SubTrackRun* s, u8* c) {
         return;
     }
 
-    // facing along the heading (forward = -heading, up = y) unless it is too short: the instance's own
     Vec4 r0 = row(m, 0), r1 = row(m, 1), r2 = row(m, 2);
     const f32 vx = s->dir.x, vy = s->dir.y, vz = s->dir.z;
     const f32 l2 = std::fmaf(vz, vz, std::fmaf(vx, vx, vy * vy));
@@ -280,8 +259,7 @@ void sub_track_update(SubTrackRun* s, u8* c) {
     s->time = f32(s->time) + f32(g_0052b750);
 }
 
-// @gow1 000e8dfc  (C4Obj::release) the command's move ends; with no other move waiting the creature's class
-// 0x27 objects come back on; the effect ends and the state is freed
+// @gow1 000e8dfc
 void sub_track_release(C4Obj* o) {
     if (u8* c = cmd_obj(o)) {
         foe::combat_cmd_remove(foe::combat_ctl(vcall<u8*>(c, 12)), o);
@@ -295,19 +273,17 @@ void sub_track_release(C4Obj* o) {
     o->type_state = nullptr;
 }
 
-// @gow1 000e9d24  (C4Obj::run) one frame of the tracking (NB a stale creature handle passes null)
+// @gow1 000e9d24
 void sub_track_run(C4Obj* o) {
     u8* c = cmd_obj(o);
     if (auto* s = static_cast<SubTrackRun*>(o->type_state.get())) sub_track_update(s, c);
 }
-}  // namespace
+}
 
-// @gow1 000e8bdc  a SubTrack template instance freed
+// @gow1 000e8bdc
 void sub_track_tmpl_free(void* p) { mem::pool_free(game::g_timed_press_pool, p); }
 
-// @gow1 000e8c88  SCR_SubTrack: a move already waiting on the command (kind 1) hands its state over; else
-// the creature's class 0x27 objects go off, it stops and a new state is made. The creature's move then waits
-// on the command. NB the handle is not checked.
+// @gow1 000e8c88
 void scr_sub_track(C4Obj* o) {
     u8* c = cmd_obj(o);
     const u32 ref = fld<be<u32>>(o, 0x68);
@@ -326,4 +302,4 @@ void scr_sub_track(C4Obj* o) {
     foe::combat_cmd_add(foe::combat_ctl(vcall<u8*>(c, 12)), o);
 }
 
-}  // namespace gowc::foe
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEScaleRGBA_color (vt 0x4d8c88).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,8 +12,8 @@ namespace gowc::fx {
 
 struct CceScaleRgba {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0xf682af11 color
-    SharedPtr<EvalBase> b;           // +0x0c  0x2d870a80 float
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
 };
 GOWC_OFFSET(CceScaleRgba, a, 0x04);
 GOWC_OFFSET(CceScaleRgba, b, 0x0c);
@@ -115,4 +114,4 @@ u32 cce_scale_rgba_serialize(CceScaleRgba* self, EvalBinWriter* w, void* helper)
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

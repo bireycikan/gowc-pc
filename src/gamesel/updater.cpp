@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the launcher's updater (see updater.h).
 #include "gamesel/updater.h"
 
 #include <windows.h>
@@ -60,8 +59,6 @@ fs::path exe_path() {
     GetModuleFileNameW(nullptr, buf, MAX_PATH);
     return fs::path(buf);
 }
-
-// ---- a small JSON reader (GitHub's release description)
 
 struct Json {
     enum Type { Null, Bool, Number, String, Array, Object } type = Null;
@@ -139,7 +136,7 @@ private:
         }
     }
     bool string(std::string& s) {
-        ++p_;   // the opening quote
+        ++p_;
         while (p_ < end_ && *p_ != '"') {
             const char c = *p_++;
             if (c != '\\') {
@@ -221,7 +218,7 @@ private:
         case 'n': return word("null");
         default: {
             char* stop = nullptr;
-            v.num = std::strtod(p_, &stop);   // (the text is a std::string: there is a 0 after it)
+            v.num = std::strtod(p_, &stop);
             if (stop == p_) return false;
             v.type = Json::Number;
             p_ = stop;
@@ -230,8 +227,6 @@ private:
         }
     }
 };
-
-// ---- versions: "v0.1.10" -> 0, 1, 10 (anything after the numbers, like "-beta", is ignored)
 
 std::vector<int> numbers(const std::string& v) {
     std::vector<int> out;
@@ -259,8 +254,6 @@ bool is_newer(const std::string& tag, const std::string& mine) {
     return a > b;
 }
 
-// ---- HTTP(S) through WinHTTP (the system's proxy settings and certificates)
-
 struct Handle {
     HINTERNET h = nullptr;
     ~Handle() {
@@ -268,7 +261,6 @@ struct Handle {
     }
 };
 
-// GETs `url` into `out`; `progress(bytes so far)` returning false stops it. `err`: why it failed, for the player
 bool http_get(const std::wstring& url, const wchar_t* headers, std::string& out,
               const std::function<bool(uint64_t)>& progress, std::wstring& err) {
     URL_COMPONENTS uc{};
@@ -289,7 +281,7 @@ bool http_get(const std::wstring& url, const wchar_t* headers, std::string& out,
     Handle session, connect, request;
     session.h = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                             WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!session.h)   // (before Windows 8.1)
+    if (!session.h)
         session.h = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                                 WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session.h) {
@@ -298,7 +290,7 @@ bool http_get(const std::wstring& url, const wchar_t* headers, std::string& out,
     }
     DWORD tls = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
     if (!WinHttpSetOption(session.h, WINHTTP_OPTION_SECURE_PROTOCOLS, &tls, sizeof tls)) {
-        tls = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;   // (no TLS 1.3 before Windows 11)
+        tls = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
         WinHttpSetOption(session.h, WINHTTP_OPTION_SECURE_PROTOCOLS, &tls, sizeof tls);
     }
     WinHttpSetTimeouts(session.h, 15000, 15000, 30000, 60000);
@@ -373,10 +365,8 @@ std::string sha256_hex(const std::string& data) {
     return hex;
 }
 
-// ---- the release zip: every file of it in memory, its top folder (GOWC-PC/) taken off the names
-
 struct File {
-    std::string rel;    // '/'-separated, inside the game folder
+    std::string rel;
     std::string data;
 };
 
@@ -399,7 +389,7 @@ bool safe_name(const std::string& rel) {
 bool unzip(const std::string& z, std::vector<File>& out, std::wstring& err) {
     err = L"the download is not a readable zip";
     if (z.size() < 22) return false;
-    size_t eocd = std::string::npos;   // the end record: in the last 64 KB (its comment can be that long)
+    size_t eocd = std::string::npos;
     for (size_t i = z.size() - 22;; --i) {
         if (le32(z, i) == 0x06054b50) {
             eocd = i;
@@ -419,8 +409,8 @@ bool unzip(const std::string& z, std::vector<File>& out, std::wstring& err) {
         if (p + 46 + nlen > z.size()) return false;
         const std::string name = z.substr(p + 46, nlen);
         p += 46 + size_t(nlen) + xlen + clen;
-        if (flags & 1) return false;                        // encrypted
-        if (name.empty() || name.back() == '/') continue;   // a folder
+        if (flags & 1) return false;
+        if (name.empty() || name.back() == '/') continue;
         const size_t slash = name.find('/');
         const std::string rel = slash == std::string::npos ? name : name.substr(slash + 1);
         if (!safe_name(rel)) return false;
@@ -457,9 +447,6 @@ bool unzip(const std::string& z, std::vector<File>& out, std::wstring& err) {
     return !out.empty();
 }
 
-// ---- putting the files in: every one written as <name>.new first; then each old one renamed to <name>.old and the
-// new one put in its place; any failure puts the old files back
-
 bool write_all(const fs::path& p, const std::string& data) {
     HANDLE h = CreateFileW(p.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE) return false;
@@ -491,7 +478,7 @@ bool put_files(const std::vector<File>& files, std::wstring& err) {
         }
         targets.push_back(t);
     }
-    std::vector<std::pair<fs::path, bool>> done;   // put in; whether an old file was moved aside
+    std::vector<std::pair<fs::path, bool>> done;
     auto undo = [&] {
         for (auto it = done.rbegin(); it != done.rend(); ++it) {
             if (it->second) MoveFileExW(with(it->first, L".old").c_str(), it->first.c_str(), MOVEFILE_REPLACE_EXISTING);
@@ -518,17 +505,15 @@ bool put_files(const std::vector<File>& files, std::wstring& err) {
     return true;
 }
 
-// ---- the check
-
 struct Release {
-    std::string version;        // the tag without its "v"
+    std::string version;
     std::wstring zip_url, page_url;
     uint64_t zip_size = 0;
-    std::string sha256;         // lower-case hex; empty when GitHub gave no digest
+    std::string sha256;
 };
 
-std::atomic<int> g_state{0};    // 0 looking (or not started), 1 a newer release, 2 none (or off, or failed)
-Release g_release;              // written before g_state becomes 1
+std::atomic<int> g_state{0};
+Release g_release;
 std::once_flag g_started;
 
 bool turned_off() {
@@ -547,7 +532,7 @@ bool turned_off() {
         if (off) return true;
     }
 #ifdef GOWC_DEV_BUILD
-    if (env(L"GOWC_UPDATE_URL").empty()) return true;   // development builds look only when told where
+    if (env(L"GOWC_UPDATE_URL").empty()) return true;
 #endif
     return false;
 }
@@ -609,12 +594,10 @@ void check() {
     g_state = 1;
 }
 
-// ---- the install, over a progress window
-
 struct Job {
     Release rel;
     std::atomic<uint64_t> got{0};
-    std::atomic<int> stage{0};   // 0 downloading, 1 checking, 2 installing, 3 done, 4 failed (err says why)
+    std::atomic<int> stage{0};
     std::atomic<bool> cancel{false};
     bool closing = false;
     std::wstring err;
@@ -690,14 +673,14 @@ HRESULT CALLBACK progress_cb(HWND h, UINT msg, WPARAM, LPARAM, LONG_PTR ref) {
     case TDN_BUTTON_CLICKED:
         if (j->closing) return S_OK;
         if (j->stage < 2) j->cancel = true;
-        return S_FALSE;   // open until the job stops (a cancelled download stops at once)
+        return S_FALSE;
     }
     return S_OK;
 }
 
 using TaskDialogIndirectFn = HRESULT(WINAPI*)(const TASKDIALOGCONFIG*, int*, int*, BOOL*);
 
-TaskDialogIndirectFn task_dialog() {   // comctl32 6 (res/gowc.manifest)
+TaskDialogIndirectFn task_dialog() {
     static HMODULE m = LoadLibraryW(L"comctl32.dll");
     return m ? reinterpret_cast<TaskDialogIndirectFn>(reinterpret_cast<void*>(GetProcAddress(m, "TaskDialogIndirect")))
              : nullptr;
@@ -731,7 +714,7 @@ void show_failure(HWND owner, const Job& j) {
     MessageBoxW(owner, text.c_str(), kTitle, MB_ICONWARNING);
 }
 
-}  // namespace
+}
 
 const char* version() { return GOWC_VERSION; }
 
@@ -744,7 +727,7 @@ void clean_old() {
             const std::wstring ext = p.extension().wstring();
             if (_wcsicmp(ext.c_str(), L".old") != 0 && _wcsicmp(ext.c_str(), L".new") != 0) continue;
             fs::path base = p;
-            base.replace_extension();   // only what an update left: the file it replaced (or was to) is there
+            base.replace_extension();
             std::error_code e2;
             if (fs::is_regular_file(base, e2) && DeleteFileW(p.c_str()))
                 gowc::log("[update] removed %ls\n", p.filename().c_str());
@@ -756,7 +739,6 @@ void start_check() {
     std::call_once(g_started, [] {
         std::thread([] {
             check();
-            // right after an update the old launcher may still be closing: its .old file goes on a later try
             for (int i = 0; i < 5; ++i) {
                 Sleep(1000);
                 clean_old();
@@ -792,11 +774,11 @@ void install(void* owner_hwnd) {
         tc.lpCallbackData = LONG_PTR(&job);
         shown = SUCCEEDED(td(&tc, nullptr, nullptr, nullptr));
     }
-    worker.join();   // (without the window: just wait)
+    worker.join();
     (void)shown;
     if (job.stage == 3) {
         gowc::log("[update] version %s installed, starting it\n", job.rel.version.c_str());
-        const fs::path exe = exe_path();   // (now the new launcher; this one runs from the .old file)
+        const fs::path exe = exe_path();
         std::wstring cmd = L"\"" + exe.wstring() + L"\"";
         STARTUPINFOW si{};
         si.cb = sizeof si;
@@ -813,4 +795,4 @@ void install(void* owner_hwnd) {
     if (job.err != L"cancelled") show_failure(owner, job);
 }
 
-}  // namespace gowc::updater
+}

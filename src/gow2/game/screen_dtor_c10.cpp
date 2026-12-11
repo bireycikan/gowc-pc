@@ -1,29 +1,27 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Pegasus screen object's destructor.
-// Checked against the asm.
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 #include "engine/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;      // the player
-extern gowc::be<gowc::u32> g_00821fc8[2];   // the frame registry; +4 the level list (slot 20: a level by its id)
-extern gowc::u8 g_0058dc30[0xec];           // the Pegasus spline table (+4 cleared here)
-extern gowc::u8 g_0058ba24[0x40];           // the two matrices the blades' chain starts from (blades2.cpp)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00821fc8[2];
+extern gowc::u8 g_0058dc30[0xec];
+extern gowc::u8 g_0058ba24[0x40];
 extern gowc::u8 g_0058b9e4[0x40];
 }
 
 namespace gowc::engine {
-u32 anim_player_uses_heap2(u8* anim, const u8* level);   // 0x20ef88 (class3_track2.cpp)
-}  // namespace gowc::engine
+u32 anim_player_uses_heap2(u8* anim, const u8* level);
+}
 
 namespace gowc::game {
-void pegasus_wind_off2(u8* s);            // 0x11fcdc (pegasus_force2.cpp)
-void camera_shake_reset2();               // 0x28da0c (hero_stats2.cpp)
-void actor_tree_activate_20_2(u8* a);     // 0x666a8 = 0x664dc (creature2.cpp)
-void anim_ctl_reset2(u8* ac);             // 0xcf5a4 (creature2.cpp)
-void hero_effect_off2(u8* p);             // 0x8a48c (hero_stats2.cpp)
-void hero_effect_on2(u8* p);              // 0x8a444 (hero_stats2.cpp)
-void ai_actor_base_destruct2(u8* o);      // 0x81f68 (vslots_b173.cpp)
+void pegasus_wind_off2(u8* s);
+void camera_shake_reset2();
+void actor_tree_activate_20_2(u8* a);
+void anim_ctl_reset2(u8* ac);
+void hero_effect_off2(u8* p);
+void hero_effect_on2(u8* p);
+void ai_actor_base_destruct2(u8* o);
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -32,7 +30,7 @@ void identity(u8* m) {
     auto* f = reinterpret_cast<be<f32>*>(m);
     for (u32 k = 0; k < 16; ++k) f[k] = (k % 5 == 0) ? 1.0f : 0.0f;
 }
-}  // namespace
+}
 
 // PC: the object's own tables are left (the PS3 stores them before the base destructor replaces them)
 // @gow2 00125b9c @gow2 0012c6c4
@@ -79,16 +77,15 @@ void pegasus_screen_dtor_c10(u8* s) {
     ai_actor_base_destruct2(s);
 }
 
-// @gow2 0012c3ac  the deleting destructor: the same body, then the object freed
+// @gow2 0012c3ac
 void pegasus_screen_delete_c13(u8* s) {
     pegasus_screen_dtor_c10(s);
     mem::free(s);
 }
 
-// the slots of the screen object's second table (this at +0x38)
 // @gow2 003b61e8
 void pegasus_screen38_dtor_c13(u8* s) { pegasus_screen_dtor_c10(s - 0x38); }
 // @gow2 003b61e0
 void pegasus_screen38_delete_c13(u8* s) { pegasus_screen_delete_c13(s - 0x38); }
 
-}  // namespace gowc::game
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P02): an object made of a word, four zeroed words
-// and a std::string copied from the global string at 0x5626dc, and the unit (with <iostream>) that
-// constructs one at 0x5626fc and counts it in its +4 word.
 #include <memory>
 #include <new>
 
@@ -43,7 +40,7 @@ static void name_slot_init_and_destruction(int initialize, int priority) {
         name_slot_construct(slot, 0);
         slot->count = u32(slot->count) + 1;
     } else if (initialize == 0 && priority == 0xffff) {
-        std::destroy_at(&slot->name);   // 0x103db8 string::_Tidy(true)
+        std::destroy_at(&slot->name);
         sdk::winit_destruct(g + 1);
         sdk::ios_base_init_destruct(g);
     }
@@ -53,4 +50,4 @@ void name_slot_static_init() { name_slot_init_and_destruction(1, 0xffff); }
 // @gow1 0010759c @gow2 001e83b4
 void name_slot_static_term() { name_slot_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::core
+}

@@ -1,23 +1,3 @@
-// SuperMedo God of War Collection PC - Renderer_SPU job type 3: the particle vertex builder ("@spu renderer"
-// addresses are the SPU program's local-store addresses, ELF 0x495500). Decompiled from the SPU code with
-// tools/spudis.py and tools/spulift.py, verified against tools/spuemu.py.
-//
-// The PPU (gs_packet_build 0x1e6024) sends one job per particle system: its record (the channel maps and
-// the slot defaults), the first of a chain of 0x800-byte particle chunks, the vertex buffer to fill and a
-// scratch command buffer whose first word jumps to itself. Per chunk the SPU culls the chunk's sphere, then
-// per particle copies the particle's quads into the record's slots, evaluates the record's channels (age
-// curves, gravity, drag, the texture atlas frame) into the type's inputs and builds the particle's
-// vertices (camera-facing quads, rotated quads, oriented quads, lines, discs, rings) into three 16 KB
-// windows that stream to the vertex buffer. It ends with the scratch commands: a jump past the hole, the
-// draw of the vertices written, a return.
-//
-// The local store is the task's buffer (renderer_spu.cpp); the data stays big-endian there, as in the
-// SPU's. DMA is memcpy (PS3 addresses are host addresses); the SPU's halt checks on a transfer are fatal.
-//
-// GOW2's Renderer_SPU (ELF 0x4d7d00) has the same code (tools: work/b69_spudiff.py, b69_spuregion.py; checked
-// in tools/spuemu.py by work/b69_spucmp.py) except: no ring scale (the chunk does not store the job's +0xdc, the
-// disc's radius is L2.w), and the glow's centre uv (type_glow). Its functions sit elsewhere ("GOW2 xxxxx" below)
-// and its .bss starts 0x100 later (the state at LS 0x2fb00); neither changes this code.
 #include "gow1/spu/renderer_particles.h"
 
 #include <atomic>
@@ -32,8 +12,6 @@
 namespace gowc::spu {
 
 namespace {
-
-// ---------------------------------------------------------------- local store
 
 struct Quad {
     be<f32> f[4];
@@ -77,62 +55,55 @@ void dma_put(u32 ea, const void* ls, u32 size) {
     std::memcpy(ptr<u8>(ea), ls, size);
 }
 
-// ---------------------------------------------------------------- the job
-
-// the type-3 job as 0x3828 sees it (the SPU passes job + 4; offsets here are from the job's start)
 struct ParticleJob {
-    be<u32> type;               // 0x00 3
-    be<u32> cmd_ea;             // 0x04 the scratch command buffer (its first word jumps to itself)
-    be<u32> cmd_offset;         // 0x08 its RSX offset
+    be<u32> type;               // 0x00
+    be<u32> cmd_ea;             // 0x04
+    be<u32> cmd_offset;         // 0x08
     be<u32> cmd_size;           // 0x0c
     be<u32> primitive;          // 0x10
-    be<u32> chunk;              // 0x14 the first particle chunk (0x800 bytes, the next one's EA at +0x20)
-    be<u32> rec;                // 0x18 the record
+    be<u32> chunk;              // 0x14
+    be<u32> rec;                // 0x18
     be<u32> rec_size;           // 0x1c
-    be<u32> vb_ea;              // 0x20 the vertex buffer
+    be<u32> vb_ea;              // 0x20
     be<u32> vb_bytes;           // 0x24
-    u8 xform[0x68];             // 0x28 the object-to-clip matrix (+0x00..0x3c), the clip record (+0x44..0x64)
+    u8 xform[0x68];             // 0x28
     u8 view_proj_screen[0x40];  // 0x90
     be<f32> step;               // 0xd0
-    be<u16> stride;             // 0xd4 the particle's quads
+    be<u16> stride;             // 0xd4
     be<u16> group;              // 0xd6
-    be<u16> tex_w;              // 0xd8 (the atlas cell size: the word at 0xd8 is read whole)
+    be<u16> tex_w;              // 0xd8
     be<u16> tex_h;              // 0xda
     be<f32> ring_scale;         // 0xdc
 };
 static_assert(sizeof(ParticleJob) == 0xe0);
 
-// ---------------------------------------------------------------- the state (LS 0x2fa00 and .data)
-
-// the output list (LS 0x2fa00, 0x3608) and the per-chunk scalars, plus the stack the SPU code keeps
-// between calls (0x50b0's inputs and channel outputs, the ring of 0x82d8 / 0x8e58)
 struct ParticleState {
-    u32 count;          // 0x2fa00 vertices written
-    u8* window[3];      // 0x2fa04 buffer, +0x4000, +0x8000: 0x1000 words each
-    u32 idx;            // 0x2fa10 the window being filled (0 / 1; 2 is the overflow of 1)
-    u32 committed;      // 0x2fa14 words in the window
-    u32 pending;        // 0x2fa18 words of the vertex being built
-    u32 dest;           // 0x2fa20 the vertex buffer (a u64 EA)
-    u32 written;        // 0x2fa28 bytes put
-    u32 total;          // 0x2fa2c the vertex buffer's bytes, 16-aligned
+    u32 count;          // 0x2fa00
+    u8* window[3];      // 0x2fa04
+    u32 idx;            // 0x2fa10
+    u32 committed;      // 0x2fa14
+    u32 pending;        // 0x2fa18
+    u32 dest;           // 0x2fa20
+    u32 written;        // 0x2fa28
+    u32 total;          // 0x2fa2c
     u32 tag;            // 0x2fa30
-    const u8* view_proj;  // 0x2fa40 the job's view_proj_screen
-    f32 v1;             // 0x2fa50 the quad's texture rectangle
+    const u8* view_proj;  // 0x2fa40
+    f32 v1;             // 0x2fa50
     f32 u0;             // 0x2fa60
-    f32 v0;             // 0xf930 (.data)
+    f32 v0;             // 0xf930
     f32 u1;             // 0xf940
-    u32 tex_w;          // 0xf950 the job's word at 0xd8 (tex_w in the high half)
-    u32 tex_h;          // 0xf960 the word at 0xda
-    f32 ring_scale;     // 0xf970 (GOW1 only)
-    Quad L[32];         // 0x50b0's sp+0x50: the type's inputs (kept between particles, as the stack is)
-    Quad O[47];         // 0x50b0's sp+0x250: the channel outputs
-    Quad ring[65];      // the ring of 0x82d8 / 0x8e58 (ring[0] is the slot below the first point)
+    u32 tex_w;          // 0xf950
+    u32 tex_h;          // 0xf960
+    f32 ring_scale;     // 0xf970
+    Quad L[32];
+    Quad O[47];
+    Quad ring[65];
 };
 static_assert(sizeof(ParticleState) <= 0x1000);
 
 ParticleState* state_of(u8* buffer) { return reinterpret_cast<ParticleState*>(buffer + (0x2fa00 - 0xfa00)); }
 
-// @spu renderer 03608  the output list over the three windows at buffer; returns buffer + 0xc000
+// @spu renderer 03608
 u8* list_init(ParticleState* s, u8* buffer, u32 dest, u32 total, u32 tag) {
     s->count = 0;
     s->window[0] = buffer;
@@ -148,7 +119,7 @@ u8* list_init(ParticleState* s, u8* buffer, u32 dest, u32 total, u32 tag) {
     return buffer + 0xc000;
 }
 
-// @spu renderer 036f0  puts up to 16 KB of the current window to the vertex buffer's next bytes
+// @spu renderer 036f0
 void list_flush(ParticleState* s) {
     u32 n = s->total - s->written;
     if (!n) return;
@@ -158,9 +129,6 @@ void list_flush(ParticleState* s) {
     s->written += n;
 }
 
-// the end of every vertex builder: the vertex's words join the window; a full window (0x1000 words) goes
-// out, the words past it (in the next window, or in window 2 behind window 1: moved to window 0) start the
-// next one
 void list_commit(ParticleState* s, u32 vertices) {
     u32 c = s->committed + s->pending;
     s->committed = c;
@@ -175,12 +143,9 @@ void list_commit(ParticleState* s, u32 vertices) {
     s->count += vertices;
 }
 
-// where the next words go
 u8* list_cursor(ParticleState* s) { return s->window[s->idx] + (s->committed + s->pending) * 4; }
 
-// ---------------------------------------------------------------- clipping
-
-// @spu renderer 0d100  1 when xyzw is outside the clip record (at X + 0x44..0x64), else 0
+// @spu renderer 0d100
 u32 clip_cull(const u8* X, f32 x, f32 y, f32 z, f32 w) {
     if (!(rf(X, 0x60) > z - w)) return 1;
     if (!(z + w > rf(X, 0x64))) return 1;
@@ -194,7 +159,7 @@ u32 clip_cull(const u8* X, f32 x, f32 y, f32 z, f32 w) {
     return (e > -c - w) ? 0 : 1;
 }
 
-// @spu renderer 0d1f0  the sphere {x, y, z, r} through the matrix, its radius times w
+// @spu renderer 0d1f0
 u32 sphere_cull(const u8* X, f32 x, f32 y, f32 z, f32 r) {
     auto row = [&](u32 k) {
         return fma(rf(X, 4 * (12 + k)), 1.0f,
@@ -204,7 +169,7 @@ u32 sphere_cull(const u8* X, f32 x, f32 y, f32 z, f32 r) {
     return clip_cull(X, ox, oy, oz, ow * r) & 0xff;
 }
 
-// @spu renderer 0d380  the outcode of xyz (no w): a bit per clip plane it is outside of
+// @spu renderer 0d380
 u32 outcode(const u8* X, f32 x, f32 y, f32 z) {
     u32 c = (rf(X, 0x60) > z) ? 0 : 1;
     if (!(z > rf(X, 0x64))) c |= 2;
@@ -219,7 +184,6 @@ u32 outcode(const u8* X, f32 x, f32 y, f32 z) {
     return c;
 }
 
-// the point L through the matrix (x, y, z; the translation added as fma(t, 1, ...))
 struct V4 {
     f32 x, y, z, w;
 };
@@ -232,12 +196,8 @@ V4 transform(const u8* X, const Quad& l) {
     return {row(0), row(1), row(2), row(3)};
 }
 
-// ---------------------------------------------------------------- the six-vertex quad
-
-// @spu renderer 03e40  six 0x24-byte vertices (position written by the caller, the colour xyzw, the uv of
-// the quad's corner) at the window's cursor; returns them
+// @spu renderer 03e40
 u8* emit_quad(ParticleState* s, const Quad& colour) {
-    // (window 0 nearly full waits for window 1's DMA: nothing to wait for here)
     u8* v = list_cursor(s);
     s->pending += 54;
     const f32 uv[6][2] = {{s->u0, s->v0}, {s->u1, s->v0}, {s->u0, s->v1},
@@ -257,7 +217,6 @@ void put_xyz(u8* v, u32 k, f32 x, f32 y, f32 z) {
     wf(v, 0x24 * k + 8, z);
 }
 
-// the four corners of a quad into its six vertices (0 1 2, 1 2 3)
 void put_quad(u8* v, f32 z, f32 x0, f32 y0, f32 x1, f32 y1, f32 x2, f32 y2, f32 x3, f32 y3) {
     put_xyz(v, 0, x0, y0, z);
     put_xyz(v, 1, x1, y1, z);
@@ -267,16 +226,12 @@ void put_quad(u8* v, f32 z, f32 x0, f32 y0, f32 x1, f32 y1, f32 x2, f32 y2, f32 
     put_xyz(v, 5, x3, y3, z);
 }
 
-// ---------------------------------------------------------------- the vertex builders (table 0xf8f0)
-// X: the job's matrix and clip record; E: the record's slots + (rec+8 & ~3); L: the inputs (L0 colour,
-// L1 position and size, L2 / L3 per type)
-
 using TypeFn = u32 (*)(ParticleState*, const u8* X, const u8* E, const Quad* L);
 
-// @spu renderer 03e38  types 0, 6, 10..13: nothing
+// @spu renderer 03e38
 u32 type_none(ParticleState*, const u8*, const u8*, const Quad*) { return 0; }
 
-// @spu renderer 07518  type 1: a camera-facing square of half-size L1.w (times w)
+// @spu renderer 07518
 u32 type_sprite(ParticleState* s, const u8* X, const u8*, const Quad* L) {
     const V4 P = transform(X, L[1]);
     const f32 size = L[1].f[3];
@@ -288,7 +243,6 @@ u32 type_sprite(ParticleState* s, const u8* X, const u8*, const Quad* L) {
     return 1;
 }
 
-// the screen's aspect terms of types 2 and 3 from the matrix's second row: 0 when it has no x/y part
 bool aspect_terms(const u8* X, f32* ka, f32* kb) {
     const f32 x4 = rf(X, 0x10), x5 = rf(X, 0x14), x6 = rf(X, 0x18);
     const f32 t = fnms(x6, x6, 1.0f);
@@ -299,7 +253,7 @@ bool aspect_terms(const u8* X, f32* ka, f32* kb) {
     return true;
 }
 
-// @spu renderer 06db8  type 2: a camera-facing square, corrected for the matrix's aspect
+// @spu renderer 06db8
 u32 type_sprite_aspect(ParticleState* s, const u8* X, const u8*, const Quad* L) {
     f32 ka, kb;
     if (!aspect_terms(X, &ka, &kb)) return 0;
@@ -317,12 +271,10 @@ u32 type_sprite_aspect(ParticleState* s, const u8* X, const u8*, const Quad* L) 
     return 1;
 }
 
-// sin and cos the SPU way: quadrant q = round(a * 2/pi), x = a - q pi/2 (two parts), the polynomials,
-// the quadrant's swap and signs
 void sincos(f32 a, f32* sn, f32* cs) {
     const f32 t = a * fbits(0x3f22f983);
     const f32 half = std::bit_cast<f32>((std::bit_cast<u32>(t) & 0x80000000u) | 0x3f000000u);
-    const s32 q = s32(t + half);   // cflts: truncates
+    const s32 q = s32(t + half);
     const f32 qf = f32(q);
     const f32 x = fnms(qf, fbits(0x33a22168), fnms(qf, fbits(0x3fc90fd9), a));
     const f32 x2 = x * x;
@@ -335,7 +287,7 @@ void sincos(f32 a, f32* sn, f32* cs) {
     *cs = (qc & 2) ? -r : r;
 }
 
-// @spu renderer 06528  type 3: a camera-facing square turned by L2.w (radians), corrected for the aspect
+// @spu renderer 06528
 u32 type_sprite_rotated(ParticleState* s, const u8* X, const u8*, const Quad* L) {
     f32 ka, kb;
     if (!aspect_terms(X, &ka, &kb)) return 0;
@@ -353,7 +305,6 @@ u32 type_sprite_rotated(ParticleState* s, const u8* X, const u8*, const Quad* L)
     return 1;
 }
 
-// the direction (dx, dy, dz, dw) through the matrix's 3x4 part (w as fma(dw, m, ...), plain adds)
 V4 rotate(const u8* X, f32 dx, f32 dy, f32 dz, f32 dw) {
     auto row = [&](u32 k) {
         return fma(dw, rf(X, 4 * (12 + k)), fma(dz, rf(X, 4 * (8 + k)), fma(dx, rf(X, 4 * k), dy * rf(X, 4 * (4 + k)))));
@@ -361,7 +312,7 @@ V4 rotate(const u8* X, f32 dx, f32 dy, f32 dz, f32 dw) {
     return {row(0), row(1), row(2), 0.0f};
 }
 
-// @spu renderer 05c98  type 8: a quad along the direction L2 (a streak), its width across the view
+// @spu renderer 05c98
 u32 type_streak(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     const V4 P = transform(X, L[1]);
     const f32 rad = L[1].f[3];
@@ -384,7 +335,7 @@ u32 type_streak(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     const f32 e30 = rf(E, 0x30), e34 = rf(E, 0x34), e40 = rf(E, 0x40), e44 = rf(E, 0x44);
     const f32 ax = fnms(e34, D.x, P.x), ay = fnms(e34, D.y, P.y), az = fnms(e34, D.z, P.z);
     const f32 bx = fnms(e44, D.x, P.x), by = fnms(e44, D.y, P.y), bz = fnms(e44, D.z, P.z);
-    const f32 sx0 = e30 * cx, sy0 = e30 * cy, sz0 = e30 * cz;   // (multiplied, then added: not fused)
+    const f32 sx0 = e30 * cx, sy0 = e30 * cy, sz0 = e30 * cz;
     const f32 sx1 = e40 * cx, sy1 = e40 * cy, sz1 = e40 * cz;
     put_xyz(v, 0, ax + sx0, ay + sy0, az + sz0);
     put_xyz(v, 1, ax + sx1, ay + sy1, az + sz1);
@@ -396,14 +347,13 @@ u32 type_streak(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     return 1;
 }
 
-// @spu renderer 09898  type 9: a quad spanned by the directions L2 and L3 (an oriented card)
+// @spu renderer 09898
 u32 type_card(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     const V4 P = transform(X, L[1]);
     const f32 r = L[1].f[3];
     if (clip_cull(X, P.x, P.y, P.z, r * fbits(0x3fb504f3))) return 0;
     u8* v = emit_quad(s, L[0]);
     const f32 w = r * 0.0f;
-    // (the 0 w's translation term is a separate add here)
     auto dir = [&](f32 dx, f32 dy, f32 dz) {
         V4 d;
         d.x = fma(dz, rf(X, 0x20), fma(dx, rf(X, 0x00), dy * rf(X, 0x10))) + w * rf(X, 0x30);
@@ -429,8 +379,7 @@ u32 type_card(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     return 1;
 }
 
-// @spu renderer 07b80  type 7: a line between L2 and L3, its ends pulled together by L2.w; 7 words a
-// vertex (xyz, colour)
+// @spu renderer 07b80
 u32 type_line(ParticleState* s, const u8* X, const u8*, const Quad* L) {
     auto full = [&](const Quad& q) {
         const f32 qx = q.f[0], qy = q.f[1], qz = q.f[2];
@@ -462,8 +411,6 @@ u32 type_line(ParticleState* s, const u8* X, const u8*, const Quad* L) {
     return 1;
 }
 
-// the ring of types 4 and 5: n points from (c, 0) turned by the slot's (cos, sin) at E+0x20 / +0x24, and
-// their mirror images; ring[1 + i]
 void build_ring(ParticleState* s, const V4& P, const u8* E, s32 n, f32 c) {
     const f32 ce = rf(E, 0x20), se = rf(E, 0x24);
     f32 sn = 0.0f;
@@ -483,9 +430,7 @@ void build_ring(ParticleState* s, const V4& P, const u8* E, s32 n, f32 c) {
     }
 }
 
-// @spu renderer 08e58  type 4: a flat disc of 2n triangles around L2 (radius ring_scale * L2.w; GOW2 086d0:
-// L2.w); 7 words a
-// vertex (xyz, colour: L0 at the centre, L1 on the rim)
+// @spu renderer 08e58
 u32 type_disc(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     const V4 P = transform(X, L[2]);
 #if GOWC_GAME == 1
@@ -517,8 +462,7 @@ u32 type_disc(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     return u32(m);
 }
 
-// @spu renderer 082d8  (GOW2 07a20) type 5: a disc of 2n triangles around L2 sized on screen (L2.w over the view w,
-// at most 0.0523); 9 words a vertex, the centre's u the disc's size times L3.w and L0.w
+// @spu renderer 082d8
 u32 type_glow(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     const V4 P = transform(X, L[2]);
     const f32 size = L[2].f[3];
@@ -535,7 +479,6 @@ u32 type_glow(ParticleState* s, const u8* X, const u8* E, const Quad* L) {
     const f32 u = ((m * L[3].f[3]) * L[0].f[3]) * 0.5f;
     const f32 cv = 0.0f;
 #else
-    // GOW2 (07a20): the centre's uv turns with the disc's size: b = m L3.w 128, (b cos 3b, sin 3b)
     const f32 b = (m * L[3].f[3]) * 128.0f;
     f32 sn, cs;
     sincos(b * 3.0f, &sn, &cs);
@@ -568,38 +511,34 @@ const TypeFn kTypes[14] = {type_none, type_sprite, type_sprite_aspect, type_spri
                            type_glow, type_none,   type_line,          type_streak,         type_card,
                            type_none, type_none,   type_none,          type_none};
 
-// ---------------------------------------------------------------- the channels (table 0xf8a0)
-// T = {t (the particle's age), t * t / 2, u = t - step, u * u / 2}; P = {slot 0 xyz, step}; S: the
-// channel's slots; out: the next output quad. Each returns the output after its own.
-
 using ChannelFn = Quad* (*)(const f32* T, const f32* P, const Quad* S, Quad* out);
 
 f32 sf(const Quad* S, u32 i) { return S[i >> 2].f[i & 3]; }
 
-// @spu renderer 03e20  nothing
+// @spu renderer 03e20
 Quad* ch_none(const f32*, const f32*, const Quad*, Quad* out) { return out; }
-// @spu renderer 04278  the slot
+// @spu renderer 04278
 Quad* ch_const(const f32*, const f32*, const Quad* S, Quad* out) {
     *out = S[0];
     return out + 1;
 }
-// @spu renderer 04560  linear: S0 + t S1
+// @spu renderer 04560
 Quad* ch_linear(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) out->f[i] = fma(T[0], sf(S, 4 + i), sf(S, i));
     return out + 1;
 }
-// @spu renderer 04438  quadratic: S0 + t S1 + t^2/2 S2
+// @spu renderer 04438
 Quad* ch_quadratic(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) out->f[i] = fma(T[1], sf(S, 8 + i), fma(T[0], sf(S, 4 + i), sf(S, i)));
     return out + 1;
 }
-// @spu renderer 04d20  the step's difference (S0 - S1) u, then S0
+// @spu renderer 04d20
 Quad* ch_delta(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) out[0].f[i] = (sf(S, i) - sf(S, 4 + i)) * T[2];
     out[1] = S[0];
     return out + 2;
 }
-// @spu renderer 04830  linear at u and at t
+// @spu renderer 04830
 Quad* ch_linear2(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) {
         out[0].f[i] = fma(T[2], sf(S, 4 + i), sf(S, i));
@@ -607,7 +546,7 @@ Quad* ch_linear2(const f32* T, const f32*, const Quad* S, Quad* out) {
     }
     return out + 2;
 }
-// @spu renderer 04638  quadratic at u and at t
+// @spu renderer 04638
 Quad* ch_quadratic2(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) {
         out[0].f[i] = fma(T[3], sf(S, 8 + i), fma(T[2], sf(S, 4 + i), sf(S, i)));
@@ -615,30 +554,29 @@ Quad* ch_quadratic2(const f32* T, const f32*, const Quad* S, Quad* out) {
     }
     return out + 2;
 }
-// @spu renderer 049a0  S0 - step S1, then S0
+// @spu renderer 049a0
 Quad* ch_back(const f32*, const f32* P, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) out[0].f[i] = fnms(P[3], sf(S, 4 + i), sf(S, i));
     out[1] = S[0];
     return out + 2;
 }
-// @spu renderer 04e70  S0 S1
+// @spu renderer 04e70
 Quad* ch_scale(const f32*, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) out->f[i] = sf(S, i) * sf(S, 4 + i);
     return out + 1;
 }
-// @spu renderer 04310  S0 (S1 + t S2)
+// @spu renderer 04310
 Quad* ch_scale_linear(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i) out->f[i] = fma(T[0], sf(S, 8 + i), sf(S, 4 + i)) * sf(S, i);
     return out + 1;
 }
-// @spu renderer 04f48  S0 (S1 + t S2 + t^2/2 S3)
+// @spu renderer 04f48
 Quad* ch_scale_quadratic(const f32* T, const f32*, const Quad* S, Quad* out) {
     for (u32 i = 0; i < 4; ++i)
         out->f[i] = fma(T[1], sf(S, 12 + i), fma(T[0], sf(S, 8 + i), sf(S, 4 + i))) * sf(S, i);
     return out + 1;
 }
 
-// e^x the SPU way: 2^n e^r, e^r as the Pade (1 + a + b) / (1 + a - b), n added to the exponent
 f32 exp_spu(f32 x) {
     const f32 half = (0.0f > x) ? -0.5f : 0.5f;
     const s32 n = s32(fma(x, fbits(0x3fb8aa3b), half));
@@ -660,7 +598,7 @@ f32 exp_spu(f32 x) {
     return std::bit_cast<f32>(o);
 }
 
-// @spu renderer 04ac0  drag: S0 + k S2 t + k (S1 - k S2)(1 - e^(-t P.z)), k = P.x
+// @spu renderer 04ac0
 Quad* ch_drag(const f32* T, const f32* P, const Quad* S, Quad* out) {
     const f32 k = P[0];
     const f32 e = exp_spu(-T[0] * P[2]);
@@ -672,15 +610,13 @@ Quad* ch_drag(const f32* T, const f32* P, const Quad* S, Quad* out) {
     return out + 1;
 }
 
-// floor the SPU way (|x| < 2^23: truncate, minus 1 when that rounded up)
 f32 floor_spu(f32 x) {
     if (!(std::fabs(x) < 8388608.0f)) return x;
     const f32 t = f32(s32(x));
     return (t > x) ? t - 1.0f : t;
 }
 
-// @spu renderer 04138  the texture atlas: frame S1.x * frac(S3? .w t) of the frames after the slot, its
-// cell (four u32) over the atlas size into the quad's uv rectangle
+// @spu renderer 04138
 Quad* ch_atlas(ParticleState* s, const f32* T, const Quad* S, Quad* out) {
     const f32 a = sf(S, 3) * T[0];
     const f32 f = a - floor_spu(a);
@@ -696,18 +632,13 @@ Quad* ch_atlas(ParticleState* s, const f32* T, const Quad* S, Quad* out) {
     return out;
 }
 
-// ---------------------------------------------------------------- one particle
-
-// the LCG of the record's random channels: 75 x mod 65537 on the lane's 16-bit fraction
 f32 lcg_next(f32 a) {
     const s32 q = s32(fma(a, 65536.0f, 0.5f));
     const s32 r = (q * 75) % 65537;
     return f32(r) * fbits(0x37800000);
 }
 
-// @spu renderer 050b0  the particle at p: its quads into the slots (map 1, map 2: .w only), the random
-// channels (maps 3 and 4, from the chunk's seed A), the age; the channels (maps 5 / 0x80) into the outputs,
-// the outputs into the type's inputs (map 6, map 7: .w only); then the type
+// @spu renderer 050b0
 void particle(ParticleState* s, const u8* job, const u8* p, const u8* rec, Quad* slots, f32* A, f32 age0) {
     for (u32 i = 0; i < 8; ++i) {
         const s16 m = rh(rec, 0x10 + 2 * i);
@@ -779,9 +710,8 @@ void particle(ParticleState* s, const u8* job, const u8* p, const u8* rec, Quad*
     kTypes[type](s, job + 0x28, E, s->L);
 }
 
-// @spu renderer 0d528  (memcpy)
-// @spu renderer 05a18  one chunk: its sphere culled, the per-chunk scalars, then its particles from
-// [first (+0x28), last (+0x2c)) of its group (+0x2e)
+// @spu renderer 0d528
+// @spu renderer 05a18
 void chunk(ParticleState* s, const u8* c, const u8* job, const u8* rec, Quad* slots) {
     auto* j = reinterpret_cast<const ParticleJob*>(job);
     if (!(0.0f > rf(c, 0x1c))) {
@@ -811,8 +741,6 @@ void chunk(ParticleState* s, const u8* c, const u8* job, const u8* rec, Quad* sl
     } while (p != end);
 }
 
-// ---------------------------------------------------------------- the scratch commands
-
 struct Commands {
     be<u32>* begin;
     be<u32>* end;
@@ -823,28 +751,28 @@ void reserve(Commands* c, u32 words) {
     if (c->current + words > c->end) fatal("Renderer_SPU: particle commands overflow");
 }
 
-// @spu renderer 0d820  cellGcmSetJumpCommand
+// @spu renderer 0d820
 void set_jump(Commands* c, u32 offset) {
     reserve(c, 1);
     *c->current++ = 0x20000000u | offset;
 }
-// @spu renderer 0d8e0  cellGcmSetReturnCommand
+// @spu renderer 0d8e0
 void set_return(Commands* c) {
     reserve(c, 1);
     *c->current++ = 0x00020000u;
 }
-// @spu renderer 0d990  cellGcmSetDrawArrays
+// @spu renderer 0d990
 void set_draw_arrays(Commands* c, u8 mode, u32 first, u32 count) {
     const u32 n1 = count - 1;
     reserve(c, 8);
     be<u32>* p = c->current;
-    p[0] = 0x400c1714u;   // INVALIDATE_VERTEX_FILE (3, no increment)
+    p[0] = 0x400c1714u;
     p[1] = 0u;
     p[2] = 0u;
     p[3] = 0u;
-    p[4] = 0x00041808u;   // SET_BEGIN_END
+    p[4] = 0x00041808u;
     p[5] = u32(mode);
-    p[6] = 0x00041814u;   // DRAW_ARRAYS
+    p[6] = 0x00041814u;
     p[7] = ((n1 & 0xff) << 24) | first;
     c->current = p + 8;
     u32 next = first + (n1 & 0xff) + 1;
@@ -870,11 +798,9 @@ void set_draw_arrays(Commands* c, u8 mode, u32 first, u32 count) {
     c->current = p + 2;
 }
 
-}  // namespace
+}
 
-// @spu renderer 03828  the job: the list over the buffer, the record, the chunk chain (double-buffered:
-// the next chunk's DMA starts before this one's walk), the last window, then the scratch commands put over
-// the hole (all but the first 128 bytes first, then those, fenced)
+// @spu renderer 03828
 void particle_job(const u8* job, u8* buffer) {
     auto* j = reinterpret_cast<const ParticleJob*>(job);
     ParticleState* s = state_of(buffer);
@@ -897,7 +823,6 @@ void particle_job(const u8* job, u8* buffer) {
         }
     }
     list_flush(s);
-    // (a 4-byte get from the vertex buffer: the fence behind its puts)
     u8* cmd = reinterpret_cast<u8*>((reinterpret_cast<uintptr_t>(chunks[1] + 0x800) + 0x87f) & ~uintptr_t(127));
     const u32 size = j->cmd_size;
     Commands c{reinterpret_cast<be<u32>*>(cmd), reinterpret_cast<be<u32>*>(cmd + size),
@@ -907,12 +832,9 @@ void particle_job(const u8* job, u8* buffer) {
     if (s->count) set_draw_arrays(&c, u8(u32(j->primitive)), 0, s->count);
     set_return(&c);
     const u32 dst = j->cmd_ea;
-    // port diagnostic: the scratch block must still start with the PPU's jump to itself; anything
-    // else means the block was freed and reused before this job ran
     if (const u32 w = std::atomic_ref<u32>(*ptr<u32>(dst)).load(std::memory_order_acquire);
         w != gowc::bswap(0x20000000u | u32(j->cmd_offset)))
         gowc::log("[spu] particle job: scratch %08x is no longer a hole (%08x)\n", dst, gowc::bswap(w));
-    // (the RSX polls the hole's first word: it is stored last, with release order)
     const u32 head = size > 128 ? 128 : size;
     if (size > 128) dma_put(dst + 128, cmd + 128, size - 128);
     dma_check(cmd, dst, head);
@@ -922,4 +844,4 @@ void particle_job(const u8* job, u8* buffer) {
     std::atomic_ref<u32>(*ptr<u32>(dst)).store(first, std::memory_order_release);
 }
 
-}  // namespace gowc::spu
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the legal screens shown while the permanent level loads
-// (GOW1: src/gow1/boot/legal_screen.cpp, one screen found at start-up). GOW2 reads them from its R_LglScA level:
-// N_SCREENS screens, each with DELAY_ij (vertical blanks), GFX_SCREEN_ij and PAL_SCREEN_ij. Every slot finds the
-// same texture name, and the frame always draws slot 0; the screen index only advances with the blank count.
 #include "gow1/assets/asset_handle.h"
 #include "gow1/assets/asset_manager.h"
 #include "gow1/core/ps2clock.h"
@@ -16,25 +12,24 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00822658;   // the frame's length so far (GOW1 0x6d0864)
-extern gowc::u8 g_006b86dc[];             // the 3x4 identity (GOW1 0x562688)
-extern gowc::be<gowc::s32> g_008226c8;   // the vertical-blank count (GOW1 0x6d0a1c)
-extern gowc::be<gowc::u32> g_00543694;   // set: the loading frame draws only the screen (no debug text)
-extern gowc::be<gowc::s32> g_00543698;   // the screen shown, -1 none yet
-extern gowc::u8 g_00577bb8[0x78];         // LegalScreens
+extern gowc::be<gowc::u32> g_00822658;
+extern gowc::u8 g_006b86dc[];
+extern gowc::be<gowc::s32> g_008226c8;
+extern gowc::be<gowc::u32> g_00543694;
+extern gowc::be<gowc::s32> g_00543698;
+extern gowc::u8 g_00577bb8[0x78];
 }
 
 namespace gowc::boot {
 
 namespace {
 
-// 0x577bb8
 struct LegalScreens {
-    be<u32> hidden;                   // 0x00 set: no loading frames
-    assets::AssetHandle screens[4];   // 0x04 (constructed on the empty entry by 0xb3508)
-    be<s32> start;                    // 0x34 the blank count when they were taken
-    be<s32> count;                    // 0x38 N_SCREENS
-    be<s32> delay[4];                 // 0x3c blanks each screen stays
+    be<u32> hidden;                   // 0x00
+    assets::AssetHandle screens[4];   // 0x04
+    be<s32> start;                    // 0x34
+    be<s32> count;                    // 0x38
+    be<s32> delay[4];                 // 0x3c
     be<s32> gfx[4];                   // 0x4c
     be<s32> pal[4];                   // 0x5c
 };
@@ -48,15 +43,14 @@ LegalScreens& S() { return *reinterpret_cast<LegalScreens*>(g_00577bb8); }
 
 s32 blanks() { return s32(__builtin_bswap32(*reinterpret_cast<volatile u32*>(&g_008226c8))); }
 
-// what a screen is drawn with: a 2D transform and a font shader on its texture
 struct ScreenQuad {
-    be<f32> matrix[16];           // 0x00 identity
+    be<f32> matrix[16];           // 0x00
     be<u32> _40;
     render::FontShader shader;    // 0x44
 };
 
-// @gow2 000b36a0  one loading frame: legal screen slot 0, full screen on black (gfx and pal are not used)
-void legal_frame_draw(s32 /*gfx*/, s32 /*pal*/) {
+// @gow2 000b36a0
+void legal_frame_draw(s32, s32) {
     LegalScreens& s = S();
     if (u32(s.hidden)) return;
     render::draw_context_begin_frame(render::g_draw_context);
@@ -93,7 +87,6 @@ void legal_frame_draw(s32 /*gfx*/, s32 /*pal*/) {
     render::font_shader_destruct(&q.shader);
 }
 
-// the handle's entry released (deleted with its last reference)
 void entry_drop(assets::AssetEntry* e) {
     if (assets::entry_release(e) == 0) {
         assets::entry_destruct(e);
@@ -101,9 +94,9 @@ void entry_drop(assets::AssetEntry* e) {
     }
 }
 
-}  // namespace
+}
 
-// @gow2 000b3a54  the legal screens' level read: each screen's texture found and locked, its delay and ids
+// @gow2 000b3a54
 void legal_screens_take(u8* level) {
     LegalScreens& s = S();
     u32 found;
@@ -162,7 +155,7 @@ void legal_screens_take(u8* level) {
     s.start = blanks();
 }
 
-// @gow2 000b3910  the screen whose delays have passed (the last once all have) drawn as the loading frame
+// @gow2 000b3910
 void legal_screens_frame() {
     LegalScreens& s = S();
     const s32 n = s.count;
@@ -187,24 +180,21 @@ void legal_screens_frame() {
             return;
         }
     }
-    // (with no screens the PS3 reads index -1: words before the arrays, which are not used)
     cur = g_00543698;
     legal_frame_draw(cur >= 0 ? s32(s.gfx[cur]) : 0, cur >= 0 ? s32(s.pal[cur]) : 0);
 }
 
-// @gow2 000b39cc  (the shell level is in) the loading frames end: once, every legal screen left is shown in turn
-// (each for its delay) before the game draws its own frames. (The PS3 also reads the blank count twice, unused.)
+// @gow2 000b39cc
 void legal_screens_finish2() {
     if (u32(g_00543694) == 1) return;
     g_00543694 = 1;
     while (s32(S().count) - 1 > s32(g_00543698)) legal_screens_frame();
 }
 
-// @gow2 000b34b8  (GOW1 loading_frames_off 0xa224c) nonzero when the game draws its own frames instead of the
-// loading frame: the screen-only flag or the legal screens' hidden flag set
+// @gow2 000b34b8
 u32 loading_frames_off2() {
     if (u32(g_00543694) != 0) return 1;
     return s32(S().hidden) != 0 ? 1 : 0;
 }
 
-}  // namespace gowc::boot
+}

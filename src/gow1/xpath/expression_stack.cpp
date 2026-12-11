@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath expression stack (unit 133).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -6,8 +5,7 @@
 
 namespace gowc::xpath {
 
-// @gow1 00307388 @gow2 00358240 @gow1 00307380 @gow2 00358238 @gow1 002167d4 @gow2 00011a44 @gow2 001684d0 @gow2 001684d8 @gow1 002167dc @gow1 0041e194 @gow2 0046d0cc @gow1 0041e1fc @gow2 0046d134 @gow1 0041e204 @gow2 0046d13c @gow1 0041e578 @gow2 0046d4b0 @gow1 00426b90 @gow2 00475ac8 @gow1 00426c10 @gow2 00475b48 @gow1 00426c18 @gow2 00475b50 @gow1 00426fb4 @gow2 00475eec  TinyXPath's execution_error(code) constructor (in the xml unit); the game is built
-// without exceptions, so the callers build one and drop it
+// @gow1 00307388 @gow2 00358240 @gow1 00307380 @gow2 00358238 @gow1 002167d4 @gow2 00011a44 @gow2 001684d0 @gow2 001684d8 @gow1 002167dc @gow1 0041e194 @gow2 0046d0cc @gow1 0041e1fc @gow2 0046d134 @gow1 0041e204 @gow2 0046d13c @gow1 0041e578 @gow2 0046d4b0 @gow1 00426b90 @gow2 00475ac8 @gow1 00426c10 @gow2 00475b48 @gow1 00426c18 @gow2 00475b50 @gow1 00426fb4 @gow2 00475eec
 void error_construct(s32* err, s32 code) { *err = code; }
 
 // @gow1 0030f390 @gow2 00360248 @gow1 0030f3a0 @gow2 00360258
@@ -16,7 +14,6 @@ void expression_stack_construct(ExpressionStack* self) {
     self->top = nullptr;
 }
 
-// Walk `index` links from the top (0 = top).
 // @gow1 0030f3b0 @gow2 00360268
 Expression* expression_stack_at(ExpressionStack* self, u32 index) {
     Expression* e = self->top;
@@ -40,7 +37,6 @@ s32 expression_stack_top_as_int(ExpressionStack* self) {
     return expression_to_int(self->top);
 }
 
-// Pop the top expression and free it.
 // @gow1 0030f584 @gow2 0036043c
 void expression_stack_pop(ExpressionStack* self) {
     if (s32(self->count) == 0) {
@@ -83,7 +79,6 @@ void expression_stack_clear(ExpressionStack* self) {
     while (self->top) expression_stack_pop(self);
 }
 
-// Pop the top as a node-set into `out` (copies the set, then frees the expression).
 // @gow1 0030f7c4 @gow2 0036067c
 NodeSet* expression_stack_pop_node_set(NodeSet* out, ExpressionStack* self) {
     out->count = 0;
@@ -100,7 +95,6 @@ NodeSet* expression_stack_pop_node_set(NodeSet* out, ExpressionStack* self) {
     return out;
 }
 
-// Pop the top as a bool (and free it).
 // @gow1 0030f894 @gow2 0036074c
 u8 expression_stack_pop_bool(ExpressionStack* self) {
     Expression* e = self->top;
@@ -114,7 +108,6 @@ u8 expression_stack_pop_bool(ExpressionStack* self) {
     return v;
 }
 
-// Pop the top as an int (and free it).
 // @gow1 0030f938 @gow2 003607f0
 s32 expression_stack_pop_int(ExpressionStack* self) {
     Expression* e = self->top;
@@ -152,7 +145,7 @@ void expression_stack_push_double(ExpressionStack* self, f64 value) {
 }
 
 // @gow1 00310824 @gow2 003616dc
-void expression_stack_push_int(ExpressionStack* self, s32 value, const char* /*name*/) {
+void expression_stack_push_int(ExpressionStack* self, s32 value, const char*) {
     Expression tmp;
     expression_init_scratch(&tmp, kContentInt);
     tmp.int_value = value;
@@ -169,4 +162,4 @@ void expression_stack_push_bool(ExpressionStack* self, u8 value) {
     expression_scratch_tidy(&tmp);
 }
 
-}  // namespace gowc::xpath
+}

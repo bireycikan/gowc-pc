@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the video-memory heaps (see gcm_heap.h).
 #include "gow1/render/gcm_heap.h"
 
 #include <cstring>
@@ -9,7 +8,6 @@ namespace gowc::render {
 
 namespace {
 
-// the index of the highest set bit (the size class)
 u32 size_class(u32 v) {
     u32 r = v > 0xffff ? 16 : 0;
     v >>= r;
@@ -27,7 +25,6 @@ u32 size_class(u32 v) {
 
 be<u16>& free_list(GcmHeap* h, u32 cls) { return h->free_lists[cls - 2]; }
 
-// takes an index from the front of an unused-index list, whose last unused entry fills the gap
 u16 take_index(be<u16>* list, u32 capacity, be<u32>& used) {
     const u32 n = u32(used) + 1;
     const u16 idx = list[0];
@@ -36,9 +33,9 @@ u16 take_index(be<u16>* list, u32 capacity, be<u32>& used) {
     return idx;
 }
 
-}  // namespace
+}
 
-// @gow1 00225c54 @gow2 00175994  @gow1 00224ca4 @gow2 001749e4
+// @gow1 00225c54 @gow2 00175994 @gow1 00224ca4 @gow2 001749e4
 void gcm_heap_construct(GcmHeap* h, void* base, u32 size, u32 max_blocks, u32 location) {
     h->base = static_cast<u8*>(base);
     h->size = size;
@@ -68,7 +65,6 @@ void gcm_heap_construct(GcmHeap* h, void* base, u32 size, u32 max_blocks, u32 lo
     for (u32 i = 0; i < u32(h->max_nodes); ++i) fn[i] = u16(i);
     for (auto& l : h->free_lists) l = 0xffff;
 
-    // one free node for the whole heap
     const u16 idx = take_index(fn, u32(h->max_nodes), h->nodes_used);
     GcmHeapNode* n = &nodes[idx];
     n->offset_flags = u32(n->offset_flags) & 3;
@@ -88,7 +84,6 @@ void gcm_heap_construct(GcmHeap* h, void* base, u32 size, u32 max_blocks, u32 lo
     std::memset(pending, 0, u32(h->max_blocks) * 8);
 }
 
-// moves a free node to the list of its new size class and sets the size
 // @gow1 00224ffc @gow2 00174d3c
 static void gcm_heap_resize_free(GcmHeap* h, GcmHeapNode* n, u32 size) {
     const u32 from = size_class(u32(n->size)), to = size_class(size);
@@ -107,8 +102,6 @@ static void gcm_heap_resize_free(GcmHeap* h, GcmHeapNode* n, u32 size) {
     n->free_next = old;
 }
 
-// best fit: the free node (of the request's size class or a larger one) that leaves the least space, the
-// lowest offset on a tie within a class; the allocation takes the bottom of the node
 // @gow1 002251d4 @gow2 00174f14
 GcmHeapBlock* gcm_heap_alloc(GcmHeap* h, u32 size, u32 align) {
     if (u32(h->max_blocks) == u32(h->blocks_used)) return nullptr;
@@ -149,7 +142,6 @@ GcmHeapBlock* gcm_heap_alloc(GcmHeap* h, u32 size, u32 align) {
     blk->address = h->base.get() + (u32(n->offset_flags) & ~3u) + best_pad;
     const u32 rest = u32(n->size) - best_need;
     if (rest != 0) {
-        // the allocation becomes a new node below what stays free
         const u16 mi = take_index(h->free_nodes, u32(h->max_nodes), h->nodes_used);
         GcmHeapNode* m = &nodes[mi];
         blk->node = mi;
@@ -167,7 +159,6 @@ GcmHeapBlock* gcm_heap_alloc(GcmHeap* h, u32 size, u32 align) {
         if (below != 0xffff) nodes[below].phys_next = mi;
         n->phys_prev = mi;
     } else {
-        // the whole node: off its free list
         if (n->free_prev == 0xffff) free_list(h, size_class(u32(n->size))) = u16(n->free_next);
         else nodes[u16(n->free_prev)].free_next = u16(n->free_next);
         if (n->free_next != 0xffff) nodes[u16(n->free_next)].free_prev = u16(n->free_prev);
@@ -192,7 +183,7 @@ void gcm_heap_free_deferred(GcmHeap* h, GcmHeapBlock* b, u32 delay) {
     b->address = nullptr;
 }
 
-// @gow1 00224a38 @gow2 00174778  takes a free node off its size class's list
+// @gow1 00224a38 @gow2 00174778
 void gcm_heap_unlink_free(GcmHeap* h, GcmHeapNode* n) {
     GcmHeapNode* nodes = h->nodes;
     if (n->free_prev == 0xffff) free_list(h, size_class(u32(n->size))) = u16(n->free_next);
@@ -200,7 +191,7 @@ void gcm_heap_unlink_free(GcmHeap* h, GcmHeapNode* n) {
     if (n->free_next != 0xffff) nodes[u16(n->free_next)].free_prev = u16(n->free_prev);
 }
 
-// @gow1 00224bc8 @gow2 00174908  a free node to the front of its size class's list
+// @gow1 00224bc8 @gow2 00174908
 void gcm_heap_push_free(GcmHeap* h, GcmHeapNode* n) {
     GcmHeapNode* nodes = h->nodes;
     n->free_prev = 0xffff;
@@ -214,17 +205,15 @@ void gcm_heap_push_free(GcmHeap* h, GcmHeapNode* n) {
 
 namespace {
 
-// a node's index back to the unused list (the reverse of take_index)
 void put_index(GcmHeap* h, u16 idx) {
     const u32 used = h->nodes_used;
     h->nodes_used = used - 1;
     h->free_nodes.get()[u32(h->max_nodes) - used] = idx;
 }
 
-}  // namespace
+}
 
-// @gow1 002256dc @gow2 0017541c  the node below absorbs it when free and adjacent, then it absorbs the node above under
-// the same condition; the result goes to the front of its size class's free list
+// @gow1 002256dc @gow2 0017541c
 void gcm_heap_release_node(GcmHeap* h, u16 idx) {
     GcmHeapNode* nodes = h->nodes;
     GcmHeapNode* n = &nodes[idx];
@@ -272,7 +261,6 @@ void gcm_heap_end_frame(GcmHeap* h) {
             continue;
         }
         gcm_heap_release_node(h, *reinterpret_cast<be<u16>*>(e + 4));
-        // the last entry fills the gap
         const u32 last = u32(h->pending_count) - 1;
         h->pending_count = last;
         e = h->pending.get() + i * 8;
@@ -303,12 +291,12 @@ void gcm_heap_stats(GcmHeap* h, GcmHeapStats* s) {
     s->pending_blocks = count;
 }
 
-// @gow1 002248b4 @gow2 001745f4  whether b is one of the heap's block slots
+// @gow1 002248b4 @gow2 001745f4
 bool gcm_heap_owns_block(const GcmHeap* h, const GcmHeapBlock* b) {
     return u32(b - h->blocks.get()) < u32(h->max_blocks);
 }
 
-// @gow1 00224970 @gow2 001746b0  @gow1 002249d4 @gow2 00174714
+// @gow1 00224970 @gow2 001746b0 @gow1 002249d4 @gow2 00174714
 void gcm_heap_destruct(GcmHeap* h) {
     sdk::free(h->pending.get());
     sdk::free(h->free_nodes.get());
@@ -317,7 +305,7 @@ void gcm_heap_destruct(GcmHeap* h) {
     sdk::free(h->free_blocks.get());
 }
 
-// @gow1 00225bf8 @gow2 00175938  the block's node released now, the block slot back on the unused list
+// @gow1 00225bf8 @gow2 00175938
 void gcm_heap_free(GcmHeap* h, GcmHeapBlock* b) {
     const u16 node = b->node;
     b->node = 0xffff;
@@ -328,4 +316,4 @@ void gcm_heap_free(GcmHeap* h, GcmHeapBlock* b) {
     gcm_heap_release_node(h, node);
 }
 
-}  // namespace gowc::render
+}

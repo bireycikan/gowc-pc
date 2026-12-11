@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the camera targets (10 slots of 0x4c bytes at
-// 0x53a360, the unit 0x5d9a8-0x5e048): points the cameras look at, each following an object by its handle
-// (a model joint, a node, an instance's position) or fixed, with an offset.
 #include "gow1/game/camera_target.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
@@ -12,8 +9,8 @@
 #include <cstring>
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;   // the object handle table (level_loader.cpp)
-extern gowc::be<gowc::u32> g_hero_cam;   // the hero camera (hero_camera.cpp)
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::u32> g_hero_cam;
 }
 
 namespace gowc::game {
@@ -24,7 +21,6 @@ namespace {
 
 constexpr u32 kHandleMask = 0x1ff;
 
-// the handle table's entry for h (0x53a6b4 +8 + 12 i: handle, instance, object), or null when stale
 const be<u32>* handle_entry(u32 h) {
     const u32 e = addr_of(g_0053a6b4.get()) + 8 + (h & kHandleMask) * 12;
     return u32(*ptr<be<u32>>(e)) == h ? ptr<be<u32>>(e) : nullptr;
@@ -34,7 +30,6 @@ u8* handle_instance(u32 h) {
     return e ? ptr<u8>(u32(e[1])) : nullptr;
 }
 
-// the first object handle on the instance's +0xf4 list (0: none)
 u32 first_handle(u8* in) {
     auto* list = ptr<be<u32>>(u32(*reinterpret_cast<be<u32>*>(in + 0xf4)));
     if (!list || u32(list[0]) == addr_of(list)) return 0;
@@ -45,7 +40,7 @@ void add_offset(be<f32>* out, const f32 v[4], const CamTarget* t) {
     for (int i = 0; i < 4; ++i) out[i] = v[i] + f32(t->offset[i]);
 }
 
-}  // namespace
+}
 
 // @gow1 0005d9a8
 void cam_target_init(CamTarget* t) {
@@ -64,7 +59,7 @@ void cam_target_init(CamTarget* t) {
     t->_3c = 0.0f;
 }
 
-// @gow1 0005dafc  the target's point now
+// @gow1 0005dafc
 be<f32>* cam_target_pos(be<f32>* out, const CamTarget* t) {
     const s32 k = t->joint;
     f32 v[4] = {0, 0, 0, 0};
@@ -93,7 +88,6 @@ be<f32>* cam_target_pos(be<f32>* out, const CamTarget* t) {
     } else if (k == -1) {
         for (int i = 0; i < 4; ++i) out[i] = f32(t->offset[i]);
     } else if (k == -4) {
-        // the instance's first object handle of type 0 (top 3 bits clear), its object's position (+0xc8)
         u8* in = handle_instance(t->handle);
         u32 h = 0;
         auto* list = ptr<be<u32>>(u32(*reinterpret_cast<be<u32>*>(in + 0xf4)));
@@ -116,8 +110,7 @@ be<f32>* cam_target_pos(be<f32>* out, const CamTarget* t) {
     return out;
 }
 
-// @gow1 0005dee8  a free slot made a target on the instance (its first object handle) and joint; null when
-// all 10 are in use
+// @gow1 0005dee8
 CamTarget* cam_target_create(void* instance, s32 joint) {
     CamTargets& ts = g_cam_targets;
     CamTarget* t = nullptr;
@@ -138,27 +131,26 @@ CamTarget* cam_target_create(void* instance, s32 joint) {
     return t;
 }
 
-// @gow1 0005e00c  every target dropped
+// @gow1 0005e00c
 void cam_targets_clear() {
     g_cam_targets.count = 0;
     std::memset(&g_cam_targets, 0, sizeof g_cam_targets);
 }
 
-// @gow1 0005d984  a target let go (null: nothing)
+// @gow1 0005d984
 void cam_target_free(CamTarget* t) {
     if (!t) return;
     t->used = 0;
     g_cam_targets.count = s32(g_cam_targets.count) - 1;
 }
 
-// @gow1 0005da10  the target's point when it was made (or last pulled along)
+// @gow1 0005da10
 be<f32>* cam_target_rest(be<f32>* out, const CamTarget* t) {
     for (int i = 0; i < 4; ++i) out[i] = f32(t->pos[i]);
     return out;
 }
 
-// @gow1 0005e048  whether the target still follows something: its object gone (the handle stale, or its
-// instance dropped) lets the target go; then "live" (+1) and "used"
+// @gow1 0005e048
 bool cam_target_live(CamTarget* t) {
     if (t->used) {
         const u32 h = t->handle;
@@ -171,7 +163,7 @@ bool cam_target_live(CamTarget* t) {
     return t->_01 ? t->used != 0 : false;
 }
 
-// @gow1 0005e0e8  the targets following the instance (null: those whose object is gone) let go
+// @gow1 0005e0e8
 void cam_targets_drop(void* instance) {
     for (CamTarget& t : g_cam_targets.slots) {
         if (!t.used) continue;
@@ -190,7 +182,6 @@ CamFocus g_cam_focus;   // @gow1 0053a65c
 
 namespace {
 
-// the focus instance's world joint matrix j (its model brought up to date)
 const be<f32>* focus_joint(const CamFocus* f, s16 j) {
     auto* in = reinterpret_cast<engine::Instance*>(f->instance.get());
     engine::Model* m = in->model.get();
@@ -198,21 +189,21 @@ const be<f32>* focus_joint(const CamFocus* f, s16 j) {
     return m->world_joints.get()[j].m;
 }
 
-}  // namespace
+}
 
-// @gow1 0005da3c  whether the focus is on: an instance set, or still blending out
+// @gow1 0005da3c
 bool cam_focus_on(const CamFocus* f) {
     if (f->instance) return true;
     return f32(f->blend) > 0.0f;
 }
 
-// @gow1 0005da80  the focus point
+// @gow1 0005da80
 be<f32>* cam_focus_point(be<f32>* out, const CamFocus* f) {
     for (int i = 0; i < 4; ++i) out[i] = f32(f->point[i]);
     return out;
 }
 
-// @gow1 0005e1b0  the CamPos joint's local position (row 3 of its local matrix; the model is not updated)
+// @gow1 0005e1b0
 be<f32>* cam_focus_campos_local(be<f32>* out, const CamFocus* f) {
     auto* in = reinterpret_cast<engine::Instance*>(f->instance.get());
     const be<f32>* m = in->model->local_joints.get()[s16(f->campos)].m;
@@ -220,7 +211,7 @@ be<f32>* cam_focus_campos_local(be<f32>* out, const CamFocus* f) {
     return out;
 }
 
-// @gow1 0005e1fc  the distance from the focus point to the Width joint (kept at +0x18)
+// @gow1 0005e1fc
 f32 cam_focus_width(CamFocus* f) {
     be<f32> p[4];
     cam_focus_point(p, f);
@@ -233,23 +224,21 @@ f32 cam_focus_width(CamFocus* f) {
     return d;
 }
 
-// @gow1 0005e2bc  the CamPos joint's world up axis (row 1)
+// @gow1 0005e2bc
 be<f32>* cam_focus_campos_up(be<f32>* out, const CamFocus* f) {
     const be<f32>* m = focus_joint(f, s16(f->campos));
     for (int i = 0; i < 4; ++i) out[i] = f32(m[4 + i]);
     return out;
 }
 
-// @gow1 0005e6e4  the CamPos joint's world position (row 3)
+// @gow1 0005e6e4
 be<f32>* cam_focus_campos(be<f32>* out, const CamFocus* f) {
     const be<f32>* m = focus_joint(f, s16(f->campos));
     for (int i = 0; i < 4; ++i) out[i] = f32(m[12 + i]);
     return out;
 }
 
-// @gow1 0005e35c  the focus's frame: the point follows the AimJoint and the blend rises 0.01 a frame (to
-// 1); while on, the hero camera is told (+0x75c), its distance (+0x758) is the Width distance / 16 and its
-// up axis (+0x740) the CamPos joint's; when it goes off the camera's focus fields are reset
+// @gow1 0005e35c
 void cam_focus_frame(CamFocus* f) {
     if (!f->instance) {
         f->blend = 0.0f;
@@ -266,7 +255,7 @@ void cam_focus_frame(CamFocus* f) {
         if (f->instance) {
             const f32 w = cam_focus_width(f) * 0.0625f;
             cam = ptr<u8>(u32(g_hero_cam));
-            *reinterpret_cast<be<f32>*>(cam + 0x758) = w;   // NB unchecked on the PS3 too
+            *reinterpret_cast<be<f32>*>(cam + 0x758) = w;
             be<f32> up[4];
             cam_focus_campos_up(up, f);
             cam = ptr<u8>(u32(g_hero_cam));
@@ -292,8 +281,7 @@ void cam_focus_frame(CamFocus* f) {
     *reinterpret_cast<be<f32>*>(cam + 0x758) = 1.5f;
 }
 
-// @gow1 0005e58c  every frame: the focus, then each target's point pulled along behind what it follows (it
-// trails by at most its +0x3c)
+// @gow1 0005e58c
 void cam_targets_frame() {
     cam_focus_frame(&g_cam_focus);
     for (CamTarget& t : g_cam_targets.slots) {
@@ -322,8 +310,7 @@ void cam_targets_frame() {
     }
 }
 
-// @gow1 0005e784  the focus set on the instance (null: off): it needs the model joints "AimJoint", "CamPos"
-// and "Width"
+// @gow1 0005e784
 void cam_focus_set(CamFocus* f, void* instance) {
     f->instance = nullptr;
     if (!instance) return;
@@ -337,4 +324,4 @@ void cam_focus_set(CamFocus* f, void* instance) {
     f->instance = static_cast<u8*>(instance);
 }
 
-}  // namespace gowc::game
+}

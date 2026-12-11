@@ -1,6 +1,3 @@
-// SuperMedo RSX: vertex program (NV40-class transform microcode) -> HLSL vertex shader.
-// Each instruction issues one vector and one scalar operation in parallel. Vertex attributes are
-// pulled from a raw copy of PS3 memory (big-endian) so every RSX vertex format is decoded exactly.
 #include "platform/rsx/shaders.h"
 #include <cstdio>
 #include <map>
@@ -118,7 +115,7 @@ struct Gen {
         else if (type == 2) { uint32_t i = (in.d1 >> 8) & 0xf; inputs |= 1u << i; v = "in" + std::to_string(i); }
         else if (type == 3) {
             uint32_t c = (in.d1 >> 12) & 0x3ff;
-            if (in.d3 & 2) {   // indexed by the address register
+            if (in.d3 & 2) {
                 uint32_t a = (in.d0 >> 24) & 1, sw = in.d0 & 3;
                 v = "cnst((a" + std::to_string(a) + "." + SW[sw] + " + " + std::to_string(c) + ") & 511)";
             } else v = "cnst(" + std::to_string(c) + ")";
@@ -130,7 +127,6 @@ struct Gen {
         return v;
     }
 
-    // condition per component, or "" if unconditional; "false" if never
     std::string cond(const Ins& in) {
         uint32_t c = (in.d0 >> 10) & 7;
         if (!((in.d0 >> 13) & 1) || c == 7) return "";
@@ -141,7 +137,7 @@ struct Gen {
         return "(cc" + std::to_string(reg) + sw + " " + ops[c] + " 0)";
     }
 
-    void write(const std::string& dst, const std::string& val, uint32_t mask /*bit3 x .. bit0 w*/, const std::string& cnd, bool sat) {
+    void write(const std::string& dst, const std::string& val, uint32_t mask, const std::string& cnd, bool sat) {
         std::string v = sat ? "saturate(" + val + ")" : val;
         out += "    { float4 t_ = " + v + ";";
         for (int k = 0; k < 4; k++) {
@@ -207,14 +203,13 @@ struct Gen {
         return "float4(0, 0, 0, 0)";
     }
 
-    // straight-line body of one instruction (no flow control part)
     void body(const Ins& in) {
         uint32_t vop = in.vec_op(), sop = in.sca_op();
         bool vec_result = (in.d0 >> 30) & 1, sat = (in.d0 >> 26) & 1;
         bool upd0 = (in.d0 >> 14) & 1, upd1 = (in.d0 >> 29) & 1;
         uint32_t ccreg = (in.d0 >> 25) & 1;
         uint32_t dst = (in.d3 >> 2) & 0x1f, vtmp = (in.d0 >> 15) & 0x3f, stmp = (in.d3 >> 7) & 0x3f;
-        uint32_t vmask = (in.d3 >> 13) & 15, smask = (in.d3 >> 17) & 15;   // bit0 w .. bit3 x
+        uint32_t vmask = (in.d3 >> 13) & 15, smask = (in.d3 >> 17) & 15;
         std::string cnd = cond(in);
         if (cnd == "false") return;
         bool has_v = vop != V_NOP, has_s = sop != S_NOP && !is_flow(sop) && sop != S_PSH && sop != S_POP;
@@ -274,11 +269,11 @@ std::set<uint32_t> reachable(const Gen& g, uint32_t start, std::set<uint32_t>& l
             pc++;
         }
     }
-    if (dynamic) for (uint32_t pc : seen) leaders.insert(pc);   // computed jumps: every instruction is a target
+    if (dynamic) for (uint32_t pc : seen) leaders.insert(pc);
     return seen;
 }
 
-} // namespace
+}
 
 uint64_t hash_vp(const uint32_t* ucode, uint32_t start) {
     Gen g{ucode};
@@ -392,4 +387,4 @@ VpProgram translate_vp(const uint32_t* ucode, uint32_t start) {
     return p;
 }
 
-}  // namespace gowc::rsx
+}

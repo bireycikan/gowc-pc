@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the trail's point-set ring (moved from
-// src/gow1/engine/trail.cpp).
 #include <cmath>
 
 #include "gow1/engine/trail.h"
@@ -45,7 +43,7 @@ void trail_ring_latest(const TrailRing* r, be<f32>* out) {
         for (int c = 0; c < 4; ++c) out[i * 4 + c] = f32(p[i * 4 + c]);
 }
 
-// @gow1 0014bd98 @gow2 0023e5bc  after a clear the set goes into all three slots; otherwise the oldest slot is reused for it
+// @gow1 0014bd98 @gow2 0023e5bc
 void trail_ring_push(TrailRing* r, const be<f32>* pts) {
     if (u32(r->empty)) {
         for (int k = 0; k < 3; ++k) {
@@ -64,7 +62,7 @@ void trail_ring_push(TrailRing* r, const be<f32>* pts) {
         for (int c = 0; c < 4; ++c) oldest[i * 4 + c] = f32(pts[i * 4 + c]);
 }
 
-// @gow1 0014be8c @gow2 0023e500  u is the step's fraction of the last frame, so the curve is read between sets 1 and 2
+// @gow1 0014be8c @gow2 0023e500
 void trail_ring_eval(f32 u, const TrailRing* r, be<f32>* out) {
     const f32 x = u + 1.0f;
     const f32 x2 = x * x;
@@ -79,7 +77,7 @@ void trail_ring_eval(f32 u, const TrailRing* r, be<f32>* out) {
     }
 }
 
-// @gow1 0014cd38 @gow2 0023f060  the quadratic through the three sets
+// @gow1 0014cd38 @gow2 0023f060
 void trail_ring_fit(TrailRing* r) {
     for (s32 i = 0; i < s32(r->count); ++i) {
         const be<f32>* p0 = r->sets[0].get() + i * 4;
@@ -97,4 +95,4 @@ void trail_ring_fit(TrailRing* r) {
     }
 }
 
-}  // namespace gowc::engine
+}

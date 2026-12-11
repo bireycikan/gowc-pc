@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the common part of a level's slot 0x5c
-// (moved from src/gow1/engine/world_class.cpp).
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/world_level.h"
@@ -7,16 +5,13 @@
 
 namespace gowc::engine {
 
-// what every level's slot 0x5c does once its last definition is gone (inlined in each): the level shuts
-// down, destroys what it brought (its ring), gives the ring nodes back, leaves the set's stack if it is the
-// current one, gives its bank slot back and its definition forgets it
 void level_free_common(ObjClass* c, ObjHdr* o, LevelLinkRing* head, s32 slot, LevelObjDef* def) {
     ObjClass* lc = sub_of_hdr(o);
     lc->vt->shutdown(lc);
     for (LevelLinkRing* n = head->next; n != head;) {
         ObjClass* child = n->object.get();
         n = n->next;
-        if (!child) continue;   // (the PS3 reads a null one at 2)
+        if (!child) continue;
         ObjHdr* h = &child->hdr;
         ObjClass* m = obj_class_of(h);
         m->vt->destroy(m, h);
@@ -37,4 +32,4 @@ void level_free_common(ObjClass* c, ObjHdr* o, LevelLinkRing* head, s32 slot, Le
     def->level = nullptr;
 }
 
-}  // namespace gowc::engine
+}

@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC: how the process ended (diagnostics only, no game behaviour).
-//
-// Every way out of the process writes one "[exit]" line to gowc.log and stderr, with the thread and the
-// call stack as module offsets (resolve them with
-// `llvm-symbolizer --relative-address --obj=build_x/gow1.exe 0x<offset>`):
-//   - exit() / return from main: an atexit handler registered first thing (so it runs last);
-//   - a crash: the unhandled-exception filter (code, address, stack);
-//   - fatal(), the window's WM_CLOSE and sys_process_exit print their own lines.
-// A run that ends with none of these lines was terminated from outside (TerminateProcess:
-// `taskkill /F /IM gow1.exe` gives exit code 1, Stop-Process gives 255, Task Manager 1).
 #include "platform/exit_trace.h"
 
 #include <windows.h>
@@ -26,7 +16,6 @@ void line(const char* text) {
     std::fflush(stderr);
 }
 
-// "  #n module+0xoffset" for each frame (skip = frames of this file to leave out)
 void print_stack(ULONG skip) {
     void* frames[32];
     const USHORT n = RtlCaptureStackBackTrace(skip, 32, frames, nullptr);
@@ -50,7 +39,6 @@ void print_stack(ULONG skip) {
     }
 }
 
-// one "  @n module+0xoffset" line for an address
 void print_addr(unsigned i, DWORD64 a) {
     char buf[160];
     HMODULE mod = nullptr;
@@ -69,11 +57,9 @@ void print_addr(unsigned i, DWORD64 a) {
     line(buf);
 }
 
-// the faulting thread's own stack, unwound from the exception context (RtlVirtualUnwind). A call to address 0 (or
-// to any address with no unwind data) is stepped over by taking the return address from [rsp].
 void print_context_stack(CONTEXT c) {
     line("[exit] crash stack (from the context):\n");
-    if (!c.Rip && !IsBadReadPtr(reinterpret_cast<void*>(c.Rsp), 8)) {   // a call to address 0: its return address
+    if (!c.Rip && !IsBadReadPtr(reinterpret_cast<void*>(c.Rsp), 8)) {
         c.Rip = *reinterpret_cast<DWORD64*>(c.Rsp);
         c.Rsp += 8;
     }
@@ -81,7 +67,7 @@ void print_context_stack(CONTEXT c) {
         print_addr(i, c.Rip);
         DWORD64 base = 0;
         PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &base, nullptr);
-        if (!f) {   // a leaf, or a jump into nothing: the return address is on top of the stack
+        if (!f) {
             if (IsBadReadPtr(reinterpret_cast<void*>(c.Rsp), 8)) break;
             c.Rip = *reinterpret_cast<DWORD64*>(c.Rsp);
             c.Rsp += 8;
@@ -118,7 +104,7 @@ LONG WINAPI on_unhandled(EXCEPTION_POINTERS* ep) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-}  // namespace
+}
 
 void install() {
     static bool done = false;
@@ -138,4 +124,4 @@ void note(const char* what) {
     print_stack(1);
 }
 
-}  // namespace gowc::platform::exit_trace
+}

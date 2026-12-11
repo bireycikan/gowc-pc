@@ -1,22 +1,14 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the particle motion of the render frame
-// begin and the force entries (see c13_motion.h). Moved from src/gow1/engine/c13_frame.cpp.
-// GOW2's force_entry_make is GOW1's with the force object's kind / parameters 8 bytes earlier (+0x78 / +0x7c).
 #include <cmath>
 #include <cstring>
 
 #include "engine/engine/c13_motion.h"
 #include "gowc/game.h"
 
-extern "C" gowc::u8 g_006d15b8[];   // the fieldtest object: its handler table at +0x50 (fieldtest_table.cpp)
+extern "C" gowc::u8 g_006d15b8[];
 
 namespace gowc::engine {
 
-// @gow1 001d60e0 @gow2 00235584  a class-30 force object (kind: +0x80 low 4 bits; parameters at +0x84; GOW2 +0x78 / +0x7c) as one force entry:
-// its a / b vectors and the six functions of its row of the fieldtest table. Returns 1.
-//   0 / >7 (row 7) and 1 (row 0): a uniform pull, b.w = +/-16 * p[0], a.w = p[1]
-//   4 (row 3, x256) and 5 (row 4, x32): a point force at the node's position, b.w = k * p[0]
-//   2 (row 1, negated), 3 (row 2), 6 (row 5): a direction force, b = the node's rotation of p[2..4]
-//   normalised, b.w = 16 * p[0]; 7 (row 6): the same at the node's position with x10
+// @gow1 001d60e0 @gow2 00235584
 s32 force_entry_make(u8* f, ForceEntry* out) {
     const u32 kind = u32(*reinterpret_cast<const be<u32>*>(f + GOWC_PICK(0x80, 0x78))) & 0xf;
     const auto* p = ptr<const be<f32>>(u32(*reinterpret_cast<const be<u32>*>(f + GOWC_PICK(0x84, 0x7c))));
@@ -24,7 +16,6 @@ s32 force_entry_make(u8* f, ForceEntry* out) {
     u32 row;
     Mat4 m;
     const auto direction = [&](f32 k, f32 px, f32 py, f32 pz, bool neg) {
-        // the node's rotation of p[2..4] (+ position * 0: kept for its NaN / infinity)
         const f32 x0 = std::fmaf(f32(p[4]), m.m[8], std::fmaf(f32(p[2]), m.m[0], f32(p[3]) * m.m[4]));
         const f32 y0 = std::fmaf(f32(p[4]), m.m[9], std::fmaf(f32(p[2]), m.m[1], f32(p[3]) * m.m[5]));
         const f32 z0 = std::fmaf(f32(p[4]), m.m[10], std::fmaf(f32(p[2]), m.m[2], f32(p[3]) * m.m[6]));
@@ -76,7 +67,7 @@ s32 force_entry_make(u8* f, ForceEntry* out) {
         az = m.m[14];
         direction(10.0f, ax, ay, az, false);
         break;
-    default:   // 0 and above 7
+    default:
         row = 7;
         bw = f32(p[0]) * 16.0f;
         aw = p[1];
@@ -96,10 +87,8 @@ s32 force_entry_make(u8* f, ForceEntry* out) {
 
 namespace {
 
-// frsqrte (an estimate on the PS3; exact here)
 f32 rsqrt_est(f32 v) { return f32(1.0 / std::sqrt(f64(v))); }
 
-// the sphere grows (half way) to take in (x, y, z)
 void sphere_grow(Vec4* s, f32 x, f32 y, f32 z) {
     const f32 cx = s->x, cy = s->y, cz = s->z, r = s->w;
     const f32 dy = y - cy, dx = x - cx, dz = z - cz;
@@ -122,11 +111,9 @@ void sphere_grow(Vec4* s, f32 x, f32 y, f32 z) {
 
 be<f32>* f4(u8* p) { return reinterpret_cast<be<f32>*>(p); }
 
-}  // namespace
+}
 
-// @gow1 001d65dc @gow2 00235a80  the n particles born since the last frame, at the block's time t: where they were born plus
-// their velocity times their age (t less the position's w), written with the velocity to the destination;
-// out: the sphere around them. Strides in qwords.
+// @gow1 001d65dc @gow2 00235a80
 void particles_place_new(f32 t, Vec4* out, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, s32 pos_qw,
                          s32 vel_qw, s32 n) {
     {
@@ -178,8 +165,7 @@ void particles_place_new(f32 t, Vec4* out, u8* pos_src, u8* vel_src, u8* pos_dst
     }
 }
 
-// @gow1 001d676c @gow2 00235c10  the n particles of earlier frames moved one step (position += velocity * step), written with
-// the velocity to the destination; out: the sphere around them
+// @gow1 001d676c @gow2 00235c10
 void particles_move(f32 step, Vec4* out, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, s32 pos_qw,
                     s32 vel_qw, s32 n) {
     {
@@ -229,4 +215,4 @@ void particles_move(f32 step, Vec4* out, u8* pos_src, u8* vel_src, u8* pos_dst, 
     }
 }
 
-}  // namespace gowc::engine
+}

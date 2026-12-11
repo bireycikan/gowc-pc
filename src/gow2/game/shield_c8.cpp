@@ -1,31 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_Shield and its shields (0x1359f4-0x13d190; the list / pool and what a level going does are in shield2.cpp, the unit's statics in unit_inits.cpp). GOW1 has
-// no such script.
-//
-// A shield (0x12ac bytes from the "SC_Shield" pool of its level's heap, vtable 0x512c70) is a hit listener (+0x1c8)
-// of a creature, the holder (+0x1220): up to 32 pieces (+0x10, 0x90 each, vtable 0x512c98), each an instance
-// (+0x70) that circles the holder (list +0x1270) or flies out to a point / creature and back (list +0x1274). A
-// class-4 handle (+0x129c, callback shield_handle_frame2) runs the shield every frame. SCR_Shield's first run with
-// command 0 makes one for the creature of its handle (+0x64); later runs give commands (the record's +0x14 byte) to
-// the shield a creature listens to. Every run ends the script at once.
-//
-// The shield (offsets): +0 vtable  +4 flags (1 off, 2 thrown, 4 thrown and holding, 8 / 0x10 show the pieces of the
-//   two lists, 0x10 also: keep running without a holder)  +8 the hit points  +0xc the move it takes hits from (-1:
-//   any)  +0x10 the pieces  +0x1210 the holder's target (below)  +0x1238 a second target  +0x1260 the pieces in use
-//   +0x1264 the most  +0x1268 the high-water index  +0x126c a piece timer  +0x1270 the circling list  +0x1274 the
-//   flying list  +0x1278 the definition  +0x127c a sub-listener (0x14: vtable 0x512cb0, +4 flags, +8, +0xc, +0x10
-//   the shield)  +0x1290 a float  +0x1294 the move (copied to +0xc)  +0x1298 the level  +0x129c the class-4 handle
-//   +0x12a0 the current target  +0x12a4 the throw radius  +0x12a8 the pieces to send back
-// A target (0x28): +0 the point  +0x10 a handle  +0x14 its joint (-1: the creature's own point)  +0x18 the radius
-//   (at least 1.6)  +0x1c a speed  +0x20 / +0x24 a random speed's centre and spread
-// A piece: +0 vtable  +4 flags (1 circling, 2 scattered, 4 thrown, 8 pulled, 0x200 holder dead, 0x400 hidden,
-//   0x800 solid, 0x1000 turns the other way, 0x2000 to be dropped, 0x4000 thrown, 0x8000 free)  +8 hit points
-//   +0xc the move  +0x10 the last target point  +0x20 its direction  +0x30 its velocity  +0x40 the target point
-//   +0x50 the target's handle  +0x54 its joint  +0x58 the radius  +0x5c / +0x60 speeds  +0x68 the next piece
-//   +0x6c the shield  +0x70 the instance  +0x74 the damping  +0x78 the angle  +0x7c the reach  +0x80 a timer
-// The definition (the creature's data +0xc, self-relative): +0 flags  +4 / +8 / +0xc (hit points) floats  +0x10
-//   the move  +0x14 the kind of creature looked for  +0x18..+0x2c effect / sound hashes  +0x30 s8 the pieces
-//   +0x32 s8  +0x34..+0x40 radii  +0x44 u8 flags  +0x48 the piece instance  +0x4c / +0x50 the hide / show effects
-//   +0x54 / +0x58 the pieces' move  +0x5c..+0x8c floats
 #include <bit>
 #include <cmath>
 #include <initializer_list>
@@ -45,38 +17,38 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;    // the object handle table (12-byte entries from +8: handle, node, actor)
-extern gowc::be<gowc::u32> g_00577968;    // the player (+4 the hero)
-extern gowc::u8 g_0058dd34[0xa4];         // SC_Shield (+0 list, +8 descriptor, +0x1c / +0x20 / +0x24 the search)
-extern gowc::be<gowc::u32> g_006b9ce8;    // the default level
-extern gowc::u8 g_0056bc90[0x30];         // a constants block (+0x28 the far distance)
-extern gowc::be<gowc::u32> g_007eec74[];  // the instances' child-list slots by class
-extern gowc::be<gowc::f32> g_0056bafc[];  // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_0056baf0;    // the frame step (60ths)
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::u8 g_0058dd34[0xa4];
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::f32> g_0056baf0;
 }
 
 namespace gowc::engine {
-ObjClass* c4_obj_parent_level(ObjHdr* o);   // 0x24eed8 (instance_level.cpp)
-Instance* instance_from_hash2(u32 hash);    // 0x24edd8 (instance2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
-mem::Pool* dyna_pool_find(u8* desc, mem::Heap* heap);   // 0x2abbb8 (dyna_pool.cpp)
-}  // namespace gowc::engine
+ObjClass* c4_obj_parent_level(ObjHdr* o);
+Instance* instance_from_hash2(u32 hash);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+mem::Pool* dyna_pool_find(u8* desc, mem::Heap* heap);
+}
 
 namespace gowc::game {
 struct GhostTrail;
-void ghost_trail_frame2(GhostTrail* g);                  // 0x10dc1c (ghost_trail2.cpp)
-void creature_play_hashed2(u8* c, u32 hash);             // 0x624c0 (rage_titans2.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);       // 0x256c6c (creature2.cpp)
-void move_events2(u8* m);                                // 0xea0ec (move_events2.cpp)
+void ghost_trail_frame2(GhostTrail* g);
+void creature_play_hashed2(u8* c, u32 hash);
+s32 model_find_joint2(engine::Model* m, u32 hash);
+void move_events2(u8* m);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);                             // 0xeeeac (combat_contact2.cpp)
-void shield_piece_unhook2(u8* x);                        // 0x135c3c (shield2.cpp)
-void shield_piece_release2(u8* x);                       // 0x135e0c (shield2.cpp)
-void shield_empty2(u8* s);                               // 0x13601c (shield2.cpp)
-u32 slot_ret0_c6(void*);                                 // 0x3b6860 / 0x3b6868 / 0x3b6870 (vslots_c6.cpp)
-s32 slot_ret1_c6(void*);                                 // 0x3b6884 / 0x3b688c (vslots_c6.cpp)
-u32 flag_4_bit0_c6(const u8* o);                         // 0x3b6878 (vslots_c6.cpp)
-void hide_129c_c7(u8* o);                                // 0x135d34 (vslots_c7.cpp)
+                 u32 flags);
+void shield_piece_unhook2(u8* x);
+void shield_piece_release2(u8* x);
+void shield_empty2(u8* s);
+u32 slot_ret0_c6(void*);
+s32 slot_ret1_c6(void*);
+u32 flag_4_bit0_c6(const u8* o);
+void hide_129c_c7(u8* o);
 
 namespace {
 using engine::Mat4;
@@ -94,18 +66,15 @@ u8* S() { return g_0058dd34; }
 u8* def_of(u8* s) { return p8(w(s, 0x1278)); }
 u8* tgt_of(u8* s) { return p8(w(s, 0x12a0)); }
 u8* shield_of(u8* x) { return p8(w(x, 0x6c)); }
-f32 dfv(u8* s, u32 off) { return f(def_of(s), off); }   // a definition float
+f32 dfv(u8* s, u32 off) { return f(def_of(s), off); }
 u8* piece_at(u8* s, u32 i) { return s + 0x10 + i * 0x90; }
 
-// the handle table's entry for h (its slot only: the caller compares the handle)
 u8* slot_of(u32 h) { return p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12); }
-// the actor of a plain handle (top bits clear, still live); null otherwise
 u8* handle_actor(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = slot_of(h);
     return u32(w(e, 0)) == h ? p8(w(e, 8)) : nullptr;
 }
-// the first plain handle on an instance's ring (+0xf4: nodes {next, prev, handle}); 0: none
 u32 ring_first_plain(u8* inst) {
     const u32 head = w(inst, 0xf4);
     if (!head) return 0;
@@ -115,14 +84,12 @@ u32 ring_first_plain(u8* inst) {
     }
     return 0;
 }
-// a node's matrix: its local one without a joint (+0x60 -1), else its world one (+0x70), brought up to date
 const be<f32>* node_m(u8* n) {
     if (s16(at<be<s16>>(n, 0x60)) == -1) return &f(n, 0x20);
     if (u64(at<be<u64>>(n, 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(n), engine::g_xform_stamp);
     return &f(n, 0x70);
 }
-// the transform stamp moved on and given to the instance (0 when it has a joint: its world matrix is then stale)
 void stamp_instance(u8* in) {
     engine::g_xform_stamp = u64(engine::g_xform_stamp) + 1;
     at<be<u64>>(in, 0x68) = s16(at<be<s16>>(in, 0x60)) == -1 ? u64(engine::g_xform_stamp) : 0u;
@@ -137,7 +104,6 @@ void obj_deactivate(u8* o) {
     c->vt->deactivate(c, reinterpret_cast<engine::ObjHdr*>(o));
 }
 
-// the current level made `level` (class 22 slot 0x40 on its header) unless it already is; true: pushed
 bool level_push(u8* level) {
     engine::ObjClass* c22 = engine::class_by_type(22);
     if (c22->vt->slot_48(c22) == addr_of(level)) return false;
@@ -150,7 +116,6 @@ void level_pop() {
     engine::ObjClass* c22 = engine::class_by_type(22);
     c22->vt->slot_44(c22);
 }
-// the level an instance lives in (class 1 slot 0x50, its +0x88)
 u8* level_of_instance(u8* in) {
     engine::ObjClass* c1 = engine::class_by_type(1);
     return p8(w(static_cast<u8*>(c1->vt->slot_50(c1, reinterpret_cast<engine::ObjHdr*>(in))), 0x88));
@@ -159,7 +124,6 @@ u8* level_of_instance(u8* in) {
 f32 half(u16 h) {
     return std::bit_cast<f32>(((h & 0x8000u) << 16) | ((h & 0x7fffu) << 13)) / std::bit_cast<f32>(0x07800000u);
 }
-// a random value of the spread around the centre
 f32 rand_range(f32 centre, f32 spread) {
     const f32 lo = std::fmaf(spread, -0.5f, centre);
     const f32 hi = std::fmaf(spread, 0.5f, centre);
@@ -178,14 +142,12 @@ void set_vec(u8* p, u32 off, f32 x, f32 y, f32 z, f32 ww) {
     f(p, off + 8) = z;
     f(p, off + 12) = ww;
 }
-// the instances' child list of class 4: its first object's ghost trail (+0x50), if any
 GhostTrail* ghost_trail_of(u8* in) {
     const u32 c = w(in, 0xb8 + u32(g_007eec74[4]) * 4);
     if (!c || c == 0x14) return nullptr;
     return ptr<GhostTrail>(u32(w(p8(c - 0x14), 0x50)));
 }
 
-// the segment query of the default level from `from` to `to` (category 0x80000000, mask 0x4d330042, nearest)
 bool ground_hit(Vec4 from, Vec4 to) {
     CollQuery2& q = coll_query2();
     q._00 = 0x80000000u;
@@ -221,7 +183,7 @@ struct ListenerVt2 {
     u32 (*off)(const u8*);                                           // 0x08
     f32 (*take_hit)(u8*, f32, u32, s32, Vec4, be<f32>*);             // 0x0c
 };
-}  // namespace
+}
 
 f32 shield_base_take_hit2(u8* x, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out);
 f32 shield_take_hit2(u8* s, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out);
@@ -243,13 +205,9 @@ const PieceVt2 kPieceVt2 = {   // @gow2 00512c98
 const ListenerVt2 kListenerVt2 = {   // @gow2 00512cb0
     slot_ret0_c6, slot_ret0_c6, flag_4_bit0_c6, shield_listener_take_hit2,
 };
-}  // namespace
+}
 
-// ---- hits
-
-// @gow2 001359f4  (table 0x512cc8, the base of the shield, its pieces and its sub-listener) a hit: unless slot 2 says
-// "off", the move it takes (+0xc; -1 any) eats into the hit points (+8) while they last. Returns the damage left over
-// (all of it once the points are gone, none for another move); `out` gets what was taken.
+// @gow2 001359f4
 f32 shield_base_take_hit2(u8* x, f32 dmg, u32, s32 move, Vec4, be<f32>* out) {
     f32 left = 0.0f;
     if (engine::vcall<u32>(x, 2) == 0) {
@@ -273,7 +231,7 @@ f32 shield_base_take_hit2(u8* x, f32 dmg, u32, s32 move, Vec4, be<f32>* out) {
     return left;
 }
 
-// @gow2 00135aec  (table 0x512cb0) the sub-listener's hit: none while it is off (all taken), else the shield's
+// @gow2 00135aec
 f32 shield_listener_take_hit2(u8* l, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out) {
     if (engine::vcall<u32>(l, 2) != 0) {
         if (out) *out = dmg;
@@ -282,15 +240,14 @@ f32 shield_listener_take_hit2(u8* l, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32
     return engine::vcall<f32>(p8(w(l, 0x10)), 3, dmg, r4, move, pos, out);
 }
 
-// @gow2 00135ca0  a piece's hit points and move from the definition (+0x5c, +0x54)
+// @gow2 00135ca0
 void shield_piece_points2(u8* x) {
     u8* d = def_of(shield_of(x));
     w(x, 0xc) = u32(w(d, 0x54));
     f(x, 8) = f32(f(d, 0x5c));
 }
 
-// @gow2 00135cc0  the sub-listener put on the creature (+0x1c8) with definition flag 0x4000 (off with flag 0x8000)
-// unless it has one; without flag 0x4000 the creature's listener is cleared
+// @gow2 00135cc0
 void shield_listen2(u8* s, u8*, u8* c) {
     if (!c) return;
     const u16 d = h16(def_of(s), 0);
@@ -305,8 +262,7 @@ void shield_listen2(u8* s, u8*, u8* c) {
     w(c, 0x1c8) = addr_of(l);
 }
 
-// @gow2 00135d48  a free piece (+4 0x8000 up to the high-water mark; else the next) put at the head of `list`;
-// 0 when the shield has its most
+// @gow2 00135d48
 s32 shield_piece_take2(u8* s, be<u32>* list) {
     if (u32(w(s, 0x1260)) >= u32(w(s, 0x1264))) return 0;
     const u32 hw = w(s, 0x1268);
@@ -322,7 +278,6 @@ s32 shield_piece_take2(u8* s, be<u32>* list) {
 }
 
 namespace {
-// x taken off the list at `list` (linked through +0x68); false: not on it
 bool unlink(be<u32>* list, u8* x) {
     if (!*list) return false;
     if (u32(*list) == addr_of(x)) {
@@ -337,10 +292,9 @@ bool unlink(be<u32>* list, u8* x) {
     }
     return false;
 }
-}  // namespace
+}
 
-// @gow2 00135f20  a piece taken off its list (the flying one first) and let go; the high-water mark back to 0 with
-// the last one. 0: not the shield's.
+// @gow2 00135f20
 s32 shield_piece_drop2(u8* s, u8* x) {
     if (!x) return 0;
     if (!unlink(&w(s, 0x1274), x) && !unlink(&w(s, 0x1270), x)) return 0;
@@ -351,32 +305,30 @@ s32 shield_piece_drop2(u8* s, u8* x) {
     return 1;
 }
 
-// @gow2 001362a8  an object given back to the shield pool of the level's heap (+0x9c)
+// @gow2 001362a8
 void shield_free_in2(u8* o, u8* level) {
     if (mem::Pool* p = engine::dyna_pool_find(S() + 8, ptr<mem::Heap>(u32(w(level, 0x9c))))) mem::pool_free(p, o);
 }
 
-// @gow2 00136300  a shield from the pool of the level's heap (+0x9c); null without the pool
+// @gow2 00136300
 u8* shield_alloc2(u8* level) {
     mem::Pool* p = engine::dyna_pool_find(S() + 8, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return p ? static_cast<u8*>(mem::pool_alloc(p)) : nullptr;
 }
 
-// @gow2 00136350  a shield given back to the pool of the heap it lies in
+// @gow2 00136350
 void shield_free2(u8* s) {
     if (mem::Pool* p = engine::dyna_pool_find(S() + 8, mem::heap_of(addr_of(s)))) mem::pool_free(p, s);
 }
 
-// @gow2 001363b4  a creature's listener (+0x1c8) forgotten when its slot 0 says 0
+// @gow2 001363b4
 void creature_listener_check2(u8* c) {
     if (const u32 l = w(c, 0x1c8)) {
         if (engine::vcall<u32>(p8(l), 0) == 0) w(c, 0x1c8) = 0u;
     }
 }
 
-// @gow2 0013641c  (table 0x512c98) a piece's hit: all of it passes unless the piece is solid (+4 0x800); its points
-// gone: with definition byte +0x44 bits 0..1 it is marked (0x200: the holder dies with the hit, or without bit 0)
-// and times out (+0x80 = def +0x60); else with bit 3 it is dropped
+// @gow2 0013641c
 f32 shield_piece_take_hit2(u8* x, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out) {
     if (!(u32(w(x, 4)) & 0x800)) {
         if (out) *out = 0.0f;
@@ -398,10 +350,7 @@ f32 shield_piece_take_hit2(u8* x, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* 
     return left;
 }
 
-// ---- the handle
-
-// @gow2 00136600  (the class-4 handle's release) the shield emptied (unless its level is going: flag 2) and
-// destroyed (slot 5)
+// @gow2 00136600
 void shield_handle_release2(u8* h) {
     u8* s = p8(w(h, 0x50));
     u8* lvl = reinterpret_cast<u8*>(engine::c4_obj_parent_level(reinterpret_cast<engine::ObjHdr*>(h)));
@@ -410,11 +359,7 @@ void shield_handle_release2(u8* h) {
     w(h, 0x50) = 0u;
 }
 
-// ---- looking for a creature
-
-// @gow2 00136690  (a level touch report) a touched object's instance (the shape's +0x18) listed in the search
-// (0x58dd34 +0x24, at most 32) when its first creature has no listener, lives, is not busy (its moves' 0x600000,
-// brought up to this frame) and, with a kind wanted (+0x20, not -1), is of that kind (its data +8 +0xc). 11: skip.
+// @gow2 00136690
 s32 shield_touch_report2() {
     u8* st = S();
     if (u32(w(st, 0x1c)) > 0x1f) return 11;
@@ -449,7 +394,7 @@ s32 shield_touch_report2() {
     return 0;
 }
 
-// @gow2 00136950  the effect `hash` made at m in the level (the current level for the while)
+// @gow2 00136950
 void shield_fx_at2(u8* level, const Mat4* m, u32 hash) {
     if (!hash) return;
     const bool pushed = level_push(level);
@@ -461,8 +406,7 @@ void shield_fx_at2(u8* level, const Mat4* m, u32 hash) {
     if (pushed) level_pop();
 }
 
-// @gow2 00136cf4  the nearest creature around the creature (within the definition's +0x38 radius, of its kind +0x14,
-// categories by flags 0x40 / 0x80) found by shield_touch_report2: its handle in *out (0 without one); 0: none
+// @gow2 00136cf4
 s32 shield_find_target2(u8* s, u8* c, be<u32>* out) {
     u8* st = S();
     u8* d = def_of(s);
@@ -501,8 +445,7 @@ s32 shield_find_target2(u8* s, u8* c, be<u32>* out) {
     return 1;
 }
 
-// @gow2 00136f34  a random point on the ring between rmin and rmax around c, dropped onto the ground within h of
-// its height (no ground: c's height)
+// @gow2 00136f34
 Vec4* shield_ring_point2(Vec4* out, f32 rmin, f32 rmax, f32 h, Vec4 c) {
     const f32 a = std::fmaf(engine::rng_next(&engine::g_rng), 6.28318548f, 0.0f);
     const f32 cs = math::sin_cos(a, 1);
@@ -522,8 +465,7 @@ Vec4* shield_ring_point2(Vec4* out, f32 rmin, f32 rmax, f32 h, Vec4 c) {
     return out;
 }
 
-// @gow2 00137124  the first circling piece sent flying (to the head of the flying list) at a random speed of the
-// target (+0x20 / +0x24): the definition's +0x18 effect at it, the holder's +0x24 sound. 0: none circling.
+// @gow2 00137124
 s32 shield_piece_launch2(u8* s) {
     const u32 head = w(s, 0x1270);
     if (!head) return 0;
@@ -538,7 +480,7 @@ s32 shield_piece_launch2(u8* s) {
     return 1;
 }
 
-// @gow2 001372d0  a piece's speeds, reach and damping from the definition, then its hit points
+// @gow2 001372d0
 void shield_piece_reset2(u8* x) {
     u8* d = def_of(shield_of(x));
     f(x, 0x5c) = f32(f(d, 0x68));
@@ -549,8 +491,7 @@ void shield_piece_reset2(u8* x) {
     shield_piece_points2(x);
 }
 
-// @gow2 0013737c  a pulled piece's step: its direction (+0x20) cut down by the time over the time it takes to
-// cover it (its length over +0x5c * 16); zero for a direction shorter than 0.001
+// @gow2 0013737c
 Vec4* shield_piece_pull2(Vec4* out, u8* x, f32 dt) {
     *out = Vec4{0.0f, 0.0f, 0.0f, 0.0f};
     const f32 vx = f(x, 0x20), vy = f(x, 0x24), vz = f(x, 0x28);
@@ -561,8 +502,7 @@ Vec4* shield_piece_pull2(Vec4* out, u8* x, f32 dt) {
     return out;
 }
 
-// @gow2 00137414  the point of a handle: its creature's joint (model world joint, -1: the creature's slot 32), else
-// its node's place; 0 (and a zero point) for none
+// @gow2 00137414
 s32 shield_point_of2(u32 h, s32 joint, Vec4* out) {
     if (h != 0) {
         u8* e = slot_of(h);
@@ -595,18 +535,13 @@ s32 shield_point_of2(u32 h, s32 joint, Vec4* out) {
 }
 
 namespace {
-// a creature's slot 32 (its point) into out
 void creature_point(u8* c, be<f32>* v) {
     auto* vt = ptr<bep<void>>(u32(w(c, 0)));
     reinterpret_cast<void (*)(be<f32>*, void*, s32)>(vt[32].get())(v, c, 1);
 }
-}  // namespace
+}
 
-// @gow2 0013761c  (table 0x512c70) the shield's hit: with pieces circling, the definition's +0x20 effect where the
-// hit lands on the shield's sphere (+8 * 16 from the target towards the hit) and the holder's +0x2c sound. Off
-// (+4 bit 0): it all passes; with definition flag 0x20 and pieces circling: none passes. Else the shield's points
-// take it; spent: with flag 2 and pieces circling they come back (def +0xc), the pieces to send back set (+0x32);
-// still spent: with flag 8 the shield is hidden (slot 6). `out` gets what the shield took.
+// @gow2 0013761c
 f32 shield_take_hit2(u8* s, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out) {
     if (w(s, 0x1270)) {
         u8* holder = handle_actor(w(s, 0x1220));
@@ -641,7 +576,6 @@ f32 shield_take_hit2(u8* s, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out) {
         m.m[14] = std::fmaf(nz, k, f32(f(t, 8)));
         m.m[15] = std::fmaf(nw, k, f32(f(t, 0xc)));
         shield_fx_at2(p8(w(s, 0x1298)), &m, w(def_of(s), 0x20));
-        // (the PS3 calls this without checking the holder)
         if (holder) creature_play_hashed2(holder, w(def_of(s), 0x2c));
     }
     f32 left = dmg;
@@ -667,8 +601,7 @@ f32 shield_take_hit2(u8* s, f32 dmg, u32 r4, s32 move, Vec4 pos, be<f32>* out) {
     return left;
 }
 
-// @gow2 0013796c  a piece let go of what it held: its holder's listener checked, the target handle and joint
-// cleared (not solid any more)
+// @gow2 0013796c
 void shield_piece_unhold2(u8* x) {
     u32 h = w(x, 0x50);
     u8* e = slot_of(h);
@@ -682,11 +615,10 @@ void shield_piece_unhold2(u8* x) {
         w(x, 0x50) = 0u;
     }
     Vec4 v;
-    if (shield_point_of2(0, -1, &v)) set_vec(x, 0x40, v);   // (the handle is 0: never)
+    if (shield_point_of2(0, -1, &v)) set_vec(x, 0x40, v);
 }
 
-// @gow2 00137ac8  a piece lifted for a throw: let go, flagged thrown (0x4008, not circling or solid), its target a
-// random point on the ring r..2r around the target lowered by the definition's +0x64, its direction straight up
+// @gow2 00137ac8
 s32 shield_piece_lift2(u8* s, u8* x, f32 r) {
     shield_piece_unhold2(x);
     w(x, 4) = (u32(w(x, 4)) & ~0x801u) | 0x4008u;
@@ -700,7 +632,7 @@ s32 shield_piece_lift2(u8* s, u8* x, f32 r) {
     return 1;
 }
 
-// @gow2 00137bec  a piece's instance moved to p (taken off and put back unless it is hidden, +4 0x400)
+// @gow2 00137bec
 void shield_piece_place2(u8* x, Vec4 p) {
     if (!(u32(w(x, 4)) & 0x400)) obj_deactivate(p8(w(x, 0x70)));
     u8* in = p8(w(x, 0x70));
@@ -709,10 +641,7 @@ void shield_piece_place2(u8* x, Vec4 p) {
     if (!(u32(w(x, 4)) & 0x400)) obj_activate(p8(w(x, 0x70)));
 }
 
-// @gow2 00137dac  a piece made (the definition's +0x48 instance; 0 without one) for the target t at angle a: live,
-// half of them turning the other way (0x1000), its target taken from t, its instance placed by t's creature (its
-// joint, or its node raised by its slot 24 half height * 8) or at t's point, then out at its radius along the angle;
-// its speeds reset and its ghost trail (if any) cleared
+// @gow2 00137dac
 s32 shield_piece_start2(u8* x, u8* s, f32 a, u8* t) {
     const u32 hash = w(def_of(s), 0x48);
     if (!hash) return 0;
@@ -723,7 +652,7 @@ s32 shield_piece_start2(u8* x, u8* s, f32 a, u8* t) {
     {
         const f32 r = engine::rng_next(&engine::g_rng);
         const f32 v = r + r + 0.0f;
-        if (std::trunc(v) != 0.0f) w(x, 4) = u32(w(x, 4)) | 0x1000u;   // (fctiwz: |2r| < 2^31)
+        if (std::trunc(v) != 0.0f) w(x, 4) = u32(w(x, 4)) | 0x1000u;
     }
     w(x, 0x6c) = addr_of(s);
     f(x, 0x80) = 0.0f;
@@ -743,7 +672,6 @@ s32 shield_piece_start2(u8* x, u8* s, f32 a, u8* t) {
     f(x, 0x5c) = f32(f(t, 0x1c));
     f(x, 0x58) = rad;
     f(x, 0x60) = rand_range(f(t, 0x20), f(t, 0x24));
-    // the instance's matrix
     f32 m[16] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
                  f(t, 0), f(t, 4), f(t, 8), f(t, 0xc)};
     const u32 th = w(t, 0x10);
@@ -785,9 +713,7 @@ s32 shield_piece_start2(u8* x, u8* s, f32 a, u8* t) {
     return 1;
 }
 
-// @gow2 001383cc  a point for a scattered piece: from b along dir (flat; a random one when too short) turned by a
-// random yaw and scaled; out of the rmin..rmax band around a it goes towards the middle of the band (from a to
-// b + dir); then dropped onto the ground within hbase + hvar and raised by a random height of hbase / hvar
+// @gow2 001383cc
 Vec4* shield_scatter_point2(Vec4* out, Vec4 a, Vec4 b, Vec4 dir, f32 rmin, f32 rmax, f32 scale, f32 hbase,
                             f32 hvar) {
     const f32 ax = a.x, ay = a.y, az = a.z, aw = a.w;
@@ -861,8 +787,7 @@ Vec4* shield_scatter_point2(Vec4* out, Vec4 a, Vec4 b, Vec4 dir, f32 rmin, f32 r
     return out;
 }
 
-// @gow2 0013888c  a matrix at pos looking along dir (rows: side = up x dir, dir x side, dir, pos); identity at pos
-// for a dir shorter than 0.001
+// @gow2 0013888c
 Mat4* shield_look_matrix2(const Vec4* pos, const Vec4* dir, Mat4* out) {
     f32 x = dir->x, y = dir->y, z = dir->z;
     const f32 ww = dir->w;
@@ -914,9 +839,7 @@ Mat4* shield_look_matrix2(const Vec4* pos, const Vec4* dir, Mat4* out) {
     return out;
 }
 
-// @gow2 00138a60  a circling piece's direction: towards its circle (radius rr) around the target b from its place
-// a, along the circle's tangent (its own turn, +4 0x1000, picked again when it is far) once near enough, turned by
-// the step (speed +0x60 * 16 / rr * dt); its height a sine of its angle (+0x78, a quarter of the step a frame)
+// @gow2 00138a60
 Vec4* shield_piece_orbit2(Vec4* out, u8* x, f32 dt, f32 rr, Vec4 a, Vec4 b) {
     const f32 p60 = f(x, 0x60);
     const f32 step = (p60 * 16.0f / rr) * dt;
@@ -935,9 +858,9 @@ Vec4* shield_piece_orbit2(Vec4* out, u8* x, f32 dt, f32 rr, Vec4 a, Vec4 b) {
     f32 q = dist / rr;
     if (q > 0.0f) q = q < 2.0f ? q - 1.0f : 1.0f;
     else q = 0.0f - 1.0f;
-    f32 near = 1.0f - std::fabs(q);   // f2
+    f32 near = 1.0f - std::fabs(q);
     const f32 aq = 1.0f - near;
-    f32 tx, ty, tz;   // the vector turned (x, ~0, z order as the PS3's row product)
+    f32 tx, ty, tz;
     f32 ang;
     {
         const f32 t16 = dt * 16.0f;
@@ -976,9 +899,9 @@ Vec4* shield_piece_orbit2(Vec4* out, u8* x, f32 dt, f32 rr, Vec4 a, Vec4 b) {
         if (cx < 0.0f) {
             w(x, 4) = u32(w(x, 4)) | 0x1000u;
             const f32 mdx = 0.0f - dx;
-            uy = dx * z0 - dz * z0;   // f30
-            ux = dz;                  // f29
-            uz = mdx;                 // f28
+            uy = dx * z0 - dz * z0;
+            ux = dz;
+            uz = mdx;
             uz2 = mdx * mdx;
             near = near * (1.57079637f - step);
             const f32 l = std::sqrt(std::fmaf(uy, uy, dz2) + uz2);
@@ -1003,9 +926,9 @@ Vec4* shield_piece_orbit2(Vec4* out, u8* x, f32 dt, f32 rr, Vec4 a, Vec4 b) {
         } else {
             w(x, 4) = u32(w(x, 4)) & ~0x1000u;
             const f32 mdz = 0.0f - dz;
-            uy = dz * z0 - dx * z0;   // f30
-            ux = mdz;                 // f29
-            uz = dx;                  // f28
+            uy = dz * z0 - dx * z0;
+            ux = mdz;
+            uz = dx;
             near = near * (step - 1.57079637f);
             const f32 l = std::sqrt(std::fmaf(uy, uy, mdz * mdz) + dx2);
             f32 a7 = uz, a13 = uy, a9 = ux;
@@ -1041,8 +964,7 @@ height: {
     return out;
 }
 
-// @gow2 00138f7c  a piece hidden (hide 1: taken off, +4 0x400, the definition's +0x4c effect) or shown again (0:
-// turned to face its target, put back, the +0x50 effect); the effect at its instance
+// @gow2 00138f7c
 void shield_piece_show2(u8* x, s32 hide) {
     u32 fx = 0;
     if (hide) {
@@ -1072,9 +994,7 @@ void shield_piece_show2(u8* x, s32 hide) {
     shield_fx_at2(level, reinterpret_cast<const Mat4*>(node_m(in)), fx);
 }
 
-// @gow2 00139280  a piece scattered: let go, flagged 2 (not 4, 8, 0x200, 0x800, 0x1000), radius 1.6, speeds and
-// reach from the definition (+0x84), the timer from +0x126c; its target where it is, or (with `away`) a scatter
-// point between rmin and rmax from the target; shown again
+// @gow2 00139280
 s32 shield_piece_scatter2(u8* s, u8* x, f32 rmin, f32 rmax, s32 away) {
     shield_piece_unhold2(x);
     w(x, 4) = (u32(w(x, 4)) & ~0x1a0eu) | 2u;
@@ -1095,10 +1015,7 @@ s32 shield_piece_scatter2(u8* s, u8* x, f32 rmin, f32 rmax, s32 away) {
     return 1;
 }
 
-// @gow2 00139448  a shield set up for the creature of handle h (its data +8 +0xc the definition; none, or one that
-// already has a listener: 0). Its holder is the creature (with flag 0x4000: the first of its rider's handles),
-// its targets and values from the definition, then its +0x30 pieces started around it (those of the flying list,
-// flag 0x800, scattered at once); a piece that fails empties it (0). The creature listens to it.
+// @gow2 00139448
 s32 shield_setup2(u8* s, u32 h) {
     u8* c = handle_actor(h);
     if (!c) return 0;
@@ -1178,10 +1095,7 @@ s32 shield_setup2(u8* s, u32 h) {
     return ok;
 }
 
-// @gow2 00139938  the shield moved from the creature c to the creature o: with o's definition (its data +8 +0xc)
-// the targets and values are o's (the holder: its first handle, or with flag 0x4000 its rider's) and the pieces
-// reset (scattered ones scattered again); then the holder is o's first handle, o listens to the shield and c not
-// any more
+// @gow2 00139938
 s32 shield_rehome2(u8* s, u8* c, u8* o) {
     u8* dd = p8(w(o, 8)) + 0xc;
     u8* d = w(dd, 0) ? dd + u32(w(dd, 0)) : nullptr;
@@ -1221,9 +1135,7 @@ s32 shield_rehome2(u8* s, u8* c, u8* o) {
     return 1;
 }
 
-// @gow2 00139c20  a thrown piece back at the shield (a thrown shield, or a piece flagged 4 / 0x4000): while the
-// shield holds its throw (+4 4) the piece is dropped when thrown (0x2000) or stops holding (when none holds any more,
-// the shield's 2 / 4 go); else it is put at the target, shown, and its target set on the throw ring. 0: nothing.
+// @gow2 00139c20
 s32 shield_piece_return2(u8* s, u8* x) {
     const u32 sf = w(s, 4);
     if (!(sf & 2) && !(u32(w(x, 4)) & 0x4004)) return 0;
@@ -1251,8 +1163,7 @@ s32 shield_piece_return2(u8* s, u8* x) {
     return 1;
 }
 
-// @gow2 00139e80  a flying piece reached its target: a thrown one comes back first; with definition byte +0x44 bit
-// 6 its target creature takes a hit (no damage, the definition's +0x58 move, team by bits 4 / 5); then it is solid
+// @gow2 00139e80
 void shield_piece_arrive2(u8* x) {
     if (u32(w(x, 4)) & 0x4004) shield_piece_return2(shield_of(x), x);
     u8* d = def_of(shield_of(x));
@@ -1273,9 +1184,7 @@ void shield_piece_arrive2(u8* x) {
     w(x, 4) = u32(w(x, 4)) | 0x800u;
 }
 
-// @gow2 00139fd8  a piece sent at the creature of handle h: its points reset, shown, its target the creature's point
-// (joint -1), speeds from the definition (+0x68) and the shield's target, its radius the definition's +0x34 * 16
-// with flag 0x100 (at least 1.6, circling) else 1.6 (not circling); the creature listens to the piece
+// @gow2 00139fd8
 void shield_piece_send2(u8* s, u8* x, u32 h) {
     shield_piece_points2(x);
     w(x, 4) = u32(w(x, 4)) & ~0x802u;
@@ -1300,7 +1209,7 @@ void shield_piece_send2(u8* s, u8* x, u32 h) {
         f(x, 0x58) = 1.6f;
         w(x, 4) = u32(w(x, 4)) & ~1u;
     }
-    u8* c = nullptr;   // (the PS3 writes through a missing creature: address 0x1c8)
+    u8* c = nullptr;
     if (!(h & 0xe0000000u)) {
         u8* e = slot_of(h);
         if (u32(w(e, 0)) == h) c = p8(w(e, 8));
@@ -1308,8 +1217,7 @@ void shield_piece_send2(u8* s, u8* x, u32 h) {
     if (c) w(c, 0x1c8) = addr_of(x);
 }
 
-// @gow2 0013a210  a circling piece sent at the nearest creature around c (shield_find_target2): launched, then at
-// it (or, with no creature in the found one, scattered). 0: no creature or no piece.
+// @gow2 0013a210
 s32 shield_send_one2(u8* s, u8* c) {
     be<u32> h;
     if (!shield_find_target2(s, c, &h)) return 0;
@@ -1322,9 +1230,7 @@ s32 shield_send_one2(u8* s, u8* c) {
     return 1;
 }
 
-// @gow2 0013a2e8  a flying piece (not one to drop, 0x2000) brought back to circling: moved to the circling list,
-// circling (1; not 2, 4, 8, 0x200, 0x800, 0x1000), shown, speeds reset, its target the shield's, the move back
-// (+0x1294), the definition's +0x1c effect and the holder's +0x28 sound. 0: not a flying piece.
+// @gow2 0013a2e8
 s32 shield_piece_recall2(u8* s, u8* x) {
     if (!x || (u32(w(x, 4)) & 0x2000)) return 0;
     if (!unlink(&w(s, 0x1274), x)) return 0;
@@ -1354,11 +1260,7 @@ s32 shield_piece_recall2(u8* s, u8* x) {
     return 1;
 }
 
-// @gow2 0013bbac  a piece's frame: its target point brought up to date, its timer run down; a piece whose holder is
-// gone gets 0x200 and the definition's +0x60 time. Hidden: put at the target, unturned (0). Else it is pulled
-// towards its goal (the target plus its circling / pulled offset) by speed +0x5c, its sideways speed +0x60 kept
-// along the plane across, damped by +0x74 (raised at once, lowered by def +0x74), turned half way to look along its
-// path, and its ghost trail run; near enough to its target (+0x7c) it arrives. Returns its solid flag (0x800).
+// @gow2 0013bbac
 s32 shield_piece_frame2(u8* x, f32 dt) {
     {
         Vec4 v;
@@ -1389,8 +1291,8 @@ s32 shield_piece_frame2(u8* x, f32 dt) {
     u8* in = p8(w(x, 0x70));
     const f32 Cx = f(x, 0x20), Cy = f(x, 0x24), Cz = f(x, 0x28), Cw = f(x, 0x2c);
     const f32 Px = f(in, 0x50), Py = f(in, 0x54), Pz = f(in, 0x58), Pw = f(in, 0x5c);
-    f32 Ox = 0.0f, Oy = 0.0f, Oz = 0.0f, Ow = 0.0f;   // the offset from the target
-    f32 Dx = 0.0f, Dy = 0.0f, Dz = 0.0f;              // the direction
+    f32 Ox = 0.0f, Oy = 0.0f, Oz = 0.0f, Ow = 0.0f;
+    f32 Dx = 0.0f, Dy = 0.0f, Dz = 0.0f;
     if (fl & 1) {
         Vec4 v;
         shield_piece_orbit2(&v, x, dt, f(x, 0x58), Vec4{Px, Py, Pz, Pw}, Vec4{Tx, Ty, Tz, Tw});
@@ -1486,7 +1388,6 @@ s32 shield_piece_frame2(u8* x, f32 dt) {
     const f32 Nw = (((Tw + Ow) - Pw) * inv);
     const f32 Rw = (std::fmaf(wd, 0.0f, sd * 0.0f) * far) * p60;
     const f32 ax = Rx * far * p60, ay = Ry * far * p60, az = Rz * far * p60;
-    // the velocity damped, then the pull and the sideways speed mixed in
     const f32 damp = f(x, 0x74);
     f32 Vx = damp * f32(f(x, 0x30)), Vy = damp * f32(f(x, 0x34)), Vz = damp * f32(f(x, 0x38));
     f32 Vw = damp * f32(f(x, 0x3c));
@@ -1505,7 +1406,6 @@ s32 shield_piece_frame2(u8* x, f32 dt) {
         div = q;
         if (lag < 0.0f) lag = 0.0f;
     }
-    // the way it looks: its offset against its circling direction, over the distance, plus its velocity
     const f32 r58 = f(x, 0x58);
     const Vec4 look{std::fmaf(lag, Vx, (Ox - Cx * r58) / div) * 0.5f, std::fmaf(lag, Vy, (Oy - Cy * r58) / div) * 0.5f,
                     std::fmaf(lag, Vz, (Oz - Cz * r58) / div) * 0.5f,
@@ -1555,13 +1455,7 @@ s32 shield_piece_frame2(u8* x, f32 dt) {
     return s32(r & 0x800);
 }
 
-// @gow2 0013c918  the shield's frame: the holder listens again (to the sub-listener); the default and the current
-// target's points brought up to date; the circling pieces follow the target (and are shown / hidden by flag 8
-// once solid); the flying ones fly: one that arrived with no creature to hold comes back as the shield says (with
-// definition flag 0x1000 and its timer out: sent at the nearest creature) or is scattered again; one whose holder
-// died times out and is then scattered (def +0x44 bit 2) or recalled, or (flag 0x2000) dropped back to the ground.
-// Pieces flagged 0x2000 are dropped; the pieces to send back (+0x12a8) go at the holder's neighbours. No circling
-// piece left: the move is any (-1).
+// @gow2 0013c918
 void shield_frame2(u8* s, f32 dt) {
     u8* holder = handle_actor(w(s, 0x1220));
     if (holder) shield_listen2(s, holder, handle_actor(w(holder, 0x1b8)));
@@ -1646,8 +1540,7 @@ void shield_frame2(u8* s, f32 dt) {
     if (!w(s, 0x1270)) w(s, 0xc) = 0xffffffffu;
 }
 
-// @gow2 0013d058  (the class-4 handle's callback) the shield's frame on its holder's time (the frame step without
-// a holder, only while +4 0x10 says to keep going); hidden (slot 6) once it has no holder or (0x10) no pieces
+// @gow2 0013d058
 void shield_handle_frame2(engine::C4Obj* h) {
     u8* s = p8(w(reinterpret_cast<u8*>(h), 0x50));
     u8* holder = handle_actor(w(s, 0x1220));
@@ -1666,8 +1559,7 @@ void shield_handle_frame2(engine::C4Obj* h) {
     }
 }
 
-// @gow2 003b6894  (table 0x512c70 slot 4) the shield's destructor: its node taken off the SC_Shield list and given
-// back to the node pool
+// @gow2 003b6894
 void shield_dtor2(u8* s) {
     w(s, 0) = addr_of(&kShieldVt2);
     u8* head = S();
@@ -1678,7 +1570,6 @@ void shield_dtor2(u8* s) {
             break;
         }
     }
-    // (the PS3 unlinks address 0 when the shield is not on the list)
     if (!n) return;
     w(p8(w(n, 4)), 0) = u32(w(n, 0));
     w(p8(w(n, 0)), 4) = u32(w(n, 4));
@@ -1687,24 +1578,13 @@ void shield_dtor2(u8* s) {
     mem::pool_free(mem::g_heaps.pool_12.get(), n);
 }
 
-// @gow2 003b693c  (slot 5) the destructor, then the shield given back to its pool
+// @gow2 003b693c
 void shield_destroy2(u8* s) {
     shield_dtor2(s);
     shield_free2(s);
 }
 
-// @gow2 0013a5d4  SCR_Shield's run (registered in game_init.cpp; it always ends at once). Command 0 (the record's
-// +0x14) makes a shield for the creature of the handle (+0x64), in its level: on the SC_Shield list, set up (failing:
-// destroyed), run by a class-4 handle. Other commands go to the shield the creature listens to (+0x1c8):
-//   1 hide it  2 / 3 off / on (+4 bit 0)  4 its move (+0x15)  5 the most pieces (at most 32)  6 that many pieces
-//   started around it  7 / 8 that many flying pieces (7: at the nearest creature, else out to a ring around the
-//   target, offset by the halves +0x16..)  9 that many dropped  10 that many lifted (+0x10 radius)  11 launched and
-//   scattered  12 sent at neighbours  13 recalled  14 / 15 pieces sent to a point by the creature (15: a joint of
-//   its first handle, +0x1c) or (17, while thrown) thrown round the target  16 scattered round the shield's own
-//   target  17 thrown (+0x10 radius)  18 holding its throw  19 / 20 the lists (+0x15 bits) shown / hidden
-//   21 every piece flagged thrown  22 the piece timer  23 / 24 / 25 moved to the creature's rider / mount / the hero
-//   26 let go of its holder.
-// Commands 0x1b / 0x1c go to a piece the creature listens to: 0x1b its holder dead (+0x10 its time), 0x1c dropped.
+// @gow2 0013a5d4
 void scr_shield2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = handle_actor(w(o, 0x64));
@@ -1712,7 +1592,7 @@ void scr_shield2(engine::C4Obj* co) {
     const u8 cmd = rec[0x14];
     auto end = [&] { at<be<s16>>(o, 0x2a) = -1; };
     if (cmd == 0) {
-        if (!c) {   // (the PS3 reads through a missing creature)
+        if (!c) {
             end();
             return;
         }
@@ -1720,7 +1600,6 @@ void scr_shield2(engine::C4Obj* co) {
         const bool pushed = level_push(level);
         engine::ObjClass* c22 = engine::class_by_type(22);
         u8* s = shield_alloc2(p8(c22->vt->slot_48(c22)));
-        // (the PS3 writes the base table 0x512cc8 first and then this one)
         w(s, 0) = addr_of(&kShieldVt2);
         w(s, 4) = 0u;
         f(s, 8) = 0.0f;
@@ -1763,7 +1642,7 @@ void scr_shield2(engine::C4Obj* co) {
         end();
         return;
     }
-    if (!c) {   // (the PS3 reads through a missing creature)
+    if (!c) {
         end();
         return;
     }
@@ -1791,7 +1670,6 @@ void scr_shield2(engine::C4Obj* co) {
         oy = half(h16(rec, 0x18)) * 16.0f;
         oz = half(h16(rec, 0x1a)) * 16.0f;
     };
-    // a creature or handle's new home (commands 23..25)
     auto rehome = [&](u8* to) {
         if (!to) return;
         if (const u32 tl = w(to, 0x1c8)) {
@@ -1841,9 +1719,9 @@ void scr_shield2(engine::C4Obj* co) {
         offset(ox, oy, oz);
         {
             alignas(16) be<f32> unused[4];
-            creature_point(c, unused);   // (the PS3 asks for the point and never reads it)
+            creature_point(c, unused);
         }
-        alignas(16) u8 loc[0x28] = {};   // (the PS3's target here is stack the call never fills but its handle)
+        alignas(16) u8 loc[0x28] = {};
         w(loc, 0x14) = 0xffffffffu;
         for (s32 n = arg; n != 0;) {
             s32 ok = shield_piece_take2(s, &w(s, 0x1274));
@@ -2087,4 +1965,4 @@ void scr_shield2(engine::C4Obj* co) {
     end();
 }
 
-}  // namespace gowc::game
+}

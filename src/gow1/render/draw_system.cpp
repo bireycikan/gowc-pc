@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the draw system (class 2, table 0x4d5e28 over the
-// system base). It owns 5 groups of 8 draw rings, the VU microcode table, the main view, a few render
-// state commands linked into the rings, two pass lists and the per-frame buffers; its update_all (0x19b818)
-// writes the frame's packets.
 #include <cmath>
 #include <cstring>
 
@@ -30,69 +26,55 @@
 #include "sdk/gcm_inline.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006a24bc;                 // the microcode table (made once)
-extern gowc::be<gowc::u32> g_006a24c0;                 // a 0x30-byte object with an empty constructor
-extern gowc::be<gowc::u32> g_006a24ac;                 // the main view
-extern gowc::be<gowc::u32> g_006a24c4, g_006a24c8, g_006a24cc, g_006a24d0;   // render state commands
+extern gowc::be<gowc::u32> g_006a24bc;
+extern gowc::be<gowc::u32> g_006a24c0;
+extern gowc::be<gowc::u32> g_006a24ac;
+extern gowc::be<gowc::u32> g_006a24c4, g_006a24c8, g_006a24cc, g_006a24d0;
 extern gowc::be<gowc::u32> g_006a2498;
-extern gowc::be<gowc::u32> g_006a249c, g_006a24a0;     // the two pass lists
-extern gowc::be<gowc::u32> g_006a24a4;                 // 0x348 bytes of per-frame tables
-extern gowc::be<gowc::u32> g_006a24a8;                 // 0x7c bytes of per-frame counters
-extern gowc::u8 g_006a0fe4[8];                         // the viewport list head {next, prev} (game_init.cpp)
-extern gowc::u8 g_00563a08[];                          // the screen fade colour: four floats (r, g, b, a)
-extern gowc::u8 g_007d92e0;                            // set: the shaders skip the alpha test (shader.cpp)
-// the default shader's tables (render/shader_hashes.cpp) are 0x21d0 bytes; the alpha-test byte above is their
-// +0x2048 (declared here with its size so the placeholder covers the hashes at +0x204c..0x21d0, which a
-// 0x2048-byte placeholder had laid over the next global: the BasicShader texture hash lost its top byte)
+extern gowc::be<gowc::u32> g_006a249c, g_006a24a0;
+extern gowc::be<gowc::u32> g_006a24a4;
+extern gowc::be<gowc::u32> g_006a24a8;
+extern gowc::u8 g_006a0fe4[8];
+extern gowc::u8 g_00563a08[];
+extern gowc::u8 g_007d92e0;
 extern gowc::u8 g_007d7298[0x21d0];
-extern gowc::u8 g_007d9468;                            // a GOWShader option of the pass (shader.cpp)
-// not decompiled yet
-extern gowc::be<gowc::u32> g_00563a1c;                 // the light target (sub_track.cpp)
-extern gowc::be<gowc::f32> g_0052b220;                 // the light target's level / 128 (1 at first)
+extern gowc::u8 g_007d9468;
+extern gowc::be<gowc::u32> g_00563a1c;
+extern gowc::be<gowc::f32> g_0052b220;
 }
 namespace gowc::render {
-void recreate_screen_targets();   // 0x14dd64 screen_targets.cpp
+void recreate_screen_targets();
 }
 
 
 namespace gowc::render {
-void vertex_format_init(VertexFormat* f, u32 base_vertex);         // 0x216c04 (mesh.cpp)
-// gs_packet.cpp: the frame tables and slot lists the GS packets come from
-void frame_tables_nop();                                           // 0x1e54c4
-void frame_table_clear(u8* tables, s32 group, s32 kind, s32 slot); // 0x1e54c8
-void frame_tables_reset_counts(u8* tables);                        // 0x1e54fc
-void slot_lists_nop();                                             // 0x1df754
-void slot_list_clear(u8* lists, s32 row, s32 slot);                // 0x1df758
-void slot_lists_reset_tail(u8* lists);                             // 0x1df780
-void slot_list_each(u8* lists, s32 row, s32 slot);                 // 0x1df7c0
-extern DrawList& g_gs_draw_list;                                   // 0x6583c0 = R+0xf4948 (gs_packet.cpp)
-extern ps3std::vector<be<u32>>& g_gs_packet_handles;               // 0x6983c8 = R+0x134950
-extern u8 g_renderer_state[0x134980];                              // 0x563a78
+void vertex_format_init(VertexFormat* f, u32 base_vertex);
+void frame_tables_nop();
+void frame_table_clear(u8* tables, s32 group, s32 kind, s32 slot);
+void frame_tables_reset_counts(u8* tables);
+void slot_lists_nop();
+void slot_list_clear(u8* lists, s32 row, s32 slot);
+void slot_lists_reset_tail(u8* lists);
+void slot_list_each(u8* lists, s32 row, s32 slot);
+extern DrawList& g_gs_draw_list;
+extern ps3std::vector<be<u32>>& g_gs_packet_handles;
+extern u8 g_renderer_state[0x134980];
 
-be<u32> g_draw_in_frame;      // @gow1 006d2134 set while the draw system's frame runs
-be<u32> g_draw_search_runs;   // @gow1 00811e00 set: the frame finds its runs by searching (never set)
-}  // namespace gowc::render
+be<u32> g_draw_in_frame;      // @gow1 006d2134
+be<u32> g_draw_search_runs;   // @gow1 00811e00
+}
 
 namespace gowc::boot {
-void loading_frame();            // 0xa2298 (legal_screen.cpp)
-u32 loading_frames_off();      // 0xa224c (main.cpp)
+void loading_frame();
+u32 loading_frames_off();
 }
 
 namespace gowc::render {
-
-// ==== the VU microcode table: render/microcode.cpp
-
-
-
-
-// ==== render state commands: small objects linked into the draw rings by priority
-
 
 void screen_fill(const be<f32>* color);
 
 
-// @gow1 001423fc  a clear of the targets: the colour unless keep_color, depth unless keep_depth (a
-// pending command first drops its pending bit)
+// @gow1 001423fc
 void render_state_cmd_apply(RenderCmd* self, View*) {
     auto* c = static_cast<RenderStateCmd*>(self);
     if (c->vt->pending(c) != 0) c->flags = u32(c->flags) & ~2u;
@@ -101,8 +83,7 @@ void render_state_cmd_apply(RenderCmd* self, View*) {
     gfx_clear(g_gfx.get(), what, 0, 1.0f, 0, 0);
 }
 
-// @gow1 001424b0  the screen fade colour as a full-screen fill: a pending command fills with the fade
-// colour and resets it to (-1, -1, -1, -1); otherwise white with alpha 0
+// @gow1 001424b0
 void render_fade_cmd_apply(RenderCmd* self, View*) {
     if (self->vt->pending(self) != 0) {
         auto* fade = reinterpret_cast<be<f32>*>(g_00563a08);
@@ -124,9 +105,7 @@ void render_fade_cmd_apply(RenderCmd* self, View*) {
 
 
 
-// @gow1 001506bc  a full-screen fill in 'color' (r, g, b, a): when the selected size set is not the full
-// screen, the screen is cleared to black first; then the quad over the selected size with the fill
-// shader (R+0x30568, its colour at R+0x34654)
+// @gow1 001506bc
 void screen_fill(const be<f32>* color) {
     Gfx* g = g_gfx.get();
     const u32 sel = g->_034;
@@ -165,8 +144,6 @@ void screen_fill(const be<f32>* color) {
                      reinterpret_cast<Shader*>(g_renderer_state + 0x30568));
 }
 
-// ==== the draw system
-
 struct DrawSystem : engine::System {
     engine::ObjLink rings[5][8];   // 0x2c
 };
@@ -175,7 +152,7 @@ GOWC_SIZE(DrawSystem, 0x16c);
 
 namespace {
 
-// @gow1 0019acb8 @gow2-twin 00291780  the active commands of ring [group][slot] that share a bit with 'mask', applied for 'view'
+// @gow1 0019acb8 @gow2-twin 00291780
 void draw_ring_apply(DrawSystem* s, View* view, u32 mask, u32 group, u32 slot) {
     auto* ring = &s->rings[0][0] + (group * 8 + slot);
     for (engine::ObjLink* l = ring->next.get(); l != ring; l = l->next.get()) {
@@ -186,15 +163,13 @@ void draw_ring_apply(DrawSystem* s, View* view, u32 mask, u32 group, u32 slot) {
     }
 }
 
-// a link of the viewport list 0x6a0fe4
 struct ViewportLink {
     bep<ViewportLink> next;   // 0x00
     bep<ViewportLink> prev;   // 0x04
     bep<View> view;           // 0x08
 };
 
-// @gow1 0019b644  ring [group][slot] for every viewport with a camera (when the viewports are in use),
-// then for the main view, each with the mask cut to the view's bits
+// @gow1 0019b644
 void draw_rings_for_views(DrawSystem* s, u32 group, u32 slot, u32 mask) {
     if (u32(g_video._4c) == 0) return;
     auto* head = reinterpret_cast<ViewportLink*>(g_006a0fe4);
@@ -214,9 +189,8 @@ void draw_rings_for_views(DrawSystem* s, u32 group, u32 slot, u32 mask) {
     draw_ring_apply(s, main, m, group, slot);
 }
 
-}  // namespace
+}
 
-// a pass list: two halves of 8 words, then 2x2 buffers of 0x400 words
 struct PassBuffer {
     be<u32> capacity;   // 0x400
     be<u32> words;
@@ -231,26 +205,26 @@ struct PassListVt {
 };
 struct PassList {
     bep<const PassListVt> vt;   // 0x00
-    be<u32> used[2][8];         // 0x04 per group: [0] half 0, [1..4] half 1
+    be<u32> used[2][8];         // 0x04
     PassBuffer bufs[2][2];      // 0x44
 };
 GOWC_SIZE(PassList, 0x64);
 
-}  // namespace gowc::render
+}
 
-namespace gowc::render {   // the pass lists' other slots (draw_passes_b.cpp)
-void pass_list_slot_note(PassList* p, u32 group, u32 kind, u32 row, u32 x);          // 0x1a1294 / 0x19f608
-void pass_list_slot_clear(PassList* p, u32 group, u32 half);                          // 0x1a15f4 / 0x19f64c
-void pass_list_slot_a_flush(PassList* p, u32 group, u32 kind, u32 slot, u32 variant); // 0x1a16b8
-void pass_list_slot_b_flush(PassList* p, u32 group, u32 kind, u32 slot, u32 variant); // 0x19f710
+namespace gowc::render {
+void pass_list_slot_note(PassList* p, u32 group, u32 kind, u32 row, u32 x);
+void pass_list_slot_clear(PassList* p, u32 group, u32 half);
+void pass_list_slot_a_flush(PassList* p, u32 group, u32 kind, u32 slot, u32 variant);
+void pass_list_slot_b_flush(PassList* p, u32 group, u32 kind, u32 slot, u32 variant);
 }
 
 namespace gowc::render {
 
 namespace {
-// @gow1 001a1290  @gow1 0019f604 @gow2-twin 00296f24
+// @gow1 001a1290 @gow1 0019f604 @gow2-twin 00296f24
 void pass_list_nop(PassList*) {}
-// @gow1 001a129c @gow2-twin 002be7fc  @gow1 0019f610 @gow2-twin 00296f30  both groups' words cleared
+// @gow1 001a129c @gow2-twin 002be7fc @gow1 0019f610 @gow2-twin 00296f30
 void pass_list_reset(PassList* p) {
     for (u32 g = 0; g < 2; ++g)
         for (u32 i = 0; i < 8; ++i) p->used[g][i] = 0u;
@@ -286,17 +260,15 @@ RenderStateCmd* new_state_cmd() {
     return static_cast<RenderStateCmd*>(mem::heap_alloc(mem::heap_current(), 0x30, 0x10));
 }
 
-// @gow1 0019b2d0  one kind of a group's frame tables: kind 4 first walks slot list 4 (when it has
-// objects), then a GS packet per filled slot (the mask is not used)
-void draw_build_kind(DrawSystem*, u32 group, u32 kind, u32 /*mask*/) {
+// @gow1 0019b2d0
+void draw_build_kind(DrawSystem*, u32 group, u32 kind, u32) {
     if (kind == 4 && *reinterpret_cast<be<u32>*>(slot_lists() + s32(group * 0x14) + 0x60) != 0u)
         slot_list_each(slot_lists(), s32(group), 4);
     for (u32 slot = 0; slot < 7; ++slot)
         if (table_count(group, kind, slot) != 0) gs_packet_build(frame_tables(), group, kind, slot);
 }
 
-// @gow1 0019aeb8  a group's pass lists flushed (half 0 when its word is set, half 1 when any of the next
-// four are), then its frame tables and slot lists emptied
+// @gow1 0019aeb8
 void draw_flush_group(DrawSystem*, u32 group) {
     PassList* a = pass_list_a();
     if (u32(a->used[group][0]) != 0) a->vt->flush(a, group, 0);
@@ -317,22 +289,15 @@ void draw_flush_group(DrawSystem*, u32 group) {
             slot_list_clear(slot_lists(), s32(group), s32(row));
 }
 
-// draw_gs_state_packet 0x19b4f8: src/engine/render/frame_tables.cpp
-
 // @gow1 0019facc
 void draw_frame_end_nop(u32) {}
 
-}  // namespace
+}
 
-// ==== the frame's draw (0x154024)
-
-DrawList& frame_draw_list() { return *reinterpret_cast<DrawList*>(g_renderer_state + 0xb4940); }   // 0x6183b8
+DrawList& frame_draw_list() { return *reinterpret_cast<DrawList*>(g_renderer_state + 0xb4940); }
 
 namespace {
 
-// the runs of the sorted frame list: per group, kind (0..4) and slot (0..7) the entries [a0, a1) without
-// key bit 59 and [b0, b1) with it. The walk indexes kind * 8 + the key's 4-bit slot field, as the PS3
-// does (a slot past 7 lands in the next kind, or past the table: the spare rows here)
 struct EntryRun {
     s32 a0, a1, b0, b1;
 };
@@ -346,14 +311,12 @@ u32 key_group(u64 key) { return u32(key >> 63); }
 u32 key_kind(u64 key) { return u32(key >> 60) & 7; }
 u32 key_slot(u64 key) { return u32(key >> 55) & 0xf; }
 bool key_second(u64 key) { return (key >> 59) & 1; }
-constexpr u64 kKeyRunMask = 0xff80000000000000ull;   // group, kind, bit 59, slot
+constexpr u64 kKeyRunMask = 0xff80000000000000ull;
 
 bool key_is(u64 key, u32 group, u32 kind, u32 slot) {
     return key_group(key) == group && key_kind(key) == kind && key_slot(key) == slot;
 }
 
-// one group's runs by walking the sorted list once: every entry starts or continues the run of its
-// top 9 key bits
 void runs_scan(FrameRuns& r, u32 group, const DrawList& list) {
     for (u32 k = 0; k < 5; ++k)
         for (u32 s = 0; s < 8; ++s) r.at(group, k, s) = {-1, -1, -1, -1};
@@ -379,8 +342,6 @@ void runs_scan(FrameRuns& r, u32 group, const DrawList& list) {
     }
 }
 
-// the first entry of (group, kind, slot) with bit 59 equal to 'second', and the end of its run
-// (both the count when none)
 void run_search(const DrawList& list, u32 group, u32 kind, u32 slot, bool second, s32& first, s32& end) {
     const s32 n = s32(u32(list.count));
     first = n;
@@ -401,7 +362,6 @@ void run_search(const DrawList& list, u32 group, u32 kind, u32 slot, bool second
     }
 }
 
-// one group's runs by searching the list for each kind and slot (g_draw_search_runs set)
 void runs_search(FrameRuns& r, u32 group, const DrawList& list) {
     for (u32 k = 0; k < 5; ++k)
         for (u32 s = 0; s < 8; ++s) {
@@ -416,7 +376,6 @@ void draw_range(s32 first, s32 end) {
 }
 void draw_a(const EntryRun& e) { draw_range(e.a0, e.a1); }
 void draw_b(const EntryRun& e) { draw_range(e.b0, e.b1); }
-// every slot's first runs, then every slot's second runs
 void draw_kind(FrameRuns& r, u32 group, u32 kind) {
     for (u32 s = 0; s < 8; ++s) draw_a(r.at(group, kind, s));
     for (u32 s = 0; s < 8; ++s) draw_b(r.at(group, kind, s));
@@ -439,8 +398,6 @@ RenderTargets targets(Texture* c0, Texture* c1, Texture* depth, u32 viewport_mod
 Texture* rs_texture(u32 off) { return reinterpret_cast<bep<Texture>*>(g_renderer_state + off)->get(); }
 RenderCmd* cmd(const be<u32>& g) { return ptr<RenderCmd>(u32(g)); }
 
-// the frame's stencil commands (each left out when the command buffer cannot make room, as libgcm's
-// inline writers do)
 bool gcm_room(u32 words) {
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     if (ctx->end.get() < ctx->current.get() + words) return ctx->callback(ctx, words) == 0;
@@ -461,21 +418,13 @@ void method3_room(u32 method, u32 a, u32 b, u32 c) {
 void stencil_func(u32 func, u32 ref, u32 mask) { method3_room(CELL_GCM_NV4097_SET_STENCIL_FUNC, func, ref, mask); }
 void stencil_op(u32 op) { method3_room(CELL_GCM_NV4097_SET_STENCIL_OP_FAIL, op, op, op); }
 
-}  // namespace
+}
 
-// ==== the frame's debug lines: debug_lines_flush (GOW1 0x14f158 / GOW2 0x24208c) moved to
-// src/engine/render/debug_lines.cpp (GOW2 shares it)
-
-// ==== the volume pass (0x153650): two lists of closed volumes counted into stencil with two-sided
-// stencil (back faces increment, front faces decrement, depth tested, no depth writes, colour added),
-// then the fill shader R+0x30610 over the screen where the count is above 0x80, blended by destination
-// alpha
 namespace {
 
 void method1_room(u32 method, u32 value) {
     if (gcm_room(2)) gcm::method1_unsafe(gCellGcmCurrentContext.get(), method, value);
 }
-// the blend writes made unconditionally after one room check of 5 words (as the PS3 does)
 void blend_on_room(u32 sfactor, u32 dfactor) {
     CellGcmContextData* ctx = gCellGcmCurrentContext.get();
     if (ctx->end.get() < ctx->current.get() + 5) ctx->callback(ctx, 5);
@@ -490,9 +439,9 @@ void blend_on_room(u32 sfactor, u32 dfactor) {
 
 DrawList* rs_list(u32 off) { return reinterpret_cast<DrawList*>(g_renderer_state + off); }
 
-}  // namespace
+}
 
-// @gow1 00153650  (nothing when both lists are empty; both are emptied after)
+// @gow1 00153650
 void volume_pass() {
     DrawList* outer = rs_list(0x348b0);
     DrawList* inner = rs_list(0x748b8);
@@ -500,23 +449,23 @@ void volume_pass() {
     method1_room(CELL_GCM_NV4097_SET_DEPTH_TEST_ENABLE, 1);
     method1_room(CELL_GCM_NV4097_SET_DEPTH_MASK, 0);
     method1_room(CELL_GCM_NV4097_SET_ALPHA_TEST_ENABLE, 0);
-    method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x80068006);   // add
-    blend_on_room(0x10001, 0x10001);                                  // one, one
+    method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x80068006);
+    blend_on_room(0x10001, 0x10001);
     stencil_test(1);
-    stencil_func(0x207, 1, 0xff);                                     // always
-    method3_room(CELL_GCM_NV4097_SET_STENCIL_OP_FAIL, 0x1e00, 0x8508, 0x1e00);   // keep, decrement wrap on depth fail
+    stencil_func(0x207, 1, 0xff);
+    method3_room(CELL_GCM_NV4097_SET_STENCIL_OP_FAIL, 0x1e00, 0x8508, 0x1e00);
     method1_room(CELL_GCM_NV4097_SET_TWO_SIDED_STENCIL_TEST_ENABLE, 1);
     method3_room(CELL_GCM_NV4097_SET_BACK_STENCIL_FUNC, 0x207, 1, 0xff);
-    method3_room(CELL_GCM_NV4097_SET_BACK_STENCIL_OP_FAIL, 0x1e00, 0x8507, 0x1e00);   // increment wrap
+    method3_room(CELL_GCM_NV4097_SET_BACK_STENCIL_OP_FAIL, 0x1e00, 0x8507, 0x1e00);
     SceneView v;
     view_construct(&v);
     draw_context_draw_list(g_draw_context.get(), &v, outer, 0, reinterpret_cast<Shader*>(g_renderer_state + 0xb48c0));
     draw_context_draw_list(g_draw_context.get(), &v, inner, 0, reinterpret_cast<Shader*>(g_renderer_state + 0x306b8));
     method1_room(CELL_GCM_NV4097_SET_TWO_SIDED_STENCIL_TEST_ENABLE, 0);
-    stencil_func(0x204, 0x80, 0xff);                                  // greater
-    method3_room(CELL_GCM_NV4097_SET_STENCIL_OP_FAIL, 0x1e00, 0x1e00, 0);   // keep, keep, zero
-    method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x800b800b);   // reverse subtract
-    blend_on_room(0x3050305, 0x10001);                                // one minus destination alpha, one
+    stencil_func(0x204, 0x80, 0xff);
+    method3_room(CELL_GCM_NV4097_SET_STENCIL_OP_FAIL, 0x1e00, 0x1e00, 0);
+    method1_room(CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x800b800b);
+    blend_on_room(0x3050305, 0x10001);
     *reinterpret_cast<be<u32>*>(g_renderer_state + 0x345f0) = 1;
     draw_with_shader(g_draw_context.get(), reinterpret_cast<Shader*>(g_renderer_state + 0x30610));
     stencil_test(0);
@@ -525,14 +474,10 @@ void volume_pass() {
     view_destruct(&v);
 }
 
-// ==== the resolve pass (0x14e2d4): the antialiased scene drawn onto the bound targets with the resolve
-// shader (R+0x30008), as one full-screen strip or, under the light target's split, a strip per band
-
 namespace {
 
-// a vertex of the resolve strip (0x24 bytes)
 struct ResolveVertex {
-    be<f32> pos[3];     // 0x00 clip x, y, z
+    be<f32> pos[3];     // 0x00
     be<f32> color[4];   // 0x0c
     be<f32> uv[2];      // 0x1c
 };
@@ -550,7 +495,6 @@ void resolve_vertex(ResolveVertex* v, f32 x, f32 y, f32 z, const be<f32>* color,
     v->uv[1] = t;
 }
 
-// the colour a fraction f of the way from colour a to colour b (4 floats each)
 void band_lerp(be<f32>* out, const be<f32>* a, const be<f32>* b, f32 f) {
     for (int i = 0; i < 4; ++i) out[i] = std::fmaf(f32(b[i]) - f32(a[i]), f, f32(a[i]));
 }
@@ -558,15 +502,10 @@ void band_copy(be<f32>* out, const be<f32>* c) {
     for (int i = 0; i < 4; ++i) out[i] = f32(c[i]);
 }
 
-}  // namespace
+}
 
-// @gow1 00146b58  the vertical gradient seen by the viewport's camera: a gradient of three colours
-// (color[0..3], [4..7], [8..11]) at three heights key[0] <= key[1] <= key[2] (0..1 from straight down to
-// straight up; clamped outside), cut to the part the camera sees (its pitch -+ half its view angle).
-// The bands: the screen's top, each key on the screen, the screen's bottom; band_at their positions down
-// the screen (0 top, 1 bottom), band_color their colours. Returns the band count (2..5).
+// @gow1 00146b58
 s32 sky_bands(void* viewport, const be<f32>* color, be<f32>* band_color, const be<f32>* key, be<f32>* band_at) {
-    // the viewport's cameras (a list at +0x360; the camera at +8 of each node)
     const u32 cams = addr_of(viewport) + 0x360;
     auto first_cam = [cams]() -> engine::WorldNode* {
         const u32 next = u32(*ptr<be<u32>>(cams));
@@ -580,7 +519,7 @@ s32 sky_bands(void* viewport, const be<f32>* color, be<f32>* band_color, const b
         m = &cam->world;
     }
     const engine::Mat4 world = *m;
-    const f32 pitch = std::fabs(math::acos_poly(world.m[9]));   // the look's angle from straight down
+    const f32 pitch = std::fabs(math::acos_poly(world.m[9]));
     const f32 fov = *reinterpret_cast<const be<f32>*>(reinterpret_cast<const u8*>(first_cam()) + 0xf8);
     const f32 half = ((1.0f / f32(g_video.aspect)) * fov) * 0.5f;
     const f32 top = (half + pitch) / -3.1415920f + 1.0f;
@@ -591,7 +530,7 @@ s32 sky_bands(void* viewport, const be<f32>* color, be<f32>* band_color, const b
     const f32 k0 = key[0];
     band_at[0] = 0.0f;
     s32 n;
-    if (!(top >= k0)) {   // the top above the first key
+    if (!(top >= k0)) {
         band_copy(band_color + 4, c0);
         band_copy(band_color, c0);
         n = 2;
@@ -615,7 +554,7 @@ s32 sky_bands(void* viewport, const be<f32>* color, be<f32>* band_color, const b
                 }
             }
         }
-    } else if (!(bottom > key[2])) {   // the bottom at or above the last key
+    } else if (!(bottom > key[2])) {
         const f32 k1 = key[1];
         if (top > k1) {
             band_lerp(band_color, c1, c2, (top - k1) / (f32(key[2]) - k1));
@@ -632,7 +571,7 @@ s32 sky_bands(void* viewport, const be<f32>* color, be<f32>* band_color, const b
             band_lerp(band_color + 4, c0, c1, (bottom - f32(key[0])) / (f32(key[1]) - f32(key[0])));
             n = 2;
         }
-    } else {   // the bottom below the last key
+    } else {
         const f32 k1 = key[1];
         const f32 k2 = key[2];
         if (top <= k1) {
@@ -660,11 +599,7 @@ s32 sky_bands(void* viewport, const be<f32>* color, be<f32>* band_color, const b
     return n;
 }
 
-// (external: render_passes.cpp uses it too)
-
-// @gow1 0014ddbc  the strip: corner texture coordinates u[0..3] / v[0..3] (top left, bottom left, top
-// right, bottom right) and one colour for every vertex, at depth z. 'split' (the light target's) cuts
-// the screen into horizontal bands (sky_bands 0x146b58 gives each band's position and colour), two vertices each.
+// @gow1 0014ddbc
 void resolve_strip(Shader* shader, u32 split, const be<f32>* u, const be<f32>* v, void* split_arg,
                    const be<f32>* color, f32 z) {
     VertexBuffer vb;
@@ -683,8 +618,8 @@ void resolve_strip(Shader* shader, u32 split, const be<f32>* u, const be<f32>* v
         const f32 u0 = u[0], u2 = u[2], v0 = v[0], v2 = v[2];
         const f32 du_left = f32(u[1]) - u0, du_right = f32(u[3]) - u2;
         const f32 dv_left = f32(v[1]) - v0, dv_right = f32(v[3]) - v2;
-        be<f32> band_at[5];          // sp+0x88: each band's position down the screen (0..1)
-        be<f32> band_color[20];      // sp+0x9c: each band's colour
+        be<f32> band_at[5];
+        be<f32> band_color[20];
         const s32 bands = sky_bands(engine::find_named("The_Viewport"), color, band_color, static_cast<const be<f32>*>(split_arg), band_at);
         vertices = bands * 2;
         auto* p = reinterpret_cast<ResolveVertex*>(vertex_buffer_alloc(&vb, 0x24, vertices));
@@ -696,12 +631,12 @@ void resolve_strip(Shader* shader, u32 split, const be<f32>* u, const be<f32>* v
             resolve_vertex(&p[1], 1.0f, y, z, c, std::fmaf(du_right, t, u2), std::fmaf(dv_right, t, v2));
         }
     }
-    vertex_format_set_stream(&format, 0, 0, 0x24, 1, &vb);      // position: float3
-    vertex_format_set_stream(&format, 2, 0xc, 0x24, 2, &vb);    // colour: float4
-    vertex_format_set_stream(&format, 5, 0x1c, 0x24, 0, &vb);   // texcoord: float2
+    vertex_format_set_stream(&format, 0, 0, 0x24, 1, &vb);
+    vertex_format_set_stream(&format, 2, 0xc, 0x24, 2, &vb);
+    vertex_format_set_stream(&format, 5, 0x1c, 0x24, 0, &vb);
     shader->vt->slot_1c(shader, 0);
     shader->vt->slot_14(shader);
-    u8 map[0x0c];   // streams: attribute 0 <- 0, 3 <- 2, 8 <- 5; attributes 0, 3 and 8 read
+    u8 map[0x0c];
     *reinterpret_cast<be<u64>*>(map) = 0x500002000ull;
     *reinterpret_cast<be<u16>*>(map + 8) = 0x109;
     gfx_bind_vertex_streams(g_gfx.get(), map, &format, 0x500002000ull, 0);
@@ -713,8 +648,7 @@ void resolve_strip(Shader* shader, u32 split, const be<f32>* u, const be<f32>* v
 
 
 
-// @gow1 001508a4  a quad (a strip of four vertices) with `shader`: corner positions pos[0..7] (x, y; depth
-// 0), texture coordinates uv[0..7] and one colour for all four (the movie player's frame)
+// @gow1 001508a4
 void draw_quad(Shader* shader, const be<f32>* pos, const be<f32>* uv, const be<f32>* color) {
     VertexBuffer vb;
     skin_init(&vb.block);
@@ -728,7 +662,7 @@ void draw_quad(Shader* shader, const be<f32>* pos, const be<f32>* uv, const be<f
     vertex_format_set_stream(&format, 5, 0x1c, 0x24, 0, &vb);
     shader->vt->slot_1c(shader, 0);
     shader->vt->slot_14(shader);
-    u8 map[0x0c];   // as resolve_strip's
+    u8 map[0x0c];
     *reinterpret_cast<be<u64>*>(map) = 0x500002000ull;
     *reinterpret_cast<be<u16>*>(map + 8) = 0x109;
     gfx_bind_vertex_streams(g_gfx.get(), map, &format, 0x500002000ull, 0);
@@ -740,25 +674,20 @@ void draw_quad(Shader* shader, const be<f32>* pos, const be<f32>* uv, const be<f
 
 namespace {
 
-// the light target's object (0x563a1c +0xf8): its colour first
 struct LightTargetState {
     be<f32> color[4];   // 0x00
     u8 _10[0x28];
-    be<s32> level;      // 0x38 -1: off
+    be<s32> level;      // 0x38
     u8 _3c[0x10];
-    u8 split[0x38];     // 0x4c what the bands are cut by
-    be<u32> flags;      // 0x84 bit 1: split the screen
+    u8 split[0x38];     // 0x4c
+    be<u32> flags;      // 0x84
 };
 GOWC_OFFSET(LightTargetState, level, 0x38);
 GOWC_OFFSET(LightTargetState, flags, 0x84);
 
-}  // namespace
+}
 
-// @gow1 00151c84  the light target's fog layer: the layer texture's surface (+0x70; else the default
-// texture) as the fog shader's scene (R+0x346c4), the main colour target and depth bound, blending by mode
-// (0: one, one minus source alpha; 1: added; 2: reverse subtracted; others leave it), then the strip with
-// the fog shader (R+0x30370) with the set's three colours, their r, g, b doubled (split by the layered
-// floats when `layered`)
+// @gow1 00151c84
 void fog_layer_draw(void* texture, u32 layered, s32 mode, const be<f32>* u, const be<f32>* v,
                     const be<f32>* layers, const void* light_set) {
     auto* surface = reinterpret_cast<bep<Texture>*>(g_renderer_state + 0x346c4);
@@ -777,7 +706,7 @@ void fog_layer_draw(void* texture, u32 layered, s32 mode, const be<f32>* u, cons
         if (gcm_room(2)) gcm::method1_unsafe(ctx, CELL_GCM_NV4097_SET_BLEND_EQUATION, 0x80068006);
         blend_on_room(1, 0x303);
     }
-    be<f32> colors[12];   // sp+0x94: colour, vec_10, vec_20
+    be<f32> colors[12];
     const auto* src = static_cast<const be<f32>*>(light_set);
     for (int i = 0; i < 12; ++i) colors[i] = f32(src[i]);
     for (int i = 0; i < 3; ++i) {
@@ -790,13 +719,7 @@ void fog_layer_draw(void* texture, u32 layered, s32 mode, const be<f32>* u, cons
                   const_cast<be<f32>*>(layers), colors, 0.0f);
 }
 
-// resolve_bind (GOW1 0x15339c / GOW2 0x2475b8), resolve_constants (0x14e7f8 / 0x2415d0), level_unloaded_nop
-// (0x14d3f8 / 0x23fb98), fade_bind (0x15257c / 0x2454ec) and fade_constants (0x151034 / 0x2439ec) moved to
-// src/engine/render/screen_passes.cpp (GOW2 shares them)
-
-// @gow1 0014e2d4  the resolve: depth test on (less or equal), the resolve shader's inputs (the scene's
-// colour and depth targets, a flag, the quarter / half / three-quarter texel sizes of the selected size)
-// and the strip, coloured and split by the light target when there is one
+// @gow1 0014e2d4
 void resolve_pass(Texture* color, Texture* depth, u8 flag) {
     if (gcm_room(2)) gcm::method1_unsafe(gCellGcmCurrentContext.get(), CELL_GCM_NV4097_SET_DEPTH_TEST_ENABLE, 1);
     if (gcm_room(2)) gcm::method1_unsafe(gCellGcmCurrentContext.get(), CELL_GCM_NV4097_SET_DEPTH_FUNC, 0x203);
@@ -833,14 +756,9 @@ void resolve_pass(Texture* color, Texture* depth, u8 flag) {
     resolve_strip(shader, 0, u, v, nullptr, white, 0.0f);
 }
 
-// @gow1 00154024  the frame's draw: the GS packets of the frame (g_gs_draw_list) sorted into the frame
-// list, split into runs by group / kind / slot and drawn pass by pass: group 1 kind 0 marks the stencil
-// (when it has entries) and group 0 kind 2 draws outside the marks, then the scene kinds 1, 0 and 2 into
-// the antialiased scene target, the resolve and post passes (0x14e2d4) into the main colour target,
-// 0x153650, the late slots of kind 2 (the draw rings of group 2 slot 5 after slot 5), kinds 3 and 4, the
-// fade, then the debug lines and text onto the screen. The packets' handles go back to the draw context.
+// @gow1 00154024
 void frame_draw(DrawSystem* sys) {
-    if (g_renderer_state[0x30761] != 0) {   // the screen targets are to be recreated
+    if (g_renderer_state[0x30761] != 0) {
         g_renderer_state[0x30761] = 0;
         recreate_screen_targets();
     }
@@ -861,7 +779,6 @@ void frame_draw(DrawSystem* sys) {
     u8& list_made = g_renderer_state[0xb4938];
     if (list_made == 0) list_made = 1;
 
-    // the frame's packets sorted into the frame list
     DrawList& list = frame_draw_list();
     {
         DrawContext* dc = g_draw_context.get();
@@ -883,7 +800,7 @@ void frame_draw(DrawSystem* sys) {
         DrawContext* dc = g_draw_context.get();
         SceneView v;
         view_construct(&v);
-        draw_context_set_view(dc, &v);   // (left pointing at the destroyed view, as on the PS3)
+        draw_context_set_view(dc, &v);
         view_destruct(&v);
     }
     RenderTargets aa_scene = targets(rs_texture(0x30764), nullptr, rs_texture(0x30770), 0);
@@ -898,17 +815,17 @@ void frame_draw(DrawSystem* sys) {
     if (any_mark) {
         gfx_clear(g_gfx.get(), 7, 0xff000000, 1.0f, 0, 0);
         stencil_test(1);
-        stencil_func(0x207, 0xff, 0xff);   // always
-        stencil_op(0x1e01);                // replace
+        stencil_func(0x207, 0xff, 0xff);
+        stencil_op(0x1e01);
         g_007d92e0 = 1;
         draw_kind(runs, 1, 0);
         g_007d92e0 = 0;
         gfx_clear(g_gfx.get(), 3, 0xff000000, 1.0f, 0, 0);
-        stencil_op(0x1e00);                // keep
+        stencil_op(0x1e00);
         g_007d9468 = 0;
-        stencil_func(0x205, 0, 0xff);      // not equal
+        stencil_func(0x205, 0, 0xff);
         draw_kind(runs, 0, 2);
-        stencil_func(0x202, 0, 0xff);      // equal
+        stencil_func(0x202, 0, 0xff);
         marked = true;
     } else {
         RenderCmd* c = cmd(g_006a24c4);
@@ -927,7 +844,6 @@ void frame_draw(DrawSystem* sys) {
     g_007d9468 = 0;
     for (u32 s = 1; s < 8; ++s) draw_a(runs.at(1, 2, s));
 
-    // the resolve: the main depth cleared (stencil 0x80), the post passes into the main colour target
     RenderTargets depth_only = targets(nullptr, nullptr, rs_texture(0x3076c), 0);
     g_007d9468 = 1;
     gfx_set_targets(g_gfx.get(), &depth_only);
@@ -957,7 +873,6 @@ void frame_draw(DrawSystem* sys) {
     debug_text_flush();
     draw_context_end_frame(g_draw_context.get());
 
-    // the frame's packet handles back to the draw context
     auto& h = g_gs_packet_handles;
     if (h.first && u32(addr_of(h.last.get()) - addr_of(h.first.get())) + 3 > 6) {
         u32 i = 0;
@@ -978,9 +893,7 @@ void draw_system_destroy_self(engine::ObjClass* c) { mem::free_checked(c); }
 // @gow1 0019abe4 @gow2-twin 002916ac
 engine::ObjHdr* draw_system_alloc(engine::ObjClass*, const engine::ObjDef*) { return nullptr; }
 
-// @gow1 0019b818  the frame: with the frame arena as the packet target, both groups' GS packets built
-// (group 0 for the views' bits 0x800000aa, group 1 for 0x40000055) and their passes flushed, the frame's
-// draw (0x154024), the per-frame tables reset and the frame's GS state packet
+// @gow1 0019b818
 void draw_system_update_all(engine::ObjClass* c) {
     auto* s = reinterpret_cast<DrawSystem*>(c);
     g_draw_in_frame = 1;
@@ -1008,17 +921,16 @@ void draw_system_update_all(engine::ObjClass* c) {
 
 engine::ObjClassVt make_vt() {
     engine::ObjClassVt vt = engine::g_system_vt;
-    // 0x38d454 (dtor) only restores the base tables: the system's own one
     vt.destroy_self = draw_system_destroy_self;
     vt.update_all = draw_system_update_all;
     vt.alloc = draw_system_alloc;
     return vt;
 }
-}  // namespace
+}
 
 const engine::ObjClassVt g_draw_system_vt = make_vt();   // @gow1 004d5e28 @gow2-twin 00516b30
 
-// @gow1 0019c568 @gow1 0019cae4  (class 2 in 0x1bbf84; 0x19cae4 is the other constructor copy, system_init inlined)
+// @gow1 0019c568 @gow1 0019cae4
 void draw_system_construct(void* obj, const engine::ObjDef* def) {
     auto* s = static_cast<DrawSystem*>(obj);
     engine::system_init(s, def);
@@ -1065,9 +977,9 @@ void draw_system_construct(void* obj, const engine::ObjDef* def) {
     g_006a24a4 = addr_of(ft);
     auto* n = static_cast<be<u32>*>(mem::alloc(0x7c));
     g_006a24a8 = addr_of(n);
-    for (int i = 0; i < 0x14; ++i) n[i] = 0u;           // 2 x 5 pairs
-    for (int i = 0x14; i < 0x1e; ++i) n[i] = 0u;        // 2 x 5 words at 0x50
-    n[0x1e] = 0u;                                       // 0x78
+    for (int i = 0; i < 0x14; ++i) n[i] = 0u;
+    for (int i = 0x14; i < 0x1e; ++i) n[i] = 0u;
+    n[0x1e] = 0u;
 }
 
-}  // namespace gowc::render
+}

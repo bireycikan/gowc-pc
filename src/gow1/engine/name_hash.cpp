@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: case-insensitive name hash (unit 91).
 #include "gow1/engine/name_hash.h"
 
 namespace gowc::engine {
@@ -20,7 +19,7 @@ u32 name_hash_cased(const char* s, u32 h) {
     return h;
 }
 
-// @gow1 001739e0 @gow2 00268c08  a number as decimal text, in a static buffer (the next call overwrites it)
+// @gow1 001739e0 @gow2 00268c08
 TextScratch g_text_scratch;   // @gow1 0069e658 @gow2 007f0c50
 
 const char* int_to_text(s32 n) {
@@ -37,4 +36,4 @@ const char* int_to_text(s32 n) {
     return buf + i;
 }
 
-}  // namespace gowc::engine
+}

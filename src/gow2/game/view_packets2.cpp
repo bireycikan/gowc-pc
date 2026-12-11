@@ -1,26 +1,22 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the 17 fixed GS post-process packets built once (GOW1
-// src/gow1/game/game_view_b.cpp view_packets_build 0x148b84, the same code with the table in another order: GOW2
-// keeps the 64-pixel squares first, the flat frame sprite third and the 256- / 128-pixel squares at 3..6). The
-// writers are shared: src/engine/game/view_packets.cpp.
 #include "engine/game/view_packets.h"
 #include "gow1/render/vif_packet.h"
 
 extern "C" {
-extern gowc::u8 g_006ba044[0x44];   // the 17 fixed packet arenas (GOW1 0x563a20)
+extern gowc::u8 g_006ba044[0x44];
 }
 
 namespace gowc::render::vif {
-void nested_begin(mem::Arena* a);   // 0x23914c (src/engine/render/vif_writer.cpp)
-void nested_end();                  // 0x239098
+void nested_begin(mem::Arena* a);
+void nested_end();
 }
 
 namespace gowc::game {
 
 namespace {
 bep<mem::Arena>* packet_arenas2() { return reinterpret_cast<bep<mem::Arena>*>(g_006ba044); }
-}  // namespace
+}
 
-// @gow2 0023b264  GOW1 view_packets_build 0x148b84
+// @gow2 0023b264
 void view_packets_build2() {
     namespace vif = render::vif;
     using gsp::packet_arena_make;
@@ -88,11 +84,11 @@ void view_packets_build2() {
     vif::nested_begin(t[14].get());
     frame_textured(0xffffffffu);
     vif::nested_end();
-    vif::nested_begin(t[15].get());   // left empty
+    vif::nested_begin(t[15].get());
     vif::nested_end();
     vif::nested_begin(t[16].get());
     frame_half_copy(render::g_video.offsets[0], u32(render::g_video.offsets[0]));
     vif::nested_end();
 }
 
-}  // namespace gowc::game
+}

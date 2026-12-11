@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Medusa's Gaze, the head's helpers, the gaze beam and
-// the eye beams of the creatures that turn Kratos to stone (see medusa_head.h).
 #include <cmath>
 
 #include "gow1/foe/actor_util.h"
@@ -32,10 +30,10 @@
 #include "gow1/engine/coll_query.h"
 #include "gow1/game/player_aim_b.h"
 
-namespace gowc::game { struct PlayerCtl; void player_hint(PlayerCtl* p, gowc::u32 n); }   // 0x72670 player_frame.cpp
+namespace gowc::game { struct PlayerCtl; void player_hint(PlayerCtl* p, gowc::u32 n); }
 namespace gowc::engine {
 struct C26Obj;
-u8 c26_obj_playing(C26Obj* o, u32 sound);   // 0x1b0444 game/balance_geom_b.cpp: nonzero: already playing
+u8 c26_obj_playing(C26Obj* o, u32 sound);
 }
 using gowc::engine::C4Obj;
 using gowc::engine::Instance;
@@ -43,14 +41,13 @@ using gowc::engine::Mat4;
 using gowc::engine::Vec4;
 
 extern "C" {
-// not decompiled yet
-extern gowc::bep<gowc::engine::C4Obj> g_00698640;               // the class-4 object being run
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;               // the collision world
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00562238;            // the EyeAttack template (script_commands.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;            // the Concussion template
+extern gowc::bep<gowc::engine::C4Obj> g_00698640;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00562238;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;
 
-extern gowc::be<gowc::u32> g_006a2508;                             // the class being updated
-extern gowc::be<gowc::f32> g_0052b750;                             // the frame's scaled step
+extern gowc::be<gowc::u32> g_006a2508;
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 namespace gowc::game {
@@ -58,12 +55,12 @@ struct GazePools {
     bep<mem::Pool> pool_b;
     bep<mem::Pool> pool_a;
 };
-extern GazePools g_gaze_pools;   // 0x5620f4 behaviours.cpp
+extern GazePools g_gaze_pools;
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);   // 0x1af2f0 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
 }
 
 namespace gowc::magic {
@@ -78,20 +75,15 @@ void push_level(engine::ObjClass* level) {
     c->vt->slot_40(c, h);
 }
 
-// a script command's words after the class-4 object's header: +0x60 the creature's handle, +0x64 a flag,
-// +0x68 a template reference
 u32 cmd_word(C4Obj* o, u32 off) { return fld<be<u32>>(o, off); }
 void* cmd_target(C4Obj* o) { return handle_obj(cmd_word(o, 0x60)); }
 
-// the creature's animation control (vtable slot 12) and the player's (slot 11 of its creature: +0xa4 the
-// animation player)
 u8* anim_ctl(void* creature) { return engine::vcall<u8*>(creature, 12); }
 engine::Obj* player_anim() {
     u8* ctl = engine::vcall<u8*>(player_creature(), 11);
     return fld<bep<engine::Obj>>(ctl, 0xa4).get();
 }
 
-// the first handle of kind `kind` on an instance's handle ring (0: none)
 u32 first_handle(Instance* in, u32 kind) {
     auto* ring = static_cast<engine::DList*>(in->_f4.get());
     if (!ring) return 0;
@@ -107,10 +99,9 @@ bool same_run(const bfn<void(C4Obj*)>& run, void (*f)(C4Obj*)) { return run.get(
 void eye_attack_start(C4Obj* o);
 void eye_attack_run(C4Obj* o);
 
-}  // namespace
+}
 
-// @gow1 000ec8c4  (CollQuery::report) of the gaze's line of sight: creatures already stone (handle kind 2's
-// state 1 or 2) do not block it
+// @gow1 000ec8c4
 s32 gaze_sight_report() {
     auto* in = static_cast<Instance*>(engine::g_coll_hit.instance.get());
     if (!in || !(u32(fld<be<u32>>(in, 0xec)) & 0x100000)) return 0;
@@ -120,13 +111,12 @@ s32 gaze_sight_report() {
         HandleEntry* e = handle_entry(h);
         if (u32(e->handle) == h) obj = e->obj.get();
     }
-    // NB obj is not checked (a stone creature always has its handle)
     u8* state = fld<bep<u8>>(obj, 0x18).get();
     if (u16(u16(fld<be<s16>>(state, 0x14)) - 1) < 2) return engine::kCollContinue;
     return 0;
 }
 
-// @gow1 000ed5e0  nonzero: the level (or a creature not yet stone) blocks the line
+// @gow1 000ed5e0
 s32 gaze_line_blocked(Vec4 from, Vec4 to) {
     engine::CollQuery& q = engine::g_coll_query;
     q._00 = 0x80000000;
@@ -140,22 +130,20 @@ s32 gaze_line_blocked(Vec4 from, Vec4 to) {
 
 namespace {
 
-// what an eye beam's sphere query hands its report (efc80, through CollQuery::_10[4])
 struct GazeGather {
-    Vec4 from;           // 0x00 the eye
-    Vec4 dir;            // 0x10 the beam's direction
-    Vec4 origin;         // 0x20 the cone's apex (the eye)
-    be<f32> range2;      // 0x30 (distance * 16) squared
+    Vec4 from;           // 0x00
+    Vec4 dir;            // 0x10
+    Vec4 origin;         // 0x20
+    be<f32> range2;      // 0x30
     be<f32> cone_cos;    // 0x34
-    be<s16> count;       // 0x38 creatures put in the hit list (mem::g_mem.scratch)
+    be<s16> count;       // 0x38
     u8 _3a[2];
 };
 GOWC_SIZE(GazeGather, 0x3c);
 
-}  // namespace
+}
 
-// @gow1 000efae8  nonzero: the upright segment from p, `len` long, touches the cone at `origin` along
-// `dir` whose half angle has cosine `cos` (p itself inside: at once; else the quadratic along +y)
+// @gow1 000efae8
 u32 cone_test(f32 cos, f32 len, Vec4 p, Vec4 origin, Vec4 dir) {
     const f32 dy = f32(p.y) - f32(origin.y);
     const f32 dx = f32(p.x) - f32(origin.x);
@@ -173,7 +161,7 @@ u32 cone_test(f32 cos, f32 len, Vec4 p, Vec4 origin, Vec4 dir) {
     const f32 dot = std::fma(nz, az, std::fma(nx, ax, ny * ay));
     if (dot > cos) return 1;
     if (dot < 0.0f) return 0;
-    const f32 eps = 1e-05f;   // 0x3727c5ac
+    const f32 eps = 1e-05f;
     const f32 c2 = cos * cos;
     const f32 a = std::fma(ay, ay, -c2);
     const f32 b0 = std::fma(dz, az, std::fma(dx, ax, dy * ay));
@@ -196,9 +184,7 @@ u32 cone_test(f32 cos, f32 len, Vec4 p, Vec4 origin, Vec4 dir) {
 
 namespace {
 
-// @gow1 000efc80  (CollQuery::report) of an eye beam's sphere query: a live creature in front, in range and
-// in the cone is put in the hit list; a stone one plays its "hit" sound, and Kratos's own beam (the gorgon's
-// "gome" objects) tells the player
+// @gow1 000efc80
 s32 gaze_gather_report() {
     auto* in = static_cast<Instance*>(engine::g_coll_hit.instance.get());
     if (!(u32(fld<be<u32>>(in, 0xec)) & 0x80000)) return engine::kCollContinue;
@@ -230,7 +216,7 @@ s32 gaze_gather_report() {
                 const f32 height = engine::vcall<f32>(obj, 23) * 16.0f;
                 if (cone_test(cos, height, p, g->origin, g->dir)) {
                     g_006a2508 = 100;
-                    static_cast<be<u32>*>(mem::g_mem.scratch.get())[s16(g->count)] = addr_of(obj);   // 0x69dd64
+                    static_cast<be<u32>*>(mem::g_mem.scratch.get())[s16(g->count)] = addr_of(obj);
                     g->count = s16(s16(g->count) + 1);
                 }
                 return engine::kCollContinue;
@@ -239,7 +225,6 @@ s32 gaze_gather_report() {
             obj = nullptr;
         }
     }
-    // NB with no live-creature handle the PS3 reads these at a null object
     if (obj) {
         auto* sound = fld<bep<engine::C26Obj>>(obj, 0x18c).get();
         if (sound) {
@@ -260,7 +245,7 @@ s32 gaze_gather_report() {
     return engine::kCollContinue;
 }
 
-}  // namespace
+}
 
 // @gow1 000ec9f8
 void eye_attack_free(void* p) { mem::pool_free(game::g_gaze_pools.pool_b.get(), p); }
@@ -274,7 +259,7 @@ EyeAttack* eye_attack_alloc() {
     return static_cast<EyeAttack*>(mem::pool_alloc(game::g_gaze_pools.pool_b.get()));
 }
 
-// @gow1 000ecb50 @gow1 000ecc50  its beam stopped (unless the running object is being torn down)
+// @gow1 000ecb50 @gow1 000ecc50
 void eye_attack_stop_beam(EyeAttack* ea) {
     HandleEntry* e = handle_entry(ea->beam);
     if (u32(e->handle) != u32(ea->beam)) return;
@@ -284,7 +269,7 @@ void eye_attack_stop_beam(EyeAttack* ea) {
     beam->flags = u32(beam->flags) | orb::kHandleStop;
 }
 
-// @gow1 000ecbf8  (C4Obj::release) of an eye beam
+// @gow1 000ecbf8
 void eye_attack_release(C4Obj* o) {
     if (auto* ea = static_cast<EyeAttack*>(o->type_state.get())) {
         eye_attack_stop_beam(ea);
@@ -293,7 +278,7 @@ void eye_attack_release(C4Obj* o) {
     o->type_state = nullptr;
 }
 
-// @gow1 000eccf8  the head's level ("WAD_R_Medhd") under the world's current default level
+// @gow1 000eccf8
 engine::ObjClass* medusa_level() {
     auto* world = static_cast<engine::World*>(static_cast<engine::ClassSet*>(
         static_cast<void*>(engine::world_class())));
@@ -311,7 +296,7 @@ void medusa_head_remove() {
     g_medusa_head = nullptr;
 }
 
-// @gow1 000ecdbc  (C4Obj::release) of SCR_ShowMedusaHead: the last user takes the head away
+// @gow1 000ecdbc
 void medusa_head_release(C4Obj*) {
     g_medusa_users = s32(g_medusa_users) - 1;
     if (s32(g_medusa_users) != 0) return;
@@ -319,7 +304,7 @@ void medusa_head_release(C4Obj*) {
     g_medusa_state_100 = 0;
 }
 
-// @gow1 000ece08  keeping the head (a cut scene owns it) removes it and the handles of its level
+// @gow1 000ece08
 void medusa_head_keep(u32 keep) {
     g_medusa_head_kept = keep;
     if (!keep) return;
@@ -327,7 +312,7 @@ void medusa_head_keep(u32 keep) {
     orb::handles_release_level(medusa_level());
 }
 
-// @gow1 000ece48  a clip of the player's animation played, at `weight` when that is not negative
+// @gow1 000ece48
 void player_clip_play(f32 weight, s32 clip) {
     if (!player()) return;
     u8* ctl = engine::vcall<u8*>(player_creature(), 11);
@@ -339,14 +324,13 @@ void player_clip_play(f32 weight, s32 clip) {
     engine::anim_play_clip(anim, u32(clip), nullptr, 0, 1, 0);
 }
 
-// @gow1 000ecf3c  the head-turn clips back to weight 0
+// @gow1 000ecf3c
 void medusa_turn_clips_reset() {
     player_clip_play(0.0f, s16(g_medusa_turn_clip[0]));
     player_clip_play(0.0f, s16(g_medusa_turn_clip[1]));
 }
 
-// @gow1 000ecf8c  a player clip (started if needed) at `weight`, and at `phase` of its length when that is
-// not negative
+// @gow1 000ecf8c
 void player_clip_set(f32 weight, f32 phase, s32 clip) {
     engine::Obj* anim = player_anim();
     if (clip == -1) return;
@@ -363,7 +347,7 @@ void player_clip_set(f32 weight, f32 phase, s32 clip) {
     }
 }
 
-// @gow1 000ed0dc  the gaze beam taken off the actor and stopped
+// @gow1 000ed0dc
 void medusa_beam_drop(void* actor) {
     HandleEntry* e = handle_entry(g_medusa_beam);
     if (u32(e->handle) != u32(g_medusa_beam)) return;
@@ -374,13 +358,13 @@ void medusa_beam_drop(void* actor) {
     g_medusa_beam = 0;
 }
 
-// @gow1 000ed6b8  (C4Obj::release) of SCR_MedusaHead
+// @gow1 000ed6b8
 void medusa_gaze_release(C4Obj* o) {
     medusa_beam_drop(cmd_target(o));
     medusa_turn_clips_reset();
 }
 
-// @gow1 000edcc4  the "no magic" sound on the player
+// @gow1 000edcc4
 void medusa_nuke_refused() {
     u8* creature = player_creature();
     engine::ObjClass* c = g_006cffd0[1];
@@ -389,7 +373,7 @@ void medusa_nuke_refused() {
     if (snd) engine::c26_obj_play(fld<bep<engine::C26Obj>>(creature, 0x18c).get(), snd);
 }
 
-// @gow1 000edd50  the stage's gaze beam made and put on the head joint
+// @gow1 000edd50
 void medusa_beam_attach(void* actor) {
     Instance* in = instance_of(actor);
     const game::GazeEffectSettings& s = stage_settings();
@@ -403,15 +387,14 @@ void medusa_beam_attach(void* actor) {
     g_medusa_beam = h->handle;
 }
 
-// @gow1 000ede34  the stage's flash effect at `m` (ends with its animation)
+// @gow1 000ede34
 void medusa_flash_effect(Mat4 m) {
     const game::GazeEffectSettings& s = stage_settings();
     orb::AnimEffectHandle* h = orb::anim_effect_handle_alloc();
     orb::anim_effect_construct_named(h, s.flash_object, m, nullptr, -1);
 }
 
-// @gow1 000edf3c  SCR_MedusaNuke: the nuke's magic spent and its concussion set off at the target's local
-// matrix (its rotation dropped for "No Orient"). NB the target is not checked.
+// @gow1 000edf3c
 void scr_medusa_nuke(C4Obj* o) {
     const game::GazeEffectSettings& s = stage_settings();
     const u32 target = cmd_word(o, 0x60);
@@ -427,15 +410,14 @@ void scr_medusa_nuke(C4Obj* o) {
     o->delay = -1;
 }
 
-// @gow1 000ed984  (C4Obj +0x38) an eye beam's object killed with its level
+// @gow1 000ed984
 void eye_attack_kill(C4Obj* o) {
     if (u16(o->state) & 2) return;
     o->state = u16(u16(o->state) | 3);
 }
 
-// @gow1 000ed9a0  SCR_EyeBeamOff: the creature's eye beam objects killed
+// @gow1 000ed9a0
 void scr_eye_beam_off(C4Obj* o) {
-    // NB a dead creature's handle reads the instance of a null object
     Instance* in = instance_of(cmd_target(o));
     for (void* link = in->children[engine::child_slot(4)].get(); link;) {
         auto* c = static_cast<C4Obj*>(engine::obj_from_link(link));
@@ -445,8 +427,7 @@ void scr_eye_beam_off(C4Obj* o) {
     o->delay = -1;
 }
 
-// @gow1 000eda70  SCR_EyeBeamOn: a class-4 object for the creature's eye beam (unless one runs), carrying
-// the creature's handle, the flag and the EyeAttack reference
+// @gow1 000eda70
 void scr_eye_beam_on(C4Obj* o) {
     Instance* in = instance_of(cmd_target(o));
     for (void* link = in->children[engine::child_slot(4)].get(); link;) {
@@ -473,9 +454,7 @@ void scr_eye_beam_on(C4Obj* o) {
     o->delay = -1;
 }
 
-// @gow1 000eebc4 @gow1 000ef1b0  an eye beam: its settings, its beam effect made in the creature's level
-// (the creature taken off its level's object stack meanwhile), the cone, the eye joint, the beam put at the
-// eye looking along the creature's forward row
+// @gow1 000eebc4 @gow1 000ef1b0
 void eye_attack_construct(EyeAttack* ea, void* creature, u32 ref) {
     Instance* in = instance_of(creature);
     engine::ObjClass* c1 = g_006cffd0[1];
@@ -492,7 +471,6 @@ void eye_attack_construct(EyeAttack* ea, void* creature, u32 ref) {
     }
     auto* level = static_cast<engine::ObjClass*>(c1->vt->slot_50(c1, in));
     push_level(level);
-    // the level's object stack (+0x2c, top index at +0x6c)
     u8* stack = reinterpret_cast<u8*>(level) + 0x2c;
     bool popped = false;
     if (addr_of(fld<bep<void>>(stack, u32(fld<be<s32>>(stack, 0x40)) * 4).get()) == addr_of(in)) {
@@ -518,7 +496,6 @@ void eye_attack_construct(EyeAttack* ea, void* creature, u32 ref) {
         const be<f32>* fwd = &instance_of(creature)->local.m[8];
         const f32 fx = fwd[0], fy = fwd[1], fz = fwd[2], fw = fwd[3];
         const f32 zero = 0.0f;
-        // row 0 = forward x (0, 1, 0), row 1 = forward x row 0 (zeros multiplied out as on the PS3)
         const f32 r0y = std::fma(fx, zero, -(fz * zero));
         const f32 r0z = fy * zero - fx;
         const f32 r0x = fz - fy * zero;
@@ -530,7 +507,7 @@ void eye_attack_construct(EyeAttack* ea, void* creature, u32 ref) {
                            fx, fy, fz, fw, jm.m[12], jm.m[13], jm.m[14], jm.m[15]};
         for (int i = 0; i < 16; ++i) m.m[i] = v[i];
         Mat4 unused;
-        engine::mat4_orthonormalize(&unused, &m);   // NB the result is not used
+        engine::mat4_orthonormalize(&unused, &m);
         Instance* beam = h->instance.get();
         beam->local = m;
         engine::node_touch(beam);
@@ -541,8 +518,7 @@ void eye_attack_construct(EyeAttack* ea, void* creature, u32 ref) {
 
 namespace {
 
-// @gow1 000ef0c0  (the eye beam object's first run) the creature still there and the flag set: its eye beam
-// made; else the object kills itself
+// @gow1 000ef0c0
 void eye_attack_start(C4Obj* o) {
     void* creature = cmd_target(o);
     const u32 ref = cmd_word(o, 0x68);
@@ -558,7 +534,7 @@ void eye_attack_start(C4Obj* o) {
     o->state = u16(u16(o->state) | 3);
 }
 
-// @gow1 000f216c  each frame the beam; when it is done the creature's move ends (its "End Move" played)
+// @gow1 000f216c
 void eye_attack_run(C4Obj* o) {
     if (void* creature = cmd_target(o)) {
         auto* ea = static_cast<EyeAttack*>(o->type_state.get());
@@ -571,11 +547,9 @@ void eye_attack_run(C4Obj* o) {
     o->state = u16(u16(o->state) | 3);
 }
 
-}  // namespace
+}
 
-// @gow1 000ef6ac  how far to tilt the head towards the target (the player's anim control +0x80): -1 (fully
-// up) .. 1 (fully down), the angle to the target's eye height over the head's up / down limits; 0 without
-// a target
+// @gow1 000ef6ac
 f32 medusa_aim_pitch() {
     u8* creature = player_creature();
     void* target = handle_obj(fld<be<u32>>(anim_ctl(creature), 0x80));
@@ -588,7 +562,6 @@ f32 medusa_aim_pitch() {
     const f32 tx = f32(t->local.m[12]) + zero;
     const f32 ty = t->local.m[13];
     const f32 tz = f32(t->local.m[14]) + zero;
-    // the creature's eye height: its data (+0x2fc, +8) +0x238, in units of 16, at 0.8
     const f32 height = f32(fld<be<f32>>(fld<bep<u8>>(fld<bep<u8>>(creature, 0x2fc).get(), 8).get(), 0x238));
     const f32 eye = std::fma(height * 16.0f, 0.8f, f32(me->local.m[13]));
     const f32 top = std::fma(engine::vcall<f32>(target, 23), 14.4f, ty);
@@ -609,7 +582,6 @@ f32 medusa_aim_pitch() {
 
 namespace {
 
-// the creature's animation phase (anim state +0xc time over its clip's length) mapped to -1 .. 1
 f32 aim_phase(u8* ctl) {
     u8* st = fld<bep<u8>>(ctl, 0x5c).get();
     f32 len = 0.0f;
@@ -620,7 +592,6 @@ f32 aim_phase(u8* ctl) {
     return f < 1.0f ? f : 1.0f;
 }
 
-// the object a command's handle (+0x60) names, without the null check of handle_obj (inlined)
 void* cmd_handle_obj(C4Obj* o) {
     const u32 h = cmd_word(o, 0x60);
     if (h & 0xe0000000) return nullptr;
@@ -628,12 +599,11 @@ void* cmd_handle_obj(C4Obj* o) {
     return u32(e->handle) == h ? e->obj.get() : nullptr;
 }
 
-}  // namespace
+}
 
-// @gow1 000ef8e0  SCR_AimMedusaHead: the creature's aim (anim control +0x20 the clip phase, +0x24 the pitch,
-// +0x28 on) set each frame; the pitch eases towards medusa_aim_pitch() at the head's aim speed
+// @gow1 000ef8e0
 void scr_medusa_aim_head(C4Obj* o) {
-    void* creature = cmd_handle_obj(o);   // NB not checked
+    void* creature = cmd_handle_obj(o);
     u8* ctl = anim_ctl(creature);
     if (!(u16(o->flags) & 0x4000)) {
         o->flags = 0x4000;
@@ -655,8 +625,6 @@ void scr_medusa_aim_head(C4Obj* o) {
 
 namespace {
 
-// the gaze / flash cone (inlined in both): from the creature's position at the head's height along -z of `f`,
-// its apex `apex` (in units of 16) behind; returns the centre of the sphere query (distance * 8 ahead)
 Vec4 cone_setup(GazeGather& g, u8* creature, const Mat4& f, f32 apex, f32 cos, f32 distance) {
     Instance* me = instance_of(creature);
     const Mat4* mm = &me->local;
@@ -686,8 +654,6 @@ Vec4 cone_setup(GazeGather& g, u8* creature, const Mat4& f, f32 apex, f32 cos, f
     return Vec4{std::fma(r, -fx, ox), std::fma(r, -fy, oy), std::fma(r, -fz, oz), std::fma(r, -fw, ow)};
 }
 
-// the cone's sphere query (gaze_gather_report fills the hit list) and every creature it found whose eye
-// (its height at 8 units) the head can see frozen by `factor`
 void cone_freeze(GazeGather& g, u8* pl, Vec4 center, f32 distance, u16 factor) {
     engine::CollQuery& q = engine::g_coll_query;
     q._00 = 0x80000;
@@ -703,7 +669,7 @@ void cone_freeze(GazeGather& g, u8* pl, Vec4 center, f32 distance, u16 factor) {
     gowc::engine::level_touch_bounds(g_00563984.get(), center, distance * 8.0f);
 
     const f32 zero = 0.0f;
-    auto* hits = static_cast<be<u32>*>(mem::g_mem.scratch.get());   // 0x69dd64
+    auto* hits = static_cast<be<u32>*>(mem::g_mem.scratch.get());
     for (s32 i = 0; i < s16(g.count); ++i) {
         u8* c = ptr<u8>(u32(hits[i]));
         Instance* ci = instance_of(c);
@@ -714,8 +680,6 @@ void cone_freeze(GazeGather& g, u8* pl, Vec4 center, f32 distance, u16 factor) {
     }
 }
 
-// the joint's -z row with its part along the creature's -x row taken out, normalized; *w gets the creature
-// row's w times the projection less the joint's row 2 w (inlined in the flash and the gaze)
 void flat_forward(const Instance* me, const Mat4& j, f32* x, f32* y, f32* z, f32* w) {
     const f32 zero = 0.0f;
     f32 ay = -f32(me->local.m[1]), ax = -f32(me->local.m[0]), az = -f32(me->local.m[2]);
@@ -740,14 +704,12 @@ void flat_forward(const Instance* me, const Mat4& j, f32* x, f32* y, f32* z, f32
         dy = dy * inv;
     }
     *x = dx, *y = dy, *z = dz;
-    *w = std::fma(aw, dot, -f32(j.m[11]));   // NB a w, not a position
+    *w = std::fma(aw, dot, -f32(j.m[11]));
 }
 
-}  // namespace
+}
 
-// @gow1 000f004c  the flash: costs the stage's flash points (refused without them), plays the ray sound,
-// puts the flash effect on a look-at frame from the head joint towards the target (or straight ahead),
-// gathers the creatures in the flash cone and turns those in sight to stone at once
+// @gow1 000f004c
 void medusa_flash() {
     u8* pl = player();
     const game::GazeEffectSettings& s = game::g_gaze_effects[game::player_item_level(static_cast<game::PlayerCtl*>(static_cast<void*>(pl)), 4)];
@@ -767,7 +729,6 @@ void medusa_flash() {
     const f32 zero = 0.0f;
     f32 dx, dy, dz, dw;
     if (void* target = handle_obj(fld<be<u32>>(anim_ctl(creature), 0x80))) {
-        // towards the target's eye (its height at 8 units)
         Instance* t = instance_of(target);
         const f32 tx = t->local.m[12], tz = t->local.m[14], ty = t->local.m[13], tw = t->local.m[15];
         dy = std::fma(engine::vcall<f32>(target, 23), 8.0f, ty) - jy;
@@ -799,8 +760,7 @@ void medusa_flash() {
     cone_freeze(g, pl, center, s.flash_distance, s.flash_freeze_factor);
 }
 
-// @gow1 000f0908  SCR_FlashMedusaHead: with the head shown, the cones from the creature and the flash, in
-// the head's level
+// @gow1 000f0908
 void scr_medusa_flash(C4Obj* o) {
     void* creature = cmd_handle_obj(o);
     if (medusa_head_shown()) {
@@ -813,9 +773,7 @@ void scr_medusa_flash(C4Obj* o) {
     o->delay = -1;
 }
 
-// @gow1 000f0a14  the gaze each frame: the head opens while the magic button (0x80) is held and the magic
-// lasts, and shuts otherwise; open, it drains the stage's magic per second, keeps the beam on the head joint
-// turned a tenth of the way towards the target, and freezes the creatures in the gaze cone
+// @gow1 000f0a14
 void medusa_gaze_update() {
     u8* pl = player();
     u8* creature = ptr<u8>(u32(fld<be<u32>>(pl, 4)));
@@ -843,7 +801,6 @@ void medusa_gaze_update() {
 
     game::player_magic_spend(reinterpret_cast<game::PlayerCtl*>(pl), drain);
     {
-        // NB the handle's kind is not checked
         HandleEntry* e = handle_entry(g_medusa_beam);
         if (u32(e->handle) != u32(g_medusa_beam) || !e->obj) medusa_beam_attach(creature);
     }
@@ -862,7 +819,6 @@ void medusa_gaze_update() {
         f32 dx, dy, dz, dw;
         flat_forward(instance_of(ptr<u8>(u32(fld<be<u32>>(pl, 4)))), j, &dx, &dy, &dz, &dw);
         if (target) {
-            // a tenth of the way towards the target's eye (its height at 14.4 units)
             Instance* t = instance_of(target);
             const f32 tx = t->local.m[12], tz = t->local.m[14], ty = t->local.m[13], tw = t->local.m[15];
             f32 ey = std::fma(engine::vcall<f32>(target, 23), 14.4f, ty) - jy;
@@ -893,14 +849,12 @@ void medusa_gaze_update() {
         const Vec4 up{zero, 1.0f, zero, zero};
         Mat4 look;
         gowc::engine::mat_look_at(&look, eye, at, up, zero, &frame);
-        // the beam's local matrix: the frame relative to the head joint
         Instance* bi = beam->instance.get();
         Mat4 inv, rel;
         render::mat4_inverse_affine(&inv, &j);
         render::mat4_mul(&rel, &frame, &inv);
         bi->local = rel;
         engine::node_touch(bi);
-        // the beam's script object (its first class-4 child) told its new length
         if (void* link = bi->children[engine::child_slot(4)].get()) {
             if (auto* c = static_cast<C4Obj*>(engine::obj_from_link(link)))
                 fx::spring_frame_beam(static_cast<fx::Spring*>(c->type_state.get()));
@@ -911,9 +865,7 @@ void medusa_gaze_update() {
     cone_freeze(g, pl, center, s.distance, s.freeze_factor);
 }
 
-// @gow1 000f14dc  SCR_MedusaHead: in the head's level, the gaze each frame (the first run finds the cones and
-// the turn clips); a pressed flash fires once per open; the head's open / flash clip phase and pitch, and the
-// head-turn clips weighted by how fast the player turns (+0x1b8 of its anim control)
+// @gow1 000f14dc
 void scr_medusa_gaze(C4Obj* o) {
     if (!medusa_head_shown()) return;
     push_level(medusa_level());
@@ -929,7 +881,7 @@ void scr_medusa_gaze(C4Obj* o) {
         fld<be<f32>>(ctl, 0x20) = 0.0f;
         fld<be<f32>>(ctl, 0x24) = pitch;
     }
-    if (!g_medusa_head) return;   // NB the level stays pushed
+    if (!g_medusa_head) return;
     medusa_gaze_update();
     if (u32(g_medusa_cones.flash_pressed)) {
         if (!u32(g_medusa_cones.flashed)) medusa_flash();
@@ -942,14 +894,13 @@ void scr_medusa_gaze(C4Obj* o) {
     const f32 was = fld<be<f32>>(ctl, 0x24);
     const f32 flash_at = (at - 0.5f) + (at - 0.5f);
     if (u32(g_medusa_cones.flashed)) {
-        // the flash clip from its flash position to the end, then back to the start
         if (!(phase >= flash_at)) phase = flash_at;
         if (phase > 1.0f) {
             phase = -1.0f;
             g_medusa_cones.flashed = 0;
         }
     } else if (phase > flash_at) {
-        phase = phase - (flash_at + 1.0f);   // loops before the flash position
+        phase = phase - (flash_at + 1.0f);
     }
     const f32 pitch = medusa_aim_pitch();
     fld<be<f32>>(ctl, 0x20) = phase;
@@ -975,10 +926,7 @@ void scr_medusa_gaze(C4Obj* o) {
     world->vt->slot_44(world);
 }
 
-// @gow1 000f18ac  an eye beam each frame: its direction (towards the creature's target's eye at 12 units, else
-// along the creature's -z row) eased from the beam's by the settings' lag, the creatures in its cone that the
-// eye can see frozen (the player also gets the settings' freeze move), the beam put at the eye along it;
-// nonzero once its length has run out or the creature's current move says so
+// @gow1 000f18ac
 u32 eye_attack_update(EyeAttack* ea, void* creature) {
     Instance* in = instance_of(creature);
     const s16 joint = s16(ea->joint);
@@ -987,7 +935,6 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
     Mat4 m = model->world_joints.get()[joint];
     const f32 jx = m.m[12], jy = m.m[13], jz = m.m[14], jw = m.m[15];
     u8* ctl = anim_ctl(creature);
-    // NB the beam's handle kind is not checked
     orb::EffectHandle* beam = nullptr;
     {
         HandleEntry* e = handle_entry(ea->beam);
@@ -998,7 +945,7 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
     f32 dx, dy, dz, dw;
     void* target = nullptr;
     const u32 th = fld<be<u32>>(ctl, 0x80);
-    if (u32(fld<be<u32>>(ctl, 0x84)) != th) target = handle_obj(th);   // +0x84: a target it ignores
+    if (u32(fld<be<u32>>(ctl, 0x84)) != th) target = handle_obj(th);
     if (target) {
         const f32 h = engine::vcall<f32>(target, 23);
         Instance* t = instance_of(target);
@@ -1025,7 +972,6 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
     }
     const EyeAttackSettings& s = *ea->settings;
     if (beam) {
-        // eased from the beam's own -z row
         Instance* bi = beam->instance.get();
         const Mat4* bm = &bi->local;
         if (s16(bi->joint) != -1) {
@@ -1070,7 +1016,7 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
     const Vec4 center{std::fma(r, dx, jx), std::fma(r, dy, jy), std::fma(dz, r, jz), std::fma(dw, r, jw)};
     gowc::engine::level_touch_bounds(g_00563984.get(), center, f32(ea->settings->distance) * 8.0f);
 
-    auto* hits = static_cast<be<u32>*>(mem::g_mem.scratch.get());   // 0x69dd64
+    auto* hits = static_cast<be<u32>*>(mem::g_mem.scratch.get());
     for (s32 i = 0; i < s16(g.count); ++i) {
         u8* c = ptr<u8>(u32(hits[i]));
         u8* cc = anim_ctl(c);
@@ -1092,8 +1038,6 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
         if (ptr<u8>(u32(fld<be<u32>>(pl, 4))) == c) fld<be<u16>>(pl, 0x72) = u16(ea->settings->player_freeze_move);
     }
 
-    // the beam's frame: row 2 the beam's -direction, rows 0 / 1 from it and the y axis (the zeros multiplied
-    // out as on the PS3), row 3 the eye
     const f32 fx = -dx, fy = -dy, fz = -dz, fw = -dw;
     m.m[3] = zero;
     m.m[7] = zero;
@@ -1108,7 +1052,7 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
     m.m[5] = std::fma(fz, r0x, -(r0z * fx));
     m.m[6] = std::fma(r0y, fx, -(fy * r0x));
     Mat4 unused;
-    engine::mat4_orthonormalize(&unused, &m);   // NB the result is not used
+    engine::mat4_orthonormalize(&unused, &m);
     if (beam) {
         Instance* bi = beam->instance.get();
         bi->local = m;
@@ -1122,7 +1066,7 @@ u32 eye_attack_update(EyeAttack* ea, void* creature) {
     return engine::vcall<s32>(reinterpret_cast<u8*>(foe::combat_target(foe::combat_ctl(ctl))), 26) != 0 ? 1u : 0u;
 }
 
-// @gow1 000f22b0  SCR_ExplodeDeath: message 0x412 to the creature
+// @gow1 000f22b0
 void scr_explode_death(C4Obj* o) {
     void* creature = cmd_target(o);
     engine::InstanceEvent msg;
@@ -1131,9 +1075,8 @@ void scr_explode_death(C4Obj* o) {
     msg.b = 0;
     msg.c = 0;
     msg.d = 0;
-    // NB a dead creature's handle reads the instance of a null object
     engine::message_post(g_006cffd0[21].get(), instance_of(creature), &msg);
     o->delay = -1;
 }
 
-}  // namespace gowc::magic
+}

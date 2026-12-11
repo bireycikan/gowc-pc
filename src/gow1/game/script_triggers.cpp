@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: what the trigger types of the level script objects
-// share (0x1a020, 0x21498, 0x22b98-0x23ce4): a trigger fires when its event comes (its message), it is
-// enabled and its re-arm time has passed since it last fired; it then runs (a timed call of its `run`)
-// after its delay. While its level is away the record keeps when it last fired (a SavedDelay, kind 0xf).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -13,13 +9,12 @@
 #include "gow1/game/script_handlers.h"
 #include "gow1/mem/heap.h"
 
-// not decompiled yet
 extern "C" {
-extern gowc::u8 g_0052bbc0[0x2c];                       // +0x28: the default re-arm time (f32)
+extern gowc::u8 g_0052bbc0[0x2c];
 }
 
 namespace gowc::game {
-u32 record_mark_instance(VisitedRecord* r, engine::Instance* in);   // behaviours.cpp 0xdc2c0
+u32 record_mark_instance(VisitedRecord* r, engine::Instance* in);
 
 ScriptEntity* script_entity_find(u16 id, u16 node_id);
 
@@ -29,9 +24,8 @@ using engine::kScriptBool;
 using engine::kScriptFloat;
 using engine::kScriptInt;
 
-// the base parameters the triggers use
-ScriptParam& rearm_param(LevelScriptObj* o) { return o->base[0]; }   // 0x78 float
-ScriptParam& delay_param(LevelScriptObj* o) { return o->base[1]; }   // 0x80 float
+ScriptParam& rearm_param(LevelScriptObj* o) { return o->base[0]; }
+ScriptParam& delay_param(LevelScriptObj* o) { return o->base[1]; }
 
 u32 eval(LevelScriptObj* o, ScriptParam& p, u32 kind) {
     if (s32(p.code) != -1) {
@@ -49,9 +43,8 @@ f32 as_f(u32 v) {
 
 f32 script_time() { return g_script_entity_lists.time; }
 
-}  // namespace
+}
 
-// A trigger's last firing time, kept in its level's record (list 2) while the level is away.
 struct SavedDelay : SavedObj {
     be<f32> time;          // 0x0c
     be<u16> handler_id;    // 0x10
@@ -65,7 +58,7 @@ namespace {
 
 // @gow1 00360b68
 void saved_delay_dtor(SavedObj* o) { o->vt = &g_saved_obj_vt; }
-// @gow1 00360b38  (0x19120 inlined: back to pools[8])
+// @gow1 00360b38
 // @gow1-inline 00019120
 void saved_delay_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;
@@ -78,7 +71,7 @@ u32 saved_delay_data_offset(SavedObj*) { return 0xc; }
 // @gow1 00360a5c @gow2-twin 003a7044
 u32 saved_delay_data_size(SavedObj*) { return 10; }
 
-}  // namespace
+}
 
 void saved_obj_save(SavedObj*);
 void saved_obj_load(SavedObj*);
@@ -106,8 +99,7 @@ void saved_delay_construct(SavedDelay* s, f32 time, u16 handler_id, u16 a, u16 b
     s->_12 = a;
 }
 
-// @gow1 0001a020  a handler's time kept in its record (the one kept already updated, else a new one at the
-// end of list 2)
+// @gow1 0001a020
 void saved_delay_keep(f32 time, LevelScriptObj* h, u16 a, u16 b) {
     VisitedRecord& r = g_visited_records[s16(h->record)];
     ListHead& list = r.lists[2];
@@ -130,17 +122,17 @@ void saved_delay_keep(f32 time, LevelScriptObj* h, u16 a, u16 b) {
     last->next = link;
 }
 
-// @gow1 00022b98  the re-arm time (a negative one: the default)
+// @gow1 00022b98
 f32 trigger_rearm(LevelScriptObj* o) {
     f32 t = as_f(eval(o, rearm_param(o), kScriptFloat));
     if (double(t) < double(0.0f)) t = *reinterpret_cast<const be<f32>*>(g_0052bbc0 + 0x28);
     return t;
 }
 
-// @gow1 00021498  the delay before its run
+// @gow1 00021498
 f32 trigger_delay(LevelScriptObj* o) { return as_f(eval(o, delay_param(o), kScriptFloat)); }
 
-// @gow1 00022f84  1: it may not fire now (disabled, or not re-armed); else it notes the time and gives 0
+// @gow1 00022f84
 u32 trigger_blocked(LevelScriptObj* o, ScriptEntity*) {
     if (o->vt->enabled(o) != 0) {
         const f32 at = f32(o->fired_at) + trigger_rearm(o);
@@ -152,19 +144,17 @@ u32 trigger_blocked(LevelScriptObj* o, ScriptEntity*) {
     return 1;
 }
 
-void trophy_watch_trigger(const char* object, const char* trigger);   // 0xfec44 trophy_watch.cpp
+void trophy_watch_trigger(const char* object, const char* trigger);
 
-// @gow1 00023034  fired: its run after the delay (none while the script time restarts; at least 0.25 s while
-// 0x53959c is set; 9.3 s for the two ledge animations); the trophy watch is told the entity's instance
-// (its definition's name) fired it
+// @gow1 00023034
 void trigger_fire(LevelScriptObj* o, ScriptEntity* e) {
     const u32 blocked = trigger_blocked(o, e);
-    static const bool ev_log = std::getenv("GOWC_EVLOG") != nullptr;   // port debug aid: the triggers that fire
+    static const bool ev_log = std::getenv("GOWC_EVLOG") != nullptr;
     if (ev_log)
         std::fprintf(stderr, "firelog %s ent %d blocked %u%s at %.2f rearm %.2f t %.2f\n", o->name ? o->name.get() : "-",
                      e ? s32(u16(e->id)) : -1, blocked, blocked ? (level_script_obj_enabled(o) ? " (re-arm/count)" : " (disabled)") : "",
                      f32(o->fired_at), trigger_rearm(o), script_time());
-    if (ev_log && blocked) {   // TEMP s69: why (the enabled code and, for a counted trigger, its limit and count)
+    if (ev_log && blocked) {
         auto code_at = [o](s32 off) {
             static char buf[64];
             buf[0] = 0;
@@ -192,9 +182,6 @@ void trigger_fire(LevelScriptObj* o, ScriptEntity* e) {
         d = 0.25f;
     }
     const char* name = o->name.get();
-    // PS3 code, not a port hack (checked s105): 0x230d8 / 0x2318c strcmp the trigger's name (+0x54) with
-    // "Ledge2-AnimForward" (0x47bc48) / "Ledge1-AnimForward" (0x47bc60) and load 9.3 from 0x4fae58, also
-    // after the _fc / _100 cases above
     if (std::strcmp(name, "Ledge2-AnimForward") == 0 || std::strcmp(name, "Ledge1-AnimForward") == 0) d = 9.3f;
     script_timer_add(f32(double(d) + double(script_time())), o, e);
     if (e && e->instance) {
@@ -205,7 +192,6 @@ void trigger_fire(LevelScriptObj* o, ScriptEntity* e) {
 
 namespace {
 
-// messages 7 / 8 of every trigger: its last firing kept while the level is away and given back
 bool keep_or_restore(LevelScriptObj* o, void* from, s32 what) {
     if (what == 7) {
         if (f32(o->fired_at) > 0.0f && trigger_rearm(o) > 0.0f) saved_delay_keep(o->fired_at, o, 0, 0);
@@ -218,7 +204,6 @@ bool keep_or_restore(LevelScriptObj* o, void* from, s32 what) {
     return false;
 }
 
-// a ValueNode for a handler at the end of a polled list (pool_c4)
 void poll_add(ListHead& list, LevelScriptObj* o) {
     auto* v = static_cast<ValueNode*>(mem::pool_alloc(g_script_entity_lists.pool_c4.get()));
     v->link.prev = nullptr;
@@ -229,7 +214,6 @@ void poll_add(ListHead& list, LevelScriptObj* o) {
     list.prev = &v->link;
     last->next = &v->link;
 }
-// ... out of it again
 void poll_remove(ListHead& list, LevelScriptObj* o) {
     for (ListHead* n = list.next.get(); n != &list; n = n->next.get()) {
         auto* v = reinterpret_cast<ValueNode*>(n);
@@ -240,12 +224,11 @@ void poll_remove(ListHead& list, LevelScriptObj* o) {
     }
 }
 
-// whether the entity is in the handler's frame of entities (0x159a4)
 bool entity_names(const ScriptEntity* e, const LevelScriptObj* o);
 
-}  // namespace
+}
 
-// @gow1 000159a4  an entity's slot names this handler (one of its 12 (instance, id) pairs)
+// @gow1 000159a4
 bool entity_names_handler(const ScriptEntity* e, const LevelScriptObj* o) {
     for (int i = 0; i < 12; ++i)
         if (u32(e->_30[i]) == addr_of(o->instance.get()) && s16(u16(e->_60[i])) == s16(u16(o->rec_4a))) return true;
@@ -254,22 +237,21 @@ bool entity_names_handler(const ScriptEntity* e, const LevelScriptObj* o) {
 
 namespace {
 bool entity_names(const ScriptEntity* e, const LevelScriptObj* o) { return entity_names_handler(e, o); }
-}  // namespace
+}
 
-// @gow1 0001f78c  the handler's world level is going (its kObjStateDestroy)
+// @gow1 0001f78c
 u32 handler_level_going(LevelScriptObj* o) {
     engine::ObjClass* c1 = g_006cffd0[engine::kClassInstance].get();
     auto* level = static_cast<engine::ObjClass*>(c1->vt->slot_50(c1, o->instance.get()));
     return u16(reinterpret_cast<engine::NodeLevel*>(level)->parent->hdr.state) & engine::kObjStateDestroy;
 }
 
-// @gow1 0001a964  the handler's instance is kept in its record (0xdc2c0)
+// @gow1 0001a964
 u32 handler_instance_kept(LevelScriptObj* o) {
     return record_mark_instance(&g_visited_records[s16(o->record)], o->instance.get());
 }
 
-// @gow1 00019ca0  a handler waiting for its level, by priority (0x7fffffff: at the end; else before the
-// first with a larger one)
+// @gow1 00019ca0
 void pending_add(LevelScriptObj* o, s32 priority) {
     ScriptEntityLists& l = g_script_entity_lists;
     auto* p = static_cast<PendingObj*>(mem::pool_alloc(l.pools[13].get()));
@@ -293,12 +275,10 @@ void pending_add(LevelScriptObj* o, s32 priority) {
     prev->next = &p->link;
 }
 
-// the trigger types' messages
-
-// @gow1 00022c18 @gow1 00022ce4 @gow1 00022db0  only keep / restore
+// @gow1 00022c18 @gow1 00022ce4 @gow1 00022db0
 void trigger_message(LevelScriptObj* o, void* from, s32 what) { keep_or_restore(o, from, what); }
 
-// @gow1 00022e7c  0: a type-1 trigger sets its instance's +0xf0 to 2
+// @gow1 00022e7c
 void trigger_message_e7c(LevelScriptObj* o, void* from, s32 what) {
     if (what == 0) {
         if (u16(o->rec_4c) == 1) *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o->instance.get()) + 0xf0) = 2;
@@ -307,7 +287,7 @@ void trigger_message_e7c(LevelScriptObj* o, void* from, s32 what) {
     keep_or_restore(o, from, what);
 }
 
-// @gow1 00023ce4  fires on event 2 from an entity
+// @gow1 00023ce4
 void trigger_message_on2(LevelScriptObj* o, void* from, s32 what) {
     if (from && what == 2) {
         trigger_fire(o, static_cast<ScriptEntity*>(from));
@@ -316,7 +296,7 @@ void trigger_message_on2(LevelScriptObj* o, void* from, s32 what) {
     keep_or_restore(o, from, what);
 }
 
-// @gow1 00023bdc  fires on event 4 from an entity
+// @gow1 00023bdc
 void trigger_message_on4(LevelScriptObj* o, void* from, s32 what) {
     if (from && what == 4) {
         trigger_fire(o, static_cast<ScriptEntity*>(from));
@@ -325,9 +305,7 @@ void trigger_message_on4(LevelScriptObj* o, void* from, s32 what) {
     keep_or_restore(o, from, what);
 }
 
-// @gow1 000238a8  polled (list_539520) unless its mode is 1 or 5, waits for its level (priority 10000); on
-// event 1 it fires by mode: 1 its instance kept, 2 the entity came from its instance, 3 any entity, 4 an
-// entity naming it, 5 always
+// @gow1 000238a8
 void trigger_message_on1(LevelScriptObj* o, void* from, s32 what) {
     ScriptEntityLists& l = g_script_entity_lists;
     auto* e = static_cast<ScriptEntity*>(from);
@@ -357,8 +335,7 @@ void trigger_message_on1(LevelScriptObj* o, void* from, s32 what) {
     if (fire) trigger_fire(o, e);
 }
 
-// @gow1 000235f4  polled (list_539528) unless mode 1; on event 6 it fires by mode: 1 its level not going,
-// 2 the entity came from its instance, 3 any entity, 4 an entity naming it
+// @gow1 000235f4
 void trigger_message_on6(LevelScriptObj* o, void* from, s32 what) {
     ScriptEntityLists& l = g_script_entity_lists;
     auto* e = static_cast<ScriptEntity*>(from);
@@ -391,11 +368,9 @@ bool listener_matches(LevelScriptObj* o, ScriptEntity* e) {
     const u32 id = script_listener_id(reinterpret_cast<ScriptObj*>(o));
     return id == 0 || (e && u16(e->id) == id);
 }
-}  // namespace
+}
 
-// @gow1 000231a4  the game flow trigger (polled on list_539530): event 2 from its entity with its condition
-// (+0xb8) true and re-armed asks the flow for 0xe; events 4 / 6 (from an entity) with the condition ask
-// for -1; event 5 fires it by mode (2 an entity naming it, 3 an entity from its instance, 1 any)
+// @gow1 000231a4
 void trigger_message_flow(LevelScriptObj* o, void* from, s32 what) {
     ScriptEntityLists& l = g_script_entity_lists;
     auto* e = static_cast<ScriptEntity*>(from);
@@ -445,15 +420,13 @@ void trigger_message_flow(LevelScriptObj* o, void* from, s32 what) {
     trigger_fire(o, e);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
 namespace {
-// the type of 0x4d1100: ten parameters, then how often it was let through (enabled_counted) and dropped
 struct CountedTrigger : LevelScriptObj {
-    ScriptParam p[10];   // 0xa8 [0] the most times it may fire (0 any), [2] the condition when its level is
-                         //      in, [3] the condition when an entity drops
+    ScriptParam p[10];   // 0xa8
     be<u32> count;       // 0xf8
     be<u32> drops;       // 0xfc
 };
@@ -462,12 +435,9 @@ struct CountedTrigger : LevelScriptObj {
 GOWC_OFFSET(CountedTrigger, count, 0xf8);
 #pragma clang diagnostic pop
 GOWC_SIZE(CountedTrigger, 0x100);
-}  // namespace
+}
 
-// @gow1 00027080  the counted trigger: it waits for its level (at the end); when the level is in, an instance
-// the record does not keep gets its script group back, else with its condition (+0xb8) it fires at once;
-// each drop counts, and a drop from an entity with the other condition (+0xc0) fires it (at least 0.25 s);
-// its last firing and both counts are kept while the level is away
+// @gow1 00027080
 void trigger_message_counted(LevelScriptObj* o, void* from, s32 what) {
     auto* t = static_cast<CountedTrigger*>(o);
     ScriptEntityLists& l = g_script_entity_lists;
@@ -511,19 +481,14 @@ void trigger_message_counted(LevelScriptObj* o, void* from, s32 what) {
 }
 
 namespace {
-// the type of 0x4d10d8: eleven parameters, then how often it fired (kept while its level is away)
 struct CountedTrigger11 : LevelScriptObj {
-    ScriptParam p[11];   // 0xa8 [7] keep its state anyway (int), [8] the condition when its level is in,
-                         //      [9] the condition when an entity drops
+    ScriptParam p[11];   // 0xa8
     be<u32> count;       // 0x100
 };
 GOWC_SIZE(CountedTrigger11, 0x104);
-}  // namespace
+}
 
-// @gow1 00028df8  as 0x27080 without the drop count: it waits for its level; when the level is in, an
-// instance the record does not keep gets its script group back, else with its condition (+0xe8) it fires at
-// once; a drop from an entity with the other condition (+0xf0) fires it (at least 0.25 s); its last firing
-// and count are kept while the level is away when it was re-armed, or else when its +0xe0 says so
+// @gow1 00028df8
 void trigger_message_counted11(LevelScriptObj* o, void* from, s32 what) {
     auto* t = static_cast<CountedTrigger11*>(o);
     ScriptEntityLists& l = g_script_entity_lists;
@@ -564,8 +529,7 @@ void trigger_message_counted11(LevelScriptObj* o, void* from, s32 what) {
     }
 }
 
-// @gow1 0001c844  an object polled every frame (list_539518) once its level is in (at the end of the waiting
-// ones); out of the list when dropped
+// @gow1 0001c844
 void polled_message(LevelScriptObj* o, void* from, s32 what) {
     ScriptEntityLists& l = g_script_entity_lists;
     if (what == 0) {
@@ -576,4 +540,4 @@ void polled_message(LevelScriptObj* o, void* from, s32 what) {
     if (what == 6 && !from) poll_remove(l.list_539518, o);
 }
 
-}  // namespace gowc::game
+}

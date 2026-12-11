@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the TAndF ("turn and flourish") actor, a crank or
-// wheel the player winds up (0x6dc00..0x6f3dc), and the IO_TAndF behaviour on its HFSM (0xe01dc, 0xe0104,
-// 0x3678ac..0x368074).
-// The actor (vtable 0x4d1d88) is like a chest (chest.cpp): its wind position (+0x1d0) runs 0..1 while the
-// player turns it and becomes 2 when done (the flourish). Without "Use Sync Joint" the position drives its
-// IO TandF Anim; with it the instance itself rises with the player's sync joint and falls back when let go.
-// It posts event 0x3ff (percentage, speed * 100) like a chest and plays its loop / ratchet / flourish sounds
-// on its two class 26 nodes.
 #include "gow1/foe/actor_util.h"
 #include "gow1/game/game_object.h"
 #include "gow1/game/chest.h"
@@ -21,7 +13,7 @@
 #include "gow1/rope/creature.h"
 
 namespace gowc::engine {
-void c26_obj_set_pitch(void* o, s32 v);   // 0x1aebd8 (foe/stance_speed.cpp) a class-26 sound's pitch
+void c26_obj_set_pitch(void* o, s32 v);
 }
 #include "gow1/mem/heap.h"
 #include "gow1/vfs/tweak_template.h"
@@ -29,32 +21,31 @@ void c26_obj_set_pitch(void* o, s32 v);   // 0x1aebd8 (foe/stance_speed.cpp) a c
 #include <cmath>
 #include <cstring>
 
-namespace gowc::engine { be<f32>* vec4_set_up(be<f32>* v); }   // actor_root_b.cpp
+namespace gowc::engine { be<f32>* vec4_set_up(be<f32>* v); }
 extern "C" {
-// not decompiled yet
-extern gowc::be<gowc::f32> g_0052b750;   // the frame's scaled step
-extern gowc::be<gowc::f32> g_00539bf8;   // the gravity scale
-extern gowc::u8 g_0052bbc0[0x2c];        // +0x28: the "unset" height
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::f32> g_00539bf8;
+extern gowc::u8 g_0052bbc0[0x2c];
 }
 
 namespace gowc::game {
-extern be<u32> g_wad_info_prefilling;   // 0x561e54 behaviours.cpp
-u32 saved_tandf_find(engine::Instance* in, u8* state, void* actor);   // 0xdc360 behaviours.cpp
+extern be<u32> g_wad_info_prefilling;
+u32 saved_tandf_find(engine::Instance* in, u8* state, void* actor);
 u8* level_perm_or_innermost();
-}  // namespace gowc::game
+}
 
 
 
 namespace gowc::engine {
 
-extern const ActorFn k_grab_handles_vt[2];               // 0x4d1c78 actor.cpp
-void* grab_handles_alloc(u32);                           // 0xd8d5c actor.cpp
-void grab_handles_find(GrabHandles* h, Model* model);    // 0xd8b54 actor.cpp
-void c26_obj_stop(struct C26Obj* o);                     // 0x1b04a0
-void c26_obj_play(struct C26Obj* o, u32 sound);          // 0x1af2f0
+extern const ActorFn k_grab_handles_vt[2];
+void* grab_handles_alloc(u32);
+void grab_handles_find(GrabHandles* h, Model* model);
+void c26_obj_stop(struct C26Obj* o);
+void c26_obj_play(struct C26Obj* o, u32 sound);
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);                   // 0xe052c push_pull.cpp
-u32 actor_slot_ret0(Actor*);                             // actor.cpp
+PushPullData* push_pull_data(Hfsm* h);
+u32 actor_slot_ret0(Actor*);
 void actor_slot_nop(Actor*);
 f32 actor_slot_one(Actor*);
 void actor_set_facing(Actor* a, Vec4 v);
@@ -63,14 +54,13 @@ f32 push_object_slot_two(PushObject*);
 f32 push_object_slot_half(PushObject*);
 void push_object_slot_vec_nop(PushObject*, Vec4);
 
-// the TAndF template entry (0x170 bytes, tandf_init 0x6db64 in game_templates.cpp)
 struct TandfTemplate {
     u8 _00[0x14];
-    be<f32> acc;                  // 0x14 added to the speed each frame while turned
-    be<f32> dec;                  // 0x18 taken off per second otherwise
+    be<f32> acc;                  // 0x14
+    be<f32> dec;                  // 0x18
     be<f32> max_windup;           // 0x1c
     be<f32> max_unwind;           // 0x20
-    be<f32> tf_time;              // 0x24 the input pause after which it unwinds
+    be<f32> tf_time;              // 0x24
     char grab_sound[0x18];        // 0x28
     char tandf_loop[0x18];        // 0x40
     char flourish_sound[0x18];    // 0x58
@@ -81,56 +71,54 @@ struct TandfTemplate {
     char io_tandf_anim[0x18];     // 0xd0
     char io_flourish_anim[0x18];  // 0xe8
     char io_idle_anim[0x18];      // 0x100
-    be<f32> final_sync_y;         // 0x118 the height (/16) a sync-joint TAndF rises to
-    be<s32> ratch_fcount;         // 0x11c forward ratchet clicks over the whole turn
-    be<s32> ratch_bcount;         // 0x120 backward ones
+    be<f32> final_sync_y;         // 0x118
+    be<s32> ratch_fcount;         // 0x11c
+    be<s32> ratch_bcount;         // 0x120
     char ratch_fwd_sound[0x18];   // 0x124
     char ratch_back_sound[0x18];  // 0x13c
-    be<u32> bits;                 // 0x154 1 Use Sync Joint, 2 Show R2
+    be<u32> bits;                 // 0x154
     be<f32> handle_y_range;       // 0x158
     be<f32> handle_xz_range;      // 0x15c
-    be<f32> handle_angle;         // 0x160 degrees
+    be<f32> handle_angle;         // 0x160
     be<f32> handle_behind_range;  // 0x164
     be<f32> full_volume_y_vel;    // 0x168
-    be<s16> max_volume_change;    // 0x16c per second
+    be<s16> max_volume_change;    // 0x16c
     u8 _16e[2];
 };
 GOWC_SIZE(TandfTemplate, 0x170);
 
-// the sounds a frame asks for (+0x1d8)
 enum : u32 {
-    kTandfLooping = 0x008,   // the loop plays on body2
+    kTandfLooping = 0x008,
     kTandfGrab = 0x010,
     kTandfReset = 0x020,
     kTandfFlourish = 0x040,
-    kTandfGrabbed = 0x080,   // the grab sound played (kept until let go)
+    kTandfGrabbed = 0x080,
     kTandfRatchFwd = 0x100,
     kTandfRatchBack = 0x200,
-    kTandfLift = 0x400,      // a sync-joint TAndF reached the top (the hero's lift voice)
+    kTandfLift = 0x400,
 };
-// +0x1e0
 enum : u32 {
-    kTandfHasIdle = 1,   // the IO Idle Anim exists
-    kTandfHeld = 2,      // somebody turns it (its base height taken)
-    kTandfDone = 4,      // flourished
+    kTandfHasIdle = 1,
+    kTandfHeld = 2,
+    kTandfDone = 4,
 };
 
 struct Tandf : Actor {
     bep<TandfTemplate> tmpl;    // 0x1ac
     be<f32> speed;              // 0x1b0
-    be<s32> percent;            // 0x1b4 last posted (event 0x3ff)
+    be<s32> percent;            // 0x1b4
     be<s32> speed_percent;      // 0x1b8
-    be<u32> event_arg;          // 0x1bc the IO_TAndF data's +4
-    be<s32> current_anim;       // 0x1c0 0 turn, 1 flourish, 2 idle (-1 none)
-    be<u32> event_instance;     // 0x1c4 the turning actor's instance
-    bep<Obj> anim;              // 0x1c8 the model's animation player
+    be<u32> event_arg;          // 0x1bc
+    be<s32> current_anim;       // 0x1c0
+    be<u32> event_instance;     // 0x1c4
+    bep<Obj> anim;              // 0x1c8
     bep<GrabHandles> handles;   // 0x1cc
-    be<f32> wind;               // 0x1d0 0..1 turned, 2 done (the saved state)
-    be<f32> base_y;             // 0x1d4 the instance's height when first held (g_0052bbc0 +0x28: unset)
-    be<u32> sounds;             // 0x1d8 kTandf*
-    be<s32> volume;             // 0x1dc the loop's volume (0..0x400)
-    be<u32> bits;               // 0x1e0 kTandfHasIdle...
-    u8 always_on;               // 0x1e4 g_00539594 or a WadInfo prefill was running at construction
+    be<f32> wind;               // 0x1d0
+    be<f32> base_y;             // 0x1d4
+    be<u32> sounds;             // 0x1d8
+    be<s32> volume;             // 0x1dc
+    be<u32> bits;               // 0x1e0
+    u8 always_on;               // 0x1e4
     u8 _1e5[3];
 };
 #pragma clang diagnostic push
@@ -145,51 +133,46 @@ namespace {
 be<u32>& instance_kind_flags(Instance* in) { return *reinterpret_cast<be<u32>*>(&in->children[13]); }
 be<f32>& anim_speed(Obj* anim) { return *reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(anim) + 0x3c); }
 u8* anim_record(Obj* anim) { return ptr<u8>(u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(anim) + 0x1c))); }
-f32 unset_y() { return *reinterpret_cast<const be<f32>*>(g_0052bbc0 + 0x28); }   // FLT_MAX
+f32 unset_y() { return *reinterpret_cast<const be<f32>*>(g_0052bbc0 + 0x28); }
 C26Obj* sound_node(bep<Obj>& n) { return reinterpret_cast<C26Obj*>(n.get()); }
 void play_named(bep<Obj>& node, const char* name) {
     if (void* s = find_named(name)) c26_obj_play(sound_node(node), addr_of(s));
 }
-// the turning actor's slot 11 (its grab state: +0xd6 the move, +0xe2 the sync joint)
 u8* turner_state(Actor* turner) { return reinterpret_cast<u8* (*)(Actor*)>(turner->vt.get()[11])(turner); }
-}  // namespace
-
-// ---- the unit's pools
+}
 
 // @gow1 0006ded0
 void tandf_free(void* p) { mem::pool_free(g_tandf_statics.pool.get(), p); }
-// @gow1 0006e054  a TAndF entry back to its pool
+// @gow1 0006e054
 void tandf_entry_free(void* p) { mem::pool_free(g_tandf_statics.tmpl_pool.get(), p); }
 // @gow1 0006e100
 void tandf_pool_destroy() {
     mem::pool_destroy(g_tandf_statics.pool.get());
     g_tandf_statics.pool = nullptr;
 }
-// @gow1 0006e13c  the pool (0x1f0-byte slots on the permanent level's heap), made once
+// @gow1 0006e13c
 void tandf_pool_create() {
     if (g_tandf_statics.pool) return;
     u8* level = game::level_perm_or_innermost();
     g_tandf_statics.pool = mem::pool_create(*reinterpret_cast<bep<mem::Heap>*>(level + 0x74), 0x1f0, 4, 4, 0x10);
 }
-// @gow1 0006e1ac  (the size argument is not used)
+// @gow1 0006e1ac
 void* tandf_alloc(u32) {
     if (!g_tandf_statics.pool) tandf_pool_create();
     return mem::pool_alloc(g_tandf_statics.pool.get());
 }
 
-// ---- the actor
-
-// @gow1 0006dc00  message 0x3f7: back to the start
+// @gow1 0006dc00
 void tandf_close(Tandf* a) {
     instance_kind_flags(a->instance.get()) = u32(instance_kind_flags(a->instance.get())) | 0x80200000u;
     a->wind = 0.0f;
     a->bits = u32(a->bits) & ~kTandfDone;
 }
 
-// @gow1 0006dc58  message 0x3f9 (nothing)
+// @gow1 0006dc58
 void tandf_msg_3f9(Tandf*) {}
 
-// @gow1 0006dcbc  event 0x3ff (wind percentage, speed * 100) posted when either changed
+// @gow1 0006dcbc
 void tandf_post_progress(f32 t, f32 len, f32 speed, Tandf* a) {
     const f32 scale = 100.0f;
     s32 pct = s32((t * scale) / len + 0.5f);
@@ -206,7 +189,7 @@ void tandf_post_progress(f32 t, f32 len, f32 speed, Tandf* a) {
     game::script_event_post(0x3ff, u32(pct), a->event_arg, u32(sp), ptr<Instance>(u32(a->event_instance)));
 }
 
-// @gow1 0006ddb8  the handle ranges from the template; whether it has an idle animation
+// @gow1 0006ddb8
 void tandf_load_template(Tandf* a) {
     TandfTemplate* t = a->tmpl.get();
     GrabHandles* h = a->handles.get();
@@ -224,13 +207,13 @@ void tandf_load_template(Tandf* a) {
     a->current_anim = -1;
 }
 
-// @gow1 0006de9c @gow2-open 0009a5d8 @gow2-open 000d5014 @gow2-open 000d5edc  slot 3
+// @gow1 0006de9c @gow2-open 0009a5d8 @gow2-open 000d5014 @gow2-open 000d5edc
 void tandf_reset(Tandf* a, u32) {
     actor_reset(a);
     tandf_load_template(a);
 }
 
-// @gow1 0006ea60  plays IO TandF Anim (0), IO Flourish Anim (1) or IO Idle Anim (2); nothing when missing
+// @gow1 0006ea60
 void tandf_play(Tandf* a, s32 which) {
     u8* rec = anim_record(a->anim.get());
     const char* name;
@@ -244,8 +227,7 @@ void tandf_play(Tandf* a, s32 which) {
     a->current_anim = which;
 }
 
-// @gow1 0006e21c  a sync-joint TAndF follows the turning actor's sync joint (its height above the base);
-// its vertical speed is what that took this frame
+// @gow1 0006e21c
 void tandf_follow_joint(Tandf* a) {
     Actor* turner = a->link2.get();
     u8* st = turner_state(turner);
@@ -258,8 +240,7 @@ void tandf_follow_joint(Tandf* a) {
     node_touch(in);
 }
 
-// @gow1 0006f0cc  a sync-joint TAndF without its turner: done, it rises to the top (gravity upwards, the
-// flourish sound when it gets there); otherwise it is reset and falls back to its base (the reset sound)
+// @gow1 0006f0cc
 void tandf_fall(Tandf* a) {
     const f32 dt = g_0052b750;
     Instance* in = a->instance.get();
@@ -313,24 +294,19 @@ void tandf_fall(Tandf* a) {
 }
 
 namespace {
-// the loop sound's pitch from a speed fraction (0..1 over -0x8000..0x7fff)
 void loop_pitch(Tandf* a, f32 frac) { engine::c26_obj_set_pitch(a->body2.get(), s32(frac * 65535.0f) - 0x8000); }
-// does a step from `prev` to `cur` cross a multiple of `step`?
 bool crosses(f32 prev, f32 cur, f32 step) { return s32(cur / step) != s32(prev / step); }
-}  // namespace
+}
 
-// @gow1 0006f3dc  slot 2, the frame: held, the speed builds up with the player's turning and the wind
-// position moves on until it completes (the flourish); let go, it unwinds. The animation (or, with a sync
-// joint, the height) follows, the loop sound's pitch and volume track the speed, and the ratchet clicks
-// every 1 / count of the turn.
+// @gow1 0006f3dc
 u32 tandf_update(Tandf* a, u32) {
     Instance* in = a->instance.get();
     const u32 old = a->sounds;
     a->sounds = old & kTandfGrabbed;
-    if (f32(a->base_y) == unset_y()) {   // the first frame
+    if (f32(a->base_y) == unset_y()) {
         const f32 y = in->local.m[13];
         a->base_y = y;
-        if (f32(a->wind) == 2.0f) {   // done in the saved state: straight to the end
+        if (f32(a->wind) == 2.0f) {
             if (!(u32(a->tmpl->bits) & 1)) {
                 tandf_play(a, 1);
                 anim_speed(a->anim.get()) = 100.0f;
@@ -355,7 +331,7 @@ u32 tandf_update(Tandf* a, u32) {
 
     TandfTemplate* t = a->tmpl.get();
     const f32 dt = g_0052b750;
-    f32 prev;   // the wind position (or the height above the base) before this frame
+    f32 prev;
     bool turning;
     if (!(u32(t->bits) & 1)) {
         prev = a->wind;
@@ -364,7 +340,7 @@ u32 tandf_update(Tandf* a, u32) {
         } else if (!free) {
             if (f32(a->wind) < 2.0f) {
                 if (*reinterpret_cast<be<s16>*>(turner_state(a->link2.get()) + 0xd6) != 0x60) {
-                    anim_speed(a->anim.get()) = 1.0f;   // not turning yet: the idle keeps playing
+                    anim_speed(a->anim.get()) = 1.0f;
                     return 0;
                 }
                 if (s32(a->current_anim) != 0) tandf_play(a, 0);
@@ -393,7 +369,7 @@ u32 tandf_update(Tandf* a, u32) {
         const f32 w = std::fmaf(sp * dt, 0.25f, w0);
         a->wind = w;
         if (!(w >= 1.0f)) {
-            const f32 input = rope::g_grab_search._28;   // 0x53aef4 (s74: was an unwritten stub)
+            const f32 input = rope::g_grab_search._28;
             if (input <= 0.0f) {
                 sp = sp + f32(t->acc);
                 if (f32(t->max_windup) <= sp) sp = t->max_windup;
@@ -447,7 +423,6 @@ u32 tandf_update(Tandf* a, u32) {
     if (!(u32(a->bits) & kTandfDone)) tandf_post_progress(a->wind, 1.0f, a->speed, a);
     t = a->tmpl.get();
     if (!(u32(t->bits) & 1)) {
-        // the animation follows the wind position; the loop plays while it is not at the start
         if (Obj* anim = a->anim.get()) {
             bool looping = false;
             if (f32(a->wind) == 2.0f) {
@@ -483,7 +458,6 @@ u32 tandf_update(Tandf* a, u32) {
             if (crosses(prev, w, step) || (prev == 0.0f && w != 0.0f)) a->sounds = u32(a->sounds) | kTandfRatchFwd;
         }
     } else {
-        // the loop's pitch and volume follow the vertical speed
         const f32 vy = a->vel.y;
         if (vy == 0.0f) {
             if (old & kTandfLooping) c26_obj_stop(sound_node(a->body2));
@@ -530,8 +504,7 @@ u32 tandf_update(Tandf* a, u32) {
     return 0;
 }
 
-// @gow1 0006eb68  (re)starts a TAndF actor on entry `t`: the level's saved wind position (unless it is
-// always on), its basis from the instance, grab handles, reset, the turn (or idle) animation, its sounds
+// @gow1 0006eb68
 void tandf_init(Tandf* a, TandfTemplate* t, u32 arg) {
     Instance* in = a->instance.get();
     in->_f8 = -1;
@@ -583,7 +556,7 @@ void tandf_init(Tandf* a, TandfTemplate* t, u32 arg) {
     if (have_saved) std::memcpy(&a->wind, saved, 4);
 }
 
-// @gow1 00355e98  slot 14
+// @gow1 00355e98
 GrabHandles* tandf_handles(Tandf* a) { return a->handles; }
 
 void tandf_destruct(Tandf* a);
@@ -601,14 +574,14 @@ const ActorFn k_tandf_vt[31] = {   // @gow1 004d1d88
 };
 #undef AF
 
-// @gow1 0006df74 @gow1 0006dfe4  slot 0
+// @gow1 0006df74 @gow1 0006dfe4
 void tandf_destruct(Tandf* a) {
     GrabHandles* h = a->handles.get();
     a->vt = k_tandf_vt;
     if (h) reinterpret_cast<void (*)(GrabHandles*)>(h->vt.get()[1])(h);
     engine::actor_destruct_body(a);
 }
-// @gow1 0006df00  slot 1
+// @gow1 0006df00
 void tandf_delete(Tandf* a) {
     tandf_destruct(a);
     tandf_free(a);
@@ -623,18 +596,15 @@ void tandf_construct(Tandf* a, Obj* owner, TandfTemplate* t, u32 arg) {
     tandf_init(a, t, arg);
 }
 
-// =========================================================================================================
-// IO_TAndF: the behaviour on a TAndF actor's HFSM (the IO_CSM shape, chest.cpp)
-
 struct IoTandfData {
-    be<s32> entry;    // 0x00 TAndF template entry
-    be<u32> arg;      // 0x04 the actor's event arg
+    be<s32> entry;    // 0x00
+    be<u32> arg;      // 0x04
 };
 
 struct IoTandf : Behaviour {
     BehaviourListener<Tandf> listener;   // 0x04
     HfsmState root;                      // 0x10
-    HfsmChildState idle;                 // 0x14 the first state
+    HfsmChildState idle;                 // 0x14
     HfsmChildState used;                 // 0x1c
 };
 #pragma clang diagnostic push
@@ -648,7 +618,6 @@ GOWC_SIZE(IoTandf, 0x24);
 namespace {
 IoTandf* io_tandf_of_root(HfsmState* root) { return reinterpret_cast<IoTandf*>(reinterpret_cast<u8*>(root) - 0x10); }
 
-// the actor made (first time) or restarted from the HFSM's data, tied to the listener
 void io_tandf_start(IoTandf* b, Hfsm* h) {
     auto* data = reinterpret_cast<IoTandfData*>(push_pull_data(h));
     const u32 arg = data->arg;
@@ -664,10 +633,9 @@ void io_tandf_start(IoTandf* b, Hfsm* h) {
     b->listener.target = a;
     if (a) *reinterpret_cast<bep<void>*>(reinterpret_cast<u8*>(a) + 0x19c) = &b->listener;
 }
-}  // namespace
+}
 
-// @gow1 00367ab4  idle: 100 runs the actor's frame, 0x3f7 resets it, 0x40c / 0x3f1 (used) go to `used`,
-// 0x7c restarts it
+// @gow1 00367ab4
 HfsmState* io_tandf_idle_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<IoTandf*>(h->behaviour.get());
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -700,7 +668,7 @@ HfsmState* io_tandf_idle_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return parent->vt->handle(parent, h, msg);
 }
 
-// @gow1 00367e08  used: only 0x7c (restart) is its own
+// @gow1 00367e08
 HfsmState* io_tandf_used_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* b = static_cast<IoTandf*>(h->behaviour.get());
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -718,7 +686,6 @@ HfsmState* io_tandf_enter(Behaviour* bb, Hfsm* h, HfsmMsg*) {
     return &b->idle;
 }
 
-// the listener (vtable 0x4d31d0): dropping it deletes the actor it drives (+4)
 void io_tandf_listener_destruct(BehaviourListener<Tandf>* l);
 void io_tandf_listener_delete(BehaviourListener<Tandf>* l);
 // @gow1 003678ac
@@ -735,7 +702,7 @@ namespace {
 void delete_owned(Tandf* a) {
     if (a) reinterpret_cast<void (*)(Tandf*)>(a->vt.get()[1])(a);
 }
-}  // namespace
+}
 
 // @gow1 003679fc
 void io_tandf_listener_destruct(BehaviourListener<Tandf>* l) {
@@ -750,7 +717,7 @@ void io_tandf_listener_delete(BehaviourListener<Tandf>* l) {
     mem::free_checked(l);
 }
 
-HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);                 // hero_break.cpp
+HfsmState* hfsm_state_handle_none(HfsmState*, Hfsm*, HfsmMsg*);
 void hfsm_state_exit_none(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*);
 void hfsm_child_state_exit(HfsmState* self, HfsmState* next, Hfsm* h, HfsmMsg* msg);
 
@@ -763,26 +730,26 @@ void io_tandf_destroy(Behaviour* bb);
 
 static const BehaviourVt k_io_tandf_vt = {io_tandf_destruct, io_tandf_destroy, io_tandf_enter};   // @gow1 004d3198
 
-// @gow1 00368074  slot 0
+// @gow1 00368074
 void io_tandf_destruct(Behaviour* bb) {
     auto* b = static_cast<IoTandf*>(bb);
     b->vt = &k_io_tandf_vt;
     b->listener.vt = k_io_tandf_listener_vt;
-    delete_owned(b->listener.target.get());   // (+8: the target, as on the PS3)
+    delete_owned(b->listener.target.get());
     b->listener.vt = k_listener_base_vt;
     b->vt = &g_behaviour_base_vt;
 }
-// @gow1 00367fd4  slot 1
+// @gow1 00367fd4
 void io_tandf_destroy(Behaviour* bb) {
     io_tandf_destruct(bb);
     mem::free(bb);
 }
 
-// @gow1 000e0104  IO_TAndF's behaviour-type create slot
+// @gow1 000e0104
 void* io_tandf_create(behavior::BehaviorType*) {
     auto* o = static_cast<IoTandf*>(mem::heap_alloc(mem::heap_current(), sizeof(IoTandf), 0x10));
     o->vt = &k_io_tandf_vt;
-    o->listener.vt = k_listener_base_vt;   // the base constructor's table, replaced right away
+    o->listener.vt = k_listener_base_vt;
     o->listener.target = nullptr;
     o->listener.vt = k_io_tandf_listener_vt;
     o->listener.object = nullptr;
@@ -794,4 +761,4 @@ void* io_tandf_create(behavior::BehaviorType*) {
     return o;
 }
 
-}  // namespace gowc::engine
+}

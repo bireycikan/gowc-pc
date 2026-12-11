@@ -1,6 +1,3 @@
-// SuperMedo GoW Collection decomp: mark every TOC slot as a constant 32-bit pointer so the decompiler
-// folds "r2 + off" loads into the global they point at.
-// args: <toc section start hex> <toc section end hex>
 //@category SuperMedo
 import ghidra.app.script.GhidraScript;
 import ghidra.docking.settings.Settings;

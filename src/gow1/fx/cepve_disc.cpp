@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CEPVEDisc_emitterPV (vt 0x4d8958).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,12 +12,12 @@ namespace gowc::fx {
 
 struct CepveDisc {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x3cd06b6c float
-    SharedPtr<EvalBase> b;           // +0x0c  0x47aeb4ff float
-    SharedPtr<EvalBase> c;           // +0x14  0xc1406a0d float
-    SharedPtr<EvalBase> d;           // +0x1c  0xd91ef443 float
-    SharedPtr<EvalBase> e;           // +0x24  0x102a2ef0 vector
-    SharedPtr<EvalBase> f;           // +0x2c  0x73523e97 vector
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
+    SharedPtr<EvalBase> e;           // +0x24
+    SharedPtr<EvalBase> f;           // +0x2c
 };
 GOWC_OFFSET(CepveDisc, a, 0x04);
 GOWC_OFFSET(CepveDisc, f, 0x2c);
@@ -133,4 +132,4 @@ u32 cepve_disc_serialize(CepveDisc* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

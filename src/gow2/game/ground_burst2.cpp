@@ -1,11 +1,3 @@
-// SuperMedo GoW Collection decomp: GOW2's SCR_FollowPlayer script run (0x13d6e4, registered in tmove2.cpp) and the
-// handle it spawns (0x13d340).
-//
-// The run drops a segment 160 units down from the creature's joint (the template's +0x24 joint hash; or its
-// instance's own matrix), on the ground there an effect (template +0x20) facing up, and a C4 handle that waits the
-// template's delay (+0x14, in frames of time group 0) and then sets off the template's concussion burst (+0x1c
-// sub-block) where the effect is, and ends the effect.
-
 #include <cstring>
 #include <bit>
 #include <cmath>
@@ -20,22 +12,22 @@
 #include "gow2/game/effect_handle2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;      // the handle table
-extern gowc::be<gowc::f32> g_0056bafc[3];   // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::u32> g_006b9ce8;      // the default collision level
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::f32> g_0056bafc[3];
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::u32> g_006b9ce8;
 }
 
 namespace gowc::orb {
 void fx_handle_construct_def_up2(FxHandle2* h, const engine::ObjDef* def, u32 flags, engine::Vec4 pos, engine::Vec4 up,
-                                 engine::Instance* parent, s32 joint);   // 0xc8624 (effect_handle2.cpp)
-}  // namespace gowc::orb
+                                 engine::Instance* parent, s32 joint);
+}
 
 namespace gowc::game {
-s32 model_find_joint2(engine::Model* m, u32 hash);   // 0x256c6c (creature2.cpp)
-u8* wad_level_by_kind2(u32 kind, u8* dflt);          // 0x44960 (play_fx2.cpp)
+s32 model_find_joint2(engine::Model* m, u32 hash);
+u8* wad_level_by_kind2(u32 kind, u8* dflt);
 engine::Instance* concussion_burst2(f32 damage, u32 owner_h, u8* inner, u8* level, const u8* t,
-                                    const engine::Mat4* m);   // 0x104af8 (concussion2.cpp)
+                                    const engine::Mat4* m);
 
 namespace {
 template <class T>
@@ -50,18 +42,14 @@ f32 half(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
-// a handle's object (entry {handle, instance, object}; 0 for a stale or invalid handle)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return w(e, 0) == h ? p8(w(e, 8)) : nullptr;
 }
-}  // namespace
+}
 
-// @gow2 0013d340  the ground burst's handle: o = its creature (+0x64), fx = the effect (+0x7c); either gone: ended.
-// Once its time (+0x74) reaches the template's delay (+0x14) the template's concussion burst (+0x1c sub-block, damage
-// the half float +0x16 of its +0xc block) goes off at the effect's place in the creature's level, the effect and the
-// handle end. The time runs at time group 0.
+// @gow2 0013d340
 void ground_burst_handle2(engine::C4Obj* s) {
     u8* co = reinterpret_cast<u8*>(s);
     const u32 owner = w(co, 0x64);
@@ -100,10 +88,7 @@ void ground_burst_handle2(engine::C4Obj* s) {
     at<be<f32>>(co, 0x74) = std::fmaf(f32(g_0056bafc[0]), f32(g_0056baf0), time);
 }
 
-// @gow2 0013d6e4  SCR_FollowPlayer run: the template (+0x6c: +0x18 bit 0 the creature's hit-volume target instead,
-// +0x20 the effect's hash, +0x24 a joint hash, +0x28 the effect's wad kind). One shot: the segment from the joint
-// 160 down; on ground that is not the creature itself, the effect there facing up and a ground_burst_handle2
-// handle (+0x64 the creature, +0x6c the template, +0x74 the time, +0x7c the effect's handle).
+// @gow2 0013d6e4
 void scr_follow_player2(engine::C4Obj* s) {
     u8* co = reinterpret_cast<u8*>(s);
     u8* c = handle_obj(w(co, 0x64));
@@ -153,7 +138,6 @@ void scr_follow_player2(engine::C4Obj* s) {
                 const auto* def = static_cast<const engine::ObjDef*>(engine::find_hashed(w(t, 0x20)));
                 engine::ObjClass* c22 = engine::class_by_type(22);
                 orb::FxHandle2* fx = orb::fx_handle_alloc2(p8(c22->vt->slot_48(c22)));
-                // NB the PS3 constructs without checking fx
                 if (fx) orb::fx_handle_construct_def_up2(fx, def, 0, pt, engine::Vec4{0.0f, 1.0f, 0.0f, 0.0f}, nullptr, -1);
                 if (lvl) c22->vt->slot_44(c22);
                 u8* hh = reinterpret_cast<u8*>(c4_handle_spawn2(0x1000, reinterpret_cast<void*>(ground_burst_handle2)));
@@ -167,4 +151,4 @@ void scr_follow_player2(engine::C4Obj* s) {
     at<be<u16>>(co, 0x2a) = 0xffff;
 }
 
-}  // namespace gowc::game
+}

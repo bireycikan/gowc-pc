@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CUDEString_userData (vt 0x4d87c8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -14,8 +13,8 @@ namespace gowc::fx {
 
 struct CudeString {
     bep<const void> vt;   // +0x00
-    game::StdString a;    // +0x04  property 0x387380ba
-    game::StdString b;    // +0x20  property 0xdcb67730
+    game::StdString a;    // +0x04
+    game::StdString b;    // +0x20
 };
 GOWC_OFFSET(CudeString, a, 0x04);
 GOWC_OFFSET(CudeString, b, 0x20);
@@ -48,7 +47,6 @@ const EvalVt g_cude_string_vt = {
 static const char kUnknown[] =
     "Unknown property 0x%08x in evaluator loader CUDEString_userData.\n";
 
-// 7-bit packed length, then that many payload bytes - same shape as render::read_string.
 static void reader_assign_string(game::StdString* dst, core::Reader* r) {
     u32 length = 0;
     u32 shift = 0;
@@ -132,4 +130,4 @@ u32 cude_string_serialize(CudeString* self, EvalBinWriter* w, void* helper) {
     return eval_serialize_header(self, 0x3c, w, helper) + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

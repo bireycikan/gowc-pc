@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a creature's combat controller choosing its next move
-// (the "CombatFile" unit 0xca234-0xd906c, layout in foe/combat_ctl.h). While a move plays, its
-// follow-up links whose window holds the move's point are ranked (1: a plain one, 2: a combo held from an
-// earlier frame, 3: the rest, 4: flagged 0x1000) and one of the best is queued, unless what is queued already
-// ranks higher. Without a move, the links of the combat file's eight sets that match get a score and one of
-// the lowest-scored is queued. A link can also need a pad input (its kind's button pressed / released / held,
-// a stick direction relative to the creature, the player's speed), a magic the player could cast, and more.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -19,27 +12,25 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                 // the object handle table
-extern gowc::be<gowc::u32> g_player_obj;           // the player object (player.cpp): +8 its input
-extern gowc::be<gowc::u32> g_hero_cam;             // the hero camera (hero_camera.cpp): +2 its mode
-extern gowc::u8 g_0053aaa4[];                      // the player's state (+0x7e: the magic, +0x82: unlocks)
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::u8 g_0053aaa4[];
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);           // 0x1af2f0 level_sets.cpp
+void c26_obj_play(C26Obj* o, u32 sound);
 }
 
 namespace gowc::foe {
-void s70_dump_file(CombatCtl* c);   // TEMP s71 combat_moves.cpp
+void s70_dump_file(CombatCtl* c);
 
 using engine::Actor;
 using engine::vcall;
 
-// the frame the "magic out" sound last played (one a frame)
 be<s32> g_magic_out_frame = 0;   // @gow1 00560a2c
 
-// a link kind's pad button (bit of the pad's +0x28 / +0x2c words), -1: the kind has its own test
 const s8 k_link_kind_button[0x18] = {   // @gow1 00474680
     -1, 6, 7, 4, 5, 2, 0, 9, 3, 1, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0,
 };
@@ -58,21 +49,17 @@ u8* handle_obj(u32 h) {
     return ptr<u8>(u32(fld<be<u32>>(e, 8)));
 }
 
-// the button table read as the PS3 does (kinds 0x18..0x7f and negative ones read past it into other data in
-// the original; the combat files only use 0..0x16)
 s32 kind_button(s8 kind) {
     if (kind < 0 || kind >= s8(sizeof(k_link_kind_button))) return -1;
     return k_link_kind_button[kind];
 }
 
-// minus the dot product of an instance row with a stick direction (as the PS3 rounds it)
 f32 row_dot(const be<f32>* row, f32 sx, f32 sy, f32 sz) {
     const f32 a = f32(row[0]) * sx;
     const f32 b = std::fmaf(-f32(row[1]), sy, -a);
     return std::fmaf(-f32(row[2]), sz, b);
 }
 
-// a queued / candidate link's rank (see the top of the file); `combo` is the bit test for a combo (_1d 3)
 s32 link_rank(const CombatLink* l, s32 combo) {
     s32 r = 1;
     if (l->kind != 0xb) r = l->_1d == 3 ? combo : 3;
@@ -80,17 +67,16 @@ s32 link_rank(const CombatLink* l, s32 combo) {
     return r;
 }
 
-}  // namespace
+}
 
-// @gow1 000c9ae8  the creature the controller is after: in a tied move (+0xe & 0x60) the tie when there is one,
-// else the target (null when the handle is stale)
+// @gow1 000c9ae8
 Actor* combat_target(CombatCtl* c) {
     u32 h = c->target;
     if (c->playing && (u16(fld<be<u16>>(c->move.get(), 0xe)) & 0x60) && u32(c->tie)) h = c->tie;
     return reinterpret_cast<Actor*>(handle_obj(h));
 }
 
-// @gow1 000c9b78  the target's controller +0x1b0 (event 20's param), -2 without a target or controller
+// @gow1 000c9b78
 s32 combat_target_param(CombatCtl* c) {
     Actor* t = combat_target(c);
     if (!t) return -2;
@@ -98,14 +84,14 @@ s32 combat_target_param(CombatCtl* c) {
     return vcall<CombatCtl*>(t, 12)->_1b0;
 }
 
-// @gow1 000c9c1c  the target's +0x164 as an integer, -1 without one
+// @gow1 000c9c1c
 s32 combat_target_health(CombatCtl* c) {
     Actor* t = combat_target(c);
     if (!t) return -1;
     return s32(f32(t->_164));
 }
 
-// @gow1 000cba10  the target's listener mode (slot 3), -2 without a target or controller
+// @gow1 000cba10
 s32 combat_target_mode(CombatCtl* c) {
     Actor* t = combat_target(c);
     if (!t) return -2;
@@ -113,12 +99,7 @@ s32 combat_target_mode(CombatCtl* c) {
     return s16(vcall<u32>(t->listener.get(), 3));
 }
 
-// @gow1 000cbaa8  the pad and game conditions of link l: its kind's button test (_1d: 1 pressed, 2 released,
-// 3/4 held, 5 not held) or the kind's own test, the magic it needs (_1f: 7 an unlock bit, else the selected
-// magic must match and be castable; a refused kind 6 plays "SND_IG_MAGICOUT" once a frame), then the stick /
-// speed test (_1e: 1 slow, 2 full, 3/4 along/against the creature's row 0, 5/6 its row 2, 7/8/15 the player's
-// speed above 2/4/15; 9..14 the same on the right stick, only with the hero camera in mode 1). pad: the pad
-// state when the player drives the creature (0: none)
+// @gow1 000cbaa8
 u32 combat_link_allowed(CombatCtl* c, const CombatLink* l, u8* pad) {
     u8* pl = ptr<u8>(u32(g_player_obj));
     if (!pl) return 0;
@@ -284,9 +265,7 @@ u32 combat_link_allowed(CombatCtl* c, const CombatLink* l, u8* pad) {
     }
 }
 
-// @gow1 000cc1b0  the next move picked and queued (see the top of the file). point: the playing move's point
-// after this frame. pad is ignored while the game var 0 is set. A creature at +0x164 <= 0 with nothing queued
-// gets its kind 14 link (its death)
+// @gow1 000cc1b0
 void combat_choose(f32 point, CombatCtl* c, u32 pad) {
     if (game::game_var0() != 0) pad = 0;
     if (!c->combat_file) return;
@@ -296,10 +275,9 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
     const s32 b = combat_target_mode(c);
     const s32 y = combat_target_health(c);
     const CombatLink* cand[35];
-    if (s32(u32(c->creature->state)) < 0) s70_dump_file(c);   // TEMP s71
-    {   // TEMP s71 debug aid (GOWC_S71_KEY=<key>): R3 on Kratos plays that key of his combat file (combat_ctl_set_move)
+    if (s32(u32(c->creature->state)) < 0) s70_dump_file(c);
+    {
         static const char* const key = std::getenv("GOWC_S71_KEY");
-        // TEMP s79 debug aid (GOWC_S79_HEADKEY=<key>): R3 makes the main Hydra head (listener 250) play that key
         static const char* const hkey = std::getenv("GOWC_S79_HEADKEY");
         static bool hk_armed = false;
         if (hkey && pad && s32(u32(c->creature->state)) < 0 &&
@@ -318,7 +296,7 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
             return;
         }
     }
-    {   // TEMP s67: Kratos's link inputs on any new press
+    {
         static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
         const u32 nw = pad ? u32(fld<be<u32>>(ptr<u8>(pad), 0x28)) & ~u32(fld<be<u32>>(ptr<u8>(pad), 0x2c)) : 0;
         if (lg && nw && s32(u32(c->creature->state)) < 0) {
@@ -330,7 +308,6 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
     }
 
     if (c->playing) {
-        // the playing move's follow-ups
         u8* move = c->move;
         const u32 n = move[0x14];
         u8* table = move + u16(fld<be<u16>>(move, 6));
@@ -347,7 +324,7 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
             t = combat_seen_point(c, t);   // PC: the point a fixed step would see (issue #6)
             if (!(f32(u16(l->start)) / 65535.0f <= t)) continue;
             if (!(f32(u16(l->end)) / 65535.0f >= t)) continue;
-            {   // TEMP s80: Kratos's follow-up links of move 800 / 204 each frame (window, time, clip length)
+            {
                 static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
                 if (lg && s32(u32(c->creature->state)) < 0 && (s32(c->move_id) == 800 || s32(c->move_id) == 204))
                     std::fprintf(stderr, "s80lnk f%u m%d i%u lmove %d kind %d 1d %u win %u..%u flags %x tm %.4f len %.4f t %.4f pt %.4f q %u allow %u match %u b %d\n",
@@ -390,7 +367,6 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
         return;
     }
 
-    // no move: the combat file's eight link sets, when the player drives the creature
     if (pad) {
         s32 best = 0x7fffffff, count = 0;
         for (u32 set = 0; set < 8; set++) {
@@ -402,7 +378,7 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
             for (u32 i = 0; i < n; i++) {
                 u8* e = table + i * 4;
                 const auto* l = reinterpret_cast<const CombatLink*>(e + u16(fld<be<u16>>(e, 0)));
-                if (std::getenv("GOWC_HITLOG") && s32(l->a) >= 820 && s32(l->a) <= 840 && a >= 820 && a <= 840)   // TEMP s68
+                if (std::getenv("GOWC_HITLOG") && s32(l->a) >= 820 && s32(l->a) <= 840 && a >= 820 && a <= 840)
                     std::fprintf(stderr, "s68allow f%u set %u move %d la %d lb %d kind %d 1d %u 1e %d need %d allowed %u flags %x a %d b %d\n",
                                  u32(render::g_video.frame), set, s32(l->move), s32(l->a), s32(l->b), s32(l->kind), u32(l->_1d),
                                  s32(s8(l->_1e[0])), s32(s8(l->_1e[1])), combat_link_allowed(c, l, ptr<u8>(pad)), u32(l->flags), a, b);
@@ -429,11 +405,10 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
     }
 }
 
-// @gow1 000c9c30  the creature's health (+0x164) truncated to an int. NB for no creature the PS3 returns
-// whatever r0 held; 0 here. No callers.
+// @gow1 000c9c30
 s32 creature_health_int(const u8* cr) {
     if (!cr) return 0;
     return s32(f32(*reinterpret_cast<const be<f32>*>(cr + 0x164)));
 }
 
-}  // namespace gowc::foe
+}

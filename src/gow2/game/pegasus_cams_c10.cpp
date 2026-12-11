@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Pegasus flight's cameras, called by
-// the follow camera (follow_cam2.cpp) for the "PegProjCam" camera. Each checked against the asm.
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/model_obj.h"
@@ -11,33 +9,29 @@
 #include "gow1/core/trig.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::u8 g_0058dc30[0xec];        // the Pegasus table (unit_inits.cpp): +0xc8 the eye, +0xd8 row 1, +0xe8 a tangent
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::u8 g_0058dc30[0xec];
 }
 
 namespace gowc::game {
-u8* screen_obj2();                          // 0x11f528 (camera_object2.cpp)
-void peg_screen_frame_c12(u8* so);          // 0x12a39c (peg_screen_c12.cpp)
-void screen_turbulence_shake_c9(u8* src);   // 0x120c78 (pegasus_c9.cpp)
-f32 screen_speed_curve_c9();                // 0x11f534 (pegasus_c9.cpp)
+u8* screen_obj2();
+void peg_screen_frame_c12(u8* so);
+void screen_turbulence_shake_c9(u8* src);
+f32 screen_speed_curve_c9();
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
 be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
-// the node's matrix: its local one (+0x20) without a joint (+0x60 -1), else its world one (+0x70), updated first
-// when stale
 const engine::Mat4* xform_of(u8* in) {
     if (s16(*reinterpret_cast<be<u16>*>(in + 0x60)) == -1) return reinterpret_cast<const engine::Mat4*>(in + 0x20);
     if (u64(*reinterpret_cast<be<u64>*>(in + 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(in), engine::g_xform_stamp);
     return reinterpret_cast<const engine::Mat4*>(in + 0x70);
 }
-}  // namespace
+}
 
-// @gow2 00122e8c  the "PegProjCam" camera: the turbulence shake from the GBL's +0x290 values (screen +0x68c bit 2;
-// else +0x2d4); the camera matrix `mat` is the rider's (the screen's +4 +4 instance) at the camera node's place
-// (`def`'s matrix row 3), and its look made from it
+// @gow2 00122e8c
 void peg_proj_cam_c10(u8* def, u8* look, u8* mat) {
     const u32 g = u32(g_00576790);
     screen_turbulence_shake_c9(p8(g + ((u32(w(screen_obj2(), 0x68c)) & 2) ? 0x290 : 0x2d4)));
@@ -52,13 +46,7 @@ void peg_proj_cam_c10(u8* def, u8* look, u8* mat) {
     cam_look_from_mat(reinterpret_cast<const engine::Mat4*>(mat), reinterpret_cast<CamLook*>(look));
 }
 
-// @gow2 00123b2c  the "PegCamera01" camera. With the screen object: the turbulence shake (GBL +0x290 with screen
-// +0x68c bit 2, else +0x24c); `mat` row 1 the screen's +0x468, row 2 its +0x478 negated, row 0 row 1 x row 2, row 3
-// its +0x488. The eye is the screen's +0x498 moved along rows 0 / 1 by its +0x640 / +0x644 over +0x4e0 (when that is
-// above 0), times +0x4e4; row 1, the eye and tan of half the speed curve's angle (degrees) are kept in the Pegasus
-// table (+0xd8 / +0xc8 / +0xe8). Without one the camera node's matrix and the kept values are used. Then row 3 the
-// eye, row 2 the way from the look's point to it (w: eye w - look w), row 0 row 1 x row 2 and row 1 row 2 x row 0,
-// each normalised; the look's +0x30 the tangent, and the look made from the matrix.
+// @gow2 00123b2c
 void peg_camera01_c11(u8* def, u8* look, u8* mat) {
     u8* tb = g_0058dc30;
     f32 ex, ey, ez, ew, tn;
@@ -177,11 +165,7 @@ void peg_camera01_c11(u8* def, u8* look, u8* mat) {
 }
 
 
-// @gow2 0012b6f8  the point the camera (the screen object) holds the creature at, after its step (0x12a39c): the
-// camera's held joint (its +4's slot-13 control +0xea, the world joints of its model) and the creature's (its own
-// control +0xea, its model's +0x50 joints), each place scaled by the owner's +0x160 and the control's +0xf0 (w 1); the
-// creature's transform becomes the creature joint's inverse times the camera's, and the point is the creature's
-// +0x130 through it, its row 3 added once more (as the PS3 does)
+// @gow2 0012b6f8
 engine::Vec4* screen_hold_point_c10(engine::Vec4* out, u8* cam, u8* c) {
     peg_screen_frame_c12(cam);
     u8* cn = p8(w(cam, 4));
@@ -226,4 +210,4 @@ engine::Vec4* screen_hold_point_c10(engine::Vec4* out, u8* cam, u8* c) {
     return out;
 }
 
-}  // namespace gowc::game
+}

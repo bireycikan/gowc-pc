@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - GOW1 renderer: the shader object classes (see shader.h).
 #include "sdk/cxxrt.h"
 #include "gow1//render/shader.h"
 
@@ -18,13 +17,10 @@
 #include "sdk/gcm_inline.h"
 #include "sdk/libc.h"
 
-// not decompiled yet
 extern "C" {
 
-extern gowc::u8 g_007d92e0;   // skip alpha test when set
-extern gowc::u8 g_007d9468;   // a GOWShader option pair (two bits of the combination; engine 0x154024 sets it)
-// the default shader's tables (shader_hashes.cpp): +0x08 the GOWShader.fx path (guard +0), +0x1048 the
-// GOWShader combination hash, +0x204c..0x2054 the BasicShader parameter hashes, +0x20f0 g_Transforms[]
+extern gowc::u8 g_007d92e0;
+extern gowc::u8 g_007d9468;
 extern gowc::u8 g_007d7298[];
 }
 
@@ -32,7 +28,6 @@ namespace gowc::render {
 
 namespace {
 
-// The base class leaves slots 0x1c, 0x20, 0x24 and 0x2c pure: they all point at __cxa_pure_virtual.
 void pure_virtual_1c(Shader*, u32) { gowc::sdk::pure_virtual_called(); }
 void pure_virtual_20(Shader*, s32, const DrawEntry*) { gowc::sdk::pure_virtual_called(); }
 void pure_virtual_24(Shader*, s32, const DrawEntry*) { gowc::sdk::pure_virtual_called(); }
@@ -44,15 +39,15 @@ u64 pure_virtual_2c(Shader*, u32, u64) {
 void callback_shader_destruct(Shader* self) { destruct(static_cast<CallbackShader*>(self)); }
 void callback_shader_destroy(Shader* self) { destroy(static_cast<CallbackShader*>(self)); }
 
-}  // namespace
+}
 
-// @gow1 00212510  @gow1 0021250c
+// @gow1 00212510 @gow1 0021250c
 void gow_shader_end_pass(Shader*, s32, const DrawEntry*) {}
 
-// @gow1 003b47e8  @gow1 003c3d60 @gow2 003da1dc @gow2 003da1e0 @gow2 003da1f4 @gow2 003da3d0 @gow2 003da4d8 @gow2 003da4dc
+// @gow1 003b47e8 @gow1 003c3d60 @gow2 003da1dc @gow2 003da1e0 @gow2 003da1f4 @gow2 003da3d0 @gow2 003da4d8 @gow2 003da4dc
 void gs_shader_begin_pass(Shader*, s32, const DrawEntry*) {}
 
-// @gow1 003b47ec  @gow1 003c3d64
+// @gow1 003b47ec @gow1 003c3d64
 void gs_shader_end_pass(Shader*, s32, const DrawEntry*) {}
 
 const ShaderVt g_shader_vt = {   // @gow1 004d7fd0 @gow2 00512fe0
@@ -60,7 +55,7 @@ const ShaderVt g_shader_vt = {   // @gow1 004d7fd0 @gow2 00512fe0
     shader_end_draw, GOWC_SHADER_CAN_BATCH(shader_never_batch) pure_virtual_1c, pure_virtual_20, pure_virtual_24, shader_draw, pure_virtual_2c,
 };
 
-// @gow1 00211ec0 @gow2 0031f710  @gow1 00214420 @gow2 00167940  @gow1 00214fb0 @gow2 0031fd58  (slot 0x2c) the value as given
+// @gow1 00211ec0 @gow2 0031f710 @gow1 00214420 @gow2 00167940 @gow1 00214fb0 @gow2 0031fd58
 u64 shader_value_passthrough(Shader*, u32, u64 value) { return value; }
 
 namespace {
@@ -74,7 +69,7 @@ void basic_shader_destroy(Shader* self);
 void gow_shader_destruct(Shader* self);
 void gow_shader_destroy(Shader* self);
 
-}  // namespace
+}
 
 const ShaderVt g_callback_shader_vt = {   // @gow1 004d8008 @gow2 00518430
     callback_shader_destruct, callback_shader_destroy, callback_shader_write, callback_shader_set_constants,
@@ -85,9 +80,8 @@ const ShaderVt g_callback_shader_vt = {   // @gow1 004d8008 @gow2 00518430
 const ShaderVt g_basic_shader_vt = {   // @gow1 004d8040 @gow2 00513158
     basic_shader_destruct, basic_shader_destroy, shader_write_no_parameters, basic_shader_set_constants,
 #if GOWC_GAME == 2
-    // GOW2: the bind does GOW1's begin_pass work, the pass itself nothing
     shader_slot_10_nothing, shader_begin_draw, shader_end_draw, basic_shader_can_batch, basic_shader_bind2, gs_shader_begin_pass,
-    basic_shader_end_pass, shader_draw, shader_value_load,   // (GOW2 names 0x3da1f8, the same code)
+    basic_shader_end_pass, shader_draw, shader_value_load,
 #else
     shader_slot_10_nothing, shader_begin_draw, shader_end_draw, GOWC_SHADER_CAN_BATCH(basic_shader_can_batch) basic_shader_bind, basic_shader_begin_pass,
     basic_shader_end_pass, shader_draw, shader_value_load,
@@ -102,7 +96,6 @@ const ShaderVt g_gow_shader_vt = {   // @gow1 004d8078
 
 namespace {
 
-// The members both constructors set the same way: no parameter records, one pass, identity transform.
 void init_params_and_transform(Shader* self) {
     self->pass_count = 1;
     self->unk_34 = 1;
@@ -114,13 +107,13 @@ void init_params_and_transform(Shader* self) {
 }
 
 void clear_vertex_map(Shader* self) {
-    std::memset(self->vertex_map, 0, 8);           // the stream nibbles
-    std::memset(self->vertex_map + 8, 0, 2);       // the attribute mask
+    std::memset(self->vertex_map, 0, 8);
+    std::memset(self->vertex_map + 8, 0, 2);
 }
 
-}  // namespace
+}
 
-// @gow1 0020f7b0 @gow2 00165230  @gow1 0020fedc @gow2 0016595c
+// @gow1 0020f7b0 @gow2 00165230 @gow1 0020fedc @gow2 0016595c
 void construct(Shader* self) {
     self->vt = &g_shader_vt;
     clear_vertex_map(self);
@@ -129,7 +122,7 @@ void construct(Shader* self) {
     init_params_and_transform(self);
 }
 
-// @gow1 0020fe28 @gow2 001658a8  @gow1 0020fd74 @gow2 001657f4
+// @gow1 0020fe28 @gow2 001658a8 @gow1 0020fd74 @gow2 001657f4
 void construct(Shader* self, const SharedPtr<ShaderEffect>& effect) {
     self->vt = &g_shader_vt;
     self->effect.px = effect.px;
@@ -139,8 +132,7 @@ void construct(Shader* self, const SharedPtr<ShaderEffect>& effect) {
     init_params_and_transform(self);
 }
 
-// @gow1 003ad3d0 @gow2 003b80e8  map<ShaderKey, weak_ptr<Shader>>::erase(where): the node unlinked and freed with its
-// weak_ptr; the successor returned
+// @gow1 003ad3d0 @gow2 003b80e8
 ShaderCache::Node* shader_cache_erase_at(ShaderCache* c, ShaderCache::Node* where) {
     SharedCount* pn = where->value.second.pn.get();
     ShaderCache::Node* succ = c->erase(where);
@@ -148,8 +140,7 @@ ShaderCache::Node* shader_cache_erase_at(ShaderCache* c, ShaderCache::Node* wher
     return succ;
 }
 
-// @gow1 001f24d8 @gow2 0014bb18  the device's cache entries under the shader's effect key whose shader is gone are erased
-// (the one being destroyed among them: its use count is already 0)
+// @gow1 001f24d8 @gow2 0014bb18
 void gfx_drop_expired_shaders(Gfx* g, Shader* shader) {
     const ShaderEffect* effect = shader->effect.px.get();
     if (!effect) return;
@@ -165,16 +156,13 @@ void gfx_drop_expired_shaders(Gfx* g, Shader* shader) {
             it = shader_cache_erase_at(cache, it);
             continue;
         }
-        // weak_ptr<Shader> w = it->second; w.lock();
         atomic_add(&pn->weak_count, 1);
         if (s32(pn->use_count) != 0) {
-            // a failed lock "throws" bad_weak_ptr through the game's no-op boost::throw_exception (0x10aa8c),
-            // and the reference it did not take is released anyway
             if (!shared_add_ref_lock(pn)) boost_throw_exception(nullptr);
             shared_release(pn);
         }
         if (s32(pn->use_count) <= 0) {
-            it = shader_cache_erase_at(cache, it);   // (the node's weak_ptr released with it)
+            it = shader_cache_erase_at(cache, it);
         } else {
             it = ShaderCache::next(it);
         }
@@ -202,9 +190,8 @@ void destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-// @gow1 002123b8 @gow2 0031fab8 @gow2 0031fc08  @gow1 00212268
+// @gow1 002123b8 @gow2 0031fab8 @gow2 0031fc08 @gow1 00212268
 void construct(CallbackShader* self) {
-    // The base is built from a temporary empty shared_ptr, which is then released (it holds nothing).
     SharedPtr<ShaderEffect> no_effect;
     no_effect.px = nullptr;
     no_effect.pn = nullptr;
@@ -225,7 +212,7 @@ void construct(CallbackShader* self) {
     self->on_constants.object = 0;
 }
 
-// @gow1 00212208  @gow1 00212238 @gow2 0031fa58 @gow2 0031fa88
+// @gow1 00212208 @gow1 00212238 @gow2 0031fa58 @gow2 0031fa88
 void destruct(CallbackShader* self) {
     self->vt = &g_callback_shader_vt;
     destruct(static_cast<Shader*>(self));
@@ -238,14 +225,14 @@ void destroy(CallbackShader* self) {
     mem::free_checked(self);
 }
 
-// @gow1 0021254c @gow2 0017eb4c @gow2 0017eb0c  @gow1 0021258c
+// @gow1 0021254c @gow2 0017eb4c @gow2 0017eb0c @gow1 0021258c
 void construct(BasicShader* self) {
     construct(static_cast<Shader*>(self));
     self->vt = &g_basic_shader_vt;
     self->state = 0;
 }
 
-// @gow1 002125cc @gow2 0017ec34 @gow2 0017ebfc @gow2 0017ebc4 @gow2 0017eb8c  @gow1 00212604
+// @gow1 002125cc @gow2 0017ec34 @gow2 0017ebfc @gow2 0017ebc4 @gow2 0017eb8c @gow1 00212604
 void construct(GOWShader* self) {
     construct(static_cast<Shader*>(self));
     self->vt = &g_gow_shader_vt;
@@ -270,7 +257,7 @@ bool write_alpha_func(CellGcmContextData* ctx, u32 func, u32 ref) {
     return true;
 }
 
-}  // namespace
+}
 
 // @gow1 0020e180 @gow2 00163fdc
 void output_state_use_hash(void* state, ShaderPath* path, u32 hash, const char* error) {
@@ -328,14 +315,14 @@ void gcm_set_pass_state(u32 blend_mode, u32 kind, u32, u32 depth_mask, u32 alpha
 
 namespace {
 
-// @gow1 002120c8 @gow2 0031f918  (slot 0x08) the delegate, then the base's
+// @gow1 002120c8 @gow2 0031f918
 void callback_shader_write(Shader* self, u32 a, u32 b) {
     auto* s = static_cast<CallbackShader*>(self);
     if (delegate_set(s->on_write)) call_delegate_with(s->on_write, u32(s->user_data), a, b);
     shader_write_no_parameters(self, a, b);
 }
 
-// @gow1 00211f8c @gow2 0031f7dc  (slot 0x0c) the delegate (without the pass), then the base's records
+// @gow1 00211f8c @gow2 0031f7dc
 void callback_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item, u32 kind, u32 mode, ConstWriter* w) {
     auto* s = static_cast<CallbackShader*>(self);
     if (delegate_set(s->on_constants))
@@ -343,13 +330,13 @@ void callback_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item
     shader_set_constants(self, pass, item, kind, mode, w);
 }
 
-// @gow1 00211ec8 @gow2 0031f718  (slot 0x1c) the delegate only
+// @gow1 00211ec8 @gow2 0031f718
 void callback_shader_bind(Shader* self, u32 entry) {
     auto* s = static_cast<CallbackShader*>(self);
     if (delegate_set(s->on_bind)) call_delegate_with(s->on_bind, u32(s->user_data), self, entry);
 }
 
-// @gow1 003c3d80  @gow1 003c3d78  @gow1 003c3d70  (slot 0x2c) the 64-bit word at data
+// @gow1 003c3d80 @gow1 003c3d78 @gow1 003c3d70
 u64 shader_value_load(Shader*, u32 data, u64) { return *ptr<be<u64>>(data); }
 
 // @gow1 003c3f28 @gow2 003da3a0
@@ -375,57 +362,54 @@ void gow_shader_destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-// a draw item's material (DrawEntry::_08): three passes of 0x60 bytes
 struct DrawMaterialPass {
-    be<u32> flags;             // 0x00 texture clamp bits (BasicShader: 20 s, 22 t)
-    bep<Texture> texture;      // 0x04 null: the default texture
-    be<f32> color[4];          // 0x08 g_MaterialColor
-    u8 _18[0x20];              // 0x18 emissive, specular (model shader)
+    be<u32> flags;             // 0x00
+    bep<Texture> texture;      // 0x04
+    be<f32> color[4];          // 0x08
+    u8 _18[0x20];              // 0x18
     be<u32> blend_mode;        // 0x38
     u8 _3c[0x24];              // 0x3c
 };
 static_assert(sizeof(DrawMaterialPass) == 0x60);
 struct DrawMaterial {
-    be<u32> kind;                    // 0x000 gcm_set_pass_state's kind
+    be<u32> kind;                    // 0x000
     be<u32> _04;                     // 0x004
     be<u32> _08;                     // 0x008
     DrawMaterialPass passes[3];      // 0x00c
-    u8 two_sided;                    // 0x12c pass state 'separate' is its inverse
-    u8 no_alpha_select;              // 0x12d GowViewShader: alpha select 0 instead of the depth mask
+    u8 two_sided;                    // 0x12c
+    u8 no_alpha_select;              // 0x12d
 };
 static_assert(offsetof(DrawMaterial, two_sided) == 0x12c);
 
 u32 table_word(u32 off) { return *reinterpret_cast<const be<u32>*>(g_007d7298 + off); }
 
-}  // namespace
+}
 
 
-// @gow1 002131d0  @gow1 00212530  (slot 0x1c) an entry with a technique: one pass (0x212530 stores the
-// two words in the other order)
+// @gow1 002131d0 @gow1 00212530
 void basic_shader_bind(Shader* self, u32 entry) {
     if (!u32(*ptr<be<u32>>(entry + 8))) return;
     self->unk_34 = 1;
     self->pass_count = 1;
 }
 
-// @gow1 002133b0  the shader's technique, flat shading for key bit 11, positions + texcoord 0, the pass state
+// @gow1 002133b0
 void basic_shader_begin_pass(Shader* self, s32 pass, const DrawEntry* items) {
     if (!u32(items->_08)) return;
     const u64 key = items->key;
     auto* out = reinterpret_cast<OutputState*>(g_gfx->_0bc.get());
     out->technique = ptr<CompiledTechnique>(u32(static_cast<BasicShader*>(self)->state));
-    if ((key >> 11) & 1) cellGcmSetShadeMode(gCellGcmCurrentContext.get(), 1);   // method 0x1838
+    if ((key >> 11) & 1) cellGcmSetShadeMode(gCellGcmCurrentContext.get(), 1);
     shader_set_vertex_map(self, u64(5) << 32, 0x101);
     const auto* mat = ptr<DrawMaterial>(u32(items->_08));
     gcm_set_pass_state(mat->passes[pass].blend_mode, mat->kind, mat->_04, 0, 0, mat->two_sided ^ 1, -1);
 }
 
-// @gow1 002131ec @gow2 0017f82c  kind 1 (GOW2: any kind but 0): the node's 3x4 transform as a 4x4 g_Transforms[0], the
-// mesh matrix as g_Projection, the pass's colour and texture
+// @gow1 002131ec @gow2 0017f82c
 void basic_shader_set_constants(Shader*, s32 pass, const DrawEntry* item, u32 kind, u32, ConstWriter* w) {
     if (!u32(item->_08)) return;
 #if GOWC_GAME == 2
-    if (kind == 0) return;   // GOW2: cmpwi r6, 0; beq (GOW1: cmpwi r6, 1; bne)
+    if (kind == 0) return;
 #else
     if (kind != 1) return;
 #endif
@@ -445,13 +429,12 @@ void basic_shader_set_constants(Shader*, s32 pass, const DrawEntry* item, u32 ki
     const_writer_put_texture(w, texture_hash, tex, (flags >> 20) & 1, (flags >> 22) & 1, 0);
 }
 
-// @gow1 00213190 @gow2 0017f7ec  key bit 11: the method back to 0
+// @gow1 00213190 @gow2 0017f7ec
 void basic_shader_end_pass(Shader*, s32, const DrawEntry* items) {
     if ((u64(items->key) >> 11) & 1) cellGcmSetShadeMode(gCellGcmCurrentContext.get(), 0);
 }
 
-// @gow1 00213758 @gow2 0017fd78  kind 1: the skin transforms (g_Transforms[i] = joints[bones[i]], or the joints block as
-// g_Transforms[0] when the stream has no bone list), then the mesh matrix as g_Projection
+// @gow1 00213758 @gow2 0017fd78
 void gow_shader_set_constants(Shader*, s32, const DrawEntry* item, u32 kind, u32, ConstWriter* w) {
     if (!u32(item->_08) || kind != 1) return;
     auto* node = static_cast<StreamNode*>(item->node.get());
@@ -476,7 +459,7 @@ void gow_shader_set_constants(Shader*, s32, const DrawEntry* item, u32 kind, u32
     const_writer_put64(w, g_007d3200.projection, mesh->matrix);
 }
 
-// @gow1 00212514 @gow2 0017eaf0  (slot 0x1c) an entry with a technique: one pass
+// @gow1 00212514 @gow2 0017eaf0
 void gow_shader_bind(Shader* self, u32 entry) {
     if (!u32(*ptr<be<u32>>(entry + 8))) return;
     self->pass_count = 1;
@@ -486,7 +469,7 @@ void gow_shader_bind(Shader* self, u32 entry) {
 
 
 
-// @gow1 0021fc48 @gow2 00181f88  once per instance: every mesh of the grid gets a new BasicShader in each material slot
+// @gow1 0021fc48 @gow2 00181f88
 void game_model_instance_basic_shaders(GameModelInstance* inst) {
     if (u32(inst->_14) != 0) return;
     GameModel* m = inst->model.get();
@@ -513,9 +496,6 @@ void game_model_instance_basic_shaders(GameModelInstance* inst) {
     inst->_14 = 1;
 }
 
-// ---- GowViewShader (vtable 0x4d80b0): a GOWShader whose skinned draws use the view's projection
-// (Gfx::matrix_050) instead of the mesh matrix and pass 0's blend state. Nothing in GOW1 constructs one.
-
 namespace {
 
 void gow_view_shader_destruct(Shader* self);
@@ -524,7 +504,7 @@ void gow_view_shader_set_constants(Shader* self, s32 pass, const DrawEntry* item
                                    ConstWriter* w);
 void gow_view_shader_begin_pass(Shader* self, s32 pass, const DrawEntry* items);
 
-}  // namespace
+}
 
 const ShaderVt g_gow_view_shader_vt = {   // @gow1 004d80b0
     gow_view_shader_destruct, gow_view_shader_destroy, shader_write_no_parameters, gow_view_shader_set_constants,
@@ -532,13 +512,13 @@ const ShaderVt g_gow_view_shader_vt = {   // @gow1 004d80b0
     gow_shader_end_pass, shader_draw, shader_value_load,
 };
 
-// @gow1 0021263c  @gow1 00212674
+// @gow1 0021263c @gow1 00212674
 void construct_gow_view_shader(Shader* self) {
     construct(self);
     self->vt = &g_gow_view_shader_vt;
 }
 
-// @gow1 00213574 @gow2 0017fad0  @gow1 002126ac @gow2 0017ec6c  the BasicShader parameter hashes (the table words at +0x204c)
+// @gow1 00213574 @gow2 0017fad0 @gow1 002126ac @gow2 0017ec6c
 void basic_shader_hashes_construct(be<u32>* out) {
     out[0] = crc::crc32_name("g_Transforms[0]");
     out[1] = crc::crc32_name("g_Texture");
@@ -559,8 +539,7 @@ void gow_view_shader_destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-// @gow1 002135cc  kind 1: the skin transforms as in gow_shader_set_constants (hashes from +0x2080), then the
-// view's projection as g_Projection
+// @gow1 002135cc
 void gow_view_shader_set_constants(Shader*, s32, const DrawEntry* item, u32 kind, u32, ConstWriter* w) {
     if (!u32(item->_08) || kind != 1) return;
     auto* node = static_cast<StreamNode*>(item->node.get());
@@ -584,8 +563,7 @@ void gow_view_shader_set_constants(Shader*, s32, const DrawEntry* item, u32 kind
     const_writer_put64(w, g_007d3200.projection, g_gfx->matrix_050);
 }
 
-// @gow1 00213f50  as gow_shader_begin_pass, then pass 0's blend state (depth mask from its byte +0x5d; the
-// alpha select too unless the material's byte +0x12d is set)
+// @gow1 00213f50
 void gow_view_shader_begin_pass(Shader* self, s32, const DrawEntry* items) {
     const auto* mat = ptr<DrawMaterial>(u32(items->_08));
     if (!mat) return;
@@ -593,7 +571,7 @@ void gow_view_shader_begin_pass(Shader* self, s32, const DrawEntry* items) {
     auto* path = reinterpret_cast<ShaderPath*>(g_007d7298 + 8);
     if (!g_007d7298[0]) {
         shader_path_construct(path, "$/EngineSupport/Shaders/GOWShader.fx");
-        g_007d7298[0] = 1;   // (its destructor 0x2138e0 is registered with atexit: not needed by the port)
+        g_007d7298[0] = 1;
     }
     output_state_use_hash(g_gfx->_0bc.get(), path, table_word(0x1048),
                           "[Unknown combination string, disable USE_PRECALCULATED_SHADER_CRCS in CGOWShader.cpp]");
@@ -603,18 +581,12 @@ void gow_view_shader_begin_pass(Shader* self, s32, const DrawEntry* items) {
     gcm_set_pass_state(p0.blend_mode, mat->kind, mat->_04, depth_mask, alpha_sel, mat->two_sided ^ 1, -1);
 }
 
-}  // namespace
-
-// ---- ModelShader (vt 0x4d80e8, model_shader.cpp) slots
+}
 
 namespace {
-// the item's mesh node (stream node +0x10)
 MeshNode* item_mesh(const DrawEntry* item) { return ptr<MeshNode>(u32(item->node->_10)); }
-}  // namespace
+}
 
-// (slot 0x1c) the passes a material takes: one per record, twice that for a one-record material that is not
-// kind 1, has _04 set or key bits 53..54 == 1, and blends with mode 0 or 3; one pass when the alpha test is
-// off; none without a material
 // @gow1 002130e8
 void model_shader_bind(Shader* self, u32 entry) {
     const auto* item = ptr<const DrawEntry>(entry);
@@ -637,7 +609,6 @@ void model_shader_bind(Shader* self, u32 entry) {
 }
 
 
-// (slot 0x30) two items drawn as one: same key, a one-record material, the same blend mode, the same fade
 // @gow1 00213060
 u32 model_shader_can_merge(Shader*, const DrawEntry* a, const DrawEntry* b) {
     if (!a || u64(a->key) != u64(b->key)) return 0;
@@ -648,7 +619,6 @@ u32 model_shader_can_merge(Shader*, const DrawEntry* a, const DrawEntry* b) {
     return f32(item_mesh(b)->_d4) == f32(item_mesh(a)->_d4) ? 1 : 0;
 }
 
-// the parameter records freed (the start of shader_bake_parameters, out of line)
 // @gow1 0020e704 @gow2 00164184
 void shader_free_parameters(Shader* self) {
     for (int i = 0; i < 2; ++i) {
@@ -659,4 +629,4 @@ void shader_free_parameters(Shader* self) {
     }
 }
 
-}  // namespace gowc::render
+}

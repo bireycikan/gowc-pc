@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "PushPull" behaviour (create 0xe061c, enter
-// 0xe06f4) and the pool its push object comes from (0x6724c / 0x672ec).
-// On entering, a PushPull makes (or re-initialises) a 0x284-byte push object from the "Push" tweak template
-// entry named by its data and links it to its listener.
 #include "gow1/core/behavior_types.h"
 #include "gow1/core/trig.h"
 #include "gow1/game/actor.h"
@@ -12,38 +8,31 @@
 
 
 extern "C" {
-// not decompiled yet
-
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a70c;   // the Push template (game_systems.cpp)
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a70c;
 }
 namespace {
-// the listener's slot 7 and the root state's handle: nothing (the PS3 shares one "return 0" body)
 void* push_pull_none() { return nullptr; }
 }
 
 
 namespace gowc::game {
-u32 hfsm_used_up(engine::Hfsm* h);   // 0x207b4 script_spawn.cpp
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+u32 hfsm_used_up(engine::Hfsm* h);
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::foe {
-// the shared child-state exit (foe/enemy1.cpp; 0x368e04 and 0x368e60 are copies)
 void enemy1_child_exit(engine::HfsmState* self, engine::HfsmState* next, engine::Hfsm* h, engine::HfsmMsg* msg);
 }
 
 namespace gowc::engine {
 
-// the push object unit's statics: the state block 0x67050 hands out (a function-local static, its guard
-// byte first) and the push object pool
 struct PushStatics {
-    u8 guard;                    // 0x00 (0x53a6b8)
+    u8 guard;                    // 0x00
     u8 _01[7];
-    be<f32> state_pos[3];        // 0x08 (0x53a6c0) kinds 0/8: the position; 3/4: anim time, +0x260; else
-                                 //      [0] 1 when it is done
-    be<s16> state_angle;         // 0x14 kinds 0/8: its heading (-32767..32767 for -pi..pi)
+    be<f32> state_pos[3];        // 0x08
+    be<s16> state_angle;         // 0x14
     u8 _16[2];
-    bep<mem::Pool> pool;         // 0x18 (0x53a6d0)
+    bep<mem::Pool> pool;         // 0x18
 };
 GOWC_OFFSET(PushStatics, pool, 0x18);
 GOWC_SIZE(PushStatics, 0x1c);
@@ -51,10 +40,9 @@ PushStatics g_push_statics;   // @gow1 0053a6b8
 
 namespace {
 bep<mem::Pool>& push_pool() { return g_push_statics.pool; }
-}  // namespace
+}
 
-// @gow1 00067050  a push object's state for its level's saved state (14 bytes): by its kind, its position
-// and heading, its animation time, or whether it is done
+// @gow1 00067050
 const u8* push_object_state(PushObject* p) {
     PushStatics& s = g_push_statics;
     if (s.guard == 0) s.guard = 1;
@@ -97,13 +85,13 @@ const u8* push_object_state(PushObject* p) {
     return out;
 }
 
-// @gow1 00067210  the push object pool destroyed
+// @gow1 00067210
 void push_pool_destroy() {
     mem::pool_destroy(push_pool().get());
     push_pool() = nullptr;
 }
 
-// @gow1 0006724c  the push object pool (0x290-byte slots on the permanent level's heap), made once
+// @gow1 0006724c
 void push_pool_create() {
     if (push_pool()) return;
     u8* level = game::level_perm_or_innermost();
@@ -113,32 +101,29 @@ void push_pool_create() {
 // @gow1 000672bc
 void push_free(PushObject* p) { mem::pool_free(push_pool().get(), p); }
 
-// @gow1 000672ec  (the size argument is not used)
+// @gow1 000672ec
 PushObject* push_alloc(u32) {
     if (!push_pool()) push_pool_create();
     return static_cast<PushObject*>(mem::pool_alloc(push_pool().get()));
 }
 
-// a PushPull's per-instance data (8 bytes)
 struct PushPullData {
-    be<s32> entry;    // 0x00 Push template entry
-    be<s32> _04;      // 0x04 passed on to the push object
+    be<s32> entry;    // 0x00
+    be<s32> _04;      // 0x04
 };
 
-// push_pull_data (0xe052c and its copies) moved to src/engine/game/listener_base.cpp
 PushPullData* push_pull_data(Hfsm* h);
 
-// the PushPull's listener (base vtable 0x4d13f0, then 0x4d32e8); the push object points back at it (+0x19c)
 struct PushPullListener {
     bep<const ListenerFn> vt;     // 0x00
-    bep<PushObject> target;       // 0x04 the push object, once entered
-    bep<PushObject> object;       // 0x08 the push object this behaviour owns
+    bep<PushObject> target;       // 0x04
+    bep<PushObject> object;       // 0x08
 };
 
 struct PushPull : Behaviour {
     PushPullListener listener;    // 0x04
     HfsmState root;               // 0x10
-    HfsmChildState idle;          // 0x14 the first state
+    HfsmChildState idle;          // 0x14
     HfsmChildState pushing;       // 0x1c
 };
 #pragma clang diagnostic push
@@ -150,38 +135,30 @@ GOWC_OFFSET(PushPull, pushing, 0x1c);
 GOWC_SIZE(PushPull, 0x24);
 
 using VFn = void (*)();
-// ---- the listener base (listener.h): moved to src/engine/game/listener_base.cpp
-
-// ---- PushPull's listener, behaviour and states
 
 namespace {
-// the push object's slot 1 (its delete)
 void push_object_delete(PushObject* o) { vcall<void>(o, 1); }
-}  // namespace
+}
 
-// @gow1 00368f38  the listener's destructor: the push object it points at (+4) deleted
+// @gow1 00368f38
 void push_pull_listener_destruct(PushPullListener* l) {
-    // (the PS3 first stores its own table 0x4d32e8 again)
     if (PushObject* o = l->target.get()) push_object_delete(o);
     l->vt = k_listener_base_vt;
 }
 
-// @gow1 003692d8  the same, then freed
+// @gow1 003692d8
 void push_pull_listener_delete(PushPullListener* l) {
     if (PushObject* o = l->target.get()) push_object_delete(o);
     l->vt = k_listener_base_vt;
     mem::free_checked(l);
 }
 
-// @gow1 00368df8  the root state's exit: nothing
+// @gow1 00368df8
 void push_pull_root_exit(HfsmState*, HfsmState*, Hfsm*, HfsmMsg*) {}
 
 PushObject* push_pull_make_object(PushPull* pp, Hfsm* h);
 
-// @gow1 00368ff0  idle: 0x64 (a frame) runs the push object's frame (its slot 2, with 1); 0x3f7 sets its
-// progress (the message's +4 as a percentage, 0x67458); 0x3f9 its stop (0x668d8: nothing); 0x40c / 0x3f1
-// leave for "pushing" (the HFSM's instance told it is used up); 0x7c makes the push object again and
-// re-enters idle; anything else goes to the root
+// @gow1 00368ff0
 HfsmState* push_pull_idle_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* pp = static_cast<PushPull*>(h->behaviour.get());
     PushPullListener& l = pp->listener;
@@ -216,7 +193,7 @@ HfsmState* push_pull_idle_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     }
 }
 
-// @gow1 0036935c  pushing: 0x7c makes the push object again and goes back to idle; anything else to the root
+// @gow1 0036935c
 HfsmState* push_pull_pushing_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* pp = static_cast<PushPull*>(h->behaviour.get());
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -228,7 +205,6 @@ HfsmState* push_pull_pushing_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
 }
 
 #define LF(f) reinterpret_cast<ListenerFn>(f)
-// k_listener_base_vt (0x4d13f0) moved to src/engine/game/listener_base.cpp
 static const VFn k_push_pull_listener_vt[] = {reinterpret_cast<VFn>(push_pull_listener_destruct), reinterpret_cast<VFn>(push_pull_listener_delete), LF(listener_slot_2), LF(listener_slot_3),
                                               LF(listener_slot_4), LF(listener_slot_5), LF(listener_slot_6),
                                               reinterpret_cast<void (*)()>(push_pull_none)};   // @gow1 004d32e8
@@ -243,9 +219,6 @@ static const HfsmStateVt k_push_pull_pushing_vt = {   // @gow1 004d3330
     push_pull_pushing_handle,
     foe::enemy1_child_exit};
 
-// the push object made from the PushPull's data (its "Push" template entry): a new one the first time, else
-// the old one initialised again; the listener points at it and it back at the listener (+0x19c). (Inlined
-// in the enter and both states' 0x7c.)
 PushObject* push_pull_make_object(PushPull* pp, Hfsm* h) {
     PushPullData* data = push_pull_data(h);
     const s32 entry = data->entry;
@@ -265,14 +238,14 @@ PushObject* push_pull_make_object(PushPull* pp, Hfsm* h) {
     return o;
 }
 
-// @gow1 000e06f4  makes the push object on first entry (else re-initialises it), then starts idle
+// @gow1 000e06f4
 HfsmState* push_pull_enter(Behaviour* b, Hfsm* h, HfsmMsg*) {
     auto* pp = static_cast<PushPull*>(b);
     push_pull_make_object(pp, h);
     return &pp->idle;
 }
 
-// @gow1 003695c8  the behaviour's destructor: its listener's (the push object deleted), then the base's
+// @gow1 003695c8
 void push_pull_destruct(Behaviour* b) {
     auto* pp = static_cast<PushPull*>(b);
     if (PushObject* o = pp->listener.target.get()) push_object_delete(o);
@@ -280,7 +253,7 @@ void push_pull_destruct(Behaviour* b) {
     pp->vt = &g_behaviour_base_vt;
 }
 
-// @gow1 00369528  the same, then freed
+// @gow1 00369528
 void push_pull_destroy(Behaviour* b) {
     push_pull_destruct(b);
     mem::free(b);
@@ -290,11 +263,11 @@ static const BehaviourVt k_push_pull_vt = {   // @gow1 004d32b0
     push_pull_destruct, push_pull_destroy,
     push_pull_enter};
 
-// @gow1 000e061c  PushPull's behaviour-type create slot
+// @gow1 000e061c
 void* push_pull_create(behavior::BehaviorType*) {
     auto* o = static_cast<PushPull*>(mem::heap_alloc(mem::heap_current(), sizeof(PushPull), 0x10));
     o->vt = &k_push_pull_vt;
-    o->listener.vt = k_listener_base_vt;   // the base constructor's table, replaced right away
+    o->listener.vt = k_listener_base_vt;
     o->listener.target = nullptr;
     o->listener.vt = k_push_pull_listener_vt;
     o->listener.object = nullptr;
@@ -306,4 +279,4 @@ void* push_pull_create(behavior::BehaviorType*) {
     return o;
 }
 
-}  // namespace gowc::engine
+}

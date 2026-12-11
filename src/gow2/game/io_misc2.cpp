@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the "goIO" actor (0x2c8 bytes, table 0x5118f8; alloc 0x73b98,
-// construct 0x742d0, init 0x73dd0, reset 0x755ac) and the "IO_Misc" behaviour that drives it (create 0xfac50, enter
-// 0xfaaec). New in GOW2 (no GOW1 counterpart for the actor). IO_Misc has the IO_CSM shape (chest2.cpp) with a goIO in
-// place of the chest: a listener (+4), the actor it drives (+8), +0xc, the actor it owns (+0x10), a root state (+0x14)
-// and two child states (+0x18 the first, +0x20).
-//
-// goIO fields past the physics actor: +0x278 0x4000000 after init, +0x290 the template, +0x294 the animation player
-// (the model's +0x8c), +0x298, +0x29c the grab handles, +0x2a0, +0x2a4, +0x2a8, +0x2ac the animation length (1 with
-// none), +0x2b0, +0x2b4, +0x2b8 the event arg, +0x2bc the kind (template byte 1: 0..5), +0x2be (0x100), +0x2c0 always
-// on, +0x2c1 flags, +0x2c4 a time (slot 22).
 #include "gow1/core/behavior_types.h"
 #include "gow1/core/trig.h"
 #include "gow1/engine/model.h"
@@ -27,87 +17,87 @@
 #include "engine/game/watched_xform.h"
 #include <bit>
 
-namespace gowc::game { void actor_push2(gowc::u8* a, gowc::engine::Vec4 v, gowc::u32 hard); }   // 0x63d00 (creature2.cpp)
-namespace gowc::game { gowc::s32 actor_hurt2(gowc::u8* c, gowc::f32 dmg); }   // 0x66bbc (creature2.cpp)
-namespace gowc::game { engine::Vec4* phys_actor_up2(engine::Vec4* out, u8* a); }   // 0x687bc (creature2.cpp)
-namespace gowc::rope { struct Creature; u32 creature_slot14(Creature*); }   // 0x3581e0: return 0 (src/engine/game/slot_ret0.cpp)
+namespace gowc::game { void actor_push2(gowc::u8* a, gowc::engine::Vec4 v, gowc::u32 hard); }
+namespace gowc::game { gowc::s32 actor_hurt2(gowc::u8* c, gowc::f32 dmg); }
+namespace gowc::game { engine::Vec4* phys_actor_up2(engine::Vec4* out, u8* a); }
+namespace gowc::rope { struct Creature; u32 creature_slot14(Creature*); }
 #define RET0 reinterpret_cast<void (*)()>(gowc::rope::creature_slot14)
 
 extern "C" {
-extern gowc::u8 g_00577538[];              // the goIO dyna descriptor (unit_inits.cpp)
-extern gowc::u8 g_0058ccd8[];              // IO_Misc's type object (its dyna descriptor at +4, "hfsmIO_Misc")
-extern gowc::be<gowc::u32> g_005752dc;     // set: everything always on
-extern gowc::be<gowc::u32> g_0057667c;     // set: the wad's instances are being prefilled
-extern gowc::be<gowc::u32> g_00577500;     // flags or-ed in by slot 22
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
-extern gowc::u8 g_0058da44[0x3c];         // the time bar's state (fates_bar2.cpp): +0 bits (1 the mode on)
-extern gowc::u8 g_0056bc90[0x30];         // a constants block (+0x28 the far distance)
-extern gowc::be<gowc::u32> g_0057685c;    // a material's effect value's offset
-extern gowc::be<gowc::u32> g_0057683c;    // a material's ground flags word's offset
-extern gowc::be<gowc::u32> g_00576838;    // the surface flag table's offset (added to +0x254)
-extern gowc::be<gowc::f32> g_005434a4;    // gravity (50)
-extern gowc::be<gowc::f32> g_005434b0;    // the flattest ground counted as a floor (0.5)
-extern gowc::be<gowc::u32> g_00577968;    // the player
-extern gowc::be<gowc::u32> g_00577518;    // the object handle table
-extern gowc::be<gowc::u32> g_00576790;    // the "GBL_Global" block (+0x50 the hurting fall)
-extern gowc::be<gowc::u32> g_006b9ce8;    // the default (collision) level
-float phys_actor_f_zero2(const gowc::u8*); float phys_actor_f_two2(const gowc::u8*);   // vslots_hi2.cpp
+extern gowc::u8 g_00577538[];
+extern gowc::u8 g_0058ccd8[];
+extern gowc::be<gowc::u32> g_005752dc;
+extern gowc::be<gowc::u32> g_0057667c;
+extern gowc::be<gowc::u32> g_00577500;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::u8 g_0058da44[0x3c];
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::be<gowc::u32> g_0057685c;
+extern gowc::be<gowc::u32> g_0057683c;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::f32> g_005434a4;
+extern gowc::be<gowc::f32> g_005434b0;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_006b9ce8;
+float phys_actor_f_zero2(const gowc::u8*); float phys_actor_f_two2(const gowc::u8*);
 float phys_actor_f_half2(const gowc::u8*);
 gowc::u32 phys_actor_sub_290_b2_2(const gowc::u8*); gowc::u32 phys_actor_sub_290_2(const gowc::u8*);
 }
-namespace gowc::game { gowc::u32 phys_actor_sound2(gowc::u8* a, gowc::u32 hash); }   // 0x683b4 (creature_fx2.cpp)
-namespace gowc::game { void phys_actor_place2(gowc::u8* a, const gowc::engine::Mat4* m); }   // 0x67dcc (creature2.cpp)
-namespace gowc::game { void actor_destruct2(gowc::u8* a); }   // 0x67208 (creature2.cpp: the actor's destructor body)
-namespace gowc::game { gowc::engine::Vec4* phys_actor_aim_point2(gowc::engine::Vec4* out, gowc::u8* a, gowc::u32 head); }   // 0x6424c (creature2.cpp)
+namespace gowc::game { gowc::u32 phys_actor_sound2(gowc::u8* a, gowc::u32 hash); }
+namespace gowc::game { void phys_actor_place2(gowc::u8* a, const gowc::engine::Mat4* m); }
+namespace gowc::game { void actor_destruct2(gowc::u8* a); }
+namespace gowc::game { gowc::engine::Vec4* phys_actor_aim_point2(gowc::engine::Vec4* out, gowc::u8* a, gowc::u32 head); }
 
-namespace gowc::mem { Heap* heap_of(u32 addr); }   // 0x2624fc
-namespace gowc::game { gowc::u32 hfsm_used_up2(gowc::engine::Hfsm* h); }   // 0x20b6c (script_spawn2.cpp)
-namespace gowc::game { void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance); }   // 0x1fc8c (script_frame2.cpp)
-namespace gowc::engine { f32 anim_player_time2(void* anim); }   // 0x20f250 (class3_track2.cpp)
-namespace gowc::game { gowc::s32 saved_push_find2(gowc::engine::Instance* in, gowc::u8* state, void* push); }   // 0xf53e8 (records_save2.cpp)
+namespace gowc::mem { Heap* heap_of(u32 addr); }
+namespace gowc::game { gowc::u32 hfsm_used_up2(gowc::engine::Hfsm* h); }
+namespace gowc::game { void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance); }
+namespace gowc::engine { f32 anim_player_time2(void* anim); }
+namespace gowc::game { gowc::s32 saved_push_find2(gowc::engine::Instance* in, gowc::u8* state, void* push); }
 
 namespace gowc::engine {
-void* find_named2(const char* name, u8* level);            // 0x23301c (named_find.cpp)
-void* find_named(const char* name);                        // 0x2b27b4 (gow1/engine/class_loader.cpp)
-void c26_obj_play2(void* emitter, u32 sound);              // 0x2a3f68 (c26_server2.cpp)
-void c26_obj_stop2(u8* o);                                 // 0x2a4280 (c26_server2.cpp)
-void c26_obj_set_flags(Obj* o, u32 flags);                 // 0x2a3684 (gow1/game/actor.cpp)
-void* find_named_hash2(u32 hash, u8* level);               // 0x232f44 (named_find.cpp)
+void* find_named2(const char* name, u8* level);
+void* find_named(const char* name);
+void c26_obj_play2(void* emitter, u32 sound);
+void c26_obj_stop2(u8* o);
+void c26_obj_set_flags(Obj* o, u32 flags);
+void* find_named_hash2(u32 hash, u8* level);
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);                     // 0xf901c (listener_base.cpp)
-void anim_player_seek2(void* anim, f32 time);              // 0x20e36c (class3_track2.cpp)
-void anim_player_update2(Obj* anim);                        // 0x20e67c (class3_track2.cpp)
-f32 anim_player_length2(void* anim);                       // 0x20ea10 (class3_track2.cpp)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);                  // 0x24be88 (class3_track2.cpp)
-extern const BehaviourVt k_behaviour_base_vt2;             // 0x5122c8 (chest2.cpp)
-extern be<u64> g_xform_stamp;                              // 0x56b8b0 (src/engine/engine/object.cpp)
-}  // namespace gowc::engine
+PushPullData* push_pull_data(Hfsm* h);
+void anim_player_seek2(void* anim, f32 time);
+void anim_player_update2(Obj* anim);
+f32 anim_player_length2(void* anim);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+extern const BehaviourVt k_behaviour_base_vt2;
+extern be<u64> g_xform_stamp;
+}
 
 namespace gowc::foe {
-void enemy1_exit_none(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);   // 0x3add70
-void enemy1_child_exit(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);  // 0x3add7c
-engine::Vec4* vel_drag(f32 drag, f32 step, engine::Vec4* out, engine::Vec4 v);   // 0x6372c (actor_fields.cpp)
-void phys_actor_follow_joint(engine::PhysActor* a);                            // 0x68504 (actor_fields.cpp)
-}  // namespace gowc::foe
+void enemy1_exit_none(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
+void enemy1_child_exit(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
+engine::Vec4* vel_drag(f32 drag, f32 step, engine::Vec4* out, engine::Vec4 v);
+void phys_actor_follow_joint(engine::PhysActor* a);
+}
 namespace gowc::engine {
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
+void message_post2(ObjClass* sys, void* instance, const void* msg);
 }
 
 namespace gowc::game {
-void phys_actor_construct2(u8* a, engine::Obj* owner, void* tmpl);   // 0x67acc (creature2.cpp)
-void phys_actor_reset2(u8* a);                                       // 0x67e64 (creature2.cpp)
-void actor_parts_init2(u8* a);                                       // 0x65b30 (creature2.cpp)
-void actor_stop2(u8* a);                                             // 0x636ec (creature2.cpp)
-u8* actor_make_body2(engine::Instance* in, u8* src);                 // 0x64574 (creature2.cpp)
-void* grab_handles_alloc2(u8* level);                                // 0xe2960 (chest2.cpp)
-void grab_handles_find2(u8* h, engine::Model* model);                // 0xe27d4 (chest2.cpp)
-void grab_handles_set2(u8* h, u8* block);                            // 0xe2760 (chest2.cpp)
-extern void (*const k_grab_handles_vt2[2])();                        // 0x5119a0 (chest2.cpp)
-}  // namespace gowc::game
+void phys_actor_construct2(u8* a, engine::Obj* owner, void* tmpl);
+void phys_actor_reset2(u8* a);
+void actor_parts_init2(u8* a);
+void actor_stop2(u8* a);
+u8* actor_make_body2(engine::Instance* in, u8* src);
+void* grab_handles_alloc2(u8* level);
+void grab_handles_find2(u8* h, engine::Model* model);
+void grab_handles_set2(u8* h, u8* block);
+extern void (*const k_grab_handles_vt2[2])();
+}
 
-namespace gowc::engine { be<f32>* vec4_set_up(be<f32>* v); }   // 0x3a0e78
+namespace gowc::engine { be<f32>* vec4_set_up(be<f32>* v); }
 
 namespace gowc::game {
 
@@ -133,7 +123,7 @@ void class_slot(u8* o, u32 off) {
     engine::ObjClass* c = class_of(o);
     reinterpret_cast<void (*)(engine::ObjClass*, u8*)>(reinterpret_cast<const VFn*>(c->vt.get())[off / 4])(c, o);
 }
-}  // namespace
+}
 
 void go_io_destruct2(u8* o);
 void go_io_delete2(u8* o);
@@ -150,24 +140,23 @@ const VFn k_go_io_vt2[] = {
     R(go_io_grab_handles2), RET0, reinterpret_cast<VFn>(phys_actor_nop_17_2), reinterpret_cast<VFn>(phys_actor_nop_18_2), reinterpret_cast<VFn>(phys_actor_none_b2), reinterpret_cast<VFn>(phys_actor_ret0_20_2), reinterpret_cast<VFn>(phys_actor_can_act2),
     R(go_io_set_time2), R(phys_actor_f_zero2), R(phys_actor_f_two2), R(phys_actor_f_half2), reinterpret_cast<VFn>(phys_actor_zero_26_2), reinterpret_cast<VFn>(phys_actor_one_27_2), reinterpret_cast<VFn>(phys_actor_ret0_a2), reinterpret_cast<VFn>(phys_actor_ret0_b2),
     reinterpret_cast<VFn>(phys_actor_ret0_c2), R(phys_actor_sub_290_b2_2), reinterpret_cast<VFn>(game::phys_actor_aim_point2), R(phys_actor_sub_290_2), reinterpret_cast<VFn>(phys_actor_ret0_f2), reinterpret_cast<VFn>(phys_actor_ret0_g2), reinterpret_cast<VFn>(phys_actor_ret0_h2), reinterpret_cast<VFn>(gowc::game::phys_actor_sound2),
-    RET0, RET0, nullptr, nullptr};   // 0x5118f8
+    RET0, RET0, nullptr, nullptr};
 #undef R
-}  // namespace
+}
 
-// @gow2 003a1080  slot 15: the grab handles
+// @gow2 003a1080
 u8* go_io_grab_handles2(u8* o) { return p8(w(o, 0x29c)); }
 
-// @gow2 003a10bc  slot 22 (the actors' slot 22 shape: amount, vector, effect value, flag): `flags` (r8) or-ed into
-// g_00577500; the time +0x2c4 (0 when negative). (The vector, passed by value in r5/r6, and r7 are not used.)
+// @gow2 003a10bc
 void go_io_set_time2(u8* o, f32 t, const be<f32>*, u32, u32 flags) {
     g_00577500 = u32(g_00577500) | flags;
     f(o, 0x2c4) = (t < 0.0f) ? 0.0f : t;
 }
 
-// @gow2 00072720  the motion state (+0x168 low half) 1
+// @gow2 00072720
 void go_io_motion_idle2(u8* o) { w(o, 0x168) = (u32(w(o, 0x168)) & 0xffff0000u) | 1u; }
 
-// @gow2 000726e0  the motion cleared: state 8
+// @gow2 000726e0
 void go_io_motion_clear2(u8* o) {
     f(o, 0x230) = 0.0f;
     w(o, 0x254) = 0u;
@@ -180,9 +169,7 @@ void go_io_motion_clear2(u8* o) {
     w(o, 0x26c) = 0u;
 }
 
-// @gow2 00072770  (GOW1 push_object_ride_pos 0x66818) while tied (the actor it rides, +0x188, has tie bit 0 of its
-// +0x190) the position follows: the point height (+0x134) up the frame's row 1 from row 3, plus the other's move
-// (+0x100; its y not added); the velocity (+0xe0) is dropped. Else 0.
+// @gow2 00072770
 engine::Vec4* go_io_ride_pos2(engine::Vec4* out, u8* o) {
     out->x = 0.0f;
     out->y = 0.0f;
@@ -203,12 +190,11 @@ engine::Vec4* go_io_ride_pos2(engine::Vec4* out, u8* o) {
     return out;
 }
 
-// @gow2 00072a98  (GOW1 push_object_set_scrape 0x66b00) every child of the instance (+4) in the list of GOW2 class
-// 0x19 (GOW1 class 30) of types 0..10 whose definition (+0xa0) is named "scrape..." gets v (+0xac)
+// @gow2 00072a98
 void go_io_set_scrape2(f32 v, u8* o) {
     auto* in = ptr<engine::Instance>(u32(w(o, 4)));
     for (u32 link = addr_of(in->children[engine::child_slot(0x19)].get()); link != 0; link = u32(w(p8(link), 0))) {
-        u8* c = p8(link - 0x1c);   // (the PS3 takes a link of 0x14 as no object; the list never holds one)
+        u8* c = p8(link - 0x1c);
         if (((u32(w(c, 8)) >> 16) & 0xfff) > 10) continue;
         const char* name = reinterpret_cast<const char*>(p8(u32(w(p8(w(c, 0xa0)), 0x1c)) + 0x28));
         if (sdk::strnicmp(name, "scrape", 6) != 0) continue;
@@ -216,14 +202,9 @@ void go_io_set_scrape2(f32 v, u8* o) {
     }
 }
 
-// @gow2 00072844  the push sounds from the step: while pushed or pulled (+0x168 bit 0 or 1) and the position
-// (+0x100..+0x108) is more than 0.01 from `p`: unless `flags` bit 0, the tweak's (+0x290) loop sound (+0x40) played on
-// the loop emitter (+0x1a4), whose pitch then follows the speed (the step over one frame's time and over 16 x the
-// tweak's speed, x 65535 / 4, less 0x8000) and +0x2be bit 0 is set; standing still with `flags` bit 0, or not moved
-// at all: the loop stopped. Then the start (+0x2be bit 1, unless `flags` bit 1; tweak +0x44) and stop (bit 2; tweak
-// +0x48) sounds play once on the one-shot emitter (+0x1a0) and +0x2be's low three bits are cleared
+// @gow2 00072844
 void go_io_push_sound2(u8* o, u32 flags, engine::Vec4 p) {
-    auto tweak_sound = [o](u32 off) -> void* {   // a self-relative name in the tweak (0: none)
+    auto tweak_sound = [o](u32 off) -> void* {
         const u32 at_ = u32(w(o, 0x290)) + off;
         const u32 rel = u32(w(p8(at_), 0));
         return engine::find_named(rel ? ptr<const char>(rel + at_) : nullptr);
@@ -257,9 +238,7 @@ void go_io_push_sound2(u8* o, u32 flags, engine::Vec4 p) {
     }
 }
 
-// @gow2 00072b78  the scrape sound level from the step: while pushed or pulled (+0x168 bit 0 or 1), the distance from
-// the position (+0x100..+0x108) to `p` over one frame's time (rate group 0 x step) and over 16 x the tweak's speed
-// (+0x290 +0x18), kept in 0..1 (0 when the step is 0.01 or less); else 0
+// @gow2 00072b78
 void go_io_scrape_step2(u8* o, engine::Vec4 p) {
     f32 v = 0.0f;
     const u32 st = u32(w(o, 0x168));
@@ -277,15 +256,14 @@ void go_io_scrape_step2(u8* o, engine::Vec4 p) {
     go_io_set_scrape2(v, o);
 }
 
-// @gow2 00072748  the motion state 0x80 (floating; GOW1 push_state_float 0x667f0)
+// @gow2 00072748
 void go_io_motion_float2(u8* o) { w(o, 0x168) = (u32(w(o, 0x168)) & 0xffff0000u) | 0x80u; }
-// @gow2 0007275c  the motion state 0x100 (sinking; GOW1 push_state_sink 0x66804)
+// @gow2 0007275c
 void go_io_motion_sink2(u8* o) { w(o, 0x168) = (u32(w(o, 0x168)) & 0xffff0000u) | 0x100u; }
 
-u32 creature_water_test2(u8* c, engine::Vec4* p, engine::Vec4 from, f32 h, u32 keep);   // 0x6a7d0 (creature_body2.cpp)
+u32 creature_water_test2(u8* c, engine::Vec4* p, engine::Vec4 from, f32 h, u32 keep);
 
 namespace {
-// the impact marks (+0x148: z 0.1, w 1, +0x158 the value) and +0x16c bit 0x100000 (GOW1 bit 30 of the state)
 void go_io_mark_impact2(u8* o, u32 v) {
     f(o, 0x150) = 0.1f;
     f(o, 0x154) = 1.0f;
@@ -293,12 +271,9 @@ void go_io_mark_impact2(u8* o, u32 v) {
     w(o, 0x16c) = u32(w(o, 0x16c)) | 0x100000u;
 }
 engine::Vec4 vec_at(u8* o, u32 off) { return engine::Vec4{f(o, off), f(o, off + 4), f(o, off + 8), f(o, off + 0xc)}; }
-}  // namespace
+}
 
-// @gow2 000735ac  (GOW1 push_object_water 0x66de4) water under the box (the floating depth: template +0x14): a
-// resting body (motion 0x380 clear) that falls into it sinks (0x100) with an impact mark; a floating one (0x80) stays
-// afloat while there is water, else stops (go_io_motion_clear2); a rising one floats (with a mark), else it sinks.
-// The water test starts from +0x110; the depth is (1 - float) x height (+0x124) - the point height (+0x134).
+// @gow2 000735ac
 void go_io_water2(u8* o, engine::Vec4* p) {
     const u32 moving = u32(w(o, 0x168)) & 0x380;
     const f32 k = 1.0f - f32(f(p8(w(o, 0x290)), 0x14));
@@ -323,9 +298,7 @@ void go_io_water2(u8* o, engine::Vec4* p) {
     go_io_motion_sink2(o);
 }
 
-// @gow2 00074cfc  (GOW1 push_object_joint_dot 0x68200) how far the tied actor's (+0x188) flat motion (its velocity
-// +0xe0) runs along the forward row (row 2) of the model joint `joint` (against it when the tie is the other side,
-// +0x190 < 0): > 0 winds forwards
+// @gow2 00074cfc
 f32 go_io_joint_dot2(u8* o, s32 joint) {
     auto* m = ptr<engine::Model>(u32(w(p8(w(o, 4)), 0xfc)));
     if (u64(m->stamp) != u64(engine::g_xform_stamp)) engine::model_update(m, engine::g_xform_stamp);
@@ -347,16 +320,13 @@ f32 go_io_joint_dot2(u8* o, s32 joint) {
         ny = inv * 0.0f;
     }
     const f32 dot = std::fmaf(nz, rz, std::fmaf(nx, rx, ny * ry));
-    // (b199 test aid GOWC_IODOT=1: the wind's dot, the joint row it is taken on and the tied actor's flat velocity)
     if (static const bool iodot = std::getenv("GOWC_IODOT") != nullptr; iodot)
         std::fprintf(stderr, "[iodot] arg %x d %.3f row %.3f %.3f vel %.1f %.1f t %.3f\n", u32(w(o, 0x2b8)), dot, rx, rz, x, z,
                      f32(f(o, 0x2a8)));
     return dot;
 }
 
-// @gow2 00073a90  the sizes from the template (+0xc / +0x10, in 16ths): the box +0x120 (2x the width, the height,
-// 2x the width), +0x12c.. (0, 0, 6.4, 0), +0x13c.. (0, height - 6.4, 3.2); the kind again; the grab handle ranges
-// from the template's +0x60 block
+// @gow2 00073a90
 void go_io_load_template2(u8* o) {
     u8* t = p8(w(o, 0x290));
     const f32 wd = f32(f(t, 0xc)) * 16.0f;
@@ -375,10 +345,7 @@ void go_io_load_template2(u8* o) {
     grab_handles_set2(p8(w(o, 0x29c)), t + 0x60);
 }
 
-// @gow2 000755ac  slot 3: the basis from the instance's matrix (rows 0-2 normalised and the scale (row 1's length)
-// kept at +0x160 when it is not 1), the physics actor's reset, slot 22 (0), the template, the motion cleared, the
-// actor's point (+0x110); then the instance's matrix back from the actor's (+0x90, rows 0-2 times the scale, row 3
-// as is) and a new transform stamp (+0x68, only for an instance with no parent: +0x60 -1)
+// @gow2 000755ac
 void go_io_reset2(u8* o, u32) {
     u8* in = p8(w(o, 4));
     f32 m[16];
@@ -399,7 +366,7 @@ void go_io_reset2(u8* o, u32) {
     for (u32 i = 0; i < 16; ++i) f(o, 0x10 + i * 4) = m[i];
     phys_actor_reset2(o);
     g_00577500 = 0u;
-    go_io_set_time2(o, 0.0f, nullptr, 0, 0);   // (through the table, slot 22)
+    go_io_set_time2(o, 0.0f, nullptr, 0, 0);
     go_io_load_template2(o);
     go_io_motion_clear2(o);
     engine::Vec4 pt;
@@ -420,10 +387,7 @@ void go_io_reset2(u8* o, u32) {
     at<be<u64>>(in, 0x68) = (s16(u16(h16(in, 0x60))) == -1) ? s : 0;
 }
 
-// @gow2 00073dd0  (re)starts a goIO on template `t`: the instance's kind bits by the template's kind (byte 1: 0 0xc00,
-// 1/2 0x1000, 3 0x10000, 4 0x20000, 5 0x100000; with 0x80000000), grab handles, reset; the animation (played from
-// its start for a kind other than 0) and its length; a body; kinds 1-4 hold the animation (activated, stopped);
-// kind 3 also sets the grab handles' ranges (1, 2, 0.3, 0.5)
+// @gow2 00073dd0
 void go_io_init2(u8* o, u8* t, u32 arg) {
     u8* in = p8(w(o, 4));
     w(in, 0xf8) = 0xffffffffu;
@@ -462,7 +426,7 @@ void go_io_init2(u8* o, u8* t, u32 arg) {
     w(o, 0x2b0) = 0u;
     w(o, 0x2b4) = 0u;
     if (!w(o, 0x1a4)) w(o, 0x1a4) = addr_of(actor_make_body2(reinterpret_cast<engine::Instance*>(in), p8(w(o, 0x1a0))));
-    p8(w(o, 0x1a0))[0xb8] = 3;   // 0x2a36b0
+    p8(w(o, 0x1a0))[0xb8] = 3;
     p8(w(o, 0x1a4))[0xb8] = 3;
     const s16 k = s16(h16(o, 0x2bc));
     if (k >= 1 && k <= 4) {
@@ -495,8 +459,7 @@ void go_io_init2(u8* o, u8* t, u32 arg) {
     o[0x2c1] = 1;
 }
 
-// @gow2 000742d0 @gow2 00074370  a goIO on its owner: a physics actor, its table, always on when everything is or the wad is being
-// prefilled, no grab handles yet; then init
+// @gow2 000742d0 @gow2 00074370
 void go_io_construct2(u8* o, engine::Obj* owner, u8* t, u32 arg) {
     phys_actor_construct2(o, owner, nullptr);
     w(o, 0) = addr_of(k_go_io_vt2);
@@ -505,10 +468,7 @@ void go_io_construct2(u8* o, engine::Obj* owner, u8* t, u32 arg) {
     go_io_init2(o, t, arg);
 }
 
-// @gow2 00072c44  the animation's progress posted: time `t` of length `len` as a percentage (0 at or before the
-// start, 99 short of the end, 100 at it or with no length) and `x` x100; when either changed (+0x2b0, +0x2b4) the
-// instance's handle (+0x188 +4, 0 with none) kept at +0x298 and, unless muted (+0x2c1 bit 0), script event 0x3ff
-// posted with the event arg (+0x2b8)
+// @gow2 00072c44
 void go_io_progress2(u8* o, f32 t, f32 len, f32 x) {
     s32 pct;
     if (len <= 0.0f) {
@@ -520,7 +480,6 @@ void go_io_progress2(u8* o, f32 t, f32 len, f32 x) {
     }
     const s32 xs = s32(x * 100.0f);
     if (s32(w(o, 0x2b0)) == pct && s32(w(o, 0x2b4)) == xs) return;
-    // (b199 test aid GOWC_IOLOG=1: the progress each time its percent changes)
     if (static const bool iolog = std::getenv("GOWC_IOLOG") != nullptr; iolog && s32(w(o, 0x2b0)) != pct)
         std::fprintf(stderr, "[io] prog arg %x pct %d sp %d\n", u32(w(o, 0x2b8)), pct, xs);
     w(o, 0x2b0) = u32(pct);
@@ -531,8 +490,7 @@ void go_io_progress2(u8* o, f32 t, f32 len, f32 x) {
     if (!(o[0x2c1] & 1)) script_event_post2(0x3ff, w(o, 0x2b8), u32(pct), u32(xs), inst);
 }
 
-// @gow2 00072d70  running (+0x2c1 bit 0x20) from the start (+0x2a0 0): the animation's +0x2c cleared and the
-// progress posted at its time
+// @gow2 00072d70
 void go_io_run2(u8* o) {
     o[0x2c1] |= 0x20;
     w(o, 0x2a0) = 0u;
@@ -543,11 +501,9 @@ void go_io_run2(u8* o) {
     }
 }
 
-u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot);   // 0x6c174 (creature2.cpp)
+u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot);
 
-// @gow2 00072df8  (GOW1 push_object_float_ground 0x66ca0) a floating body (+0x168 bit 0x80) that finds ground under
-// p (from +0x110): above half its height (+0x124) under the water line (+0x250) it is on the ground (state 1), else
-// it stays where it was
+// @gow2 00072df8
 engine::Vec4* go_io_float_ground2(engine::Vec4* out, u8* o, engine::Vec4 p) {
     if (u32(w(o, 0x168)) & 0x80) {
         const engine::Vec4 keep = p;
@@ -562,21 +518,17 @@ engine::Vec4* go_io_float_ground2(engine::Vec4* out, u8* o, engine::Vec4 p) {
     return out;
 }
 
-// @gow2 00072830  stopped: +0x2c1 bit 0x20 cleared
+// @gow2 00072830
 void go_io_halt2(u8* o) { o[0x2c1] &= 0xdf; }
 
-// @gow2 00078dc8  (GOW1 push_object_wheel 0x6d950; GOW2's kinds 3 / 4 are GOW1's 5 / 6) a wheel: while untied (the tie
-// joint +0x18c is -1) or already running back (speed +0x2a0 -4), once the instance's +0xec 0x30000 are set and the
-// clip has started they are cleared and it runs back at -4; tied it runs forward at 1 (the animation +0x294 woken).
-// At the clip's end (+0x2ac) going forward it stops (flags off); back at the start it stops and the instance gets
-// 0x80010000 (kind 3) / 0x80020000 (kind 4). The animation's speed (+0x2c) follows and the progress is posted.
+// @gow2 00078dc8
 void go_io_wheel2(u8* o) {
     const s32 tie = s32(u32(w(o, 0x18c)));
     u8* anim = p8(w(o, 0x294));
     const f32 t = engine::anim_player_time2(anim);
     be<u32>& flags = w(p8(w(o, 4)), 0xec);
     if (tie == -1 || f32(f(o, 0x2a0)) == -4.0f) {
-        if ((u32(flags) & 0x30000) && !(t <= 0.0f)) {   // (NaN as the PS3: cleared)
+        if ((u32(flags) & 0x30000) && !(t <= 0.0f)) {
             flags = u32(flags) & ~0x30000u;
             f(o, 0x2a0) = -4.0f;
         }
@@ -612,8 +564,7 @@ void go_io_wheel2(u8* o) {
     f(p8(w(o, 0x294)), 0x2c) = f32(f(o, 0x2a0));
 }
 
-// @gow2 00073c40  set by kind (+0x2bc): 0 the instance's +0xec gets 0x80000c00, 5 0x80100000; 1-2 its 0x1000 cleared,
-// `v` kept at +0x2a4 and +0x2c1 bit 8 traded for 4; 3-4 +0x2a0 -4
+// @gow2 00073c40
 void go_io_set2(u8* o, f32 v) {
     const u16 kind = h16(o, 0x2bc);
     if (kind > 5) return;
@@ -631,11 +582,7 @@ void go_io_set2(u8* o, f32 v) {
     }
 }
 
-// @gow2 00075b2c  the goIO's saved state put back (saved_push_find2: x, y, z floats and a 16-bit yaw, kinds 0..4
-// only): kind 0 stands at (x, y - the point height +0x134, z) turned by the yaw (+0x110 the point itself, both actor
-// frame pairs, the node's local matrix with a fresh stamp, then actor_set_xform); kinds 1 / 2 seek the animation to x
-// (z < 0: also +0x2a4 = y; else with y >= 0 to the end and the node's +0xec 0x1000 off); kinds 3 / 4 with x == 0 go
-// to the end with +0xec 0x30000 off and +0x2c 0; then the animation updates
+// @gow2 00075b2c
 void go_io_restore2(u8* o) {
     u8* n = p8(w(o, 4));
     u8 st[16];
@@ -686,26 +633,25 @@ void go_io_restore2(u8* o) {
     engine::anim_player_update2(reinterpret_cast<engine::Obj*>(p8(w(o, 0x294))));
 }
 
-// @gow2 00076890  posed from its animation (0x75b2c) unless always on (+0x2c0) or while +0x2c1 bit 0 is clear
+// @gow2 00076890
 void go_io_pose2(u8* o) {
     if (o[0x2c0]) return;
     if (!(o[0x2c1] & 1)) return;
     go_io_restore2(o);
 }
 
-// @gow2 00073b98  a goIO from the "goIO" pool of the level's heap
+// @gow2 00073b98
 void* go_io_alloc2(u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_00577538, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? mem::pool_alloc(pool) : nullptr;
 }
 
-// @gow2 00073b34  back to the pool of its heap
+// @gow2 00073b34
 void go_io_free2(u8* o) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_00577538, mem::heap_of(addr_of(o)))) mem::pool_free(pool, o);
 }
 
-// @gow2 00074b68 @gow2 00074410  slot 0: its second body taken off the instance (unless the level is going: its +0x88 record's
-// +8 bit 2) and freed, the grab handles deleted, then the actor's destructor
+// @gow2 00074b68 @gow2 00074410
 void go_io_destruct2(u8* o) {
     w(o, 0) = addr_of(k_go_io_vt2);
     if (u8* b = p8(w(o, 0x1a4))) {
@@ -721,33 +667,31 @@ void go_io_destruct2(u8* o) {
         w(o, 0x1a4) = 0u;
     }
     if (u8* g = p8(w(o, 0x29c))) vcall(g, 1);
-    w(o, 0) = 0x00511800u;   // the physics actor's table
+    w(o, 0) = 0x00511800u;
     game::actor_destruct2(o);
 }
 
-// @gow2 000749d0  slot 1: ... and freed
+// @gow2 000749d0
 void go_io_delete2(u8* o) {
     go_io_destruct2(o);
     go_io_free2(o);
 }
 
-// ---- the frame (slot 2) and the physics / wind it runs (each checked against the asm) ----
-
-engine::Vec4* creature_ride2(engine::Vec4* out, u8* c, engine::Vec4 v);                                    // 0x6eeb0
-void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 to, const engine::Mat4* X);   // 0x64b94
-void actor_grid_mark2(u8* a, u32 wx);                                                                   // 0x63e38
-u32 body_push2(u8* c, engine::Vec4* p);                                                                 // 0x67870
-u32 push_object_walls2(u8* c, engine::Vec4* p, u32 mask);                                               // 0x72f3c
-u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap, u32 mask, be<f32>* dot);   // 0x6ba70
-void actor_state_set2_b173(u8* a);                                                                      // 0x72734 (state 2: sliding)
-s32 step_report2();                                                                                     // 0x67764
+engine::Vec4* creature_ride2(engine::Vec4* out, u8* c, engine::Vec4 v);
+void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 to, const engine::Mat4* X);
+void actor_grid_mark2(u8* a, u32 wx);
+u32 body_push2(u8* c, engine::Vec4* p);
+u32 push_object_walls2(u8* c, engine::Vec4* p, u32 mask);
+u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap, u32 mask, be<f32>* dot);
+void actor_state_set2_b173(u8* a);
+s32 step_report2();
 
 namespace {
-f32 half_to_f32(u16 h) {   // a half float (no denormals, no infinities): its bits moved up, then x 2^112
+f32 half_to_f32(u16 h) {
     const u32 bits = ((u32(h) & 0x8000u) << 16) | ((u32(h) & 0x7fffu) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
-void post_40f(u8* in, u32 a, u32 b) {   // message 0x40f to the instance (the post office, class 19)
+void post_40f(u8* in, u32 a, u32 b) {
     engine::InstanceEvent ev{};
     ev.type = 0x40f;
     ev.a = a;
@@ -763,22 +707,12 @@ void set_vec(u8* o, u32 off, engine::Vec4 v) {
     f(o, off + 0xc) = v.w;
 }
 f32 frame_step() { return f32(g_0056bafc[0]) * f32(g_0056baf0); }
-// -1 below 0, 0 at 0, else 1 (NaN 1)
 s32 sign_a(f32 v) { return v < 0.0f ? -1 : (v <= 0.0f ? 0 : 1); }
-// -1 below 0, 1 above, else 0 (NaN 0)
 s32 sign_b(f32 v) { return v < 0.0f ? -1 : (v > 0.0f ? 1 : 0); }
-// 1 above 0, 0 at 0, else -1 (NaN -1)
 s32 sign_c(f32 v) { return v >= 0.0f ? (v <= 0.0f ? 0 : 1) : -1; }
-}  // namespace
+}
 
-// @gow2 000745a4  (GOW1 push_object_velocity 0x696c8 with GOW2's fields) the velocity (+0xe0) for this frame at the
-// time rate: resting / pushed (+0x168 & 0x380 clear): drag 1; pushed (bit 0) with nothing ridden (+0x26c), no drive,
-// no flat motion and not carried (+0x2c1 bit 1) it stays still (*still: 1, or with a ground material (+0x254) its
-// flags word's 0x1000 clear); else gravity (x -16) and, unless falling / held (+0x168 & 0x104c: then at most -800
-// down), the speed is capped at the tweak's (+0x18) x 16, or while carried the carry ends below it (+0x2c1 bit 1 off,
-// the instance's +0xec 0x800 on) or the instance's 0x800 goes off. Floating / sinking (0x380): drag 0.5; sinking
-// (0x100) drifts by 0.025 of the gravity step up or down (the template's +0x14 float depth > 0: up), faster down once
-// under a tenth of the gravity. Then the point it moves to (actor_point with the drive).
+// @gow2 000745a4
 engine::Vec4* go_io_velocity2(engine::Vec4* out, u8* o, be<u32>* still, engine::Vec4 drive) {
     const f32 rate = engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(o, 4))), 0);
     u8* tm = p8(w(o, 0x290));
@@ -849,15 +783,7 @@ engine::Vec4* go_io_velocity2(engine::Vec4* out, u8* o, be<u32>* still, engine::
     return out;
 }
 
-// @gow2 00074e78  (GOW1 push_object_move 0x69afc; GOW2 has no kind-8 probes) the body's move to p: pushed out of
-// other bodies and the side walls; a push into a wall takes that part off the velocity (a hard one, < -8, sets
-// +0x2be bit 1; a fresh impact mark when +0x150 is 1); then floating / sinking (0x380) the float ground test, rising
-// the ceiling, else the ground: none: the motion cleared; falling / held (0x104c): below where it was it keeps its
-// place and velocity, else (not on its first frame, +0x2c1 bit 0) it lands (+0x2be bit 2) and the fall (velocity y
-// / -16) hurts with message 0x40f: the hero standing on it (his +0x3cc handle names this instance) over the global
-// block's +0x50, anyone over 3. A floor flatter than 0x5434b0, not slippery (0x40020) and slower than 1.6 rests it
-// (state 1), else it slides (2). Last the segment from the last point (+0x110) to p must be free (pulled 0.05 off
-// the wall, up to 4 tries; then the last point).
+// @gow2 00074e78
 engine::Vec4* go_io_move2(engine::Vec4* out, u8* o, engine::Vec4 p) {
     const u32 mask = (u32(w(o, 0x278)) & 0x4300000u) | 0x2030002u;
     for (s32 tries = 0;; ++tries) {
@@ -971,9 +897,7 @@ engine::Vec4* go_io_move2(engine::Vec4* out, u8* o, engine::Vec4 p) {
     return out;
 }
 
-// @gow2 000768b0  the template's stop (its list at +0x3c: count in the low 12 bits, a self-relative offset in the
-// upper 20; each a fraction of the clip) that fraction x falls on: within the stop's reach (+0x38) either side, eps
-// added; past the reach below the stop it counts one turn on (stop + 1, a looping clip). -1: none.
+// @gow2 000768b0
 f32 go_io_stop_near2(u8* o, f32 x, f32 eps) {
     u8* t = p8(w(o, 0x290));
     const u32 word = w(t, 0x3c);
@@ -990,16 +914,9 @@ f32 go_io_stop_near2(u8* o, f32 x, f32 eps) {
     return -1.0f;
 }
 
-// @gow2 00076d30  the wind's goal: *entry the speed entry of the template (+0x1c forwards, +0x24 back, +0x2c a set
-// goal: {accel, top speed}), *target the clip fraction to reach (-1 none), *flag set to stop. A set goal (+0x2c1 bit
-// 2, from go_io_set2) first runs it untied (bit 3 on with speed 0 and the instance's +0xec 0x80001000); tied the goal
-// is dropped. Without the instance's 0x1000 nothing is driven (0). Tied: the nearest stop (template +3 bit 3) is
-// kept at +0x2a4; the tied actor winding forwards (go_io_joint_dot2 > 0) aims far ahead (0x56bc90 +0x28), backwards
-// far behind when the template allows (+3 bit 2), else stop. Untied: the goal (+0x2a4) or the nearest stop; none: back
-// to 0 (+0x24, stop flag from bit 2, a 0 top speed or still moving forwards); a looping clip takes the nearer turn.
+// @gow2 00076d30
 s32 go_io_wind_goal2(u8* o, f32 frac, f32 eps, s32 tied, s32 tie, u32* entry, f32* target, u32* flag) {
     u8* in = p8(w(o, 4));
-    // (b189 test aid GOWC_IOLOG=1: a wound goIO's template stops and its goal, each time tied or the kept stop changes)
     if (static const bool iolog = std::getenv("GOWC_IOLOG") != nullptr; iolog) {
         static u32 seen_o[16], seen_k[16];
         const u32 key = (tied ? 0x80000000u : 0u) | (u32(w(o, 0x2a4)) >> 4) | (u32(o[0x2c1]) << 24);
@@ -1021,7 +938,7 @@ s32 go_io_wind_goal2(u8* o, f32 frac, f32 eps, s32 tied, s32 tie, u32* entry, f3
     }
     *entry = 0u;
     *target = -1.0f;
-    if (o[0x2c1] & 4) {   // (a loop on the PS3: bit 2 is cleared inside, so it runs once)
+    if (o[0x2c1] & 4) {
         *entry = u32(w(o, 0x290)) + 0x2c;
         *target = f(o, 0x2a4);
         const u8 b = o[0x2c1];
@@ -1088,10 +1005,7 @@ s32 go_io_wind_goal2(u8* o, f32 frac, f32 eps, s32 tied, s32 tie, u32* entry, f3
     return 1;
 }
 
-// @gow2 0007696c  the wind's speed (+0x2a0) toward the goal for one frame (rate group 0 x step): stopping (flag)
-// it eases to 0 by the template's +0x34 (kept within the entry's top speed), done at 0; untied, a goal crossed or
-// within eps is done (1); else it speeds up (entry +0) toward the goal, at most the top speed (+4), done (1) at the
-// clip's end (start backwards) of a clip that does not loop; a step that would pass the goal is cut to land on it
+// @gow2 0007696c
 s32 go_io_wind_drive2(u8* o, u32 entry, f32 frac, f32 target, f32 eps, s32 tied, u32 flag, s32 crossed, u32 looping) {
     const f32 step = frame_step();
     u8* e = p8(entry);
@@ -1147,13 +1061,10 @@ s32 go_io_wind_drive2(u8* o, u32 entry, f32 frac, f32 target, f32 eps, s32 tied,
     return done;
 }
 
-// @gow2 00076b84  the wind's click sounds: forwards (speed >= 0) the template's +0x5c clicks over the clip with the
-// sound named at +0x54, backwards +0x5e with +0x58; one plays (one-shot emitter +0x1a0) when the time `t` and last
-// frame's (+0x2a8) fall in different clicks. Arriving (+0x2be 0x180 == 0x80): the stop sound (+0x50 with stops, else
-// +0x4c) and +0x2be bit 8
+// @gow2 00076b84
 void go_io_wind_clicks2(u8* o, f32 t) {
     u8* tm = p8(w(o, 0x290));
-    auto named = [](u8* base, u32 off) -> void* {   // a self-relative name (0: none)
+    auto named = [](u8* base, u32 off) -> void* {
         const u32 at_ = addr_of(base) + off;
         const u32 rel = w(p8(at_), 0);
         return engine::find_named(rel ? ptr<const char>(rel + at_) : nullptr);
@@ -1182,17 +1093,8 @@ void go_io_wind_clicks2(u8* o, f32 t) {
     }
 }
 
-// @gow2 000770dc  kinds 1 / 2 (GOW1 push_object_wind 0x6b100's place; GOW2 drives it by goals): the animation woken
-// and its time t (fraction of the clip +0x2ac); the goal (go_io_wind_goal2). Running back to (or past) the start or
-// forwards to (or past) the end of a clip that does not loop stops it; else whether the goal was crossed since last
-// frame (+0x2a8; a looping clip's turn counted) and the speed step (go_io_wind_drive2). A goal with no top speed
-// (entry +4 < 0) seeks the clip to it. On stopping: a set goal ends (+0x2a4 -1, +0x2c1 bits 2-4 and +0x2be 0x180
-// off), else untied +0x2be 0x80 (arrived) and once +0x2c1 bit 4 (+0x2be 0x100 off), the goal dropped unless the
-// template keeps stops (+3 bit 3). At the clip's end: kind 2 holds just short of it (0.01) while carried (bit 1 off)
-// or when it got there forwards tied (the tied actor's +0x364 0x400); else unless the template holds (+3 bit 1) the
-// instance's 0x1000 (if no set goal) and +0x2be 0x100 go off, and +0x2c1 bit 1. Then the velocity (0, speed, 0),
-// the clip's speed (to 0.01), the progress event, the clicks, and the time kept.
-void go_io_wind2(u8* o, u32 /*prev (unused)*/, s32 kind) {
+// @gow2 000770dc
+void go_io_wind2(u8* o, u32, s32 kind) {
     u8* anim = p8(w(o, 0x294));
     if (!(h16(anim, 4) & 4)) {
         class_slot(anim, 0x18);
@@ -1224,7 +1126,7 @@ void go_io_wind2(u8* o, u32 /*prev (unused)*/, s32 kind) {
         at_end = true;
     } else {
         s32 a, b;
-        if (back || fwd_end) {   // a looping clip: the goal one turn on when last frame was past it
+        if (back || fwd_end) {
             const f32 tg = ((last > target) ? 1.0f : 0.0f) + target;
             if (!(f32(f(o, 0x2a0)) <= 0.0f)) {
                 a = sign_b(tg - last);
@@ -1302,16 +1204,7 @@ void go_io_wind2(u8* o, u32 /*prev (unused)*/, s32 kind) {
     f(o, 0x2a8) = t;
 }
 
-// @gow2 00075fec  slot 2: the frame (GOW1 push_object_frame 0x6a984's shape). +0x2be keeps only 0x140; the watched
-// fight grids mark it. On its first frame (+0x2c1 bit 0) it is posed (go_io_restore2) unless always on; running
-// (bit 5) it does nothing; in the time bar's mode (0x58da44 bit 0) an animated one (kind 1-4) stands still (speed 0,
-// progress posted, kinds 1 / 2 also +0x2a0 0). Else by kind (+0x2bc): 1 / 2 the wind (go_io_wind2), 3 / 4 the wheel,
-// 0 / 5 the free body: the ride; carried (+0x16c bit 3) it follows (go_io_ride_pos2, +0x2c1 bit 1), else its
-// velocity with the ground material's conveyor drive (its effect record's +0x24 / +0x28 half floats x 16 per step,
-// while pushed or pulled); unless still, the ride cleared (+0x26c 0, +0x270 -1), water (template +3 bit 0), the move,
-// a hit (0x577500) setting the hurt time (slot 22: 1000) and while it lasts (+0x2c4 > 0) message 0x40f to the
-// instance (and 0x577500 cleared); the push and scrape sounds; the eased placement (a still one keeps its position
-// row) and the attach joint. Last +0x2c1 bit 0 is cleared.
+// @gow2 00075fec
 u32 go_io_frame2(u8* o, u32) {
     const u16 prev = h16(o, 0x2be);
     h16(o, 0x2be) = u16(prev & 0x140);
@@ -1365,7 +1258,7 @@ u32 go_io_frame2(u8* o, u32) {
                     engine::Vec4 moved;
                     go_io_move2(&moved, o, to);
                     to = moved;
-                    if (u32(g_00577500) != 0) {   // slot 22 (go_io_set_time2): the hurt time 1000, flag 1
+                    if (u32(g_00577500) != 0) {
                         auto* vt = ptr<const VFn>(u32(w(o, 0)));
                         reinterpret_cast<void (*)(u8*, f32, const be<f32>*, u32, u32)>(vt[22])(o, 1000.0f, nullptr, 0u, 1u);
                     }
@@ -1380,7 +1273,7 @@ u32 go_io_frame2(u8* o, u32) {
                 const engine::Mat4 xf = *reinterpret_cast<const engine::Mat4*>(o + 0x50);
                 const f32 rate = engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(o, 4))), 0);
                 actor_place_smooth2(rate, o, from, to, &xf);
-                if (u32(still) != 0) set_vec(o, 0x80, from);   // a still body keeps its position row
+                if (u32(still) != 0) set_vec(o, 0x80, from);
                 foe::phys_actor_follow_joint(reinterpret_cast<engine::PhysActor*>(o));
             } else if (bit & 6) {
                 if (w(o, 0x294)) go_io_wind2(o, prev, s16(kind));
@@ -1393,7 +1286,7 @@ u32 go_io_frame2(u8* o, u32) {
     return 0;
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::engine {
 
@@ -1405,9 +1298,9 @@ u8* p8(u32 a) { return ptr<u8>(a); }
 
 struct IoMisc2 : Behaviour {
     bep<const ListenerFn> listener_vt;   // 0x04
-    bep<u8> target;                      // 0x08 the goIO it drives
+    bep<u8> target;                      // 0x08
     be<u32> _0c;                         // 0x0c
-    bep<u8> object;                      // 0x10 the goIO it owns
+    bep<u8> object;                      // 0x10
     HfsmState root;                      // 0x14
     HfsmChildState first;                // 0x18
     HfsmChildState second;               // 0x20
@@ -1420,14 +1313,14 @@ GOWC_OFFSET(IoMisc2, second, 0x20);
 GOWC_SIZE(IoMisc2, 0x28);
 
 struct IoMiscData2 {
-    be<u32> hash;   // 0x00 the template's name hash
+    be<u32> hash;   // 0x00
     be<u32> arg;    // 0x04
 };
 
 void delete_owned(u8* o) {
     if (o) reinterpret_cast<void (*)(u8*)>(ptr<const ListenerFn>(u32(w(o, 0)))[1])(o);
 }
-}  // namespace
+}
 
 void io_misc_listener_destruct2(u8* l);
 void io_misc_listener_delete2(u8* l);
@@ -1435,27 +1328,27 @@ HfsmState* io_misc_first_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg);
 HfsmState* io_misc_second_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg);
 
 namespace {
-HfsmState* io_misc_root_handle2(HfsmState*, Hfsm*, HfsmMsg*) { return nullptr; }   // 0x3b2984
-s32 io_misc_listener_slot_5(void*) { return 0; }                                    // 0x3b2920
+HfsmState* io_misc_root_handle2(HfsmState*, Hfsm*, HfsmMsg*) { return nullptr; }
+s32 io_misc_listener_slot_5(void*) { return 0; }
 #define LF(f) reinterpret_cast<ListenerFn>(f)
 const ListenerFn k_io_misc_listener_vt2[6] = {
     LF(io_misc_listener_destruct2), LF(io_misc_listener_delete2), LF(listener_slot_2), LF(listener_slot_4),
-    LF(listener_slot_4), LF(io_misc_listener_slot_5)};   // 0x512900
+    LF(listener_slot_4), LF(io_misc_listener_slot_5)};
 #undef LF
 using HandleFn = HfsmState* (*)(HfsmState*, Hfsm*, HfsmMsg*);
-const HfsmStateVt k_io_misc_root_vt2 = {io_misc_root_handle2, foe::enemy1_exit_none};                         // 0x512920
-const HfsmStateVt k_io_misc_first_vt2 = {io_misc_first_handle2, foe::enemy1_child_exit};    // 0x512930
-const HfsmStateVt k_io_misc_second_vt2 = {io_misc_second_handle2, foe::enemy1_child_exit};   // 0x512940
-}  // namespace
+const HfsmStateVt k_io_misc_root_vt2 = {io_misc_root_handle2, foe::enemy1_exit_none};
+const HfsmStateVt k_io_misc_first_vt2 = {io_misc_first_handle2, foe::enemy1_child_exit};
+const HfsmStateVt k_io_misc_second_vt2 = {io_misc_second_handle2, foe::enemy1_child_exit};
+}
 
-// @gow2 003b2a44  (GOW1 io_csm_listener_destruct 0x3671ac's code) the goIO it drives (+4) deleted
+// @gow2 003b2a44
 void io_misc_listener_destruct2(u8* l) {
     u8* c = p8(w(l, 4));
     w(l, 0) = addr_of(k_io_misc_listener_vt2);
     delete_owned(c);
     w(l, 0) = addr_of(k_listener_base_vt);
 }
-// @gow2 003b2ab0  ... and freed
+// @gow2 003b2ab0
 void io_misc_listener_delete2(u8* l) {
     io_misc_listener_destruct2(l);
     mem::free_checked(l);
@@ -1466,10 +1359,10 @@ void io_misc_destroy2(Behaviour* bb);
 HfsmState* io_misc_enter2(Behaviour* bb, Hfsm* h, HfsmMsg*);
 
 namespace {
-const BehaviourVt k_io_misc_vt2 = {io_misc_destruct2, io_misc_destroy2, io_misc_enter2};   // 0x5128c8
-}  // namespace
+const BehaviourVt k_io_misc_vt2 = {io_misc_destruct2, io_misc_destroy2, io_misc_enter2};
+}
 
-// @gow2 003b3118  (GOW1 io_csm_destruct 0x367824's code) the goIO it drives deleted, back to the base tables
+// @gow2 003b3118
 void io_misc_destruct2(Behaviour* bb) {
     auto* b = static_cast<IoMisc2*>(bb);
     b->vt = &k_io_misc_vt2;
@@ -1479,12 +1372,12 @@ void io_misc_destruct2(Behaviour* bb) {
     b->vt = &k_behaviour_base_vt2;
 }
 
-// @gow2 000faa38  back to the "hfsmIO_Misc" pool of its heap
+// @gow2 000faa38
 void io_misc_free2(Behaviour* b) {
     if (mem::Pool* pool = dyna_pool_find(g_0058ccd8 + 4, mem::heap_of(addr_of(b)))) mem::pool_free(pool, b);
 }
 
-// @gow2 003b3080  ... and freed
+// @gow2 003b3080
 void io_misc_destroy2(Behaviour* bb) {
     io_misc_destruct2(bb);
     io_misc_free2(bb);
@@ -1494,8 +1387,6 @@ namespace {
 IoMisc2* io_misc_of(Hfsm* h) { return ptr<IoMisc2>(u32(w(h, 0x2c))); }
 HfsmState* current_state(Hfsm* h) { return ptr<HfsmState>(u32(w(h, 0x30))); }
 
-// the template by the data's name hash ("IO_Default" when none), the goIO made (first time) or restarted, tied to the
-// listener
 void io_misc_start2(IoMisc2* b, Hfsm* h) {
     auto* data = reinterpret_cast<IoMiscData2*>(push_pull_data(h));
     const u32 arg = data->arg;
@@ -1518,17 +1409,16 @@ void io_misc_start2(IoMisc2* b, Hfsm* h) {
                      u32(data->hash), arg, addr_of(t), t ? s32(t[1]) : -1, addr_of(c));
     }
 }
-}  // namespace
+}
 
-// @gow2 000faaec  the goIO started (io_misc_start2); the first state
+// @gow2 000faaec
 HfsmState* io_misc_enter2(Behaviour* bb, Hfsm* h, HfsmMsg*) {
     auto* b = static_cast<IoMisc2*>(bb);
     io_misc_start2(b, h);
     return &b->first;
 }
 
-// @gow2 003b2b34  IO_Misc's second state (used up): 0x7c restarts the goIO (io_misc_start2) and goes back to the
-// first state (the parent's next one); the rest to the parent. Checked against the asm.
+// @gow2 003b2b34
 HfsmState* io_misc_second_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
     if (u16(msg->type) != 0x7c) return parent->vt->handle(parent, h, msg);
@@ -1538,9 +1428,7 @@ HfsmState* io_misc_second_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return reinterpret_cast<HfsmState*>(reinterpret_cast<u8*>(parent) + 4);
 }
 
-// @gow2 003b2d28  (the IO_CSM closed state's shape) IO_Misc's first state: 100 runs the goIO's frame (listener target
-// slot 2, arg 1), 0x3f7 sets it (go_io_set2, the message's value / 100), 0x3f9 runs it, 0x3fa stops it, 0x7a poses
-// it, 0x40c / 0x3f1 (used) go to the second state, 0x7c restarts it; the rest to the parent
+// @gow2 003b2d28
 HfsmState* io_misc_first_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     IoMisc2* b = io_misc_of(h);
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -1571,18 +1459,18 @@ HfsmState* io_misc_first_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     }
 }
 
-// @gow2 000faa9c  an IO_Misc from the "hfsmIO_Misc" pool of the level's heap
+// @gow2 000faa9c
 IoMisc2* io_misc_alloc2(u8* level) {
     mem::Pool* pool = dyna_pool_find(g_0058ccd8 + 4, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<IoMisc2*>(mem::pool_alloc(pool)) : nullptr;
 }
 
-// @gow2 000fac50  IO_Misc's behaviour-type create slot
+// @gow2 000fac50
 void* io_misc_create2(behavior::BehaviorType*) {
     ObjClass* wc = obj_class_by_index(0x16);
     IoMisc2* o = io_misc_alloc2(p8(wc->vt->slot_48(wc)));
     o->vt = &k_io_misc_vt2;
-    o->listener_vt = k_listener_base_vt;   // the base constructor's table, replaced right away
+    o->listener_vt = k_listener_base_vt;
     o->_0c = 0;
     o->target = nullptr;
     o->listener_vt = k_io_misc_listener_vt2;
@@ -1595,4 +1483,4 @@ void* io_misc_create2(behavior::BehaviorType*) {
     return o;
 }
 
-}  // namespace gowc::engine
+}

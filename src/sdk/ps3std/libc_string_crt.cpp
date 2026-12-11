@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - classic C string funcs (optimized PPU copies).
 #include <cstring>
 
 #include "gowc/types.h"
@@ -8,7 +7,6 @@ namespace gowc::ps3std {
 // @lib gow1 00323894 strcat @lib gow2 0037264c strcat
 char* strcat_f(char* dst, const char* src) { return std::strcat(dst, src); }
 
-// Second strchr (0x31eb70 is the earlier copy).
 // @lib gow1 003239c0 strchr @lib gow2 00372778 strchr
 char* strchr_f(const char* s, s32 c) { return const_cast<char*>(std::strchr(s, c)); }
 
@@ -27,7 +25,7 @@ s32 strncmp_f(const char* a, const char* b, u32 n) { return std::strncmp(a, b, n
 // @lib gow1 00324134 strncpy @lib gow2 00372eec strncpy
 char* strncpy_f(char* dst, const char* src, u32 n) { return std::strncpy(dst, src, n); }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 char* fn_00323894(char* dst, const char* src) { return gowc::ps3std::strcat_f(dst, src); }

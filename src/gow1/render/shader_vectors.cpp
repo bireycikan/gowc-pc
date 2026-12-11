@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the compiled shader's std::vector instantiations
-// (see shader_vectors.h). The _Xlen of these types is inlined in each (a length_error built and thrown).
 #include "gow1/render/shader_vectors.h"
 
 #include <cstring>
@@ -10,9 +8,9 @@ namespace gowc::render {
 
 namespace {
 [[noreturn]] void vector_too_long() { ps3std::throw_length_error("vector<T> too long"); }
-}  // namespace
+}
 
-// @gow1 003c99a0 @gow2 003d3334  _Ucopy of 16-bit values: one memmove
+// @gow1 003c99a0 @gow2 003d3334
 be<u16>* u16_ucopy(const be<u16>* f, const be<u16>* l, be<u16>* d) {
     const u32 bytes = u32(reinterpret_cast<const u8*>(l) - reinterpret_cast<const u8*>(f)) & ~1u;
     std::memmove(d, f, bytes);
@@ -57,7 +55,7 @@ struct FragmentParamOps : dinkum::SortOps<FragmentParamOps, FragmentParam, dinku
     static dinkum::SortRange<FragmentParam> partition(FragmentParam* f, FragmentParam* l) { return fragment_param_partition(f, l); }
     static void sort(FragmentParam* f, FragmentParam* l, s32 ideal) { fragment_param_sort(f, l, ideal); }
 };
-}  // namespace
+}
 
 // @gow1 003ca658 @gow2 003d3fd8
 dinkum::SortRange<VertexParam> vertex_param_partition(VertexParam* first, VertexParam* last) {
@@ -79,7 +77,7 @@ void sampler_param_sort(SamplerParam* first, SamplerParam* last, s32 ideal) {
     dinkum::sort<SamplerParamOps>(first, last, ideal);
 }
 
-// @gow1 003ce920 @gow2 003d82a0  iter_swap: a copy of *a, *a = *b, *b = the copy
+// @gow1 003ce920 @gow2 003d82a0
 void fragment_param_swap(FragmentParam* a, FragmentParam* b) { dinkum::swap_values(a, b); }
 
 // @gow1 003cc850 @gow2 003d61d0
@@ -87,7 +85,7 @@ void fragment_param_rotate(FragmentParam* first, FragmentParam* mid, FragmentPar
     dinkum::rotate(first, mid, last);
 }
 
-// @gow1 003cf4f8 @gow2 003d8e78  (_Push_heap inlined, with its own copy of val)
+// @gow1 003cf4f8 @gow2 003d8e78
 void fragment_param_adjust_heap(FragmentParam* first, s32 hole, s32 bottom, FragmentParam val) {
     dinkum::adjust_heap<FragmentParamOps>(first, hole, bottom, val);
 }
@@ -102,4 +100,4 @@ void fragment_param_sort(FragmentParam* first, FragmentParam* last, s32 ideal) {
     dinkum::sort<FragmentParamOps>(first, last, ideal);
 }
 
-}  // namespace gowc::render
+}

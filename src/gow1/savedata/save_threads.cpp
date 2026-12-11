@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the save threads (0xfc760-0xfdc9c): AUTO_SAVE writes the
-// master, the chosen DATA file and the icon (all six files when the directory did not match), AUTO_RC_SAVE
-// makes the save data directory again from scratch; each reports to the save manager and lets the run loop go
-// on (g_sysutil->_05) when it ends. The AUTO_LOAD thread and its callbacks are in game/effects_misc.cpp (A).
 #include <cstring>
 
 #include "gow1/core/log.h"
@@ -12,7 +8,7 @@
 #include "sdk/savedata.h"
 
 namespace gowc::ps3std {
-s64 time_f(s64* tloc);   // 0x326418
+s64 time_f(s64* tloc);
 }
 
 namespace gowc::savedata {
@@ -24,22 +20,19 @@ SaveClock g_save_clock;   // @gow1 00562570 @gow2 0058e278
 
 namespace {
 
-// the secure files' key
 const u8 kSecureFileId[16] = {   // @gow1 00474698 @gow2 004b9af8
     0x82, 0x21, 0x42, 0xd2, 0x27, 0x74, 0x97, 0x06, 0x62, 0x25, 0x46, 0xe6, 0xe7, 0x20, 0x06, 0x27,
 };
 
-// the save directory (GOW1 0x481e58, GOW2 0x4c42e0: the only difference of the two games' save threads)
 #if GOWC_GAME == 2
 const char kDirName[] = "BCUS98229_GOW2";
 #else
 const char kDirName[] = "BCUS98229_GOW1";
 #endif
-const char kTitle[] = "God of War\xc2\xae";   // 0x481fd8 (UTF-8 "God of War(R)")
+const char kTitle[] = "God of War\xc2\xae";
 const char kSubTitle[] = "Game Progress";
 const char kDetail[] = "";
 
-// the save directory's PARAM.SFO texts for a new directory
 void system_params(CellSaveDataSystemFileParam* p) {
     std::strncpy(p->title, kTitle, 0x80);
     std::strncpy(p->subTitle, kSubTitle, 0x80);
@@ -53,7 +46,6 @@ void system_params(CellSaveDataSystemFileParam* p) {
     p->attribute = 0;
 }
 
-// KB the save data needs: the trophies', and every file's when the directory is new
 u32 needed_kb(const SaveManager* m, bool fresh) {
     u32 need = u32(platform::trophy_required_space_kb());
     if (fresh) {
@@ -74,7 +66,6 @@ void no_space(CellSaveDataCBResult* cb, SaveManager* m, CellSaveDataStatGet* get
                      s32(get->hddFreeSizeKB));
 }
 
-// a file's write (or delete) request
 void file_request(CellSaveDataFileSet* set, const SaveFile* f) {
     set->fileBuf = f->buffer.get();
     set->fileBufSize = u32(f->size);
@@ -84,16 +75,15 @@ void file_request(CellSaveDataFileSet* set, const SaveFile* f) {
     core::log_printf("SAVING: %s\n", f->name.get());
 }
 
-}  // namespace
+}
 
-// a CellSaveDataListGet: {dirNum, dirListNum, dirList} with 0x30-byte entries (dirName[0x20], listParam)
 struct SaveListGet {
     be<u32> dirNum;          // 0x00
     be<u32> dirListNum;      // 0x04
     be<u32> dirList;         // 0x08
 };
 
-// @gow1 000fc760 @gow2 00146d40  (no callers)
+// @gow1 000fc760 @gow2 00146d40
 void save_dump_list(const void* list_get) {
     const auto* get = static_cast<const SaveListGet*>(list_get);
     core::log_printf(
@@ -106,8 +96,7 @@ void save_dump_list(const void* list_get) {
     }
 }
 
-// @gow1 000fd92c @gow2 00147f0c  AUTO_SAVE's stat callback: enough space; a new directory gets its texts, an old one is
-// checked against the manager's files (the file callback rewrites them all when one is missing or wrong)
+// @gow1 000fd92c @gow2 00147f0c
 void save_auto_save_stat(CellSaveDataCBResult* cb, CellSaveDataStatGet* get, CellSaveDataStatSet* set) {
     auto* m = static_cast<SaveManager*>(cb->userdata.get());
     set->reCreateMode = 0;
@@ -148,8 +137,7 @@ void save_auto_save_stat(CellSaveDataCBResult* cb, CellSaveDataStatGet* get, Cel
     m->result = 3;
 }
 
-// @gow1 000fcf68 @gow2 00147548  AUTO_SAVE's file callback: the master, the slot's DATA file and the icon (every file when the
-// directory did not match), one a call; in an old directory the first DATA file is deleted before it is written
+// @gow1 000fcf68 @gow2 00147548
 void save_auto_save_file(CellSaveDataCBResult* cb, CellSaveDataFileGet*, CellSaveDataFileSet* set) {
     auto* m = static_cast<SaveManager*>(cb->userdata.get());
     cb->result = kCellSaveDataCbOkLast;
@@ -173,7 +161,7 @@ void save_auto_save_file(CellSaveDataCBResult* cb, CellSaveDataFileGet*, CellSav
     }
     if (u32(f->kind) == 0 && g_save_clock.exists != 0) {
         set->fileOperation = kCellSaveDataFileOpDelete;
-        m->file_cursor = u32(m->file_cursor) - 1;   // the same file again, written
+        m->file_cursor = u32(m->file_cursor) - 1;
         g_save_clock.exists = 0;
     } else {
         set->fileOperation = kCellSaveDataFileOpWrite;
@@ -183,7 +171,7 @@ void save_auto_save_file(CellSaveDataCBResult* cb, CellSaveDataFileGet*, CellSav
     m->file_cursor = u32(m->file_cursor) + 1;
 }
 
-// @gow1 000fd398 @gow2 00147978  AUTO_RC_SAVE's stat callback: the directory made again (reCreateMode 2) with new texts
+// @gow1 000fd398 @gow2 00147978
 void save_auto_recreate_stat(CellSaveDataCBResult* cb, CellSaveDataStatGet* get, CellSaveDataStatSet* set) {
     auto* m = static_cast<SaveManager*>(cb->userdata.get());
     set->setParam = &get->getParam;
@@ -200,7 +188,7 @@ void save_auto_recreate_stat(CellSaveDataCBResult* cb, CellSaveDataStatGet* get,
     cb->result = kCellSaveDataCbOkNext;
 }
 
-// @gow1 000fd1ec @gow2 001477cc  AUTO_RC_SAVE's file callback: every file written, one a call
+// @gow1 000fd1ec @gow2 001477cc
 void save_auto_recreate_file(CellSaveDataCBResult* cb, CellSaveDataFileGet*, CellSaveDataFileSet* set) {
     auto* m = static_cast<SaveManager*>(cb->userdata.get());
     const u32 i = m->file_cursor;
@@ -224,7 +212,6 @@ void save_auto_recreate_file(CellSaveDataCBResult* cb, CellSaveDataFileGet*, Cel
 
 namespace {
 
-// the utility's buffer: the file list (PS3: on the thread's stack, count * 0x38 bytes)
 CellSaveDataSetBuf* set_buf(CellSaveDataSetBuf* buf, CellSaveDataFileStat* list, const SaveManager* m) {
     buf->dirListMax = 0;
     buf->fileListMax = u32(m->file_count);
@@ -242,9 +229,9 @@ void thread_done(SaveManager* m) {
     sys_ppu_thread_exit(0);
 }
 
-}  // namespace
+}
 
-// @gow1 000fc91c @gow2 00146efc  the AUTO_RC_SAVE thread
+// @gow1 000fc91c @gow2 00146efc
 void save_auto_recreate_thread(u64 arg) {
     auto* m = reinterpret_cast<SaveManager*>(static_cast<std::uintptr_t>(arg));
     core::log_printf("thr_auto_recreate_save() start\n");
@@ -258,7 +245,7 @@ void save_auto_recreate_thread(u64 arg) {
     thread_done(m);
 }
 
-// @gow1 000fcbac @gow2 0014718c  the AUTO_SAVE thread; a saved DATA file takes the callback's time
+// @gow1 000fcbac @gow2 0014718c
 void save_auto_save_thread(u64 arg) {
     auto* m = reinterpret_cast<SaveManager*>(static_cast<std::uintptr_t>(arg));
     core::log_printf("thr_auto_save() start\n");
@@ -283,14 +270,14 @@ static s32 start_thread(SaveManager* m, sys_ppu_thread_entry entry, const char* 
     return -1;
 }
 
-// @gow1 000fc81c @gow2 00146dfc  the AUTO_SAVE thread started (0: started, -1: not)
+// @gow1 000fc81c @gow2 00146dfc
 s32 save_auto_save_start(SaveManager* m) {
     return start_thread(m, save_auto_save_thread, "AUTO_SAVE", "auto save thread create failed %d\n");
 }
 
-// @gow1 000fc89c @gow2 00146e7c  the AUTO_RC_SAVE thread started (0: started, -1: not)
+// @gow1 000fc89c @gow2 00146e7c
 s32 save_auto_recreate_start(SaveManager* m) {
     return start_thread(m, save_auto_recreate_thread, "AUTO_RC_SAVE", "auto recreate save thread create failed %d\n");
 }
 
-}  // namespace gowc::savedata
+}

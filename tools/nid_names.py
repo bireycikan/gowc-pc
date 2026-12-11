@@ -1,5 +1,3 @@
-"""Generate runtime/nids.inc: NID -> function name for PS3 system library functions.
-NID = first 4 bytes (LE) of SHA-1(name + fixed suffix)."""
 import hashlib, struct, sys, os
 
 SUFFIX = bytes.fromhex('6759659904250490566427499489741A')

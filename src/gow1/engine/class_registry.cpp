@@ -1,23 +1,18 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P22): the manager of class 0, whose objects are the
-// other class managers (vtable 0x4d6828). Updating it updates every class; pausing it pauses every class.
-// Its table g_obj_classes (0x6cffd0, 256 entries) is followed by its definition (+0x400), two words and
-// the "everything paused" flag (+0x41c).
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006d03e4;   // the level stack's top index (class_loader.cpp)
+extern gowc::be<gowc::u32> g_006d03e4;
 extern gowc::be<gowc::u32> g_006d03e8;
-extern gowc::be<gowc::u32> g_006d03ec;   // every class paused
+extern gowc::be<gowc::u32> g_006d03ec;
 }
 
 namespace gowc::engine {
 
-ObjHdr* server_alloc(ObjClass*, const ObjDef* def);   // server_class.cpp
+ObjHdr* server_alloc(ObjClass*, const ObjDef* def);
 
 namespace {
 
-// a class definition (as camera.h's ObjClassDef)
 struct ObjClassDefWords {
     be<u32> id, _04, _08, max_active, _10;
 };
@@ -26,13 +21,12 @@ struct ObjClassDefWords {
 u8* table_bytes() { return reinterpret_cast<u8*>(g_006cffd0); }
 
 
-// a managed manager from its ObjHdr (ObjClass+4) or from its active-list link (ObjClass+0xc)
 ObjClass* manager_of(ObjHdr* o) { return reinterpret_cast<ObjClass*>(reinterpret_cast<u8*>(o) - 4); }
 ObjClass* manager_of_link(ObjLink* l) {
     return l == reinterpret_cast<ObjLink*>(8) ? nullptr : reinterpret_cast<ObjClass*>(reinterpret_cast<u8*>(l) - 0xc);
 }
 
-}  // namespace
+}
 
 
 // @gow1 00393638 @gow2 0042ae88
@@ -49,7 +43,6 @@ void class_registry_update(ObjClass*, ObjHdr* o) {
     m->vt->update_all(m);
 }
 
-// creates a manager from its definition and activates it
 // @gow1 0039358c @gow2 0042addc
 ObjHdr* class_registry_create_active(ObjClass* c, ObjHdr*, const ObjDef* def) {
     ObjHdr* o = c->vt->create(c, def);
@@ -97,13 +90,11 @@ const ObjClassVt g_class_registry_vt = {   // @gow1 004d6828 @gow2 005172f8
     obj_class_can_activate, obj_class_find_existing,
 };
 
-// builds the class-0 manager from the definition after the table
 // @gow1 001bda98 @gow2 002b25ac
 void class_registry_init() {
     for (int i = 0; i < 256; ++i) g_006cffd0[i] = nullptr;
     auto* def = reinterpret_cast<const ObjClassDefWords*>(table_bytes() + 0x400);
     auto* m = static_cast<ClassRegistry*>(mem::alloc(sizeof(ClassRegistry)));
-    // ObjClass base (vtables 0x4d1770, then 0x4d16f8)
     m->hdr.id = (u32(def->id) & 0x0fffffff) | kObjLive;
     m->hdr.state = kObjStateNew;
     m->hdr.prev = nullptr;
@@ -125,4 +116,4 @@ void class_registry_init() {
     g_006d03e8 = 0;
 }
 
-}  // namespace gowc::engine
+}

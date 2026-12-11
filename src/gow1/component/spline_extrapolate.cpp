@@ -1,10 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: EvalInputSlot extrapolation (0x2ecc24).
 #include "gow1/fx/eval.h"
 
 #include <cmath>
 
 namespace gowc::ps3std {
-f64 modf_d(f64 x, f64* iptr);   // sdk/ps3std/math_round.cpp (0x319774)
+f64 modf_d(f64 x, f64* iptr);
 }
 
 namespace gowc::component {
@@ -14,9 +13,9 @@ using fx::EvalInputSlot;
 struct EvalKnot {
     be<f32> t;
     be<f32> v;
-    be<f32> in_dt;    // 0x08 the pre slope (in_dv / in_dt), used by linear pre-extrapolation
+    be<f32> in_dt;    // 0x08
     be<f32> in_dv;    // 0x0c
-    be<f32> out_dt;   // 0x10 the post slope (out_dv / out_dt)
+    be<f32> out_dt;   // 0x10
     be<f32> out_dv;   // 0x14
 };
 GOWC_SIZE(EvalKnot, 0x18);
@@ -41,10 +40,7 @@ static s32 knot_count(EvalKnot* begin, EvalKnot* end) {
     return (s32(reinterpret_cast<u8*>(end) - reinterpret_cast<u8*>(begin)) >> 3) * -0x55555555;
 }
 
-// @gow1 002ecc24 @gow2 00200644  the value of a key list outside its time range: `which` != 0 before the first key (mode
-// +0), 0 after the last (mode +4). Modes: 1 linear by the end key's slope, 2 cycle, 3 cycle with offset
-// (the end-to-end value change times the cycle count), 4 ping-pong (odd cycles mirrored).
-// (PS3 arguments: slot r3, x f1, which r5, cache r6.)
+// @gow1 002ecc24 @gow2 00200644
 f32 eval_input_slot_extrapolate(EvalInputSlot* slot, f32 x, s32 which, EvalCache* cache) {
     auto* s = reinterpret_cast<EvalSlotVec*>(slot);
     EvalKnot* begin = s->begin.get();
@@ -59,7 +55,7 @@ f32 eval_input_slot_extrapolate(EvalInputSlot* slot, f32 x, s32 which, EvalCache
     f64 cycles;
     f64 frac = x > t1 ? ps3std::modf_d(f32((x - t1) / span), &cycles) : ps3std::modf_d(f32((x - t0) / span), &cycles);
     cycles = std::fabs(cycles) + 1.0;
-    f32 d = std::fabs(f32(frac)) * span;   // how far into its cycle x is
+    f32 d = std::fabs(f32(frac)) * span;
     f64 unused;
 
     if (which != 0) {
@@ -90,4 +86,4 @@ f32 eval_input_slot_extrapolate(EvalInputSlot* slot, f32 x, s32 which, EvalCache
     return y + f32(f64(f32(last->v) - f32(begin->v)) * cycles);
 }
 
-}  // namespace gowc::component
+}

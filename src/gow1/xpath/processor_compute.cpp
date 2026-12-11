@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath xpath_processor compute
-// wrappers that call processor_evaluate and project the result.
 #include <cstring>
 
 #include "gow1/xpath/xpath.h"
@@ -65,4 +63,4 @@ NodeSet* processor_compute_node_set(NodeSet* out, XPathProcessor* self) {
     return out;
 }
 
-}  // namespace gowc::xpath
+}

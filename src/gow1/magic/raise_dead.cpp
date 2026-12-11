@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Raise the Dead (0xf6d20-0xf6f98, 0xf723c, 0xf7d1c): the
-// six risen soldiers' slots, the magic's level ("WAD_R_Rdead"), ending the casting command, keeping the magic
-// away (a cut scene), a soldier's death ("goDeadDie" where it stood), SCR_RaiseTheDead and a soldier's hover.
-//
-// The magic's block (0x5622d0): three 0x20-byte stages (script_commands.cpp's RaiseTheDeadStage, tweakable
-// under /Player/RaiseTheDead), six 0x3c-byte soldier slots, the casting command, the keep flag.
 #include <bit>
 #include <cmath>
 
@@ -26,24 +20,21 @@
 using gowc::engine::Instance;
 
 extern "C" {
-// the three names (these were gen/stubs.cpp byte copies holding the PS3's string addresses
-// 0x481858.., so casting Army of Hades crashed in instance_from_name)
-gowc::bep<const char> g_raise_dead_guy_name = "goDedRed";    // @gow1 0052cf44 the soldier
-gowc::bep<const char> g_raise_dead_hit_fx = "goDeadHit";   // @gow1 0052cf48 a soldier's hit effect
-gowc::bep<const char> g_raise_dead_die_fx = "goDeadDie";   // @gow1 0052cf4c the soldier's death effect
-// not decompiled yet
-extern gowc::u8 g_005622d0[];              // the three stages (script_commands.cpp)
-extern gowc::be<gowc::s32> g_0050e908;     // the hit context ("Hit Context")
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;   // the collision world
+gowc::bep<const char> g_raise_dead_guy_name = "goDedRed";    // @gow1 0052cf44
+gowc::bep<const char> g_raise_dead_hit_fx = "goDeadHit";   // @gow1 0052cf48
+gowc::bep<const char> g_raise_dead_die_fx = "goDeadDie";   // @gow1 0052cf4c
+extern gowc::u8 g_005622d0[];
+extern gowc::be<gowc::s32> g_0050e908;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
 }
 
 namespace gowc::game {
-void ghost_trail_frame(void* state);   // 0x661f8 game/ghost_trail_b.cpp: the soldier's trail and its glow
+void ghost_trail_frame(void* state);
 }
 
 namespace gowc::rope {
 struct Creature;
-void creature_bleed(Creature* s, engine::Vec4 dir);   // 0x83350 bar_soldier.cpp
+void creature_bleed(Creature* s, engine::Vec4 dir);
 }
 
 namespace gowc::magic {
@@ -57,9 +48,9 @@ namespace {
 const RaiseDeadStage& stage() {
     return reinterpret_cast<const RaiseDeadStage*>(g_005622d0)[game::player_item_level(static_cast<game::PlayerCtl*>(static_cast<void*>(ptr<void>(u32(g_player_obj)))), 6)];
 }
-}  // namespace
+}
 
-// @gow1 000f6d20  every soldier removed and the casting command forgotten
+// @gow1 000f6d20
 void raise_dead_clear(engine::C4Obj*) {
     for (RaiseDeadSlot& s : g_raise_dead_slots) {
         if (s.guy) engine::instance_def_release(s.guy.get());
@@ -68,7 +59,7 @@ void raise_dead_clear(engine::C4Obj*) {
     g_raise_dead_cmd = nullptr;
 }
 
-// @gow1 000f6d9c  the magic's level ("WAD_R_Rdead") under the world's current default level
+// @gow1 000f6d9c
 engine::ObjClass* raise_dead_level() {
     auto* world = static_cast<engine::World*>(static_cast<engine::ClassSet*>(
         static_cast<void*>(engine::world_class())));
@@ -79,10 +70,8 @@ engine::ObjClass* raise_dead_level() {
         engine::level_class_find(reinterpret_cast<engine::LevelClass*>(base), "WAD_R_Rdead"));
 }
 
-// @gow1 000f6e18 @gow2-open 00108344  the casting command (if any) killed and deactivated, then the handles of the magic's level
-// released
+// @gow1 000f6e18 @gow2-open 00108344
 void raise_dead_end() {
-    // NB the command stays set (raise_dead_clear forgets it)
     if (engine::C4Obj* o = g_raise_dead_cmd.get()) {
         o->state = u16(u16(o->state) | 3);
         engine::ObjHdr* h = g_raise_dead_cmd.get();
@@ -92,13 +81,13 @@ void raise_dead_end() {
     orb::handles_release_level(raise_dead_level());
 }
 
-// @gow1 000f6ea0  keeping the magic (a cut scene owns it) ends it
+// @gow1 000f6ea0
 void raise_dead_keep(u32 keep) {
     g_raise_dead_kept = keep;
     if (keep) raise_dead_end();
 }
 
-// @gow1 000f6eb4  a soldier gone: "goDeadDie" at its local matrix (no parent) and the slot emptied
+// @gow1 000f6eb4
 void raise_dead_guy_die(bep<Instance>* slot) {
     if (Instance* guy = slot->get()) {
         const engine::Mat4 m = guy->local;
@@ -109,14 +98,11 @@ void raise_dead_guy_die(bep<Instance>* slot) {
     *slot = nullptr;
 }
 
-// @gow1 000f7430  a soldier's frame: it flies (homing at the stage's rate, at the max velocity) at its target's
-// middle, else at its home; within 32 units of the target and half a second after its last strike it strikes
-// ("goDeadHit", the target bleeds and takes the stage's damage per hit; at the max damage the soldier dies);
-// "goDeadDie" where its path meets the level; it faces along its velocity (y up), its glow follows
+// @gow1 000f7430
 void raise_dead_guy_frame(RaiseDeadSlot* s) {
     const RaiseDeadStage& st = stage();
     Instance* guy = s->guy.get();
-    const engine::Mat4 at = guy->local;   // the PS3 keeps all 16 in registers
+    const engine::Mat4 at = guy->local;
     const f32 px = at.m[12], py = at.m[13], pz = at.m[14], pw = at.m[15];
     f32 dx, dy, dz, to_w, len2, timer;
     void* target = handle_obj(s->target);
@@ -124,7 +110,7 @@ void raise_dead_guy_frame(RaiseDeadSlot* s) {
         const be<f32>* t = position(instance_of(target));
         to_w = f32(t[3]) + 0.0f;
         const f32 tx0 = t[0], tz0 = t[2], ty0 = t[1];
-        const f32 h = engine::vcall<f32>(target, 23);   // its height
+        const f32 h = engine::vcall<f32>(target, 23);
         timer = s->timer;
         const f32 tx = tx0 + 0.0f, tz = tz0 + 0.0f;
         const f32 ty = std::fma(h * 0.5f, 16.0f, ty0);
@@ -134,7 +120,6 @@ void raise_dead_guy_frame(RaiseDeadSlot* s) {
             dz = tz - pz;
             len2 = std::fma(dz, dz, std::fma(dx, dx, dy * dy));
             if (!(std::sqrt(len2) >= 32.0f)) {
-                // a strike
                 if (u32(fld<be<u32>>(instance_of(target), 0xec)) & 0x80000)
                     rope::creature_bleed(static_cast<rope::Creature*>(target),
                                          engine::Vec4{-f32(at.m[8]), -f32(at.m[9]), -f32(at.m[10]), -f32(at.m[11])});
@@ -177,7 +162,6 @@ void raise_dead_guy_frame(RaiseDeadSlot* s) {
         nx = k * dx;
         ny = k * dy;
     }
-    // homing: the velocity pulled towards the target (w not normalised), then scaled to the max velocity
     const f32 step = g_0052b750;
     const f32 vmax = st.max_velocity, homing = st.homing_amount;
     const f32 dw = to_w - pw;
@@ -218,8 +202,6 @@ void raise_dead_guy_frame(RaiseDeadSlot* s) {
         orb::anim_effect_construct_named_up(fx, g_raise_dead_die_fx.get(), hit.point, hit.normal, nullptr, -1);
     }
 
-    // facing (when it moves at all, else the rows stay): row 2 = the velocity's direction (its w as is),
-    // row 0 = (0, 1, 0) x row 2, row 1 = row 2 x row 0 (the zero products kept as the PS3 computes them)
     f32 r[12];
     for (int i = 0; i < 12; ++i) r[i] = at.m[i];
     const f32 fy0 = s->vel[1], fx0 = s->vel[0], fz0 = s->vel[2], fw = s->vel[3];
@@ -261,12 +243,7 @@ void raise_dead_guy_frame(RaiseDeadSlot* s) {
     }
 }
 
-// @gow1 000f7ef0  (C4Obj::run) of the casting object: its release forgets the soldiers. On its first run the
-// stage's soldiers ("goDedRed", at the player, phases spread round the circle, flying outwards) are made in
-// the empty slots (made inactive past the stage's number), each costing the stage's magic. Each frame the
-// targets in reach are handed round the soldiers without one and every soldier hovers / flies; past the
-// stage's time, or with no soldier left, they all die and the object kills itself. Kept away (a cut scene):
-// it just kills itself.
+// @gow1 000f7ef0
 void raise_dead_cast_run(engine::C4Obj* o) {
     o->release = raise_dead_clear;
     if (g_raise_dead_kept != 0) {
@@ -341,12 +318,11 @@ void raise_dead_cast_run(engine::C4Obj* o) {
     o->state = u16(u16(o->state) | 3);
 }
 
-// @gow1 000f7d1c  a soldier's home moved on (each phase at its rate, wrapped past 2 pi to 0): 48 units to the
-// sides (x, z) and 16 up and down about 32 over the player, then its frame
+// @gow1 000f7d1c
 void raise_dead_guy_hover(RaiseDeadSlot* s) {
     if (!s->guy) return;
     const f32 step = g_0052b750;
-    const f32 two_pi = std::bit_cast<f32>(0x40c90fd8u);   // TOC 0x4feafc
+    const f32 two_pi = std::bit_cast<f32>(0x40c90fd8u);
     f32 a = std::fma(step, std::bit_cast<f32>(0x3fc90fd8u), f32(s->phase[0]));
     s->phase[0] = a;
     if (a > two_pi) s->phase[0] = a = 0.0f;
@@ -368,8 +344,7 @@ void raise_dead_guy_hover(RaiseDeadSlot* s) {
     raise_dead_guy_frame(s);
 }
 
-// @gow1 000f723c  SCR_RaiseTheDead: in the magic's level, the soldiers of an earlier casting die and its
-// object is killed; a new casting object (class 4, run raise_dead_cast_run) is made and activated
+// @gow1 000f723c
 void scr_raise_the_dead(engine::C4Obj* o) {
     engine::ObjHdr* lh = &raise_dead_level()->hdr;
     engine::ObjClass* lc = engine::obj_class_of(lh);
@@ -394,4 +369,4 @@ void scr_raise_the_dead(engine::C4Obj* o) {
     o->delay = -1;
 }
 
-}  // namespace gowc::magic
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the VU1 batch packet builder (see vu_batch.h).
 #include "gow1/render/vu_batch.h"
 #include "gowc/game.h"
 #include "gow1/render/video.h"
@@ -10,11 +9,11 @@
 
 namespace gowc::engine {
 struct C13Part;
-void c13_part_base(C13Part* o, const ObjDef* def, void* class8);   // 0x1872fc (c13_record.cpp)
+void c13_part_base(C13Part* o, const ObjDef* def, void* class8);
 }
 namespace gowc::render {
-u32 gs_packet_handle_create();   // 0x21fba4 (mesh.h)
-void render_handle_free(u32 handle);   // 0x21fb74 (render_node.cpp)
+u32 gs_packet_handle_create();
+void render_handle_free(u32 handle);
 }
 
 extern "C" {
@@ -25,13 +24,12 @@ namespace gowc::render {
 namespace {
 s32 words_from(const be<u32>* start, const be<u32>* p) { return s32(addr_of(p) - addr_of(start)) >> 2; }
 
-// kind 3's STMOD: offset mode (1) when any part of the batch's model has flag bit 0 at +0x54
 u32 kind3_stmod(const VuBatch* b) {
     const u32 model = *ptr<const be<u32>>(u32(*ptr<const be<u32>>(u32(b->source) + 8)));
 #if GOWC_GAME == 1
     const s32 parts = s16(*ptr<const be<u16>>(model + 0x40));
 #else
-    const s32 parts = s8(*ptr<const u8>(model + 0x40));   // GOW2: a byte count (lbz + extsb)
+    const s32 parts = s8(*ptr<const u8>(model + 0x40));
 #endif
     if (parts <= 0) return 0x05000000u;
     u32 offset_mode = 0;
@@ -41,15 +39,14 @@ u32 kind3_stmod(const VuBatch* b) {
     }
     return 0x05000000u | offset_mode;
 }
-}  // namespace
+}
 
-// (the PS3 has two identical copies)
-// @gow1 001716d4  @gow1 00171978 @gow2 002673fc @gow2 002676a0
+// @gow1 001716d4 @gow1 00171978 @gow2 002673fc @gow2 002676a0
 void vu_batch_construct(VuBatch* b, const VuBatchInfo* def) {
     engine::c13_part_base(reinterpret_cast<engine::C13Part*>(b), reinterpret_cast<const engine::ObjDef*>(def),
                           reinterpret_cast<u8*>(const_cast<VuBatchInfo*>(def)) + 0x14);
     b->_148 = 0u;
-    mem::heap_push(mem::g_heaps.bp.get());   // 0x69952c
+    mem::heap_push(mem::g_heaps.bp.get());
     b->handle = gs_packet_handle_create();
     mem::heap_pop();
     for (auto& f : b->_dc) f = 0.0f;
@@ -77,14 +74,14 @@ void vu_batch_construct(VuBatch* b, const VuBatchInfo* def) {
         b->cycle = u32(b->cycle) + 1;
     }
     vu_batch_init_codes(b);
-    if (u32(def->flags) & 0x20) {   // the chains come later, in the frame arena
+    if (u32(def->flags) & 0x20) {
         b->chain[1] = nullptr;
         b->chain[0] = nullptr;
         return;
     }
     b->chain[0] = vu_batch_alloc_chain(b);
     vu_batch_build_all(b, 0);
-    if (u32(def->flags) & 0x40) {   // slot 1 shares slot 0's chain and packets
+    if (u32(def->flags) & 0x40) {
         b->chain[1] = b->chain[0].get();
         for (u32 i = 0; u32(def->records) > i; ++i) b->record.get()[i].start[1] = b->record.get()[i].start[0].get();
         return;
@@ -102,11 +99,11 @@ void vu_batch_init_codes(VuBatch* b) {
     b->head_codes[1] = cycle | cycle << 28 | u32(info->head_field) << 15 | 0x4000u;
     b->head_codes[3] = 0u;
     b->head_codes[2] = u32(info->head_code2);
-    const u32 num = u32(info->block_qwords) & 0xff;   // the UNPACK count: the low byte
+    const u32 num = u32(info->block_qwords) & 0xff;
     b->unpack[0] = (u32(b->unpack_addr[0]) | 0x6c008000u) | num << 16;
     b->unpack[1] = (u32(b->unpack_addr[1]) | 0x6c00c000u) | num << 16;
     b->unpack[2] = (u32(b->unpack_addr[2]) | 0x6c008000u) | num << 16;
-    b->tail = 0x01000101u;   // STCYCL 1,1
+    b->tail = 0x01000101u;
     b->unpack[3] = (u32(b->unpack_addr[3]) | 0x6c008000u) | num << 16;
 }
 
@@ -137,7 +134,6 @@ VuChain* vu_batch_alloc_chain(VuBatch* b) {
     c->_1e = 0;
     c->_0a = 1;
     c->_1c = 0;
-    // the word after the last tag (the count, times _0c and _18, qwords past +0x20)
     const u32 qwords = u32(c->_0c) * u32(c->builds) * c->_18;
     *ptr<be<u32>>(addr_of(c) + 0x20 + qwords * 16) = 0u;
     c->_08 = 0;
@@ -155,8 +151,6 @@ void vu_batch_new_chain(VuBatch* b) {
     vu_batch_reset(b, b->single == 0 ? 1 : 0);
 }
 
-// one UNPACK block: padded so the code is a qword's last word, the code with the VU base added, then room
-// for the info's block qwords; the record keeps where the data starts
 // @gow1 00170d6c @gow2 00266a94
 be<u32>* vu_batch_block(VuBatch* b, be<u32>* p, s32 kind, s32 record, s32 slot) {
     while ((addr_of(p) & 0xf) != 0xc) *p++ = 0u;
@@ -167,7 +161,7 @@ be<u32>* vu_batch_block(VuBatch* b, be<u32>* p, s32 kind, s32 record, s32 slot) 
     return data + u32(b->info->block_qwords) * 4;
 }
 
-// @gow1 00170e18 @gow2 00266b40  one record's packet at the cursor and its REF in the slot's chain
+// @gow1 00170e18 @gow2 00266b40
 void vu_batch_build(VuBatch* b, s32 record, s32 slot) {
     VuChain* chain = b->chain[slot].get();
     chain->builds = u32(chain->builds) + 1;
@@ -175,7 +169,7 @@ void vu_batch_build(VuBatch* b, s32 record, s32 slot) {
     be<u32>* p = b->cursor.get();
     rec->start[slot] = p;
     p[0] = u32(b->head);
-    p[1] = u32(b->vu_base) | 0x6c01c000u;   // UNPACK V4-32, 1 qword to the VU base
+    p[1] = u32(b->vu_base) | 0x6c01c000u;
     rec->head_words = words_from(rec->start[slot].get(), p + 2);
     for (u32 k = 0; k < 4; ++k) p[2 + k] = u32(b->head_codes[k]);
     p += 6;
@@ -186,7 +180,7 @@ void vu_batch_build(VuBatch* b, s32 record, s32 slot) {
     if (u32(b->info->flags) & 8) {
         *p = kind3_stmod(b);
         p = vu_batch_block(b, p + 1, 3, record, slot);
-        *p++ = 0x05000000u;   // STMOD 0
+        *p++ = 0x05000000u;
     }
 
     *p = u32(b->tail);
@@ -197,11 +191,11 @@ void vu_batch_build(VuBatch* b, s32 record, s32 slot) {
     chain->phase = u16(u32(chain->builds) % 3);
     const s32 entry = record % 3;
     be<u32>* tag = ptr<be<u32>>(addr_of(chain) + 0x20 + u32(record) * 16);
-    tag[0] = 0x30000000u | u32(s32(addr_of(end) - addr_of(rec->start[slot].get())) >> 4);   // DMA REF, QWC
+    tag[0] = 0x30000000u | u32(s32(addr_of(end) - addr_of(rec->start[slot].get())) >> 4);
     tag[1] = addr_of(rec->start[slot].get());
-    tag[4] = 0x60000000u;                              // DMA RET (the next record's REF overwrites it)
+    tag[4] = 0x60000000u;
     tag[7] = 0u;
-    tag[6] = 0x14000000u | (u32(entry * 24) >> 3);     // MSCAL: the entry for this record's VU buffer
+    tag[6] = 0x14000000u | (u32(entry * 24) >> 3);
     tag[5] = 0u;
 
     const u32 base = b->vu_base;
@@ -210,7 +204,7 @@ void vu_batch_build(VuBatch* b, s32 record, s32 slot) {
     b->built = u8(b->built + 1);
 }
 
-// @gow1 001711d0 @gow2 00266ef8  the VU base and count back to 0, the cursor past the slot's chain, which is a lone RET
+// @gow1 001711d0 @gow2 00266ef8
 void vu_batch_reset(VuBatch* b, s32 slot) {
     const VuBatchInfo* info = b->info.get();
     b->vu_base = 0u;
@@ -219,7 +213,7 @@ void vu_batch_reset(VuBatch* b, s32 slot) {
     b->cursor = ptr<be<u32>>((u32(info->records) * 16 + addr_of(chain) + 0x43) & ~0xfu);
     be<u32>* tag = chain->tags[0];
     tag[3] = 0u;
-    tag[0] = 0x60000000u;   // DMA RET
+    tag[0] = 0x60000000u;
     tag[1] = 0u;
     tag[2] = 0u;
 }
@@ -249,8 +243,7 @@ void vu_batch_commit(VuBatch* b) {
     a->lo_start = end;
 }
 
-// (the PS3 has two copies; 0x171450 is the one the derived destructors call)
-// @gow1 00171450 @gow2 00267178  @gow1 00171360 @gow2 00267088
+// @gow1 00171450 @gow2 00267178 @gow1 00171360 @gow2 00267088
 void vu_batch_destruct(VuBatch* b) {
     render_handle_free(b->handle);
     if (!(u32(b->info->flags) & 0x20)) {
@@ -261,7 +254,7 @@ void vu_batch_destruct(VuBatch* b) {
     engine::obj_detach(reinterpret_cast<engine::Obj*>(b));
 }
 
-}  // namespace gowc::render
+}
 
 namespace gowc::render::vif {
 
@@ -269,11 +262,11 @@ namespace gowc::render::vif {
 void ref_unpack(u32 addr, u32 qwc, u32 vu_addr) {
     be<u32>* p = g_0069e1d0.get();
     while (addr_of(p) & 0xf) *p++ = 0u;
-    p[0] = qwc | 0x30000000u;   // DMA REF
+    p[0] = qwc | 0x30000000u;
     p[1] = addr;
-    p[2] = 0x01000101u;         // STCYCL 1,1
-    p[3] = vu_addr | qwc << 16 | 0x6c000000u;   // UNPACK V4-32
+    p[2] = 0x01000101u;
+    p[3] = vu_addr | qwc << 16 | 0x6c000000u;
     g_0069e1d0 = p + 4;
 }
 
-}  // namespace gowc::render::vif
+}

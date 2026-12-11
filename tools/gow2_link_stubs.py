@@ -1,17 +1,3 @@
-"""SuperMedo GoW Collection decomp: link stubs for what the gow2 objects use but nothing in gow2 defines.
-
-usage: gow2_link_stubs.py [build_dir]   (default build_b) -> src/gow2/gen/link_stubs.cpp
-
-The gow2 target compiles the GOW1 files of src/gow2/shared_files.txt. Their code calls functions (and uses
-globals) of GOW1 files that are not shared yet. Those symbols are found with llvm-nm: undefined in the gow2
-objects (and the platform library), defined by a gow1 object of the same build dir. Each gets
-  - a function: an alias of a stop "function <GOW2 address> is not decompiled yet" (the GOW2 partner of the GOW1
-    function by its tag name, work/gow2/pairs.tsv; 0 when there is none);
-  - a global: zeroed storage of the size it has in the gow1 object (no constructor runs, no initial value: a GOW2
-    global that is not decompiled yet; it is listed, so nobody mistakes it for done).
-Run after a gow2 build whose link failed (work/gow2_build.sh does it), then build again. The file is rewritten
-only when it changes.
-"""
 import collections
 import glob
 import os
@@ -24,14 +10,12 @@ BIN = r'C:\msys64\clang64\bin'
 
 
 def nm(paths):
-    """{symbol: type} defined, set undefined, {symbol: object} where defined"""
     defined, undef, where = {}, set(), {}
     for k in range(0, len(paths), 200):
         chunk = paths[k:k + 200]
         out = subprocess.run([os.path.join(BIN, 'llvm-nm.exe'), '-g', '-P', '-A'] + chunk, capture_output=True,
                              text=True, errors='replace').stdout
         for l in out.splitlines():
-            # "<file>[member]: name type value size"
             head, _, rest = l.rpartition(': ')
             f = rest.split()
             if len(f) < 2:
@@ -46,7 +30,6 @@ def nm(paths):
 
 
 def data_size(obj, sym, cache={}):
-    """a global's size in a COFF object: up to the next symbol of its section (or the section end)"""
     if obj not in cache:
         t = subprocess.run([os.path.join(BIN, 'llvm-objdump.exe'), '-t', '-h', obj], capture_output=True, text=True,
                            errors='replace').stdout
@@ -78,7 +61,6 @@ def demangle(names):
 
 
 def gow2_partner():
-    """GOW1 tag name (names_src.tsv style, namespace_name) -> GOW2 address of its partner"""
     by_name = collections.defaultdict(list)
     for l in open(os.path.join(ROOT, 'work', 'gow1', 'names_src.tsv'), encoding='utf-8'):
         a, _, n = l.strip().partition(' ')
@@ -93,7 +75,6 @@ def gow2_partner():
 
 def main():
     bd = os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else 'build_b')
-    # the objects of the gow2 target as it is now (stale objects of files no longer shared stay on disk)
     srcs = [l.strip() for l in open(os.path.join(ROOT, 'src', 'gow2', 'shared_files.txt'), encoding='utf-8')
             if l.strip().startswith('src/')]
     for d in ('src/gow2', 'src/engine'):

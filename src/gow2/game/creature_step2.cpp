@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the creature's step against the world (0xa0dec, GOW1
-// creature_step 0x85e58 in src/gow1/rope/bar_soldier.cpp), called from creature_steer2 / creature_walk2 after the wall
-// catch. GOW2 fields: +0x168 the motion state (1 ground, 0x20 wall, 0x40 slide, 0x80..0x200 jump, 0x104c air, 0x800
-// ceiling), +0x364 / +0x368 / +0x36c the creature's flag words (GOW1 state / flags / flags2), +0x110 the old point (GOW1
-// +0x108), +0xe0 the velocity, +0x254 the ground's material. The hit volumes are the set at +0x1c0.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -13,51 +8,50 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
-extern gowc::be<gowc::f32> g_005434a4;   // the gravity (GOW1 0x539bf8)
-extern gowc::be<gowc::u32> g_00577bb4;   // set when the plunge path met something other than ground
-extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (+0x254 / a contact's material)
-extern gowc::be<gowc::u32> g_00577500;   // set when a body segment touched a surface with flag 0x40
-extern gowc::be<gowc::f32> g_005434b0;   // the flattest ground counted as a floor (0.5)
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (GOW1 0x53a6b4)
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::f32> g_005434a4;
+extern gowc::be<gowc::u32> g_00577bb4;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::u32> g_00577500;
+extern gowc::be<gowc::f32> g_005434b0;
+extern gowc::be<gowc::u32> g_00577518;
 extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_WALLLOG
-// not decompiled yet (GOW2)
-extern gowc::be<gowc::u32> g_00577b0c;   // the contact bits of the last wall a creature clung to (GOW1 0x53ae2c)
+extern gowc::be<gowc::u32> g_00577b0c;
 }
 
 namespace gowc::rope {
 struct SkinnedRope;
-f32 rope_pin(SkinnedRope* r, f32 dist, engine::Vec4 pos);   // 0x13234c (gow1/rope/rope.cpp)
-void rope_simulate2(SkinnedRope* r);                       // 0x133548 (rope2.cpp)
+f32 rope_pin(SkinnedRope* r, f32 dist, engine::Vec4 pos);
+void rope_simulate2(SkinnedRope* r);
 }
 namespace gowc::game {
-void creature_knock_down2(u8* c);   // 0x9f8c0 (creature2.cpp)
-void creature_wall_fall_step2(u8* c, engine::Vec4 p);   // 0xb1ef8 (creature_jump2.cpp)
-void creature_plunge2(f32 rate, u8* c);   // 0xb139c (creature_jump2.cpp)
-}  // namespace gowc::game
+void creature_knock_down2(u8* c);
+void creature_wall_fall_step2(u8* c, engine::Vec4 p);
+void creature_plunge2(f32 rate, u8* c);
+}
 namespace gowc::game {
-void move_events2(u8* m);                                                    // 0xea0ec (move_events2.cpp)
-void hit_volumes_clear2(u8* hv);                                             // 0xe56a0 (creature2.cpp)
-void creature_settle2(u8* c);                                                // 0x99ac8 (creature2.cpp)
-void creature_land2(u8* c, f32 rate, u32 how);                               // 0x99e68 (creature2.cpp)
-void creature_stand2(u8* c);                                                 // 0x9fa78 (creature2.cpp)
-void creature_fall_move2(u8* c);                                             // 0xb1498 (creature_jump2.cpp)
-void creature_moves_none2(u8* c);                                            // 0xa4a50 (creature_move2.cpp)
-u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap, u32 mask, be<f32>* dot);   // 0x6ba70
-u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot);             // 0x6c174
-u32 creature_step_up2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask);                                // 0x6c904
-u32 creature_body_test2(u8* c, engine::Vec4* p, u32 mask, s32 woken);       // 0x695e0 (creature_body2.cpp)
-u32 creature_feet_test2(u8* c, engine::Vec4* p, engine::Vec4 from, be<f32>* dot);   // 0x6a268 (creature_walltest2.cpp)
-u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from);         // 0x6d688 (creature_walltest2.cpp)
-void creature_wall_start2(u8* c);                                            // 0xae054 (creature_move2.cpp)
-engine::Vec4* creature_wall_drop_step2(engine::Vec4* out, u8* c, engine::Vec4 p, s32 climb);   // 0xae434 (creature_drop_b178.cpp)
-void creature_size_set2(u8* c);                                              // 0x99760 (creature2.cpp)
+void move_events2(u8* m);
+void hit_volumes_clear2(u8* hv);
+void creature_settle2(u8* c);
+void creature_land2(u8* c, f32 rate, u32 how);
+void creature_stand2(u8* c);
+void creature_fall_move2(u8* c);
+void creature_moves_none2(u8* c);
+u32 creature_ceiling_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 snap, u32 mask, be<f32>* dot);
+u32 creature_ground_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot);
+u32 creature_step_up2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask);
+u32 creature_body_test2(u8* c, engine::Vec4* p, u32 mask, s32 woken);
+u32 creature_feet_test2(u8* c, engine::Vec4* p, engine::Vec4 from, be<f32>* dot);
+u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from);
+void creature_wall_start2(u8* c);
+engine::Vec4* creature_wall_drop_step2(engine::Vec4* out, u8* c, engine::Vec4 p, s32 climb);
+void creature_size_set2(u8* c);
 }
 namespace gowc::engine {
-f32 ease_speed(f32 target, f32 cur, f32 up, f32 down, f32 min_speed);       // 0x67b44 (src/engine/game/actor_fields.cpp)
+f32 ease_speed(f32 target, f32 cur, f32 up, f32 down, f32 min_speed);
 }
 namespace gowc::math {
-f32 sin_cos(f32 angle, u32 which);                                           // 0x2ee160
+f32 sin_cos(f32 angle, u32 which);
 }
 
 namespace gowc::game {
@@ -77,30 +71,21 @@ void set_vec(u8* p, engine::Vec4 v) {
 }
 u32 surface_flags2(u32 mat) { return mat != 0 ? u32(w(p8(mat + u32(g_00576838)), 0)) : 0u; }
 
-// what body_push2 hands its report (the query's data): the body's base, its size, the creature and the
-// object it ignores
 struct BodyPush2 {
-    engine::Vec4 base;   // 0x00 the body's foot (the point less the transform's up row * +0x134)
-    be<f32> radius;      // 0x10 +0x120 * 0.5
-    be<f32> height;      // 0x14 +0x124
-    be<u32> actor;       // 0x18 the creature
-    be<u32> skip;        // 0x1c +0x184 (+0x16c bit 4) / +0x188 (bit 8) / 0
+    engine::Vec4 base;   // 0x00
+    be<f32> radius;      // 0x10
+    be<f32> height;      // 0x14
+    be<u32> actor;       // 0x18
+    be<u32> skip;        // 0x1c
 };
 
-// the creature a handle names (the handle table's entry still holding it), or 0
 u32 handle_creature2(u32 h) {
     if (h & 0xe0000000u) return 0;
     u8* e = p8(u32(g_00577518) + 8 + (h & 0x1ff) * 12);
     return u32(w(e, 0)) == h ? u32(w(e, 8)) : 0u;
 }
 
-// @gow2 000709f8  GOW1 body_push_report 0x4b008: body_push2's report. The hit shape's owner instance names a creature
-// (the first live handle in its +0xf4 list) that is not in states +0x168 0x4000 / 0x2000, not the skipped one, not
-// held by this creature (its +0x1b4 handle) and whose hit volume set's current move (+0x1c0 +0xb0, if any) has flag 2
-// in its record's byte 5. Both bodies are capsules (radius +0x120 / 2, +0x124 tall; the other's base its point (+0x130
-// / +0x138) in its frame); when they overlap the base is pushed apart by the overlap: straight apart (this creature in
-// the air, +0x168 & 0x104c, or neither 0x10 nor 0x20 set), along row 1 (+0x16c 0x400: only while below the other's
-// base), along row 0 (0x10, or +0x16c 0x300) or both (0x20). Another creature in the air is not pushed against.
+// @gow2 000709f8
 s32 body_push_report2() {
     constexpr s32 kIgnore = engine::kCollContinue & 0xb;
     CollQuery2& q = coll_query2();
@@ -135,7 +120,6 @@ s32 body_push_report2() {
         if (!(p8(u32(w(p8(mv), 0x6c)))[5] & 2)) return kIgnore;
     }
 
-    // the other creature's base: its position, or its point (x / z) in its frame
     f32 qx, qy, qz, qw;
     const f32 opx = f(o, 0x130), opz = f(o, 0x138);
     if (opx == 0.0f && opz == 0.0f) {
@@ -150,7 +134,7 @@ s32 body_push_report2() {
         }
         qx = r[0], qy = r[1], qz = r[2], qw = r[3];
     }
-    const f32 orad = f32(f(o, 0x120)) * 0.5f;   // (the float at 0x53a244)
+    const f32 orad = f32(f(o, 0x120)) * 0.5f;
     const f32 r = b->radius;
     const f32 bx = b->base.x, by = b->base.y, bz = b->base.z, bw = b->base.w;
     const engine::Vec4 a0{bx + 0.0f, r + by, bz + 0.0f, bw + 0.0f};
@@ -225,7 +209,7 @@ s32 body_push_report2() {
         a = std::fmaf(nx, m1x, a);
         a = std::fmaf(nz, m1z, a);
         const f32 a1 = a * k;
-        unit(nx, ny, nz);   // (the code normalizes the same vector a second time)
+        unit(nx, ny, nz);
         f32 c = ny * m0y;
         c = std::fmaf(nx, m0x, c);
         c = std::fmaf(nz, m0z, c);
@@ -248,12 +232,9 @@ s32 body_push_report2() {
     b->base.w = f32(b->base.w) + pw;
     return 0;
 }
-}  // namespace (body_push2 is also used by io_misc2.cpp)
+}
 
-// @gow2 00067870  GOW1 body_push_test 0x46dd0: the creature's body (a capsule of radius +0x120 / 2 and height
-// +0x124 standing on p less its up row * +0x134) against every object's bounding sphere near it (category 3,
-// the report 0x709f8 pushing the base out); when one touched, p = the pushed base raised again. Returns 0x400
-// when it touched.
+// @gow2 00067870
 u32 body_push2(u8* c, engine::Vec4* p) {
     BodyPush2 b{};
     b.skip = 0;
@@ -269,7 +250,7 @@ u32 body_push2(u8* c, engine::Vec4* p) {
     b.base.y = by;
     b.base.z = bz;
     b.base.w = bw;
-    const f32 radius = f32(f(c, 0x120)) * 0.5f;   // (the float at 0x53a244)
+    const f32 radius = f32(f(c, 0x120)) * 0.5f;
     const f32 half_h = f32(f(c, 0x124)) * 0.5f;
     b.radius = radius;
     b.height = f(c, 0x124);
@@ -297,42 +278,33 @@ u32 body_push2(u8* c, engine::Vec4* p) {
 }
 namespace {
 
-// every record on the move list (+0x1c0 +0xa8) flagged 8 in its byte 4 (an empty list: yes)
 bool moves_all_flag8(u8* hv) {
     u8* head = hv + 0xa8;
     u8 ok = 8;
     for (u8* n = p8(u32(w(head, 0))); n != head; n = p8(u32(w(n, 0)))) ok &= p8(u32(w(p8(u32(w(n, 8))), 0x6c)))[4];
     return ok != 0;
 }
-// the hit volumes' objects stamped with this frame (their move events run once per frame), unless the owner's +0x168
-// has 0x2000
 void volumes_stamp(u8* hv) {
     if (u32(w(p8(u32(w(hv, 0x30))), 0x168)) & 0x2000) return;
     const u32 head = addr_of(hv + 0xa8);
     for (u32 n = w(hv, 0xa8); n != head; n = w(p8(n), 0)) {
         u8* o = p8(w(p8(n), 8));
-        const u32 now = u32(gowc::render::g_video.frame);   // (0x822664)
+        const u32 now = u32(gowc::render::g_video.frame);
         if (u32(w(o, 0x50)) != now) {
             w(o, 0x50) = now;
             move_events2(o);
         }
     }
 }
-// the body's (+0x44 +0x5c) or any volume object's (+0x2b0) flags & bits
 u32 volumes_flags(u8* hv, u32 bits) {
     const u32 head = addr_of(hv + 0xa8);
     u32 r = u32(w(p8(w(hv, 0x44)), 0x5c)) & bits;
     for (u32 n = w(hv, 0xa8); n != head; n = w(p8(n), 0)) r |= u32(w(p8(w(p8(n), 8)), 0x2b0)) & bits;
     return r;
 }
-}  // namespace
+}
 
-// @gow2 000a0b14  (GOW1 creature_pick_landing 0x85d88) the landing by the speed it hits the ground at (`v`.y): the
-// set's move events run first (unless dying); a move with flag 0x8000000 knocks it down (0x9f8c0) instead. Flags
-// cleared (+0x364 0x2278, +0x368 0x10020d, +0x16c 0x1000001), +0x340 = 1; then the move (+0x3b0 +0xd2, +0xd8 0,
-// standing state 1): 0x69 after +0x364 0x200; 0xb faster than the template's +0x3c * 16; from -112 up the plain
-// stand (0x9fa78) unless climbing (+0x168 0x1000) with +0x37c 0 (0x6a); below it 0xc with +0x37c up to 0.8, else
-// 0xa for a non-player, the plain stand for the player
+// @gow2 000a0b14
 void creature_pick_landing2(u8* c, engine::Vec4 v) {
     const f32 vy = v.y;
     u8* hv = p8(w(c, 0x1c0));
@@ -340,7 +312,7 @@ void creature_pick_landing2(u8* c, engine::Vec4 v) {
     const u32 fl168 = w(c, 0x168);
     u8* head = hv + 0xa8;
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
-        const u32 frame = u32(render::g_video.frame);   // (0x822664)
+        const u32 frame = u32(render::g_video.frame);
         for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) {
             u8* m = p8(w(n, 8));
             if (u32(w(m, 0x50)) != frame) {
@@ -390,13 +362,7 @@ void creature_pick_landing2(u8* c, engine::Vec4 v) {
     at<be<u16>>(anim, 0xd2) = code;
 }
 
-// @gow2 000a3d90  (GOW1 creature_update_ground 0x8aab8) the ground under a standing creature (+0x168 bit 0; otherwise
-// +0x16c bits 1 and 7 just clear): ground surface flag 4 starts the clinging state (+0x16c 0x80 | 2, bits 4..10 and 12
-// cleared, through the plain stand 0x9fa78, the timers +0x33c / +0x348 / +0x34c zeroed) and losing it ends it (bits 1
-// and 7 cleared, the stand, +0x33c 0); flag 0x10000000 sets +0x16c bit 1, else it clears. While clinging the hit
-// volumes' objects run their move events for this frame and, unless the body or a volume object is flagged 0x08000000
-// or the set's +0xb0 is on with its owner's +0x170 at or below 0, the hit volumes are cleared (GOW1 stops the combat
-// clip there).
+// @gow2 000a3d90
 void creature_update_ground2(u8* c) {
     if (!(u32(w(c, 0x168)) & 1)) {
         w(c, 0x16c) = u32(w(c, 0x16c)) & ~0x82u;
@@ -426,12 +392,11 @@ void creature_update_ground2(u8* c) {
     volumes_stamp(hv);
     if (volumes_flags(hv, 0x08000000u) != 0) return;
     hv = p8(u32(w(c, 0x1c0)));
-    if (u32(w(hv, 0xb0)) != 0 && f32(f(p8(u32(w(hv, 0x30))), 0x170)) <= 0.0f) return;   // (the 0 at 0x53ab10)
+    if (u32(w(hv, 0xb0)) != 0 && f32(f(p8(u32(w(hv, 0x30))), 0x170)) <= 0.0f) return;
     hit_volumes_clear2(hv);
 }
 
-// @gow2 00067764  (GOW1 body_report_mark) the step segment's contact report: a surface with flag 0x40 is passed
-// through (0xb) and marks g_00577500; any other contact (or none without a material) stops the segment (0)
+// @gow2 00067764
 s32 step_report2() {
     const u32 mat = coll_hit2().material;
     s32 r = 0;
@@ -451,8 +416,7 @@ s32 step_report2() {
     return r & 0xb;
 }
 
-// @gow2 000b1340  (GOW1 plunge_report) the plunge path's contact report: ground (a material whose flags
-// & 0x2000002 are 2) stops the segment; anything else marks the path blocked (0x577bb4) and is passed through (0xb)
+// @gow2 000b1340
 s32 plunge_report2() {
     const u32 mat = coll_hit2().material;
     if (mat != 0 && (surface_flags2(mat) & 0x2000002u) == 2u) return 0;
@@ -460,13 +424,11 @@ s32 plunge_report2() {
     return 0xb;
 }
 
-// @gow2 000b24f8  (GOW1 creature_plunge_path 0x981d8) the fall from p over the times t1 and t2 under half the
-// gravity (0x5434a4 * -16): ground on the segment between the two points (or, missing that, from p to the first, its
-// result unused) is a plunge. Something else in the way sets +0x368 bit 9 and gives 0
+// @gow2 000b24f8
 u32 creature_plunge_path2(f32 t1, f32 t2, u8* c, engine::Vec4 p) {
     const f32 g = (f32(g_005434a4) * -16.0f) * 0.5f;
     const f32 s1 = t1 * t1, s2 = t2 * t2;
-    const f32 z1 = s1 * 0.0f, z2 = s2 * 0.0f;   // the path's x / z / w acceleration is 0
+    const f32 z1 = s1 * 0.0f, z2 = s2 * 0.0f;
     const engine::Vec4 v = vec_at(c + 0xe0);
     CollQuery2& q = coll_query2();
     q._00 = 0xfe14e008u;
@@ -484,7 +446,7 @@ u32 creature_plunge_path2(f32 t1, f32 t2, u8* c, engine::Vec4 p) {
     const engine::Vec4 b{std::fmaf(t2, v.x, p.x) + z2, std::fmaf(g, s2, std::fmaf(t2, v.y, p.y)),
                          std::fmaf(t2, v.z, p.z) + z2, std::fmaf(t2, v.w, p.w) + z2};
     const s32 r = s32(level_hit_segment2(u32(g_006b9ce8), a, b));
-    if (r == 0 && !u32(g_00577bb4)) level_hit_segment2(u32(g_006b9ce8), p, a);   // its result is not used
+    if (r == 0 && !u32(g_00577bb4)) level_hit_segment2(u32(g_006b9ce8), p, a);
     if (u32(g_00577bb4)) {
         w(c, 0x368) = u32(w(c, 0x368)) | 0x200u;
         return 0;
@@ -492,10 +454,7 @@ u32 creature_plunge_path2(f32 t1, f32 t2, u8* c, engine::Vec4 p) {
     return r != 0;
 }
 
-// @gow2 000b2724  (GOW1 creature_plunge_check 0x9854c) a landing that may be a plunge: already plunging (+0x364
-// 0x2000) goes on; else not when blocked (+0x368 bit 9) or while any of the hit volumes' (+0x1c0 ring +0xa8) moves
-// lacks flag 8; a fall of more than 80 (+0x2d8) while dropping faster than 16 x the template's +0x78 (velocity y,
-// +0xe4) plunges when the path (0.2 / 0.35) finds ground
+// @gow2 000b2724
 s32 creature_plunge_check2(f32 rate, u8* c, engine::Vec4 p) {
     if (!(u32(w(c, 0x364)) & 0x2000)) {
         if (u32(w(c, 0x368)) & 0x200) return 0;
@@ -517,11 +476,7 @@ s32 creature_plunge_check2(f32 rate, u8* c, engine::Vec4 p) {
     return 1;
 }
 
-// @gow2 000b22e8  (GOW1 creature_jump_collide 0x97fc8, with GOW2's fields) the jump's collisions (+0x168 0x380):
-// the feet against the ground (mask 0x08020000); a hit above the ground's reach (+0x250 less (1 - the template's
-// +0x2c) * +0x124 - +0x134) stands it (0x9fa78), else one below where it started keeps the height and the y speed.
-// Then the head against a ceiling (no snap): a hit while falling (+0x168 0x80), or rising (0x100) with +0x36c
-// 0x10, starts the fall (0xb1498)
+// @gow2 000b22e8
 engine::Vec4* creature_jump_collide2(engine::Vec4* out, u8* c, engine::Vec4 p) {
     if (u32(w(c, 0x168)) & 0x380) {
         be<f32> dot;
@@ -545,12 +500,7 @@ engine::Vec4* creature_jump_collide2(engine::Vec4* out, u8* c, engine::Vec4 p) {
     return out;
 }
 
-// @gow2 000a5880  (GOW1 creature_slide_move 0x8fbd0, with GOW2's fields) the move while sliding (+0x168 0x40): the
-// feet against the ground (mask 0x08020000); a hit below where it started keeps the height and the velocity, else
-// (not while +0x16c has 0x800) it lands: +0x368 bit 4 off and 0x20 on; ground no flatter than 0.5 (0x5434b0) or a
-// material with flag 0x20 (unless +0x234 is above 0.95) knocks it down, else it keeps its x / z speed, takes the
-// template's +0x90 into +0x338 (+0x348 0) when +0x168 has 0x104c, and stands (0x9fa78). Then the head against a
-// ceiling (no snap)
+// @gow2 000a5880
 engine::Vec4* creature_slide_move2(engine::Vec4* out, u8* c, engine::Vec4 p) {
     const f32 vx = f(c, 0xe0), vy = f(c, 0xe4), vz = f(c, 0xe8), vw = f(c, 0xec);
     const f32 y0 = p.y;
@@ -565,7 +515,7 @@ engine::Vec4* creature_slide_move2(engine::Vec4* out, u8* c, engine::Vec4 p) {
         } else if (!(u32(w(c, 0x16c)) & 0x800)) {
             w(c, 0x368) = (u32(w(c, 0x368)) & ~0x10u) | 0x20u;
             u32 steep = u32(w(p8(u32(w(c, 0x254)) + u32(g_00576838)), 0)) & 0x20u;
-            if (steep && !(f32(f(c, 0x234)) <= 0.95f)) steep = 0;   // (0x53abac)
+            if (steep && !(f32(f(c, 0x234)) <= 0.95f)) steep = 0;
             if (!(f32(dot) <= f32(g_005434b0)) && !steep) {
                 f(c, 0xe0) = vx;
                 f(c, 0xe8) = vz;
@@ -584,17 +534,7 @@ engine::Vec4* creature_slide_move2(engine::Vec4* out, u8* c, engine::Vec4 p) {
     return out;
 }
 
-// @gow2 000a3fd0  (GOW1 creature_cling 0x8ac40) the move while clinging to a wall (+0x16c 0x80 / 2 with motion 1).
-// The feet test 0x6a268 holds the body against the wall; its contact bits (bit 0 the wall in front, 1..2 right,
-// 3..4 left) go to 0x577b0c. With +0x16c 0x80 the sideways lean +0x2d0 drifts by 1.6 * rate towards the free side,
-// +0x348 eases at 1.2 * rate to -1 / 0 / 1 (-0.5 / 0 / 0.5 with the wall in front), the timer +0x33c advances 2 * rate
-// and +0x34c becomes the sway (sin t + sin 2.7 (t + 2)) * |sin 2.7 (t + 2)| * 0.15, less under the template's +0x1bc
-// (+0x3ac). Then it stands (0x9fa78) on flat ground without surface flag 0x20, else is knocked down. Losing the wall:
-// it lands (0x99e68, 2) and, from 1.6 over the point height (+0x134) along the up row, a segment 16 long towards
-// the old wall looks for its far face: the creature goes half its depth (+0x128) off it (when reachable), faces
-// along it (+0x368 0x1000: the face looks along row 0), the settle 0.1 / 1.15 / 0.1 / 1.1 (+0x148..), +0x16c
-// 0x180000, and on a ledge (0x6d688) the hit volumes run their move events and the wall move starts (0xae054).
-// Checked against the asm.
+// @gow2 000a3fd0
 void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     be<f32> ground;
     u8* m = c + 0x50;
@@ -672,7 +612,7 @@ void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     const f32 h4 = h * f32(f(m, 0x10)), h5 = h * f32(f(m, 0x14)), h6 = h * f32(f(m, 0x18)), h7 = h * f32(f(m, 0x1c));
     const engine::Vec4 from{f32(f(at, 0)) - h4, f32(f(at, 4)) - h5, f32(f(at, 8)) - h6, f32(f(at, 0xc)) - h7};
     const engine::Vec4 to{std::fmaf(ux, 16.0f, from.x), f32(from.y) + uy16, std::fmaf(uz, 16.0f, from.z),
-                          std::fmaf(dw, 16.0f, from.w)};   // w goes un-normalized
+                          std::fmaf(dw, 16.0f, from.w)};
     CollQuery2& q = coll_query2();
     q._20 = 0;
     q._00 = 0xfe14e008u;
@@ -695,7 +635,6 @@ void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     const f32 z = std::fmaf(depth * nz, 0.5f, hh.point.z);
     const f32 x = std::fmaf(depth * nx, 0.5f, hh.point.x);
     const f32 ww = std::fmaf(depth * f32(hh.normal.w), 0.5f, hh.point.w);
-    // the same query again (not set up anew), from p to the spot off the far face
     if (level_hit_segment2(u32(g_006b9ce8), p, engine::Vec4{x, y, z, ww}) != 0) {
         *out = p;
         return;
@@ -705,7 +644,6 @@ void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     const f32 side = std::fmaf(nz, f32(f(m, 8)), std::fmaf(nx, f32(f(m, 0)), ny * f32(f(m, 4))));
     w(c, 0x368) = side > 0.0f ? (u32(w(c, 0x368)) | 0x1000u) : (u32(w(c, 0x368)) & ~0x1000u);
     {
-        // the forward row: the face's normal across the ground
         f32 fx = nx, fy = 0.0f, fz = nz;
         const f32 l = std::sqrt(std::fmaf(nz, nz, std::fmaf(nx, nx, 0.0f)));
         if (l != 0.0f) {
@@ -717,7 +655,6 @@ void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
         set_vec(m + 0x20, engine::Vec4{fx, fy, fz, 0.0f});
     }
     {
-        // the up row: (forward x (0, 1, 0)) x forward, each normalized, stored y, x, z as the PS3 does
         const f32 fx = f(m, 0x20), fz = f(m, 0x28), fy = f(m, 0x24);
         const f32 ax = std::fmaf(fz, 0.0f, -(fx * 0.0f));
         const f32 ay = fy * 0.0f - fz;
@@ -744,7 +681,6 @@ void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
         set_vec(m + 0x10, engine::Vec4{vy, vx, vz, 0.0f});
     }
     {
-        // the right row: up x forward
         const f32 fz = f(m, 0x28), ux1 = f(m, 0x10), fy = f(m, 0x24), fx = f(m, 0x20), uz1 = f(m, 0x18), uy1 = f(m, 0x14);
         const f32 yy = std::fmaf(fx, uz1, -(fz * ux1));
         const f32 xx = std::fmaf(fz, uy1, -(fy * uz1));
@@ -781,23 +717,7 @@ void creature_cling2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     *out = p;
 }
 
-// @gow2 000a0dec  (GOW1 creature_step 0x85e58) one step of the body to `p` against the world, up to three passes: a
-// segment from the old point +0x110 that hits puts p 0.05 off the contact and tries again. The query category is
-// 0xfe14e008 with the mask (+0x278 & 0x4300000) | 0x2030002 and: 0x20000 when not on a wall without +0x364 0x78 /
-// 0x80, 0x40000000 off a wall (or with 0x80), 0x08000000 unless the player's moves are not all flagged 8 and no hit
-// volume is flagged 0x08000000, 0x20000000 with a volume flagged 0x600000.
-// `woken` (the player only): not in the air, or no +0x364 bit 7. The ground snap 0x67870 runs first unless +0x364 bit
-// 17; the body test 0x695e0 sets +0x364 bit 1 when it touched (0x32) and, landing from a stop on its first touch, starts
-// the 0.1 / 1.11111 blend (+0x150..). Then by the motion: jumping (0x380) 0xb22e8; held (+0x16c 0x80 / 2) on the ground
-// 0xa3fd0; sliding (0x40) 0xa5880; on a wall (0x20) 0xae434; rising: the ceiling probe (a ceiling head-on under -0.5
-// stops the rise: +0x348 0 in the air, velocity y 0, the volumes cleared unless on the ceiling or flagged, settle; on
-// the ceiling without one it lands), then 0x6c904 may lift p; falling: the ground probe, which in the air keeps the
-// height when p went down (+0x368 bit 5 else) and on a wall / hanging blends 0.15 / 1.176; ground flatter than 0.5
-// that is not a steep slide surface (flag 0x20 unless +0x234 over 0.95) lands it (the player in the air: +0x338 from
-// its template +0x90, +0x348 0, 0xa0b14 with the old velocity; else stand), otherwise 0x9f8c0. No ground and nothing
-// hit off the ground / wall / jump / 0x1000: +0x368 bit 0 on the ground, then the plunge check (+0x36c bit 6, not held
-// 0x8000) or it lands (how from +0x364 bit 9 and +0x368 bit 2). After: +0x36c bit 1 updates the ground (0xa3d90); on
-// a surface with flag 0x80 the player is stopped on the spot (stance 0x81, +0x16c bit 23).
+// @gow2 000a0dec
 engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     using engine::Vec4;
     const u32 qbase = (u32(w(c, 0x278)) & 0x4300000u) | 0x2030002u;
@@ -890,7 +810,6 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
             p = r;
             if (slog) std::fprintf(stderr, "[step] %d wall %.2f %.2f %.2f\n", i, f32(p.x), f32(p.y), f32(p.z));
         } else if (!(f32(f(c, 0xe4)) <= 0.0f)) {
-            // rising: the head against a ceiling
             be<f32> dot;
             const u32 hit = creature_ceiling_probe2(c, &p, vec_at(c + 0x110), ride, mask, &dot);
             if (held4000 == 0) {
@@ -916,7 +835,6 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
             const f32 y0 = p.y;
             if (creature_step_up2(c, &p, vec_at(c + 0x110), mask) != 0 && f32(p.y) < y0) p.y = y0;
         } else {
-            // falling: the feet on the ground
             const Vec4 v = vec_at(c + 0xe0);
             const f32 y0 = p.y;
             be<f32> dot;
@@ -1005,8 +923,6 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
 }
 
 namespace {
-// the moves on the hit volume set's list (+0xa8) have their events run once this frame (a creature in state 0x2000:
-// not); then the set's own record (+0x44 +0x5c) and the moves' +0x2b0 words, or-ed and masked by `bits`
 u32 moves_events_bits(u8* hv, u32 bits) {
     u8* head = hv + 0xa8;
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
@@ -1023,17 +939,9 @@ u32 moves_events_bits(u8* hv, u32 bits) {
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) r |= u32(w(p8(w(n, 8)), 0x2b0)) & bits;
     return r;
 }
-}  // namespace
+}
 
-// @gow2 000a03dc  (GOW1 creature_move_to 0x82d2c) moves the creature's body towards `p` and returns where it ends.
-// The mask: 0x48020000 (+0x364 bit 0x80, or not on a wall), else 0x08020000; 0x20000000 more when a move (or the set's
-// record) has +0x2b0 / +0x5c bits 0x600000. With `snap` the body push first. Up to three rounds of the body test, the
-// ground probe (none: with `set_state`, +0x36c bit 4 and not +0x16c bit 0x8000 slides (0x40), else, not already, falls
-// (8, +0x33c 0); found and not lower: lands (1); lower: the height kept) and the ceiling probe, then a segment from the
-// old point (+0x110) that, on a hit, puts p 0.05 off the contact and tries again. +0x36c bit 8: the wall fall step
-// (0xb1ef8; in a jump with the jump record's flag 0x10 its +0xa4 and the creature's +0x330 cleared). With `ledge` and a
-// move flagged 0x4000 (+0x2b0 / the record's +0x5c), no floor within 32 under p drops the moves and lands the creature
-// (2).
+// @gow2 000a03dc
 engine::Vec4* creature_move_to2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p, s32 snap, s32 set_state,
                                 s32 ledge) {
     const u32 x278 = u32(w(c, 0x278));
@@ -1110,15 +1018,7 @@ engine::Vec4* creature_move_to2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4
     return out;
 }
 
-// @gow2 000ab66c  (new in GOW2; the rope climb's step, called from 0xacebc) one step of the body to `p` while on a
-// rope: the body test (mask 0x08020000, 0x08000000 with +0x364 0x78; woken = +0x16c 0x200000). Swinging (+0x168
-// 0x400): a body touch, or else the head against a ceiling while rising (+0xe4 > 0) / the feet on the ground while
-// not, ends the swing: a touch (or the ceiling) sets the 0.1 / 1 blend (+0x150 / +0x154, +0x158 0), +0x16c 0x100000
-// and stops the velocity, then a held free rope (slot 7; +0x2a0 none of 1 / 4 / 2) is pinned at +0x140 up row 1 from
-// p (the distance into +0x314), simulated and unflagged 1, any other lands it (how 2); the ground stands it
-// (0x9fa78), or knocks it down when no flatter than 0x5434b0 or on a material with flag 0x20. Last the segment from
-// +0x110 to p (category 0xfe14e008, mask (+0x278 & 0x4300000) | 0x2030002 | the body mask, report 0x67764): a hit
-// keeps p at +0x110, stops the velocity and lands it (how 2). Checked against the asm.
+// @gow2 000ab66c
 engine::Vec4* creature_rope_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p) {
     const u32 mask = (u32(w(c, 0x364)) & 0x78) ? 0x08000000u : 0x08020000u;
     const s32 woken = s32(u32(w(c, 0x16c)) & 0x200000u);
@@ -1130,13 +1030,13 @@ engine::Vec4* creature_rope_step2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
             if (!(f32(f(c, 0xe4)) <= 0.0f)) {
                 stop = creature_ceiling_probe2(c, &p, vec_at(c + 0x110), 0, 0x08020000u, &dot) != 0;
             } else if (creature_ground_probe2(c, &p, vec_at(c + 0x110), 0x08020000u, &dot) != 0) {
-                if (f32(dot) <= f32(g_005434b0) || (surface_flags2(w(c, 0x254)) & 0x20)) creature_knock_down2(c);   // (NaN: by the flag)
+                if (f32(dot) <= f32(g_005434b0) || (surface_flags2(w(c, 0x254)) & 0x20)) creature_knock_down2(c);
                 else creature_stand2(c);
             }
         }
         if (stop) {
-            f(c, 0x150) = 0.1f;   // (0x53ac90)
-            f(c, 0x154) = 1.0f;   // (0x53ac94)
+            f(c, 0x150) = 0.1f;
+            f(c, 0x154) = 1.0f;
             w(c, 0x158) = 0u;
             w(c, 0x16c) = u32(w(c, 0x16c)) | 0x100000u;
             f(c, 0xe0) = 0.0f, f(c, 0xec) = 0.0f, f(c, 0xe4) = 0.0f, f(c, 0xe8) = 0.0f;
@@ -1158,7 +1058,7 @@ engine::Vec4* creature_rope_step2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
     CollQuery2& q = coll_query2();
     q._00 = 0xfe14e008u;
     q.mask = mask | ((u32(w(c, 0x278)) & 0x04300000u) | 0x02030002u);
-    q.report = step_report2;   // (OPD 0x51bc70 = 0x67764)
+    q.report = step_report2;
     q.flags = 2;
     q._10[0] = 0;
     q._10[1] = u32(w(c, 4));
@@ -1174,4 +1074,4 @@ engine::Vec4* creature_rope_step2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
     return out;
 }
 
-}  // namespace gowc::game
+}

@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Pegasus flight's spline segments.
-// Each checked against the asm. A segment: +0 / +0x10 the tangents at its start and end, +0x20 / +0x30 its start and
-// end points, +0x68 / +0x6c the tangents' scales. The Pegasus table (g_0058dc30, unit_inits.cpp) holds three 4 x 4
-// basis matrices: +8 the place, +0x48 its first derivative, +0x88 its second (rows: t^3, t^2, t, 1; columns: the
-// start point, the end point, the start tangent, the end tangent).
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -17,16 +12,16 @@
 #include "gow1/render/view.h"
 
 namespace gowc::math {
-void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);   // 0x2b77e0 (core/quat.cpp)
+void quat_slerp2(f32 t, f32 spins, be<f32>* out, const be<f32>* a, be<f32>* b);
 }
 
 extern "C" {
-extern gowc::u8 g_0058dc30[0xec];   // the Pegasus table (unit_inits.cpp)
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::be<gowc::u32> g_00575190;   // the loaded level may be entered
-extern gowc::be<gowc::u32> g_0057664c[2];   // the level system's two level slots
-extern gowc::be<gowc::u32> g_00821fc8[2];   // the frame registry; +4 the level list (slot 20: an object's level)
-extern gowc::be<gowc::u32> g_00577968;      // the player
+extern gowc::u8 g_0058dc30[0xec];
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00575190;
+extern gowc::be<gowc::u32> g_0057664c[2];
+extern gowc::be<gowc::u32> g_00821fc8[2];
+extern gowc::be<gowc::u32> g_00577968;
 }
 
 namespace gowc::game {
@@ -35,7 +30,6 @@ namespace {
 f32 rd(const u8* base, u32 off) { return f32(*reinterpret_cast<const be<f32>*>(base + off)); }
 be<f32>& f(u8* base, u32 off) { return *reinterpret_cast<be<f32>*>(base + off); }
 f32 tb(u32 off) { return rd(g_0058dc30, off); }
-// the weights b (start point, end point, start tangent, end tangent) applied to the segment, per component
 void spline_mix(u8* out, const u8* seg, const f32 b[4]) {
     const f32 s0 = rd(seg, 0x68), s1 = rd(seg, 0x6c);
     for (u32 c = 0; c < 16; c += 4) {
@@ -43,9 +37,9 @@ void spline_mix(u8* out, const u8* seg, const f32 b[4]) {
         f(out, c) = std::fmaf(b[3], s1 * rd(seg, 0x10 + c), std::fmaf(b[2], s0 * rd(seg, c), v));
     }
 }
-}  // namespace
+}
 
-// @gow2 00124288  the segment's point at t (the basis at +8: t^3, t^2, t and 1 rows)
+// @gow2 00124288
 void peg_spline_point_c11(u8* out, const u8* seg, f32 t) {
     const f32 t2 = t * t, t3 = t * t2;
     f32 b[4];
@@ -54,7 +48,7 @@ void peg_spline_point_c11(u8* out, const u8* seg, f32 t) {
     spline_mix(out, seg, b);
 }
 
-// @gow2 001245a4  the segment's first derivative at t (the basis at +0x48; its t^3 row taken times 0)
+// @gow2 001245a4
 void peg_spline_slope_c11(u8* out, const u8* seg, f32 t) {
     const f32 t2 = t * t;
     f32 b[4];
@@ -64,7 +58,7 @@ void peg_spline_slope_c11(u8* out, const u8* seg, f32 t) {
     spline_mix(out, seg, b);
 }
 
-// @gow2 00124424  the segment's second derivative at t (the basis at +0x88; its t^3 and t^2 rows taken times 0)
+// @gow2 00124424
 void peg_spline_bend_c11(u8* out, const u8* seg, f32 t) {
     f32 b[4];
     for (u32 j = 0; j < 4; ++j)
@@ -78,10 +72,9 @@ f32 len3(const u8* v) {
     const f32 x = rd(v, 0), y = rd(v, 4), z = rd(v, 8);
     return std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y)));
 }
-}  // namespace
+}
 
-// @gow2 00124748  the segment's length from a to b: ten samples of its slope's length (at a + (b - a) i / 9), each
-// times a tenth of b - a
+// @gow2 00124748
 f32 peg_spline_length_c11(const u8* seg, f32 a, f32 b) {
     const f32 d = b - a;
     const f32 h = d / 10.0f;
@@ -94,10 +87,7 @@ f32 peg_spline_length_c11(const u8* seg, f32 a, f32 b) {
     return sum;
 }
 
-// @gow2 00124824  the segment walked `*dist` on from t0 (Newton steps on the length, at most 50, t kept in t0..1;
-// first guess *dist over the segment's length +0x70): the t reached is returned, `pos` the point there and `dir` the
-// slope's direction times the speed (+0x60 at t 0 to +0x64 at 1; w unnormalised times it too). `*dist` becomes what
-// is left past the segment's end (more than 1 short at t 1), else 0.
+// @gow2 00124824
 f32 peg_spline_walk_c11(const u8* seg, f32 t0, u8* dist, u8* dir, u8* pos) {
     auto& left = f(dist, 0);
     f32 t = f32(left) / rd(seg, 0x70) + t0;
@@ -143,9 +133,7 @@ f32 peg_spline_walk_c11(const u8* seg, f32 t0, u8* dist, u8* dir, u8* pos) {
     return t;
 }
 
-// @gow2 00124028  the flight's heading at t, with its length: the axes at +0x1ac and +0x1bc (each normalised, made
-// quaternions with sin / cos of 0, as the PS3 does) blended (slerp at t); the result is the blend's z axis negated
-// times their lengths' blend at t (w: that times -0)
+// @gow2 00124028
 void peg_flight_heading_c11(u8* out, const u8* rec, f32 t) {
     const f32 ax0 = rd(rec, 0x1ac), ay0 = rd(rec, 0x1b0), az0 = rd(rec, 0x1b4);
     const f32 bx0 = rd(rec, 0x1bc), by0 = rd(rec, 0x1c0), bz0 = rd(rec, 0x1c4);
@@ -185,10 +173,7 @@ void peg_flight_heading_c11(u8* out, const u8* rec, f32 t) {
     f(out, 8) = l * -(1.0f - a);
 }
 
-// @gow2 00121d40  the flight's segments moved on one: the current segment (+0..+0x73) kept at +0x74; its end becomes
-// its start (+0x10 -> +0, +0x30 -> +0x20, +0x64 -> +0x60, +0x6c -> +0x68); the same for the second segment at +0xe8
-// (+0xf8 -> +0xe8, +0x118 -> +0x108, +0x14c -> +0x148, +0x154 -> +0x150); the heading axes (+0x1bc -> +0x1ac) and
-// +0x1e4 -> +0x1e0, +0x1ec -> +0x1e8
+// @gow2 00121d40
 void peg_spline_shift_c11(u8* r) {
     auto cp = [r](u32 to, u32 from, u32 n) { std::memcpy(r + to, r + from, n); };
     cp(0x74, 0, 0x60);
@@ -206,29 +191,22 @@ void peg_spline_shift_c11(u8* r) {
     cp(0x1e8, 0x1ec, 4);
 }
 
-// @gow2 00124a58  the segment's whole length (0 to 1)
+// @gow2 00124a58
 f32 peg_spline_full_length_c11(const u8* seg) { return peg_spline_length_c11(seg, 0.0f, 1.0f); }
 
-// @gow2 00124a64  the segment's length kept at +0x70
+// @gow2 00124a64
 void peg_spline_measure_c11(u8* seg) { f(seg, 0x70) = peg_spline_full_length_c11(seg); }
 
 namespace {
 be<u32>& wd(u8* base, u32 off) { return *reinterpret_cast<be<u32>*>(base + off); }
-// the path's (+0x1f0) row for the flight's point (+0x1fc): its header's (+0x20) +0x4c the row size, +0x30 the rows
 u8* path_row(u8* r) {
     u8* path = ptr<u8>(u32(wd(r, 0x1f0)));
     return ptr<u8>(u32(wd(path, 0x30)) + u32(wd(ptr<u8>(u32(wd(path, 0x20))), 0x4c)) * u32(wd(r, 0x1fc)));
 }
-// a row's float at the column whose offset the flight keeps at `col`
 f32 col(u8* r, u8* row, u32 c) { return rd(row, u32(wd(r, c))); }
-}  // namespace
+}
 
-// @gow2 00124a94  the flight set on the path's point `i` (+0x1fc): the path's (+0x1f0) point (its +0x24, 24 bytes
-// each) and its row's columns (offsets kept at +0x200..+0x238; x 16 here). Both segments start there along the
-// row's direction (+0x21c / +0x220 / +0x224, normalised) at the GBL's +0x1d4 x the speed (+0x234), with the end
-// tangent's scale (+0x238); the first's end is the point itself, the second's the point plus the row's other
-// direction (+0x210 / +0x214 / +0x218, normalised). The heading's second axis is +0x204 / +0x208 / +0x20c, +0x1e4 the
-// column +0x200, +0x1ec the column +0x230. Then both segments measured.
+// @gow2 00124a94
 void peg_flight_set_point_c11(u8* r, u32 i) {
     wd(r, 0x1fc) = i;
     u8* path = ptr<u8>(u32(wd(r, 0x1f0)));
@@ -294,16 +272,12 @@ void peg_flight_set_point_c11(u8* r, u32 i) {
     peg_spline_measure_c11(r);
 }
 
-void script_call_request2(u32 enter);   // 0x17be8 (script_internal3_2.cpp)
-s32 peg_flight_next_path_c11(u8* r, u8* arg);   // 0x126c48 below
-void peg_flight_start_path_c11(u8* r, u8* arg, u32 path);   // 0x1264cc below
-void peg_flight_first_setup_c11(u8* r, u8* arg);            // 0x125ea8 below
+void script_call_request2(u32 enter);
+s32 peg_flight_next_path_c11(u8* r, u8* arg);
+void peg_flight_start_path_c11(u8* r, u8* arg, u32 path);
+void peg_flight_first_setup_c11(u8* r, u8* arg);
 
-// @gow2 00127340  the flight's next path point (`arg` handed on). A point whose row says so (column +0x228 nonzero)
-// ends the path: the level may be entered and a script call asked for, the path state cleared (+0x1f0 / +0x200..
-// +0x238 0, +0x1fc 1, +0x1cc..+0x1ec 0) and the next path started (0x126c48); 1. A point with links (its +0xc) moves
-// the segments on to its first link (+0x12, in the path's +0x2c table); 0. Else the path continues with the next
-// one (0x126c48, its answer), +0x1f4 taking +0x1f8 when it was -1; with both -1 the flight starts over (0x1264cc).
+// @gow2 00127340
 s32 peg_flight_next_point_c11(u8* r, u8* arg) {
     u8* path = ptr<u8>(u32(wd(r, 0x1f0)));
     const u32 i = wd(r, 0x1fc);
@@ -340,10 +314,9 @@ s32 peg_flight_next_point_c11(u8* r, u8* arg) {
     return peg_flight_next_path_c11(r, arg);
 }
 
-u8* screen_obj2();   // 0x11f528 (camera_object2.cpp)
+u8* screen_obj2();
 
 namespace {
-// a unit direction from three of a path row's columns (offsets kept at a, b, c: x, y, z; unnormalised when zero)
 void row_dir(u8* r, u8* row, u32 a, u32 b, u32 c, f32& x, f32& y, f32& z) {
     const f32 vy = col(r, row, b), vx = col(r, row, a), vz = col(r, row, c);
     x = vx;
@@ -369,16 +342,9 @@ void put4(u8* at, f32 x, f32 y, f32 z, f32 v) {
     f(at, 8) = z;
     f(at, 0xc) = v;
 }
-}  // namespace
+}
 
-// @gow2 00126c48  the flight's next path, by the waypoint "CLI_WYP_<+0x23c><+0x1f4>" (+0x1f4 -1: none, 0), looked
-// for in the level system's two slots (for a flyer other than the screen's own one only in the slot of the flyer's
-// level). Found: the flight starts on it (0x1264cc) and +0x1f8 keeps +0x1f4 (then -1). Unless the old path's row
-// says to stop (column +0x22c 0) the new path's first row's directions (+0x21c.. and +0x210..) are read; for the
-// screen's own flyer its node faces along the first (row 2 its negation, row 1 the second, row 0 their cross) at the
-// waypoint's point moved by the screen's +0x640 / +0x644 along rows 0 / 1, the flyer and the hero placed with it,
-// the flight's +0x15c / +0x16c / +0x17c / +0x18c / +0x19c the axes, the point and the point 20 back, the segments
-// moved on and set on point 1, the screen's +0x600.. the same frame; 1. The segments are measured again.
+// @gow2 00126c48
 s32 peg_flight_next_path_c11(u8* r, u8* arg) {
     const s32 wp = s32(u32(wd(r, 0x1f4)));
     if (wp == -1) return 0;
@@ -454,8 +420,6 @@ s32 peg_flight_next_path_c11(u8* r, u8* arg) {
 }
 
 namespace {
-// the column called `name` in the path's columns (+0x34, 0x4c bytes each, their count its header's +0x40): its
-// offset (+0x3c), -1 when there is none
 u32 path_column(u8* path, const char* name) {
     const u32 n = wd(ptr<u8>(u32(wd(path, 0x20))), 0x40);
     u8* c = ptr<u8>(u32(wd(path, 0x34)));
@@ -463,13 +427,9 @@ u32 path_column(u8* path, const char* name) {
         if (sdk::stricmp(name, reinterpret_cast<const char*>(c)) == 0) return wd(c, 0x3c);   // @lib gow2 00373190 stricmp
     return 0xffffffffu;
 }
-}  // namespace
+}
 
-// @gow2 001264cc  the flight started on a path (+0x1f0; none: only that). Its columns are looked up by name into
-// +0x200.. (Radius, CamOffsetX/Y/Z, UpVecX/Y/Z, ForwardVecX/Y/Z, Speed +0x234, Curvature +0x238, Warp +0x228,
-// PopToNext +0x22c, CamRadius +0x230; -1 when missing), +0x1cc / +0x1d0 cleared; after an earlier path the segments
-// move on, else the flight is set up first (0x125ea8). Then it is set on point 0 and the current segment kept at
-// +0x74.
+// @gow2 001264cc
 void peg_flight_start_path_c11(u8* r, u8* arg, u32 path) {
     const u32 old = wd(r, 0x1f0);
     wd(r, 0x1f0) = path;
@@ -494,13 +454,7 @@ void peg_flight_start_path_c11(u8* r, u8* arg, u32 path) {
     std::memcpy(r + 0xd4, r + 0x60, 0x14);
 }
 
-// @gow2 00125ea8  the flight's first set-up on its path (+0x1f0), in the path's frame (its moving waypoint's instance
-// (+0x18, when its def's +0x20 +8 is set): the model's root, or its root joint with a negative skeleton +0x18, times
-// the instance's world matrix; else the identity), inverted. The flyer's (`arg`'s node) place is the first segment's
-// end (+0x20); its back (row 2 negated) the segments' end tangents (+0 / +0xe8) at the flyer's speed (its +0xe0
-// length; under 1 the path's first Speed x 16 x the GBL's +0x1d4), end scales 80; the second segment's end
-// (+0x108) the place plus its row 1. The heading's first axis (+0x1ac) the first row's +0x204.. x 16, +0x1e0 /
-// +0x1e8 its Radius / CamRadius columns x 16.
+// @gow2 00125ea8
 void peg_flight_first_setup_c11(u8* r, u8* arg) {
     u8* path = ptr<u8>(u32(wd(r, 0x1f0)));
     engine::Mat4 b;
@@ -524,7 +478,6 @@ void peg_flight_first_setup_c11(u8* r, u8* arg) {
     engine::Mat4 inv;
     render::mat4_inverse_affine(&inv, &b);
     const auto I = [&inv](u32 i, u32 j) { return f32(inv.m[i * 4 + j]); };
-    // a vector (x, y, z, w) through the inverse: c = w I3c + z I2c + x I0c + y I1c
     const auto through = [&I](f32 x, f32 y, f32 z, f32 v, u32 c) {
         return std::fmaf(v, I(3, c), std::fmaf(z, I(2, c), std::fmaf(x, I(0, c), y * I(1, c))));
     };
@@ -561,4 +514,4 @@ void peg_flight_first_setup_c11(u8* r, u8* arg) {
     f(r, 0x1e8) = col(r, row, 0x230) * 16.0f;
 }
 
-}  // namespace gowc::game
+}

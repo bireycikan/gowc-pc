@@ -1,12 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath xpath_processor::v_execute_one
-// (0x30b5b0). Pops one action from the store and dispatches on xpath_construct / xpath_sub.
 #include <cstring>
 
 #include "gow1/mem/heap.h"
 #include "gow1/xpath/xpath.h"
 
 extern "C" {
-gowc::f64 fn_003211ac(const char* s, char** end, int base);                     // strtod-ish
+gowc::f64 fn_003211ac(const char* s, char** end, int base);
 }
 
 namespace gowc::xpath {
@@ -16,7 +14,6 @@ using gowc::xml::str_assign;
 using gowc::xml::str_construct;
 using gowc::xml::str_destruct;
 
-// xpath_sub values from recognizer v_action immediates (0x311880)
 enum : s32 {
     kSubMultSimple = 0x36,
     kSubMultStar = 0x37,
@@ -63,7 +60,7 @@ static void free_arg2(Expression** args) {
 }
 
 // @gow1 0030b5b0 @gow2 0035c468
-void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool skip_only) {
+void processor_execute_one(XPathProcessor* self, s32, bool skip_only) {
     StdString literal;
     str_construct(&literal);
     s32 action = 0, sub = 0, variable = 0;
@@ -76,16 +73,16 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
     }
 
     switch (action) {
-    case kXcExpr:   // 14 - Expr ::= OrExpr
+    case kXcExpr:
         processor_execute_one(self, kXcOrExpr, skip_only);
         break;
 
-    case kXcPredicateExpr:  // 9
-    case kXcArgument:       // 17
+    case kXcPredicateExpr:
+    case kXcArgument:
         processor_execute_one(self, kXcExpr, skip_only);
         break;
 
-    case kXcOrExpr: {  // 21 - sub 0x2b simple / 0x2c 'or' (from recognizer v_action)
+    case kXcOrExpr: {
         if (sub == 0x2c) {
             processor_execute_one(self, kXcAndExpr, skip_only);
             Expression** args = nullptr;
@@ -106,7 +103,7 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcAndExpr: {  // 22 - sub 0x2d simple / 0x2e 'and'
+    case kXcAndExpr: {
         if (sub == 0x2e) {
             processor_execute_one(self, kXcEqualityExpr, skip_only);
             if (skip_only) {
@@ -126,7 +123,7 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcEqualityExpr: {  // 23
+    case kXcEqualityExpr: {
         processor_execute_one(self, kXcRelationalExpr, skip_only);
         if (sub == kSubEqEqual || sub == kSubEqNotEqual) {
             if (skip_only) {
@@ -145,7 +142,7 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcRelationalExpr: {  // 24
+    case kXcRelationalExpr: {
         processor_execute_one(self, kXcAdditiveExpr, skip_only);
         if (sub >= kSubRelLt && sub <= kSubRelGe) {
             if (skip_only) {
@@ -163,7 +160,7 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcAdditiveExpr: {  // 25
+    case kXcAdditiveExpr: {
         processor_execute_one(self, kXcMultiplicativeExpr, skip_only);
         if (sub == kSubAddPlus || sub == kSubAddMinus) {
             if (skip_only) {
@@ -182,7 +179,7 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcMultiplicativeExpr: {  // 26
+    case kXcMultiplicativeExpr: {
         if (sub == kSubMultSimple) {
             processor_execute_one(self, kXcUnaryExpr, skip_only);
             break;
@@ -204,7 +201,7 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcUnaryExpr: {  // 27
+    case kXcUnaryExpr: {
         if (sub == kSubUnaryMinus) {
             processor_execute_one(self, kXcUnaryExpr, skip_only);
             if (!skip_only) processor_op_unary_minus(self);
@@ -214,30 +211,26 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
         break;
     }
 
-    case kXcUnionExpr:  // 18
+    case kXcUnionExpr:
         processor_execute_one(self, kXcPathExpr, skip_only);
         break;
 
-    case kXcPathExpr:  // 19
-        // location_path / filter / slash variants - delegate location vs filter by sub
+    case kXcPathExpr:
         if (sub == 0x15 || sub == 0x16) processor_execute_one(self, kXcLocationPath, skip_only);
         else processor_execute_one(self, kXcFilterExpr, skip_only);
         break;
 
-    case kXcFilterExpr:  // 20
+    case kXcFilterExpr:
         processor_execute_one(self, kXcPrimaryExpr, skip_only);
         break;
 
-    case kXcPrimaryExpr: {  // 15
-        // sub: variable / paren / literal / number / function
+    case kXcPrimaryExpr: {
         if (sub >= 8 && sub <= 12) {
-            // primary_expr_number or literal - binary inspects the literal string
             if (!skip_only && literal.c_str()[0]) {
                 const char* s = literal.c_str();
                 if (std::strchr(s, '.')) {
                     expression_stack_push_double(&self->stack, fn_003211ac(s, nullptr, 0));
                 } else {
-                    // integer or literal string
                     bool digits = true;
                     for (const char* p = s; *p; ++p) {
                         if (*p < '0' || *p > '9') {
@@ -260,55 +253,52 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
                     }
                 }
             }
-        } else if (sub == 12 /*function_call approx*/) {
+        } else if (sub == 12) {
             processor_execute_one(self, kXcFunctionCall, skip_only);
         } else {
-            processor_execute_one(self, kXcExpr, skip_only);  // paren expr
+            processor_execute_one(self, kXcExpr, skip_only);
         }
         break;
     }
 
-    case kXcFunctionCall: {  // 16
-        // pop name + N argument expressions; call the function table
+    case kXcFunctionCall: {
         if (!skip_only) {
-            // binary walks arguments first via recursive execute; simplified: still stub the body
             processor_execute_function(self, &literal, u32(variable), nullptr);
         }
         break;
     }
 
-    case kXcLocationPath:  // 1
-        if (sub /*abs*/ ) processor_execute_one(self, kXcAbsoluteLocationPath, skip_only);
+    case kXcLocationPath:
+        if (sub ) processor_execute_one(self, kXcAbsoluteLocationPath, skip_only);
         else processor_execute_one(self, kXcRelativeLocationPath, skip_only);
         break;
 
-    case kXcAbsoluteLocationPath:  // 2
-        processor_execute_absolute(self, variable, /*do_it*/ 1, /*abbrev*/ 0);
+    case kXcAbsoluteLocationPath:
+        processor_execute_absolute(self, variable, 1, 0);
         break;
 
-    case kXcRelativeLocationPath:  // 3
-    case kXcStep: {                // 4
+    case kXcRelativeLocationPath:
+    case kXcStep: {
         s32 scratch = 1;
         processor_execute_step(self, &scratch, skip_only ? 1 : 0);
         break;
     }
 
-    case kXcAxisSpecifier:  // 5
+    case kXcAxisSpecifier:
         if (!skip_only && sub == 0x12) {
             expression_stack_push_int(&self->stack, 1, "axis specifier is at");
         }
         break;
 
-    case kXcAxisName:   // 6
-    case kXcNodeTest:   // 7
-    case kXcNameTest:   // 37
-    case kXcXmlQName:   // 206
-    case kXcXmlPrefix:  // 207
-    case kXcXmlLocalPart:  // 208
-        // name pieces are consumed by execute_step; nothing to do on the value stack
+    case kXcAxisName:
+    case kXcNodeTest:
+    case kXcNameTest:
+    case kXcXmlQName:
+    case kXcXmlPrefix:
+    case kXcXmlLocalPart:
         break;
 
-    case kXcPredicate:  // 8
+    case kXcPredicate:
         processor_execute_one(self, kXcPredicateExpr, skip_only);
         break;
 
@@ -319,4 +309,4 @@ void processor_execute_one(XPathProcessor* self, s32 /*expected_rule*/, bool ski
     str_destruct(&literal);
 }
 
-}  // namespace gowc::xpath
+}

@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: concussion bursts (0xe49e0-0xe6194). A burst is
-// a "Concussion" template (g_00561ebc, field layout in script_commands.cpp) spawned at a matrix: an optional
-// effect ("Effect Name"), and a class-4 command whose state (0x60 bytes, pool g_concussion_pool) grows a sphere from
-// "Start Radius" to "End Radius" over "Duration" seconds (Type 0 / 3: grows; 1: grows to the end at half time,
-// then shrinks back, the hit list reset; 2: a column rising with the burst). Every frame the level is queried
-// in the sphere; each instance found once (ten at most, the burst's owner first) is hit: a creature that blocks
-// is pushed back by the block impulses, else damaged (or frozen, "Freeze"), others get the damage message 0x40f.
-// SCR_ConcussionBurst (0xe54c4) is the script command; Medusa's gaze, Poseidon's... the sonic scream and the
-// arrows spawn bursts directly.
 #include <bit>
 #include <cmath>
 #include "gow1/foe/actor_util.h"
@@ -26,20 +17,19 @@
 #include "gow1/engine/coll_query.h"
 
 extern "C" {
-// not decompiled yet
-extern gowc::bep<void> g_0053a6b4;                                 // the object handle table
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;             // the Concussion template (script_commands.cpp)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;             // the MFX template (game_templates.cpp)
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;               // the collision world
-extern gowc::be<gowc::u32> g_player_obj;                             // the player object
-extern gowc::be<gowc::f32> g_0052b750;                             // the frame time
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00561ebc;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b180;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::f32> g_0052b750;
 
-gowc::bep<gowc::mem::Pool> g_concussion_pool;                             // @gow1 00561eb8 the bursts' state pool
+gowc::bep<gowc::mem::Pool> g_concussion_pool;                             // @gow1 00561eb8
 }
 
 namespace gowc::game {
-extern mem::Pool* g_grow_adult_pool;   // 0x561eb4 behaviours.cpp: the Concussion template instances' pool
-u8* level_perm_or_innermost();         // 0x36de8 level_loader.cpp
+extern mem::Pool* g_grow_adult_pool;
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::foe {
@@ -58,63 +48,58 @@ T& fld(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base
 template <class T>
 const T& fld(const void* base, u32 off) { return *reinterpret_cast<const T*>(static_cast<const u8*>(base) + off); }
 
-// the Concussion template's fields (0x60 bytes)
 struct Concussion {
     u8 _00[0x14];
-    be<u16> impulse[3];      // 0x14 ground right / up / away (half floats), then air 0x1a, block 0x20
+    be<u16> impulse[3];      // 0x14
     be<u16> air[3];          // 0x1a
     be<u16> block[3];        // 0x20
     u8 _26[4];
-    be<s16> mfx;             // 0x2a "MFX Template" (0: none)
+    be<s16> mfx;             // 0x2a
     u8 _2c;
     s8 damage;               // 0x2d
     u8 _2e[6];
     be<f32> start_radius;    // 0x34
     be<f32> end_radius;      // 0x38
     be<f32> duration;        // 0x3c
-    be<f32> angle;           // 0x40 degrees (Type 3: the cone's half angle)
-    be<f32> angle_offset;    // 0x44 degrees about y
+    be<f32> angle;           // 0x40
+    be<f32> angle_offset;    // 0x44
     be<s32> context;         // 0x48
     be<s32> id;              // 0x4c
-    be<u32> flags;           // 0x50 kConc*
+    be<u32> flags;           // 0x50
     be<s16> type;            // 0x54
     be<u16> freeze_factor;   // 0x56
-    be<u32> effect;          // 0x58 "Effect Name" hash (0: none)
-    be<u32> joint;           // 0x5c "Joint Name" hash (0: the instance's matrix)
+    be<u32> effect;          // 0x58
+    be<u32> joint;           // 0x5c
 };
 static_assert(sizeof(Concussion) == 0x60);
 
 enum : u32 {
-    kConcScaleX = 0x01, kConcScaleY = 0x02, kConcScaleZ = 0x04,   // the effect scaled with the radius
+    kConcScaleX = 0x01, kConcScaleY = 0x02, kConcScaleZ = 0x04,
     kConcNoOrient = 0x08,
-    kConcLinkDuration = 0x10,   // the effect's clips follow the burst (plain effect handle)
+    kConcLinkDuration = 0x10,
     kConcFreeze = 0x20,
     kConcUnblockable = 0x40,
 };
 
-// a burst's state (0x60 bytes, g_concussion_pool)
 struct ConcState {
-    Vec4 dir;                // 0x00 the burst's facing (-row 2 of its matrix, normalised; w = -row2.w)
-    Vec4 pos;                // 0x10 its centre
-    bep<Vec4> sphere;        // 0x20 this frame's query sphere (a local of the run, read by the report)
-    be<f32> time;            // 0x24 seconds since the start
+    Vec4 dir;                // 0x00
+    Vec4 pos;                // 0x10
+    bep<Vec4> sphere;        // 0x20
+    be<f32> time;            // 0x24
     be<f32> damage;          // 0x28
-    be<f32> radius;          // 0x2c the current radius * 16
-    be<u32> team;            // 0x30 the owner instance's +0xec (0: no owner object)
-    be<u32> hit[10];         // 0x34 the instances hit so far (the owner's first)
+    be<f32> radius;          // 0x2c
+    be<u32> team;            // 0x30
+    be<u32> hit[10];         // 0x34
     be<u16> hits;            // 0x5c
-    be<u16> flags;           // 0x5e 1: growing (Type 1), 2: shrinking
+    be<u16> flags;           // 0x5e
 };
 static_assert(sizeof(ConcState) == 0x60);
 
-// a handle's table entry {handle, instance, object}; null when the entry is another handle's (no high-bit
-// check, unlike handle_obj)
 u8* handle_entry(u32 h) {
     const u32 e = addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12;
     return u32(*ptr<be<u32>>(e)) == h ? ptr<u8>(e) : nullptr;
 }
 
-// the PS3's pi (0x40490fd8, a little below M_PI)
 constexpr f32 kPi = std::bit_cast<f32>(0x40490fd8u);
 
 void push_level(ObjClass* level) {
@@ -122,7 +107,6 @@ void push_level(ObjClass* level) {
     c->vt->slot_40(c, &level->hdr);
 }
 
-// the first child object of `in` of class `cls` (null: none)
 u8* first_child(Instance* in, u32 cls) {
     u8* link = static_cast<u8*>(in->children[engine::child_slot(cls)].get());
     return link ? link - 0x14 : nullptr;
@@ -132,10 +116,9 @@ void conc_setup(C4Obj* o);
 void conc_release(C4Obj* o);
 void conc_run(C4Obj* o);
 s32 conc_report();
-}  // namespace
+}
 
-// @gow1 000e49e0  a creature that blocked the burst: knocked back along `dir` by the block impulses, then
-// told the burst's context / id
+// @gow1 000e49e0
 void concussion_blocked(void* creature, const void* tmpl, Vec4 dir) {
     auto* t = static_cast<const Concussion*>(tmpl);
     void* ctl = vcall<void*>(creature, 12);
@@ -144,26 +127,26 @@ void concussion_blocked(void* creature, const void* tmpl, Vec4 dir) {
     combat_react_now(combat_ctl(ctl), s32(t->context), s32(t->id));
 }
 
-// @gow1 000e4ac4  a burst's state freed
+// @gow1 000e4ac4
 void concussion_state_free(void* p) { mem::pool_free(g_concussion_pool.get(), p); }
 
-// @gow1 000e4af4  a Concussion template instance freed
+// @gow1 000e4af4
 void concussion_tmpl_free(void* p) { mem::pool_free(game::g_grow_adult_pool, p); }
 
-// @gow1 000e4ba0  the states' pool destroyed
+// @gow1 000e4ba0
 void concussion_pool_destroy() {
     mem::pool_destroy(g_concussion_pool.get());
     g_concussion_pool = nullptr;
 }
 
-// @gow1 000e4bdc  the states' pool made (on the permanent / innermost level's heap: 2 of 0x60, grows by 2)
+// @gow1 000e4bdc
 void concussion_pool_create() {
     if (g_concussion_pool) return;
     u8* lvl = game::level_perm_or_innermost();
     g_concussion_pool = mem::pool_create(fld<bep<mem::Heap>>(lvl, 0x74).get(), 0x60, 2, 2, 0x10);
 }
 
-// @gow1 000e4c4c  a burst's state
+// @gow1 000e4c4c
 void* concussion_state_alloc() {
     if (!g_concussion_pool) concussion_pool_create();
     return mem::pool_alloc(g_concussion_pool.get());
@@ -171,9 +154,7 @@ void* concussion_state_alloc() {
 
 namespace {
 
-// @gow1 000e4cbc  (the command's creation callback, also called directly) the state made from the matrix at
-// +0x6c: facing, centre, the target's instance (+0x68's entry, no high-bit check) as the first hit; run and
-// release set
+// @gow1 000e4cbc
 void conc_setup(C4Obj* o) {
     auto* s = static_cast<ConcState*>(concussion_state_alloc());
     s->flags = 1;
@@ -204,8 +185,7 @@ void conc_setup(C4Obj* o) {
     o->release = conc_release;
 }
 
-// @gow1 000e4e0c  (C4Obj::release) a "Link Duration" effect is told to stop (its instance's +0xf8 cleared)
-// unless this command is being torn down; the state freed
+// @gow1 000e4e0c
 void conc_release(C4Obj* o) {
     u8* fx = nullptr;
     if (u8* e = handle_entry(fld<be<u32>>(o, 0x60))) fx = ptr<u8>(u32(fld<be<u32>>(e, 8)));
@@ -220,15 +200,9 @@ void conc_release(C4Obj* o) {
     concussion_state_free(s);
 }
 
-}  // namespace
+}
 
-// @gow1 000e4f00  a burst: damage `damage` (scaled by the target creature's factor), owned by `target` (a
-// handle), at `at`. The effect ("Effect Name") is made with `level` (and `inner`, when given) pushed: a plain
-// effect handle for "Link Duration", else an animated one; its instance is moved to `at` and its class-15
-// part's clips restarted (rate 0 for "Link Duration": the run seeks them, else 1). The command is created
-// (creation callback conc_setup), given the effect's handle (+0x60), the template (+0x64), the target (+0x68)
-// and the matrix (+0x6c, read at once), set up, given the damage and the owner's team, and activated. Returns
-// the effect's instance (null: no effect).
+// @gow1 000e4f00
 Instance* concussion_burst(f32 damage, u32 target, ObjClass* inner, ObjClass* level, const void* tmpl,
                            const Mat4* at) {
     auto* t = static_cast<const Concussion*>(tmpl);
@@ -259,7 +233,7 @@ Instance* concussion_burst(f32 damage, u32 target, ObjClass* inner, ObjClass* le
         }
         ObjClass* world = engine::world_class();
         world->vt->slot_44(world);
-        if (s32(u32(fx->flags)) < 0) fx = nullptr;   // NB the handle is forgotten, not freed
+        if (s32(u32(fx->flags)) < 0) fx = nullptr;
         else in = fx->instance;
     }
     game::C4HandleDef def;
@@ -296,10 +270,7 @@ Instance* concussion_burst(f32 damage, u32 target, ObjClass* inner, ObjClass* le
     return in;
 }
 
-// @gow1 000e54c4  SCR_ConcussionBurst: a burst of the Concussion template of +0x68 at the object's matrix
-// (its world matrix when it follows a joint), or at the "Joint Name" joint's; turned by "Angle Offset" about y,
-// the rotation dropped for "No Orient"; owned by the object, in its level. The command waits for good.
-// NB the object's handle is not checked.
+// @gow1 000e54c4
 void scr_concussion_burst(C4Obj* o) {
     auto* t = reinterpret_cast<const Concussion*>(
         vfs::template_instance(g_00561ebc.get(), u16(s32(fld<be<u32>>(o, 0x68))), true));
@@ -333,13 +304,7 @@ void scr_concussion_burst(C4Obj* o) {
 
 namespace {
 
-// @gow1 000e5854 @gow1-inline 000e5d38  (C4Obj::run) a frame of the burst: t = time / duration. The radius
-// (state +0x2c, * 16) follows the type; the query sphere is the centre with the end radius (Type 2: the
-// centre raised by t * end radius, the start radius). The effect's instance (if any) is rebuilt from the facing
-// with the y axis, its columns scaled by radius / 16 for "Scale X/Y/Z"; for "Link Duration" its class-3 player
-// and class-15 part's clips are seeked to t of their length; when it has collision objects (class 17) the
-// sphere becomes their world bounding sphere. Then the level is queried (report conc_report, as the target's
-// instance), the time advanced, and past t = 1 the command ends.
+// @gow1 000e5854 @gow1-inline 000e5d38
 void conc_run(C4Obj* o) {
     Instance* in = nullptr;
     if (u8* e = handle_entry(fld<be<u32>>(o, 0x60)); e && fld<be<u32>>(e, 8))
@@ -357,7 +322,7 @@ void conc_run(C4Obj* o) {
                 s->flags = u16((u32(s->flags) | 1) & ~2u);
             } else {
                 if (u32(s->flags) & 1) {
-                    s->hits = 1;   // the hit list back to the owner only
+                    s->hits = 1;
                     s->flags = u16((u32(s->flags) | 2) & ~1u);
                 }
                 const f32 r = 1.0f - k;
@@ -383,7 +348,6 @@ void conc_run(C4Obj* o) {
             if (fl & kConcScaleY) sy = f32(s->radius) * 0.0625f;
             if (fl & kConcScaleZ) sz = f32(s->radius) * 0.0625f;
             Mat4& m = in->local;
-            // row 0 = y axis x facing, row 1 = the y axis, row 2 = the facing; column j scaled by s[j]
             m.m[3] = 0.0f;
             m.m[2] = sz * (dy0 - dx);
             m.m[0] = sx * (dz - dy0);
@@ -449,12 +413,9 @@ void conc_run(C4Obj* o) {
     if (k > 1.0f) o->state = u16(o->state) | 3;
 }
 
-}  // namespace
+}
 
-// @gow1 000e5eec  a creature caught by the burst: "Freeze" freezes a creature that can be (instance +0xec bit
-// 0x80000, its +0x274 below 60000) by "Freeze Factor"; else its control takes the damage (ground impulses,
-// along `dir`, the owner's team) and the "MFX Template" plays at its position, pointing up. Returns the damage
-// dealt (0 frozen / no control).
+// @gow1 000e5eec
 f32 concussion_hit(void* creature, const void* state, const void* tmpl, Vec4 dir) {
     auto* t = static_cast<const Concussion*>(tmpl);
     auto* s = static_cast<const ConcState*>(state);
@@ -482,14 +443,7 @@ f32 concussion_hit(void* creature, const void* state, const void* tmpl, Vec4 dir
 
 namespace {
 
-// @gow1 000e6194  the burst's query report: an instance already hit is skipped (11); with ten hits (or no
-// instance) the query stops (12). A plain instance (no +0xec bit 0x80000) gets the damage message 0x40f. A
-// creature instance (its first object handle in its +0xf4 ring) is tested against the burst's shape (the
-// creature's point (slot 29) and radius (slot 24 * 16) against the query sphere: Type 0/1 the ring between the
-// radii the radius covered in two frames, Type 2 the column, Type 3 the cone of "Angle" about the facing
-// between 0.9 and 1.1 of the radius; always within 32 vertically). A creature that blocks ("Unblockable" off,
-// its control's guard up, or fn_0xd2004) is pushed back (not added to the list), else it is hit. A hit on the
-// player (the target's +0x160 sign bit set) with damage calls player_hit_count (0x71a88).
+// @gow1 000e6194
 s32 conc_report() {
     auto* o = ptr<C4Obj>(u32(engine::g_coll_query._10[4]));
     auto* s = static_cast<ConcState*>(o->type_state.get());
@@ -518,7 +472,6 @@ s32 conc_report() {
         engine::message_post(g_006cffd0[21], reinterpret_cast<engine::Instance*>(in), &msg);
         return 0;
     }
-    // the creature: the first object handle (no high bits) in the instance's ring (none: handle 0)
     u32 h = 0;
     if (u8* ring = fld<bep<u8>>(in, 0xf4).get()) {
         for (u8* e = fld<bep<u8>>(ring, 0).get(); e != ring; e = fld<bep<u8>>(e, 0).get()) {
@@ -589,7 +542,7 @@ s32 conc_report() {
             bool blocked = fld<be<u32>>(ctl, 0x4c) && fld<bep<u8>>(ctl, 0x54).get()[0x13] == 1;
             if (!blocked && !(u32(fld<be<u32>>(ctl, 0x1ac)) & 0x40)) {
                 const u32 from = tgt ? u32(fld<be<u32>>(tgt, 4)) : inst;
-                blocked = combat_try_block(combat_ctl(ctl), ptr<Instance>(from), 0xffff, fld<be<u16>>(t, 0x4a)) != 0;   // +0x4a: context's low half
+                blocked = combat_try_block(combat_ctl(ctl), ptr<Instance>(from), 0xffff, fld<be<u16>>(t, 0x4a)) != 0;
             }
             if (blocked) {
                 concussion_blocked(c, t, dir);
@@ -604,6 +557,6 @@ s32 conc_report() {
     return 0;
 }
 
-}  // namespace
+}
 
-}  // namespace gowc::foe
+}

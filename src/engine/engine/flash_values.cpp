@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the Flash action interpreter's value
-// stack pushes and value conversions (see flash_values.h). Moved from src/gow1/engine/flash_actions.cpp. The value copies come from each game's flash pools (GOW1 flash_alloc 0x17b9d8 / flash_free 0x17b878,
-// five pools; GOW2 flash_alloc2 0x270f3c / flash_free2 0x270ce8, eight pools): the only difference in value_alloc,
-// flash_value_free and value_text. float_to_text: GOW2 takes the sign from the float, GOW1 from its integer part.
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -13,7 +9,7 @@
 namespace gowc::engine {
 
 #if GOWC_GAME == 2
-void* flash_alloc2(u32 size);   // src/gow2/engine/flash_display2.cpp
+void* flash_alloc2(u32 size);
 void flash_free2(void* p);
 #endif
 
@@ -37,7 +33,6 @@ void pools_free(void* p) {
 #endif
 }
 
-// fctiwz: toward zero, saturating (NaN gives the most negative)
 s32 fctiwz(f32 v) {
     if (!(v > -2147483648.0f)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
@@ -51,8 +46,6 @@ void push_entry(FlashStack& st, u32 type) {
     st.count = s32(st.count) + 1;
 }
 
-// len bytes of src onto the stack's data: by words when src is word aligned (up to 3 bytes more), else by
-// bytes; the data rounded up to 4 bytes
 void push_data(FlashStack& st, const void* src, s32 len) {
     u8* const dst = st.data + u32(st.top);
     const auto* s = static_cast<const u8*>(src);
@@ -65,10 +58,9 @@ void push_data(FlashStack& st, const void* src, s32 len) {
     st.top = u32(st.top) + (u32(len + 3) & ~3u);
 }
 
-}  // namespace
+}
 
-// @gow1 00173a74 @gow2 00268c9c  a float as text with up to 3 decimals (trailing zeros dropped), in the static
-// buffer
+// @gow1 00173a74 @gow2 00268c9c
 const char* float_to_text(f32 f) {
     char* const buf = g_text_scratch.number;
     s32 ip = fctiwz(f);
@@ -117,7 +109,7 @@ void push_bool(FlashStack& st, u32 v) {
 }
 
 #if GOWC_GAME == 2
-// @gow2 00269128  (GOW2 only) an int
+// @gow2 00269128
 void push_int(FlashStack& st, u32 v) {
     push_entry(st, kInt);
     *reinterpret_cast<be<u32>*>(st.data + u32(st.top)) = v;
@@ -132,15 +124,14 @@ void push_float(FlashStack& st, f32 v) {
     st.top = u32(st.top) + 4;
 }
 
-// @gow1 00173ed4 @gow2 002691e0  len bytes of text (with its terminator); null pushes "(NULL)" (len unchanged)
+// @gow1 00173ed4 @gow2 002691e0
 void push_text(FlashStack& st, const char* src, s32 len) {
     push_entry(st, kText);
     if (!src) src = "(NULL)";
     push_data(st, src, len);
 }
 
-// @gow1 0017462c @gow2 00269a80  a value of any type pushed: text with its terminator ("(NULL)" for null), 4 bytes for
-// floats, bools, ints and type 9, nothing for the rest
+// @gow1 0017462c @gow2 00269a80
 void push_value(FlashStack& st, u32 type, const void* v) {
     s32 len = 0;
     if (type <= 9 && ((1u << type) & 0x2a2)) {
@@ -162,7 +153,7 @@ void flash_value_free(void* v) {
     if (v) pools_free(v);
 }
 
-// @gow1 0017480c @gow2 00269c60  a value as text, a copy in the flash pools
+// @gow1 0017480c @gow2 00269c60
 char* value_text(u32 type, const void* v) {
     const char* s;
     switch (type) {
@@ -171,14 +162,14 @@ char* value_text(u32 type, const void* v) {
     case 2: s = "0"; break;
     case kBool: s = u32(*static_cast<const be<u32>*>(v)) ? "true" : "false"; break;
     case kInt: s = int_to_text(s32(*static_cast<const be<s32>*>(v))); break;
-    default: s = nullptr; break;   // the PS3 takes the length of address 0
+    default: s = nullptr; break;
     }
     auto* c = static_cast<char*>(value_alloc(s32(std::strlen(s) + 1)));
     std::strcpy(c, s);
     return c;
 }
 
-// @gow1 00174f74 @gow2 0026a4e8  a value as an int (text by strtol in any base)
+// @gow1 00174f74 @gow2 0026a4e8
 s32 value_int(u32 type, const void* v) {
     switch (s32(type)) {
     case kFloat: return fctiwz(*static_cast<const be<f32>*>(v));
@@ -192,9 +183,7 @@ s32 value_int(u32 type, const void* v) {
     }
 }
 
-// @gow1 001773a4 @gow2 0026c414  (moved from src/gow1/flash/flash_inst_ops.cpp) the UTF-8 character at s[*at] (two- and three-byte forms; the index is moved to the
-// sequence's last byte even when it runs past `len`, and then the lead byte itself is answered; other bytes
-// from 0x80 on are answered as they are)
+// @gow1 001773a4 @gow2 0026c414
 s32 utf8_char(const u8* s, s32* at, s32 len) {
     const s32 i = *at;
     const u32 b0 = s[i];
@@ -213,4 +202,4 @@ s32 utf8_char(const u8* s, s32* at, s32 len) {
     return c;
 }
 
-}  // namespace gowc::engine
+}

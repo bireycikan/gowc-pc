@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFEAccumulate_float (vt 0x4d8838).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,11 +11,11 @@ namespace gowc::fx {
 
 struct CfeAccumulate {
     bep<const void> vt;              // +0x00
-    SharedPtr<FloatEval> input;      // +0x04  property 0x19e91dd3
-    be<f32> scale;                   // +0x0c  property 0x2d870a80
-    be<f32> mid;                     // +0x10  property 0x0c087fe3
-    be<f32> bias;                    // +0x14  property 0x5ea6cfe6
-    u8 _18[8];                       // serialized as 0x20-byte image
+    SharedPtr<FloatEval> input;      // +0x04
+    be<f32> scale;                   // +0x0c
+    be<f32> mid;                     // +0x10
+    be<f32> bias;                    // +0x14
+    u8 _18[8];
 };
 GOWC_OFFSET(CfeAccumulate, input, 0x04);
 GOWC_OFFSET(CfeAccumulate, bias, 0x14);
@@ -111,4 +110,4 @@ u32 cfe_accumulate_serialize(CfeAccumulate* self, EvalBinWriter* w, void* helper
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

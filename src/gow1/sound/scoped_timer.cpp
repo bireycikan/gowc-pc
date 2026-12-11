@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the double-precision stopwatch read and a scoped timer
-// next to the sound event queue (two
-// identical out-of-line copies of its destructor, 0x2730dc and 0x273244; no callers are left in GOW1).
-//
-// The timer holds a name, two thresholds in seconds and the timebase at construction. Leaving the scope
-// prints the elapsed time when it reaches the lower threshold: through the game log when that is the
-// warning one (+0x08 below +0x10), else through the debug report. The unit is chosen by size.
 #include <cstdint>
 
 #include "gow1/core/log.h"
@@ -13,11 +6,10 @@
 #include "gowc/types.h"
 #include "platform/time.h"
 
-// the stopwatch unit's guarded static: +8 the timebase frequency (engine/stopwatch.cpp)
 extern "C" gowc::u8 g_00810360[0x10];
 
 namespace gowc::assets {
-void report_first(const char* fmt, ...);   // 0x10aea0
+void report_first(const char* fmt, ...);
 }
 
 namespace gowc::sound {
@@ -25,15 +17,14 @@ namespace gowc::sound {
 struct ScopedTimer {
     bep<const char> name;   // 0x00
     u8 _04[4];
-    be<f64> warn;           // 0x08 seconds
-    be<f64> error;          // 0x10 seconds
-    be<u64> start;          // 0x18 timebase
+    be<f64> warn;           // 0x08
+    be<f64> error;          // 0x10
+    be<u64> start;          // 0x18
 };
 GOWC_OFFSET(ScopedTimer, start, 0x18);
 GOWC_SIZE(ScopedTimer, 0x20);
 
 namespace {
-// 0x274e90 (engine/stopwatch.cpp): the timebase register, read until its low word is non-zero
 u64 timebase_nonzero() {
     u64 tb;
     do {
@@ -41,10 +32,9 @@ u64 timebase_nonzero() {
     } while (u32(tb) == 0);
     return tb;
 }
-}  // namespace
+}
 
-// @gow1 00272fd4 @gow2 0019444c  a stopwatch's seconds since it started, in double precision (engine::stopwatch_elapsed is
-// the single-precision one)
+// @gow1 00272fd4 @gow2 0019444c
 f64 stopwatch_seconds(const engine::Stopwatch* w) {
     const u64 now = timebase_nonzero();
     const s64 freq = s64(u64(*reinterpret_cast<const be<u64>*>(g_00810360 + 8)));
@@ -74,4 +64,4 @@ void scoped_timer_destruct(ScopedTimer* t) {
     }
 }
 
-}  // namespace gowc::sound
+}

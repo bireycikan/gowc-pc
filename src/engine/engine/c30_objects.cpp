@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: class 30's 0xa4-byte record object
-// (see c30_objects.h).
 #include "engine/engine/c30_objects.h"
 
 #include <cstring>
@@ -10,7 +8,7 @@
 #include "sdk/cxxrt.h"
 #include "gow1/render/record_table.h"
 
-extern "C" gowc::u8 g_006d16c8[];   // class 30's node pool, then its factories by type (GOW2 0x82324c)
+extern "C" gowc::u8 g_006d16c8[];
 
 namespace gowc::engine {
 
@@ -43,9 +41,7 @@ void c30_obj_34_construct(C30Obj34* o, u8* p) {
     o->extra = static_cast<void*>(render::record_table_find(reinterpret_cast<char*>(p + 0x58)));
 }
 
-// ---- the class-30 C++ objects' base (from src/gow1/engine/c30_factory.cpp)
-
-// @gow1 00381ec8 @gow2 00418af8 @gow1 00381ecc @gow1 00381ed0 @gow2 00412c34 @gow2 00412c38 @gow2 00412c3c @gow1 001edf54 @gow2 002cb168 @gow2 002cdbb0 @gow2 002cdbb4 @gow2 002cf134  (empty slots)
+// @gow1 00381ec8 @gow2 00418af8 @gow1 00381ecc @gow1 00381ed0 @gow2 00412c34 @gow2 00412c38 @gow2 00412c3c @gow1 001edf54 @gow2 002cb168 @gow2 002cdbb0 @gow2 002cdbb4 @gow2 002cf134
 void c30_obj_nop(u8*) {}
 
 // @gow1 00381f24 @gow2 00412c40
@@ -61,11 +57,9 @@ const C30ObjVt g_c30_obj_base_vt = {   // @gow1 004d4a20 @gow2 00515648
     c30_obj_base_dtor, c30_obj_base_destroy, c30_obj_nop, c30_obj_nop, c30_obj_nop,
 };
 
-// ---- the type lists
-
 static const C30ListVt g_c30_list_base_vt = {gowc::sdk::pure_virtual_called};   // @gow1 004d4a10 @gow2 005156c8
 
-// @gow1 0039e824 @gow2 0042d978 @gow2 0042e0a4 @gow1 003ac4bc  the plain type list's frame: its killed objects deactivated (paused ones skipped)
+// @gow1 0039e824 @gow2 0042d978 @gow2 0042e0a4 @gow1 003ac4bc
 static void c30_list_update(C30TypeList* l, ObjClass* c) {
     for (ObjLink* link = l->head.get(); link;) {
         auto* hdr = reinterpret_cast<ObjHdr*>(reinterpret_cast<u8*>(link) - 8);
@@ -77,9 +71,8 @@ static void c30_list_update(C30TypeList* l, ObjClass* c) {
     }
 }
 static const C30ListVt g_c30_list_vt_7650 = {reinterpret_cast<void (*)()>(c30_list_update)};   // @gow1 004d7650 @gow2 00517d60
-static const C30ListVt g_c30_list_vt_7ca8 = {reinterpret_cast<void (*)()>(c30_list_update)};   // @gow1 004d7ca8 (GOW2 0x5178b0)
+static const C30ListVt g_c30_list_vt_7ca8 = {reinterpret_cast<void (*)()>(c30_list_update)};   // @gow1 004d7ca8
 
-// a 12-byte type list from the class-30 pool (g_006d16c8[0])
 C30TypeList* c30_list_alloc(const C30ListVt* vt) {
     mem::Pool* pool = (*reinterpret_cast<bep<mem::Pool>*>(g_006d16c8)).get();
     auto* l = static_cast<C30TypeList*>(mem::pool_alloc(pool));
@@ -90,7 +83,6 @@ C30TypeList* c30_list_alloc(const C30ListVt* vt) {
     return l;
 }
 
-// The factories' slot 8: their type's list.
 // @gow1 001d6e1c @gow2 002cffd8 @gow1 0039e4d4 @gow2 0042dd0c @gow2 0042dd10 @gow1 0039e4d8
 void* c30_list_alloc_7650() { return c30_list_alloc(&g_c30_list_vt_7650); }
 // @gow1 001ed1c0 @gow2 002ce218 @gow1 0039e5b4 @gow2 0042de00
@@ -105,4 +97,4 @@ void c30_obj90_destroy(u8* p) {
     mem::free(p);
 }
 
-}  // namespace gowc::engine
+}

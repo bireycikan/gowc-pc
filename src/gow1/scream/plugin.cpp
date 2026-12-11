@@ -1,10 +1,6 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, the synthesizer callbacks, the plugin
-// registry and error reporting (see plugin.h).
 #include "gow1/scream/plugin.h"
 #include "gow1/scream/tick.h"
 #include "gow1/scream/voice.h"
-
-// other parts of the SCREAM core (relinked by the coordinator)
 
 namespace gowc::snd {
 
@@ -18,8 +14,6 @@ s32 synth_update_callback() {
     return 0;
 }
 
-// Runs one SCREAM tick; the result is how often the synthesizer should call again (200 per second, or
-// 48000 / (240 * time scale) when the time scale is on).
 // @gow1 003d4e90 @gow2 0043f160
 s32 synth_tick_callback() {
     sound_tick();
@@ -110,7 +104,6 @@ s32 unregister_plugin(Plugin* p) {
     while (prev != nullptr && prev->next != p) {
         prev = prev->next;
     }
-    // prev cannot be null here (find_plugin found p in the list); the PS3 code would read address 8
     prev->next = prev->next->next;
     return 1;
 }
@@ -135,4 +128,4 @@ s32 register_plugin(Plugin* p) {
     return 1;
 }
 
-}  // namespace gowc::snd
+}

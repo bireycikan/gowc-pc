@@ -1,24 +1,19 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the arrow hit filter (GOW1
-// arrow_hit_filter 0xaa4d8 in src/gow1/orb/arrow.cpp, with GOW2's contact and two more owner checks). Checked
-// against the asm.
 #include "gowc/types.h"
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table
-extern gowc::be<gowc::u32> g_0057683c;   // a material's flags word's offset
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_0057683c;
 }
 
 namespace gowc::game {
 namespace {
 u32 word(u32 a, u32 off) { return *ptr<be<u32>>(a + off); }
 
-// the handle table's entry for h (+0 the handle, +4 the instance, +8 the object)
 u32 hentry(u32 h) { return u32(g_00577518) + 8 + (h & 0x1ff) * 12; }
 u32 hinstance(u32 h) { const u32 e = hentry(h); return word(e, 0) == h ? word(e, 4) : 0u; }
 u32 hobject(u32 h) { const u32 e = hentry(h); return word(e, 0) == h ? word(e, 8) : 0u; }
 
-// the first live handle on an instance's handle ring (+0xf4), 0 when none
 u32 first_live(u32 in) {
     const u32 head = word(in, 0xf4);
     if (head == 0) return 0;
@@ -32,12 +27,9 @@ u32 live_object(u32 in) {
     const u32 h = first_live(in);
     return (h & 0xe0000000u) ? 0u : hobject(h);
 }
-}  // namespace
+}
 
-// @gow2 000bd6ec  the arrow hit filter: 0xb (go on) when the root of the hit instance (the hit shape's +0x18) is
-// the arrow owner's (+0x38 handle) instance, when the owner's object's +0x1b8 handle is an object of the hit
-// instance, or the hit instance's object's +0x1b4 handle is the owner's object; otherwise 0 (stop) when nothing was
-// hit, the root is not flagged (+0xec & 3) or has no object, or the hit material's flag 1 is set; else 0xb.
+// @gow2 000bd6ec
 s32 arrow_hit_filter2(u32 a) {
     const CollHit2& hit = coll_hit2();
     const u32 shape = hit.shape;
@@ -75,4 +67,4 @@ s32 arrow_hit_filter2(u32 a) {
     return 0xb;
 }
 
-}  // namespace gowc::game
+}

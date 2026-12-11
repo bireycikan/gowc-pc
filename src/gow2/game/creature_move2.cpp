@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the creature's move step (0x3a426c, called from
-// creature_update2 with the frame's time rate; GOW1 has it inline in rope::creature_update 0x886b4, the part
-// after creature_react_to_hit) and its small helpers: the frame finished (0x9d7e0), the hit volumes' flag reads
-// (0x3a2334 / 0x3a26a0 / 0x3a25b8), the instance transform set (0x3a2788) and the half-rate bookkeeping
-// (0x997e0 / 0x99850 / 0x99978).
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -17,53 +12,52 @@
 #include "gow1/core/trig.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;      // the object handle table (12-byte entries: +8 the handle, +0x10 the object)
-extern gowc::be<gowc::u16> g_00577ac4[2];   // the half-rate creatures: [0] on the even frames, [1] on the odd ones
-extern gowc::u8 g_0058da88[];               // SCR_IcarusWingsVisual's state (+0x4d state, +0x4e held off; the "rumble" names below are wrong: see HANDOFF b161)
-extern gowc::be<gowc::u32> g_0057685c;      // a material's effect value's offset
-extern gowc::be<gowc::u32> g_00576838;      // the surface flag table's offset (added to +0x254 / +0x258)
-extern gowc::be<gowc::u32> g_0057684c;      // a material's wall reach value's offset
-extern gowc::u8 g_0056bc90[];               // the player vars (+0x28 the far distance)
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_00576790;      // the "GBL_Global" block (+0x38..+0x48 the hurt anim speeds)
-// not decompiled yet (GOW2)
-extern gowc::be<gowc::u32> g_00577968;      // the player
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u16> g_00577ac4[2];
+extern gowc::u8 g_0058da88[];
+extern gowc::be<gowc::u32> g_0057685c;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::u32> g_0057684c;
+extern gowc::u8 g_0056bc90[];
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00577968;
 }
 
-namespace gowc::game { gowc::engine::Vec4* screen_hold_point_c10(gowc::engine::Vec4* out, gowc::u8* cam, gowc::u8* c); }   // 0x12b6f8 (pegasus_cams_c10.cpp)
-namespace gowc::game { void bound_object_stop2(gowc::u8* s); }   // 0x114530 (hero_stats2.cpp)
-namespace gowc::game { void bound_object_bring_out2(gowc::u8* s, gowc::u32 follow); }   // 0x11473c (hero_stats2.cpp): the Icarus wings brought out
-namespace gowc::game { void creature_land2(gowc::u8* c, gowc::f32 rate, gowc::u32 how); }   // 0x99e68 (creature2.cpp)
+namespace gowc::game { gowc::engine::Vec4* screen_hold_point_c10(gowc::engine::Vec4* out, gowc::u8* cam, gowc::u8* c); }
+namespace gowc::game { void bound_object_stop2(gowc::u8* s); }
+namespace gowc::game { void bound_object_bring_out2(gowc::u8* s, gowc::u32 follow); }
+namespace gowc::game { void creature_land2(gowc::u8* c, gowc::f32 rate, gowc::u32 how); }
 namespace gowc::game {
 engine::Vec4* creature_move_to2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p, s32 snap, s32 set_state,
-                                s32 ledge);   // 0xa03dc (creature_step2.cpp)
+                                s32 ledge);
 }
 namespace gowc::engine {
 struct Instance;
-void instance_set_time_group2(Instance* in, s16 group);   // 0x24c484 (instance2.cpp)
-void* find_named_hash2(u32 hash, u8* level);               // 0x232f44 (named_find.cpp)
-void anim_player_update2(Obj* anim);                       // 0x20e67c (class3_track2.cpp)
-}  // namespace gowc::engine
+void instance_set_time_group2(Instance* in, s16 group);
+void* find_named_hash2(u32 hash, u8* level);
+void anim_player_update2(Obj* anim);
+}
 
 namespace gowc::game {
-void hit_volumes_frame2(u8* hv);   // 0xef69c (hit_volume2.cpp)
-f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);   // 0xcedd0 (stance2.cpp)
-void creature_fall_move2(u8* c);   // 0xb1498 (creature_jump2.cpp)
-void creature_aim_joint2(u8* c);   // 0x6ce10 (creature_aim2.cpp)
-void aura_frame2(u8* a, f32 scale);   // 0xd3224 (creature_aura2.cpp)
-void move_events2(u8* m);                                // 0xea0ec (move_events2.cpp)
-void creature_drive2(f32 rate, u8* c, engine::Vec4 push, engine::Vec4 ground);   // 0x3a3010 (creature_drive2.cpp)
-engine::Vec4* creature_ride2(engine::Vec4* out, u8* c, engine::Vec4 v);           // 0x6eeb0 (creature_drive2.cpp)
-void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 to, const engine::Mat4* X);   // 0x64b94 (creature_drive2.cpp)
-void hit_volumes_reset2(u8* hv);                         // 0xe5704 (creature2.cpp)
-void anim_ctl_reset2(u8* ac);                            // 0xcf5a4 (creature2.cpp)
-void actor_untie2(u8* a);                                // 0x6226c (creature2.cpp)
-void creature_stand2(u8* c);                             // 0x9fa78 (creature2.cpp)
-void creature_settle2(u8* c);                            // 0x99ac8 (creature2.cpp)
-u8* screen_obj2();                                       // 0x11f528 (camera_object2.cpp)
-void screen_rider_place_c9();                            // 0x1215ec (pegasus_c9.cpp)
-void hero_cam_follow_place2(const engine::Mat4* from, const engine::Mat4* to, const char* volume);   // 0x59b70
+void hit_volumes_frame2(u8* hv);
+f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);
+void creature_fall_move2(u8* c);
+void creature_aim_joint2(u8* c);
+void aura_frame2(u8* a, f32 scale);
+void move_events2(u8* m);
+void creature_drive2(f32 rate, u8* c, engine::Vec4 push, engine::Vec4 ground);
+engine::Vec4* creature_ride2(engine::Vec4* out, u8* c, engine::Vec4 v);
+void actor_place_smooth2(f32 rate, u8* c, engine::Vec4 from, engine::Vec4 to, const engine::Mat4* X);
+void hit_volumes_reset2(u8* hv);
+void anim_ctl_reset2(u8* ac);
+void actor_untie2(u8* a);
+void creature_stand2(u8* c);
+void creature_settle2(u8* c);
+u8* screen_obj2();
+void screen_rider_place_c9();
+void hero_cam_follow_place2(const engine::Mat4* from, const engine::Mat4* to, const char* volume);
 
 namespace {
 template <class T>
@@ -73,20 +67,17 @@ be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 engine::Mat4* m4(void* p) { return static_cast<engine::Mat4*>(p); }
 
-// the object of a live handle (top 3 bits clear, the table entry still holding it), else null
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + (h & 0x1ff) * 12);
     return u32(w(e, 8)) == h ? p8(u32(w(e, 0x10))) : nullptr;
 }
 
-// the hit volumes' current move (+0xb0) flags byte (+0x6c record, byte i)
 u8 move_byte(u8* hv, u32 i, u8 none) {
     const u32 m = w(hv, 0xb0);
     return m ? p8(u32(w(p8(m), 0x6c)))[i] : none;
 }
 
-// the hit volumes' moves' flag bits in `mask` (the current move +0x44's +0x5c and each listed one's +0x2b0)
 u32 hv_flags(u8* hv, u32 mask) {
     u32 fl = u32(w(p8(u32(w(hv, 0x44))), 0x5c)) & mask;
     u8* head = hv + 0xa8;
@@ -94,7 +85,6 @@ u32 hv_flags(u8* hv, u32 mask) {
     return fl;
 }
 
-// the creature's hit volumes (+0x1c0) +0x10 vector set
 void hv_vec(u8* c, u32 off, f32 x, f32 y, f32 z, f32 ww) {
     u8* v = p8(u32(w(c, 0x1c0))) + off;
     f(v, 0) = x, f(v, 4) = y, f(v, 8) = z, f(v, 0xc) = ww;
@@ -106,18 +96,14 @@ void place_smooth(f32 rate, u8* c, engine::Vec4 to) {
     const engine::Mat4 xf = *m4(c + 0x50);
     actor_place_smooth2(rate, c, vec_at(c + 0x80), to, &xf);
 }
-}  // namespace
+}
 
-// a half float (no denormals) as a float
 static f32 half_f32(u16 v) {
     const u32 bits = ((u32(v) << 16) & 0x80000000u) | ((u32(v) << 13) & 0x0fffe000u);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
 
-// @gow2 00067efc  (GOW1 creature_update's ground push) the push of the ground under the creature: standing (+0x168 1
-// / 2) on a material (+0x254) whose effect (named by its +0x57685c word) has a push (half floats +0x24 / +0x28):
-// x / z * 16 per frame; on a wall (0x30, material +0x258): the effect's +0x24 push along the transform's rows 0 and
-// 1 (GOW2 reads +0x24 for both)
+// @gow2 00067efc
 engine::Vec4* creature_ground_push2(engine::Vec4* out, u8* c) {
     out->x = 0.0f, out->y = 0.0f, out->z = 0.0f, out->w = 0.0f;
     const u32 st = w(c, 0x168);
@@ -149,12 +135,12 @@ engine::Vec4* creature_ground_push2(engine::Vec4* out, u8* c) {
     return out;
 }
 
-// @gow2 003a2084  a 4x4 matrix copied (dst, src)
+// @gow2 003a2084
 void mat4_copy2(u8* dst, const u8* src) {
     for (u32 i = 0; i < 0x40; i += 4) w(dst, i) = u32(at<be<u32>>(const_cast<u8*>(src), i));
 }
 
-// @gow2 003a2118  (x, y, z) made unit length (unchanged when 0); w kept
+// @gow2 003a2118
 engine::Vec4* vec3_normalize2(engine::Vec4* out, engine::Vec4 v) {
     const f32 x = v.x, y = v.y, z = v.z;
     const f32 len = std::sqrt(std::fmaf(z, z, std::fmaf(x, x, y * y)));
@@ -168,20 +154,20 @@ engine::Vec4* vec3_normalize2(engine::Vec4* out, engine::Vec4 v) {
     return out;
 }
 
-// @gow2 003a2048  a vector divided by s
+// @gow2 003a2048
 engine::Vec4* vec4_div2(f32 s, engine::Vec4* out, const engine::Vec4* v) {
     const f32 x = f32(v->x) / s, y = f32(v->y) / s, z = f32(v->z) / s, ww = f32(v->w) / s;
     out->x = x, out->z = z, out->w = ww, out->y = y;
     return out;
 }
 
-// @gow2 003a2334  the hit volumes' moves run their events once this frame (unless the owner is dying)
+// @gow2 003a2334
 void hv_events2(u8* hv) {
     if (u32(w(p8(u32(w(hv, 0x30))), 0x168)) & 0x2000) return;
     u8* head = hv + 0xa8;
     for (u8* n = p8(u32(w(head, 0))); n != head; n = p8(u32(w(n, 0)))) {
         u8* m = p8(u32(w(n, 8)));
-        const u32 frame = u32(render::g_video.frame);   // (0x822664)
+        const u32 frame = u32(render::g_video.frame);
         if (u32(w(m, 0x50)) != frame) {
             w(m, 0x50) = frame;
             move_events2(m);
@@ -189,23 +175,22 @@ void hv_events2(u8* hv) {
     }
 }
 
-// @gow2 003a26a0  after the events: the moves' flags 0x600000 (held)
+// @gow2 003a26a0
 s32 hv_held2(u8* hv) {
     hv_events2(hv);
     return s32(hv_flags(hv, 0x600000u));
 }
 
-// @gow2 003a25b8  after the events: the moves' flag 0x8000000 (keep the velocity)
+// @gow2 003a25b8
 s32 hv_keep_vel2(u8* hv) {
     hv_events2(hv);
     return s32(hv_flags(hv, 0x8000000u));
 }
 
-// @gow2 003a23c4  the quaternion of a matrix's rotation rows
+// @gow2 003a23c4
 void mat4_quat2(be<f32>* q, const u8* m) { math::mat3_to_quat(q, reinterpret_cast<const be<f32>*>(m)); }
 
-// @gow2 003a2788  the creature's instance (+4) transform set from four rows (row 3's w forced to 1), its stamp
-// renewed (the world matrix is due again unless parented)
+// @gow2 003a2788
 void creature_inst_set_xform2(u8* c, const f32* rows) {
     u8* in = p8(u32(w(c, 4)));
     for (u32 i = 0; i < 15; ++i) f(in, 0x20 + i * 4) = rows[i];
@@ -215,29 +200,28 @@ void creature_inst_set_xform2(u8* c, const f32* rows) {
     at<be<u64>>(in, 0x68) = s16(at<be<u16>>(in, 0x60)) == -1 ? stamp : 0u;
 }
 
-// @gow2 000a4a50  the player out of moves: a running rumble (0x58da88 +0x4d, not held +0x4e) stops
+// @gow2 000a4a50
 void creature_moves_none2(u8* c) {
     if (!(u32(w(c, 0x16c)) & 0x200000)) return;
     if (g_0058da88[0x4e] == 0 && g_0058da88[0x4d] != 0) bound_object_stop2(g_0058da88);
 }
 
-// @gow2 00114388  the rumble's level: its +0x18 record's +0x22 half
+// @gow2 00114388
 void rumble_set_level2(u8* r, u32 level) { at<be<u16>>(p8(w(r, 0x18)), 0x22) = u16(level); }
 
-// @gow2 00114428  the rumble's step i (0..5) of the GBL block's +0x324 table (+0x14 + 4 * i), else 1
-f32 rumble_step2(u8* /*r*/, s32 i) {
-    if (u32(i) > 5) return 1.0f;   // (0x53c4f0)
+// @gow2 00114428
+f32 rumble_step2(u8*, s32 i) {
+    if (u32(i) > 5) return 1.0f;
     return f(p8(u32(g_00576790) + 0x324), 0x14 + u32(i) * 4);
 }
 
-// @gow2 00114ec8  the rumble's strength (+8) for x of y: by the table's +0x2c..+0x34 ramp (+0x30 below +0x2c), scaled
-// by +0x38 when x is within half of +0x3c / y of a step
+// @gow2 00114ec8
 void rumble_strength2(u8* r, f32 x, f32 y) {
     u8* b = p8(u32(g_00576790) + 0x324);
     const f32 lo = f(b, 0x2c);
     if (lo <= x) f(r, 8) = ((x - lo) / (1.0f - lo)) * f32(f(b, 0x34));
     else f(r, 8) = f32(f(b, 0x30));
-    const f32 half = (f32(f(b, 0x3c)) / y) * 0.5f;   // (0x53c52c)
+    const f32 half = (f32(f(b, 0x3c)) / y) * 0.5f;
     for (s32 i = 0; i <= 5; ++i) {
         const f32 v = rumble_step2(r, i);
         if (v - half < x && half + v > x) {
@@ -247,11 +231,9 @@ void rumble_strength2(u8* r, f32 x, f32 y) {
     }
 }
 
-// @gow2 000a4aa4  the fall's end: +0x3e4 = -1, +0x3e0 = 0, +0x368 bit 3 off and 0x80000 on, +0x364 0x2078 off, the
-// move kind 0x1000 (+0x168 low half); the player's (0x577968 +4) rumble 0x58da88 let go (0x11473c); the animation
-// controller's +0xd8 = 0 and +0xd2 = 100
+// @gow2 000a4aa4
 void creature_fall_end2(u8* c) {
-    f(c, 0x3e4) = -1.0f;   // (0x53ab68)
+    f(c, 0x3e4) = -1.0f;
     w(c, 0x368) = (u32(w(c, 0x368)) & ~8u) | 0x80000u;
     w(c, 0x3e0) = 0u;
     w(c, 0x364) = u32(w(c, 0x364)) & 0xffffdf87u;
@@ -263,13 +245,7 @@ void creature_fall_end2(u8* c) {
     at<be<u16>>(ac, 0xd2) = u16(100);
 }
 
-// @gow2 000a4b84  the fall's timer (+0x3e0, by the template's +0x94): in the fall move (+0x168 0x1000) the creature
-// lands (how 6 with +0x3a8 0x10000 once the timer is over, 2 without it) and the timer runs on, the rumble's level the
-// first step (0x114428) the timer crossed (0 at the start) and its strength set; otherwise, not in the 0x8000 move nor
-// +0x368 0x100000, in the 4 / 8 moves with every animation part's +0x6c +4 flag 8: falling faster than the template's
-// +0xb0 * 16 (+0xb4 with +0x16c 0x1000000) with +0x3a8 0x10000 times the fall (else -10000 / 0), past +0xb8 (+0xbc)
-// the fall ends (0xa4aa4) with +0x368 0x100000 (and +0x16c 0x1000000 on the first) and velocity y 0. Otherwise
-// the timer is cleared and creature_moves_none2 runs. Checked against the asm.
+// @gow2 000a4b84
 void creature_fall_timer2(f32 rate, u8* c) {
     const u32 st = w(c, 0x168);
     if (st & 0x1000) {
@@ -311,14 +287,14 @@ void creature_fall_timer2(f32 rate, u8* c) {
     }
     u8* tpl = p8(w(c, 0x3ac));
     const bool first = !(u32(w(c, 0x16c)) & 0x1000000);
-    const f32 lim = f32(f(tpl, first ? 0xb0 : 0xb4)) * 16.0f;   // (0x53ab74)
+    const f32 lim = f32(f(tpl, first ? 0xb0 : 0xb4)) * 16.0f;
     if (!(f32(f(c, 0xe4)) < lim)) {
         if (!first) w(c, 0x3e0) = 0u;
         creature_moves_none2(c);
         return;
     }
     if (!(u32(w(c, 0x3a8)) & 0x10000)) {
-        f(c, 0x3e0) = first ? -10000.0f : 0.0f;   // (0x53ab78 / 0x53ab7c)
+        f(c, 0x3e0) = first ? -10000.0f : 0.0f;
         creature_moves_none2(c);
         return;
     }
@@ -334,8 +310,7 @@ void creature_fall_timer2(f32 rate, u8* c) {
     w(c, 0xe4) = 0u;
 }
 
-// @gow2 000997e0  a half-rate creature (template +0xe flag 0x10) takes the emptier of the two frame groups
-// (0x577ac4): the even one sets +0x368 0x18000, the odd one clears it; either way +0x364 0x40000
+// @gow2 000997e0
 void creature_half_rate_join2(u8* c) {
     if (u16(g_00577ac4[0]) <= u16(g_00577ac4[1])) {
         w(c, 0x368) = u32(w(c, 0x368)) | 0x18000u;
@@ -347,7 +322,7 @@ void creature_half_rate_join2(u8* c) {
     w(c, 0x364) = u32(w(c, 0x364)) | 0x40000u;
 }
 
-// @gow2 00099850  a half-rate creature leaves its frame group
+// @gow2 00099850
 void creature_half_rate_leave2(u8* c) {
     if (!(u16(at<be<u16>>(p8(u32(w(c, 0x3ac))), 0xe)) & 0x10)) return;
     if (!(u32(w(c, 0x364)) & 0x40000)) return;
@@ -356,9 +331,8 @@ void creature_half_rate_leave2(u8* c) {
     w(c, 0x364) = u32(w(c, 0x364)) & ~0x40000u;
 }
 
-// @gow2 00099978  the pending velocity (+0xf0) taken: whole with +0x16c 0x4000000, else x / z set and y added;
-// +0x16c 0x6000000 cleared
-void creature_take_velocity2(f32 /*rate*/, u8* c) {
+// @gow2 00099978
+void creature_take_velocity2(f32, u8* c) {
     if (u32(w(c, 0x16c)) & 0x4000000) {
         for (u32 i = 0; i < 0x10; i += 4) f(c, 0xe0 + i) = f32(f(c, 0xf0 + i));
     } else {
@@ -370,8 +344,7 @@ void creature_take_velocity2(f32 /*rate*/, u8* c) {
     w(c, 0x16c) = u32(w(c, 0x16c)) & ~0x6000000u;
 }
 
-// @gow2 0006301c  the creature's animation speed: +0x164, scaled while hurt (health ratio, slot 27, below 1) to
-// ratio * (hi - lo) + lo of the GBL block's +0x38 / +0x3c (the player, +0x16c bit 21) or +0x44 / +0x48
+// @gow2 0006301c
 f32 creature_anim_speed2(u8* c) {
     if (engine::vcall<f32>(c, 27) == 1.0f) return f(c, 0x164);
     const u8* g = p8(u32(g_00576790));
@@ -383,16 +356,14 @@ f32 creature_anim_speed2(u8* c) {
     return base * std::fmaf(r, hi - lo, lo);
 }
 
-// @gow2 0009a590  the instance's (+4) animation speed (+0x108) set from creature_anim_speed2
+// @gow2 0009a590
 void creature_set_anim_speed2(u8* c) {
     if (u32(w(c, 4)) == 0) return;
     const f32 v = creature_anim_speed2(c);
     f(p8(u32(w(c, 4))), 0x108) = v;
 }
 
-// @gow2 0009d7e0  (GOW1 creature_finish_frame) the frame finished: 0x9a590, the +0x27c joint (0x6ce10), the aura
-// scaled (+0x3c4), the hit volumes' frame; the instance's time group 2 for the player or a move flagged 0x1000,
-// else 1; +0x364 0x20000 while a move has flag 0x2000 or the template +0xe flag 1
+// @gow2 0009d7e0
 void creature_frame_done2(u8* c) {
     creature_set_anim_speed2(c);
     if (s16(at<be<u16>>(c, 0x27c)) != -1) creature_aim_joint2(c);
@@ -413,9 +384,7 @@ void creature_frame_done2(u8* c) {
         w(c, 0x364) = u32(w(c, 0x364)) & ~0x20000u;
 }
 
-// @gow2 0007d168  the goPassive's frame finished (creature_frame_done2 0x9d7e0 without the aura and the player):
-// its animation speed (0x6301c) into the instance's +0x108, the +0x27c joint (0x6ce10), the hit volumes' frame and
-// their moves' events; the instance's time group 2 while a move has flag 0x1000, else 1
+// @gow2 0007d168
 void passive_frame_done2(u8* o) {
     if (u32(w(o, 4)) != 0) {
         const f32 v = creature_anim_speed2(o);
@@ -431,18 +400,12 @@ void passive_frame_done2(u8* o) {
     if (s16(at<be<u16>>(in, 0xf2)) != grp) engine::instance_set_time_group2(reinterpret_cast<engine::Instance*>(in), s16(grp));
 }
 
-// @gow2 000addb0  (GOW1 creature_wall_set 0x9543c, with GOW2's fields) the creature put on its wall (+0x168 0x20,
-// +0x340 1, +0x368 bit 4 and +0x364 0x2000 cleared): `fresh` (a new cling) clears +0x368 bit 3, +0x16c 0x700 and
-// +0x364 0x100 and sets +0x34c to pi/2. The wall's surface flags (+0x258) pick the kind in +0x16c (0x17f0 cleared):
-// 0x80000 the flat wall (0x200), 0x200 a ledge (0x100), 0x10 a ladder (0x400), else none. Then the stance and its
-// speed (+0x15c): a ledge 0x38 / 0x39 / 0x3a by the sign of +0x2d0 (the template's +0xc4), the flat wall 0x3b /
-// 0x3c / 0x3d the same; a ladder 0x4d (+0x364 0x100, speed "never") or 0x47 / 0x48 / 0x49 by +0x2d4 (the
-// template's +0xe4); else by +0x364 8 0x1d, 0x10 0x1e, 0x20 0x21, 0x40 0x22, moving 0x1b, still 0x1c (+0xd0)
+// @gow2 000addb0
 void creature_wall_set2(u8* c, s32 fresh) {
     if (fresh) {
         w(c, 0x368) = u32(w(c, 0x368)) & ~0x8u;
         w(c, 0x16c) = u32(w(c, 0x16c)) & ~0x700u;
-        f(c, 0x34c) = 1.57079637f;   // (0x53acf8)
+        f(c, 0x34c) = 1.57079637f;
         w(c, 0x364) = u32(w(c, 0x364)) & ~0x100u;
     }
     w(c, 0x368) = u32(w(c, 0x368)) & ~0x10u;
@@ -468,7 +431,7 @@ void creature_wall_set2(u8* c, s32 fresh) {
     } else if (k & 0x400) {
         if (u32(w(c, 0x364)) & 0x100) {
             st = 0x4d;
-            f(c, 0x15c) = 9999999827968.0f;   // (0x53ad04: never)
+            f(c, 0x15c) = 9999999827968.0f;
         } else {
             st = by_sign(f(c, 0x2d4), 0x47, 0x48, 0x49);
             f(c, 0x15c) = f(tpl, 0xe4);
@@ -487,13 +450,7 @@ void creature_wall_set2(u8* c, s32 fresh) {
     w(ac, 0xd8) = 0u;
 }
 
-// @gow2 000ae054  (GOW1 creature_wall_start 0x95770, with GOW2's fields) the creature set on its wall (+0x168 0x10): +0x340 1, +0x364 bits 0x78 / 0x2000, +0x368 bit 3 and
-// +0x16c 0x600 cleared. On a material whose surface flags (+0x258) have no 0x18 but the ground's (+0x254) have
-// 0x10000004, while not already hanging (+0x16c 0x08000000) or not on the wall: the hang (stance 0x34, +0x16c
-// 0x08000000) with the reach +0x328 from the template's +0x1cc (0: the far distance); otherwise the climb (stance
-// 0x13 in a jump state +0x168 0x104c, else 0x15 / 0x12 / 0x14 by the sign of +0x2d0, the hang flag cleared) with
-// the reach from the material (0x57684c; 0: the far distance). The reach (+0x368 0x800) is kept once set unless 0.
-// Then +0x15c the template's +0xc0 and the motion state 0x10
+// @gow2 000ae054
 void creature_wall_start2(u8* c) {
     f(c, 0x340) = 1.0f;
     w(c, 0x364) = u32(w(c, 0x364)) & ~0x78u;
@@ -501,7 +458,7 @@ void creature_wall_start2(u8* c) {
     w(c, 0x16c) = u32(w(c, 0x16c)) & ~0x600u;
     w(c, 0x364) = u32(w(c, 0x364)) & ~0x2000u;
     const f32 far = f(g_0056bc90, 0x28);
-    auto reach = [&](f32 v) {   // +0x328 taken (with +0x368 0x800) unless already set to something but 0
+    auto reach = [&](f32 v) {
         if ((u32(w(c, 0x368)) & 0x800) && f32(f(c, 0x328)) != 0.0f) return;
         w(c, 0x368) = u32(w(c, 0x368)) | 0x800u;
         f(c, 0x328) = v;
@@ -544,13 +501,7 @@ void creature_wall_start2(u8* c) {
     w(c, 0x168) = (u32(w(c, 0x168)) & 0xffff0000u) | 0x10u;
 }
 
-// @gow2 000ae870  the animation blend of a creature on its wall (0x10 / 0x20 motion; the caller's a0..ac, r4 unused):
-// on a ledge side (+0x16c 0x300) or hanging (+0x168 0x10) only ac = |slide x (+0x2d0)| / 16. On a ladder (+0x16c 0x400):
-// ac = 0 with +0x364 bit 8; else, while the animation's +0x9c record has bit 0, a0 = the fraction of the height
-// (+0x84) / 32 (a rung's phase). Otherwise ac = the slide's (+0x2d0, +0x2d4) length / 16, a4 / a8 = the slide over
-// the walk speeds (+0x3ac's +0xcc / +0xd0, x16) in -1..1; a moving slide turns the blend angle +0x34c toward its
-// direction (rate * 60 * 0.075 of the way, wrapped to -pi..pi); a4 / a8 then come from the angle (a diamond: a4 = 1 at
-// 0, -1 at +-pi, a8 = 1 at pi/2, -1 at -pi/2). Checked against the asm.
+// @gow2 000ae870
 void creature_wall_anim2(f32 rate, u8* c, f32* a0, f32* a4, f32* a8, f32* ac) {
     const u32 fl = w(c, 0x16c);
     if ((fl & 0x300) || (u32(w(c, 0x168)) & 0x10)) {
@@ -565,7 +516,7 @@ void creature_wall_anim2(f32 rate, u8* c, f32* a0, f32* a4, f32* a8, f32* ac) {
         u8* rec = p8(u32(w(p8(u32(w(c, 0x3b0))), 0x9c)));
         if (!rec || !(u16(at<be<u16>>(rec, 0)) & 1)) return;
         const f32 t = f32(f(c, 0x84)) * 0.03125f;
-        s32 i;   // (fctiwz)
+        s32 i;
         if (!(t == t) || t <= -2147483648.0f) i = s32(0x80000000u);
         else if (t >= 2147483648.0f) i = 0x7fffffff;
         else i = s32(t);
@@ -630,7 +581,6 @@ void creature_wall_anim2(f32 rate, u8* c, f32* a0, f32* a4, f32* a8, f32* ac) {
     *a8 = q;
 }
 
-// (n1 test aid GOWC_NANWATCH: the first checkpoint of the player's move step that holds a value not finite)
 static void ms_chk(u8* c, const char* where, f32 a = 0.0f, f32 b = 0.0f, f32 d = 0.0f, f32 e = 0.0f) {
     static const bool on = std::getenv("GOWC_NANWATCH") != nullptr;
     static bool told = false;
@@ -645,14 +595,7 @@ static void ms_chk(u8* c, const char* where, f32 a = 0.0f, f32 b = 0.0f, f32 d =
         }
 }
 
-// @gow2 003a426c  the move step (the second half of GOW1 creature_update). The current move's flags (+0xb0 +0x6c
-// byte 5; none: 0x1f) pick the mode. No move with byte-4 flag 8: the rumble stops (0xa4a50). Without flags 0x18
-// the move's root matrix (anim +0x48) moves the transform and its step is the push (plus the hit volumes' or the
-// rider's offset). Then the ground push (0x67efc); a creature the camera holds (+0x168 0x4000) is placed by it;
-// flags 0x1c clear: root motion (clip +0x9c flag 0x10: tie / wall / stand steps first) or the ride + 0xa03dc
-// placement; else the brain's driven move (0x3a3010) with the anim inputs from the walk / wall / jump state, and
-// half-rate creatures (template +0xe 0x10) blend every other frame. Last the stance frame (0xcedd0) whose result
-// goes to +0x330.
+// @gow2 003a426c
 void creature_move_step2(f32 rate, u8* c) {
     u8* hv = p8(u32(w(c, 0x1c0)));
     const u8 flags = move_byte(hv, 5, 0x1f);
@@ -669,7 +612,6 @@ void creature_move_step2(f32 rate, u8* c) {
     }
     f32 px = 0.0f, py = 0.0f, pz = 0.0f, pw = 0.0f;
     if ((flags & 0x18) == 0) {
-        // the move's root matrix moves the transform
         u8* anim = p8(u32(w(c, 0x3b0)));
         engine::Mat4 rm = *m4(anim + 0x48);
         f32 x = 0.0f, y = 0.0f, z = 0.0f, ww = 0.0f;
@@ -721,9 +663,8 @@ void creature_move_step2(f32 rate, u8* c) {
     ms_chk(c, "ground push", ix, iy, iz, iw);
     w(c, 0x364) = u32(w(c, 0x364)) & ~0x4000u;
 
-    bool frame_done_here = false;   // the root / ride paths finish the frame themselves (0x3a4c44)
+    bool frame_done_here = false;
     if ((u32(w(c, 0x168)) & 0x4000) && screen_obj2()) {
-        // held by the camera
         u8* anim = p8(u32(w(c, 0x3b0)));
         w(anim, 0xd8) = 0u;
         at<be<u16>>(anim, 0xd2) = 0x6f;
@@ -755,7 +696,6 @@ void creature_move_step2(f32 rate, u8* c) {
         if (reset) hero_cam_follow_place2(m4(c + 0x50), m4(c + 0x50), "PegCamera01");
         b = 0.0f;
         if (!hv_held2(p8(u32(w(c, 0x1c0)))) && !hv_held2(p8(u32(w(p8(u32(w(screen_obj2(), 4))), 0x1c0))))) {
-            // turn the anim controller's joint to face along the camera
             u8* ac2 = engine::vcall<u8*>(c, 13);
             u8* model = p8(u32(w(p8(u32(w(c, 4))), 0xfc)));
             const s32 j = s16(at<be<u16>>(ac2, 0xec));
@@ -788,7 +728,6 @@ void creature_move_step2(f32 rate, u8* c) {
         u8* anim = p8(u32(w(c, 0x3b0)));
         u8* clip = p8(u32(w(anim, 0x9c)));
         if (clip && (u16(at<be<u16>>(clip, 0)) & 0x10)) {
-            // root motion
             for (u32 i = 0; i < 0x10; i += 4) f(c, 0xe0 + i) = 0.0f;
             if (u32(w(c, 0x16c)) & 4) {
                 auto clip_done = [&](u16 id) {
@@ -834,7 +773,6 @@ void creature_move_step2(f32 rate, u8* c) {
             place_smooth(rate, c, r);
             w(c, 0x364) = u32(w(c, 0x364)) | 0x4000u;
         } else {
-            // the ride and the placement
             const u32 snap_ok = move_byte(hv, 5, 2) & 2;
             if (u32(w(c, 0x16c)) & 4) actor_untie2(c);
             if (!hv_keep_vel2(p8(u32(w(c, 0x1c0))))) {
@@ -865,7 +803,6 @@ void creature_move_step2(f32 rate, u8* c) {
             hv_vec(c, 0x10, x - f32(p.x), y - f32(p.y), z - f32(p.z), ww - f32(p.w));
             place_smooth(rate, c, engine::Vec4{x, y, z, ww});
         }
-        // 0x3a4c44
         foe::phys_actor_follow_joint(reinterpret_cast<engine::PhysActor*>(c));
         a0 = -1.0f;
         a4 = f(c, 0x354);
@@ -878,7 +815,6 @@ void creature_move_step2(f32 rate, u8* c) {
         ms_chk(c, "ride frame done");
         frame_done_here = true;
     } else {
-        // driven by the brain
         const u32 half = u32(w(c, 0x364)) & 0x40000;
         const u32 halfable = u16(at<be<u16>>(p8(u32(w(c, 0x3ac))), 0xe)) & 0x10;
         f32 rr = rate;
@@ -887,7 +823,6 @@ void creature_move_step2(f32 rate, u8* c) {
         bool restored = false;
         if (halfable) {
             if (half && !(u32(w(c, 0x368)) & 0x8000)) {
-                // the skipped frame: the saved matrix back
                 const f32 s = f(c, 0x160);
                 mat4_copy2(c + 0x90, c + 0x290);
                 f32 rows[16];
@@ -920,7 +855,6 @@ void creature_move_step2(f32 rate, u8* c) {
                 if ((st & 0x20) || (st & 0x10)) {
                     creature_wall_anim2(rr, c, &a0, &a4, &a8, &ac);
                 } else if ((u32(w(c, 0x364)) & 1) || (st & 0x40)) {
-                    // the velocity in the creature's own frame
                     engine::Mat4 m = *m4(c + 0x50);
                     m.m[12] = 0.0f, m.m[13] = 0.0f, m.m[14] = 0.0f, m.m[15] = 0.0f;
                     const f32 vw = f(c, 0x2ec), vz = f(c, 0x2e8), vy = f(c, 0x2e4), vx = f(c, 0x2e0);
@@ -983,7 +917,6 @@ void creature_move_step2(f32 rate, u8* c) {
                 }
             }
             if (halfable) {
-                // blend this step with the last one, keep the result for the skipped frame
                 mat4_copy2(c + 0x290, c + 0x90);
                 const f32 nz = f(c, 0xcc), ny2 = f(c, 0xc8), ny = f(c, 0xc4), nx = f(c, 0xc0);
                 alignas(16) be<f32> q1[4];
@@ -1035,4 +968,4 @@ void creature_move_step2(f32 rate, u8* c) {
     ms_chk(c, "stance frame", res, b);
 }
 
-}  // namespace gowc::game
+}

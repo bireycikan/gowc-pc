@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the draw state of a game model instance (the
-// class 15 model objects of engine/model_record.cpp keep it at +0xdc). It holds one render-node handle per
-// mesh of the model's grid, and a vector of 0x130-byte draw slots (one per class 8 object of the model's
-// description).
 #include "gow1/render/model_instance.h"
 
 #include <cstring>
@@ -13,7 +9,7 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::u8 g_005626fc[];   // the null asset entry (0x30 bytes); 0x52cf50 holds its address (never written)
+extern gowc::u8 g_005626fc[];
 }
 
 namespace gowc::render {
@@ -27,16 +23,12 @@ GOWC_OFFSET(ModelDrawState, cells, 0x10);
 GOWC_OFFSET(ModelDrawState, handles, 0x14);
 #pragma clang diagnostic pop
 
-// Meshes in the cells x = [first, end) of the grid get a render node (owner +0xd8 = the instance); every
-// other cell, and empty ones, get -1.
 // @gow1 00220a68
 // @lib gow1 0031c028 memcpy
 ModelDrawState* model_draw_state_new(GameModelInstance* inst, s32 first, s32 end, u32 slots) {
     const u32 cells = u32(inst->dims[0]) * u32(inst->dims[1]) * (u32(inst->dims[2]) * u32(inst->per_cell));
     auto* st = static_cast<ModelDrawState*>(sdk::memalign(0x10, (cells * 4 + 0x14) & ~3u));
 
-    // the slot every element is copied from; the layers' first words are never written (stack garbage
-    // on the PS3, zero here)
     ModelDrawSlot proto;
     std::memset(&proto, 0, sizeof(proto));
     proto.kind = 2;
@@ -60,7 +52,6 @@ ModelDrawState* model_draw_state_new(GameModelInstance* inst, s32 first, s32 end
     proto._12c = 0;
     proto._12d = 0;
 
-    // vector<ModelDrawSlot>(slots, proto)
     st->slots.end = nullptr;
     st->slots.first = nullptr;
     st->slots.last = nullptr;
@@ -89,8 +80,8 @@ ModelDrawState* model_draw_state_new(GameModelInstance* inst, s32 first, s32 end
                     Mesh* mesh = model->meshes.first.get()[idx].get();
                     if (mesh && x >= first && x < end) {
                         u32 h;
-                        draw_context_create_mesh_node(&h, g_draw_context.get(), &lock, mesh);   // 0x1fdcc8
-                        u8* node = reinterpret_cast<u8*>(draw_context_node(g_draw_context.get(), h));   // 0x1fca50
+                        draw_context_create_mesh_node(&h, g_draw_context.get(), &lock, mesh);
+                        u8* node = reinterpret_cast<u8*>(draw_context_node(g_draw_context.get(), h));
                         st->handles[idx] = h;
                         u8* owner = *reinterpret_cast<bep<u8>*>(node + 0x10);
                         *reinterpret_cast<bep<GameModelInstance>*>(owner + 0xd8) = inst;
@@ -105,7 +96,7 @@ ModelDrawState* model_draw_state_new(GameModelInstance* inst, s32 first, s32 end
     return st;
 }
 
-// @gow1 0021f704  a draw slot of one layer (its first 0x5e bytes), the layer's _54 as its kind
+// @gow1 0021f704
 void model_draw_slot_set_one(ModelDrawSlot* s, const ModelDrawLayer* layer, u32 w04) {
     s->_08 = 1;
     std::memcpy(&s->layers[0], layer, 0x5e);
@@ -114,8 +105,7 @@ void model_draw_slot_set_one(ModelDrawSlot* s, const ModelDrawLayer* layer, u32 
     s->_04 = w04;
 }
 
-// @gow1 0021f778  a draw slot set: the layers' first 0x5e bytes each, the count, the first layer's _54 as
-// its kind
+// @gow1 0021f778
 void model_draw_slot_set(ModelDrawSlot* s, const ModelDrawLayer* layers, s32 n, u32 w04, u8 b12c) {
     s->_08 = u32(n);
     for (s32 i = 0; i < n; ++i) std::memcpy(&s->layers[i], &layers[i], 0x5e);
@@ -124,6 +114,4 @@ void model_draw_slot_set(ModelDrawSlot* s, const ModelDrawLayer* layers, s32 n, 
     s->_04 = w04;
 }
 
-// model_draw_state_free (0x21f9e4, GOW2 0x1813dc) moved to src/engine/render/model_draw_state_free.cpp
-
-}  // namespace gowc::render
+}

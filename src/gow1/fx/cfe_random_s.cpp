@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFE*RandomS / *RandomVS float family.
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -15,7 +14,7 @@ struct CfeRandomS {
     bep<const void> vt;   // +0x00
     be<f32> min_v;        // +0x04
     be<f32> max_v;        // +0x08
-    u8 _0c[4];            // present so Initial* serializers can write a 0x10-byte image
+    u8 _0c[4];
 };
 GOWC_OFFSET(CfeRandomS, min_v, 0x04);
 GOWC_OFFSET(CfeRandomS, max_v, 0x08);
@@ -362,4 +361,4 @@ u32 cfe_initial_random_vs_serialize(CfeRandomS* self, EvalBinWriter* w, void* he
     return eval_serialize_header(self, 0x10, w, helper) + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - the effects DSP SPU program's delay lines (see lr1_spu.h): the job's
-// local store heap, the tap line (the early reflections) and the feedback lines. Decompiled from the SPU code
-// with tools/spudis.py and checked against it with tools/spuemu.py.
-//
-// The lines live in main memory (the effect's delay memory); each block the program DMAs a window of a line
-// into a heap block, reads and writes the window and puts it back. Here a DMA is a copy between game memory
-// and the heap block, and the windows are the program's: 128-byte aligned (so a put also writes back the
-// frames around the block that came in with it), zeroed instead of loaded while the line is not full yet.
-// The delay memory holds host-order floats (on the PS3 big-endian ones; only this program reads it).
 #include "gow1/spu/lr1_spu.h"
 
 #include <cmath>
@@ -31,14 +22,11 @@ void heap_release(Ctx& ctx, u32 size, bool high) {
     else free_low(*ctx.heap, size);
 }
 
-// the program's floor and ceiling (cflts / csflt with the 2^23 check; the same as floorf / ceilf)
 f32 floor_f(f32 x) { return std::floor(x); }
 f32 ceil_f(f32 x) { return std::ceil(x); }
 f32 trunc_f(f32 x) { return std::trunc(x); }
 
-}  // namespace
-
-// ---------------------------------------------------------------- the heap
+}
 
 // @spu lr1 0d820
 void heap_init(Heap& h, u8* base, u32 size, u32 align) {
@@ -50,7 +38,7 @@ void heap_init(Heap& h, u8* base, u32 size, u32 align) {
     h.align = align;
 }
 
-// @spu lr1 0d930  a zeroed block from the low end (null when it does not fit)
+// @spu lr1 0d930
 u8* alloc_low(Heap& h, u32 size) {
     size = (size + h.align - 1) & ~(h.align - 1);
     if (size > h.capacity - h.used) return nullptr;
@@ -61,7 +49,7 @@ u8* alloc_low(Heap& h, u32 size) {
     return p;
 }
 
-// @spu lr1 0da88  a zeroed block from the high end
+// @spu lr1 0da88
 u8* alloc_high(Heap& h, u32 size) {
     size = (size + h.align - 1) & ~(h.align - 1);
     if (size > h.capacity - h.used) return nullptr;
@@ -85,9 +73,7 @@ void free_high(Heap& h, u32 size) {
     h.used -= size;
 }
 
-// ---------------------------------------------------------------- the tap line
-
-// @spu lr1 04828  the taps' setting: at most 16, each time clamped into [lo, hi]
+// @spu lr1 04828
 void taps_set(TapDesc& t, u32 memory, u32 count, f32 lo, f32 hi, const f32* times, u32 flags) {
     if (count > 16) count = 16;
     t.memory = memory;
@@ -103,11 +89,7 @@ void taps_set(TapDesc& t, u32 memory, u32 count, f32 lo, f32 hi, const f32* time
     }
 }
 
-// @spu lr1 04ca0  the taps' windows for the block. On the first use the line is set up (hi seconds rounded
-// up to whole blocks, from the start of the delay memory); a tap whose time changed gets its delay (whole
-// frames, rounded up) and read position again. Each window runs from the tap's read position (aligned down
-// to 128 bytes) over the block; it comes in by DMA (two parts at the line's end) or zeroed while the line
-// has not been filled that far yet.
+// @spu lr1 04ca0
 void taps_load(const TapDesc& t, DelayTaps& d, const Info& info, Ctx& ctx) {
     if (u32(d.base) == 0) {
         std::memset(&d, 0, sizeof(d));
@@ -160,15 +142,15 @@ void taps_load(const TapDesc& t, DelayTaps& d, const Info& info, Ctx& ctx) {
     }
 }
 
-// @spu lr1 048e0  a tap's frames of the block
+// @spu lr1 048e0
 void taps_read(const DelayTaps& d, u32 tap, f32* dst, u32 frames) {
     std::memmove(dst, d.data[tap].get(), frames * 4);
 }
 
-// @spu lr1 04810  the block taps_store puts into the line
+// @spu lr1 04810
 void taps_set_block(DelayTaps& d, f32* block) { d.block = block; }
 
-// @spu lr1 04a70  the block into the line at the write position, the taps' windows freed
+// @spu lr1 04a70
 void taps_store(const TapDesc& t, DelayTaps& d, u32 frames, Ctx& ctx) {
     const u32 bytes = frames * 4;
     dma_put(d.block.get(), d.write, bytes);
@@ -187,11 +169,7 @@ void taps_store(const TapDesc& t, DelayTaps& d, u32 frames, Ctx& ctx) {
     }
 }
 
-// ---------------------------------------------------------------- the feedback lines
-
-// @spu lr1 056e8  the line's window for the block: from the write position (aligned down to 128 bytes) to the
-// end of the frames read `whole` frames back (the line read ahead by its length less the delay), in two
-// parts when it passes the line's end. On the first use the line is set up from its descriptor.
+// @spu lr1 056e8
 void line_load(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
     const bool in_frames = (u32(q.flags) & 2) != 0;
     const f32 rate = f32(info.rate);
@@ -227,8 +205,8 @@ void line_load(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
 
     const u32 frames = info.frames;
     const u32 bytes = frames * 4;
-    const u32 ahead = u32(l.size) - whole * 4;     // the read position ahead of the write position
-    const u32 span = ahead + bytes;                // write .. the end of the block read
+    const u32 ahead = u32(l.size) - whole * 4;
+    const u32 span = ahead + bytes;
     const u32 to_end = u32(l.end) - write;
     const u32 skew = write & 127;
     const u32 part = (u32(l.frames) - whole) + frames;
@@ -255,8 +233,6 @@ void line_load(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
             l.read2 = frames - r1;
             read_off = ahead + skew;
         } else {
-            // the read frames are all in the second part; the program takes their offset from the read
-            // position's misalignment in the line (not the second part's start)
             l.read1 = 0;
             l.read2 = frames;
             read_off = u32(l.bytes1) + (read & 127);
@@ -264,7 +240,6 @@ void line_load(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
     }
     const u32 size = u32(l.bytes1) + u32(l.bytes2);
     u8* buf = heap_block(ctx, size, !(u32(q.flags) & 1));
-    // while the line is not full the first part is zeroed instead of loaded; the second always comes in
     if (u32(l.frames) > u32(l.filled)) std::memset(buf, 0, size);
     else dma_get(buf, l.ea1, l.bytes1);
     if (u32(l.bytes2)) dma_get(buf + u32(l.bytes1), l.ea2, l.bytes2);
@@ -274,7 +249,7 @@ void line_load(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
     l.window_size = size;
 }
 
-// @spu lr1 05e68  the block's delayed frames
+// @spu lr1 05e68
 void line_read(const Line& l, f32* dst, u32 frames) {
     (void)frames;
     const u32 r1 = l.read1, r2 = l.read2;
@@ -283,7 +258,7 @@ void line_read(const Line& l, f32* dst, u32 frames) {
     std::memmove(dst + r1, second, r2 * 4);
 }
 
-// @spu lr1 061a8  the block's input at the write position (into the second part past the line's end)
+// @spu lr1 061a8
 void line_write(const Line& l, const f32* src, u32 frames) {
     u32 first = frames < u32(l.part1) ? frames : u32(l.part1);
     std::memmove(l.write_ptr.get(), src, first * 4);
@@ -292,7 +267,7 @@ void line_write(const Line& l, const f32* src, u32 frames) {
     std::memmove(l.window.get() + u32(l.bytes1), src + first, second * 4);
 }
 
-// @spu lr1 05448  the window back into the line, the write position on by the block, the window freed
+// @spu lr1 05448
 void line_store(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
     dma_put(l.window.get(), l.ea1, l.bytes1);
     if (u32(l.bytes2)) dma_put(l.window.get() + u32(l.bytes1), l.ea2, l.bytes2);
@@ -303,7 +278,7 @@ void line_store(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
     if (!(u32(l.end) > w)) w -= u32(l.size);
     l.write = w;
     heap_release(ctx, l.window_size, !(u32(q.flags) & 1));
-    l.window = nullptr;          // (the frame counts part1, part2, read1, read2 stay)
+    l.window = nullptr;
     l.read_ptr = nullptr;
     l.write_ptr = nullptr;
     l.window_size = 0;
@@ -313,4 +288,4 @@ void line_store(const LineDesc& q, Line& l, const Info& info, Ctx& ctx) {
     l.bytes2 = 0;
 }
 
-}  // namespace gowc::spu::lr1
+}

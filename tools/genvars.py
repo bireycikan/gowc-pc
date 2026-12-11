@@ -1,15 +1,10 @@
-"""SuperMedo GoW Collection decomp: draft C++ for a function that only adds VFS tweak variables and
-frame registrations (Ghidra C in work/<game>/ghidra_c). Prints the body and the globals it needs; lines it
-cannot translate are kept as '// ??' comments for hand work.
-
-usage: genvars.py gow1 ADDR [dir-param-name]"""
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 TOC = 0x502968
 ADD = {'001c3a44': 'add_f32', '001c326c': 'add_s32', '001c3924': 'add_u32', '001c314c': 'add_s16',

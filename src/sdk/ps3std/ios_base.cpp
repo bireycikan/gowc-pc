@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: std::ios_base (Dinkumware ios.cpp / xiosbase,
-// 0x333e88..0x33563c). The stream classes built on it are in gow1/xml/iostream.cpp.
 #include "sdk/ps3std/ios_base.h"
 
 #include "gow1/mem/heap.h"
@@ -10,12 +8,11 @@ namespace gowc::ps3std {
 
 namespace {
 
-constexpr u32 kStatmask = 0x17;   // _Statmask: badbit | failbit | eofbit | _Hardfail
+constexpr u32 kStatmask = 0x17;
 constexpr u32 kBadbit = 0x4;
 constexpr u32 kFailbit = 0x2;
-constexpr s32 kLockStream = 2;    // _LOCK_STREAM
+constexpr s32 kLockStream = 2;
 
-// _Fnarray: a registered callback
 struct FnArray {
     bep<FnArray> next;       // 0x00
     be<s32> index;           // 0x04
@@ -25,27 +22,22 @@ GOWC_SIZE(FnArray, 0xc);
 
 FnArray* calls_of(const IosBase* ios) { return static_cast<FnArray*>(ios->calls.get()); }
 
-// _Findarr's stub for bad indexes (a function-local static: guard byte 0x8117c8, object 0x8117d0)
 bool g_stub_ready = false;
 IosArray g_stub;
 
-}  // namespace
+}
 
-// _Sync refcounts and the standard stream table (ios.cpp statics): _Addstd gives each standard stream a
-// slot 1..7; ~ios_base tears a standard stream down only when its last user goes
 StdStreamTable g_std_streams;   // @gow1 00811790 @gow2 0083ad00
 
 const IosBaseVt g_ios_base_vt = {   // @gow1 004da150 @gow2 00518ce8
     ios_base_destruct, ios_base_destroy,
 };
 
-// _Callfns(ev): every registered callback, newest first
 // @gow1 00333e88 @gow2 00382c40
 void ios_callfns(IosBase* self, s32 event) {
     for (FnArray* p = calls_of(self); p; p = p->next) p->pfn.get()(event, self, p->index);
 }
 
-// _Tidy(): erase_event, then free both lists
 // @gow1 00333f10 @gow2 00382cc8
 void ios_tidy(IosBase* self) {
     ios_callfns(self, kEraseEvent);
@@ -63,7 +55,6 @@ void ios_tidy(IosBase* self) {
     self->calls = nullptr;
 }
 
-// register_callback(fn, index)
 // @gow1 00333fa8 @gow2 00382d60
 void ios_register_callback(IosBase* self, IosCallback* fn, s32 index) {
     auto* node = static_cast<FnArray*>(mem::alloc(sizeof(FnArray)));
@@ -75,7 +66,6 @@ void ios_register_callback(IosBase* self, IosCallback* fn, s32 index) {
     self->calls = node;
 }
 
-// ~ios_base(): a standard stream only goes when its last _Sync reference does; then _Tidy and the locale
 static bool ios_base_teardown(IosBase* self) {
     self->vt = &g_ios_base_vt;
     s32 idx = self->stdstr;
@@ -88,7 +78,6 @@ static bool ios_base_teardown(IosBase* self) {
     return true;
 }
 
-// delete _Ploc
 static void delete_ploc(IosBase* self) {
     if (Locale* loc = self->ploc) {
         locale_destruct(loc);
@@ -107,7 +96,6 @@ void ios_base_destroy(IosBase* self) {
     mem::free_checked(self);
 }
 
-// _Addstd(): give a standard stream its table slot (the first free one, or the one it already has)
 // @gow1 00334148 @gow2 00382f00
 void ios_addstd(IosBase* self) {
     lock_stdio_slot(kLockStream);
@@ -121,7 +109,6 @@ void ios_addstd(IosBase* self) {
     unlock_stdio_slot(kLockStream);
 }
 
-// *_Ploc = loc (locale::operator=): take the new implementation, drop the old one
 static void locale_assign(Locale* dst, const Locale* src) {
     if (src->ptr == dst->ptr) return;
     facet_release(dst->ptr);
@@ -129,7 +116,6 @@ static void locale_assign(Locale* dst, const Locale* src) {
     facet_incref(dst->ptr);
 }
 
-// imbue(loc): returns the old locale, installs loc, imbue_event
 // @gow1 003341f8 @gow2 00382fb0
 Locale* ios_imbue(Locale* ret, IosBase* self, const Locale* loc) {
     ret->ptr = self->ploc->ptr;
@@ -139,8 +125,6 @@ Locale* ios_imbue(Locale* ret, IosBase* self, const Locale* loc) {
     return ret;
 }
 
-// clear(state, reraise): set the state; a state bit that is also an exception bit raises
-// ios_base::failure (with the PS3 build's exceptions that prints "exception: <what>" and aborts)
 // @gow1 00334608 @gow2 003833c0
 void ios_clear(IosBase* self, u32 state, bool reraise) {
     self->state = state & kStatmask;
@@ -151,7 +135,6 @@ void ios_clear(IosBase* self, u32 state, bool reraise) {
     throw_fatal("ios_base::eofbit set");
 }
 
-// _Findarr(idx): the iword/pword element for idx (a reused empty one, or a new one)
 // @gow1 00335214 @gow2 00383fcc
 IosArray* ios_findarr(IosBase* self, s32 idx) {
     if (!g_stub_ready) {
@@ -162,7 +145,7 @@ IosArray* ios_findarr(IosBase* self, s32 idx) {
         g_stub_ready = true;
     }
     if (idx < 0) {
-        ios_clear(self, u32(self->state) | kBadbit, false);   // setstate(badbit)
+        ios_clear(self, u32(self->state) | kBadbit, false);
         return &g_stub;
     }
     IosArray* q = nullptr;
@@ -185,7 +168,6 @@ IosArray* ios_findarr(IosBase* self, s32 idx) {
     return node;
 }
 
-// _Init(): a new locale (the global one), default formatting, no callbacks, clear()
 // @gow1 00335388 @gow2 00384140
 void ios_init(IosBase* self) {
     auto* loc = static_cast<Locale*>(mem::alloc(sizeof(Locale)));
@@ -200,8 +182,6 @@ void ios_init(IosBase* self) {
     ios_clear(self, 0, false);
 }
 
-// copyfmt(right): erase_event, the locale, formatting, the iword/pword values, the callbacks,
-// copyfmt_event, then the exception mask
 // @gow1 0033541c @gow2 003841d4
 IosBase* ios_copyfmt(IosBase* self, const IosBase* right) {
     if (self == right) return self;
@@ -219,21 +199,18 @@ IosBase* ios_copyfmt(IosBase* self, const IosBase* right) {
     }
     for (const FnArray* p = calls_of(right); p; p = p->next) ios_register_callback(self, p->pfn.get(), p->index);
     ios_callfns(self, kCopyfmtEvent);
-    self->except = u32(right->except) & kStatmask;   // exceptions(right.exceptions())
+    self->except = u32(right->except) & kStatmask;
     ios_clear(self, self->state, false);
     return self;
 }
 
-// The standard streams (cin/cout/cerr/clog and the wide ones) are built and torn down by
-// ios_base::Init / _Winit, which the port replaces (sdk/cxxrt.cpp). These are the copies the compiler
-// emitted for the other constructor/destructor variants (no callers) and the .dtors entries:
-// @lib gow1 0033567c std @lib gow2 00384434 std::ios_base::Init::Init (C2 copy of 0x3361e8)
-// @lib gow1 00335fc0 std @lib gow2 00384d78 std::ios_base::Init::~Init (C2 copy of 0x335d98)
-// @lib gow1 0033adf8 std @lib gow2 00389bb0 std::_Winit::_Winit (C2 copy of 0x33a5a4)
-// @lib gow1 0033a9a8 std @lib gow2 00389760 std::_Winit::~_Winit (C2 copy of 0x33abd0)
-// @lib gow1 0033700c _GLOBAL__D @lib gow2 00385dc4 _GLOBAL__D standard streams (destruction half of 0x336910 / 0x33563c)
-// @lib gow1 003372a0 _GLOBAL__D @lib gow2 00386058 _GLOBAL__D global locale (destruction half of 0x3371ac)
-// @lib gow1 0033be80 _GLOBAL__D @lib gow2 0038ac38 _GLOBAL__D wide standard streams (destruction half of 0x33b760)
+// @lib gow1 0033567c std @lib gow2 00384434 std
+// @lib gow1 00335fc0 std @lib gow2 00384d78 std
+// @lib gow1 0033adf8 std @lib gow2 00389bb0 std
+// @lib gow1 0033a9a8 std @lib gow2 00389760 std
+// @lib gow1 0033700c _GLOBAL__D @lib gow2 00385dc4 _GLOBAL__D
+// @lib gow1 003372a0 _GLOBAL__D @lib gow2 00386058 _GLOBAL__D
+// @lib gow1 0033be80 _GLOBAL__D @lib gow2 0038ac38 _GLOBAL__D
 void std_streams_replaced() {}
 
-}  // namespace gowc::ps3std
+}

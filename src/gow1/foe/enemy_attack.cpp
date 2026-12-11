@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the enemy AI's fight steering (the "Patrol"
-// unit's 0x3c898, 0x3d7c8, 0x3e220 and 0x44418-0x4498c, layout in foe/enemy_ai.h).
-//
-// In a fight (mode 0x10, enemy_ai_think) the AI steers each think by enemy_ai_fight_step (0x4498c): towards
-// the foe, or, when the foe's group link has a grid (its +8: 11 x 11 cells of 32 units around the grid's
-// matrix, two 128-bit masks of cells not to stand in at +0x54 / +0x64) and the creature is on it, to the
-// grid cell the AI holds (grid_cell, 0xff: none). Enemies with "Has Second Radius" (AI1 flag 0x100) share
-// the room in the foe's fight square: the group link's +0x10 counts the sizes of the ones inside (their own
-// link's +0x1a bit 2 clear), 0x3c898 moves them in and out of it. While it holds a cell the AI counts the
-// ms it stands in it (_72) and since its last action (_76); once either passes the AI1 tweak times or the
-// foe comes within the "Prox Radius" it acts (0x3dd2c) and may take another cell.
 #include <cmath>
 
 #include "gow1/foe/enemy_ai_util.h"
@@ -22,26 +11,25 @@
 #include "gow1/game/player_aim_b.h"
 
 extern "C" {
-extern gowc::bep<gowc::vfs::TweakTemplate> g_005622cc;   // the BlockMod template (script_commands.cpp)
-extern gowc::be<gowc::u32> g_player_obj;   // the player object (player.cpp): +4 its listener
-extern gowc::u8 g_00505050[];   // the difficulty (globgame_vars.cpp)
-extern gowc::u8 g_00539c04[];   // per difficulty, 12 bytes: +8 the scale of action pauses
+extern gowc::bep<gowc::vfs::TweakTemplate> g_005622cc;
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::u8 g_00505050[];
+extern gowc::u8 g_00539c04[];
 }
 
 namespace gowc::game {
-// the hero's hit counts (game/player_moves_b.cpp, in effects_misc.cpp's player stats state)
-u32 player_move_hits(void* stats, s16 move);      // 0x71cd0 hits of a move lately (6 slots)
-u32 player_context_hits(void* stats, s16 ctx);    // 0x71d18 hits in a context lately (4 slots)
-void player_context_hit(void* stats, s16 ctx);    // 0x71c10 a context hit counted (kept 60 s)
+u32 player_move_hits(void* stats, s16 move);
+u32 player_context_hits(void* stats, s16 ctx);
+void player_context_hit(void* stats, s16 ctx);
 struct GroupLink;
 struct CombatCtl;
-void combat_ctl_set_move(CombatCtl* c, s16 move);   // 0xcae14 combat_ctl.cpp
+void combat_ctl_set_move(CombatCtl* c, s16 move);
 struct WatchedXform;
 struct PlayerStatsState;
-extern PlayerStatsState g_player_stats_state;   // 0x53ad70 effects_misc.cpp
-void watched_xform_construct(WatchedXform* w);     // 0xd97b8 player.cpp
-bool group_link_fits(const GroupLink* l, s32 n);   // 0xd7b1c creature_group_link.cpp
-s32 game_var0();                                   // 0x3999c player.cpp
+extern PlayerStatsState g_player_stats_state;
+void watched_xform_construct(WatchedXform* w);
+bool group_link_fits(const GroupLink* l, s32 n);
+s32 game_var0();
 }
 
 namespace gowc::foe {
@@ -50,10 +38,8 @@ using namespace ai_util;
 
 namespace {
 
-// a creature's size in a fight square (its soldier template's +0x244)
 u16 square_size(Creature* c) { return u16(fld<be<u16>>(tdata(c), 0x244)); }
 
-// the foe's combat controller has run its move's events this frame
 void events_once(CombatCtl* k) {
     if (s32(k->stamp) != s32(render::g_video.frame)) {
         k->stamp = render::g_video.frame;
@@ -61,23 +47,18 @@ void events_once(CombatCtl* k) {
     }
 }
 
-// the frame's step in ms
 s32 step_ms() { return s32(step() * 1000.0f); }
 
-// the fight grid a group link holds (+8)
 game::WatchedXform* xf(u8* g) { return reinterpret_cast<game::WatchedXform*>(g); }
 
-// the grid's matrix (at +4)
 f32 gm(u8* g, u32 i) { return fld<be<f32>>(g, 4 + i * 4); }
 
-// a cell in one of the grid's masks (+0x54, +0x64); none for a negative cell (the PPU's shift of 63)
 bool cell_bit(u8* g, u32 off, s32 cell) {
     const s32 q = cell / 32, r = cell - q * 32;
     if (r < 0) return false;
     return (u32(fld<be<u32>>(g, off + u32(q * 4))) >> r) & 1u;
 }
 
-// the middle of a cell: rows (cell / 11 - 5) x 32 along matrix row 0, columns (cell % 11 - 5) x 32 along row 2
 Vec4 cell_point(u8* g, s32 cell) {
     const s32 q = cell / 11;
     const f32 row = f32(q - 5) * 32.0f;
@@ -88,7 +69,6 @@ Vec4 cell_point(u8* g, s32 cell) {
     return Vec4{std::fmaf(col, gm(g, 8), x), std::fmaf(col, gm(g, 9), y), std::fmaf(col, gm(g, 10), z), 0.0f};
 }
 
-// `pos` stands in the cell around `p`: not above it (row 1) and within 16 along rows 0 and 2
 bool in_cell(u8* g, Vec4 p, Vec4 pos) {
     const f32 dy = p.y - pos.y, dx = p.x - pos.x, dz = p.z - pos.z;
     const f32 up = std::fmaf(dz, gm(g, 6), std::fmaf(dx, gm(g, 4), dy * gm(g, 5)));
@@ -99,12 +79,9 @@ bool in_cell(u8* g, Vec4 p, Vec4 pos) {
     return b <= 16.0f && b >= -16.0f;
 }
 
-}  // namespace
+}
 
-// @gow1 0003c898  the fight square ("Has Second Radius", AI modes hunt / 3 / 4): an enemy outside it (its
-// link's +0x1a bit 2) comes in within 1.1 x the second fight radius when the foe is not hit-proof (combat
-// flag 2), the game is not paused for a script (game var 0), it plays no kind-2 move and the foe's square
-// has room for it; one inside leaves it beyond 1.5 x the radius, or at once when one of those stops holding
+// @gow1 0003c898
 void enemy_ai_fight_square(f32 dist, EnemyAi* a, u8* foe) {
     Ai1Tweaks* tw = a->tweaks.get();
     if (!(u32(tw->flags) & 0x100)) return;
@@ -149,10 +126,7 @@ void enemy_ai_fight_square(f32 dist, EnemyAi* a, u8* foe) {
     }
 }
 
-// @gow1 0003ce3c  "Has Grid" (AI1 flag 0x400): the fight grid of the creature's group link (+8, a
-// game::WatchedXform made on first use) placed around it each think, unless it dangles or flies (state
-// 0x4c): on the joint it stands on (+0x238's model, joint +0x23c; none: 0), upright at its position, or for
-// a climber / swimmer along the wall normal (+0x20c, as row 1) with the centre raised to its middle
+// @gow1 0003ce3c
 void enemy_ai_grid_place(EnemyAi* a) {
     if (!(u32(a->tweaks->flags) & 0x400)) return;
     u8* l = group_of(a->creature.get());
@@ -185,20 +159,20 @@ void enemy_ai_grid_place(EnemyAi* a) {
         const f32 x = f32(fld<be<f32>>(in, 0x50)) + 0.0f, y = fld<be<f32>>(in, 0x54);
         const f32 z = f32(fld<be<f32>>(in, 0x58)) + 0.0f, w = f32(fld<be<f32>>(in, 0x5c)) + 0.0f;
         const f32 h = height_of(c);
-        b = Mat4{{y0 - nz, std::fmaf(nz, 0.0f, -x0), nx - y0, 0.0f,   //
-                  nx, ny, nz, nw,                                    //
-                  0.0f, 1.0f, 0.0f, 0.0f,                            //
+        b = Mat4{{y0 - nz, std::fmaf(nz, 0.0f, -x0), nx - y0, 0.0f,
+                  nx, ny, nz, nw,
+                  0.0f, 1.0f, 0.0f, 0.0f,
                   x, std::fmaf(h, 8.0f, y), z, w}};
     } else {
-        b = Mat4{{1.0f, 0.0f, 0.0f, 0.0f,   //
-                  0.0f, 1.0f, 0.0f, 0.0f,   //
-                  0.0f, 0.0f, 1.0f, 0.0f,   //
+        b = Mat4{{1.0f, 0.0f, 0.0f, 0.0f,
+                  0.0f, 1.0f, 0.0f, 0.0f,
+                  0.0f, 0.0f, 1.0f, 0.0f,
                   fld<be<f32>>(in, 0x50), fld<be<f32>>(in, 0x54), fld<be<f32>>(in, 0x58), fld<be<f32>>(in, 0x5c)}};
     }
     grid_place(xf(grid), joint, b);
 }
 
-// @gow1 0003d7c8  the target (a live handle) is beyond the "Safe Zone Radius" (x16) from the creature
+// @gow1 0003d7c8
 s32 enemy_ai_target_far(EnemyAi* a) {
     Instance* t = handle_instance(a->target);
     if (!t) return 0;
@@ -209,8 +183,7 @@ s32 enemy_ai_target_far(EnemyAi* a) {
     return std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)) > r * r ? 1 : 0;
 }
 
-// @gow1 0003aea0  free to act: the action pause (_74) is over and the creature plays no move, or one that
-// can be broken off (move flag 0x100), or whose sphere (its width x16 around its position) is off screen
+// @gow1 0003aea0
 s32 enemy_ai_can_act(EnemyAi* a) {
     Creature* c = a->creature.get();
     u8* in = reinterpret_cast<u8*>(c->instance.get());
@@ -220,16 +193,10 @@ s32 enemy_ai_can_act(EnemyAi* a) {
     CombatCtl* k = ctl_of(c);
     if (!k->playing || (u16(fld<be<u16>>(k->move.get(), 0xe)) & 0x100)) return 1;
     const s32 r = game::sphere_in_view(Vec4{x, y, z, w * 16.0f});
-    return ((r >> 31) - ((r >> 31) ^ r)) >> 31;   // 1 when r > 0, -1 when r < 0
+    return ((r >> 31) - ((r >> 31) ^ r)) >> 31;
 }
 
-// @gow1 0003dd2c  the action: with a live target of its team that is an object (kind 0), free to act and
-// a decision tree, the tree picks (_28, 0x13b78); with a group and a pick, the creature alive (+0x164),
-// the pick's actions by the distance to the target and the room left in the target's fight counts
-// (group link +0x12 / +0x16 and +0x14 / +0x18; none while it is locked (+0x1a bits 0-1) or a script holds
-// the game; outside the square the first only for Idle AIs) give the action (_38): it takes its share of
-// those counts, starts its move (+0xc, -1: none) and sets the action pause (_74: its +0x16 ms scaled by
-// the difficulty). 1: it acted
+// @gow1 0003dd2c
 s32 enemy_ai_act(EnemyAi* a) {
     const u32 h = a->target;
     if (u32(fld<be<u32>>(handle_entry(h), 0)) != h) return 0;
@@ -256,7 +223,6 @@ s32 enemy_ai_act(EnemyAi* a) {
     const Vec4 t = cur_pos(reinterpret_cast<Instance*>(tin));
     const f32 dy = p.y - t.y, dx = p.x - t.x, dz = p.z - t.z;
     const f32 dist = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
-    // the room left in a count (cur) below its most (max)
     auto room = [tl](u32 cur, u32 max) -> u16 {
         if (tl[0x1a] & 3) return 0;
         if (game::game_var0()) return 0;
@@ -282,14 +248,7 @@ s32 enemy_ai_act(EnemyAi* a) {
     return 1;
 }
 
-// @gow1 0003e220  the clocks of the grid cell the AI holds (`len`: the distance to the foe): with no cell it
-// takes one near where it stands. Standing in it, both clocks run (_72 inside, _76 since its last action);
-// off it only _76, and a cell that became masked (or, inside the square with the target near, any time
-// spent inside) moves the hold to the cell it stands in. Once _72 passes the "Inside Square Time", _76 the
-// "Force Action Time" or the foe comes within the "Prox Radius" (not climbing, not swimming on a wall) it
-// acts (0x3dd2c; outside the square only beyond 0.75 x the second radius). Inside the square with the
-// target too far: having acted it lets go of the cell; else after the wait (the "Pass Force
-// Act Time" once outside) it takes a new one.
+// @gow1 0003e220
 void enemy_ai_grid_clock(f32 radius, f32 len, EnemyAi* a, u8* grid, Vec4 pos) {
     Creature* c = a->creature.get();
     const u8 lb = group_of(c)[0x1a];
@@ -342,15 +301,12 @@ void enemy_ai_grid_clock(f32 radius, f32 len, EnemyAi* a, u8* grid, Vec4 pos) {
     }
 }
 
-// @gow1 00044418  the path walk towards the patrol path point nearest `p`
+// @gow1 00044418
 s32 enemy_ai_toward_site(EnemyAi* a, Vec4* move, Vec4* look, Vec4 p) {
     return enemy_ai_path_step(a, move, look, site_nearest(0.0f, a->site.get(), p));
 }
 
-// @gow1 000444ac  the steering to the grid cell the AI holds: none, or standing in a masked cell (it lets go):
-// the path walk to the foe (pos + move); else towards the cell, by way of the next cell on the grid's way
-// (the arrival kept slow unless that is the held cell); standing in it, or the cell off the patrol site:
-// no move. Standing on the way's last cell the AI takes the hold anew there.
+// @gow1 000444ac
 void enemy_ai_grid_step(f32 radius, EnemyAi* a, u8* grid, Vec4* move, Vec4* look, Vec4 pos) {
     PatrolSite* site = a->site.get();
     if (a->grid_cell == 0xff) {
@@ -394,10 +350,7 @@ void enemy_ai_grid_step(f32 radius, EnemyAi* a, u8* grid, Vec4* move, Vec4* look
     *move = Vec4{0.0f, 0.0f, 0.0f, 0.0f};
 }
 
-// @gow1 0004498c  mode 0x10, the fight: towards the foe (a creature). Its fight square first (0x3c898), the
-// distraction clock; holding a wire or under the surface: that steering. Else (climbers and swimmers aim at
-// their middle, others not flying are tied to the ground) on the foe's grid (within 176 of its centre along
-// rows 0 and 2) the grid cell's clocks and steering, off it the path walk to the foe; the creature faces it.
+// @gow1 0004498c
 void enemy_ai_fight_step(EnemyAi* a, u8* foe) {
     Creature* c = a->creature.get();
     Vec4 pos = cur_pos(c->instance.get());
@@ -457,20 +410,13 @@ void enemy_ai_fight_step(EnemyAi* a, u8* foe) {
     enemy_ai_steer(a, d, look, dir);
 }
 
-// @gow1 0003bf1c  (slot 7, the brain's slot 0) a hit coming from `who` (an instance) with `move` and `ctx`
-// (-1: none): may the creature block it? Against the hero with a "Block Modifier Tweaks" entry (a BlockMod:
-// per move and per context a count of recent hits) it blocks for sure once the hero's count of that move
-// (then context) reaches its "Limit", else above its "Min" with a chance growing from "Min Block" percent
-// to 100 at the limit; a context hit that does not lead to a block is counted. Else (and when those fail) in
-// a group, with "Block" percent luck. Blocking queues the decision tree's pick's move (the pick made
-// against `who`'s object when none is held). 1: it blocks
+// @gow1 0003bf1c
 s32 enemy_ai_block(EnemyAi* a, u32 who, s16 move, s16 ctx) {
     u8* w = ptr<u8>(who);
     auto* stats = &game::g_player_stats_state;
     auto pick = [a, w] {
         if (!a->dt_choice && a->dtree) a->dt_choice = dtree_pick(a->dtree.get(), a, handle_obj(first_handle(w)));
     };
-    // the pick's move queued (1: done)
     auto block = [a] {
         CombatCtl* k = ctl_of(a->creature.get());
         u8* mv = a->dt_choice ? dt_choice_link(a->dt_choice.get()) : nullptr;
@@ -478,16 +424,12 @@ s32 enemy_ai_block(EnemyAi* a, u32 who, s16 move, s16 ctx) {
         game::combat_ctl_set_move(reinterpret_cast<game::CombatCtl*>(k), s16(fld<be<u16>>(mv, 0xc)));
         return true;
     };
-    // the chance from `mb` percent (the count just above `mn`) to 100 (at `lim`)
     auto lucky = [](f32 mb, s32 cnt, s32 mn, s32 lim) {
         const f32 r = engine::rng_next(&engine::g_rng) * 100.0f;
         return std::fmaf(100.0f - mb, f32(cnt - mn) / f32(lim - mn), mb) >= r;
     };
     const s16 bmref = a->tweaks->block_mod;
     if (bmref != -1 && u32(fld<be<u32>>(fld<bep<u8>>(ptr<u8>(u32(g_player_obj)), 4).get(), 4)) == who) {
-        // a BlockMod (game/script_commands.cpp): +0x14 move_min_block[10], +0x3c context_min_block[2],
-        // +0x44 move[10], +0x58 context[2], +0x5c move_min[10], +0x66 context_min[2], +0x68 move_limit[10],
-        // +0x72 context_limit[2]
         u8* bm = reinterpret_cast<u8*>(vfs::template_instance(g_005622cc.get(), u16(bmref), true));
         if (u16(move) != 0xffff) {
             for (u32 i = 0; i < 10; ++i) {
@@ -526,10 +468,7 @@ s32 enemy_ai_block(EnemyAi* a, u32 who, s16 move, s16 ctx) {
     return 1;
 }
 
-// @gow1 0003b808  state 0x10c (away, e.g. held by a spawned object): each tick. With a spawned object
-// (+0x31c) the object shakes more and more (up to 1.6 units across, x and z) towards the "Auto Smash Time"
-// (ms counted in _3c; the creature updates in mode 4); 1 once that has passed. Else the creature updates
-// (mode 1); 1 when it is dead or no longer plays its soldier's move +0x270
+// @gow1 0003b808
 s32 enemy_ai_away_tick(EnemyAi* a) {
     Creature* c = a->creature.get();
     CombatCtl* k = ctl_of(c);
@@ -555,4 +494,4 @@ s32 enemy_ai_away_tick(EnemyAi* a) {
     return limit < u32(a->_3c) ? 1 : 0;
 }
 
-}  // namespace gowc::foe
+}

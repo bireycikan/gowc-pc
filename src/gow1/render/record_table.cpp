@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: named record tables. A table is a block found by
-// name in the current frame (or the world level): a header, `count` 24-byte records, then `count2` records
-// of four u16s. A table saved little-endian (a count above 0x10000) is byte-swapped in place on first use.
-// The class-30 objects of kind 1 hold one (engine/c30_factory.cpp).
 #include "gow1/render/record_table.h"
 
 #include "gow1/engine/frame_registry.h"
@@ -9,15 +5,14 @@
 namespace gowc::render {
 
 struct RecordTable {
-    be<u32> count;          // 0x00 the 24-byte records
-    be<u32> count2;         // 0x04 the 8-byte records (4 x u16)
-    bep<u8> records;        // 0x08 = +0x10
-    bep<be<u16>> records2;  // 0x0c = +0x10 + count * 24
-    // 0x10 the records
+    be<u32> count;          // 0x00
+    be<u32> count2;         // 0x04
+    bep<u8> records;        // 0x08
+    bep<be<u16>> records2;  // 0x0c
 };
 GOWC_SIZE(RecordTable, 0x10);
 
-// @gow1 001efe28 @gow2 002ebcf8  the table byte-swapped: the header counts and the records as u32s, the second ones as u16s
+// @gow1 001efe28 @gow2 002ebcf8
 void record_table_swap(RecordTable* t) {
     t->count = bswap(u32(t->count));
     t->count2 = bswap(u32(t->count2));
@@ -27,7 +22,7 @@ void record_table_swap(RecordTable* t) {
     for (u32 i = 0; i < u32(t->count2) * 4; ++i) halves[i] = bswap(u16(halves[i]));
 }
 
-// @gow1 001eff1c @gow2 002ebdec  the table named name with its record pointers set, null if there is none
+// @gow1 001eff1c @gow2 002ebdec
 RecordTable* record_table_find(const char* name) {
     auto* t = static_cast<RecordTable*>(engine::find_named(name));
     if (!t) return nullptr;
@@ -37,10 +32,9 @@ RecordTable* record_table_find(const char* name) {
     return t;
 }
 
-// @gow1 001eff18 @gow2 002ebde8  an empty function (no callers)
+// @gow1 001eff18 @gow2 002ebde8
 void record_table_nop() {}
 
-// an object with a mode and two values the mode sets (no callers; the class is unknown)
 struct ModeObject {
     u8 _00[0x10];
     be<s32> mode;    // 0x10
@@ -63,4 +57,4 @@ void mode_object_set(ModeObject* m, s32 mode) {
     }
 }
 
-}  // namespace gowc::render
+}

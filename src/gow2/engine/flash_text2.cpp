@@ -1,17 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the flash player's static and edit texts (GOW1
-// src/gow1/engine/flash_text.cpp). Not shared: GOW2's font, text definition and shape draw differ, and its edit texts
-// changed a lot:
-// - a font (0x24): +0 the big shapes, +4 the small ones, +8 the advances, +0xc the codes (a 256-entry map when flag 1),
-//   +0x10 the glyph count, +0x14 the big shapes' squared scale, +0x1a the em height, +0x20 the flags.
-// - a static text definition (0x1c): +0 its records, +4 its placement matrix (0x14), +0x18 the records' size.
-// - an edit text instance (0x1c): +4 parent, +8 player, +0xc the laid-out items (8 bytes: +0 the shape / sprite,
-//   +4 x, +6 style), +0x10 the value, +0x14 the [bracket] entries of the layout (0xffff: a new text), +0x16 the
-//   glyphs, +0x18 the sprites, +0x1a flags (0x8000 shown once, 0x4000 the value is its own text copy).
-// - the text is UTF-8; "[name]" is a sprite exported under that name or, when there is none, the sprite's variable
-//   of that name shown as text (laid out again every frame while there is one); "[*n]" picks one of five styles
-//   (0: the text's colour; 1..4: the global object's colours, slanted).
-// - the type-on (GOW1's) only runs for variables named "PS2_...": any other edit text in between is shown whole.
-// - a sprite of the layout is kept when the layout is made again with the same entries.
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -24,20 +10,18 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_0056b918[0x30];         // the global's colours: +0 the type-on rate, +4 the slants, +0x20 reds, +0x28 greens
-extern gowc::u8 g_007f0e30[8];            // the global's blues (level_system.cpp global_colors_set)
-extern gowc::be<gowc::f32> g_0056baec;    // the frame's step in seconds (GOW1 0x52b750)
+extern gowc::u8 g_0056b918[0x30];
+extern gowc::u8 g_007f0e30[8];
+extern gowc::be<gowc::f32> g_0056baec;
 }
 
 namespace gowc::engine {
 
-extern FlashPoolSlot g_flash_pools2[8];   // flash_display2.cpp
-void pc_button_text_sprite2(u32 def, const char* name);   // PC feature: pc_button_icons.cpp
+extern FlashPoolSlot g_flash_pools2[8];
+void pc_button_text_sprite2(u32 def, const char* name);
 
-// the edit texts' item limit (the largest pool element / 8), made the first time
 u8 g_edit_max_made2;                      // @gow2 007f0de0
 s32 g_edit_max_items2;                    // @gow2 007f0de8
-// the sprites of a layout made again with the same entries, by index, and how many are left to take
 u32 g_edit_keep2[16];                     // @gow2 007f0dec
 s32 g_edit_keep_count2;                   // @gow2 007f0e2c
 
@@ -49,20 +33,16 @@ f32 f32at(u32 a) { return *ptr<be<f32>>(a); }
 be<u16>& hr(u32 a) { return *ptr<be<u16>>(a); }
 const char* mstr(u32 mv, u32 off) { return ptr<const char>(off + w32(mv + 0x2c)); }
 
-// fctiwz: toward zero, saturating (NaN gives the most negative)
 s32 fctiwz(f32 v) {
     if (!(v > -2147483648.0f)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
     return s32(v);
 }
 
-// a font by its character (the movie's +4 characters, +0xc fonts)
 u32 font_of2(u32 mv, u32 chr) { return w32(mv + 0xc) + u32(hr(w32(mv + 4) + chr * 4 + 2)) * 0x24; }
 
-// glyph g's advance (signed)
 s16 advance2(u32 font, u32 g) { return s16(u16(hr(w32(font + 8) + g * 2))); }
 
-// a glyph's translation: (x, y, z) through m's rows into out's last row
 void put_translation(Mat4* out, const Mat4* m, f32 x, f32 y, f32 z) {
     for (u32 c = 0; c < 4; ++c) {
         out->m[12 + c] = std::fmaf(f32(m->m[8 + c]), z, std::fmaf(x, f32(m->m[c]), y * f32(m->m[4 + c]))) +
@@ -72,14 +52,13 @@ void put_translation(Mat4* out, const Mat4* m, f32 x, f32 y, f32 z) {
 
 be<u16> mul_color(u32 byte, s16 c) { return u16((s32(byte + 1) * s32(c)) >> 8); }
 
-// the codes compared (0x2f7ac, the same as game_object2.cpp msg_index_compare2, which is local there)
 int code_compare2(const void* a, const void* b) {
     return s32(u32(*static_cast<const be<u16>*>(a))) - s32(u32(*static_cast<const be<u16>*>(b)));
 }
 
-}  // namespace
+}
 
-// @gow2 0026c3bc  (GOW1 edit_put_glyph 0x177360) glyph k of the layout
+// @gow2 0026c3bc
 void edit_put_glyph2(u32 o, u32 shape, s32 k, s16 x, s16 style) {
     if (s32(u32(hr(o + 0x16))) <= k) return;
     const u32 e = w32(o + 0xc) + u32(k) * 8;
@@ -88,7 +67,7 @@ void edit_put_glyph2(u32 o, u32 shape, s32 k, s16 x, s16 style) {
     hr(e + 6) = u16(style);
 }
 
-// @gow2 0026c7d4  (GOW1 glyph_search 0x1772f8, a binary search here) a character's glyph (0xffff: none)
+// @gow2 0026c7d4
 u16 glyph_search2(u32 font, u16 c) {
     be<u16> key;
     key = c;
@@ -99,17 +78,14 @@ u16 glyph_search2(u32 font, u16 c) {
 }
 
 namespace {
-// a character's glyph: by the map (codes from 0x100 on have none) or by search
 u16 glyph_of2(u32 font, bool mapped, u32 c) {
     if (!mapped) return glyph_search2(font, u16(c));
     if (u16(c) > 0xff) return 0xffff;
     return hr(w32(font + 0xc) + u32(u16(c)) * 2);
 }
-}  // namespace
+}
 
-// @gow2 0026c90c  (GOW1 edit_alloc 0x177834) the layout's arrays for `entries` [bracket] entries, the glyphs and the
-// sprites (at most the largest pool element's worth: fewer glyphs then). With the same entries and sprites as before,
-// the sprites are kept for edit_put_sprite2 and only the items made again when the glyph count changed.
+// @gow2 0026c90c
 void edit_alloc2(u32 o, s32 entries, s32 glyphs, s32 sprites) {
     if (!g_edit_max_made2) {
         g_edit_max_items2 = s32(u32(g_flash_pools2[7].elem_size) >> 3);
@@ -137,8 +113,7 @@ void edit_alloc2(u32 o, s32 entries, s32 glyphs, s32 sprites) {
     wr(o + 0xc) = total ? addr_of(flash_alloc2(u32(total) * 8)) : 0;
 }
 
-// @gow2 0026d3d0  (GOW1 edit_put_sprite 0x177a64) sprite k of the layout: the kept one when it shows the same
-// sprite definition (else the kept one is destroyed), or a new instance (no parent, no name)
+// @gow2 0026d3d0
 void edit_put_sprite2(u32 o, u32 def, s32 k, s16 x, s16 style) {
     u32 s = 0;
     if (const u32 kept = g_edit_keep2[k]) {
@@ -159,9 +134,7 @@ void edit_put_sprite2(u32 o, u32 def, s32 k, s16 x, s16 style) {
     hr(e + 6) = u16(style);
 }
 
-// @gow2 0026d630  (GOW1 edit_layout 0x177c14) the text laid out: first counted (its glyphs, its [bracket] entries:
-// a sprite of that name, else the variable of that name as text; the width), the arrays made, the start from the box
-// and alignment, then each glyph / sprite / variable's glyphs placed at its advance. Up to 16 entries.
+// @gow2 0026d630
 void edit_layout2(u32 def, u32 o, const Mat4* m, const char* text) {
     const u32 s = sprite_of2(o);
     const u32 p = w32(s + 0x20);
@@ -187,7 +160,7 @@ void edit_layout2(u32 def, u32 o, const Mat4* m, const char* text) {
             continue;
         }
         if (c == ']' && open >= 0) {
-            if (i <= open) continue;   // "[]": still inside
+            if (i <= open) continue;
             s32 len = i - open;
             if (len > 0x1e) len = 0x1f;
             std::strncpy(name, text + open, u32(len));
@@ -261,7 +234,6 @@ void edit_layout2(u32 def, u32 o, const Mat4* m, const char* text) {
     for (s32 i = 0; i < n; ++i) {
         const u16 c = u16(utf8_char(t8, &i, n));
         if (c != '[') {
-            // (the PS3 tests only count > g here: 0xffff is "none" while a font has fewer glyphs)
             const u16 g = glyph_of2(font, mapped, c);
             if (count <= g) continue;
             edit_put_glyph2(o, shapes + u32(g) * 8, k++, s16(x), style);
@@ -294,9 +266,7 @@ void edit_layout2(u32 def, u32 o, const Mat4* m, const char* text) {
     }
 }
 
-// @gow2 0026df3c  (GOW1 flash_text_update 0x178968) a static text: its SWF text records under the placement's
-// matrix; a style record (bit 7) sets the font and height (8), colour (4), x (2), y (1) and is followed by a glyph
-// record (a count, then 4 bytes a glyph: index, advance); the glyphs drawn with the sprite's drop shadow first
+// @gow2 0026df3c
 void text_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag) {
     const u32 s = sprite_of2(o);
     const u32 mv = w32(w32(s + 0x20) + 0xc50);
@@ -309,7 +279,7 @@ void text_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
     Mat4 tm;
     place_matrix2(&tm, def + 4, m);
     u32 font = 0;
-    s16 col[4] = {0x100, 0x100, 0x100, 0x100};   // the record's colour bytes + 1, as 0x19e / 0x1ae / 0x1be / 0x18e
+    s16 col[4] = {0x100, 0x100, 0x100, 0x100};
     u32 at = w32(def);
     auto le16 = [](u32 a) { return u16(*ptr<u8>(a) | *ptr<u8>(a + 1) << 8); };
     bool glyphs_next = false;
@@ -403,11 +373,7 @@ void text_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
     }
 }
 
-// @gow2 0026e720  (GOW1 flash_edit_update 0x1796f8) an edit text: the variable (set to the initial text the first
-// time it is not set; with no variable the initial text itself) laid out again when its value changed (or every
-// frame while the layout shows variables); the glyphs drawn (each of the five styles with its colour and slant, a
-// drop shadow first), then the sprites. The type-on counts the glyphs and stops at its rate's limit; edit texts not
-// named "PS2_..." are shown whole while it runs.
+// @gow2 0026e720
 void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s32 flag) {
     const u32 s = sprite_of2(o);
     const u32 p = w32(s + 0x20);
@@ -431,7 +397,6 @@ void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
     const u32 first = (w32(o + 0x18) & 0x8000) ? 0 : 1;
     wr(o + 0x18) = flags;
 
-    // the value compared with the one last laid out and taken
     auto take_text = [&](const char* v) {
         auto* c = static_cast<char*>(value_alloc(s32(std::strlen(v) + 1)));
         wr(o + 0x10) = addr_of(c);
@@ -466,7 +431,6 @@ void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
                 take_text(v);
                 changed = 1;
             } else {
-                // the same text: laid out again while it shows variables (more entries than sprites)
                 changed = u32(hr(o + 0x14)) > u32(hr(o + 0x18)) ? 1 : 0;
             }
             break;
@@ -490,11 +454,11 @@ void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
             break;
         }
         case 2: return;
-        default: changed = first; break;   // 3, 4, 6 and anything above 7
+        default: changed = first; break;
     }
 
     FlashTypeOn& t = g_flash_type_on;
-    bool ps2_off = false;   // the type-on paused for this (not "PS2_") text
+    bool ps2_off = false;
     if (t.first) {
         const char* name = mstr(mv, hr(def));
         const u32 at = sdk::stricmp(name, t.first.get()) == 0 ? 1 : 0;
@@ -526,7 +490,6 @@ void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
     if (!w32(o + 0xc)) return;
     const s32 limit = u32(t.done) ? 9999 : fctiwz(f32at(addr_of(g_0056b918)) * f32(t.time));
 
-    // the colours of the five styles: the text's own, then the global object's (bytes +0x20 / +0x28 / 0x7f0e30)
     const u32 color = w32(def + 8);
     const s16 c0 = s16(u16(cx[0])), c1 = s16(u16(cx[1])), c2 = s16(u16(cx[2])), c3 = s16(u16(cx[3]));
     be<u16> cols[5][4];
@@ -541,7 +504,6 @@ void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
         cols[i + 1][3] = u16(c3);
     }
 
-    // the styles' matrices: scaled to the height, styles 1..4 slanted
     const f32 scale = f32(u32(hr(def + 6))) * 0.0009765625f;
     Mat4 sm{};
     sm.m[0] = scale;
@@ -621,4 +583,4 @@ void edit_update2(u32 def, u32 o, u32 depth, const Mat4* m, const be<u16>* cx, s
     if (!still) t.done = all ? 1 : 0;
 }
 
-}  // namespace gowc::engine
+}

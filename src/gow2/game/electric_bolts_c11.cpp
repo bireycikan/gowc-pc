@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the electric magic's bolts (the cores' frame). Each checked against the asm.
-//
-// A core (electric_core_c10.cpp): +0 its "goElectricCore" instance, +4 its life, +8 its reach, +0xc its charge, +0x10
-// the bolts it may throw (at most 5), +0x14 five bolt slots of 0xc, +0x50 the chain bolt's slot, +0x5c the chain's
-// next target. A bolt slot: +0 its "goElectricBolt" instance, +8 the time to its next hit.
-// The magic's row (GBL +0xf4, 0x5c bytes by hero item 2): +0x20 / +0x24 / +0x28 / +0x2c / +0x30 / +0x36 the bolts'
-// damage, hit rate, move, mask and two pushes; +0x3c / +0x40 / +0x44 / +0x48 / +0x4c / +0x52 the chain bolt's;
-// +0x58 bit 1 the chain bolt on.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -17,35 +9,35 @@
 #include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;      // the player
-extern gowc::be<gowc::u32> g_00576790;      // the "GBL_Global" block
-extern gowc::be<gowc::u32> g_00577518;      // the object handle table (12-byte entries: +8 the handle)
-extern gowc::be<gowc::u32> g_00576758;      // (nonzero: every creature counts as having flag 0x1000000)
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[3];   // the time-scale groups' rates
-extern gowc::be<gowc::u32> g_007eec74[];    // the instances' child-list slots by class
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[3];
+extern gowc::be<gowc::u32> g_007eec74[];
 }
 
 namespace gowc::engine {
-Instance* instance_from_name2(const char* name);          // 0x24ee58 (instance2.cpp)
-void instance_set_time_group2(Instance* in, s16 group);   // 0x24c484 (instance2.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-}  // namespace gowc::engine
+Instance* instance_from_name2(const char* name);
+void instance_set_time_group2(Instance* in, s16 group);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+}
 
 namespace gowc::game {
 using engine::Vec4;
-u8 hero_item_byte2(u32 item);                                     // 0x89a50 (hero_stats2.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);                // 0x256c6c (creature2.cpp)
-s32 targets_gather_at2(f32 radius, u8* obj, Vec4 center, u32 cat, u8* owner, u32 spheres);   // 0x8e88c
-be<u32>* target_handle2(be<u32>* out, u8* player, s32 i);         // 0x89e14 (lightning_bolts2.cpp)
-void move_events2(u8* m);                                         // 0xea0ec (move_events2.cpp)
-s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);   // 0xe34dc (combat_contact2.cpp)
+u8 hero_item_byte2(u32 item);
+s32 model_find_joint2(engine::Model* m, u32 hash);
+s32 targets_gather_at2(f32 radius, u8* obj, Vec4 center, u32 cat, u8* owner, u32 spheres);
+be<u32>* target_handle2(be<u32>* out, u8* player, s32 i);
+void move_events2(u8* m);
+s32 hv_try_block2(u8* hv, u8* attacker, u32 data, s32 move, u32 mask);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, Vec4 push, u32 team,
-                 u32 flags);                                      // 0xeeeac (combat_contact2.cpp)
-void combat_push_apply2(u8* hv, Vec4 line, const be<u16>* push);  // 0xe8b14 (combat_contact2.cpp)
-void player_hits_add2(f32 n, u32 player, u8* victim);             // 0x8a4d4 (rage_titans2.cpp)
-void electric_slot_release_c10(u8* slot);                         // 0x10a59c (electric_core_c10.cpp)
-void electric_core_end_c10(u8* c);                                // 0x10a5e4 (electric_core_c10.cpp)
+                 u32 flags);
+void combat_push_apply2(u8* hv, Vec4 line, const be<u16>* push);
+void player_hits_add2(f32 n, u32 player, u8* victim);
+void electric_slot_release_c10(u8* slot);
+void electric_core_end_c10(u8* c);
 
 namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
@@ -56,15 +48,12 @@ u8* rel12(u8* at) {
     return v ? at + (s32(v) >> 12) : nullptr;
 }
 u8* electric_row() { return rel12(p8(u32(g_00576790)) + 0xf4) + hero_item_byte2(2) * 0x5c; }
-// a handle's table entry (+0 the handle, +4 its instance, +8 its object)
 u8* handle_entry(u32 h) { return p8(u32(g_00577518) + (h & 0x1ff) * 12 + 8); }
-// the live object of a plain handle (null: a special or stale one, or none)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* e = handle_entry(h);
     return w(e, 0) == h ? p8(w(e, 8)) : nullptr;
 }
-// the instance of a handle (0 when the entry is another's)
 u8* handle_inst(u32 h) {
     u8* e = handle_entry(h);
     return w(e, 0) == h ? p8(w(e, 4)) : nullptr;
@@ -77,27 +66,22 @@ Vec4 inst_point(u8* in) {
     engine::instance_model_matrix(&m, reinterpret_cast<engine::Instance*>(in));
     return Vec4{m.m[12], m.m[13], m.m[14], m.m[15]};
 }
-// the flat (x, z) distance from p to q
 f32 flat_dist(const Vec4& p, const Vec4& q) {
     const f32 dx = f32(q.x) - f32(p.x), dz = f32(q.z) - f32(p.z);
     return std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, 0.0f)));
 }
-// slot 32 of an object: its aim point
 Vec4 aim_point(u8* o, u32 which) {
     alignas(16) Vec4 v;
     void* const* vt = reinterpret_cast<bep<void* const>*>(o)->get();
     reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[32])(&v, o, which);
     return v;
 }
-// an instance's world matrix (+0x20 without a parent, else +0x70 brought up to date)
 u8* world_matrix(u8* in) {
     if (s16(u16(*reinterpret_cast<be<u16>*>(in + 0x60))) == -1) return in + 0x20;
     if (u64(*reinterpret_cast<be<u64>*>(in + 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(in), engine::g_xform_stamp);
     return in + 0x70;
 }
-// a hit volume set's moves brought up to this frame (unless its body is on +0x168 0x2000); then true when the
-// set's owner or one of its moves carries flag 0x1000000 (or 0x576758 says all do)
 bool hv_untouchable(u8* hv) {
     u8* head = hv + 0xa8;
     if (!(u32(w(p8(w(hv, 0x30)), 0x168)) & 0x2000)) {
@@ -114,7 +98,6 @@ bool hv_untouchable(u8* hv) {
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) bits |= u32(w(p8(w(n, 8)), 0x2b0)) & 0x1000000u;
     return bits || u32(g_00576758) != 0;
 }
-// the set's owner's and moves' +0x10 bits
 u32 hv_resist_bits(u8* hv) {
     u8* head = hv + 0xa8;
     u32 have = w(p8(w(hv, 0x44)), 0x10);
@@ -127,9 +110,9 @@ void mat_row(u8* m, f32 a, f32 b, f32 c, f32 d) {
     f(m, 8) = c;
     f(m, 0xc) = d;
 }
-}  // namespace
+}
 
-// @gow2 0010a844  a bolt slot's instance made from `name` (time group 2, the hit timer 0); none: the slot stays free
+// @gow2 0010a844
 void electric_bolt_make_c11(u8* slot, const char* name) {
     engine::Instance* in = engine::instance_from_name2(name);
     w(slot, 0) = addr_of(in);
@@ -163,7 +146,6 @@ void electric_bolt_place_c11(u8* slot, Vec4 from, Vec4 to) {
         nx = dx * r;
         ny = dy * r;
     }
-    // the side: the direction x (0, 0, 1)
     const f32 k = 0.0f;
     f32 sx = ny - nz * k, sy = nz * k - nx, sz = std::fmaf(nx, k, -(ny * k));
     const f32 sl = std::sqrt(std::fmaf(sz, sz, std::fmaf(sx, sx, sy * sy)));
@@ -173,7 +155,6 @@ void electric_bolt_place_c11(u8* slot, Vec4 from, Vec4 to) {
         sx = sx * r;
         sy = sy * r;
     }
-    // the up: the direction x the side
     const f32 ux = std::fmaf(sz, ny, -(sy * nz)), uy = std::fmaf(sx, nz, -(sz * nx)), uz = std::fmaf(sy, nx, -(sx * ny));
     u8* joints = p8(u32(w(model, 0x50)));
     u8* a = joints + js * 64;
@@ -199,12 +180,7 @@ void electric_bolt_place_c11(u8* slot, Vec4 from, Vec4 to) {
     *reinterpret_cast<be<u64>*>(p8(u32(w(in, 0xfc))) + 0x40) = u64(0);
 }
 
-// @gow2 0010b1cc  a bolt from `org` to target handle `h` this frame (its instance made from `name` first); its hit
-// timer (+8) runs down in time group 2. 1 when it hit: a live object with a hit volume set (+0x1c0) that is not
-// untouchable, does not block (`move`, `mask`) and does not resist `mask` takes `dmg` (team 1; one hit for the
-// player's count) and a push (`push_a` when its +0x168 has bit 0 or 1, else `push_b`) along the line from `org` to
-// its node (x y z unit, w as is); a bare instance gets message 0x40f with `dmg` as a whole number. A hit sets the
-// timer 1 / `rate` on. The bolt ends at the object's aim point (slot 32, 0), else the instance's model point.
+// @gow2 0010b1cc
 s32 electric_bolt_step_c11(u8* slot, const char* name, Vec4 org, u32 h, f32 dmg, f32 rate, s32 move, u32 mask,
                            const be<u16>* push_a, const be<u16>* push_b) {
     if (!w(slot, 0)) electric_bolt_make_c11(slot, name);
@@ -219,7 +195,6 @@ s32 electric_bolt_step_c11(u8* slot, const char* name, Vec4 org, u32 h, f32 dmg,
             u8* pl = p8(u32(g_00577968));
             if (!hv_try_block2(hv, p8(w(p8(w(pl, 4)), 4)), 0, move, mask) && !(hv_resist_bits(hv) & mask)) {
                 player_hits_add2(1.0f, addr_of(pl), p8(w(obj, 4)));
-                // (r4: whatever player_hits_add2 left there on the PS3; 0 here)
                 hv_take_hit2(dmg, hv, 0, 0, move, -1, 0, Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 1, 0);
                 u8* m = world_matrix(p8(w(obj, 4)));
                 const f32 lx = f32(f(m, 0x30)) - f32(org.x), ly = f32(f(m, 0x34)) - f32(org.y);
@@ -248,8 +223,6 @@ s32 electric_bolt_step_c11(u8* slot, const char* name, Vec4 org, u32 h, f32 dmg,
             ev.c = 0u;
             ev.d = 0u;
             hit = 1;
-            // as on the PS3, also to a null instance (c19: the queue keeps it with no target; system21_deliver skips
-            // null targets and the trophy watch returns on null, so the guard that was here only saved a queue slot)
             engine::message_post2(engine::obj_class_by_index(19), in, &ev);
             f(slot, 8) = f32(f(slot, 8)) + 1.0f / rate;
         }
@@ -259,12 +232,7 @@ s32 electric_bolt_step_c11(u8* slot, const char* name, Vec4 org, u32 h, f32 dmg,
     return hit;
 }
 
-// @gow2 0010b7b0  a core's frame (none, or no player: nothing). The targets (class 0x100002, spheres) within its
-// reach (+8) of its place are gathered; up to its bolt count (at most 5) of them that are live objects or lie within
-// 16 x the reach on the flat get a bolt each (slots in order; each hit costs the charge +0xc the row's damage); the
-// slots left over are given back. With the row's +0x58 bit 1 the chain bolt (+0x50) goes to the next target in
-// turn (+0x5c, skipping those out of reach) with the row's second values; a hit costs the charge the row's damage
-// too and moves the turn on. The core's life (+4) runs down in time group 2; out of life or charge it ends.
+// @gow2 0010b7b0
 void electric_core_frame_c11(u8* c) {
     u8* pl = p8(u32(g_00577968));
     if (!w(c, 0) || !pl) return;
@@ -328,4 +296,4 @@ void electric_core_frame_c11(u8* c) {
     if (f32(f(c, 4)) <= 0.0f || f32(f(c, 0xc)) <= 0.0f) electric_core_end_c10(c);
 }
 
-}  // namespace gowc::game
+}

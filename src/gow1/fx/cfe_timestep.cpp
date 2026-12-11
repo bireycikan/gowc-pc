@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFETimeStep_float (vt 0x4d8730).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,9 +11,9 @@ namespace gowc::fx {
 
 struct CfeTimeStep {
     bep<const void> vt;   // +0x00
-    be<f32> scale;        // +0x04  property 0x2d870a80
-    be<f32> bias;         // +0x08  property 0x5ea6cfe6
-    u8 _0c[4];            // +0x0c  serialized as 0x10-byte image
+    be<f32> scale;        // +0x04
+    be<f32> bias;         // +0x08
+    u8 _0c[4];            // +0x0c
 };
 GOWC_OFFSET(CfeTimeStep, scale, 0x04);
 GOWC_OFFSET(CfeTimeStep, bias, 0x08);
@@ -90,4 +89,4 @@ u32 cfe_timestep_serialize(CfeTimeStep* self, EvalBinWriter* w, void* helper) {
     return eval_serialize_header(self, 0x10, w, helper) + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the frame step of the AI actor that flies
-// with the screen object (camera_object2.cpp's screen_obj2; the Pegasus flights' foes, table 0x511bf8 slot 0x85b04,
-// +0x38 thunk 0x3a2030) and its movement modes (+0x5ee): 1 a flight path (0x8567c), 2 held at the screen
-// object's hold point (0x853d4), 4 circling the screen object (0x84194 / 0x83cac), others chasing it along the site's
-// path (0x843b8). The actor `a`: +0x38 its actor part (+0x3c its instance), +0x568 its turn block (// ai_actor_slots_b180.cpp), +0x5e0 its record, +0x5e4 its mode flags, +0x5e8 a countdown. Checked against the asm.
 #include <bit>
 #include <cmath>
 
@@ -15,78 +10,78 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table
-extern gowc::be<gowc::u32> g_00577968;   // the player
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block (+0x1d0 the screen ranges, +0xc4 the difficulty rows)
-extern gowc::be<gowc::u32> g_00576758;   // set: no control turn on a camera change (follow_cam2.cpp)
-extern gowc::be<gowc::u16> g_005434a0;   // the difficulty
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default collision level
-extern gowc::u8 g_00821fc8[0x414];       // the engine's class table (+0x4c the post office)
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_00576758;
+extern gowc::be<gowc::u16> g_005434a0;
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::u8 g_00821fc8[0x414];
 }
 
 namespace gowc::foe {
 struct PatrolSite;
-u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to);   // 0x5386c (src/engine/foe/enemy_path.cpp)
+u16 enemy_path_next(f32 width, PatrolSite* s, u16 from, u16 to);
 }
 namespace gowc::engine {
 struct Actor;
-f32 obj_time_rate2(ObjHdr* o, s32 group);                       // 0x24be88 (class3_track2.cpp)
-u32 site_nearest2(u8* s, Vec4 p, f32 width, const Mat4* m);     // 0x52c4c (enemy1_2.cpp)
-Vec4* waypoint_point(Vec4* out, const u8* wp, u16 i);           // 0x2bd934 (src/engine/engine/waypoint_point.cpp)
-void actor_set_xform(Actor* a, const Mat4* m);                  // 0x65558 (actor_fields.cpp)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-s32 group_link_proof2(u8* l);                                   // 0xe1834 (enemy1_2.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+u32 site_nearest2(u8* s, Vec4 p, f32 width, const Mat4* m);
+Vec4* waypoint_point(Vec4* out, const u8* wp, u16 i);
+void actor_set_xform(Actor* a, const Mat4* m);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+s32 group_link_proof2(u8* l);
 }
 namespace gowc::render {
-void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);   // 0x2b7cc0
-void mat4_inverse_affine(engine::Mat4* out, const engine::Mat4* in);              // 0x2b8294
+void mat4_mul(engine::Mat4* out, const engine::Mat4* a, const engine::Mat4* b);
+void mat4_inverse_affine(engine::Mat4* out, const engine::Mat4* in);
 }
 namespace gowc::math {
-void mat3_to_quat(be<f32>* out, const be<f32>* rows);                            // 0x2b7470
-void quat_slerp(f32 t, f32 spins, be<f32>* out, const be<f32>* a, const be<f32>* b);   // 0x2b77e0
+void mat3_to_quat(be<f32>* out, const be<f32>* rows);
+void quat_slerp(f32 t, f32 spins, be<f32>* out, const be<f32>* a, const be<f32>* b);
 }
 
 namespace gowc::game {
 using engine::Mat4;
 using engine::Vec4;
 
-u8* screen_obj2();                                              // 0x11f528 (camera_object2.cpp)
-u32 held_target2();                                             // 0x11f430 (camera_object2.cpp)
-s32 screen_gate_near_c9(Vec4 p);                                // 0x1209c8 (pegasus_c9.cpp)
-Vec4* screen_hold_point_b177(Vec4* out, u8* o);                 // 0x84be0 (screen_hold_b177.cpp)
-u32 held_target_in_reach_b177(u32 o);                           // 0x85308
-u8* owner_plane_flipped2(u8* out, const u8* o);                 // 0x8859c (vslots_b173.cpp)
-u8* owner_vec_b8_2(u8* out, const u8* o);                       // 0x8874c
-f32 float_50_b173(const u8* p);                                 // 0x88538
-f32 float_48_b173(const u8* p);                                 // 0x88554
-f32 record_14_scaled2(const u8* o);                             // 0x815a0
-void held_flag_update2(u8* o);                                  // 0x81828
-void held_target_drop_if2(u32 o);                               // 0x818ac
-s32 is_held_in_mode2_b173(const u8* o);                         // 0x817c4
-s32 target_in_screen_reach2(u8* t);                             // 0x816f8
-void ai_charge_return2(u8* o);                                  // 0x81bd4
-void post_msg_411_b173(const u8* o);                            // 0x81904 (twins_b173.cpp)
-Vec4* ai_stop_speed_b180(Vec4* out, u8* a, Vec4 to, Vec4 v);    // 0x82208 (ai_actor_slots_b180.cpp)
-Vec4* ai_step_blocked_b180(Vec4* out, u8* a);                   // 0x823d8
-Vec4* ai_push_apart_b180(Vec4* out, u8* o);                     // 0x837b8
-void ai_owner_place_set_b180(u8* tb, const Vec4* v);            // 0x88a88
-void ai_owner_orient_b180(u8* tb, const Vec4* v);               // 0x88d24
-void ai_turn_step_b180(u8* tb, f32 dt, Vec4 acc, Vec4 off);     // 0x88dc8
-Vec4* site_point_ahead_c15(Vec4* out, u8* site, f32 ahead);     // 0x1254ac (site_path_c15.cpp)
-s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg);        // 0x1296b4 (peg_flight_c12.cpp)
-void actor_minigame_tick2(u8* a);                               // 0x66e34 (creature_update2.cpp)
-u32 body_push2(u8* c, Vec4* p);                                 // 0x67870 (creature_step2.cpp)
-f32 creature_anim_speed2(u8* c);                                // 0x6301c (creature_move2.cpp)
-u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);           // 0x62ae8 (creature2.cpp)
-void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);  // 0x62934
-u32 hit_volumes_has_tag2(u8* hv, const char* name);             // 0xe44dc
-void hit_volumes_frame2(u8* hv);                                // 0xef69c (hit_volume2.cpp)
-void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);       // 0xec2e0 (reactive2.cpp)
-void move_events2(u8* m);                                       // 0xea0ec (move_events2.cpp)
-f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);   // 0xcedd0
-u8* ai_pick2(u8* blk, u8* c, u8* obj);                          // 0x12bb4 (ai_decide2.cpp)
-u8* ai_choose2(f32 dist, u8* blk, u8* leaf, u8* c, u8* obj, u32, u16 room_a, u16 room_b);   // 0x13af4
-s32 sphere_in_view2(Vec4 s);                                    // 0x8a670 (follow_cam2.cpp)
+u8* screen_obj2();
+u32 held_target2();
+s32 screen_gate_near_c9(Vec4 p);
+Vec4* screen_hold_point_b177(Vec4* out, u8* o);
+u32 held_target_in_reach_b177(u32 o);
+u8* owner_plane_flipped2(u8* out, const u8* o);
+u8* owner_vec_b8_2(u8* out, const u8* o);
+f32 float_50_b173(const u8* p);
+f32 float_48_b173(const u8* p);
+f32 record_14_scaled2(const u8* o);
+void held_flag_update2(u8* o);
+void held_target_drop_if2(u32 o);
+s32 is_held_in_mode2_b173(const u8* o);
+s32 target_in_screen_reach2(u8* t);
+void ai_charge_return2(u8* o);
+void post_msg_411_b173(const u8* o);
+Vec4* ai_stop_speed_b180(Vec4* out, u8* a, Vec4 to, Vec4 v);
+Vec4* ai_step_blocked_b180(Vec4* out, u8* a);
+Vec4* ai_push_apart_b180(Vec4* out, u8* o);
+void ai_owner_place_set_b180(u8* tb, const Vec4* v);
+void ai_owner_orient_b180(u8* tb, const Vec4* v);
+void ai_turn_step_b180(u8* tb, f32 dt, Vec4 acc, Vec4 off);
+Vec4* site_point_ahead_c15(Vec4* out, u8* site, f32 ahead);
+s32 peg_flight_path_step_c12(f32 scale, u8* r, u8* arg);
+void actor_minigame_tick2(u8* a);
+u32 body_push2(u8* c, Vec4* p);
+f32 creature_anim_speed2(u8* c);
+u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);
+void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);
+u32 hit_volumes_has_tag2(u8* hv, const char* name);
+void hit_volumes_frame2(u8* hv);
+void hit_volumes_set2(f32 t, void* hv, u8* set, u32 now);
+void move_events2(u8* m);
+f32 stance_frame2(u8* s, f32 seek, f32 b, f32 c, f32 d, f32 e, f32 ff, f32 g, f32 h, s32 on);
+u8* ai_pick2(u8* blk, u8* c, u8* obj);
+u8* ai_choose2(f32 dist, u8* blk, u8* leaf, u8* c, u8* obj, u32, u16 room_a, u16 room_b);
+s32 sphere_in_view2(Vec4 s);
 
 namespace {
 be<u32>& w(u8* b, u32 off) { return *reinterpret_cast<be<u32>*>(b + off); }
@@ -94,46 +89,39 @@ be<f32>& f(u8* b, u32 off) { return *reinterpret_cast<be<f32>*>(b + off); }
 be<u16>& h(u8* b, u32 off) { return *reinterpret_cast<be<u16>*>(b + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// a self-relative word: the word at p added to p (0 when the word is 0)
 u32 rel(u8* p) {
     const u32 v = w(p, 0);
     return v ? v + addr_of(p) : 0u;
 }
-// a handle (none with its top 3 bits set) looked up in the handle table: its object, null when gone
 u8* handle_obj(u32 hd) {
     if (hd & 0xe0000000u) return nullptr;
     u8* e = p8(u32(g_00577518) + 8 + (hd & 0x1ff) * 12);
     return u32(w(e, 0)) == hd ? p8(w(e, 8)) : nullptr;
 }
-// a node's matrix: its world one (brought up to date) when it follows a joint, else its local one
 be<f32>* node_matrix(u8* n) {
     auto* wn = reinterpret_cast<engine::WorldNode*>(n);
     if (s16(wn->joint) == engine::kJointNone) return wn->local.m;
     if (u64(wn->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(wn, engine::g_xform_stamp);
     return wn->world.m;
 }
-// the screen object's node (its +4's +4)
 u8* screen_node() { return p8(w(p8(w(screen_obj2(), 4)), 4)); }
 engine::ObjHdr* hdr(u32 a) { return ptr<engine::ObjHdr>(a); }
 void identity(Mat4& m) {
     for (u32 i = 0; i < 16; ++i) m.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-// the hit volume set's moves (+0xa8 ring, nodes {next, prev, move}) stamped with this frame, their events run (not
-// while the set's creature, +0x30, is dying: +0x168 0x2000)
 void moves_stamp(u8* T) {
     u8* head = T + 0xa8;
     if (u32(w(p8(w(T, 0x30)), 0x168)) & 0x2000) return;
     for (u8* n = p8(w(head, 0)); n != head; n = p8(w(n, 0))) {
         u8* m = p8(w(n, 8));
-        const u32 now = u32(render::g_video.frame);   // (0x822664)
+        const u32 now = u32(render::g_video.frame);
         if (u32(w(m, 0x50)) != now) {
             w(m, 0x50) = now;
             move_events2(m);
         }
     }
 }
-// the set's volume data flags (+0x44 +0x5c) and every move's (+0x2b0) under `mask`
 u32 moves_flags(u8* T, u32 mask) {
     u8* head = T + 0xa8;
     u32 fl = u32(w(p8(w(T, 0x44)), 0x5c)) & mask;
@@ -141,7 +129,6 @@ u32 moves_flags(u8* T, u32 mask) {
     return fl;
 }
 bool moves_empty(u8* T) { return u32(w(T, 0xa8)) == addr_of(T) + 0xa8; }
-// bit 8 of every move's data (+0x6c, byte +4); 8 with no moves
 u8 moves_flag8(u8* T) {
     u8* head = T + 0xa8;
     u8 b = 8;
@@ -149,7 +136,6 @@ u8 moves_flag8(u8* T) {
     return b;
 }
 
-// a unit quaternion's rotation into rows 0..2 (w 0) of m
 void quat_rows(be<f32>* m, f32 x, f32 y, f32 z, f32 qw) {
     const f32 z2 = z + z, y2 = y + y, x2 = x + x;
     const f32 zz = z * z2, yy = y * y2, xx = x * x2, wz = qw * z2, wy = qw * y2, xy = x * y2, xz = x * z2,
@@ -167,7 +153,6 @@ void quat_rows(be<f32>* m, f32 x, f32 y, f32 z, f32 qw) {
     m[9] = yz - wx;
     m[10] = 1.0f - (yy + xx);
 }
-// q slerped from the instance's own turn toward `target` (rows) by the creature's animation speed x 0.95, made unit
 void turn_toward(u8* a, const be<f32>* target, f32& x, f32& y, f32& z, f32& qw) {
     alignas(16) be<f32> qt[4], qn[4], out[4];
     math::mat3_to_quat(qt, target);
@@ -186,11 +171,9 @@ void turn_toward(u8* a, const be<f32>* target, f32& x, f32& y, f32& z, f32& qw) 
         x = x / len;
     }
 }
-}  // namespace
+}
 
-// @gow2 00085144  1 while the actor is near both of its hold places: the screen creature's (+4) point less the turn
-// block's plane (0x8859c) times its speed (+0x38) within the record's (+0x5e0 +0x10) +0x2c x 16, and its own point
-// within +0x30 x 16 of the hold point (0x84be0)
+// @gow2 00085144
 s32 ai_hold_near_c18(u8* a) {
     const f32 az = f(a, 0xc0), ay = f(a, 0xbc), ax = f(a, 0xb8);
     Vec4 hp;
@@ -202,7 +185,6 @@ s32 ai_hold_near_c18(u8* a) {
     owner_plane_flipped2(pl, tb);
     const f32 k = f(tb, 0x38);
     u8* rec = p8(rel(p8(u32(w(a, 0x5e0)) + 0x10)));
-    // (PS3: no record reads its reaches near address 0; the port says "not near")
     if (!rec) return 0;
     const f32 dy = sy - k * f32(f(pl, 4)), dx = sx - k * f32(f(pl, 0)), dz = sz - k * f32(f(pl, 8));
     const f32 r1 = f(rec, 0x2c);
@@ -212,16 +194,14 @@ s32 ai_hold_near_c18(u8* a) {
     return std::fmaf(ez, ez, std::fmaf(ex, ex, ey * ey)) < r2 * r2 * 256.0f ? 1 : 0;
 }
 
-// @gow2 000852c0  whether the actor may pick its next action: its countdown (+0x5e8) run out and, held (mode 2), near
-// its hold places (0x85144)
+// @gow2 000852c0
 s32 ai_may_choose_c18(u8* a) {
     if (!(f32(f(a, 0x5e8)) <= 0.0f)) return 0;
     if (u16(h(a, 0x5ee)) != 2) return 1;
     return ai_hold_near_c18(a);
 }
 
-// @gow2 000853d4  mode 2's push: the stop speed (0x82208) toward the hold point (0x84be0) for the screen creature's
-// velocity (+0xe0), plus the screen node's -z row (less the turn block's plane, made unit) times the block's +0x4c
+// @gow2 000853d4
 Vec4* ai_hold_push_c18(Vec4* out, u8* a) {
     const be<f32>* m = node_matrix(screen_node());
     const f32 nz = -f32(m[10]), ny = -f32(m[9]), mw = m[11];
@@ -245,7 +225,7 @@ Vec4* ai_hold_push_c18(Vec4* out, u8* a) {
         dx = dx * k;
         dy = dy * k;
     }
-    const f32 kk = f(tb, 0x4c);   // (0x8854c)
+    const f32 kk = f(tb, 0x4c);
     out->x = std::fmaf(kk, dx, f32(out->x));
     out->y = std::fmaf(kk, dy, f32(out->y));
     out->z = std::fmaf(kk, dz, f32(out->z));
@@ -253,11 +233,7 @@ Vec4* ai_hold_push_c18(Vec4* out, u8* a) {
     return out;
 }
 
-// @gow2 0008567c  mode 1: the flight record (+0x30c) stepped along its path (0x1296b4; at its end message 0x411); the
-// body (+4) gets the record's velocity (+0x16c x the speed +0x5a0) and, unless +0x5e4 flag 8, the frame: up +0x15c,
-// facing -+0x478 (the record's direction), the place +0x17c. With +0x5e4 flag 2 the frame banks instead: upright,
-// facing away from the screen object's heading, turned about z by the record's (+0x5e0) +0x1c degrees times how
-// much the velocity crosses it (-1..1 over +0x18 x 16), at the screen object's speed (+0x4e8)
+// @gow2 0008567c
 void ai_flight_frame_c18(u8* a) {
     u8* q = a + 0x30c;
     u8* b = p8(w(a, 4));
@@ -316,13 +292,7 @@ void ai_flight_frame_c18(u8* a) {
         for (u32 i = 0; i < 16; ++i) f(b, 0x50 + i * 4) = f32(M.m[i]);
 }
 
-// @gow2 00083cac  mode 4's heading around the screen object s from the actor's point p (rate the time step, k the
-// circle radius, record_14_scaled2): its way past the screen (+0x2e8 the screen's last point) against its own
-// velocity (+0x118; slower than 0.001: its -z row) judged by how far it is from the circle (|d / k - 1|). Going
-// well enough (at least 1) the heading is the side vector (dz, 0, -dx) turned by +-90 degrees less the rate's turn
-// (the side by the velocity's cross; +0x5e4 flag 0x10 remembers it); otherwise its last heading (+0x2f8) turned by
-// the rate's turn that way. y is the sine of a phase (+0x308) that runs at the rate's turn, the result made unit
-// (w as it is)
+// @gow2 00083cac
 Vec4* ai_circle_dir_c18(Vec4* out, u8* a, f32 rate, f32 k, Vec4 p, Vec4 s) {
     const f32 dx = f32(s.x) - f32(p.x);
     const f32 turn = (240.0f / k) * rate;
@@ -414,9 +384,7 @@ Vec4* ai_circle_dir_c18(Vec4* out, u8* a, f32 rate, f32 k, Vec4 p, Vec4 s) {
     return out;
 }
 
-// @gow2 00084194  mode 4's push: the heading (0x83cac) kept at +0x2f8 and the screen object's point at +0x2e8; the
-// screen object's +0x6c0 counts a pass within 1.1 radii; the stop speed (0x82208) toward the screen object's point
-// plus the heading times the radius, for the screen object's velocity (+0x118)
+// @gow2 00084194
 Vec4* ai_circle_push_c18(Vec4* out, u8* a) {
     u8* sc = screen_obj2();
     const f32 sx = f(sc, 0xb8), pz = f(a, 0xc0), py = f(a, 0xbc), px = f(a, 0xb8), pw = f(a, 0xc4);
@@ -439,14 +407,7 @@ Vec4* ai_circle_push_c18(Vec4* out, u8* a) {
     return ai_stop_speed_b180(out, a, to, v);
 }
 
-// @gow2 000843b8  the chase push (other modes): the push apart (0x837b8) x the turn block's +0x50 plus the blocked
-// step (0x823d8) x +0x48. Far from the screen node (480 or more and behind its heading) the site's path is followed:
-// toward the next point (800, unit) on the way from the actor's nearest point to the screen node's; a next point
-// equal to its own goes on as near. Near: the screen node's -z row less the turn block's plane (unit) x +0x4c. Then
-// the offset kept at the turn block's +0..+0xc eases (0.99) toward the side of the screen line (at most 160 long)
-// and the stop speed (0x82208) is added toward the path's point ahead of the screen (0x1254ac) plus that offset
-// plus the screen object's spread (+0x640 sideways, +0x644 up; by the distance between GBL_Global +0x1d0's +0x24
-// and +0x20, x 16, unless the screen object's +0x68c flag 1), for the screen creature's velocity
+// @gow2 000843b8
 Vec4* ai_chase_push_c18(Vec4* out, u8* a) {
     const f32 pw = f(a, 0xc4), pz = f(a, 0xc0), py = f(a, 0xbc), px = f(a, 0xb8);
     const be<f32>* m = node_matrix(screen_node());
@@ -516,7 +477,7 @@ Vec4* ai_chase_push_c18(Vec4* out, u8* a) {
             ex = ex * k;
             ey = ey * k;
         }
-        const f32 kk = f(tb, 0x4c);   // (0x8854c)
+        const f32 kk = f(tb, 0x4c);
         out->x = std::fmaf(ex, kk, f32(out->x));
         out->y = std::fmaf(ey, kk, f32(out->y));
         out->z = std::fmaf(kk, ez, f32(out->z));
@@ -573,9 +534,6 @@ Vec4* ai_chase_push_c18(Vec4* out, u8* a) {
 }
 
 namespace {
-// mode 2 out of the screen gate: the held set's branch (rec +0x14 / +0x10) by the side of the screen line the actor
-// is on (beyond 0.75 x the screen object's slot 17 either way), unless "SCR_BoundBranchOverride", the screen
-// object's +0x68c flags 0x40 / 1 / 0x100, a set already on either branch or a current choice (+0x14)
 void bound_branch(u8* a, u8* rec, f32 ax, f32 ay, f32 az) {
     u8* sc = screen_obj2();
     u8* T = p8(w(a, 0x1f8));
@@ -604,7 +562,6 @@ void bound_branch(u8* a, u8* rec, f32 ax, f32 ay, f32 az) {
     if (engine::vcall<f32>(screen_obj2(), 17) * -0.75f > side) hit_volumes_set2(-1.0f, T, p8(rel(rec + 0x10)), 1);
 }
 
-// the actor's frame (+0x88..+0xc4) with its point (row 3) pushed out of other bodies (0x67870)
 void body_push(u8* a) {
     Mat4 c;
     for (u32 i = 0; i < 16; ++i) c.m[i] = f32(f(a, 0x88 + i * 4));
@@ -632,22 +589,9 @@ void post(u8* a, u16 type) {
     engine::message_post2(ptr<engine::ObjClass>(u32(*reinterpret_cast<be<u32>*>(g_00821fc8 + 0x4c))),
                           p8(w(a, 0x3c)), &m);
 }
-}  // namespace
+}
 
-// @gow2 00085b04  the actor's frame (the +0x38 thunk 0x3a2030; always 1). Nothing without a screen object; a rider
-// handle (+0x1f0) whose mount no longer carries this actor is dropped; while the screen object's +0x3c +0x108 is
-// below 0.25 only the hit volume set's frame (0xef69c) runs. A set (or move) with flags 0x600000 attaches the actor
-// to its handle's object (+0x4c): the actor's joint (slot 10's +0xec) matched to that object's joint (its slot 13's
-// +0xec), the velocity the screen object's heading x -speed, and in mode 2 the hold effects. Otherwise: the
-// countdown runs, the mode's push (see the file comment) is worked out, the stance (slot 10) plays and gives a step;
-// falling (+0x1a4 0x8000) the actor drops (-800 a second once its set's clip played); else it follows the screen
-// object's flight (+0x5e4 flag 4 or no confusion) or turns toward the push (0x88dc8), then is pushed out of bodies.
-// Its instance turns toward the frame (held: toward the screen's, its point kept within the screen's +0x1d4 radius).
-// Hitting the level on the way (unless 0x1000000 flags or 0x576758) makes it fall (message 0x405). Then: falling
-// ends the frame (charge back, set frame); a run-out timer (+0x1a8) posts 0x3f0; with no choice (+0x14) and the
-// moves allowing it a new action is picked against the player (0x12bb4 / 0x13af4) with its room costs and timer;
-// the actor's head joint looks at the screen creature; the set aims at the screen creature's first handle; out of
-// view the countdown restarts at the record's +0x20 + random x +0x24
+// @gow2 00085b04
 s32 ai_screen_actor_frame_c18(u8* a) {
     u8* sc = screen_obj2();
     if (!sc) return 1;
@@ -668,7 +612,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
         u8* X = engine::vcall<u8*>(a, 10);
         auto* am = ptr<engine::Model>(w(p8(w(a, 0x3c)), 0xfc));
         const Mat4 mA = am->local_joints.get()[s16(u16(h(X, 0xec)))];
-        // (PS3 as well: H is not checked; it is there whenever a set asks for the attach)
         auto* hm = ptr<engine::Model>(w(p8(w(H, 4)), 0xfc));
         u8* Y = engine::vcall<u8*>(H, 13);
         const s16 jy = s16(u16(h(Y, 0xec)));
@@ -711,7 +654,7 @@ s32 ai_screen_actor_frame_c18(u8* a) {
         st = u32(w(a, 0x1a4)) & ~0x06000000u;
         w(a, 0x1a4) = st;
     }
-    Vec4 P{0.0f, 0.0f, 0.0f, 0.0f};   // the mode's push (mode 1: none; it is not used then)
+    Vec4 P{0.0f, 0.0f, 0.0f, 0.0f};
     if (!(st & 0x8000)) {
         const u16 mode = h(a, 0x5ee);
         if (mode == 1) {
@@ -733,7 +676,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
             } else {
                 u8* rec = p8(rel(p8(u32(w(a, 0x5e0)) + 0xc)));
                 actor_effects_stop2(1.0f, 1.0f, 0.0f, o, -1, 1);
-                // (PS3: no record reads its speeds at address 0; the port leaves the turn block as it is)
                 if (rec) {
                     const f32 r = f32(f(rec, 0)) * 16.0f;
                     f(tb, 0x44) = r;
@@ -746,7 +688,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
             ai_chase_push_c18(&P, a);
         }
     }
-    // the stance's step in the frame's axes
     f32 Dx = 0.0f, Dy = 0.0f, Dz = 0.0f, Dw = 0.0f;
     if (engine::vcall<u8*>(a, 10)) {
         f32 m[12];
@@ -783,7 +724,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
     }
     u8* tb = a + 0x568;
     if (u32(w(a, 0x1a4)) & 0x8000) {
-        // falling: the set's clip played (or 0.99 of it) speeds the fall
         f32 c[16];
         for (u32 i = 0; i < 16; ++i) c[i] = f(a, 0x88 + i * 4);
         u8* T3 = p8(w(a, 0x1f8));
@@ -846,7 +786,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
         }
         body_push(a);
     }
-    // the instance turns toward the frame
     auto* in = ptr<engine::Node>(w(a, 0x3c));
     if (is_held_in_mode2_b173(a)) {
         const f32 nx = -f32(f(sc, 0x478)), ny = -f32(f(sc, 0x47c)), nz = -f32(f(sc, 0x480)), nw = -f32(f(sc, 0x484));
@@ -904,7 +843,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
         in->local.m[14] = f32(f(a, 0xc0));
     }
     engine::node_touch(in);
-    // the segment from the old point to the new one
     CollQuery2& q = coll_query2();
     q._00 = 0x80000000u;
     q._20 = 0u;
@@ -976,11 +914,10 @@ s32 ai_screen_actor_frame_c18(u8* a) {
                         h(L, 0x14) = u16(u32(h(ch, 0x12)) + u32(h(L, 0x14)));
                         const u32 hf = h(ch, 0x14);
                         const f32 v = std::bit_cast<f32>(((hf << 16) & 0x80000000u) | ((hf << 13) & 0x0fffe000u)) /
-                                      std::bit_cast<f32>(0x07800000u);   // (a half-float: 2^-112 rebias)
+                                      std::bit_cast<f32>(0x07800000u);
                         u8* gbl = p8(u32(g_00576790)) + 0xc4;
                         const s32 rw = s32(u32(w(gbl, 0)));
                         u8* tab = rw ? gbl + (rw >> 12) : nullptr;
-                        // (PS3: a zero table word reads low memory; the table is always there, the port reads 0)
                         const f32 kd = tab ? f32(f(tab + s16(u16(g_005434a0)) * 0x38, 0x30)) : 0.0f;
                         f(a, 0x5e8) = v * kd;
                         if (ch[0] == 0) {
@@ -998,10 +935,8 @@ s32 ai_screen_actor_frame_c18(u8* a) {
                 ai_charge_return2(a);
         }
     }
-    // the head joint (slot 10's +0xec) looks at the screen creature's next point
     if (auto* M = ptr<engine::Model>(w(p8(w(a, 0x3c)), 0xfc))) {
         u8* X = engine::vcall<u8*>(a, 10);
-        // (PS3: no stance reads its joint at 0xec; the port leaves the joints as they are)
         if (X) {
             const s16 j = s16(u16(h(X, 0xec)));
             const s16 pj = s16(u16(h(p8(w(reinterpret_cast<u8*>(M), 0x5c)) + s32(j) * 16, 8)));
@@ -1072,7 +1007,6 @@ s32 ai_screen_actor_frame_c18(u8* a) {
             }
         }
     }
-    // the set aims at the screen creature's first handle
     if (u8* T6 = p8(w(a, 0x1f8))) {
         u32 first = 0;
         if (u8* head = p8(w(p8(w(p8(w(sc, 4)), 4)), 0xf4))) {
@@ -1087,7 +1021,7 @@ s32 ai_screen_actor_frame_c18(u8* a) {
         if (u8* t = handle_obj(first)) {
             alignas(16) Vec4 v;
             void* const* vt = reinterpret_cast<bep<void* const>*>(t)->get();
-            reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[32])(&v, t, 0u);   // slot 32: the aim point
+            reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[32])(&v, t, 0u);
             f(T6, 0x2c) = f32(v.w);
             f(T6, 0x20) = f32(v.x);
             f(T6, 0x24) = f32(v.y);
@@ -1110,4 +1044,4 @@ s32 ai_screen_actor_frame_c18(u8* a) {
     return 1;
 }
 
-}  // namespace gowc::game
+}

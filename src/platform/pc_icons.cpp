@@ -1,17 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature (no PS3 counterpart): the PC button icons (pc_ui.h pad_icon,
-// key_icon, action_icon), generated art in the games' look.
-//
-// Each icon is rendered once per pixel size into a cached sprite: drawn at 4-8x supersampling (every sample shaded:
-// a top-left key light, bevel normals, specular), box-filtered down, then given a soft drop shadow and a faint warm
-// outer glow, like the games' own HUD icons. The look follows the games' PS icons (a dark stone disc with a black
-// rim and a lit top-left, the symbol in one muted colour) and their bronze / gold menu art:
-//   - Xbox face buttons: a bevelled bronze rim round a gem-like face in muted GOW colours (deep green A, blood red B,
-//     bronze-blue X, amber Y), the letter raised in gilded Palatino with a dark outline and edge shading;
-//   - LB / RB / LT / RT: bronze-bevelled dark stone shoulder plates and triggers, gilded labels;
-//   - View / Menu, sticks, d-pad: the same disc and plate language with simple gilded glyphs;
-//   - keyboard keys: carved pale stone caps (stone grain), a gold-leaf edge, a chiselled bevel and the key's name
-//     engraved; wide keys are drawn at their width (the shape is analytic, nothing is stretched).
-// No image files; the only outside input is the Windows "Palatino Linotype" font for letters.
 #include "platform/pc_ui.h"
 
 #include <windows.h>
@@ -56,7 +42,6 @@ inline V3 nrm(V3 v) {
     return {v.x / l, v.y / l, v.z / l};
 }
 inline float dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-// the key light: from the top left, in front (y is down)
 const V3 kL = nrm({-0.55f, -0.75f, 1.0f});
 const V3 kHalf = nrm({kL.x, kL.y, kL.z + 1.0f});
 const V3 kUp{0.0f, 0.0f, 1.0f};
@@ -67,7 +52,6 @@ C3 shade(C3 base, V3 n, float amb, float dif, C3 spec, float shin, float ks) {
     return base * (amb + dif * d) + spec * s;
 }
 
-// stable value noise (stone grain), in final pixels
 float hash2(int x, int y) {
     uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u;
     h = (h ^ (h >> 13)) * 1274126177u;
@@ -86,9 +70,7 @@ float grain(float x, float y) {
            0.2f * vnoise(x * 2.1f, y * 2.1f + 31.0f);
 }
 
-// signed distances (icon units; negative inside)
 inline float sd_circle(float x, float y, float r) { return std::sqrt(x * x + y * y) - r; }
-// a box with one radius per corner: tl, tr, br, bl
 inline float sd_rbox4(float x, float y, float hw, float hh, float tl, float tr, float br, float bl) {
     const float r = x < 0 ? (y < 0 ? tl : bl) : (y < 0 ? tr : br);
     const float qx = std::fabs(x) - hw + r, qy = std::fabs(y) - hh + r;
@@ -96,12 +78,10 @@ inline float sd_rbox4(float x, float y, float hw, float hh, float tl, float tr, 
     return std::sqrt(ox * ox + oy * oy) + std::min(std::max(qx, qy), 0.0f) - r;
 }
 inline float sd_rbox(float x, float y, float hw, float hh, float r) { return sd_rbox4(x, y, hw, hh, r, r, r, r); }
-// a triangle pointing in `dir` (0 up, 1 down, 2 left, 3 right), centred, `s` its height
 float sd_arrow(float x, float y, float s, int dir) {
     if (dir == 1) y = -y;
     if (dir == 2) std::swap(x, y);
     if (dir == 3) { std::swap(x, y); y = -y; }
-    // up: apex (0, -s/2), base y = s/2, half width 0.6 s at the base
     const float k = 0.6f;
     const float nlen = std::sqrt(1.0f + k * k);
     const float d_side = (std::fabs(x) - k * (y + s * 0.5f)) / nlen;
@@ -109,10 +89,9 @@ float sd_arrow(float x, float y, float s, int dir) {
     return std::max(d_side, d_base);
 }
 
-// ---- premultiplied float picture
 struct Img {
     int w = 0, h = 0;
-    std::vector<float> p;   // r g b a
+    std::vector<float> p;
     void init(int W, int H) {
         w = W;
         h = H;
@@ -130,23 +109,20 @@ struct Img {
     }
 };
 
-// a drawing at S x S supersampling; icon units: 1 = the icon's height, (0, 0) its centre
 struct Ctx {
     Img hi;
     int S = 4;
-    float H = 1;         // icon height in samples
-    float cx = 0, cy = 0;   // the centre in samples
-    float px = 0.02f;    // one final pixel in icon units
+    float H = 1;
+    float cx = 0, cy = 0;
+    float px = 0.02f;
     float u(float x) const { return (x + 0.5f - cx) / H; }
     float v(float y) const { return (y + 0.5f - cy) / H; }
     float aa() const { return 1.0f / H; }
     float cov(float d) const { return sat(0.5f - d * H); }
-    // final-pixel coordinates of a sample (for the grain)
     float fx(int x) const { return float(x) / float(S); }
     float fy(int y) const { return float(y) / float(S); }
 };
 
-// one layer: f(x, y, u, v, colour&) -> coverage
 template <class F>
 void layer(Ctx& c, F f) {
     for (int y = 0; y < c.hi.h; ++y)
@@ -157,13 +133,12 @@ void layer(Ctx& c, F f) {
         }
 }
 
-// ---- letters: a coverage mask of a text in Palatino Linotype bold, rendered by GDI at the sample size
 struct Mask {
     int w = 0, h = 0;
-    float x0 = 0, y0 = 0;   // where its (0, 0) sits, in samples
-    float inkw = 0, inkh = 0;   // the ink's size in samples
+    float x0 = 0, y0 = 0;
+    float inkw = 0, inkh = 0;
     std::vector<float> a;
-    float at(float x, float y) const {   // bilinear, x / y in samples
+    float at(float x, float y) const {
         x -= x0 + 0.5f;
         y -= y0 + 0.5f;
         const int ix = int(std::floor(x)), iy = int(std::floor(y));
@@ -178,7 +153,6 @@ struct Mask {
 
 std::mutex g_gdi_lock;
 
-// the text with its capitals `cap` samples high, its ink centred on (cx, cy) (samples)
 Mask text_mask(const std::string& s, float cap, float cx, float cy) {
     Mask m;
     if (s.empty()) return m;
@@ -237,11 +211,10 @@ Mask text_mask(const std::string& s, float cap, float cx, float cy) {
     return m;
 }
 
-using CovFn = std::function<float(float, float)>;   // coverage at a sample position
+using CovFn = std::function<float(float, float)>;
 
-// a glyph's coverage sampled once over the picture (and its bounds), so the effects below read it cheaply
 struct Field {
-    int w = 0, h = 0, x0 = 0, y0 = 0, x1 = -1, y1 = -1;   // bounds of the ink (samples)
+    int w = 0, h = 0, x0 = 0, y0 = 0, x1 = -1, y1 = -1;
     std::vector<float> a;
     float at(int x, int y) const {
         if (x < 0 || y < 0 || x >= w || y >= h) return 0.0f;
@@ -267,10 +240,6 @@ Field field(const Ctx& c, const CovFn& m) {
         }
     return f;
 }
-// the field grown by a disc of radius r (samples): each sample the largest value of the samples within r of it
-// (offsets dx*dx + dy*dy <= r*r). (taken row by row, each row offset dy as a running maximum over its
-// span |dx| <= w(dy) (van Herk / Gil-Werman), which is the same maximum over the same samples as the direct
-// disc scan it replaces, at a fraction of the cost for the large icons.)
 Field grow(const Field& f, int r) {
     Field g = f;
     if (r <= 0 || f.x1 < f.x0) return g;
@@ -278,7 +247,6 @@ Field grow(const Field& f, int r) {
     g.y0 = std::max(0, f.y0 - r);
     g.x1 = std::min(f.w - 1, f.x1 + r);
     g.y1 = std::min(f.h - 1, f.y1 + r);
-    // the disc's half width at each row offset
     std::vector<int> half(size_t(2 * r + 1));
     for (int dy = -r; dy <= r; ++dy) {
         int w = 0;
@@ -286,7 +254,6 @@ Field grow(const Field& f, int r) {
         half[size_t(dy + r)] = w;
     }
     const int n = g.x1 - g.x0 + 1;
-    // a source row's values over [g.x0 - r, g.x1 + r] (0 outside the field and outside its ink box)
     const int span = n + 2 * r;
     std::vector<float> row(static_cast<size_t>(span)), pre(static_cast<size_t>(span)), suf(static_cast<size_t>(span)),
         out(static_cast<size_t>(n));
@@ -294,15 +261,12 @@ Field grow(const Field& f, int r) {
         std::fill(out.begin(), out.end(), 0.0f);
         for (int dy = -r; dy <= r; ++dy) {
             const int sy = y + dy;
-            if (sy < f.y0 || sy > f.y1) continue;   // (no ink in that row)
+            if (sy < f.y0 || sy > f.y1) continue;
             const int w = half[size_t(dy + r)];
             for (int i = 0; i < span; ++i) {
                 const int sx = g.x0 - r + i;
                 row[size_t(i)] = (sx < f.x0 || sx > f.x1) ? 0.0f : f.a[size_t(sy) * f.w + sx];
             }
-            // the maximum over row[i - w .. i + w] for the output i + r: blocks of k = 2w + 1, prefix maxima
-            // within each block and suffix maxima within each block; a window is one block's suffix + the next's
-            // prefix
             const int k = 2 * w + 1;
             for (int i = 0; i < span; ++i) pre[size_t(i)] = (i % k == 0) ? row[size_t(i)] : std::max(pre[size_t(i - 1)], row[size_t(i)]);
             for (int i = span - 1; i >= 0; --i)
@@ -317,7 +281,6 @@ Field grow(const Field& f, int r) {
     }
     return g;
 }
-// one layer over a box of the picture
 template <class F>
 void layer_box(Ctx& c, int x0, int y0, int x1, int y1, F f) {
     x0 = std::max(0, x0);
@@ -332,8 +295,6 @@ void layer_box(Ctx& c, int x0, int y0, int x1, int y1, F f) {
         }
 }
 
-// a raised gilded glyph (letters, arrows, bars): a soft shadow, a dark outline, a gold-to-ivory fill (top to
-// bottom between v0 and v1), the top-left edges lit and the bottom-right edges shaded; `tint` mixed in a little
 void gilded(Ctx& c, const CovFn& m, float v0, float v1, float outline, C3 tint, float tint_k) {
     const Field f = field(c, m);
     if (f.x1 < f.x0) return;
@@ -355,20 +316,18 @@ void gilded(Ctx& c, const CovFn& m, float v0, float v1, float outline, C3 tint, 
         const float t = sat((v - v0) / (v1 - v0));
         C3 base = mixc(C3{1.0f, 0.95f, 0.80f}, C3{0.80f, 0.60f, 0.30f}, t);
         base = mixc(base, tint, tint_k);
-        const float lit = a * (1.0f - f.at(x - e, y - e));     // top-left edge
-        const float dark = a * (1.0f - f.at(x + e, y + e));    // bottom-right edge
+        const float lit = a * (1.0f - f.at(x - e, y - e));
+        const float dark = a * (1.0f - f.at(x + e, y + e));
         col = base * (1.0f + 0.25f * lit - 0.42f * dark);
         return a;
     });
 }
 
-// an engraved glyph (carved into a light surface): a dark cut with its top-left inner edge in shadow and a light
-// lip on its bottom-right outer edge
 void engraved(Ctx& c, const CovFn& m) {
     const Field f = field(c, m);
     if (f.x1 < f.x0) return;
     const int e = std::max(1, int(std::lround(0.022f * c.H)));
-    layer_box(c, f.x0, f.y0, f.x1 + e, f.y1 + e, [&](int x, int y, float, float, C3& col) {   // the lit lip
+    layer_box(c, f.x0, f.y0, f.x1 + e, f.y1 + e, [&](int x, int y, float, float, C3& col) {
         const float a = f.at(x - e, y - e) * (1.0f - f.at(x, y));
         col = {0.97f, 0.93f, 0.84f};
         return a * 0.55f;
@@ -376,19 +335,17 @@ void engraved(Ctx& c, const CovFn& m) {
     layer_box(c, f.x0, f.y0, f.x1, f.y1, [&](int x, int y, float, float, C3& col) {
         const float a = f.at(x, y);
         if (a <= 0.0f) return 0.0f;
-        const float sh = a * (1.0f - f.at(x - e, y - e));   // the cut's top-left wall
+        const float sh = a * (1.0f - f.at(x - e, y - e));
         col = mixc(C3{0.20f, 0.15f, 0.10f}, C3{0.05f, 0.035f, 0.02f}, sat(sh * 1.2f));
         return a;
     });
 }
 
-// ---- materials
 const C3 kBronze{0.54f, 0.39f, 0.21f};
 const C3 kBronzeSpec{1.0f, 0.86f, 0.60f};
 const C3 kOutline{0.03f, 0.025f, 0.02f};
 const C3 kStoneDark{0.17f, 0.155f, 0.14f};
 
-// the outward direction of an sdf (numerical gradient)
 template <class D>
 void grad(D d, float u, float v, float& gx, float& gy) {
     const float e = 0.002f;
@@ -398,8 +355,6 @@ void grad(D d, float u, float v, float& gx, float& gy) {
     if (l > 1e-9f) { gx /= l; gy /= l; } else { gx = 0; gy = 0; }
 }
 
-// a plate (any sdf shape): dark outline, a chamfered bronze bevel `bev` wide, a dark stone face (convex: >0
-// domed a little, <0 dished)
 template <class D>
 void plate(Ctx& c, D d, float bev, float dome) {
     const float o = 1.25f * c.px;
@@ -413,13 +368,11 @@ void plate(Ctx& c, D d, float bev, float dome) {
         if (in < o) {
             col = kOutline;
         } else if (in < o + bev) {
-            // the chamfer: rounded over its width (steep at the outside)
             const float t = (in - o) / bev;
             const float k = 1.35f * (1.0f - t * 0.6f);
             const V3 n = nrm({gx * k, gy * k, 1.0f});
             col = shade(kBronze, n, 0.22f, 0.95f, kBronzeSpec, 22.0f, 0.75f);
             col = col * (0.94f + 0.12f * grain(c.fx(x) * 1.7f, c.fy(y) * 1.7f));
-            // a dark seam where the bevel meets the face
             col = col * (1.0f - 0.55f * smooth(0.82f, 1.0f, t));
         } else {
             const V3 n = nrm({gx * dome * 0.6f, gy * dome * 0.6f, 1.0f});
@@ -432,8 +385,6 @@ void plate(Ctx& c, D d, float bev, float dome) {
     });
 }
 
-// a disc of diameter `dia`: dark outline, a rounded bronze rim, a groove and a face: a gem of colour `gem`
-// (gem_face true) or dark stone (concave when `dish`)
 void disc(Ctx& c, float dia, bool gem_face, C3 gem, bool dish) {
     const float R = dia * 0.5f, o = 1.25f * c.px;
     const float rim_in = R * 0.76f, face_r = R * 0.71f;
@@ -445,8 +396,8 @@ void disc(Ctx& c, float dia, bool gem_face, C3 gem, bool dish) {
         if (r > R - o) {
             col = kOutline;
         } else if (r > rim_in) {
-            const float t = (r - rim_in) / (R - o - rim_in);   // 0 inside .. 1 outside
-            const float s = 1.25f * std::cos(t * 3.14159f);     // the torus slope
+            const float t = (r - rim_in) / (R - o - rim_in);
+            const float s = 1.25f * std::cos(t * 3.14159f);
             const V3 n = nrm({-dx * s, -dy * s, 1.0f});
             col = shade(kBronze, n, 0.20f, 0.95f, kBronzeSpec, 26.0f, 0.85f);
             col = col * (0.94f + 0.12f * grain(c.fx(x) * 1.7f, c.fy(y) * 1.7f));
@@ -454,7 +405,6 @@ void disc(Ctx& c, float dia, bool gem_face, C3 gem, bool dish) {
             col = C3{0.05f, 0.04f, 0.03f};
         } else {
             const float q = r / face_r;
-            // the rim's shadow on the face (the side toward the light)
             const float toward = sat(-(dx * kL.x + dy * kL.y) / std::sqrt(kL.x * kL.x + kL.y * kL.y));
             const float shadow = smooth(0.62f, 1.0f, q) * (0.25f + 0.55f * toward);
             if (gem_face) {
@@ -462,7 +412,6 @@ void disc(Ctx& c, float dia, bool gem_face, C3 gem, bool dish) {
                 const float lq = std::sqrt((u + 0.18f * R) * (u + 0.18f * R) + (v + 0.22f * R) * (v + 0.22f * R)) / face_r;
                 C3 base = mixc(gem * 1.45f + C3{0.03f, 0.03f, 0.03f}, gem * 0.38f, sat(lq * 0.85f));
                 col = shade(base, n, 0.55f, 0.60f, C3{1.0f, 0.97f, 0.9f}, 40.0f, 0.55f);
-                // a soft glassy sheen top left
                 const float hx = (u + 0.30f * R) / (0.36f * R), hy = (v + 0.36f * R) / (0.22f * R);
                 const float sheen = sat(1.0f - (hx * hx + hy * hy)) * 0.22f;
                 col = col + C3{sheen, sheen, sheen * 0.95f};
@@ -478,7 +427,6 @@ void disc(Ctx& c, float dia, bool gem_face, C3 gem, bool dish) {
     });
 }
 
-// a key cap: dark outline, a gold-leaf edge, a chiselled stone bevel, a pale carved stone top
 void key_cap(Ctx& c, float cu, float cv0, float hw, float hh) {
     const float r = std::min(hw, hh) * 0.34f, o = 1.25f * c.px;
     const float leaf = std::max(0.042f * hh * 2.0f, 1.2f * c.px), bevel = 0.13f * hh * 2.0f;
@@ -501,7 +449,6 @@ void key_cap(Ctx& c, float cu, float cv0, float hw, float hh) {
             const C3 stone = C3{0.50f, 0.46f, 0.40f} * (0.88f + 0.24f * g);
             col = shade(stone, n, 0.42f, 0.70f, C3{1.0f, 0.95f, 0.85f}, 20.0f, 0.15f);
         } else {
-            // the top: slightly dished, lighter at the top, stone grain and faint veins
             const float t = sat((v - (cv0 - hh)) / (2.0f * hh));
             C3 stone = mixc(C3{0.66f, 0.62f, 0.55f}, C3{0.52f, 0.48f, 0.42f}, t);
             const float vein = std::fabs(std::sin((c.fx(x) * 0.21f + c.fy(y) * 0.13f) + g * 5.0f));
@@ -513,15 +460,13 @@ void key_cap(Ctx& c, float cu, float cv0, float hw, float hh) {
     });
 }
 
-// ---- sprites (cached per kind, label and pixel size)
 struct Sprite {
     int w = 0, h = 0;
-    float cx = 0, cy = 0;   // the icon's centre in the sprite's pixels
-    float width = 0;        // the icon's own width in pixels (no shadow margin)
-    std::vector<uint32_t> px;   // premultiplied BGRA
+    float cx = 0, cy = 0;
+    float width = 0;
+    std::vector<uint32_t> px;
 };
 
-// draw(ctx) paints an icon `wu` icon-heights wide; the sprite gets the shadow / glow margins
 template <class F>
 std::shared_ptr<Sprite> render(int hpx, float wu, F draw) {
     hpx = std::clamp(hpx, 8, 256);
@@ -536,7 +481,6 @@ std::shared_ptr<Sprite> render(int hpx, float wu, F draw) {
     c.cy = float(fh * S) * 0.5f;
     c.hi.init(fw * S, fh * S);
     draw(c);
-    // down to pixels (box filter over the S x S samples)
     std::vector<float> lo(size_t(fw) * fh * 4, 0.0f);
     const float k = 1.0f / float(S * S);
     for (int y = 0; y < fh; ++y)
@@ -550,7 +494,6 @@ std::shared_ptr<Sprite> render(int hpx, float wu, F draw) {
             float* d = &lo[(size_t(y) * fw + x) * 4];
             for (int i = 0; i < 4; ++i) d[i] = acc[i] * k;
         }
-    // the soft drop shadow (down right) and a faint warm glow, from the alpha
     auto blur = [&](std::vector<float>& a, int r) {
         std::vector<float> t(a.size());
         for (int pass = 0; pass < 3; ++pass) {
@@ -587,7 +530,6 @@ std::shared_ptr<Sprite> render(int hpx, float wu, F draw) {
     sp->px.resize(size_t(fw) * fh);
     const C3 glow{1.0f, 0.72f, 0.36f};
     for (size_t i = 0; i < sp->px.size(); ++i) {
-        // glow, then the shadow over it, then the icon over both
         const float ga = sat(gl[i] * 0.16f);
         float r = glow.r * ga, g = glow.g * ga, b = glow.b * ga, a = ga;
         const float sa = sat(sh[i] * 0.62f);
@@ -618,8 +560,6 @@ std::shared_ptr<Sprite> cached(const std::string& key, F make) {
     return s;
 }
 
-// `tint` (null: none): r g b multipliers 0..1 on the colour (the games' colour transform of the art the
-// icon stands for, e.g. a dimmed menu layer)
 void blit(Canvas& cv, const Sprite& s, float cx, float cy, float alpha, const float* tint = nullptr) {
     if (alpha <= 0.0f) return;
     const int x0 = int(std::lround(cx - s.cx)), y0 = int(std::lround(cy - s.cy));
@@ -648,15 +588,12 @@ void blit(Canvas& cv, const Sprite& s, float cx, float cy, float alpha, const fl
     }
 }
 
-// ---- the icons
-
 CovFn mask_fn(const Mask& m) { return [&m](float x, float y) { return m.at(x, y); }; }
 template <class D>
 CovFn sdf_fn(const Ctx& c, D d) {
     return [&c, d](float x, float y) { return c.cov(d(c.u(x), c.v(y))); };
 }
 
-// the face buttons' gems (muted, graded toward the games' warm palette)
 C3 gem_of(uint8_t in) {
     switch (in) {
         case bd::kPadA: return {0.17f, 0.40f, 0.14f};
@@ -682,7 +619,6 @@ void draw_label_gilded(Ctx& c, const char* s, float cap, float du, float dv) {
 void draw_bumper(Ctx& c, bool right) {
     const float hw = 0.74f, hh = 0.30f;
     auto d = [&](float u, float v) {
-        // the outer top corner rounder (the controller's shoulder)
         return right ? sd_rbox4(u, v, hw, hh, 0.13f, 0.27f, 0.11f, 0.11f) : sd_rbox4(u, v, hw, hh, 0.27f, 0.13f, 0.11f, 0.11f);
     };
     plate(c, d, 0.075f, 0.25f);
@@ -738,7 +674,6 @@ void draw_dpad(Ctx& c, int dir) {
     }
 }
 
-// a stick: dir -1 the whole stick, 0..3 a direction, 4 pressed in
 void draw_stick(Ctx& c, bool right, int dir) {
     disc(c, 0.96f, false, C3{}, true);
     if (dir == 4) {
@@ -756,7 +691,6 @@ void draw_stick(Ctx& c, bool right, int dir) {
     }
 }
 
-// the key caps: an upper-case label, or an arrow for the arrow keys
 int arrow_of(const std::string& lab) {
     if (lab == "Up") return 0;
     if (lab == "Down") return 1;
@@ -772,8 +706,6 @@ std::string upper(const std::string& s) {
 }
 float label_cap(const std::string& lab) { return lab.size() <= 2 ? 0.36f : 0.27f; }
 
-// the keys drawn with a symbol in the compact caps (a game's prompt leaves room for one button): 0 none, 1 Space,
-// 2 Enter, 3 Shift, 4 Backspace, 5 Tab
 int glyph_of(const std::string& lab) {
     if (lab == "Space") return 1;
     if (lab == "Enter") return 2;
@@ -783,32 +715,31 @@ int glyph_of(const std::string& lab) {
     return 0;
 }
 
-// the symbol (icon units around the cap's centre): an engraved key-top sign
 float sd_glyph(int g, float u, float v) {
     switch (g) {
-        case 1: {   // a space bar bracket
+        case 1: {
             const float bar = sd_rbox(u, v - 0.07f, 0.18f, 0.024f, 0.012f);
             const float l = sd_rbox(u + 0.156f, v, 0.024f, 0.07f, 0.012f);
             const float r = sd_rbox(u - 0.156f, v, 0.024f, 0.07f, 0.012f);
             return std::min(bar, std::min(l, r));
         }
-        case 2: {   // a return arrow
+        case 2: {
             const float down = sd_rbox(u - 0.13f, v + 0.05f, 0.026f, 0.11f, 0.01f);
             const float across = sd_rbox(u - 0.02f, v - 0.06f, 0.13f, 0.026f, 0.01f);
             const float head = sd_arrow(u + 0.15f, v - 0.06f, 0.13f, 2);
             return std::min(std::min(down, across), head);
         }
-        case 3: {   // a hollow up arrow
+        case 3: {
             const float head = sd_arrow(u, v + 0.06f, 0.17f, 0);
             const float stem = sd_rbox(u, v - 0.07f, 0.055f, 0.065f, 0.0f);
             return std::fabs(std::min(head, stem)) - 0.02f;
         }
-        case 4: {   // a left arrow with a long shaft
+        case 4: {
             const float head = sd_arrow(u + 0.13f, v, 0.14f, 2);
             const float shaft = sd_rbox(u - 0.04f, v, 0.14f, 0.026f, 0.01f);
             return std::min(head, shaft);
         }
-        default: {   // a right arrow to a bar
+        default: {
             const float head = sd_arrow(u - 0.08f, v, 0.13f, 3);
             const float shaft = sd_rbox(u + 0.06f, v, 0.10f, 0.026f, 0.01f);
             const float bar = sd_rbox(u - 0.17f, v, 0.022f, 0.1f, 0.01f);
@@ -817,14 +748,12 @@ float sd_glyph(int g, float u, float v) {
     }
 }
 
-// a key cap's label size and width (icon units). `compact`: the cap stays about one button wide (the games'
-// prompts): Space / Enter / Shift / Backspace / Tab show their key-top sign, other long names get smaller letters
 struct KeyFit { float cap, width; int glyph; };
 KeyFit key_fit(const std::string& lab, float hpx, bool compact) {
     if (lab.empty() || arrow_of(lab) >= 0) return {0.0f, 0.92f, 0};
     if (compact && glyph_of(lab)) return {0.0f, 0.96f, glyph_of(lab)};
     float cap = label_cap(lab);
-    const Mask m = text_mask(upper(lab), cap * hpx * 2.0f, 0, 0);   // measured at 2 samples a pixel
+    const Mask m = text_mask(upper(lab), cap * hpx * 2.0f, 0, 0);
     float tw = m.inkw / (hpx * 2.0f);
     if (compact && tw + 0.46f > 1.12f) {
         const float k = std::max(0.62f, (1.12f - 0.46f) / tw);
@@ -855,15 +784,12 @@ void draw_key(Ctx& c, float cu, float cv0, float hw, float hh, const std::string
     engraved(c, mask_fn(m));
 }
 
-// the sizes the sprites are made at: whole pixels up to 32, even above (an icon scaling in over a few frames then
-// makes a few sprites, not one a frame), at most 256
 int size_px(float h) {
     int p = int(std::lround(h));
     if (p > 32) p = (p + 1) & ~1;
     return std::clamp(p, 8, 256);
 }
 
-// the sprites themselves (apart from the cache below, so the atlas bakes the same pixels)
 std::shared_ptr<Sprite> make_pad(uint8_t in, int hpx) {
     float wu = 1.0f;
     if (in == bd::kPadLB || in == bd::kPadRB) wu = 1.52f;
@@ -879,7 +805,7 @@ std::shared_ptr<Sprite> make_pad(uint8_t in, int hpx) {
                 draw_stick(c, false, in - bd::kPadLsUp); break;
             case bd::kPadRsUp: case bd::kPadRsDown: case bd::kPadRsLeft: case bd::kPadRsRight:
                 draw_stick(c, true, in - bd::kPadRsUp); break;
-            case 0xfe: draw_stick(c, false, 4); break;   // (L3 / R3: see pad_icon)
+            case 0xfe: draw_stick(c, false, 4); break;
             case 0xff: draw_stick(c, true, 4); break;
             default: disc(c, 0.84f, false, C3{}, false); draw_label_gilded(c, "-", 0.3f, 0, 0); break;
         }
@@ -891,7 +817,6 @@ std::shared_ptr<Sprite> make_key(const std::string& lab, int hpx, bool compact) 
     return render(hpx, fit.width, [&](Ctx& c) { draw_key(c, 0.0f, 0.0f, fit.width * 0.5f, 0.45f, lab, 1.0f, &fit); });
 }
 
-// a whole stick on four keys (W A S D): a small cluster, the upper key over the middle of the lower row
 std::shared_ptr<Sprite> make_cluster(const std::string& u, const std::string& l, const std::string& d,
                                      const std::string& r, int hpx) {
     const float k = 0.47f, gap = 0.035f;
@@ -919,7 +844,6 @@ std::shared_ptr<Sprite> cluster_sprite(const std::string& u, const std::string& 
     return cached("c" + u + l + d + r + "/" + std::to_string(hpx), [&] { return make_cluster(u, l, d, r, hpx); });
 }
 
-// the key cap label of an action ("" when no key is bound)
 std::string key_label(int action, int which = 0) {
     const bd::Binding b = bd::get(bd::Action(action));
     const uint16_t k = which == 0 ? (b.key[0] ? b.key[0] : b.key[1]) : b.key[1];
@@ -930,9 +854,8 @@ uint8_t pad_of(int action) {
     if (action == -2) return bd::kPadRS;
     return bd::get(bd::Action(action)).pad;
 }
-// the four keys of a whole stick, when they all are single characters
 bool stick_keys(int action, std::string k[4]) {
-    const int base = action == -1 ? bd::kLsUp : bd::kRsUp;   // up, down, left, right
+    const int base = action == -1 ? bd::kLsUp : bd::kRsUp;
     for (int i = 0; i < 4; ++i) {
         k[i] = key_label(base + i);
         if (k[i].size() != 1 && arrow_of(k[i]) < 0) return false;
@@ -951,15 +874,13 @@ std::shared_ptr<Sprite> action_sprite(int action, int set, int hpx, bool compact
         return key_sprite(l.empty() ? "-" : l, hpx, compact);
     }
     uint8_t p = pad_of(action);
-    // L3 / R3 bound to the stick buttons: the pressed-in stick
     if (p == bd::kPadLS && action == bd::kL3) p = 0xfe;
     if (p == bd::kPadRS && action == bd::kR3) p = 0xff;
     return pad_sprite(p, hpx);
 }
 
-using BakedSprite = Sprite;   // (the atlas below has its own Sprite)
+using BakedSprite = Sprite;
 
-// arrow_of without a std::string (the atlas's frame path)
 int arrow_of_c(const char* l) {
     if (!std::strcmp(l, "Up")) return 0;
     if (!std::strcmp(l, "Down")) return 1;
@@ -968,7 +889,7 @@ int arrow_of_c(const char* l) {
     return -1;
 }
 
-}  // namespace
+}
 
 void pad_icon(Canvas& c, float cx, float cy, float h, uint8_t in, float alpha) {
     const auto s = pad_sprite(in, size_px(h));
@@ -992,42 +913,22 @@ void action_icon(Canvas& c, float cx, float cy, float h, int action, int set, fl
     blit(c, *s, cx, cy, alpha, tint);
 }
 
-// ---- the icon atlas: the icons the overlay draws over the games, baked off the frame path.
-//
-// Earlier versions made each icon on the RSX thread the first time it was drawn at a pixel size (4-8x supersampled: 1 to
-// 360 ms an icon), and the overlay cleared, drew and uploaded a picture of the whole window every frame an icon was
-// up. A prompt's first frames (and every frame of its zoom-in, each a new size) stalled the flip: frame drops.
-// Now two baker threads (below normal priority) make the icons with the same code (make_pad / make_key /
-// make_cluster: the same pixels), and the RSX thread only copies a finished icon once into a page of the atlas
-// (atlas::take_uploads) and draws quads from it (atlas::find, pc_overlay.cpp icon_quads, d3d12.cpp draw_overlay):
-//   - at the first frame every icon of the current bindings (both sets: Xbox and keys) is queued at the ladder
-//     sizes kLadder, so an icon of any size has a near one baked before any prompt shows;
-//   - an icon drawn at a size not baked yet is drawn from the nearest baked size (scaled on the GPU: a box filter
-//     over each pixel's footprint), and once that size has been asked for in two frames it is baked too and drawn
-//     1:1 from then on (the same pixels as before). A size seen in one frame only (a zoom-in step) is not baked;
-//   - when the bindings change the new icons are queued again (the old ones stay);
-//   - nothing on the frame path allocates, renders or calls GDI: find() reads fixed tables, take_uploads copies
-//     what the bakers finished (a budget a frame).
 namespace atlas {
 namespace {
 
-constexpr int kLadder[] = {64, 45, 90, 32, 128, 23, 181, 16, 12};   // the sizes baked up front, most used first
+constexpr int kLadder[] = {64, 45, 90, 32, 128, 23, 181, 16, 12};
 
-// an icon's art: kind << 56 | payload. 1 a controller input (its PadInput, 0xfe / 0xff L3 / R3), 2 a key cap (vk;
-// bit 16: a blank cap when vk is 0, else "-"), 3 the compact cap of a key (the same payload), 4 four keys of a
-// stick (vk up | left << 8 | down << 16 | right << 24, each below 256)
 constexpr uint64_t kArtPad = 1, kArtKey = 2, kArtKeyCompact = 3, kArtCluster = 4;
 uint64_t art(uint64_t kind, uint64_t payload) { return kind << 56 | payload; }
 
 const char* vk_label(uint16_t vk, bool blank) { return vk ? bd::key_name(vk) : blank ? "" : "-"; }
 
-// an action's icon art under the current bindings (action_sprite's choice, without making anything)
 uint64_t art_of(int action, int set, bool compact) {
     if (set == 2) {
         uint16_t vk = 0;
         bool blank = false;
         if (action == -1 || action == -2) {
-            const int base = action == -1 ? bd::kLsUp : bd::kRsUp;   // up, down, left, right
+            const int base = action == -1 ? bd::kLsUp : bd::kRsUp;
             uint16_t k[4];
             bool all = true;
             for (int i = 0; i < 4 && all; ++i) {
@@ -1045,7 +946,6 @@ uint64_t art_of(int action, int set, bool compact) {
             vk = b.key[0] ? b.key[0] : b.key[1];
         }
         const uint64_t payload = uint64_t(vk) | (blank ? 1ull << 16 : 0ull);
-        // a one-character cap (or an arrow, or none) is the same compact or not
         const char* l = vk_label(vk, blank);
         const bool same = !compact || std::strlen(l) <= 1 || arrow_of_c(l) >= 0;
         return art(same ? kArtKey : kArtKeyCompact, payload);
@@ -1056,7 +956,6 @@ uint64_t art_of(int action, int set, bool compact) {
     return art(kArtPad, p);
 }
 
-// (a baker) the art's sprite at a size: the same code as the synchronous cache's
 std::shared_ptr<BakedSprite> make_art(uint64_t a, int hpx) {
     const uint64_t kind = a >> 56, pl = a & ((1ull << 56) - 1);
     switch (kind) {
@@ -1083,17 +982,16 @@ struct Done {
     std::shared_ptr<BakedSprite> sprite;
 };
 
-// what the bakers and the RSX thread share (made once, never freed: the bakers outlive static destruction)
 struct Shared {
     std::mutex lock;
     std::condition_variable cv;
-    Job urgent[256];                  // the RSX thread's requests (a ring)
+    Job urgent[256];
     unsigned urgent_head = 0, urgent_n = 0;
-    std::vector<Job> base;            // the ladder jobs, in order
+    std::vector<Job> base;
     size_t base_pos = 0;
-    bool rescan = false;              // the bindings changed: queue the new icons' ladders
-    std::atomic<bool> forget_dynamic{false};   // the RSX thread dropped the sizes baked on request
-    std::vector<Done> done;           // finished, for take_uploads
+    bool rescan = false;
+    std::atomic<bool> forget_dynamic{false};
+    std::vector<Done> done;
     size_t done_bytes = 0;
 };
 Shared* g_sh = nullptr;
@@ -1102,7 +1000,6 @@ struct KeyHash {
     size_t operator()(const std::pair<uint64_t, int>& k) const { return std::hash<uint64_t>()(k.first * 0x9e3779b97f4a7c15ull ^ uint64_t(k.second)); }
 };
 
-// (a baker) every icon art the current bindings can show, both sets
 void collect_arts(std::vector<uint64_t>& out) {
     const int first = bd::icon_set() == 2 ? 2 : 1;
     for (int pass = 0; pass < 2; ++pass) {
@@ -1119,7 +1016,7 @@ void baker() {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     Shared& sh = *g_sh;
     static std::mutex keys_lock;
-    static std::unordered_set<std::pair<uint64_t, int>, KeyHash> base_keys, dyn_keys;   // made or being made
+    static std::unordered_set<std::pair<uint64_t, int>, KeyHash> base_keys, dyn_keys;
     for (;;) {
         Job j{};
         {
@@ -1159,10 +1056,8 @@ void baker() {
     }
 }
 
-// ---- the RSX thread's side: fixed tables, no allocation
-
 struct Ent {
-    uint64_t art = 0;   // 0: empty
+    uint64_t art = 0;
     int hpx = 0;
     bool dyn = false;
     atlas::Sprite s;
@@ -1174,7 +1069,7 @@ int g_tab_n = 0;
 struct ArtSizes {
     uint64_t art = 0;
     int n = 0;
-    uint16_t sizes[48];   // ascending
+    uint16_t sizes[48];
 };
 constexpr int kArts = 1024;
 ArtSizes g_arts[kArts];
@@ -1182,9 +1077,9 @@ ArtSizes g_arts[kArts];
 struct Req {
     uint64_t art = 0;
     int hpx = 0;
-    int frames = 0;         // frames it was asked for in
-    unsigned last = 0;      // the frame it was last asked for in
-    unsigned asked = 0;     // the frame it was sent to the bakers (0: not)
+    int frames = 0;
+    unsigned last = 0;
+    unsigned asked = 0;
 };
 constexpr int kReqs = 1024;
 Req g_reqs[kReqs];
@@ -1231,7 +1126,6 @@ void tab_add(uint64_t a, int hpx, bool dyn, const atlas::Sprite& s) {
     }
 }
 
-// the pages: shelves of icons of about the same height
 struct Shelf {
     int y, h, x;
 };
@@ -1260,7 +1154,6 @@ bool page_place(Page& p, int w, int h, int& x, int& y) {
     return true;
 }
 
-// the icons baked on request dropped (their pages free again): the tables rebuilt from the up-front ones
 void drop_dynamic() {
     for (Page& p : g_pages)
         if (p.used && p.dyn) p = Page{};
@@ -1278,7 +1171,7 @@ void drop_dynamic() {
 }
 
 bool place(int w, int h, bool dyn, int& page, int& x, int& y) {
-    w += 2;   // (a blank texel between icons)
+    w += 2;
     h += 2;
     for (int round = 0; round < 2; ++round) {
         for (int i = 0; i < kMaxPages; ++i)
@@ -1295,7 +1188,6 @@ bool place(int w, int h, bool dyn, int& page, int& x, int& y) {
                     return true;
                 }
             }
-        // full: the icons baked on request go (they are baked again when asked for)
         bool any = false;
         for (const Page& p : g_pages) any |= p.used && p.dyn;
         if (!any) return false;
@@ -1312,14 +1204,13 @@ void ask(uint64_t a, int hpx) {
     g_sh->cv.notify_one();
 }
 
-// an exact size wanted: baked once it has been asked for in two frames (again after 10 s if it never came)
 void want(uint64_t a, int hpx, bool first_of_art) {
     size_t i = slot(a, hpx, kReqs);
     for (int k = 0; k < kReqs; ++k, i = (i + 1) & (kReqs - 1))
         if (!g_reqs[i].art || (g_reqs[i].art == a && g_reqs[i].hpx == hpx)) break;
     Req& r = g_reqs[i];
     if (!r.art) {
-        if (g_reqs_n >= kReqs * 3 / 4) {   // (full: start again)
+        if (g_reqs_n >= kReqs * 3 / 4) {
             for (Req& q : g_reqs) q = Req{};
             g_reqs_n = 0;
             return want(a, hpx, first_of_art);
@@ -1348,7 +1239,7 @@ uint32_t bindings_sum() {
     return h;
 }
 
-}  // namespace
+}
 
 void take_uploads(UploadFn fn, void* ctx) {
     static bool started = false;
@@ -1359,7 +1250,6 @@ void take_uploads(UploadFn fn, void* ctx) {
         for (int i = 0; i < 2; ++i) std::thread(baker).detach();
     }
     ++g_frame;
-    // (the bindings changed: the new icons' ladders are queued)
     static uint32_t sum = bindings_sum();
     if (const uint32_t now = bindings_sum(); now != sum) {
         sum = now;
@@ -1367,7 +1257,6 @@ void take_uploads(UploadFn fn, void* ctx) {
         g_sh->rescan = true;
         g_sh->cv.notify_one();
     }
-    // the finished icons, up to a budget a frame (the rest next frame)
     static std::vector<Done> work;
     {
         std::lock_guard lk(g_sh->lock);
@@ -1397,7 +1286,7 @@ void take_uploads(UploadFn fn, void* ctx) {
         fn(ctx, s.page, s.x, s.y, s.w, s.h, sp.px.data());
         tab_add(d.art, d.hpx, !d.base, s);
     }
-    work.clear();   // (the pixels are on the GPU now)
+    work.clear();
 }
 
 bool find(int action, int set, float h, bool compact, Sprite& s, float& scale) {
@@ -1412,7 +1301,6 @@ bool find(int action, int set, float h, bool compact, Sprite& s, float& scale) {
     const ArtSizes* z = art_find(a, false);
     want(a, hpx, !z || z->n == 0);
     if (!z || z->n == 0) return false;
-    // the smallest baked size above (drawn smaller), else the largest
     int best = z->sizes[z->n - 1];
     for (int i = 0; i < z->n; ++i)
         if (z->sizes[i] >= hpx) {
@@ -1426,6 +1314,6 @@ bool find(int action, int set, float h, bool compact, Sprite& s, float& scale) {
     return true;
 }
 
-}  // namespace atlas
+}
 
-}  // namespace gowc::platform::ui
+}

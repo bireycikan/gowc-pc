@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the GS/VU packet builder (GOW1 gs_packet_build 0x1e6024,
-// src/gow1/render/gs_packet.cpp, not built for gow2). Each object linked in one slot of the frame tables gets a
-// 0x130-byte GS packet node, its shader fill, vertices, and (when the object has one) a type-3 Renderer_SPU job.
-// The same flow as GOW1; GOW2 differences: the object packet is view_object_packet2 (view.cpp), the job's step is
-// the system's own (c13_part_step2) and its +0xdc word is not written, the extra object hangs at
-// +0xd0 -> +8 -> +0 -> +0x54 -> +0x44 (GOW1 +0x64 -> +0x38), and the sort entry's key is 0x8060000000000000 with
-// +8 zero (GOW1 0x8040000000000000 / 0xdeadbeef).
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/draw_context.h"
@@ -19,37 +12,36 @@
 #include "sdk/ps3std/vector.h"
 
 extern "C" {
-extern gowc::u8 g_00826d48;   // set: type-5 objects get no job and no sort entry (GOW1 0x6d2138 g_gs_skip_type5)
+extern gowc::u8 g_00826d48;
 }
 
 namespace gowc::engine {
 struct C13Part;
-f32 c13_part_step2(C13Part* p);   // 0x28c05c (c13_frame2.cpp)
-}  // namespace gowc::engine
+f32 c13_part_step2(C13Part* p);
+}
 
 namespace gowc::render {
 
-extern u8 g_renderer_state[];   // 0x6ba098 (renderer_state.cpp)
-void view_object_packet2(DrawXformPacket* out, View* view, engine::WorldNode* node);   // 0x2de97c (view.cpp)
-u32 primitive_gcm(s32 kind);    // 0x14df7c (src/engine/render/gs_packet_draw.cpp)
+extern u8 g_renderer_state[];
+void view_object_packet2(DrawXformPacket* out, View* view, engine::WorldNode* node);
+u32 primitive_gcm(s32 kind);
 
 namespace {
 
-// the frame's GS packets (the opaque sort list R+0xf4950, 0x7ae9e8) and their handles (R+0x134958, 0x7ee9f0)
 DrawList& gs_draw_list2() { return *reinterpret_cast<DrawList*>(g_renderer_state + 0xf4950); }
 ps3std::vector<be<u32>>& gs_packet_handles2() {
     return *reinterpret_cast<ps3std::vector<be<u32>>*>(g_renderer_state + 0x134958);
 }
 
 struct GsVuJob2 {
-    be<u32> type;                            // 0x00 3
+    be<u32> type;                            // 0x00
     be<u32> vram_addr;                       // 0x04
     be<u32> vram_offset;                     // 0x08
     be<u32> size;                            // 0x0c
     be<u32> primitive;                       // 0x10
     be<u32> obj_17c;                         // 0x14
-    be<u32> rec;                             // 0x18 def+0x6c
-    be<u32> rec_data;                        // 0x1c *(rec+8)+0xf0
+    be<u32> rec;                             // 0x18
+    be<u32> rec_data;                        // 0x1c
     be<u32> vb_data;                         // 0x20
     be<u32> vb_bytes;                        // 0x24
     DrawXformPacket xform;                   // 0x28
@@ -59,12 +51,10 @@ struct GsVuJob2 {
     be<u16> obj_15a;                         // 0xd6
     be<u16> tex_w;                           // 0xd8
     be<u16> tex_h;                           // 0xda
-    be<u32> _dc;                             // 0xdc (not written by GOW2)
+    be<u32> _dc;                             // 0xdc
 };
 static_assert(sizeof(GsVuJob2) == 0xe0);
 
-// the pass kind of a slot (inlined; GOW1 slot_kind): slots 0, 1, 6 over, 2 and 4 subtract, 3 add (GOW2 leaves
-// slot 5 and slots above 6 with whatever the register held; 0 here, as GOW1)
 u32 slot_kind2(u32 slot) {
     if (slot > 6) return 0;
     const u32 bit = 1u << slot;
@@ -77,9 +67,9 @@ u32 slot_kind2(u32 slot) {
 u8* p8(const u8* b, u32 o) { return ptr<u8>(u32(*reinterpret_cast<const be<u32>*>(b + o))); }
 u32 w32(const u8* b, u32 o) { return u32(*reinterpret_cast<const be<u32>*>(b + o)); }
 
-}  // namespace
+}
 
-// @gow2 002df010  (GOW1 gs_packet_build 0x1e6024) one slot of the frame tables: a GS/VU packet per linked object
+// @gow2 002df010
 void gs_packet_build2(u8* tables, u32 group, u32 kind, u32 slot) {
     auto* head = reinterpret_cast<be<u32>*>(tables + 0x118 + 8 * (kind * 7 + group * 0x23 + slot));
     if (!u32(*head)) return;
@@ -134,7 +124,7 @@ void gs_packet_build2(u8* tables, u32 group, u32 kind, u32 slot) {
         case 5: attr = 0x25; vcount = n * 60; prim = 0; break;
         case 7: attr = 5; vcount = n * 2; prim = 3; break;
         case 1: case 2: case 3: case 8: case 9: attr = 0x25; vcount = n * 6; prim = 0; break;
-        default: vertices = false; break;   // 6 and above 9
+        default: vertices = false; break;
         }
         u32 vb_bytes = 0;
         if (vertices) {
@@ -159,7 +149,6 @@ void gs_packet_build2(u8* tables, u32 group, u32 kind, u32 slot) {
         job.vb_bytes = vb_bytes;
         job.xform = xform;
 
-        // the view rebuilt first when dirty or its first camera's flags word has bit 0 or 1
         engine::Camera* cam0 = nullptr;
         ViewLink* ring = reinterpret_cast<ViewLink*>(&view->cameras);
         if (view->cameras.next.get() != ring) cam0 = view->cameras.next->camera.get();
@@ -192,4 +181,4 @@ void gs_packet_build2(u8* tables, u32 group, u32 kind, u32 slot) {
     mem::heap_pop();
 }
 
-}  // namespace gowc::render
+}

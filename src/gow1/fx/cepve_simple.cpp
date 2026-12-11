@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CEPVESimple_emitterPV (vt 0x4d8988).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,8 +11,8 @@ namespace gowc::fx {
 
 struct CepveSimple {
     bep<const void> vt;              // +0x00
-    SharedPtr<VectorEval> a;         // +0x04  property 0xbf5a86a3
-    SharedPtr<VectorEval> b;         // +0x0c  property 0x47aeb4ff
+    SharedPtr<VectorEval> a;         // +0x04
+    SharedPtr<VectorEval> b;         // +0x0c
 };
 GOWC_OFFSET(CepveSimple, a, 0x04);
 GOWC_OFFSET(CepveSimple, b, 0x0c);
@@ -57,7 +56,6 @@ static void bind_vector_child(SharedPtr<VectorEval>& slot, EvalLoadCtx* ctx, u16
 // @gow1 00287724 @gow2 001a7f74 @gow1 002872cc @gow2 001a7b1c
 void cepve_simple_dtor(CepveSimple* self) {
     self->vt = reinterpret_cast<const void*>(&g_cepve_simple_vt);
-    // PS3 releases pn at +0x10 then +0x08 (b then a)
     release_eval(self->b);
     release_eval(self->a);
     self->vt = &g_eval_base_vt;
@@ -106,5 +104,5 @@ u32 cepve_simple_serialize(CepveSimple* self, EvalBinWriter* w, void* helper) {
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}
 

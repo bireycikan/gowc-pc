@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: tinyxml.cpp, second half (0x2fac68..0x3010fc).
-//
-// Documents (construction, loading, error state), declarations, text and attribute values, element
-// copying and attribute setting by C string, streaming of attributes/text/declarations, and the
-// small TiXmlBase helpers (UTF-8 encoding, character classes, whitespace, StringEqual, Stamp).
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -13,15 +8,12 @@
 #include "gow1/xml/tinyxml.h"
 
 extern "C" {
-extern gowc::u8 g_008106ac;                 // this file's ios_base::Init object
-extern gowc::u8 g_008106ad;                 // this file's _Winit object
+extern gowc::u8 g_008106ac;
+extern gowc::u8 g_008106ad;
 }
 
 namespace gowc::xml {
 
-// ---------------------------------------------------------------------------------------------- TiXmlDocument
-
-// ClearError(), inlined into the constructors
 static void document_clear_error(TiXmlDocument* self) {
     self->error = false;
     self->errorId = 0;
@@ -30,7 +22,6 @@ static void document_clear_error(TiXmlDocument* self) {
     self->errorLocation.col = 0;
 }
 
-// The members every TiXmlDocument constructor sets up before its body
 static void document_construct_members(TiXmlDocument* self) {
     node_construct(self, NODE_DOCUMENT);
     self->vt = &g_document_vt;
@@ -41,7 +32,6 @@ static void document_construct_members(TiXmlDocument* self) {
     self->tabsize = 4;
 }
 
-// TiXmlDocument()
 // @gow1 002fac68 @gow2 0034bb20
 // @gow1 002fce08 @gow2 0034dcc0
 void document_construct(TiXmlDocument* self) {
@@ -49,7 +39,6 @@ void document_construct(TiXmlDocument* self) {
     document_clear_error(self);
 }
 
-// TiXmlDocument(const char* documentName)
 // @gow1 002fc650 @gow2 0034d508
 // @gow1 002fd550 @gow2 0034e408
 void document_construct(TiXmlDocument* self, const char* document_name) {
@@ -58,7 +47,6 @@ void document_construct(TiXmlDocument* self, const char* document_name) {
     document_clear_error(self);
 }
 
-// TiXmlDocument(const std::string& documentName)
 // @gow1 002fc41c @gow2 0034d2d4
 // @gow1 002fc990 @gow2 0034d848
 void document_construct(TiXmlDocument* self, const StdString* document_name) {
@@ -67,8 +55,6 @@ void document_construct(TiXmlDocument* self, const StdString* document_name) {
     document_clear_error(self);
 }
 
-// Reads the whole file, turns CR LF and lone CR into LF, and parses the result. The read buffer is
-// not freed when fread fails (as in the PS3 code).
 // @gow1 002fd890 @gow2 0034e748
 bool document_load_file(TiXmlDocument* self, File* file, TiXmlEncoding encoding) {
     if (!file) {
@@ -76,14 +62,13 @@ bool document_load_file(TiXmlDocument* self, File* file, TiXmlEncoding encoding)
         return false;
     }
 
-    // Delete the existing data
     node_clear(self);
     self->location.row = -1;
     self->location.col = -1;
 
-    fn_0031bab8(file, 0, 2);   // SEEK_END
+    fn_0031bab8(file, 0, 2);
     s32 length = fn_0031bb2c(file);
-    fn_0031bab8(file, 0, 0);   // SEEK_SET
+    fn_0031bab8(file, 0, 0);
 
     if (length == 0) {
         document_set_error(self, TIXML_ERROR_DOCUMENT_EMPTY, nullptr, nullptr, TIXML_ENCODING_UNKNOWN);
@@ -107,7 +92,7 @@ bool document_load_file(TiXmlDocument* self, File* file, TiXmlEncoding encoding)
     const char* p = buf;
     while (*p) {
         if (*p == '\n') {
-            str_append(&data, last_pos, u32(p - last_pos + 1));   // the LF too
+            str_append(&data, last_pos, u32(p - last_pos + 1));
             ++p;
             last_pos = p;
         } else if (*p == '\r') {
@@ -132,7 +117,6 @@ bool document_load_file(TiXmlDocument* self, File* file, TiXmlEncoding encoding)
     return ok;
 }
 
-// The document's value becomes filename
 // @gow1 002fdfe8 @gow2 0034eea0
 bool document_load_file(TiXmlDocument* self, const char* filename, TiXmlEncoding encoding) {
     str_assign(&self->value, filename);
@@ -146,7 +130,6 @@ bool document_load_file(TiXmlDocument* self, const char* filename, TiXmlEncoding
     return result;
 }
 
-// Loads the file named by the document's value
 // @gow1 002fe234 @gow2 0034f0ec
 bool document_load_file(TiXmlDocument* self, TiXmlEncoding encoding) {
     StringToBuffer f;
@@ -156,15 +139,12 @@ bool document_load_file(TiXmlDocument* self, TiXmlEncoding encoding) {
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlText
-
 // @gow1 00300784 @gow2 0035163c
 void text_copy_to(const TiXmlText* self, TiXmlText* target) {
     node_copy_to(self, target);
     target->cdata = self->cdata;
 }
 
-// new TiXmlText(""), then CopyTo
 // @gow1 002fae60 @gow2 0034bd18
 TiXmlNode* text_clone(const TiXmlNode* self) {
     auto* clone = static_cast<TiXmlText*>(mem::alloc(sizeof(TiXmlText)));
@@ -176,7 +156,6 @@ TiXmlNode* text_clone(const TiXmlNode* self) {
     return clone;
 }
 
-// <![CDATA[value]]>, or the value with entities escaped
 // @gow1 002fd464 @gow2 0034e31c
 void text_stream_out(const TiXmlBase* self, StdOStream* out) {
     auto* t = static_cast<const TiXmlText*>(self);
@@ -187,7 +166,6 @@ void text_stream_out(const TiXmlBase* self, StdOStream* out) {
     }
 }
 
-// True if the text is only whitespace
 // @gow1 00300f44 @gow2 00351dfc
 bool text_blank(const TiXmlText* self) {
     for (u32 i = 0; i < self->value.length(); ++i) {
@@ -195,8 +173,6 @@ bool text_blank(const TiXmlText* self) {
     }
     return true;
 }
-
-// ---------------------------------------------------------------------------------------------- TiXmlAttribute
 
 // @gow1 002fb048 @gow2 0034bf00
 void attribute_set_int_value(TiXmlAttribute* self, int value) {
@@ -212,9 +188,8 @@ void attribute_set_double_value(TiXmlAttribute* self, double value) {
     str_assign(&self->value, buf);
 }
 
-// name="value", or name='value' when the value holds a double quote
 // @gow1 002fcbc4 @gow2 0034da7c
-void attribute_print(const TiXmlBase* self, File* cfile, s32 /*depth*/) {
+void attribute_print(const TiXmlBase* self, File* cfile, s32) {
     auto* a = static_cast<const TiXmlAttribute*>(self);
     StdString n, v;
     str_construct(&n);
@@ -246,9 +221,6 @@ void attribute_stream_out(const TiXmlBase* self, StdOStream* out) {
     ostream_put_cstr(out, quote);
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlDeclaration
-
-// TiXmlDeclaration(const char* version, const char* encoding, const char* standalone)
 // @gow1 002fb9bc @gow2 0034c874
 // @gow1 002fbeec @gow2 0034cda4
 void declaration_construct(TiXmlDeclaration* self, const char* version, const char* encoding,
@@ -271,14 +243,12 @@ void declaration_copy_to(const TiXmlDeclaration* self, TiXmlDeclaration* target)
     str_assign(&target->standalone, &self->standalone);
 }
 
-// operator=: Clear() then copy.CopyTo(this)
 // @gow1 002fb374 @gow2 0034c22c
 void declaration_assign(TiXmlDeclaration* self, const TiXmlDeclaration* copy) {
     node_clear(self);
     declaration_copy_to(copy, self);
 }
 
-// TiXmlDeclaration(const TiXmlDeclaration&)
 // @gow1 002fb4ac @gow2 0034c364
 // @gow1 002fb658 @gow2 0034c510
 void declaration_construct_copy(TiXmlDeclaration* self, const TiXmlDeclaration* copy) {
@@ -302,7 +272,6 @@ TiXmlNode* declaration_clone(const TiXmlNode* self) {
     return clone;
 }
 
-// <?xml version="..." encoding="..." standalone="..." ?> with the empty parts left out
 // @gow1 002fd278 @gow2 0034e130
 void declaration_stream_out(const TiXmlBase* self, StdOStream* out) {
     auto* d = static_cast<const TiXmlDeclaration*>(self);
@@ -325,17 +294,12 @@ void declaration_stream_out(const TiXmlBase* self, StdOStream* out) {
     ostream_put_cstr(out, "?>");
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlComment / TiXmlUnknown
-
 // @gow1 002fe304 @gow2 0034f1bc
 void comment_copy_to(const TiXmlComment* self, TiXmlComment* target) { node_copy_to(self, target); }
 
 // @gow1 002ffca8 @gow2 00350b60
 void unknown_copy_to(const TiXmlUnknown* self, TiXmlUnknown* target) { node_copy_to(self, target); }
 
-// ---------------------------------------------------------------------------------------------- TiXmlElement
-
-// Sets an existing attribute's value or appends a new attribute (no check on the allocation)
 // @gow1 002fe8cc @gow2 0034f784
 void element_set_attribute(TiXmlElement* self, const char* name, const char* value) {
     StdString n, v;
@@ -348,7 +312,6 @@ void element_set_attribute(TiXmlElement* self, const char* name, const char* val
     if (node) {
         str_assign(&node->value, value);
     } else {
-        // new TiXmlAttribute(name, value)
         auto* attrib = static_cast<TiXmlAttribute*>(mem::alloc(sizeof(TiXmlAttribute)));
         base_construct(attrib, &g_base_vt);
         attrib->vt = &g_attribute_vt;
@@ -359,7 +322,6 @@ void element_set_attribute(TiXmlElement* self, const char* name, const char* val
         attrib->document = nullptr;
         attrib->prev = nullptr;
         attrib->next = nullptr;
-        // attributeSet.Add
         TiXmlAttribute* sentinel = &self->attributeSet.sentinel;
         TiXmlAttribute* old_prev = sentinel->prev;
         attrib->next = sentinel;
@@ -385,7 +347,6 @@ void element_set_double_attribute(TiXmlElement* self, const char* name, double v
     element_set_attribute(self, name, buf);
 }
 
-// Node part, every attribute, and clones of every child
 // @gow1 002fef84 @gow2 0034fe3c
 void element_copy_to(const TiXmlElement* self, TiXmlElement* target) {
     node_copy_to(self, target);
@@ -401,14 +362,12 @@ void element_copy_to(const TiXmlElement* self, TiXmlElement* target) {
     }
 }
 
-// operator=: ClearThis() then base.CopyTo(this)
 // @gow1 002ff208 @gow2 003500c0
 void element_assign(TiXmlElement* self, const TiXmlElement* base) {
     element_clear_this(self);
     element_copy_to(base, self);
 }
 
-// TiXmlElement(const TiXmlElement&)
 // @gow1 002ff480 @gow2 00350338
 // @gow1 002ffa10 @gow2 003508c8
 void element_construct_copy(TiXmlElement* self, const TiXmlElement* copy) {
@@ -420,7 +379,6 @@ void element_construct_copy(TiXmlElement* self, const TiXmlElement* copy) {
     element_copy_to(copy, self);
 }
 
-// new TiXmlElement(Value()), then CopyTo
 // @gow1 002ff718 @gow2 003505d0
 TiXmlNode* element_clone(const TiXmlNode* self) {
     auto* clone = static_cast<TiXmlElement*>(mem::alloc(sizeof(TiXmlElement)));
@@ -429,10 +387,6 @@ TiXmlNode* element_clone(const TiXmlNode* self) {
     return clone;
 }
 
-// ---------------------------------------------------------------------------------------------- operator<<(string&, node)
-
-// basic_stringbuf::str() (inlined): [pbase, max(pptr, seekhigh)) when writable, else
-// [eback, egptr) when readable, else empty
 void ostringstream_str(const OStringStream* os, StdString* result) {
     str_construct(result);
     const StringBuf* sb = &os->sb;
@@ -448,11 +402,10 @@ void ostringstream_str(const OStringStream* os, StdString* result) {
     }
 }
 
-// out += the node streamed through a std::ostringstream (its destructor inlined: ~basic_ostringstream)
 // @gow1 002ffe58 @gow2 00350d10
 StdString* string_put_node(StdString* out, const TiXmlNode* base) {
     OStringStream os;
-    ostringstream_construct(&os, 2);   // ios::out
+    ostringstream_construct(&os, 2);
     stream_out(base, &os);
     StdString s;
     ostringstream_str(&os, &s);
@@ -462,9 +415,6 @@ StdString* string_put_node(StdString* out, const TiXmlNode* base) {
     return out;
 }
 
-// ---------------------------------------------------------------------------------------------- TiXmlBase helpers
-
-// Writes input as 1 to 4 UTF-8 bytes; length 0 when it is out of range
 // @gow1 00300968 @gow2 00351820
 void base_convert_utf32_to_utf8(u32 input, char* output, s32* length) {
     const u32 BYTE_MASK = 0xbf;
@@ -506,20 +456,18 @@ void base_convert_utf32_to_utf8(u32 input, char* output, s32* length) {
     }
 }
 
-// isalpha for ASCII; every byte from 127 up counts as a letter (UTF-8 lead/trail bytes)
 // @gow1 00300a7c @gow2 00351934
-int base_is_alpha(u8 any_byte, TiXmlEncoding /*encoding*/) {
+int base_is_alpha(u8 any_byte, TiXmlEncoding) {
     if (any_byte < 127) return std::isalpha(any_byte);
     return 1;
 }
 
 // @gow1 00300ab0 @gow2 00351968
-int base_is_alnum(u8 any_byte, TiXmlEncoding /*encoding*/) {
+int base_is_alnum(u8 any_byte, TiXmlEncoding) {
     if (any_byte < 127) return std::isalnum(any_byte);
     return 1;
 }
 
-// Advances the cursor from the last stamp to now, counting rows, tab stops and UTF-8 characters
 // @gow1 00300ae4 @gow2 0035199c
 void parsing_data_stamp(TiXmlParsingData* self, const char* now, TiXmlEncoding encoding) {
     const s32 tabsize = self->tabsize;
@@ -533,7 +481,6 @@ void parsing_data_stamp(TiXmlParsingData* self, const char* now, TiXmlEncoding e
         const u8* pu = reinterpret_cast<const u8*>(p);
         switch (*pu) {
         case 0:
-            // Out of input: the cursor is left as it was
             return;
         case '\r':
             ++row;
@@ -554,7 +501,6 @@ void parsing_data_stamp(TiXmlParsingData* self, const char* now, TiXmlEncoding e
         case 0xef:
             if (encoding == TIXML_ENCODING_UTF8) {
                 if (p[1] && p[2]) {
-                    // BOM and the two non-characters do not move the column
                     if ((pu[1] == 0xbb && pu[2] == 0xbf) || (pu[1] == 0xbf && pu[2] == 0xbe) ||
                         (pu[1] == 0xbf && pu[2] == 0xbf)) {
                         p += 3;
@@ -586,8 +532,6 @@ void parsing_data_stamp(TiXmlParsingData* self, const char* now, TiXmlEncoding e
     self->stamp = p;
 }
 
-// Skips whitespace, and in UTF-8 also the BOM and the two non-characters EF BF BE / EF BF BF.
-// Null for a null or empty input.
 // @gow1 00300c6c @gow2 00351b24
 const char* base_skip_white_space(const char* p, TiXmlEncoding encoding) {
     if (!p || !*p) return nullptr;
@@ -618,7 +562,6 @@ const char* base_skip_white_space(const char* p, TiXmlEncoding encoding) {
     return p;
 }
 
-// ToLower(): tolower, but in UTF-8 only for ASCII
 static int to_lower(int v, TiXmlEncoding encoding) {
     if (encoding == TIXML_ENCODING_UTF8) {
         if (v < 128) return std::tolower(v);
@@ -627,7 +570,6 @@ static int to_lower(int v, TiXmlEncoding encoding) {
     return std::tolower(v);
 }
 
-// True if p starts with tag
 // @gow1 00300dac @gow2 00351c64
 bool base_string_equal(const char* p, const char* tag, bool ignore_case, TiXmlEncoding encoding) {
     if (!p || !*p) return false;
@@ -646,6 +588,4 @@ bool base_string_equal(const char* p, const char* tag, bool ignore_case, TiXmlEn
     return *tag == 0;
 }
 
-// ---------------------------------------------------------------------------------------------- static initialization
-
-}  // namespace gowc::xml
+}

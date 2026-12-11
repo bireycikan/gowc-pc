@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: skinned ropes (SCR_RopeSkinned; PS3 0x7c454-0x7ffa4,
-// ). See rope.h. The float code keeps the PS3's fused multiply-adds (std::fmaf), its operand order
-// and its NaN behaviour of the compares.
 #include <cmath>
 #include <cstring>
 
@@ -17,27 +14,27 @@
 #include "gow1/engine/c4_object.h"
 #include <cstdio>
 
-namespace gowc::engine { void actor_root_destruct(void* a); }   // actor_root_b.cpp
-namespace gowc::engine { void actor_root_destroy(void* a); }   // actor_root_b.cpp
-namespace gowc::engine { struct C4Obj; } namespace gowc::game { void scr_far_clip_first_run(engine::C4Obj* o); }   // 0x353f64 (B)
+namespace gowc::engine { void actor_root_destruct(void* a); }
+namespace gowc::engine { void actor_root_destroy(void* a); }
+namespace gowc::engine { struct C4Obj; } namespace gowc::game { void scr_far_clip_first_run(engine::C4Obj* o); }
 extern "C" {
 extern gowc::bep<gowc::vfs::TweakTemplate> g_0053ae18;
-extern gowc::be<gowc::f32> g_0052b750;                    // the frame's scaled step
-extern gowc::bep<void> g_0053a6b4;                        // the object handle table (level_loader.cpp)
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::bep<void> g_0053a6b4;
 }
 
 namespace gowc::game {
-void game_instance_destruct(vfs::TemplateInstance* inst);   // game_templates_b.cpp
-void rope_instance_destroy(vfs::TemplateInstance* inst);    // 0x357994 game_templates_b.cpp
-extern engine::ChannelDesc g_pad_desc_play;   // 0x52bf4c control_descs.cpp
+void game_instance_destruct(vfs::TemplateInstance* inst);
+void rope_instance_destroy(vfs::TemplateInstance* inst);
+extern engine::ChannelDesc g_pad_desc_play;
 struct PlayerControls;
-void player_controls_update(PlayerControls* s);   // 0x7bc70 player_controls.cpp
-extern mem::Pool* g_rope_skinned_pool;   // 0x53ae14 (effects_misc.cpp): the RopeTweaks pool
+void player_controls_update(PlayerControls* s);
+extern mem::Pool* g_rope_skinned_pool;
 }
 
 namespace gowc::engine {
 struct HandleTable;
-be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);   // 0x66600 actor.cpp
+be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind);
 }
 
 namespace gowc::rope {
@@ -45,12 +42,11 @@ namespace gowc::rope {
 using ActorFn = void (*)();
 
 struct RopeJointSet;
-void rope_joint_set_destruct(RopeJointSet* s);       // 0x3574ac
-void rope_joint_set_destroy(RopeJointSet* s);        // 0x357468
-void scr_rope_skinned_first_run(engine::C4Obj* o);   // 0x357d78
-void rope_skinned_slot3(SkinnedRope* r);             // 0x3574dc
+void rope_joint_set_destruct(RopeJointSet* s);
+void rope_joint_set_destroy(RopeJointSet* s);
+void scr_rope_skinned_first_run(engine::C4Obj* o);
+void rope_skinned_slot3(SkinnedRope* r);
 
-// the same slots as 0x4d1af8 (written by the destructors; actor.cpp's table is internal to that file)
 static const ActorFn k_actor_root_vt[] = {reinterpret_cast<void (*)()>(gowc::engine::actor_root_destruct), reinterpret_cast<void (*)()>(gowc::engine::actor_root_destroy), reinterpret_cast<void (*)()>(gowc::game::scr_far_clip_first_run),
                                      reinterpret_cast<ActorFn>(game::scr_fog_first_run),
                                      reinterpret_cast<ActorFn>(game::scr_layered_fog_first_run)};
@@ -59,18 +55,15 @@ static f32 len3(f32 x, f32 y, f32 z) { return std::sqrt(std::fmaf(z, z, std::fma
 
 void rope_update_bounds(SkinnedRope* r);
 
-// ---------------------------------------------------------------------------------------------------------
-// the joint matrix set of a rope's model part (0x108 bytes, vtable 0x4d1fd8)
-
 struct RopeJointSet {
     bep<const ActorFn> vt;    // 0x000
-    u8 _04[0x1c];             // 0x004 the channel set base (engine::channel_set_construct)
-    Mat4 a;                   // 0x020 identity
-    Mat4 b;                   // 0x060 identity
+    u8 _04[0x1c];             // 0x004
+    Mat4 a;                   // 0x020
+    Mat4 b;                   // 0x060
     u8 _a0[0x20];
-    Vec4 c[4];                // 0x0c0 0
-    be<u32> _100;             // 0x100 0
-    be<f32> _104;             // 0x104 0
+    Vec4 c[4];                // 0x0c0
+    be<u32> _100;             // 0x100
+    be<f32> _104;             // 0x104
 };
 GOWC_SIZE(RopeJointSet, 0x108);
 
@@ -84,7 +77,7 @@ static void mat_identity(Mat4& m) {
     for (int i = 0; i < 16; ++i) m.m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-// @gow1 0007c454 @gow1 0007c59c  (C1 / C2)
+// @gow1 0007c454 @gow1 0007c59c
 void rope_joint_set_construct(RopeJointSet* s, void* owner) {
     engine::channel_set_construct(reinterpret_cast<engine::ChannelSet*>(s), owner, &game::g_pad_desc_play);
     s->vt = k_rope_joint_set_vt;
@@ -95,10 +88,7 @@ void rope_joint_set_construct(RopeJointSet* s, void* owner) {
     s->_100 = 0;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// the tweaks
-
-// @gow1 0007c6ec  a new instance's defaults
+// @gow1 0007c6ec
 void rope_tweaks_defaults(RopeTweaks* t) {
     t->dir_type = 0;
     t->segment_mass = 0.2f;
@@ -121,26 +111,23 @@ void rope_tweaks_defaults(RopeTweaks* t) {
 // @gow1 0007c75c
 void rope_tweaks_touch(RopeTweaks* t) { t->frame = u32(render::g_video.frame); }
 
-// @gow1 0007c76c @gow2-twin 00131228  calls the object's virtual slot 2
+// @gow1 0007c76c @gow2-twin 00131228
 void rope_call_slot2(void* o) { engine::vcall<void>(o, 2); }
 
-// @gow1 0007ccb4  RopeTweaks operator delete (the 0xbc-byte pool)
+// @gow1 0007ccb4
 void rope_tweaks_free(void* p) { mem::pool_free(game::g_rope_skinned_pool, p); }
 
-// @gow1 0007cce4  RopeTweaks operator new: the pool of 0xbc-byte elements, found on first use
+// @gow1 0007cce4
 void* rope_tweaks_alloc() {
     if (!game::g_rope_skinned_pool) game::g_rope_skinned_pool = vfs::pool_for(0xbc);
     return mem::pool_alloc(game::g_rope_skinned_pool);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// anchors
-
 static RopeAnchor* anchor(SkinnedRope* r, s32 n) {
     return reinterpret_cast<RopeAnchor*>(reinterpret_cast<u8*>(r) + 0x5c + n * 0x24);
 }
 
-// @gow1 0007c7ac @gow2-twin 00131268  takes the first free anchor (NB: with all 16 in use the PS3 writes a 17th, over the counters)
+// @gow1 0007c7ac @gow2-twin 00131268
 s32 rope_anchor_add(SkinnedRope* r, f32 dist, f32 width) {
     s32 n = 0;
     for (; n < 16; ++n)
@@ -164,8 +151,7 @@ void rope_anchor_remove(SkinnedRope* r, s32 n) {
 // @gow1 0007c858 @gow2-twin 00131314
 f32 rope_anchor_dist(const SkinnedRope* r, s32 n) { return r->anchors[n].dist; }
 
-// @gow1 0007c878 @gow2-twin 00131334  the point dist along the rope (model units): between the two points around it, the point
-// itself when dist falls on the last point's index
+// @gow1 0007c878 @gow2-twin 00131334
 void rope_point_at(Vec4* out, const SkinnedRope* r, f32 dist) {
     const f32 seg = r->seg;
     const s32 i = s32(dist / seg);
@@ -197,9 +183,7 @@ Vec4* rope_anchor_point(Vec4* out, const SkinnedRope* r, s32 n) {
     return out;
 }
 
-// @gow1 0007cdac @gow2-twin 001316d8  the distance along the rope closest to target: 16 samples from the nearer end, then 8
-// around the best one with an eighth of the step, until the step is below 0.5 or (above 16) below the best
-// distance. Returns that distance to the target.
+// @gow1 0007cdac @gow2-twin 001316d8
 f32 rope_closest(SkinnedRope* r, Vec4 target, f32* dist_out) {
     const f32 length = r->length;
     f32 step = length / 15.0f;
@@ -247,8 +231,7 @@ f32 rope_closest(SkinnedRope* r, Vec4 target, f32* dist_out) {
     return best;
 }
 
-// @gow1 0007cfec @gow2-twin 00131500  moves anchor n to dist, pushed off the anchors it would overlap, kept 0.25 from both ends;
-// the distance it got
+// @gow1 0007cfec @gow2-twin 00131500
 f32 rope_anchor_move(SkinnedRope* r, s32 n, f32 dist) {
     RopeAnchor* me = &r->anchors[n];
     const f32 w = me->width;
@@ -269,7 +252,7 @@ f32 rope_anchor_move(SkinnedRope* r, s32 n, f32 dist) {
     return dist;
 }
 
-// @gow1 0007cd60 @gow2-twin 0013168c  sets anchor n's force (cleared again by the next simulation)
+// @gow1 0007cd60 @gow2-twin 0013168c
 void rope_set_anchor(SkinnedRope* r, u32 n, Vec4 v) {
     RopeAnchor* a = &r->anchors[n];
     a->force.x = v.x;
@@ -279,8 +262,7 @@ void rope_set_anchor(SkinnedRope* r, u32 n, Vec4 v) {
     r->settle = 0.0f;
 }
 
-// @gow1 0007d724 @gow2-twin 00131d3c  whether anchor n can slide by delta (projected on the rope's end-to-end direction) without
-// overlapping another anchor
+// @gow1 0007d724 @gow2-twin 00131d3c
 bool rope_anchor_can_move(SkinnedRope* r, s32 n, Vec4 delta) {
     RopeAnchor* me = &r->anchors[n];
     Vec4 end, start;
@@ -306,7 +288,7 @@ bool rope_anchor_can_move(SkinnedRope* r, s32 n, Vec4 delta) {
     return true;
 }
 
-// @gow1 0007d8cc @gow2-twin 0013234c  pins the point at or above dist at pos (model units); returns that point's distance
+// @gow1 0007d8cc @gow2-twin 0013234c
 f32 rope_pin(SkinnedRope* r, f32 dist, Vec4 pos) {
     if (u32(r->flags) & kRopeFrozen) return dist;
     const f32 seg = r->seg;
@@ -321,10 +303,6 @@ f32 rope_pin(SkinnedRope* r, f32 dist, Vec4 pos) {
     return f32(i) * seg;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// construction
-
-// the world matrix of the rope's joint (the model's cached one when it is current)
 static void rope_joint_world(SkinnedRope* r, Mat4* out) {
     engine::Model* m = r->instance->model.get();
     if (u64(m->stamp) == u64(engine::g_xform_stamp))
@@ -333,8 +311,7 @@ static void rope_joint_world(SkinnedRope* r, Mat4* out) {
         engine::model_joint_world(out, m, s32(u32(r->joint)));
 }
 
-// @gow1 0007d96c  one point per flagged (0x20) child joint of the rope's joint, ordered by their distance from
-// it; the points hang straight down from the joint, or reach to the pin when the script pins the rope
+// @gow1 0007d96c
 void rope_init_points(SkinnedRope* r) {
     engine::Model* m = r->instance->model.get();
     const engine::JointDef* joints = m->joints.get();
@@ -355,7 +332,7 @@ void rope_init_points(SkinnedRope* r) {
         key = -len3(f32(lj->m[12]) - rx, f32(lj->m[13]) - ry, f32(lj->m[14]) - rz);
         float_skiplist_insert(&list, &key, lj);
     }
-    const f32 segs = f32(s32(count) - 1);   // -1 without child joints (the PS3 loads the constant there)
+    const f32 segs = f32(s32(count) - 1);
     const f32 seg = f32(r->script->length) / segs;
     r->count = s32(count);
     r->seg_rest = seg;
@@ -408,7 +385,7 @@ void rope_init_points(SkinnedRope* r) {
 
 extern const ActorFn k_skinned_rope_vt[];
 
-// @gow1 0007ddd4 @gow1 0007e14c  (C1 / C2) the SCR_RopeSkinned object of script_obj's instance
+// @gow1 0007ddd4 @gow1 0007e14c
 void rope_skinned_construct(SkinnedRope* r, engine::Obj* script_obj, RopeScript* s) {
     r->vt = k_actor_root_vt;
     r->instance = script_obj->owner;
@@ -417,16 +394,13 @@ void rope_skinned_construct(SkinnedRope* r, engine::Obj* script_obj, RopeScript*
     r->vt = k_skinned_rope_vt;
     engine::Instance* in = r->instance.get();
     in->flags = u32(in->flags) | 2;
-    // the instance's +0xec (its children[13]) is a flag word for ropes
     auto ec = [&]() -> be<u32>& { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(r->instance.get()) + 0xec); };
-    // a class 17 child whose +0x48 object has a +0x38 word marks the instance
     for (void* l = in->children[engine::child_slot(17)].get(); l; l = static_cast<bep<void>*>(l)->get()) {
         u8* o = reinterpret_cast<u8*>(engine::obj_from_link(l));
         if (u32(*ptr<be<u32>>(u32(*reinterpret_cast<be<u32>*>(o + 0x48)) + 0x38)))
             ec() = u32(ec()) | 0x80000000u;
     }
     r->joint = u16(*reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(script_obj) + 0x46));
-    // the class 15 model part (address math in 32 bits: without a part the bounds pointer is 0x124)
     auto part = [&]() -> u32 {
         const u32 l = addr_of(r->instance->children[engine::child_slot(15)].get());
         return l ? l - 0x14 : 0;
@@ -484,7 +458,6 @@ void rope_skinned_construct(SkinnedRope* r, engine::Obj* script_obj, RopeScript*
     r->tweaks = static_cast<RopeTweaks*>(vfs::template_instance(g_0053ae18.get(), u16(s32(s->tweaks)), true));
 }
 
-// the handle of kind 1 on the instance's handle ring (0 if none)
 static u32 rope_find_handle(engine::Instance* in) {
     struct Node { bep<Node> next; bep<Node> prev; be<u32> handle; };
     Node* ring = static_cast<Node*>(in->_f4.get());
@@ -494,7 +467,7 @@ static u32 rope_find_handle(engine::Instance* in) {
     return 0;
 }
 
-// @gow1 0007d178 @gow1 0007d258 @gow2-open 00131918 @gow2-open 001319f8  (complete / base destructor)
+// @gow1 0007d178 @gow1 0007d258 @gow2-open 00131918 @gow2-open 001319f8
 void rope_skinned_destruct(SkinnedRope* r) {
     r->vt = k_skinned_rope_vt;
     foe::handle_release(reinterpret_cast<engine::HandleTable*>(g_0053a6b4.get()), rope_find_handle(r->instance.get()));
@@ -502,17 +475,12 @@ void rope_skinned_destruct(SkinnedRope* r) {
     r->vt = k_actor_root_vt;
 }
 
-// @gow1 0007d0ac @gow2-open 001315c0  deleting destructor
+// @gow1 0007d0ac @gow2-open 001315c0
 void rope_skinned_delete(SkinnedRope* r) {
     rope_skinned_destruct(r);
     mem::free(r);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// simulation
-
-// a damped spring between a and b (rest length rest): along the unit vector from a to b (w included),
-// k * stretch + d * closing speed, added to a's force and taken from b's
 static void spring(RopePoint* a, RopePoint* b, f32 rest, f32 k, f32 d) {
     f32 dy = f32(b->pos.y) - f32(a->pos.y);
     f32 dx = f32(b->pos.x) - f32(a->pos.x);
@@ -541,8 +509,7 @@ static void spring(RopePoint* a, RopePoint* b, f32 rest, f32 k, f32 d) {
     b->force.w = f32(b->force.w) - dw;
 }
 
-// @gow1 0007e4c4  one step of dt: the springs, then point 0 follows the joint, the others integrate (force /
-// mass, gravity), the pin, then the anchors push the two points around them and brace them to point 0
+// @gow1 0007e4c4
 void rope_step(SkinnedRope* r, f32 dt) {
     const s32 n = s32(r->count);
     const RopeTweaks* t = r->tweaks.get();
@@ -635,7 +602,6 @@ void rope_step(SkinnedRope* r, f32 dt) {
     }
 }
 
-// a row (x, y, z, w) moved into the rope joint's space (inv), the PS3's order of the multiply-adds
 static void skin_row(be<f32>* out, f32 x, f32 y, f32 z, f32 w, const Mat4& inv) {
     for (int j = 0; j < 4; ++j)
         out[j] = std::fmaf(z, f32(inv.m[8 + j]), std::fmaf(x, f32(inv.m[j]), y * f32(inv.m[4 + j]))) +
@@ -648,8 +614,6 @@ static void cross(f32& ox, f32& oy, f32& oz, f32 ax, f32 ay, f32 az, f32 bx, f32
     oz = std::fmaf(ax, by, -(ay * bx));
 }
 
-// one point's skin joint: rows (c, 0), (d, dw), (c x d, 0), (16 pos, 1) with d the unit direction down the
-// rope (its w left as is) and c = d x (0, uy, uz) made unit
 static void skin_joint(Mat4* out, f32 dx, f32 dy, f32 dz, f32 dw, const Vec4& pos, f32 uy, f32 uz, const Mat4& inv) {
     const f32 len = len3(dx, dy, dz);
     if (len != 0.0f) {
@@ -675,8 +639,7 @@ static void skin_joint(Mat4* out, f32 dx, f32 dy, f32 dz, f32 dw, const Vec4& po
     skin_row(&out->m[12], f32(pos.x) * 16.0f, f32(pos.y) * 16.0f, f32(pos.z) * 16.0f, 1.0f, inv);
 }
 
-// @gow1 0007ee58  the frame's simulation: follows the joint, stops after 0.2 s without movement, spreads the
-// anchors' weights, runs over_sample steps per 1/60 s, then writes every point's skin joint matrix
+// @gow1 0007ee58
 void rope_simulate(SkinnedRope* r) {
     Mat4 world;
     rope_joint_world(r, &world);
@@ -758,7 +721,6 @@ void rope_simulate(SkinnedRope* r) {
     if (!(damp > gd)) damp = gd;
     if (!(damp < 1.0f)) damp = 1.0f;
     r->damping = damp;
-    // the up hint: y while pinned, z otherwise
     f32 uy = 1.0f, uz = 0.0f;
     if (!(u32(r->flags) & kRopePinned)) {
         uy = 0.0f;
@@ -766,7 +728,6 @@ void rope_simulate(SkinnedRope* r) {
     }
     Mat4 inv;
     render::mat4_inverse_rigid(&inv, &world);
-    // point 0 looks at point 1, the inner points across their two neighbours, the last at the one before it
     Vec4 a = pts[0].pos;
     Vec4 b = pts[1].pos;
     skin_joint(pts[0].joint.get(), f32(a.x) - f32(b.x), f32(a.y) - f32(b.y), f32(a.z) - f32(b.z),
@@ -778,7 +739,6 @@ void rope_simulate(SkinnedRope* r) {
         a = b;
         b = c;
     }
-    // the last point (point 1 with two or fewer points: the PS3 does not check the count)
     const s32 lastp = (n - 1 > 1) ? n - 1 : 1;
     const Vec4 c = pts[lastp].pos;
     const Vec4 prev = (n - 1 > 1) ? a : pts[0].pos;
@@ -788,7 +748,7 @@ void rope_simulate(SkinnedRope* r) {
     r->instance->model->stamp = 0;
 }
 
-// @gow1 0007ff38 @gow2-open 00134650  SkinnedRope slot 2: once per game frame, simulate and move the bounding sphere
+// @gow1 0007ff38 @gow2-open 00134650
 void rope_skinned_update(SkinnedRope* r) {
     if (u32(r->frame) == u32(render::g_video.frame)) return;
     r->frame = u32(render::g_video.frame);
@@ -801,9 +761,7 @@ const ActorFn k_skinned_rope_vt[] = {   // @gow1 004d1ff8 @gow2-twin 00512c50
     reinterpret_cast<ActorFn>(rope_skinned_update), reinterpret_cast<ActorFn>(rope_skinned_slot3),
 };
 
-// @gow1 0007ca50  the bounding sphere: centred between the first and the last point, its radius half their
-// distance or half the script's length (whichever is larger) plus 1.6, all in 1/16 units, moved into the
-// joint's space
+// @gow1 0007ca50
 void rope_update_bounds(SkinnedRope* r) {
     const RopePoint* first = r->points.get();
     const RopePoint* last = first + (u32(r->count) - 1);
@@ -818,8 +776,6 @@ void rope_update_bounds(SkinnedRope* r) {
     const f32 cw = ((f32(first->pos.w) + f32(last->pos.w)) * half) * scale;
     f32 radius = (len3(dx, dy, dz) * half) * scale;
     if (!(radius > rest)) radius = rest;
-    // the space is the model part's joint (+0x48, 0x7cb38), not the rope's own joint (+0x40) as the other
-    // rope_joint_world users take (checked against the asm)
     Mat4 world;
     {
         engine::Model* m = r->instance->model.get();
@@ -848,35 +804,30 @@ void rope_nop_2(void*) {}
 // @gow1 0007ffa4
 void rope_nop_3(void*) {}
 
-// ---------------------------------------------------------------------------------------------------------
-// the joint matrix set's table slots, SCR_RopeSkinned's first run and the "Rope" tweak template's slots
-//
-
-// @gow1 003574ac  RopeJointSet slot 0 (GOW2 0x3a0fb4 is the reactive kind 8 destructor, 0x3a0ee0 phys_actor_destruct2 in game/creature2.cpp)
+// @gow1 003574ac
 void rope_joint_set_destruct(RopeJointSet* s) {
     s->vt = k_rope_joint_set_vt;
     engine::channel_set_destruct(reinterpret_cast<engine::ChannelSet*>(s));
 }
 
-// @gow1 00357468 @gow2-open 003a0e9c  slot 1
+// @gow1 00357468 @gow2-open 003a0e9c
 void rope_joint_set_destroy(RopeJointSet* s) {
     rope_joint_set_destruct(s);
     mem::free(s);
 }
 
-// @gow1 003574dc  SkinnedRope slot 3: nothing
+// @gow1 003574dc
 void rope_skinned_slot3(SkinnedRope*) {}
 
-// @gow1 00357678  SCR_RopeSkinned's run: the rope's slot 2 (rope_skinned_update)
+// @gow1 00357678
 void scr_rope_skinned_run(engine::C4Obj* o) { rope_call_slot2(o->type_state.get()); }
 
-// the release (the same code as SCR_Fog's 0x3577b4 copy): the state destroyed
 static void scr_rope_skinned_release(engine::C4Obj* o) {
     if (void* r = o->type_state.get()) engine::vcall<void>(r, 1);
     o->type_state = nullptr;
 }
 
-// @gow1 00357d78  SCR_RopeSkinned's first run: the rope made (0x2b8 bytes) over the script's words
+// @gow1 00357d78
 void scr_rope_skinned_first_run(engine::C4Obj* o) {
     if (!o->type_state) {
         auto* s = reinterpret_cast<RopeScript*>(o->data.get() + u32(o->data_offset));
@@ -893,8 +844,6 @@ void scr_rope_skinned_first_run(engine::C4Obj* o) {
     rope_call_slot2(o->type_state.get());
 }
 
-// ---- the template's instances' directory (table 0x4d2050)
-
 void rope_dir_destruct(vfs::Object* o);
 void rope_dir_destroy(vfs::Object* o);
 void rope_dir_changed(vfs::InstanceDir* d);
@@ -910,21 +859,19 @@ static const vfs::InstanceDirVt& rope_dir_vt() {   // @gow1 004d2050
     return vt;
 }
 
-// @gow1 00357bf0  (the instance directory's destructor, the rope table stored first)
+// @gow1 00357bf0
 void rope_dir_destruct(vfs::Object* o) { vfs::instance_dir_destruct(o); }
 // @gow1 00357c9c
 void rope_dir_destroy(vfs::Object* o) { vfs::instance_dir_destroy(o); }
-// @gow1 003576cc  a value changed: the tweaks stamped with the frame
+// @gow1 003576cc
 void rope_dir_changed(vfs::InstanceDir* d) { rope_tweaks_touch(static_cast<RopeTweaks*>(d->instance.get())); }
 
-// the instances' table 0x4d2010 (its destructors are game_templates_b.cpp's)
 static const vfs::TemplateInstanceVt& rope_instance_vt() {   // @gow1 004d2010
     static const vfs::TemplateInstanceVt vt = {game::game_instance_destruct, game::rope_instance_destroy,
                                                vfs::instance_nothing};
     return vt;
 }
 
-// the directory made and the defaults set (the PS3 also formats "<path>/<name>" for them; unused)
 static void rope_instance_attach(vfs::TweakTemplate* t, const char* path, const char* name, RopeTweaks* tw) {
     vfs::instance_dir_create(path, name, t, tw, &rope_dir_vt());
     char full[0x80];
@@ -932,7 +879,7 @@ static void rope_instance_attach(vfs::TweakTemplate* t, const char* path, const 
     rope_tweaks_defaults(tw);
 }
 
-// @gow1 003579ec  template slot 0x10: a new instance (from the 0xbc pool, on the templates' heap)
+// @gow1 003579ec
 vfs::TemplateInstance* rope_template_make(vfs::TweakTemplate* t, const char* path, const char* name, u32 ref_num) {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     auto* tw = static_cast<RopeTweaks*>(rope_tweaks_alloc());
@@ -949,10 +896,10 @@ vfs::TemplateInstance* rope_template_make(vfs::TweakTemplate* t, const char* pat
     return tw;
 }
 
-// @gow1 00357818  template slot 0x14: another directory for an instance (one more use)
+// @gow1 00357818
 void rope_template_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs::TemplateInstance* inst) {
     inst->uses = u16(u16(inst->uses) + 1);
     rope_instance_attach(t, path, name, static_cast<RopeTweaks*>(inst));
 }
 
-}  // namespace gowc::rope
+}

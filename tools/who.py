@@ -1,18 +1,11 @@
-"""SuperMedo GoW Collection decomp: who refers to a function or global.
-
-usage: who.py gow1 <addr> [...]
-For a function: direct callers (bl / b), and every data word holding its OPD descriptor (vtables, callback
-tables, TOC slots) with the functions that load that TOC slot. For a global: functions that load its TOC
-slot (the usual way PPU code reaches a global or its section anchor).
-"""
 import os
 import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
-import data as datamod  # noqa: E402
+from ps3elf import Elf
+import data as datamod
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf', 'gamesel': 'GAMESEL.elf', 'eboot': 'EBOOT.elf'}
 TOCSEC = {'gow1': (0x4fa968, 0x504dd0), 'gow2': (0x539128, 0x543190), 'gamesel': (0x2b0588, 0x2b4de0), 'eboot': (0x426eb8, 0x4346a4)}
@@ -53,7 +46,7 @@ def main():
                     li -= 0x4000000
                 t = (ea + li) & 0xffffffff if not (w & 2) else li & 0xffffffff
                 calls.setdefault(t, []).append(ea)
-            elif op in (32, 58) and ((w >> 16) & 31) == 2:   # lwz/ld rX, off(r2)
+            elif op in (32, 58) and ((w >> 16) & 31) == 2:
                 off = w & 0xffff
                 if off & 0x8000:
                     off -= 0x10000

@@ -1,13 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the "goIO_TandF" actor (0x21c bytes, table 0x511a58; alloc
-// 0x794e0, construct 0x79e34, init 0x799d4, reset 0x792f4) and the "IO_TandF" behaviour that drives it (create
-// 0xf97f0, enter 0xf968c). The actor is a chest variant (GOW2 only): an actor (not a physics one) on its instance's
-// basis with grab handles and three animations named by its template (+0x24 / +0x28 / +0x2c, self-relative); its
-// state is saved in the level's visited record (list +0x60, 0x1c-byte entries: +0xc the actor, +0x10 saved, +0x14 the
-// node id, +0x16 four state bytes). The behaviour has IO_CSM's shape (chest2.cpp).
-//
-// Fields: +0x1e0 the template, +0x1e4, +0x1e8, +0x1ec, +0x1f0 the event arg, +0x1f4 the animation playing (-1 none),
-// +0x1f8, +0x1fc the animation player, +0x200 the grab handles, +0x204 (the saved state's first word), +0x208 (the
-// far distance), +0x20c, +0x210, +0x214 flags (1: has the third animation), +0x218 always on.
 #include "gow1/core/behavior_types.h"
 #include "gow1/engine/object.h"
 #include "gow1/game/hfsm.h"
@@ -22,76 +12,74 @@
 #include "gow2/game/creature_slots2.h"
 #include "gow2/game/saved_objs2.h"
 
-namespace gowc::rope { struct Creature; u32 creature_slot14(Creature*); }   // 0x3581e0: return 0 (src/engine/game/slot_ret0.cpp)
+namespace gowc::rope { struct Creature; u32 creature_slot14(Creature*); }
 #define RET0 reinterpret_cast<void (*)()>(gowc::rope::creature_slot14)
 
 extern "C" {
-extern gowc::u8 g_0057757c[];              // the goIO_TandF dyna descriptor (unit_inits.cpp)
-extern gowc::u8 g_0058cc78[];              // IO_TandF's type object (its dyna descriptor at +4)
-extern gowc::be<gowc::u32> g_005752dc;     // set: everything always on
-extern gowc::be<gowc::u32> g_0057667c;     // set: the wad's instances are being prefilled
-extern gowc::be<gowc::u32> g_00575200[15]; // the entity pools: [4] the saved TandF entries
-extern gowc::u8 g_0056bc90[0x30];          // the player vars (+0x28 the far distance)
-extern gowc::u8 g_0058da44[0x3c];          // +0 bit 1: the TandFs only report
-extern gowc::be<gowc::f32> g_0056baf0;     // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];   // the time-scale groups' rates
-extern gowc::be<gowc::f32> g_00577b70;     // the lift input (> 0: pushed)
-// not decompiled yet (GOW2)
-// the saved entry's table 0x5120b0
+extern gowc::u8 g_0057757c[];
+extern gowc::u8 g_0058cc78[];
+extern gowc::be<gowc::u32> g_005752dc;
+extern gowc::be<gowc::u32> g_0057667c;
+extern gowc::be<gowc::u32> g_00575200[15];
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::u8 g_0058da44[0x3c];
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
+extern gowc::be<gowc::f32> g_00577b70;
 
 }
 namespace gowc::game {
-u32 phys_actor_sound_base2(u8* a, u32 hash);   // 0x628c8 (creature_fx2.cpp)
+u32 phys_actor_sound_base2(u8* a, u32 hash);
 }
 
-namespace gowc::game { void actor_push2(gowc::u8* a, gowc::engine::Vec4 v, gowc::u32 hard); }   // 0x63d00 (creature2.cpp)
-namespace gowc::game { gowc::s32 actor_hurt2(gowc::u8* c, gowc::f32 dmg); }   // 0x66bbc (creature2.cpp)
-namespace gowc::game { void actor_place2(gowc::u8* a, const gowc::engine::Mat4* m); }   // 0x656b4 (creature2.cpp)
-namespace gowc::game { void actor_destruct2(gowc::u8* a); }   // 0x67208 (creature2.cpp: the actor's destructor body)
-namespace gowc::game { gowc::engine::Vec4* phys_actor_aim_point2(gowc::engine::Vec4* out, gowc::u8* a, gowc::u32 head); }   // 0x6424c (creature2.cpp)
+namespace gowc::game { void actor_push2(gowc::u8* a, gowc::engine::Vec4 v, gowc::u32 hard); }
+namespace gowc::game { gowc::s32 actor_hurt2(gowc::u8* c, gowc::f32 dmg); }
+namespace gowc::game { void actor_place2(gowc::u8* a, const gowc::engine::Mat4* m); }
+namespace gowc::game { void actor_destruct2(gowc::u8* a); }
+namespace gowc::game { gowc::engine::Vec4* phys_actor_aim_point2(gowc::engine::Vec4* out, gowc::u8* a, gowc::u32 head); }
 
-namespace gowc::mem { Heap* heap_of(u32 addr); }   // 0x2624fc
+namespace gowc::mem { Heap* heap_of(u32 addr); }
 
 namespace gowc::engine {
-void* find_named2(const char* name, u8* level);            // 0x23301c (named_find.cpp)
-void* find_named_hash2(u32 hash, u8* level);               // 0x232f44 (named_find.cpp)
+void* find_named2(const char* name, u8* level);
+void* find_named_hash2(u32 hash, u8* level);
 struct PushPullData;
-PushPullData* push_pull_data(Hfsm* h);                     // 0xf901c (listener_base.cpp; 0xf94e8 the same code)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-extern const BehaviourVt k_behaviour_base_vt2;             // 0x5122c8 (chest2.cpp)
-be<f32>* vec4_set_up(be<f32>* v);                          // 0x3a0e78
-void anim_player_update2(Obj* anim);                       // 0x20e67c (class3_track2.cpp)
-f32 anim_player_length2(void* anim);                       // 0x20ea10 (class3_track2.cpp)
-void anim_player_seek2(void* anim, f32 time);              // 0x20e36c (class3_track2.cpp)
-void c26_obj_play_named2(void* emitter, const char* name); // 0x2a40a0 (c26_server2.cpp)
-void c26_obj_play2(void* emitter, u32 sound);              // 0x2a3f68 (c26_server2.cpp)
-void c26_obj_stop2(u8* o);                                 // 0x2a4280 (c26_server2.cpp)
-u32 named_sound_find2(const char* name);                   // 0x2a91ac (c26_server2.cpp)
-void c26_obj_set_flags(Obj* o, u32 flags);                 // 0x2a3684 (gow1/game/actor.cpp)
-void emitter_set_98(u8* e, s32 v);                         // 0x2a3674 (sound_set.cpp)
-}  // namespace gowc::engine
+PushPullData* push_pull_data(Hfsm* h);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);
+extern const BehaviourVt k_behaviour_base_vt2;
+be<f32>* vec4_set_up(be<f32>* v);
+void anim_player_update2(Obj* anim);
+f32 anim_player_length2(void* anim);
+void anim_player_seek2(void* anim, f32 time);
+void c26_obj_play_named2(void* emitter, const char* name);
+void c26_obj_play2(void* emitter, u32 sound);
+void c26_obj_stop2(u8* o);
+u32 named_sound_find2(const char* name);
+void c26_obj_set_flags(Obj* o, u32 flags);
+void emitter_set_98(u8* e, s32 v);
+}
 
 namespace gowc::foe {
-void enemy1_exit_none(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);   // 0x3add70
-void enemy1_child_exit(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);  // 0x3add7c
-}  // namespace gowc::foe
+void enemy1_exit_none(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
+void enemy1_child_exit(engine::HfsmState*, engine::HfsmState*, engine::Hfsm*, engine::HfsmMsg*);
+}
 
 namespace gowc::game {
 struct SavedObj;
-void saved_obj_save2(SavedObj* o);   // 0x39bb30 (save_stream2.cpp)
-void saved_obj_load2(SavedObj* o);   // 0x39ba8c (save_stream2.cpp)
-void actor_construct2(u8* a, engine::Obj* owner, void* tmpl);        // 0x64a90 (creature2.cpp)
-void actor_parts_init2(u8* a);                                       // 0x65b30 (creature2.cpp)
-void actor_reset2(u8* a);                                            // 0x6733c (creature2.cpp)
-void actor_stop2(u8* a);                                             // 0x636ec (creature2.cpp)
-u8* actor_make_body2(engine::Instance* in, u8* src);                 // 0x64574 (creature2.cpp)
-void* grab_handles_alloc2(u8* level);                                // 0xe2960 (chest2.cpp)
-void grab_handles_find2(u8* h, engine::Model* model);                // 0xe27d4 (chest2.cpp)
-void grab_handles_set2(u8* h, u8* block);                            // 0xe2760 (chest2.cpp)
-extern void (*const k_grab_handles_vt2[2])();                        // 0x5119a0 (chest2.cpp)
-s32 anim_record_find_name2(u8* record, const char* name, s32 any_kind);   // 0x224db8 (chest2.cpp)
-u8* visited_record_of2(u32 level);                                   // 0xf4648 (script_spawn2.cpp)
-void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);   // 0x1fc8c (script_frame2.cpp)
+void saved_obj_save2(SavedObj* o);
+void saved_obj_load2(SavedObj* o);
+void actor_construct2(u8* a, engine::Obj* owner, void* tmpl);
+void actor_parts_init2(u8* a);
+void actor_reset2(u8* a);
+void actor_stop2(u8* a);
+u8* actor_make_body2(engine::Instance* in, u8* src);
+void* grab_handles_alloc2(u8* level);
+void grab_handles_find2(u8* h, engine::Model* model);
+void grab_handles_set2(u8* h, u8* block);
+extern void (*const k_grab_handles_vt2[2])();
+s32 anim_record_find_name2(u8* record, const char* name, s32 any_kind);
+u8* visited_record_of2(u32 level);
+void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance);
 
 namespace {
 using VFn = void (*)();
@@ -102,7 +90,7 @@ be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 u8* rel(u8* at_) {
     const u32 o = *reinterpret_cast<be<u32>*>(at_);
-    return o ? at_ + s32(o) : nullptr;   // (offsets may be negative)
+    return o ? at_ + s32(o) : nullptr;
 }
 template <class R = void, class... A>
 R vcall(void* o, u32 slot, A... a) {
@@ -114,8 +102,8 @@ u8* world_current_level() {
     return p8(wc->vt->slot_48(wc));
 }
 const VFn k_saved_tandf_vt2[] = {reinterpret_cast<VFn>(gowc::game::saved_obj_dtor2), reinterpret_cast<VFn>(gowc::game::saved_tandf_destroy2), reinterpret_cast<VFn>(gowc::game::saved_tandf_kind2), reinterpret_cast<VFn>(gowc::game::saved_data_offset_14_2), reinterpret_cast<VFn>(gowc::game::saved_tandf_data_size2),
-                                 reinterpret_cast<VFn>(gowc::game::saved_obj_none_a2), reinterpret_cast<VFn>(gowc::game::saved_obj_none_b2), reinterpret_cast<VFn>(saved_obj_save2), reinterpret_cast<VFn>(gowc::game::saved_live_load2), nullptr};   // 0x5120b0
-}  // namespace
+                                 reinterpret_cast<VFn>(gowc::game::saved_obj_none_a2), reinterpret_cast<VFn>(gowc::game::saved_obj_none_b2), reinterpret_cast<VFn>(saved_obj_save2), reinterpret_cast<VFn>(gowc::game::saved_live_load2), nullptr};
+}
 
 void tandf_destruct2(u8* o);
 void tandf_delete2(u8* o);
@@ -125,12 +113,11 @@ u8* tandf_grab_handles2(u8* o);
 u32 tandf_slot_1e0_2(u8* o);
 
 namespace {
-// the TandF vtable's small slots (GOW1 actor.cpp's shapes)
-void tandf_vec_nop_22(u8*, u32, u64, u64) {}    // @gow2 003a11ec  slot 22 (the vector in r5 / r6 spilled, unused)
-f32 tandf_zero_23(u8*) { return 0.0f; }         // @gow2 003a11d4  slot 23
-f32 tandf_two_24(u8*) { return 2.0f; }          // @gow2 003a11dc  slot 24
-f32 tandf_half_25(u8*) { return 0.5f; }         // @gow2 003a11e4  slot 25
-}  // namespace
+void tandf_vec_nop_22(u8*, u32, u64, u64) {}    // @gow2 003a11ec
+f32 tandf_zero_23(u8*) { return 0.0f; }         // @gow2 003a11d4
+f32 tandf_two_24(u8*) { return 2.0f; }          // @gow2 003a11dc
+f32 tandf_half_25(u8*) { return 0.5f; }         // @gow2 003a11e4
+}
 
 namespace {
 #define R(f) reinterpret_cast<VFn>(f)
@@ -140,21 +127,20 @@ const VFn k_tandf_vt2[] = {
     RET0, R(tandf_grab_handles2), RET0, R(phys_actor_nop_17_2), R(phys_actor_nop_18_2), reinterpret_cast<VFn>(phys_actor_none_b2), R(phys_actor_ret0_20_2), reinterpret_cast<VFn>(phys_actor_can_act2),
     R(tandf_vec_nop_22), R(tandf_zero_23), R(tandf_two_24), R(tandf_half_25), R(phys_actor_zero_26_2), R(phys_actor_one_27_2), reinterpret_cast<VFn>(phys_actor_ret0_a2), reinterpret_cast<VFn>(phys_actor_ret0_b2),
     reinterpret_cast<VFn>(phys_actor_ret0_c2), reinterpret_cast<VFn>(phys_actor_ret0_d2), reinterpret_cast<VFn>(game::phys_actor_aim_point2), R(tandf_slot_1e0_2), reinterpret_cast<VFn>(phys_actor_ret0_f2), reinterpret_cast<VFn>(phys_actor_ret0_g2), reinterpret_cast<VFn>(phys_actor_ret0_h2), reinterpret_cast<VFn>(game::phys_actor_sound_base2),
-    RET0, RET0, nullptr};   // 0x511a58
+    RET0, RET0, nullptr};
 #undef R
-}  // namespace
+}
 
-// @gow2 003a1194  slot 33: the word at +0x1e0
+// @gow2 003a1194
 u32 tandf_slot_1e0_2(u8* o) { return w(o, 0x1e0); }
 
-// @gow2 003a11bc  slot 15: the grab handles (+0x200)
+// @gow2 003a11bc
 u8* tandf_grab_handles2(u8* o) { return p8(w(o, 0x200)); }
 
-// @gow2 000196d4  one saved entry from the entity pools' [4] (the size is not used)
+// @gow2 000196d4
 void* saved_tandf_alloc2(u32) { return mem::pool_alloc(ptr<mem::Pool>(u32(g_00575200[4]))); }
 
-// @gow2 000f67a4  (GOW1 0xdc360's shape) the actor's entry in its level's record (found, or added at the end) points
-// at the actor; 1 and its four saved state bytes (into `state`) when that entry was saved
+// @gow2 000f67a4
 u32 saved_tandf_find2(u8* in, u8* state, u8* o) {
     engine::ObjClass* c1 = engine::obj_class_by_index(engine::kClassInstance);
     auto* lvl = static_cast<u8*>(c1->vt->slot_50(c1, reinterpret_cast<engine::ObjHdr*>(in)));
@@ -173,7 +159,7 @@ u32 saved_tandf_find2(u8* in, u8* state, u8* o) {
     auto* e = static_cast<u8*>(saved_tandf_alloc2(0x1c));
     w(e, 8) = 0u;
     w(e, 4) = 0u;
-    saved_obj_dtor2(e);   // (the base table 0x5112f0 first, as the PS3 does; replaced at once)
+    saved_obj_dtor2(e);
     w(e, 0xc) = addr_of(o);
     w(e, 0) = addr_of(k_saved_tandf_vt2);
     w(e, 0x10) = 0u;
@@ -186,8 +172,7 @@ u32 saved_tandf_find2(u8* in, u8* state, u8* o) {
     return 0;
 }
 
-// @gow2 00079124  plays the template's animation `which` (0 +0x24, 1 +0x28, 2 +0x2c) from its start; -1 when it
-// has no such clip
+// @gow2 00079124
 s32 tandf_play2(u8* o, s32 which) {
     u8* t = p8(w(o, 0x1e0));
     u8* field;
@@ -202,8 +187,7 @@ s32 tandf_play2(u8* o, s32 which) {
     return clip;
 }
 
-// @gow2 00079250  the handle ranges from the template (+0x58); whether it has its third animation (flag 1); none
-// playing
+// @gow2 00079250
 void tandf_load_template2(u8* o) {
     grab_handles_set2(p8(w(o, 0x200)), p8(w(o, 0x1e0)) + 0x58);
     if (u8* anim = p8(w(o, 0x1fc))) {
@@ -213,15 +197,13 @@ void tandf_load_template2(u8* o) {
     w(o, 0x1f4) = 0xffffffffu;
 }
 
-// @gow2 000792f4  slot 3: the actor's reset and the template
+// @gow2 000792f4
 void tandf_reset2(u8* o, u32) {
     actor_reset2(o);
     tandf_load_template2(o);
 }
 
-// @gow2 000799d4  (re)starts the actor on template `t`: its saved state looked up (unless always on), the instance
-// marked (+0xec 0x80200000), the basis from its matrix, grab handles, reset; the animation on its third clip at full
-// speed when it has one, else its first stopped; a body; the far distance; the motion state 1
+// @gow2 000799d4
 void tandf_init2(u8* o, u8* t, u32 arg) {
     u8* in = p8(w(o, 4));
     w(in, 0xf8) = 0xffffffffu;
@@ -262,7 +244,7 @@ void tandf_init2(u8* o, u8* t, u32 arg) {
     w(o, 0x1f8) = 0u;
     w(o, 0x20c) = 0u;
     if (!w(o, 0x1a4)) w(o, 0x1a4) = addr_of(actor_make_body2(reinterpret_cast<engine::Instance*>(in), p8(w(o, 0x1a0))));
-    p8(w(o, 0x1a0))[0xb8] = 3;   // 0x2a36b0
+    p8(w(o, 0x1a0))[0xb8] = 3;
     p8(w(o, 0x1a4))[0xb8] = 3;
     w(o, 0x204) = 0u;
     w(o, 0x1e4) = 0u;
@@ -271,8 +253,7 @@ void tandf_init2(u8* o, u8* t, u32 arg) {
     if (found) std::memcpy(o + 0x204, state, 4);
 }
 
-// @gow2 00079e34 @gow2 00079ed4  the actor on its owner, its table, always on when everything is or the wad is being prefilled, no
-// grab handles yet; then init
+// @gow2 00079e34 @gow2 00079ed4
 void tandf_construct2(u8* o, engine::Obj* owner, u8* t, u32 arg) {
     actor_construct2(o, owner, nullptr);
     w(o, 0) = addr_of(k_tandf_vt2);
@@ -281,25 +262,25 @@ void tandf_construct2(u8* o, engine::Obj* owner, u8* t, u32 arg) {
     tandf_init2(o, t, arg);
 }
 
-// @gow2 000794e0  one from the "goIO_TandF" pool of the level's heap
+// @gow2 000794e0
 void* tandf_alloc2(u8* level) {
     mem::Pool* pool = engine::dyna_pool_find(g_0057757c, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? mem::pool_alloc(pool) : nullptr;
 }
 
-// @gow2 00079328  back to the pool of its heap
+// @gow2 00079328
 void tandf_free2(u8* o) {
     if (mem::Pool* pool = engine::dyna_pool_find(g_0057757c, mem::heap_of(addr_of(o)))) mem::pool_free(pool, o);
 }
 
-// @gow2 00079400 @gow2 00079470  slot 0: the grab handles deleted, then the actor's destructor
+// @gow2 00079400 @gow2 00079470
 void tandf_destruct2(u8* o) {
     w(o, 0) = addr_of(k_tandf_vt2);
     if (u8* g = p8(w(o, 0x200))) vcall(g, 1);
     game::actor_destruct2(o);
 }
 
-// @gow2 0007938c  slot 1: ... and freed
+// @gow2 0007938c
 void tandf_delete2(u8* o) {
     tandf_destruct2(o);
     tandf_free2(o);
@@ -310,7 +291,6 @@ f32 frame_step() { return f32(g_0056bafc[0]) * f32(g_0056baf0); }
 u8* tmpl(u8* o) { return p8(w(o, 0x1e0)); }
 u8* anim_of(u8* o) { return p8(w(o, 0x1fc)); }
 const char* rel_name(u8* t, u32 off) { return reinterpret_cast<const char*>(rel(t + off)); }
-// the instance's current matrix: its local one when it hangs from nothing, else its world one (brought up to date)
 const be<f32>* inst_matrix(u8* in) {
     auto* n = reinterpret_cast<engine::WorldNode*>(in);
     if (s16(n->joint) == engine::kJointNone) return reinterpret_cast<const be<f32>*>(in + 0x20);
@@ -320,16 +300,14 @@ const be<f32>* inst_matrix(u8* in) {
 void matrix_copy(f32 (&m)[16], const be<f32>* src) {
     for (int i = 0; i < 16; i++) m[i] = src[i];
 }
-// the instance's local matrix set (a new transform stamp)
 void inst_set_local(u8* in, const f32 (&m)[16]) {
     auto* d = reinterpret_cast<be<f32>*>(in + 0x20);
     for (int i = 0; i < 16; i++) d[i] = m[i];
     engine::node_touch(reinterpret_cast<engine::Node*>(in));
 }
-}  // namespace
+}
 
-// @gow2 00079004 @gow2-inline 0007911c  the position (`pos` of `full`, in percent rounded, 100 only when full) and speed (x100) reported to
-// the scripts as event 0x3ff (the event arg +0x1f0, the holder's instance, kept in +0x1f8) when either changed
+// @gow2 00079004 @gow2-inline 0007911c
 void tandf_report2(u8* o, f32 pos, f32 full, f32 speed) {
     s32 pct;
     if (full <= 0.0f) {
@@ -348,8 +326,7 @@ void tandf_report2(u8* o, f32 pos, f32 full, f32 speed) {
     script_event_post2(0x3ff, w(o, 0x1f0), u32(pct), u32(spd), holder);
 }
 
-// @gow2 00079744  a lift held by its holder (+0x188): the instance follows the holder model's joint (slot 13's
-// +0xec) in height, +0x208 above it; its climb speed (+0xe4) from the step taken
+// @gow2 00079744
 void tandf_follow_holder2(u8* o) {
     u8* h = p8(w(o, 0x188));
     u8* r = p8(vcall<u32>(h, 13));
@@ -364,9 +341,7 @@ void tandf_follow_holder2(u8* o) {
     inst_set_local(in, m);
 }
 
-// @gow2 00079f74  a lift let go: held up (state 2) it rises at its speed (+0xe0 vector, +0xe4 gaining 50 x 16 a
-// step) to its top (template +0x54 x 16 above its base +0x208; 0x40 on arrival), else (state and speed 0) it falls
-// the same way to its base (0x20 on arrival; instance flag 0x200000 off) or rests there (flag 0x200000 on)
+// @gow2 00079f74
 void tandf_lift_move2(u8* o) {
     u8* in = p8(w(o, 4));
     f32 m[16];
@@ -414,13 +389,7 @@ void tandf_lift_move2(u8* o) {
     inst_set_local(in, m);
 }
 
-// @gow2 0007a3e4  slot 2, the frame. +0x204 is the state: 0 shut .. 1 opening, 2 open (held). A chest-like TandF
-// (template +0x71 bit 1 clear) is opened by its holder (+0x188, -1 none) while that one's move is 0x60, its speed
-// +0x1e4 rising by the template's +4 to +0xc while the lift input is off (falling by +8 to -+0x10 past +0x14), and
-// shuts on its own when let go; its animation follows the state. A lift (bit 1) follows its holder's joint and
-// rises / falls on its own when let go (tandf_lift_move2). Either reports its state (0x79004) and sounds the
-// template's sounds (+0x30 start, +0x34 shut, +0x38 open, +0x3c / +0x44 / +0x48 steps) through +0x1a0, with the
-// moving loop (+0x40) on +0x1a4. While the TandFs report only (0x58da44 bit 1) a not-open one just reports. 0
+// @gow2 0007a3e4
 u32 tandf_frame2(u8* o) {
     {   // PC: test aid, GOWC_LIFTLOG
         static const u32 every = [] { const char* e = std::getenv("GOWC_LIFTLOG"); return e ? u32(std::atoi(e)) : 0u; }();
@@ -447,7 +416,6 @@ u32 tandf_frame2(u8* o) {
     u32 fl;
     u32 snd = 0;
     if (f32(f(o, 0x208)) == f32(at<be<f32>>(g_0056bc90, 0x28))) {
-        // the first frame: its base height taken; one saved open placed at its open pose at once
         f(o, 0x208) = inst_matrix(in)[13];
         if (f32(f(o, 0x204)) == 2.0f) {
             t = tmpl(o);
@@ -579,7 +547,6 @@ report:
     if (!(u32(w(o, 0x214)) & 4)) tandf_report2(o, f(o, 0x204), 1.0f, f(o, 0x1e4));
     t = tmpl(o);
     if (t[0x71] & 1) {
-        // a lift: the moving loop's volume and pitch from its climb speed
         u8* em = p8(w(o, 0x1a4));
         const f32 climb = f(o, 0xe4);
         if (climb != 0.0f) {
@@ -601,7 +568,6 @@ report:
             engine::c26_obj_stop2(em);
         }
         if (u8* a = anim_of(o)) w(a, 0x2c) = 0u;
-        // a step sound each template height / count (+0x6c up, +0x6e down) climbed
         const bool up = f32(f(o, 0xe4)) >= 0.0f;
         const s16 n = at<be<s16>>(t, up ? 0x6c : 0x6e);
         if (n == 0) goto check;
@@ -614,7 +580,6 @@ report:
         goto sounds;
     }
     {
-        // a chest-like one: its animation at the state's point, the moving loop by its speed
         u8* anim = anim_of(o);
         if (!anim) goto steps;
         if (f32(f(o, 0x204)) == 2.0f) {
@@ -646,7 +611,6 @@ report:
         if (old & 8) engine::c26_obj_stop2(p8(w(o, 0x1a4)));
     }
 steps: {
-        // a step sound each 1 / count of the state (+0x6c opening, +0x6e shutting)
         t = tmpl(o);
         const bool opening = f32(f(o, 0x1e4)) >= 0.0f;
         const s16 n = at<be<s16>>(t, opening ? 0x6c : 0x6e);
@@ -700,9 +664,7 @@ sounds:
     return 0;
 }
 
-// @gow2 00079530  message 0x3f7 (close): its instance flagged 0x80200000; a TandF held open (state 2) springs back
-// (state 1; 0x80 when the template has its +0x3c data), one whose template is marked 4 resets its state instead (0),
-// else +0x1e4 cleared; the low three flags dropped
+// @gow2 00079530
 void tandf_close2(u8* o) {
     w(p8(w(o, 4)), 0xec) = u32(w(p8(w(o, 4)), 0xec)) | 0x80200000u;
     u8* t = p8(w(o, 0x1e0));
@@ -715,11 +677,11 @@ void tandf_close2(u8* o) {
     w(o, 0x214) = u32(w(o, 0x214)) & ~7u;
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
-u32 hfsm_used_up2(engine::Hfsm* h);   // 0x20b6c (script_spawn2.cpp)
-}  // namespace gowc::game
+u32 hfsm_used_up2(engine::Hfsm* h);
+}
 
 namespace gowc::engine {
 
@@ -748,36 +710,36 @@ GOWC_SIZE(IoTandF2, 0x28);
 void delete_owned(u8* o) {
     if (o) reinterpret_cast<void (*)(u8*)>(ptr<const ListenerFn>(u32(w(o, 0)))[1])(o);
 }
-}  // namespace
+}
 
 void io_tandf_listener_destruct2(u8* l);
 void io_tandf_listener_delete2(u8* l);
 
 namespace {
-HfsmState* io_tandf_root_handle2(HfsmState*, Hfsm*, HfsmMsg*) { return nullptr; }   // 0x3ae59c
-s32 io_tandf_listener_slot_5(void*) { return 0; }                                    // 0x3ae538
+HfsmState* io_tandf_root_handle2(HfsmState*, Hfsm*, HfsmMsg*) { return nullptr; }
+s32 io_tandf_listener_slot_5(void*) { return 0; }
 #define LF(f) reinterpret_cast<ListenerFn>(f)
 const ListenerFn k_io_tandf_listener_vt2[6] = {
     LF(io_tandf_listener_destruct2), LF(io_tandf_listener_delete2), LF(listener_slot_2), LF(listener_slot_4),
-    LF(listener_slot_4), LF(io_tandf_listener_slot_5)};   // 0x5126b0
+    LF(listener_slot_4), LF(io_tandf_listener_slot_5)};
 #undef LF
-}  // namespace
+}
 HfsmState* io_tandf_closed_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg);
 HfsmState* io_tandf_opened_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg);
 namespace {
-const HfsmStateVt k_io_tandf_root_vt2 = {io_tandf_root_handle2, foe::enemy1_exit_none};               // 0x5126d0
-const HfsmStateVt k_io_tandf_first_vt2 = {io_tandf_closed_handle2, foe::enemy1_child_exit};          // 0x5126e0
-const HfsmStateVt k_io_tandf_second_vt2 = {io_tandf_opened_handle2, foe::enemy1_child_exit};         // 0x5126f0
-}  // namespace
+const HfsmStateVt k_io_tandf_root_vt2 = {io_tandf_root_handle2, foe::enemy1_exit_none};
+const HfsmStateVt k_io_tandf_first_vt2 = {io_tandf_closed_handle2, foe::enemy1_child_exit};
+const HfsmStateVt k_io_tandf_second_vt2 = {io_tandf_opened_handle2, foe::enemy1_child_exit};
+}
 
-// @gow2 003ae65c  (GOW1 io_csm_listener_destruct 0x3671ac's code) the actor it drives (+4) deleted
+// @gow2 003ae65c
 void io_tandf_listener_destruct2(u8* l) {
     u8* c = p8(w(l, 4));
     w(l, 0) = addr_of(k_io_tandf_listener_vt2);
     delete_owned(c);
     w(l, 0) = addr_of(k_listener_base_vt);
 }
-// @gow2 003ae6c8  ... and freed
+// @gow2 003ae6c8
 void io_tandf_listener_delete2(u8* l) {
     io_tandf_listener_destruct2(l);
     mem::free_checked(l);
@@ -788,10 +750,10 @@ void io_tandf_destroy2(Behaviour* bb);
 HfsmState* io_tandf_enter2(Behaviour* bb, Hfsm* h, HfsmMsg*);
 
 namespace {
-const BehaviourVt k_io_tandf_vt2 = {io_tandf_destruct2, io_tandf_destroy2, io_tandf_enter2};   // 0x512678
-}  // namespace
+const BehaviourVt k_io_tandf_vt2 = {io_tandf_destruct2, io_tandf_destroy2, io_tandf_enter2};
+}
 
-// @gow2 003aecd8  (GOW1 io_csm_destruct 0x367824's code) the actor it drives deleted, back to the base tables
+// @gow2 003aecd8
 void io_tandf_destruct2(Behaviour* bb) {
     auto* b = static_cast<IoTandF2*>(bb);
     b->vt = &k_io_tandf_vt2;
@@ -801,26 +763,23 @@ void io_tandf_destruct2(Behaviour* bb) {
     b->vt = &k_behaviour_base_vt2;
 }
 
-// @gow2 000f95d8  back to the "hfsmIO_TandF" pool of its heap
+// @gow2 000f95d8
 void io_tandf_free2(Behaviour* b) {
     if (mem::Pool* pool = dyna_pool_find(g_0058cc78 + 4, mem::heap_of(addr_of(b)))) mem::pool_free(pool, b);
 }
 
-// @gow2 003aec40  ... and freed
+// @gow2 003aec40
 void io_tandf_destroy2(Behaviour* bb) {
     io_tandf_destruct2(bb);
     io_tandf_free2(bb);
 }
 
 namespace {
-// GOW2's HFSM is 4 bytes shorter than GOW1's: the behaviour at +0x2c, the current state at +0x30
 IoTandF2* behaviour_of(Hfsm* h) { return ptr<IoTandF2>(u32(w(h, 0x2c))); }
 HfsmState* state_of(Hfsm* h) { return ptr<HfsmState>(u32(w(h, 0x30))); }
 IoTandF2* io_tandf_of_root(HfsmState* root) {
-    return reinterpret_cast<IoTandF2*>(reinterpret_cast<u8*>(root) - 0x14);   // IoTandF2::root
+    return reinterpret_cast<IoTandF2*>(reinterpret_cast<u8*>(root) - 0x14);
 }
-// the template by the data's name hash ("TNF_Default" when none), the actor made (first time) or restarted, tied
-// to the listener (inlined in 0x3ae74c / 0x3ae940 / 0xf968c)
 void io_tandf_start2(IoTandF2* b, Hfsm* h) {
     auto* data = reinterpret_cast<be<u32>*>(push_pull_data(h));
     const u32 arg = data[1];
@@ -838,17 +797,16 @@ void io_tandf_start2(IoTandF2* b, Hfsm* h) {
     b->target = c;
     if (c) w(c, 0x1b0) = addr_of(&b->listener_vt);
 }
-}  // namespace
+}
 
-// @gow2 000f968c  the actor started; the first (closed) state
+// @gow2 000f968c
 HfsmState* io_tandf_enter2(Behaviour* bb, Hfsm* h, HfsmMsg*) {
     auto* b = static_cast<IoTandF2*>(bb);
     io_tandf_start2(b, h);
     return &b->first;
 }
 
-// @gow2 003ae940  (GOW1 io_csm_closed_handle 0x367264's shape) closed: 100 runs the TandF's frame, 0x3f7 closes it,
-// 0x3f9 nothing, 0x40c / 0x3f1 (used) go to `opened`, 0x7c restarts it
+// @gow2 003ae940
 HfsmState* io_tandf_closed_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     IoTandF2* b = behaviour_of(h);
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -862,7 +820,7 @@ HfsmState* io_tandf_closed_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         game::tandf_close2(b->object.get());
         return nullptr;
     }
-    if (type == 0x3f9) return nullptr;   // 0x79000: nothing
+    if (type == 0x3f9) return nullptr;
     if (type == 0x40c || type == 0x3f1) {
         HfsmState* cur = state_of(h);
         cur->vt->exit(cur, self, h, msg);
@@ -878,7 +836,7 @@ HfsmState* io_tandf_closed_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return parent->vt->handle(parent, h, msg);
 }
 
-// @gow2 003ae74c  opened: only 0x7c (restart) is its own
+// @gow2 003ae74c
 HfsmState* io_tandf_opened_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     IoTandF2* b = behaviour_of(h);
     HfsmState* parent = static_cast<HfsmChildState*>(self)->parent.get();
@@ -889,13 +847,13 @@ HfsmState* io_tandf_opened_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return &io_tandf_of_root(parent)->first;
 }
 
-// @gow2 000f963c  an IO_TandF from its pool of the level's heap
+// @gow2 000f963c
 IoTandF2* io_tandf_alloc2(u8* level) {
     mem::Pool* pool = dyna_pool_find(g_0058cc78 + 4, ptr<mem::Heap>(u32(w(level, 0x9c))));
     return pool ? static_cast<IoTandF2*>(mem::pool_alloc(pool)) : nullptr;
 }
 
-// @gow2 000f97f0  IO_TandF's behaviour-type create slot
+// @gow2 000f97f0
 void* io_tandf_create2(behavior::BehaviorType*) {
     ObjClass* wc = obj_class_by_index(0x16);
     IoTandF2* o = io_tandf_alloc2(p8(wc->vt->slot_48(wc)));
@@ -913,8 +871,8 @@ void* io_tandf_create2(behavior::BehaviorType*) {
     return o;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::game {
-u32 saved_tandf_vt_addr2() { return addr_of(k_saved_tandf_vt2); }   // (its table, for records_save2.cpp's record read)
-}  // namespace gowc::game
+u32 saved_tandf_vt_addr2() { return addr_of(k_saved_tandf_vt2); }
+}

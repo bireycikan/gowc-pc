@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CFESpline_float (vt 0x4d9318).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -14,7 +13,7 @@ void eval_input_slot_read_reuse(gowc::fx::EvalInputSlot* slot, gowc::core::Reade
 }
 
 namespace gowc::component {
-void eval_input_slot_clear(fx::EvalInputSlot* slot);   // 0x2eb064 / 0x2eb5ec
+void eval_input_slot_clear(fx::EvalInputSlot* slot);
 }
 
 namespace gowc::fx {
@@ -22,8 +21,8 @@ namespace gowc::fx {
 
 struct CfeSplineFloat {
     bep<const void> vt;         // +0x00
-    EvalInputSlot slot;         // +0x04  0x97c93f7c
-    SharedPtr<EvalBase> child;  // +0x24  0x19e91dd3 float
+    EvalInputSlot slot;         // +0x04
+    SharedPtr<EvalBase> child;  // +0x24
 };
 GOWC_OFFSET(CfeSplineFloat, slot, 0x04);
 GOWC_OFFSET(CfeSplineFloat, child, 0x24);
@@ -114,4 +113,4 @@ u32 cfe_spline_float_serialize(CfeSplineFloat* self, EvalBinWriter* w, void* hel
     return start + u32(w->base);
 }
 
-}  // namespace gowc::fx
+}

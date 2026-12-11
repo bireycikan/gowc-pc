@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEBuildColorRGBA (vt 0x4d8ce8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,10 +12,10 @@ namespace gowc::fx {
 
 struct CceBuildColorRgba {
     bep<const void> vt;              // +0x00
-    SharedPtr<EvalBase> a;           // +0x04  0x5767df55
-    SharedPtr<EvalBase> b;           // +0x0c  0x3aba3bbe
-    SharedPtr<EvalBase> c;           // +0x14  0x4ad0cf31
-    SharedPtr<EvalBase> d;           // +0x1c  0xd3d99e8b
+    SharedPtr<EvalBase> a;           // +0x04
+    SharedPtr<EvalBase> b;           // +0x0c
+    SharedPtr<EvalBase> c;           // +0x14
+    SharedPtr<EvalBase> d;           // +0x1c
 };
 GOWC_OFFSET(CceBuildColorRgba, a, 0x04);
 GOWC_OFFSET(CceBuildColorRgba, d, 0x1c);
@@ -119,4 +118,4 @@ u32 cce_build_color_rgba_serialize(CceBuildColorRgba* self, EvalBinWriter* w, vo
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

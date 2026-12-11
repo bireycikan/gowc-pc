@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 15 records from a level file (models,
-// "MDL_..."). The payload's kind (low 12 bits of its first u16) picks what it becomes:
-//   1  data kept as it is (in place or copied), byte order fixed and set up (0x1e4b04, 0x18fcdc)
-//   3  an object built by 0x21fab4 on the BP heap, registered under the record's name; nothing returned
-//   else  a model description (0xa8 bytes) made from the payload's header
-// Kinds 3 and the description register a callback on the world's level (its ring at +0x7c) that frees
-// them with the level.
 #include <cstring>
 #include <utility>
 #include "gow1/engine/frame_registry.h"
@@ -23,28 +16,23 @@
 #include "gow1/render/model_instance.h"
 
 extern "C" {
-extern gowc::u8 g_00563758[];   // the default key header (data_static_init.cpp sets it up)
-// not decompiled yet
-// the description's array classes
+extern gowc::u8 g_00563758[];
 }
 
 namespace gowc::engine {
-extern const HeapArrayVt g_model_data_array_base_vt;   // 0x4d5b00 below
-extern const HeapArrayVt g_model_data_array_root_vt;   // 0x4d5b10
-extern const HeapArrayVt g_class8_array_base_vt;       // 0x4d22e8
-extern const HeapArrayVt g_class8_array_root_vt;       // 0x4d22f8
-extern const HeapArrayVt g_model_data_array_vt;        // 0x4d5ae8 below (external: model_desc_b.cpp)
-extern const HeapArrayVt g_class4_array_vt;            // 0x4d5c10 below (external: model_desc_b.cpp)
+extern const HeapArrayVt g_model_data_array_base_vt;
+extern const HeapArrayVt g_model_data_array_root_vt;
+extern const HeapArrayVt g_class8_array_base_vt;
+extern const HeapArrayVt g_class8_array_root_vt;
+extern const HeapArrayVt g_model_data_array_vt;
+extern const HeapArrayVt g_class4_array_vt;
 
-void class8_array_dtor(engine::HeapArray* a);   // 359f54 below
-void class8_array_delete(engine::HeapArray* a);   // 359fb8 below
-void model_data_array_dtor(engine::HeapArray* a);   // 38c5a8 below
-void model_data_array_delete(engine::HeapArray* a);   // 38c6b8 below
-void class4_array_dtor(engine::HeapArray* a);   // 38cc10 below
-void class4_array_delete(engine::HeapArray* a);   // 38cf68 below
-
-// g_class8_array_vt, g_model_data_array_vt, g_class4_array_vt and the array families below
-// moved to src/engine/engine/heap_arrays.cpp (GOW2 shares them)
+void class8_array_dtor(engine::HeapArray* a);
+void class8_array_delete(engine::HeapArray* a);
+void model_data_array_dtor(engine::HeapArray* a);
+void model_data_array_delete(engine::HeapArray* a);
+void class4_array_dtor(engine::HeapArray* a);
+void class4_array_delete(engine::HeapArray* a);
 
 namespace {
 
@@ -52,38 +40,34 @@ void swap_bytes(u8* p, u32 n) {
     for (u32 i = 0; i < n / 2; ++i) std::swap(p[i], p[n - 1 - i]);
 }
 
-// a ring from the link pool: the head's third word is its pool, the others' an object
 struct LinkRing {
     bep<LinkRing> next, prev;
     bep<void> item;
 };
 
-// the model description (0xa8 bytes). Records loaded while it is the open level are linked in its ring;
-// when the level ends they are sorted by class into the three arrays.
 struct ModelDesc {
-    be<u32> id;               // 0x00 0x2000f
+    be<u32> id;               // 0x00
     bep<LinkRing> ring;       // 0x04
-    HeapArray class8;         // 0x08 room for payload +0x14 words
-    HeapArray model_data;     // 0x20 class 15 (kind 1 model data), payload +0x18
-    HeapArray class4;         // 0x38 payload +0x3c
-    be<u32> _50;              // 0x50 payload +0x20; bit 8 set when a model data's header +0x20 has bit 2
+    HeapArray class8;         // 0x08
+    HeapArray model_data;     // 0x20
+    HeapArray class4;         // 0x38
+    be<u32> _50;              // 0x50
     be<u32> _54;              // 0x54
-    be<u64> _58;              // 0x58 payload +0x28
-    be<u64> _60;              // 0x60 payload +0x30
-    be<u32> _68;              // 0x68 payload +0x24
-    be<f32> _6c[3];           // 0x6c payload +0x08
-    be<u32> _78;              // 0x78 payload +0x40
+    be<u64> _58;              // 0x58
+    be<u64> _60;              // 0x60
+    be<u32> _68;              // 0x68
+    be<f32> _6c[3];           // 0x6c
+    be<u32> _78;              // 0x78
     be<u32> _7c;              // 0x7c
-    char name[0x18];          // 0x80 the record's name
-    be<u32> max_groups;       // 0x98 the most groups in one model data
-    be<u32> max_tracks;       // 0x9c the most tracks in one group
-    bep<render::GameModelInstance> instance;   // 0xa0 of the kind 3 model named "~MD" + the name from its 4th char
+    char name[0x18];          // 0x80
+    be<u32> max_groups;       // 0x98
+    be<u32> max_tracks;       // 0x9c
+    bep<render::GameModelInstance> instance;   // 0xa0
     be<u32> _a4;              // 0xa4
 };
 GOWC_OFFSET(ModelDesc, max_groups, 0x98);
 GOWC_SIZE(ModelDesc, 0xa8);
 
-// what a level calls when it goes: fn(arg); kept in the level's ring at +0x7c as {next, prev, callback}
 struct LevelCallback {
     bfn<void(void*)> fn;
     bep<void> arg;
@@ -93,7 +77,6 @@ struct LevelCallbackNode {
     bep<LevelCallback> cb;
 };
 
-// appends fn(arg) to the current world level's callbacks
 void level_add_callback(void (*fn)(void*), void* arg) {
     ObjClass* w = g_006cffd0[27].get();
     auto* head = ptr<LevelCallbackNode>(w->vt->slot_48(w) + 0x7c);
@@ -110,22 +93,21 @@ void level_add_callback(void (*fn)(void*), void* arg) {
     last->next = n;
 }
 
-}  // namespace
+}
 
-// model_obj_delete / model_instance_free moved to src/engine/engine/heap_arrays.cpp
 void model_obj_delete(void* obj);
 void model_instance_free(render::GameModelInstance* inst);
-// @gow1 0018dad4  a model description's instance freed
+// @gow1 0018dad4
 void model_desc_release(ModelDesc* d) {
     model_instance_free(d->instance.get());
     d->instance = nullptr;
 }
 
-void model_obj_free(void* obj);   // 0x191308 (moved to src/engine/engine/heap_arrays.cpp)
+void model_obj_free(void* obj);
 // @gow1 0019132c
 void model_desc_free(void* desc) { model_desc_release(static_cast<ModelDesc*>(desc)); }
 
-// @gow1 001e5210  a model payload's header to native byte order
+// @gow1 001e5210
 void model_payload_swap(u8* p) {
     swap_bytes(p + 0x30, 8);
     swap_bytes(p + 0x28, 8);
@@ -133,7 +115,7 @@ void model_payload_swap(u8* p) {
         swap_bytes(p + off, 4);
 }
 
-// @gow1 00191ce8  slot 0x28 of class 15's levels
+// @gow1 00191ce8
 ObjHdr* model_record_load(ObjClass*, RecordHeader* rec, u8* data) {
     const u32 kind = (u32(*reinterpret_cast<be<u32>*>(data)) >> 16) & 0xfff;
     if (kind == 3) {
@@ -150,7 +132,7 @@ ObjHdr* model_record_load(ObjClass*, RecordHeader* rec, u8* data) {
         model_data_swap(data, 1);
         u8* obj;
         if (u16(rec->flags) & kRecordOwnBuffer) {
-            rec->flags = u16(rec->flags) | 0x5000;   // kRecordKeep | kRecordHeld
+            rec->flags = u16(rec->flags) | 0x5000;
             obj = data;
         } else {
             const u32 size = *reinterpret_cast<be<u32>*>(data + 4);
@@ -247,17 +229,13 @@ void model_desc_finish(ModelDesc* d) {
     }
 }
 
-}  // namespace
+}
 
 struct C13Part;
-void c13_part_base(C13Part* o, const ObjDef* def, void* class8);   // 0x1872fc (c13_record.cpp)
-void c13_part_mask(C13Part* o, u32 bits);                         // 0x186f4c
-void c13_part_init_class8(C13Part* o);                            // 0x1871e0
+void c13_part_base(C13Part* o, const ObjDef* def, void* class8);
+void c13_part_mask(C13Part* o, u32 bits);
+void c13_part_init_class8(C13Part* o);
 
-// A model object (class 15 object of a description, 0x150 bytes): the class 13 part (0xdc bytes), then
-//   +0xdc the instance's draw state, +0xe0 a copy of the description's model data array, +0x10c..+0x14c
-//   the description's flags/bits, per model data a 0x14-byte slot at +0x124 (its +4..+0x10 = the 16 bytes
-//   before the data's word table).
 // @gow1 0018e4c0 @gow1 0018f12c
 // @lib gow1 0031c5ec memmove
 // @lib gow1 00323bcc strcmp
@@ -268,7 +246,6 @@ void model_obj_construct(u8* o, ModelDesc* d) {
     auto* part = reinterpret_cast<C13Part*>(o);
     c13_part_base(part, reinterpret_cast<const ObjDef*>(d), &d->class8);
 
-    // the model data array, copied (it keeps the heap current at construction)
     auto* arr = reinterpret_cast<HeapArray*>(o + 0xe0);
     mem::Heap* h = mem::heap_current();
     arr->count = 0;
@@ -316,7 +293,6 @@ void model_obj_construct(u8* o, ModelDesc* d) {
     c13_part_init_class8(part);
     if (u32(d->_50) & 0x100) in->flags = u32(in->flags) | 2;
 
-    // the instance's mesh mask (+0xf8, one bit per model data): data flagged 1 start hidden
     in->_f8 = -1;
     for (u32 i = 0; i < u32(arr->count); ++i) {
         u8* m = ptr<u8>(word(arr->data.get(), i * 4));
@@ -346,58 +322,45 @@ void model_obj_construct(u8* o, ModelDesc* d) {
     mem::heap_pop();
 }
 
-// @gow1 0038c9b4  slot 0x4c of class 15's levels
+// @gow1 0038c9b4
 ObjHdr* model_obj_alloc(ObjClass*, const ObjDef* def) {
     auto* o = static_cast<u8*>(mem::heap_alloc(mem::heap_current(), 0x150, 0x10));
     model_obj_construct(o, reinterpret_cast<ModelDesc*>(const_cast<ObjDef*>(def)));
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-// @gow1 0018efbc @gow2-open 002848b4 @gow2-open 0028496c @gow1 0018f074  a model object's destructor: its materials dropped, its private copy of model data 1 freed
-// (+0x114 & 0x20000; only that one, as the PS3 does), its draw state, its parts array, then off its instance
+// @gow1 0018efbc @gow2-open 002848b4 @gow2-open 0028496c @gow1 0018f074
 void model_obj_destruct(u8* o) {
     model_obj_material_drop(reinterpret_cast<ModelObj*>(o));
     auto* parts = reinterpret_cast<HeapArray*>(o + 0xe0);
     if (u32(*reinterpret_cast<be<u32>*>(o + 0x114)) & 0x20000)
         mem::free(ptr<void>(u32(*reinterpret_cast<be<u32>*>(parts->data.get() + 4))));
     render::model_draw_state_free(ptr<render::ModelDrawState>(u32(*reinterpret_cast<be<u32>*>(o + 0xdc))));
-    heap_array_destruct(parts);   // (tables 0x4d5ae8, 0x4d5b00, 0x4d5b10 on the way)
+    heap_array_destruct(parts);
     obj_detach(reinterpret_cast<Obj*>(o));
 }
-// @gow1 0038c96c @gow2-open 00425030  slot 0x54 of class 15's levels
+// @gow1 0038c96c @gow2-open 00425030
 void model_obj_free(ObjClass*, ObjHdr* o) {
     if (!o) return;
     model_obj_destruct(reinterpret_cast<u8*>(o));
     mem::free(o);
 }
 
-// @gow1 0038ca54 @gow2-open 004250dc  slot 0x2c of class 15's levels: a description's level ends
+// @gow1 0038ca54 @gow2-open 004250dc
 void model_level_end(ObjClass*, void*, ObjHdr* o) { model_desc_finish(reinterpret_cast<ModelDesc*>(o)); }
 
 
-// ---- instance_reset of a model object: its animation's kind-12 channels (per-mesh vertex animation) get
-// private copies of the model data they animate, and kind-13 channels follow the kind-12 one before them.
-
-// model_obj_own_data (0x18e938) moved to src/engine/engine/heap_arrays.cpp (GOW2's mesh channel uses it)
 void model_obj_own_data(u8* o, u32 k);
 
 namespace {
 be<u32>& chw(u8* ch, u32 off) { return *reinterpret_cast<be<u32>*>(ch + off); }
 u8* chp(u8* ch, u32 off) { return ptr<u8>(u32(chw(ch, off))); }
-// the u32 at index i of the array whose address is at ch+off
 be<u32>& charr(u8* ch, u32 off, u32 i) { return ptr<be<u32>>(u32(chw(ch, off)))[i]; }
 mem::Pool* sized_pool(const u32* info, u32 bytes) {
     return ptr<mem::Pool>(u32(ptr<be<u32>>(u32(reinterpret_cast<const be<u32>*>(info)[5]))[bytes / u32(reinterpret_cast<const be<u32>*>(info)[0])]));
 }
-}  // namespace
+}
 
-// A kind-12 channel (vtable 0x4d4438) animates the vertex streams of the last model data of a model object.
-// Per channel slot i (+0x24 of them, from +0x20): +0x6c[i] the source stream, +0x64[i] its size in
-// halfwords, +0x70[i] / +0x74[i] two pooled working copies; +0x104 the smallest clip start, +0x108 the
-// model object, +0x120 the last clip's +0x70, +0x128 the class-3 size table, +0x12c[i] a value from the
-// clip's channel header; +0x78 a u16 array per slot (0x7c bytes apart).
-// The first call sets this up (the slot's first clip with keys, in any set, decides); later calls copy the
-// source streams back into both working copies.
 // @gow1 0013735c
 // @lib gow1 0031c028 memcpy
 void class3_mesh_channel_bind(u8* ch, u8* mo) {
@@ -441,7 +404,6 @@ void class3_mesh_channel_bind(u8* ch, u8* mo) {
                                                                      u16(*reinterpret_cast<const be<u16>*>(hdr + 2)));
                 const s32 k0 = s16(keys[0]), k1 = s16(keys[b]), k2 = s16(keys[b * 2]), k3 = s16(keys[b * 3]);
                 *reinterpret_cast<be<s32>*>(ch + 0x12c + i * 4) = s16(keys[b * 4]);
-                // the model data's frame block k0, its stream k1
                 u8* blk = ptr<u8>(u32(ptr<be<u32>>(u32(*reinterpret_cast<be<u32>*>(mo + 0xe8)))[k]));
                 u8* sub = blk + u32(*reinterpret_cast<be<u32>*>(blk + 0x50 + k0 * 4));
                 u8* pf = sub + u32(*reinterpret_cast<be<u32>*>(sub + 4 + k1 * 4));
@@ -451,15 +413,13 @@ void class3_mesh_channel_bind(u8* ch, u8* mo) {
                 u8* q = pf + u32(*reinterpret_cast<be<u32>*>(pf + 0xc + k2 * 4));
                 u8* ent = q + 0x20 + k3 * 16;
                 charr(ch, 0x6c, i) = u32(*reinterpret_cast<be<u32>*>(ent + 4));
-                const u32 count = u32(*reinterpret_cast<be<u32>*>(ent)) & 0x0fffffff;   // in 16-byte units
+                const u32 count = u32(*reinterpret_cast<be<u32>*>(ent)) & 0x0fffffff;
                 charr(ch, 0x64, i) = count * 8;
                 const u32 bytes = count * 16;
                 charr(ch, 0x70, i) = addr_of(mem::pool_alloc(sized_pool(info, count * 32)));
                 charr(ch, 0x74, i) = u32(charr(ch, 0x70, i)) + bytes;
                 std::memcpy(ptr<u8>(u32(charr(ch, 0x70, i))), ptr<u8>(u32(charr(ch, 0x6c, i))), bytes);
                 std::memcpy(ptr<u8>(u32(charr(ch, 0x74, i))), ptr<u8>(u32(charr(ch, 0x6c, i))), bytes);
-                // the stream's per-frame entries point at the working copies: the first half of the frames
-                // at +0x70[i], the second half at +0x74[i]
                 const u32 half = u32(*reinterpret_cast<be<u32>*>(q + 0xc)) >> 1;
                 const u32 a = charr(ch, 0x70, i), a2 = charr(ch, 0x74, i);
                 for (u32 j = 0; j < half; ++j) {
@@ -482,8 +442,7 @@ void class3_mesh_channel_bind(u8* ch, u8* mo) {
     }
 }
 
-// @gow1 00136200  a kind-13 channel follows a kind-12 one: its value is that channel's +0x80 (type 1), and
-// it opens a track at frame 0 of its animation and applies it
+// @gow1 00136200
 void class3_mesh_follow_channel(u8* ch, u8* mesh_ch) {
     chw(ch, 0x6c) = addr_of(mesh_ch);
     **reinterpret_cast<bep<be<u32>>*>(ch + 0x60) = addr_of(mesh_ch + 0x80);
@@ -494,14 +453,14 @@ void class3_mesh_follow_channel(u8* ch, u8* mesh_ch) {
     reinterpret_cast<void (*)(u8*)>(ptr<void>(slot3))(t);
 }
 
-// @gow1 0018e0bc  instance_reset of a class-15 model object
+// @gow1 0018e0bc
 void model_obj_reset(Obj* obj) {
     auto* o = reinterpret_cast<u8*>(obj);
     auto* in = ptr<u8>(u32(*reinterpret_cast<be<u32>*>(o + 0x18)));
     auto* model = ptr<u8>(u32(*reinterpret_cast<be<u32>*>(in + 0xfc)));
     u8* anim = ptr<u8>(u32(*reinterpret_cast<be<u32>*>(model + 0x88)));
     u8* head = anim + 0x20;
-    u8* follower = nullptr;   // the last kind-13 channel
+    u8* follower = nullptr;
     for (u32 l = *reinterpret_cast<be<u32>*>(head); l != addr_of(head); l = *ptr<be<u32>>(l)) {
         u8* ch = l ? ptr<u8>(l - 4) : nullptr;
         const u32 kind = chw(ch, 0x2c);
@@ -514,10 +473,7 @@ void model_obj_reset(Obj* obj) {
     }
 }
 
-// model_obj_level (0x18d850): moved to src/engine/engine/model_pose.cpp
-
-// @gow1 0018da14  the object's material instance (+0x108; made from its level's pool +0x68 when there is
-// none) filled for mode n
+// @gow1 0018da14
 void model_obj_material_set(ModelObj* o, u32 n) {
     u8* buf = ptr<u8>(u32(o->_108));
     if (!buf) {
@@ -530,7 +486,7 @@ void model_obj_material_set(ModelObj* o, u32 n) {
     render::material_instance_fill(buf, o, n);
 }
 
-// @gow1 0018d9e8  (GOW2: model_obj_reset_color2 0x282f08, src/gow2/game/creature2.cpp) back to full colour (alpha last), and the material instance dropped
+// @gow1 0018d9e8
 void model_obj_reset_color(ModelObj* o) {
     o->color[0] = 1.0f;
     o->color[1] = 1.0f;
@@ -539,7 +495,7 @@ void model_obj_reset_color(ModelObj* o) {
     model_obj_material_drop(o);
 }
 
-// @gow1 0018d97c  (GOW2: model_obj_material_drop2 0x282e9c, src/gow2/game/creature2.cpp) the object's material instance released and handed back to its level's pool
+// @gow1 0018d97c
 void model_obj_material_drop(ModelObj* o) {
     u8* buf = ptr<u8>(u32(o->_108));
     if (!buf) return;
@@ -549,7 +505,4 @@ void model_obj_material_drop(ModelObj* o) {
     o->_108 = 0u;
 }
 
-}  // namespace gowc::engine
-
-// the description arrays' destructor families moved to
-// src/engine/engine/heap_arrays.cpp
+}

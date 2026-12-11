@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CCEMathOperator_color (vt 0x4d8c28).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/eval_run.h"
@@ -13,9 +12,9 @@ namespace gowc::fx {
 
 struct CceMathOperator {
     bep<const void> vt;            // +0x00
-    be<u32> op;                    // +0x04  property 0x2ed0c5d7 → enum 0..2
-    SharedPtr<ColorEval> lhs;      // +0x08  property 0xd3d99e8b
-    SharedPtr<ColorEval> rhs;      // +0x10  property 0x4ad0cf31
+    be<u32> op;                    // +0x04
+    SharedPtr<ColorEval> lhs;      // +0x08
+    SharedPtr<ColorEval> rhs;      // +0x10
 };
 GOWC_OFFSET(CceMathOperator, op, 0x04);
 GOWC_OFFSET(CceMathOperator, lhs, 0x08);
@@ -120,5 +119,5 @@ u32 cce_math_operator_serialize(CceMathOperator* self, EvalBinWriter* w, void* h
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}
 

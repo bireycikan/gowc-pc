@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the WWS job library's command-list checker
-// (Sony's job/src/common/jobapi/commandlistchecker.cpp). The PPU disassembler of a job array (0x2378d0)
-// hands every 64-bit job-array word to command_disassemble; a "job exists" word points at the job's load
-// command list, which command_list_check walks. With flag bit 0 everything is printed; the asserts run
-// either way. Only debug code reaches it (nothing in GOW1 calls the disassemblers).
-//
-// A job-array word (one u64):
-//   bits 60..63 enableBreakpoint, bits 48..59 loadCommandsSize (bytes), bits 32..47 the command,
-//   bits 0..31  mmaLoadCommands (the load command list's address) or the command's operand.
 #include "gow1/wws/job_queue.h"
 #include "gow1/wws/command_checker.h"
 
@@ -15,14 +6,13 @@
 namespace gowc::wws {
 
 namespace {
-constexpr const char* kCheckerFile = "../../../../job/src/common/jobapi/commandlistchecker.cpp";   // 0x48a9a8
+constexpr const char* kCheckerFile = "../../../../job/src/common/jobapi/commandlistchecker.cpp";
 
 [[noreturn]] void checker_assert(int line, const char* expr) {
-    wws_printf("Assertion failed at %s(%d): %s\n", kCheckerFile, line, expr);   // 0x48a988
+    wws_printf("Assertion failed at %s(%d): %s\n", kCheckerFile, line, expr);
     __builtin_trap();
 }
 
-// the job-array commands (the word's bits 32..47)
 enum JobCommand : u32 {
     kNoJobYet = 0,
     kJobExists = 1,
@@ -35,25 +25,22 @@ u32 header_breakpoint(u64 w) { return u32(w >> 60); }
 u32 header_load_size(u64 w) { return u32(w >> 48) & 0xfff; }
 u32 header_operand(u64 w) { return u32(w); }
 
-// the dependency counter a general barrier waits on (in main memory, written by SPUs)
 struct DependencyCounter {
-    be<u16> counter;     // 0x00 m_counter
-    u8 workload_id;      // 0x02 m_workloadId
-    u8 ready_count;      // 0x03 m_readyCount
+    be<u16> counter;     // 0x00
+    u8 workload_id;      // 0x02
+    u8 ready_count;      // 0x03
 };
 
-// an SPU may DMA from the address: the page is readable by SPU threads
 bool spu_readable(u32 addr) {
     sys_page_attr_t attr;
     if (sys_memory_get_page_attribute(addr, &attr) != 0) return false;
-    if ((u64(attr.access_right) & 2) == 0) return false;   // SYS_MEMORY_ACCESS_RIGHT_SPU_THR
+    if ((u64(attr.access_right) & 2) == 0) return false;
     const u64 a = attr.attribute;
-    return (a & 0x80000) != 0 || (a & 0x40000) != 0;         // PROT_READ_ONLY or PROT_READ_WRITE
+    return (a & 0x80000) != 0 || (a & 0x40000) != 0;
 }
 
-// the counter's fields as an SPU would see them now
 void print_counter(u32 addr) {
-    const char* const kValue = "\t\t%s =\t0x%X\n";   // 0x48b488
+    const char* const kValue = "\t\t%s =\t0x%X\n";
     const auto* d = ptr<const DependencyCounter>(addr);
     wws_printf("\t\t%s\n", "{");
     wws_printf("\t\t%s\n", "\tAt time of disassembly:");
@@ -70,23 +57,20 @@ void print_dependency(u32 addr) {
     print_counter(addr);
 }
 
-// an SPU may DMA to the address: the page is read/write for SPU threads
 bool spu_writable(u32 addr) {
     sys_page_attr_t attr;
     if (sys_memory_get_page_attribute(addr, &attr) != 0) return false;
-    if ((u64(attr.access_right) & 2) == 0) return false;   // SYS_MEMORY_ACCESS_RIGHT_SPU_THR
-    return (u64(attr.attribute) & 0x40000) != 0;            // PROT_READ_WRITE
+    if ((u64(attr.access_right) & 2) == 0) return false;
+    return (u64(attr.attribute) & 0x40000) != 0;
 }
 
-// command_list_check's options (the flags argument)
 enum CheckOptions : u32 {
-    kPrint = 1,           // disassemble every command
-    kWarnings = 2,        // print warnings
-    kHints = 4,           // print optimisation hints
-    kErrorCheckJob = 8,   // the list belongs to a job (it must end in RunJob, not AddEndCommand)
+    kPrint = 1,
+    kWarnings = 2,
+    kHints = 4,
+    kErrorCheckJob = 8,
 };
 
-// the load commands (a command's bits 41..43)
 enum LoadCommandKind : u32 {
     kNop = 0,
     kReserveBufferSet = 1,
@@ -97,34 +81,29 @@ enum LoadCommandKind : u32 {
     kEndCommand = 6,
 };
 
-constexpr u32 kMaxBufferSetsPerJob = 16;   // WWSJOB_MAX_NUM_BUFFER_SETS_PER_JOB
-constexpr u32 kMaxBuffersPerJob = 32;      // WWSJOB_MAX_NUM_BUFFERS_PER_JOB
+constexpr u32 kMaxBufferSetsPerJob = 16;
+constexpr u32 kMaxBuffersPerJob = 32;
 
-// fields every buffer command has: the logical buffer set (bits 37..40) and buffer (bits 32..36)
 u32 cmd_kind(u64 w) { return u32(w >> 41) & 7; }
 u32 cmd_buffer_set(u64 w) { return u32(w >> 37) & 0xf; }
 u32 cmd_buffer(u64 w) { return u32(w >> 32) & 0x1f; }
 
-// ReserveBufferSet: numBuffers bits 8..14, firstPageNum byte 4 (bits 24..31), numPagesPerBuffer byte 5
-// (bits 16..23); a page is 1 KB of local store
 u32 set_num_buffers(u64 w) { return u32(w >> 8) & 0x7f; }
 u32 set_first_page(u64 w) { return u32(w >> 24) & 0xff; }
 u32 set_pages_per_buffer(u64 w) { return u32(w >> 16) & 0xff; }
 u32 set_end_page(u64 w) { return set_first_page(w) + set_num_buffers(w) * set_pages_per_buffer(w); }
 u32 pages_to_bytes(u32 pages) { return pages << 10; }
 
-// UseBuffer: numPadQwordsBelowListElements bits 0..2, mmAddressInQwords bits 4..31, flags at 44..48,
-// mmLengthInQwords bits 50..63
 struct UseBuffer {
-    u32 pad_qwords;                      // numPadQwordsBelowListElements
-    u32 address_qwords;                  // mmAddressInQwords
-    u32 length_qwords;                   // mmLengthInQwords
+    u32 pad_qwords;
+    u32 address_qwords;
+    u32 length_qwords;
     u32 set, buffer;
-    bool shareable_write_if_discarded;   // bit 44
-    bool shareable;                      // bit 45 (cached; "shareable to next job")
-    bool gather;                         // bit 46 inputGather (filled by a DMA list)
-    bool read;                           // bit 47 inputRead
-    bool continue_after_discard_write;   // bit 48
+    bool shareable_write_if_discarded;
+    bool shareable;
+    bool gather;
+    bool read;
+    bool continue_after_discard_write;
 };
 
 UseBuffer decode_use_buffer(u64 w) {
@@ -142,21 +121,19 @@ UseBuffer decode_use_buffer(u64 w) {
     return b;
 }
 
-// the header of an SPU job module (the code buffer RunJob starts)
 struct ModuleHeader {
-    be<u32> guid[4];          // 0x00 four `ila` instructions carrying the 64-bit id
-    be<u32> entry_offset;     // 0x10 m_entryOffset
-    be<u32> bss_offset;       // 0x14 m_bssOffset
-    be<u32> bss_size;         // 0x18 m_bssSize
-    be<u32> data_size;        // 0x1c ".data" bytes
-    be<u32> code_marker;      // 0x20 m_codeMarker (kSpuModuleMarker 0xc0dec0de)
-    be<u32> ctor_dtor_bytes;  // 0x24 4 bytes per global constructor / destructor
-    be<u32> upload_addr;      // 0x28 m_uploadAddr (0: relocatable)
+    be<u32> guid[4];          // 0x00
+    be<u32> entry_offset;     // 0x10
+    be<u32> bss_offset;       // 0x14
+    be<u32> bss_size;         // 0x18
+    be<u32> data_size;        // 0x1c
+    be<u32> code_marker;      // 0x20
+    be<u32> ctor_dtor_bytes;  // 0x24
+    be<u32> upload_addr;      // 0x28
 };
 GOWC_OFFSET(ModuleHeader, code_marker, 0x20);
 GOWC_OFFSET(ModuleHeader, upload_addr, 0x28);
 
-// with kPrint: the name of the job binary a buffer holds, when it starts with a module id
 void print_code_name(u32 addr) {
     const auto* h = ptr<const be<u32>>(addr);
     if (!is_module_guid(h)) return;
@@ -167,11 +144,8 @@ void print_code_name(u32 addr) {
     else
         wws_printf("\t\t\t\tSPU Code: Name not found (guid = 0x%08X_%08X)\n", u32(id >> 32), u32(id));
 }
-}  // namespace
+}
 
-// The load command list of one job (or a list of commands only) checked: buffer sets do not overlap and
-// fit the job area, every used buffer lies in a reserved set and is DMA-able, DMA lists are well formed,
-// RunJob points at a valid module. Everything is printed with kPrint; asserts trap.
 // @gow1 0023d510 @gow2 002f7ee0
 void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
     const bool print = (flags & kPrint) != 0;
@@ -182,19 +156,19 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
     const bool readable = spu_readable(ea) && spu_readable(ea + words * 8 - 1);
     if (!readable) checker_assert(0xc7, "validSpuReadLoadCommands");
 
-    u32 buffers_used[kMaxBufferSetsPerJob] = {};   // numBuffersUsedInBufferSet
-    u64 buffer_sets[kMaxBufferSetsPerJob];         // the ReserveBufferSet commands seen
-    u64 use_buffers[kMaxBuffersPerJob];            // the UseBuffer commands seen
+    u32 buffers_used[kMaxBufferSetsPerJob] = {};
+    u64 buffer_sets[kMaxBufferSetsPerJob];
+    u64 use_buffers[kMaxBuffersPerJob];
     if (print) wws_printf("    Command list (ea = 0x%08X):\n", ea);
     if (job && words > 0x20) checker_assert(0xe1, "numU64s <= ((MAX_LOAD_COMMANDS_SIZE)/sizeof(U64))");
 
-    u32 num_sets = 0;          // numBufferSetsInJob
-    u32 num_buffers = 0;       // numBuffersInJob (UseBuffer commands)
-    u32 num_reserved = 0;      // numBuffersReservedInJob
-    u32 reserved_sets = 0;     // reservedBufferSets (mask)
-    u32 unreserved_sets = 0;   // unreservedBufferSets (mask)
-    u32 num_decrements = 0;    // numDependencyDecrementsRequested
-    bool commands = true;      // false after RunJob: the rest are the job's parameters
+    u32 num_sets = 0;
+    u32 num_buffers = 0;
+    u32 num_reserved = 0;
+    u32 reserved_sets = 0;
+    u32 unreserved_sets = 0;
+    u32 num_decrements = 0;
+    bool commands = true;
 
     for (u32 i = 0; i < words; ++i) {
         const auto* cmd = ptr<const be<u64>>(ea + i * 8);
@@ -231,8 +205,6 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
                 if (end > set_first_page(other) && first < set_end_page(other))
                     checker_assert(0x110, "(endPageNum <= checkFirstPageNum) || (checkEndPageNum <= firstPageNum )");
             }
-            // (the PS3 stores the command before the count check: a 17th set lands on use_buffers[0] just
-            // before the trap)
             if (num_sets + 1 > kMaxBufferSetsPerJob)
                 checker_assert(0x116, "numBufferSetsInJob <= WWSJOB_MAX_NUM_BUFFER_SETS_PER_JOB");
             buffer_sets[num_sets++] = *cmd;
@@ -274,7 +246,6 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
             if (b.continue_after_discard_write)
                 checker_assert(0x16e, "pCmd->m_useBufferCommand.m_flags.m_continueAfterDiscardWrite == 0");
 
-            // a buffer read in or written back: main memory must be there for the DMA
             const bool dma = b.read || b.shareable_write_if_discarded;
             if (dma) {
                 if (b.length_qwords == 0) checker_assert(0x172, "mmLengthInQwords > 0");
@@ -286,7 +257,6 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
                 if (print) print_code_name(addr);
             }
 
-            // the reserved set the buffer lives in
             const u64* set = nullptr;
             u32 set_index = 0;
             for (u32 k = 0; k < num_sets; ++k) {
@@ -323,11 +293,10 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
                     checker_assert(0x1d9, "!sys_process_is_stack((void*)(mmAddressInQwords*16))");
                 if (hints && (addr & 0x70) != 0) wws_printf("HINT: Buffer at 0x%08X could be 128-byte aligned\n", addr);
                 if (b.gather) {
-                    // the main-memory range is a DMA list of {size, ea} pairs
                     if (b.length_qwords > 0x4000) checker_assert(0x1e8, "mmLengthInQwords <= 16*1024");
-                    u32 left = b.length_qwords << 4;   // list bytes still to walk
-                    u32 total = 0;                     // lsDmaTotalSize
-                    u32 required = 0;                  // lsBufferSizeRequiredToExecuteDma
+                    u32 left = b.length_qwords << 4;
+                    u32 total = 0;
+                    u32 required = 0;
                     for (u32 e = addr; left != 0; e += 8) {
                         const u32 size = *ptr<const be<u32>>(e);
                         const u32 element = *ptr<const be<u32>>(e + 4);
@@ -346,8 +315,6 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
                         }
                         left -= 8;
                         total += (size + 0xf) & ~0xfu;
-                        // the list is read into the top of the buffer: what is left of it must still fit
-                        // above the data already transferred
                         if (required < total + left) required = total + left;
                     }
                     if (set) {
@@ -359,7 +326,7 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
                     }
                     if (hints) {
                         const u32 pad = (0u - b.length_qwords - b.address_qwords) & 7;
-                        if (b.pad_qwords != pad)   // (prints the address in qwords)
+                        if (b.pad_qwords != pad)
                             wws_printf("HINT: Dma list at 0x%08X could have matching SPU alignment by setting "
                                        "numPadQwordsBelowListElements to %d\n",
                                        b.address_qwords, pad);
@@ -404,9 +371,8 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
             const u32 set_num = cmd_buffer_set(w);
             const u32 buffer = cmd_buffer(w);
             if (print) wws_printf("      0x%016llX  RunJob( %d, %d )\n", w, set_num, buffer);
-            i += (i & 1) ^ 1;   // the parameters start at the next 16-byte boundary
+            i += (i & 1) ^ 1;
             if (!job) checker_assert(0x24a, "options & kErrorCheckJob");
-            // the code buffer: the last UseBuffer of that set and buffer
             const u64* code = nullptr;
             for (u32 k = 0; k < num_buffers; ++k)
                 if (cmd_buffer_set(use_buffers[k]) == set_num && cmd_buffer(use_buffers[k]) == buffer)
@@ -441,7 +407,6 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
             if (u32(h->entry_offset) >= bss_offset)
                 checker_assert(0x283, "pCodeBuffer->m_entryOffset < pCodeBuffer->m_bssOffset");
             if (u32(h->upload_addr) != 0) {
-                // a module linked to a fixed address must sit alone at that page
                 if (set_num_buffers(*code_set) != 1)
                     checker_assert(0x288, "pCodeBufferSet->m_bufferSet.m_numBuffers == 1");
                 if (pages_to_bytes(set_first_page(*code_set)) != u32(h->upload_addr))
@@ -466,7 +431,7 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
         case kEndCommand:
             if (print) wws_printf("      0x%016llX  AddEndCommand()\n", u64(*cmd));
             if (job) checker_assert(0x2b0, "! (options & kErrorCheckJob)");
-            return;   // (no buffer-set hints after an end command)
+            return;
 
         default:
             if (print) wws_printf("      0x%016llX  **INVALID JOB COMMAND(%d)**\n", w, kind);
@@ -485,7 +450,6 @@ void command_list_check(u32 ea, u32 words, u32 flags, s32 max_contention) {
     }
 }
 
-// one job-array word checked (and printed with flags bit 0); the array it switches to, or -1
 // @gow1 0023ed78 @gow2 002f9748
 s32 command_disassemble(u64 word, u32 flags, s32 max_contention) {
     const bool print = (flags & 1) != 0;
@@ -532,4 +496,4 @@ s32 command_disassemble(u64 word, u32 flags, s32 max_contention) {
     }
 }
 
-}  // namespace gowc::wws
+}

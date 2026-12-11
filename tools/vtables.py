@@ -1,21 +1,11 @@
-"""SuperMedo GoW Collection decomp: class census from vtables.
-
-A vtable (GCC, no RTTI) is a run of OPD-descriptor addresses in the data segment, preceded by
-offset-to-top and a null typeinfo word. For each vtable this lists its slots, the functions that load it
-(constructors/destructors store it at +0 of the object), the vtables sharing its first slots (likely base or
-sibling classes), and a name guess from slot functions that just return a string.
-
-usage: vtables.py gow1 [--tsv]       writes work/<game>/vtables.tsv; prints a summary
-       vtables.py gow1 <vt_addr>     details for one vtable
-"""
 import os
 import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
-import data as datamod  # noqa: E402
+from ps3elf import Elf
+import data as datamod
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf'}
 DATA_LO = {'gow1': 0x4d0000, 'gow2': 0x510000}
@@ -45,7 +35,6 @@ def s32(v):
 
 
 def returns_string(e, code):
-    """name guess: the function is 'lwz r3, X(r2); blr' (returns a TOC string)"""
     try:
         w0, w1 = e.u32(code), e.u32(code + 4)
     except KeyError:
@@ -70,7 +59,6 @@ def main():
     opd_lo = min(opd)
     vts = find_vtables(e, opd, DATA_LO[game] + 8, opd_lo)
     nm = datamod.names(game)
-    # TOC slots holding each vtable address -> functions using them
     toc_lo = e.toc - 0x8000
     slot_of = {}
     for off in range(0, 0x10000, 4):

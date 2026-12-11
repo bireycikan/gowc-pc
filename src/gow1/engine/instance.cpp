@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Instance construction, attaching children, activation
-// and the per-definition instance cache (see object.h).
 #include <cstdio>
 #include <initializer_list>
 #include "gow1/engine/instance.h"
@@ -12,23 +10,18 @@
 #include "gow1/mem/heap.h"
 #include "sdk/libc.h"
 
-// not decompiled yet
 extern "C" {
 }
 
 namespace gowc::engine {
 
-be<s32> g_instance_cache_max;   // @gow1 00698438 instances a cache entry may create beyond its prefill
+be<s32> g_instance_cache_max;   // @gow1 00698438
 
 namespace {
 inline ObjClass* mgr(u32 cls) { return g_006cffd0[cls]; }
 inline void* next_link(void* link) { return *static_cast<bep<void>*>(link); }
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------------------------
-// construction
-
-// mgr is the Instance class manager (its pool +0x90 holds the models).
 // @gow1 00158a5c @gow1 00158bf4
 void instance_construct(Instance* in, const ObjDef* def, ObjClass* mgr) {
     world_node_init_identity(in, def);
@@ -93,8 +86,7 @@ void instance_destruct(Instance* in) {
     obj_detach(in);
 }
 
-// @gow1 00382c98  the node re-placed under `parent` (null: its level's root): an active node is deactivated
-// and activated again by its level with `parent` on top of the level's node stack
+// @gow1 00382c98
 void node_reparent(Instance* parent, Node* child) {
     auto* hdr = reinterpret_cast<ObjHdr*>(child);
     ObjClass* c = mgr(u32(hdr->id) & 0xffff);
@@ -109,8 +101,7 @@ void node_reparent(Instance* parent, Node* child) {
     lvl->node_top = s32(lvl->node_top) - 1;
 }
 
-// @gow1 00382dc0  the node put back under its level's root, when its class's current set holds it (the
-// set record (12 bytes) at class +0x24 indexed by class +0x44: +0 the per-slot words); `in` unused
+// @gow1 00382dc0
 void node_unparent(Instance*, Node* child) {
     auto* hdr = reinterpret_cast<ObjHdr*>(child);
     ObjClass* c = mgr(u32(hdr->id) & 0xffff);
@@ -130,8 +121,6 @@ void node_unparent(Instance*, Node* child) {
     lvl->node_top = s32(lvl->node_top) - 1;
 }
 
-// Hangs child under the instance, following one of its joints. The first child also registers the
-// instance with its level's scene (class 27 manager).
 // @gow1 00158ef4
 void instance_attach(Instance* in, Node* child, s16 joint) {
     child->joint = joint;
@@ -143,7 +132,7 @@ void instance_attach(Instance* in, Node* child, s16 joint) {
     }
     ObjClass* c = mgr(kClassInstance);
     u8* level = static_cast<u8*>(c->vt->slot_50(c, in));
-    u8* owner = *reinterpret_cast<bep<u8>*>(level + 0x88);   // C++ object, ObjHdr at +4
+    u8* owner = *reinterpret_cast<bep<u8>*>(level + 0x88);
     auto* hdr = reinterpret_cast<ObjHdr*>(owner + 4);
     ObjClass* oc = mgr(obj_class(hdr->id));
     oc->vt->slot_40(oc, hdr);
@@ -164,10 +153,6 @@ void instance_detach(Instance* in, Node* child) {
     instance_remove_child(in, child);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// activation
-
-// Activates every inactive child in the first 13 lists; the animation players only when flags bit 0.
 // @gow1 00159090
 void instance_activate_children(Instance* in) {
     u32 anim_slot = child_slot(kClassAnim);
@@ -183,7 +168,6 @@ void instance_activate_children(Instance* in) {
     }
 }
 
-// Deactivates the children; child instances are detached instead.
 // @gow1 00159488
 void instance_deactivate_children(Instance* in) {
     u32 inst_slot = child_slot(kClassInstance);
@@ -215,7 +199,7 @@ void instance_deactivate_class(Instance* in, u32 cls) {
 // @gow1 00159278 @gow2-twin 0024cc44
 void instance_deactivate_anims(Instance* in) { instance_deactivate_class(in, kClassAnim); }
 
-// @gow1 00159334  (GOW2's 0x24cd00 is instance_activate_class2, src/gow2/engine/instance2.cpp)
+// @gow1 00159334
 void instance_activate_class(Instance* in, u32 cls) {
     for (void* link = in->children[child_slot(cls)]; link;) {
         Obj* o = obj_from_link(link);
@@ -225,17 +209,6 @@ void instance_activate_class(Instance* in, u32 cls) {
         c->vt->activate(c, o);
     }
 }
-
-// ---------------------------------------------------------------------------------------------------------
-// instance cache: free instances per definition, kept in a skip list keyed by the definition address
-
-// instance_cache_init: src/engine/engine/skipmap.cpp
-
-// skipmap_init: src/engine/engine/skipmap.cpp
-
-// skipmap_free: src/engine/engine/skipmap.cpp
-
-// skipmap_search / skipmap_random_level / skipmap_find / skipmap_remove / skipmap_insert: src/engine/engine/skipmap.cpp
 
 namespace {
 CacheEntry* cache_entry(SkipMap* cache, const ObjDef* def) {
@@ -263,10 +236,9 @@ void list_push_front(DList* head, DList* n) {
     first->prev = n;
 }
 
-// list_pop_front moved to src/engine/engine/instance_cache.cpp
-}  // namespace
+}
 
-// @gow1 0015aac8  the hashed Extra/GO name: prefills the world's current level cache
+// @gow1 0015aac8
 void instance_cache_prefill_hash(u32 hash, s32 count) {
     auto* def = static_cast<const ObjDef*>(find_hashed(hash));
     if (!def) return;
@@ -275,7 +247,7 @@ void instance_cache_prefill_hash(u32 hash, s32 count) {
     instance_cache_prefill(&wl->instances, def, count);
 }
 
-// @gow1 0015a908  the named definition: prefills the world's current level cache
+// @gow1 0015a908
 void instance_cache_prefill_named(const char* name, s32 count) {
     auto* def = static_cast<const ObjDef*>(find_named(name));
     if (!def) return;
@@ -284,8 +256,7 @@ void instance_cache_prefill_named(const char* name, s32 count) {
     instance_cache_prefill(&wl->instances, def, count);
 }
 
-// @gow1 0015a7e0  the named definition's cache entry: looked up in the world's current level, then each level
-// it was made under (+0x50) in turn; null when none has one (or no such name)
+// @gow1 0015a7e0
 CacheEntry* instance_cache_find_named(const char* name) {
     auto* def = static_cast<const ObjDef*>(find_named(name));
     if (!def) return nullptr;
@@ -299,19 +270,18 @@ CacheEntry* instance_cache_find_named(const char* name) {
     return nullptr;
 }
 
-// @gow1 0015a8a0  (GOW2: instance_cache_free_named2 0x24dd14, src/gow2/engine/instance2.cpp) the named definition's cached free instances (0: no entry)
+// @gow1 0015a8a0
 s32 instance_cache_free_named(const char* name) {
     const CacheEntry* e = instance_cache_find_named(name);
     return e ? s32(e->free_count) : 0;
 }
 
-// @gow1 0015a8d4 @gow2-open 0024dd48  the named definition has a cache entry somewhere up the level chain
+// @gow1 0015a8d4 @gow2-open 0024dd48
 s32 instance_cache_has_named(const char* name) {
     return instance_cache_find_named(name) != nullptr ? 1 : 0;
 }
 
-// @gow1 0015a9a0  an instance of the definition can be had: some level's entry has a free one or room to make
-// one (created below max)
+// @gow1 0015a9a0
 s32 instance_cache_available(const ObjDef* def) {
     ObjClass* world = g_006cffd0[27].get();
     auto* wl = ptr<WorldLevel>(world->vt->slot_48(world));
@@ -326,7 +296,6 @@ s32 instance_cache_available(const ObjDef* def) {
     return 0;
 }
 
-// Creates count instances of def up front (inactive, children deactivated).
 // @gow1 00159a84
 void instance_cache_prefill(SkipMap* cache, const ObjDef* def, s32 count) {
     CacheEntry* e = cache_entry(cache, def);
@@ -344,8 +313,6 @@ void instance_cache_prefill(SkipMap* cache, const ObjDef* def, s32 count) {
     }
 }
 
-// An instance of def: a free cached one (reset, restarted) or a new one while the entry allows it.
-// relink: give the instance and its children the slots of their managers again.
 // @gow1 00159c38
 Instance* instance_cache_get(SkipMap* cache, const ObjDef* def, u32 relink) {
     CacheEntry* e = cache_entry(cache, def);
@@ -395,9 +362,6 @@ Instance* instance_cache_get(SkipMap* cache, const ObjDef* def, u32 relink) {
     return in;
 }
 
-// An instance of def from the cache of the first level that knows def: the world's current level, then the
-// levels current when it was made (_50[0], outward). A known def whose entry is used up gives none; a def no
-// level knows yet gets an entry in the current level. Only the current level's instances are relinked.
 // @gow1 0015ab60
 Instance* instance_from_def(const ObjDef* def) {
     ObjClass* world = g_006cffd0[27].get();
@@ -413,24 +377,16 @@ Instance* instance_from_def(const ObjDef* def) {
     return instance_cache_get(&wl->instances, def, 1);
 }
 
-// An instance of the named definition (instance_from_def), or null when no frame names it.
 // @gow1 0015ad04
 Instance* instance_from_name(const char* name) {
     auto* def = static_cast<const ObjDef*>(find_named(name));
     if (!def) return nullptr;
     ObjClass* world = g_006cffd0[27].get();
-    world->vt->slot_48(world);   // (the result is not used)
+    world->vt->slot_48(world);
     return instance_from_def(def);
 }
 
-// c4_obj_parent_level (0x15ad84) moved to src/engine/engine/instance_level.cpp (GOW2 0x24eed8 shares it)
-
-// instance_cache_destroy (0x159ff4) moved to src/engine/engine/instance_cache.cpp (GOW2 0x24e324 shares it)
-
-// @gow1 0015a188  an instance handed back to its definition's cache entry: off its parent and inactive, its
-// children deactivated, its first model back to full colour, its messages forgotten, its plain particle
-// systems released and class 26 objects emptied; the instances hanging from it are let go where they are
-// (their world matrix becomes their local one); its animation players reset; then it joins the free list
+// @gow1 0015a188
 void instance_cache_put(SkipMap* cache, Instance* in) {
     if (Instance* owner = in->owner.get()) instance_detach(owner, in);
     if (u16(in->state) & kObjStateActive) {
@@ -449,7 +405,6 @@ void instance_cache_put(SkipMap* cache, Instance* in) {
     for (void* link = in->children[child_slot(26)].get(); link; link = *static_cast<bep<void>*>(link))
         c26_obj_release(obj_from_link(link));
 
-    // the PS3 walks the ring with its 16-deep tree iterator but never enters a child's ring
     auto* head = static_cast<LevelNodeRing*>(in->scene_list.get());
     if (head && head->next.get() != head) {
         LevelNodeRing* cursor = head->next;
@@ -494,7 +449,7 @@ void instance_cache_put(SkipMap* cache, Instance* in) {
     first->prev = n;
 }
 
-// @gow1 0015a774  an instance handed back to the cache of the level it lives in (+0x88, +0x188)
+// @gow1 0015a774
 void instance_def_release(void* def) {
     ObjClass* c = mgr(kClassInstance);
     auto* level = static_cast<u8*>(c->vt->slot_50(c, static_cast<ObjHdr*>(def)));
@@ -502,4 +457,4 @@ void instance_def_release(void* def) {
                        static_cast<Instance*>(def));
 }
 
-}  // namespace gowc::engine
+}

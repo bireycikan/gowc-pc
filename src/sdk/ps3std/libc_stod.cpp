@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - locale _Stod / _Stoll / scale (0x33100c–0x332e90).
-// Game-called numeric parsers map to host strtod/strtoll; printf-only helpers are stubs.
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -8,16 +6,14 @@
 
 namespace gowc::ps3std {
 
-// Wide put helpers inside _Printf (already @lib'd) - no-ops.
 // @gow1 0033100c @gow2 0037fdc4
-s32 printf_wchar_put(void* /*ctx*/, const wchar_t* /*s*/) { return 0; }
+s32 printf_wchar_put(void*, const wchar_t*) { return 0; }
 
 // @gow1 00331260 @gow2 00380018
-s32 printf_flush_buf(void* /*ctx*/, void* /*buf*/) { return 0; }
+s32 printf_flush_buf(void*, void*) { return 0; }
 
-// Locale-aware string→double (game-called). Host strtod is correct.
 // @lib gow1 00331690 @lib gow2 00380448
-f64 stod_locale(const char* s, char** end, s32 /*mode*/, u32* err) {
+f64 stod_locale(const char* s, char** end, s32, u32* err) {
     char* e = nullptr;
     f64 v = std::strtod(s ? s : "", &e);
     if (end) *end = e;
@@ -25,11 +21,9 @@ f64 stod_locale(const char* s, char** end, s32 /*mode*/, u32* err) {
     return v;
 }
 
-// Trampoline: stod with err=null.
 // @lib gow1 00331a28 @lib gow2 003807e0
 f64 stod_simple(const char* s, char** end, s32 mode) { return stod_locale(s, end, mode, nullptr); }
 
-// Signed integer parse (strtoll family) - game-called.
 // @lib gow1 00331a30 @lib gow2 003807e8
 s64 stoll_locale(const char* s, char** end, s32 base, u32* err) {
     char* e = nullptr;
@@ -42,7 +36,6 @@ s64 stoll_locale(const char* s, char** end, s32 base, u32* err) {
 // @lib gow1 00331c20 @lib gow2 003809d8
 s64 stoll_simple(const char* s, char** end, s32 base) { return stoll_locale(s, end, base, nullptr); }
 
-// Unsigned digit accumulator used by stoll.
 // @lib gow1 00331c28 @lib gow2 003809e0
 u64 stoull_digits(const char* s, char** end, s32 base, u32* err) {
     char* e = nullptr;
@@ -57,45 +50,39 @@ u64 stoull_simple(const char* s, char** end, s32 base) {
     return stoull_digits(s, end, base, nullptr);
 }
 
-// Console/tty read leftover (also in console thread) - return 0 bytes.
 // @gow1 00331f84 @gow2 00380d3c
-s32 tty_read_buf(void* /*buf*/, u32 /*n*/) { return 0; }
+s32 tty_read_buf(void*, u32) { return 0; }
 
 // @gow1 00331ff4 @gow2 00380dac
-s32 tty_read_line(void* /*buf*/, u32 /*n*/) { return 0; }
+s32 tty_read_line(void*, u32) { return 0; }
 
 // @gow1 00332078 @gow2 00380e30
 void tty_read_fini() {}
 
-// scanf float table helper (dead).
 // @gow1 00332098 @gow2 00380e50
-s32 scanf_float_table(void* /*ctx*/) { return 0; }
+s32 scanf_float_table(void*) { return 0; }
 
-// Same as 0x32d328 - scale by 10^n.
 // @lib gow1 003326e4 @lib gow2 0038149c
-f64 dscale10_b(f64 x, s32 /*a*/, s32 n, u32* /*err*/) {
+f64 dscale10_b(f64 x, s32, s32 n, u32*) {
     if (n == 0 || x == 0.0) return x;
     return x * std::pow(10.0, n);
 }
 
-// Locale syscall stubs (get local char / int).
 // @gow1 0033279c @gow2 00381554
-s32 locale_get_char(s32 a, void* /*b*/, u8* out) {
+s32 locale_get_char(s32 a, void*, u8* out) {
     if (out) *out = 0;
     return a;
 }
 
 // @gow1 003327d8 @gow2 00381590
-s32 locale_get_int(s32 a, void* /*b*/, s32* out) {
+s32 locale_get_int(s32 a, void*, s32* out) {
     if (out) *out = 0;
     return a;
 }
 
-// Locale collation / ctype walk - unused by current game paths.
 // @gow1 00332814 @gow2 003815cc
-s32 locale_walk(void* /*cb*/, s32 /*a*/, s32 /*b*/, s32 /*c*/) { return 0; }
+s32 locale_walk(void*, s32, s32, s32) { return 0; }
 
-// Store quot = a/b, return rem (div_t style mid-helper).
 // @gow1 00332db4 @gow2 00381b6c
 s32 div_store(s32* quot, s32 a, s32 b) {
     if (!quot || b == 0) return 0;
@@ -106,11 +93,10 @@ s32 div_store(s32* quot, s32 a, s32 b) {
 // @gow1 00332dd4 @gow2 00381b8c
 s32 div_helper(s32 a, s32 b, s32* quot) { return div_store(quot, a, b); }
 
-// Large locale object method - stub.
 // @gow1 00332e90 @gow2 00381c48
-s32 locale_method(void* /*self*/) { return 0; }
+s32 locale_method(void*) { return 0; }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::s32 fn_0033100c(void* ctx, const wchar_t* s) { return gowc::ps3std::printf_wchar_put(ctx, s); }

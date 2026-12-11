@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: slots of the AI actor base (table
-// 0x511bf8; +0x38 thunks in thunks_c15.cpp move `this` back and come here) and its speed/turn block
-// set-up (0x8877c). Checked against the asm.
 #include <cmath>
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
@@ -8,42 +5,38 @@
 #include "gow1/mem/heap.h"
 
 namespace gowc::engine {
-void enemy_ai_base_destruct2(u8* a);   // 0x479a0 (enemy1_2.cpp)
+void enemy_ai_base_destruct2(u8* a);
 }
 
 namespace gowc::game {
-void ai_charge_return2(u8* o);        // 0x81bd4 (vslots_b173.cpp)
-void held_target_drop_if2(u32 o);     // 0x818ac (vslots_b173.cpp)
-void hit_volumes_destruct2(u8* hv);   // 0xe5a24 (creature2.cpp)
-void hit_volumes_free2(u8* hv);       // 0xe42c8 (creature2.cpp)
-void actor_destruct2(u8* a);          // 0x67208 (creature2.cpp)
-void actor_reset2(u8* a);             // 0x6733c (creature2.cpp)
-void ai_speeds_plain_b178(u8* a);     // 0x816ac (ai_steps_b178.cpp)
-f32 float_28_14_b173(const u8* p);    // 0x88540 (vslots_b173.cpp)
+void ai_charge_return2(u8* o);
+void held_target_drop_if2(u32 o);
+void hit_volumes_destruct2(u8* hv);
+void hit_volumes_free2(u8* hv);
+void actor_destruct2(u8* a);
+void actor_reset2(u8* a);
+void ai_speeds_plain_b178(u8* a);
+f32 float_28_14_b173(const u8* p);
 
 namespace {
 be<u32>& w(u8* base, u32 off) { return *reinterpret_cast<be<u32>*>(base + off); }
 be<f32>& f(u8* base, u32 off) { return *reinterpret_cast<be<f32>*>(base + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
 
-// a self-relative pointer: the word at p, added to p (0 when the word is 0)
 u32 rel(u8* p) {
     const u32 v = w(p, 0);
     return v ? v + addr_of(p) : 0u;
 }
-}  // namespace
+}
 
-// @gow2 000815d4  (slot of 0x511bf8 / 0x512b5c) a record's self-relative pointer by kind: 0 +4, 1 +8, 2 +0xc,
-// 3 +0x10, 4 +0x18, 5 +0x14; 0 for any other kind
+// @gow2 000815d4
 u32 ai_actor_rec_ptr_b180(u8*, u8* rec, u32 kind) {
     static const u8 kOff[6] = {4, 8, 0xc, 0x10, 0x18, 0x14};
     if (kind > 5) return 0;
     return rel(rec + kOff[kind]);
 }
 
-// @gow2 000819a8  (slot of 0x511bf8 / 0x512b60) the list's entries (count list[4] + 1, as an s8), from the last to
-// the first: each picks an entry of the table at the actor's +0x40 +0x1c (the word >> 12, self-relative), handed to
-// the actor's slot 7 with n; the first non-zero answer is returned (0 when none)
+// @gow2 000819a8
 u32 ai_actor_try_list_b180(u8* a, u8* list, s32 n) {
     u8* t8 = p8(w(a, 0x40)) + 0x1c;
     u32 table = 0;
@@ -60,9 +53,7 @@ u32 ai_actor_try_list_b180(u8* a, u8* list, s32 n) {
     return r;
 }
 
-// @gow2 0008877c  the speed/turn block (o = actor +0x568; its actor at +0x20): +0x30 1, +0x3c 1600, +0x38 / +0x40 /
-// +0x44 720, +0x24 / +0x28 the actor's +0x5e0 record's +0x10 / +0xc (self-relative), +0x2c that +0x28 record's +0x14
-// (0x88540), +0x10..+0x1c 0
+// @gow2 0008877c
 void ai_turn_block_init_b180(u8* o) {
     u8* a = p8(w(o, 0x20));
     f(o, 0x30) = 1.0f;
@@ -79,10 +70,7 @@ void ai_turn_block_init_b180(u8* o) {
     f(o, 0x18) = 0.0f;
 }
 
-// @gow2 00081d2c  (slot of 0x511bf8 / 0x512b64) the actor reset: no order (+0x5f0), the turn block (+0x568), the
-// move request (+0x5bc) cleared, the physics actor (+0x38) back to its basis, the plain speeds, the charge given
-// back; a new random wait (+0x5e8 = rec +0x20 + rnd * rec +0x24 of the +0x5e0 record), +0x5e4 0; with a body
-// (+0x1e0) and the actor's +0x16c bit 0x200000, its +0xc0 flags: bit 3 set in the first word, cleared in the second
+// @gow2 00081d2c
 void ai_actor_reset_b180(u8* o, u8*) {
     w(o, 0x5f0) = 0u;
     ai_turn_block_init_b180(o + 0x568);
@@ -112,23 +100,19 @@ void ai_actor_reset_b180(u8* o, u8*) {
     }
 }
 
-// @gow2 00082574  (slot of 0x511bf8, the deleting destructor; 0x3a1d08 from +0x38) the destructor body
-// (0x826d0 = 0x81f68's code, written out again here by the PS3 compiler), then the memory freed
-void ai_actor_base_destruct2(u8* o);   // 0x81f68 = 0x826d0 (vslots_b173.cpp)
+// @gow2 00082574
+void ai_actor_base_destruct2(u8* o);
 void ai_actor_delete_b180(u8* o) {
     ai_actor_base_destruct2(o);
     mem::free(o);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
-u8* owner_plane_flipped2(u8* out, const u8* o);   // 0x8859c (vslots_b173.cpp)
+u8* owner_plane_flipped2(u8* out, const u8* o);
 
-// @gow2 00082208  the per-axis stopping speed toward `to` (v the current velocity; turn block +0x568: k +0x38,
-// a +0x3c, b +0x44): zero when `to` is the actor's own point (+0xb8); else with p = the turn block's plane
-// (0x8859c), r = b / a and t = b * r - 0.5 * a * r * r, each axis whose offset d is at most t gets
-// (d - (k * p - v) * r) / (r * r), the others a; w 0
+// @gow2 00082208
 engine::Vec4* ai_stop_speed_b180(engine::Vec4* out, u8* a, engine::Vec4 to, engine::Vec4 v) {
     const f32 dy = f32(to.y) - f32(f(a, 0xbc));
     const f32 dx = f32(to.x) - f32(f(a, 0xb8));
@@ -158,17 +142,15 @@ engine::Vec4* ai_stop_speed_b180(engine::Vec4* out, u8* a, engine::Vec4 to, engi
     return out;
 }
 
-}  // namespace gowc::game
+}
 
 #include "gow2/engine/coll2.h"
-extern "C" { extern gowc::be<gowc::u32> g_006b9ce8; }   // the default collision level
+extern "C" { extern gowc::be<gowc::u32> g_006b9ce8; }
 
 namespace gowc::game {
-u8* owner_vec_b8_2(u8* out, const u8* o);   // 0x8874c (vslots_b173.cpp)
+u8* owner_vec_b8_2(u8* out, const u8* o);
 
-// @gow2 000823d8  the actor's step blocked: a segment (category 0x80000000, mask 0xa00000, flags 2; the actor's body
-// +4 and its +4 the ones to skip; no report) from its point (+0xb8) to point + k * plane (turn block +0x568: k +0x38,
-// the plane 0x8859c) through the default level; on a hit, out = (1 - t) * the contact's normal, else 0
+// @gow2 000823d8
 engine::Vec4* ai_step_blocked_b180(engine::Vec4* out, u8* a) {
     const u32 body = w(a, 4);
     u8* tb = a + 0x568;
@@ -212,13 +194,13 @@ engine::Vec4* ai_step_blocked_b180(engine::Vec4* out, u8* a) {
     return out;
 }
 
-}  // namespace gowc::game
+}
 
 #include <cstring>
 
 namespace gowc::game {
 
-// @gow2 00088510  the turn block's speed (+0x38) slowed: by min(speed * x, +0x3c) * y
+// @gow2 00088510
 void ai_speed_brake_b180(u8* tb, f32 x, f32 y) {
     const f32 s = f(tb, 0x38);
     const f32 want = s * x;
@@ -227,9 +209,8 @@ void ai_speed_brake_b180(u8* tb, f32 x, f32 y) {
     f(tb, 0x38) = s - m * y;
 }
 
-// @gow2 0008860c  a velocity against the turn block's plane (0x8859c): going into it (d = plane . v < 0), the speed
-// is slowed (0x88510 with -d / speed and dt) and the plane's part taken out (out = v - d * plane, all four); else out
-// is v (@lib gow2 0036b3a4 memmove)
+// @gow2 0008860c
+// @lib gow2 0036b3a4 memmove
 engine::Vec4* ai_velocity_clip_b180(engine::Vec4* out, u8* tb, f32 dt, const engine::Vec4* v) {
     alignas(16) u8 pb[16];
     owner_plane_flipped2(pb, tb);
@@ -247,12 +228,11 @@ engine::Vec4* ai_velocity_clip_b180(engine::Vec4* out, u8* tb, f32 dt, const eng
     return out;
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 00088938  the owner's (+0x20) basis row 1 (+0x98) set to v scaled by its +0x198 (w = scale * 0); the PS3
-// copies the whole basis (+0x88..+0xc4) out and back, the other rows unchanged
+// @gow2 00088938
 void ai_owner_up_set_b180(u8* tb, const engine::Vec4* v) {
     u8* a = p8(w(tb, 0x20));
     const f32 s = f(a, 0x198);
@@ -262,11 +242,11 @@ void ai_owner_up_set_b180(u8* tb, const engine::Vec4* v) {
     f(a, 0x98 + 8) = s * f32(v->z);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 00088a88  the owner's (+0x20) place (+0xb8) set to (v, 1); the PS3 copies its basis out and back unchanged
+// @gow2 00088a88
 void ai_owner_place_set_b180(u8* tb, const engine::Vec4* v) {
     u8* a = p8(w(tb, 0x20));
     f(a, 0xb8 + 0xc) = 1.0f;
@@ -275,13 +255,11 @@ void ai_owner_place_set_b180(u8* tb, const engine::Vec4* v) {
     f(a, 0xb8 + 8) = f32(v->z);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 00088ba4  the owner's (+0x20) basis turned to face v (s = its +0x198): row 2 (+0xa8) = -s * v (w s * -0),
-// row 0 = s * unit(row 1 x row 2), row 1 = s * unit(row 2 x row 0) (w s * 0; a zero length is left unscaled); the
-// place (+0xb8) is copied back unchanged
+// @gow2 00088ba4
 void ai_owner_face_b180(u8* tb, const engine::Vec4* v) {
     u8* a = p8(w(tb, 0x20));
     const f32 s = f(a, 0x198);
@@ -323,12 +301,11 @@ void ai_owner_face_b180(u8* tb, const engine::Vec4* v) {
     f(a, 0xb0) = bz;
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 00088d24  the owner stood upright (row 1 = (0, 1, 0), 0x88938) and, moving (speed +0x38 > 0), turned to face
-// its velocity v / speed (0x88ba4)
+// @gow2 00088d24
 void ai_owner_orient_b180(u8* tb, const engine::Vec4* v) {
     engine::Vec4 up;
     up.y = 1.0f;
@@ -346,15 +323,11 @@ void ai_owner_orient_b180(u8* tb, const engine::Vec4* v) {
     ai_owner_face_b180(tb, &d);
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 00088dc8  the turn block's step (tb = actor +0x568, its owner at +0x20): the push `acc` clipped on the plane
-// (0x8860c) and capped at +0x3c; the velocity v = speed (+0x38) * plane + dt * push / mass (+0x30), brought up to at
-// least the owner's +0x5e0 record's +8 * 16, then capped at +0x44; +0x38 = |v|; the owner's body (+0x38) velocity
-// (+0xe0) = v + the impulse (+0x10, then cleared); the owner placed at its point + off + dt * that velocity
-// (0x88a88) and turned along v (0x88d24)
+// @gow2 00088dc8
 void ai_turn_step_b180(u8* tb, f32 dt, engine::Vec4 acc, engine::Vec4 off) {
     engine::Vec4 c;
     ai_velocity_clip_b180(&c, tb, dt, &acc);
@@ -402,7 +375,7 @@ void ai_turn_step_b180(u8* tb, f32 dt, engine::Vec4 acc, engine::Vec4 off) {
         }
     }
     f(tb, 0x38) = std::sqrt(vz * vz + (vx * vx + vy * vy));
-    const u32 body = a ? addr_of(a) + 0x38 : 0u;   // (the PS3 writes through 0 + 0xe0 with no owner)
+    const u32 body = a ? addr_of(a) + 0x38 : 0u;
     u8* e = p8(body + 0xe0);
     f(e, 8) = vz + f32(f(tb, 0x18));
     f(e, 4) = vy + f32(f(tb, 0x14));
@@ -428,26 +401,21 @@ void ai_turn_step_b180(u8* tb, f32 dt, engine::Vec4 acc, engine::Vec4 off) {
     ai_owner_orient_b180(tb, &v);
 }
 
-}  // namespace gowc::game
+}
 
-extern "C" { extern gowc::be<gowc::u32> g_00577518; }   // the object handle table
+extern "C" { extern gowc::be<gowc::u32> g_00577518; }
 
 namespace gowc::game {
 namespace {
-// a node's world matrix: +0x70 (rebuilt when stale) when it follows a joint, else its local one (+0x20)
 const u8* node_world_b180(u8* n) {
     if (s16(u16(*reinterpret_cast<be<u16>*>(n + 0x60))) == -1) return n + 0x20;
     if (u64(*reinterpret_cast<be<u64>*>(n + 0x68)) != u64(engine::g_xform_stamp))
         engine::node_update_world(reinterpret_cast<engine::WorldNode*>(n), engine::g_xform_stamp);
     return n + 0x70;
 }
-}  // namespace
+}
 
-// @gow2 00082820  (a sphere query's report, its slot in the TOC used by 0x837b8) the actors' push apart: the hit
-// shape's owner instance (+0x18) names, by the first entry of its +0xf4 list whose handle has no top bits, an object
-// (handle table 0x577518, +8); when the two places (the owner's and the query's actor's body +4, world row 3) are
-// closer than their radii (+0x120 each), the query's out vector (+0x20) gets (mine - theirs) / -|mine - theirs|^2
-// added (w too) and the answer is 0; else 11 (go on)
+// @gow2 00082820
 s32 ai_push_apart_report_b180() {
     const CollHit2& hit = coll_hit2();
     const u32 shape = hit.shape;
@@ -489,14 +457,11 @@ s32 ai_push_apart_report_b180() {
     return 0;
 }
 
-}  // namespace gowc::game
+}
 
 namespace gowc::game {
 
-// @gow2 000837b8  the push away from other actors near o: a sphere query (category 3, the report 0x82820, the body
-// +0x38 as the data, its +4 to skip) at the body's place (+0x80) + (o +0x15c / 2) * its row 1 (+0x60), h = (o +0x158 + o +0x15c)
-// / 2, radius h * 12, through the default level; the summed push divided by the number of contacts, x/y/z made unit
-// length (unless zero); 0 with no contacts
+// @gow2 000837b8
 engine::Vec4* ai_push_apart_b180(engine::Vec4* out, u8* o) {
     const f32 half = f32(f(o, 0x15c)) * 0.5f;
     const f32 h = f32(f(o, 0x158)) * 0.5f + half;
@@ -538,28 +503,23 @@ engine::Vec4* ai_push_apart_b180(engine::Vec4* out, u8* o) {
     return out;
 }
 
-}  // namespace gowc::game
+}
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00576790;   // the "GBL_Global" block
-extern gowc::be<gowc::u16> g_005434a0;   // the difficulty (an index into its rows)
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u16> g_005434a0;
 }
 namespace gowc::engine {
-f32 obj_time_rate2(ObjHdr* o, s32 group);       // 0x24be88 (class3_track2.cpp)
-void* find_named_hash2(u32 hash, u8* level);    // 0x232f44 (named_find.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void* find_named_hash2(u32 hash, u8* level);
 }
 
 namespace gowc::game {
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);   // 0xeeeac (combat_contact2.cpp)
-void ai_move_request2(f32 speed, u8* out, u8* actor, engine::Vec4 to, u32 tag, s32 exact);   // 0x81510 (ai_actor_init_b179.cpp)
+                 u32 flags);
+void ai_move_request2(f32 speed, u8* out, u8* actor, engine::Vec4 to, u32 tag, s32 exact);
 
-// @gow2 00083944  a timed blow (st: +0 / +8 / +0xc the push offsets, +0x10 the damage, +0x14 the wait, +0x18 the
-// target's name hash) from the actor o: with hit volumes (body +0x1c0) and the wait run out (it counts down by the
-// body's time rate; a damage of 0 only counts down), the hit volumes take damage +0x10 * the difficulty row's +4
-// (GBL_Global +0xc4, rows of 0x38) pushed along o's facing (its instance's row 2 + the offsets, x/z unit length)
-// * 6 * 16 * rate * slot 15, from no attacker, at the named target (flags 0xe when its +0x2b has 0x10, else 8);
-// the wait set to 1. Then the move request (+0) cleared to a stop (0x81510)
+// @gow2 00083944
 void ai_timed_blow_b180(u8* st, u8* o) {
     u8* body = o + 0x38;
     u8* hv = p8(w(body, 0x1c0));
@@ -621,4 +581,4 @@ void ai_timed_blow_b180(u8* st, u8* o) {
     ai_move_request2(0.0f, st, o, zero, 0, 0);
 }
 
-}  // namespace gowc::game
+}

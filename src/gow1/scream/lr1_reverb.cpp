@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "LR1" reverb effect, PPU side (see lr1_reverb.h).
 #include "gow1/scream/lr1_reverb.h"
 
 #include <cstring>
@@ -11,8 +10,7 @@
 
 namespace gowc::snd {
 
-// @gow1 004928b8 @gow2 004d5068  rvb_mode, wet, pdl_time, drf_time, drf_level, drf_slapback, drf_abs, fbk_time60, fbk_level,
-// fbk_abs, fbk_diff, lp_cutoff, hp_cutoff
+// @gow1 004928b8 @gow2 004d5068
 const Lr1Params g_lr1_presets[33] = {
 {0, 1.0f, 0.0f, 0.0170000009f, 1.0f, 0.370000005f, 0.419999987f, 0.0f, 0.0f, 0.649999976f, 1.0f, 0.321999997f, 0.0f},
     {0, 1.0f, 0.0f, 0.0209999997f, 1.0f, 0.0f, 1.0f, 0.140000001f, 0.930000007f, 0.972000003f, 1.0f, 0.321999997f, 0.0f},
@@ -52,17 +50,14 @@ const Lr1Params g_lr1_presets[33] = {
 EffectType g_lr1_type;   // @gow1 00924c28 @gow2 0094e1a8
 
 namespace {
-u8 g_lr1_type_ready;   // @gow1 00924c20 @gow2 0094e1a0 the static's guard
-// the effects DSP's SPU ELF (byte-identical in both games); LR1's code starts 0x80 into it
+u8 g_lr1_type_ready;   // @gow1 00924c20 @gow2 0094e1a0
 constexpr u32 kEffectsDspImage = GOWC_PICK(0x4bd580, 0x4ffe80);
 
-// [0, hi] the way the preset functions clamp (two fsels: a NaN becomes hi)
 f32 clamp_param(f32 v, f32 hi) {
     if (!(hi - v >= 0.0f)) v = hi;
     return v >= 0.0f ? v : 0.0f;
 }
 
-// all 13 parameters from a block (clamped as the presets are), the mode as 0/1
 void apply_params(Lr1Reverb* fx, const Lr1Params& p) {
     fx->dirty = 2;
     fx->params.mode = u32(s32(p.mode)) > 0 ? 1 : 0;
@@ -80,7 +75,6 @@ void apply_params(Lr1Reverb* fx, const Lr1Params& p) {
     fx->params.hp_cutoff = clamp_param(p.hp_cutoff, 1.0f);
 }
 
-// one parameter (a float at value) clamped to [0, hi]; marks the effect dirty (bit) only when it changed
 u8 set_one(Lr1Reverb* fx, be<f32>& field, const void* value, f32 hi, u32 bit) {
     const f32 v = clamp_param(*static_cast<const be<f32>*>(value), hi);
     if (f32(field) == v) return 1;
@@ -89,8 +83,6 @@ u8 set_one(Lr1Reverb* fx, be<f32>& field, const void* value, f32 hi, u32 bit) {
     return 1;
 }
 
-// the whole state the "TransformAll" parameter carries: the params block, the 8 levels, the placement and
-// the filter, laid out as in the effect from +0x40
 struct Lr1Transform {
     Lr1Params params;            // 0x00
     u8 _34[0xc];
@@ -100,9 +92,7 @@ struct Lr1Transform {
 };
 static_assert(sizeof(Lr1Transform) == 0x90);
 
-// @gow1 00446178 @gow2 0048b4f8  sets a parameter by its name hash (sound/param_names.h): "TransformAll" (value -> a whole
-// Lr1Transform), "reverbAll" (-> Lr1Params), "reverbPresetID" (an s32, clamped to 0..32) or one
-// "rvbProps.*" float. 1 when the hash is known (rvbProps.mode is not), else 0.
+// @gow1 00446178 @gow2 0048b4f8
 u8 lr1_param_set(DspEffect* fx_base, u32 param, const void* value) {
     auto* fx = static_cast<Lr1Reverb*>(fx_base);
     using namespace sound;
@@ -112,10 +102,10 @@ u8 lr1_param_set(DspEffect* fx_base, u32 param, const void* value) {
         set_placement(&fx->placement, t->placement.level_a, t->placement.level_b, t->placement.angle,
                       t->placement.spread, t->placement.mode, t->placement.extra);
         fx->dirty = 1;
-        for (int i = 0; i < 8; ++i) fx->levels[i] = t->levels[i];   // 0x446a64
+        for (int i = 0; i < 8; ++i) fx->levels[i] = t->levels[i];
         fx->dirty = 1;
         set_filter(&fx->filter, t->filter.a, t->filter.b, t->filter.c, t->filter.type);
-        fx->dirty = 1;   // the 2 apply_params stored is lost, as on the PS3
+        fx->dirty = 1;
         return 1;
     }
     if (param == g_hash_reverb_all) {
@@ -135,7 +125,7 @@ u8 lr1_param_set(DspEffect* fx_base, u32 param, const void* value) {
     if (param == g_hash_rvb_drf_time) return set_one(fx, p.drf_time, value, 1.0f, 1);
     if (param == g_hash_rvb_drf_level) return set_one(fx, p.drf_level, value, 1.0f, 1);
     if (param == g_hash_rvb_drf_slapback) return set_one(fx, p.drf_slapback, value, 1.0f, 1);
-    if (param == g_hash_rvb_drf_abs) return set_one(fx, p.drf_abs, value, 1.0f, 1);   // 1.0 here, 0.999 in blocks
+    if (param == g_hash_rvb_drf_abs) return set_one(fx, p.drf_abs, value, 1.0f, 1);
     if (param == g_hash_rvb_fbk_time60) return set_one(fx, p.fbk_time60, value, 100.0f, 1);
     if (param == g_hash_rvb_fbk_level) return set_one(fx, p.fbk_level, value, 1.0f, 1);
     if (param == g_hash_rvb_fbk_abs) return set_one(fx, p.fbk_abs, value, 0.999f, 1);
@@ -145,8 +135,7 @@ u8 lr1_param_set(DspEffect* fx_base, u32 param, const void* value) {
     return 0;
 }
 
-// @gow1 0044505c @gow2 0048a3dc  reads a parameter by its name hash: "TransformAll" copies the 0x90 bytes from +0x40 into
-// the buffer value points at; a "rvbProps.*" float (not the mode) into value. 1 when known, else 0.
+// @gow1 0044505c @gow2 0048a3dc
 u8 lr1_param_get(DspEffect* fx_base, u32 param, void* value) {
     auto* fx = static_cast<Lr1Reverb*>(fx_base);
     using namespace sound;
@@ -183,7 +172,7 @@ void copy_levels(be<f32>* dst, const be<f32>* src) {
     for (int i = 0; i < 8; ++i) dst[i] = src[i];
 }
 
-// @gow1 004457d4 @gow2 0048ab54  the eight output levels from `src` (null: all 0), marked dirty (no callers in GOW1)
+// @gow1 004457d4 @gow2 0048ab54
 s32 lr1_set_levels(Lr1Reverb* fx, const be<f32>* src) {
     if (src)
         copy_levels(fx->levels, src);
@@ -193,27 +182,27 @@ s32 lr1_set_levels(Lr1Reverb* fx, const be<f32>* src) {
     return 0;
 }
 
-// @gow1 00445fe0 @gow2 0048b360  all 13 parameters from `p` (clamped), marked dirty (no callers in GOW1)
+// @gow1 00445fe0 @gow2 0048b360
 s32 lr1_set_params(Lr1Reverb* fx, const Lr1Params* p) {
     apply_params(fx, *p);
     return 0;
 }
 
-// @gow1 00445018 @gow2 0048a398  the placement's gains from `src` (clamped to 0..1), marked dirty (no callers in GOW1)
+// @gow1 00445018 @gow2 0048a398
 s32 lr1_set_placement_gains(Lr1Reverb* fx, const be<f32>* src, u32 count) {
     clamp_gains(reinterpret_cast<be<f32>*>(&fx->placement), src, count);
     fx->dirty = 1;
     return 0;
 }
 
-// @gow1 00445474 @gow2 0048a7f4  the output filter, marked dirty (no callers in GOW1)
+// @gow1 00445474 @gow2 0048a7f4
 s32 lr1_set_output_filter(Lr1Reverb* fx, f32 a, f32 b, f32 c, s32 type) {
     set_filter(&fx->filter, a, b, c, type);
     fx->dirty = 1;
     return 0;
 }
 
-// @gow1 00446ab8 @gow2 0048be38  the CRC-32 of n bytes (0 for none)
+// @gow1 00446ab8 @gow2 0048be38
 u32 crc32_block(const u8* p, u32 n) {
     if (n == 0) return 0;
     u32 crc = 0xffffffffu;
@@ -221,7 +210,6 @@ u32 crc32_block(const u8* p, u32 n) {
     return ~crc;
 }
 
-// ---- the callbacks create installs
 // @gow1 00444fd0 @gow2 0048a350
 u32 lr1_preset(DspEffect* fx) { return static_cast<Lr1Reverb*>(fx)->preset_id; }
 // @gow1 00445010 @gow2 0048a390
@@ -244,7 +232,7 @@ u8 lr1_set_param(DspEffect* fx, u32 param, const void* value) { return lr1_param
 // @gow1 00445260 @gow2 0048a5e0
 u8 lr1_get_param(DspEffect* fx, u32 param, void* value) { return lr1_param_get(fx, param, value); }
 
-// @gow1 00445284 @gow2 0048a604  pushes changed parameters into the DSP's block (under the voice lock)
+// @gow1 00445284 @gow2 0048a604
 void lr1_update(DspEffect* fx) {
     auto* r = static_cast<Lr1Reverb*>(fx);
     if (u32(r->dirty) == 0) return;
@@ -260,7 +248,7 @@ void lr1_update(DspEffect* fx) {
     nsynth::voice_unlock(-1);
 }
 
-// @gow1 00445a64 @gow2 0048ade4  the type's create: a preset (null: the defaults) and the allocator
+// @gow1 00445a64 @gow2 0048ade4
 DspEffect* lr1_create(const void* preset_ptr, FxAllocator* a) {
     const auto* preset = static_cast<const Lr1Preset*>(preset_ptr);
     auto* r = static_cast<Lr1Reverb*>(a->alloc(sizeof(Lr1Reverb), 0x80));
@@ -313,7 +301,6 @@ DspEffect* lr1_create(const void* preset_ptr, FxAllocator* a) {
             }
         }
     }
-    // out of memory: free what was made
     if (FxAllocator* al = r->allocator) {
         if (Lr1SpuParams* spu = r->spu) {
             if (spu->delay_memory != nullptr) al->free(spu->delay_memory.get());
@@ -324,9 +311,9 @@ DspEffect* lr1_create(const void* preset_ptr, FxAllocator* a) {
     r->allocator->free(r);
     return nullptr;
 }
-}  // namespace
+}
 
-// @gow1 004454b8 @gow2 0048a838  (the name is "LR1")
+// @gow1 004454b8 @gow2 0048a838
 EffectType* lr1_type(const char* name) {
     if (!g_lr1_type_ready) {
         g_lr1_type.id = 0;
@@ -382,8 +369,7 @@ void lr1_destroy(Lr1Reverb* fx) {
     fx->allocator->free(fx);
 }
 
-// @gow1 00446a08 @gow2 0048bd88  48000 frames rounded to the block, then the 16 delay lines (in frames + 6), each 128-byte
-// aligned; in bytes
+// @gow1 00446a08 @gow2 0048bd88
 u32 lr1_delay_memory_size(u32 block_frames) {
     static constexpr f32 kDelayLines[16] = {601, 691, 773, 839, 919, 997, 1061, 1093,   // @gow1 00493108 @gow2 004d58b8
                                             1129, 1151, 1171, 1187, 1237, 1289, 1361, 1447};
@@ -392,4 +378,4 @@ u32 lr1_delay_memory_size(u32 block_frames) {
     return size;
 }
 
-}  // namespace gowc::snd
+}

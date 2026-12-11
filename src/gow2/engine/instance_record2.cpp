@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: class 1's level records (slot 0x28 of the instance levels'
-// table; GOW1 src/gow1/engine/instance_record.cpp instance_record_load 0x15ee28). GOW2 has three kinds:
-//   type 1    a level root (0x40 bytes): GOW1's LevelRootDef without the named parent, the header 0x18 bytes shorter
-//   type 0x2a a table of 0x40-byte entries copied whole and kept on the level's world level (+0x1dc); no object
-//   other     an instance definition (0x70 bytes): the payload's +0x1c..+0x68 copied to +0x20, the named model at
-//             +0x6c (type 3: none)
 #include <cstring>
 #include <utility>
 
@@ -15,7 +9,7 @@
 
 namespace gowc::engine {
 
-void geom_endian_swap(u8* p, s32 to_native);   // src/engine/engine/geom_swap.cpp
+void geom_endian_swap(u8* p, s32 to_native);
 
 namespace {
 
@@ -33,16 +27,15 @@ void swap32s(u8* p, u32 n) {
 
 u32 word(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + off); }
 
-// a level root (type 1)
 struct LevelRootDef2 {
-    be<u32> id;          // 0x00 (type bits) | 1
+    be<u32> id;          // 0x00
     be<u32> _04;         // 0x04
-    char name[0x18];     // 0x08 the record's name
-    HeapBuffer buffer;   // 0x20 16-byte items from the payload
-    bep<u32> hashes;     // 0x30 name hashes after those items
-    bep<u8> geom;        // 0x34 endian-swapped geometry copy
-    be<u32> _38;         // 0x38 payload +8
-    be<u32> _3c;         // 0x3c payload +0xc
+    char name[0x18];     // 0x08
+    HeapBuffer buffer;   // 0x20
+    bep<u32> hashes;     // 0x30
+    bep<u8> geom;        // 0x34
+    be<u32> _38;         // 0x38
+    be<u32> _3c;         // 0x3c
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -50,11 +43,9 @@ GOWC_OFFSET(LevelRootDef2, buffer, 0x20);
 #pragma clang diagnostic pop
 GOWC_SIZE(LevelRootDef2, 0x40);
 
-}  // namespace
+}
 
-// @gow2 002546b8  a type-0x2a table in place: 0x40-byte entries (two 4-word groups and a doubleword at +0x20) up
-// to one whose doubleword is 0, then (after that entry) 0x1c-byte entries whose first word is swapped, up to a
-// first word of 0
+// @gow2 002546b8
 void level_table_swap2(u8* t) {
     u32 i = 1;
     if (*reinterpret_cast<be<u64>*>(t + 0x20) != 0) {
@@ -146,7 +137,7 @@ u8* load_root(u8* p) {
             *reinterpret_cast<be<u16>*>(s + 6) = 0xffff;
             *reinterpret_cast<be<u16>*>(s + 4) = 0xffff;
             *reinterpret_cast<be<u16>*>(s + 0xa) = 0xffff;
-            *reinterpret_cast<be<f32>*>(s + 0xc) = -2147483648.0f;   // 0xcf000000
+            *reinterpret_cast<be<f32>*>(s + 0xc) = -2147483648.0f;
             *reinterpret_cast<be<u32>*>(s) = 0;
         }
         if (cur) mem::heap_set_current(cur);
@@ -192,9 +183,9 @@ u8* load_root(u8* p) {
     return reinterpret_cast<u8*>(o);
 }
 
-}  // namespace
+}
 
-// @gow2 0025484c  slot 0x28 of the instance levels (GOW1 instance_record_load 0x15ee28)
+// @gow2 0025484c
 // @lib gow2 0036ade0 memcpy
 // @lib gow2 0036b3a4 memmove
 // @lib gow2 00376e44 memset
@@ -213,11 +204,9 @@ struct LinkNode {
     bep<LinkNode> next, prev;
     bep<ObjHdr> item;
 };
-}  // namespace
+}
 
-// @gow2 00252ce8  slot 0x2c of the instance levels (GOW1: none, obj_class_slot_2c): at its level's end an
-// instance definition of type 3 takes the first object of its ring (+4) whose id's low half is 1 as its model
-// (+0x6c), and that node leaves the ring
+// @gow2 00252ce8
 void instance_level_end2(ObjClass*, void*, ObjHdr* o) {
     auto* d = reinterpret_cast<u8*>(o);
     if (obj_type(word(d, 0)) != 3) return;
@@ -237,4 +226,4 @@ void instance_level_end2(ObjClass*, void*, ObjHdr* o) {
     }
 }
 
-}  // namespace gowc::engine
+}

@@ -2,6 +2,9 @@
 
 A native Windows port of **God of War** and **God of War II**, the versions from the PS3 God of War Collection.
 
+This project continues [Supermedo's port](https://github.com/Supermedo/gowc-pc) from its v0.1.4. Supermedo
+decompiled both games and wrote the port; this fork builds on that work.
+
 There's no emulator here. Both games were decompiled from the PS3 executables, one function at a time, into
 plain C++, and they run on a new Direct3D 12 renderer. The collection's game-select menu came along too, so
 you start in the same launcher the PS3 version had.

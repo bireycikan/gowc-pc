@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: audio-range evaluator helpers
-// (0x276728..): spline-slot constructs, registry map create-or-skip, float/blob evaluate slots.
 #include "gowc/types.h"
 #include "gow1/core/reader.h"
 #include "gow1/fx/eval.h"
@@ -13,25 +11,23 @@ extern "C" {
 extern gowc::u8 g_00810380[];
 }
 
-// the component / fx functions used here (no headers in those folders: declared as their files define them)
 namespace gowc::fx {
 using EvaluatorFn = void();
 using EvaluatorMap = ps3std::Map<be<u32>, bfn<EvaluatorFn>>;
-void* evaluator_map_create(EvaluatorMap* map, u32 key, void* a, void* b, void* c);   // 0x2bcd30
-}  // namespace gowc::fx
+void* evaluator_map_create(EvaluatorMap* map, u32 key, void* a, void* b, void* c);
+}
 namespace gowc::component {
 struct EvalCache;
-void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);           // 0x2ed3fc
-be<f32>* vnoise4d(be<f32>* out, const be<f32>* v, f32 w);                                      // 0x2e9620
-f32 random_gaussian(be<u32>* seed, f32 mean, f32 stddev);                                      // 0x2ea530
-be<f32>* random_sphere_vec(be<f32>* out, be<u32>* seed, f32 radius);                           // 0x2ea680
-f32 eval_input_slot_evaluate(f32 x, fx::EvalInputSlot* slot, void* unused, EvalCache* cache);  // 0x2ec60c
-f32 catmull_eval(f32 p0, f32 p1, f32 p2, f32 p3, f32 t);                                        // 0x2eee60
-}  // namespace gowc::component
+void eval_input_slot_construct(fx::EvalInputSlot* slot, u8 flag, void* a, void* b);
+be<f32>* vnoise4d(be<f32>* out, const be<f32>* v, f32 w);
+f32 random_gaussian(be<u32>* seed, f32 mean, f32 stddev);
+be<f32>* random_sphere_vec(be<f32>* out, be<u32>* seed, f32 radius);
+f32 eval_input_slot_evaluate(f32 x, fx::EvalInputSlot* slot, void* unused, EvalCache* cache);
+f32 catmull_eval(f32 p0, f32 p1, f32 p2, f32 p3, f32 t);
+}
 
 namespace gowc::sound {
 namespace {
-// the shapes the code below calls them with (f1/f2 the gaussian's mean and spread, r3 its seed word)
 void slot_construct(void* slot, u8 flag, void* a, void* b) {
     component::eval_input_slot_construct(static_cast<fx::EvalInputSlot*>(slot), flag, a, b);
 }
@@ -45,8 +41,8 @@ f32 slot_evaluate(f32 x, void* slot, void* unused, void* cache) {
     return component::eval_input_slot_evaluate(x, static_cast<fx::EvalInputSlot*>(slot), unused,
                                                static_cast<component::EvalCache*>(cache));
 }
-}  // namespace
-}  // namespace gowc::sound
+}
+}
 
 namespace gowc::sound {
 namespace {
@@ -83,12 +79,11 @@ void call_color(f32* out4, void* eval, void* ctx) {
 
 void* registry_map(u32 index) { return g_00810380 + 4 + index * 12; }
 
-}  // namespace
+}
 
-// ---- constructs: 3 input slots + SharedPtr (vt 0x4d8da8) --------------------
 struct ParamSpline3 {
     bep<const void> vt;
-    u8 slots[0x60];   // three EvalInputSlot @ +0x04
+    u8 slots[0x60];
     be<u32> extra_px; // +0x64
     be<u32> extra_pn; // +0x68
 };
@@ -104,7 +99,7 @@ void param_spline3_construct(ParamSpline3* o) {
 
 struct ParamSpline1 {
     bep<const void> vt;
-    u8 slot[0x20];    // one EvalInputSlot @ +0x04
+    u8 slot[0x20];
     be<u32> extra_px; // +0x24
     be<u32> extra_pn; // +0x28
 };
@@ -117,7 +112,6 @@ void param_spline1_construct(ParamSpline1* o) {
     o->extra_pn = 0;
 }
 
-// ---- registry vt slots: create-from-map or skip payload ---------------------
 // @gow1 00276818 @gow2 00197068
 void* param_registry_create0(void* key_arg, u32 key, u32 size, void* reader, void* factories) {
     if (void* p = map_create(registry_map(0), key, reader, factories, key_arg)) return p;
@@ -174,15 +168,13 @@ void* param_registry_create7(void* key_arg, u32 key, u32 size, void* reader, voi
     return nullptr;
 }
 
-// Ctx words: [0]=seed pointer VA, [1]=blob base VA; +0x30 used by accumulate.
 struct ParamEvalCtx {
-    be<u32> rng;    // +0x00 seed pointer
+    be<u32> rng;    // +0x00
     be<u32> base;   // +0x04
     u8 _08[0x28];
     be<f32> at_30;  // +0x30
 };
 
-// Rand-range into blob slot at self.cursor (+0xc).
 struct ParamRandWrite {
     bep<const void> vt;
     be<f32> lo;       // +0x04
@@ -209,7 +201,6 @@ struct ParamCursorLoadShort {
     be<u32> cursor_0c;  // +0x0c
 };
 
-// Load float from (ctx.base + cursor). Twins share bodies; dual-tagged where identical.
 // @gow1 00276d74 @gow2 001975c4 @gow1 00276da4 @gow2 001975f4 @gow1 00276dec @gow2 0019763c @gow1 00276e1c @gow2 0019766c
 f64 param_load_float_14(const ParamCursorLoad* o, const ParamEvalCtx* ctx) {
     return f64(*reinterpret_cast<const f32*>(uintptr_t(u32(ctx->base)) + u32(o->cursor_14)));
@@ -243,15 +234,14 @@ void* param_memcpy16_at24(void* out, const ParamCursorLoad24* self, const ParamE
 struct ParamChildAt20 {
     bep<const void> vt;
     u8 _04[0x1c];
-    be<u32> child_px;  // +0x20 SharedPtr.px
+    be<u32> child_px;  // +0x20
 };
 
 // @gow1 00276ecc @gow2 0019771c
-void param_eval_child_to_float(const ParamChildAt20* o, void* /*unused*/, f32* out) {
+void param_eval_child_to_float(const ParamChildAt20* o, void*, f32* out) {
     *out = f32(call_float1(reinterpret_cast<void*>(uintptr_t(u32(o->child_px)))));
 }
 
-// Accumulate: if ctx.time advanced past last, integrate child float into acc, then scale/fmod/bias.
 struct ParamAccumulate {
     bep<const void> vt;
     be<u32> child_px;  // +0x04
@@ -280,7 +270,6 @@ f64 param_accumulate_evaluate(ParamAccumulate* o, ParamEvalCtx* ctx) {
     return f64(f32(d + f64(f32(o->bias))));
 }
 
-// Turbulence-ish: scale * float0 * vnoise4d(pos * float1, float2) added into out xyz.
 struct ParamNoiseAccum {
     bep<const void> vt;
     be<u32> amp_px;    // +0x04
@@ -304,7 +293,6 @@ s32 param_noise_accum(f32 amp_scale, ParamNoiseAccum* o, void* ctx, const be<f32
     return 0;
 }
 
-// Random sphere direction: evaluate radius child, write unit-sphere * radius into out.
 struct ParamRandSphere {
     bep<const void> vt;
     be<u32> radius_px;  // +0x04
@@ -313,7 +301,6 @@ struct ParamRandSphere {
 // @gow1 00277158 @gow2 001979a8
 be<f32>* param_rand_sphere(be<f32>* out, ParamRandSphere* o, ParamEvalCtx* ctx) {
     const f32 radius = f32(call_float2(reinterpret_cast<void*>(uintptr_t(u32(o->radius_px))), ctx));
-    // the evaluators' out vectors are native f32[3] (fx/eval_run.cpp); random_sphere_vec makes PS3-order floats
     be<f32> v[3]{};
     component::random_sphere_vec(v, reinterpret_cast<be<u32>*>(uintptr_t(u32(ctx->rng))), radius);
     f32* o3 = reinterpret_cast<f32*>(out);
@@ -331,7 +318,6 @@ bool param_thresh_half(ParamThresh* o) {
     return 0.5 <= call_float1(reinterpret_cast<void*>(uintptr_t(u32(o->child_px))));
 }
 
-// Catmull-Rom float spline over four value children + three knot times + driver.
 struct ParamCatmull4 {
     bep<const void> vt;
     be<u32> t0_px;   // +0x04
@@ -383,7 +369,6 @@ f64 param_catmull4_evaluate(ParamCatmull4* o, void* ctx) {
     return out;
 }
 
-// Three-knot Catmull (driver + t0/t1/t2 + v0/v1/v2).
 struct ParamCatmull3 {
     bep<const void> vt;
     be<u32> t0_px;   // +0x04
@@ -438,7 +423,6 @@ void param_rand_pair_apply(ParamRandPair* o, ParamEvalCtx* ctx) {
     gaussian(a, b, reinterpret_cast<u32*>(uintptr_t(u32(ctx->rng))));
 }
 
-// Sample-and-hold: if trigger > held_time + duration, latch value child into blob.
 struct ParamSampleHold {
     bep<const void> vt;
     be<u32> value_px;   // +0x04
@@ -465,14 +449,13 @@ f64 param_sample_hold_evaluate(ParamSampleHold* o, ParamEvalCtx* ctx) {
     return v;
 }
 
-// Select child by comparing driver to threshold (optional fmod of driver).
 struct ParamSelect2 {
     bep<const void> vt;
     be<u32> thr_px;    // +0x04
     be<u32> _08;
     be<u32> a_px;      // +0x0c
     be<u32> _10;
-    be<u32> b_src_px;  // +0x14  (range/mod partner when flag set)
+    be<u32> b_src_px;  // +0x14
     be<u32> _18;
     be<u32> b_px;      // +0x1c
     be<u32> _20;
@@ -495,7 +478,7 @@ void param_select2_evaluate(ParamSelect2* o, void* ctx) {
 
 struct ParamSplineEval {
     bep<const void> vt;
-    u8 slot[0x20];     // EvalInputSlot @ +0x04
+    u8 slot[0x20];
     be<u32> x_px;      // +0x24
 };
 
@@ -516,7 +499,6 @@ void param_call_child_1c_at20(void* self, void* arg) {
     call_slot_1c(px(*reinterpret_cast<be<u32>*>(static_cast<u8*>(self) + 0x20)), arg);
 }
 
-// Notify child +0x04, then zero cursor_a and stamp cursor_b with ctx.at_30.
 struct ParamResetStamp {
     bep<const void> vt;
     be<u32> child_px;  // +0x04
@@ -595,7 +577,6 @@ static void call_1c_at(void* self, u32 off, void* arg) {
     call_slot_1c(px(*reinterpret_cast<be<u32>*>(static_cast<u8*>(self) + off)), arg);
 }
 
-// Irregular child pack at +4/+0xc/+0x18/+0x20.
 // @gow1 00277f94 @gow2 001987e4
 void param_call_1c_4_c_18_20(void* self, void* arg) {
     call_1c_at(self, 0x04, arg);
@@ -655,7 +636,6 @@ struct ParamRandSphereWrite {
     be<u32> cursor;     // +0x0c
 };
 
-// Notify radius child, evaluate radius, write random sphere xyz into blob.
 // @gow1 002784a8 @gow2 00198cf8
 void param_rand_sphere_write(ParamRandSphereWrite* o, ParamEvalCtx* ctx) {
     void* child = px(o->radius_px);
@@ -666,7 +646,6 @@ void param_rand_sphere_write(ParamRandSphereWrite* o, ParamEvalCtx* ctx) {
     const f32 radius = f32(call_float2(child, ctx));
     be<f32> local[3]{};
     component::random_sphere_vec(local, reinterpret_cast<be<u32>*>(uintptr_t(u32(ctx->rng))), radius);
-    // the state block holds native floats (param_memcpy12 copies them to the native out vector)
     auto* dst = reinterpret_cast<f32*>(uintptr_t(u32(ctx->base)) + u32(o->cursor));
     dst[0] = f32(local[0]);
     dst[1] = f32(local[1]);
@@ -682,7 +661,6 @@ struct ParamCoinFlipWrite {
     be<u32> cursor;  // +0x14
 };
 
-// LCG coin-flip between two float children; write into blob.
 // @gow1 00278898 @gow2 001990e8
 void param_coin_flip_write(ParamCoinFlipWrite* o, ParamEvalCtx* ctx) {
     call_slot_1c(px(o->a_px), ctx);
@@ -695,7 +673,6 @@ void param_coin_flip_write(ParamCoinFlipWrite* o, ParamEvalCtx* ctx) {
     *reinterpret_cast<f32*>(uintptr_t(u32(ctx->base)) + u32(o->cursor)) = f32(v);
 }
 
-// Layout: SharedPtr px at +4+8*i. Helper walks fixed offsets.
 // @gow1 002789dc @gow2 0019922c @gow1 0027d34c @gow2 0019db9c
 void param_call_nine_1c(void* self, void* arg) {
     static constexpr u32 kOff[] = {0x04, 0x0c, 0x14, 0x1c, 0x24, 0x2c, 0x34, 0x3c, 0x44};
@@ -748,7 +725,6 @@ void param_rand_range_write(ParamRandRangeWrite* o, ParamEvalCtx* ctx) {
     *reinterpret_cast<f32*>(uintptr_t(u32(ctx->base)) + u32(o->cursor)) = f32(v);
 }
 
-// base + span * (2*u - 1) where u is LCG unit in [0,1).
 // @gow1 0027917c @gow2 001999cc
 void param_rand_unit_span_write(ParamRandRangeWrite* o, ParamEvalCtx* ctx) {
     call_slot_1c(px(o->lo_px), ctx);
@@ -758,7 +734,7 @@ void param_rand_unit_span_write(ParamRandRangeWrite* o, ParamEvalCtx* ctx) {
     u32* seed = reinterpret_cast<u32*>(uintptr_t(u32(ctx->rng)));
     const u32 u = *seed * 0x41c64e6du + 0x3039u;
     *seed = u;
-    constexpr f32 kScale = 3.725290298461914e-09f;  // 1/2^28
+    constexpr f32 kScale = 3.725290298461914e-09f;
     const f32 t = f32(u & 0xfffffffu) * kScale - 0.5f;
     *reinterpret_cast<f32*>(uintptr_t(u32(ctx->base)) + u32(o->cursor)) =
         f32(span * f64(t + t) + base);
@@ -790,7 +766,6 @@ struct ParamDualStamp {
     be<u32> cur_b;    // +0x20
 };
 
-// Notify three children; write eval(a) and eval(trig) into blob cursors.
 // @gow1 002793a4 @gow2 00199bf4
 void param_dual_stamp_write(ParamDualStamp* o, ParamEvalCtx* ctx) {
     call_slot_1c(px(o->a_px), ctx);
@@ -816,7 +791,6 @@ void param_call_1c_4_c_14_1c_28(void* self, void* arg) {
 // @gow1 0027967c @gow2 00199ecc
 void param_call_1c_at24(void* self, void* arg) { call_1c_at(self, 0x24, arg); }
 
-// Lerp: base + u * (hi - lo) with u = LCG unit in [0,1).
 // @gow1 00279774 @gow2 00199fc4
 void param_rand_lerp_write(ParamRandRangeWrite* o, ParamEvalCtx* ctx) {
     call_slot_1c(px(o->lo_px), ctx);
@@ -961,7 +935,6 @@ struct ParamTwoVec {
     be<u32> b_px;  // +0x0c
 };
 
-// Distance between two vector children.
 // @gow1 0027aed8 @gow2 0019b728
 f64 param_vec_distance(ParamTwoVec* o, void* ctx) {
     f32 a[3]{}, b[3]{};
@@ -978,7 +951,6 @@ struct ParamOneVec {
     be<u32> v_px;  // +0x04
 };
 
-// out += scale * vector_child (a particle velocity modifier: the velocity is the sixth word argument, r8)
 // @gow1 0027afa0 @gow2 0019b7f0
 s32 param_vec_scale_add(f32 scale, ParamOneVec* o, void* ctx, void*, void*, void*, f32* out) {
     f32 v[3]{};
@@ -996,7 +968,6 @@ struct ParamVecLerp {
     be<u32> weight_px;  // +0x0c
 };
 
-// out = lerp(out, vector, scale * weight_float)
 // @gow1 0027b038 @gow2 0019b888
 s32 param_vec_lerp_add(f32 scale, ParamVecLerp* o, void* ctx, void*, void*, void*, f32* out) {
     f64 w = call_float1(px(o->weight_px)) * f64(scale);
@@ -1047,7 +1018,6 @@ void param_call_six_0c(void* self) {
     for (u32 off : kOff) call_0c_at(self, off);
 }
 
-// Evaluate two optional vector children into out_a / out_b (zeros if missing).
 // @gow1 0027b674 @gow2 0019bec4
 void param_eval_two_vecs(ParamTwoVec* o, void* ctx, f32* out_a, f32* out_b) {
     void* a = px(o->a_px);
@@ -1077,10 +1047,9 @@ struct ParamRandDirScale {
     be<u32> _08;
     be<u32> scale_b_px;  // +0x0c
     be<u32> _10;
-    be<u32> offset_px;   // +0x14 optional
+    be<u32> offset_px;   // +0x14
 };
 
-// Random unit sphere → param_3; param_4 = scale_b * dir; param_3 *= scale_a; optional += offset.
 // @gow1 0027b9ec @gow2 0019c23c
 void param_rand_dir_scales(ParamRandDirScale* o, ParamEvalCtx* ctx, f32* dir_out, f32* scaled_out) {
     be<f32> local[3]{};
@@ -1160,7 +1129,6 @@ struct ParamVecStamp {
     be<u32> time_cur; // +0x20
 };
 
-// Notify three; write vector(+4) and float(+14) into blob cursors.
 // @gow1 0027ca20 @gow2 0019d270
 void param_vec_stamp_write(ParamVecStamp* o, ParamEvalCtx* ctx) {
     call_slot_1c(px(o->vec_px), ctx);
@@ -1181,7 +1149,6 @@ void param_vec_stamp_write(ParamVecStamp* o, ParamEvalCtx* ctx) {
     *reinterpret_cast<f32*>(uintptr_t(base) + u32(o->time_cur)) = f32(t);
 }
 
-// ---- more vt constructs (twins of earlier param_nodes bodies) --------------
 struct ParamWordsN {
     bep<const void> vt;
     be<u32> w[18];
@@ -1328,9 +1295,9 @@ void param_mode2_construct_d(ParamMode2b* o) {
 struct ParamFlagMidB {
     bep<const void> vt;
     be<u32> w[8];
-    u8 flag;  // +0x24 = param_1+9
+    u8 flag;  // +0x24
     u8 pad[3];
-    be<u32> a, b;  // +0x28, +0x2c
+    be<u32> a, b;
 };
 
 // @gow1 0027d0e4 @gow2 0019d934
@@ -1385,7 +1352,6 @@ struct ParamColorStamp {
     be<u32> time_cur;  // +0x20
 };
 
-// Notify three; write RGBA(+4) and ctx.at_30 into blob.
 // @gow1 0027d1e4 @gow2 0019da34
 void param_color_stamp_write(ParamColorStamp* o, ParamEvalCtx* ctx) {
     call_slot_1c(px(o->color_px), ctx);
@@ -1436,7 +1402,6 @@ void param_zero7_construct_g(ParamWordsN* o) {
     for (int i = 0; i < 6; ++i) o->w[i] = 0;
 }
 
-// Per-component LCG range between two vector children.
 // @gow1 0027e14c @gow2 0019e99c
 f32* param_vec_rand_range(f32* out, ParamTwoVec* o, ParamEvalCtx* ctx) {
     f32 a[3]{}, b[3]{};
@@ -1451,7 +1416,7 @@ f32* param_vec_rand_range(f32* out, ParamTwoVec* o, ParamEvalCtx* ctx) {
 
 struct ParamVecOp {
     bep<const void> vt;
-    be<u32> mode;   // +0x04 0=add 1=sub 2=mul 3=div 4=max 5=min
+    be<u32> mode;   // +0x04
     be<u32> a_px;   // +0x08
     be<u32> _0c;
     be<u32> b_px;   // +0x10
@@ -1507,7 +1472,6 @@ struct ParamOneFloat {
     be<u32> f_px;  // +0x04
 };
 
-// Broadcast float child to xyz.
 // @gow1 0027e530 @gow2 0019ed80
 f32* param_float_to_vec(f32* out, ParamOneFloat* o, void* ctx) {
     const f32 v = f32(call_float2(px(o->f_px), ctx));
@@ -1628,7 +1592,6 @@ struct ParamClamp3 {
     be<u32> hi_px;  // +0x14
 };
 
-// clamp(x, lo, hi) with lo from +0xc (no ctx), x/hi with ctx.
 // @gow1 0027e97c @gow2 0019f1cc
 f64 param_clamp3_evaluate(ParamClamp3* o, void* ctx) {
     const f32 lo = f32(call_float1(px(o->lo_px)));
@@ -1658,13 +1621,12 @@ struct ParamAttractForce {
     bep<const void> vt;
     be<u32> strength_px;  // +0x04
     be<u32> _08;
-    be<u32> center_px;    // +0x0c optional vector
+    be<u32> center_px;    // +0x0c
     be<u32> _10;
-    be<u32> mode;         // +0x14: 1 linear falloff, 2 square falloff, 3 linear rise, 4 square rise
+    be<u32> mode;
     be<u32> radius_px;    // +0x18
 };
 
-// out += scale * (-strength * falloff) * normalize(pos - center)
 // @gow1 0027eb7c @gow2 0019f3cc
 s32 param_attract_force_add(f32 scale, ParamAttractForce* o, void* ctx, f32* pos, f32* out) {
     f64 x = f64(pos[0]);
@@ -1735,4 +1697,4 @@ s32 param_attract_force_add(f32 scale, ParamAttractForce* o, void* ctx, f32* pos
     return 0;
 }
 
-}  // namespace gowc::sound
+}

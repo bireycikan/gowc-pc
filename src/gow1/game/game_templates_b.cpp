@@ -1,41 +1,35 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the game tweak templates' destructors. Every template type (game_templates.cpp) has the same three: the template's deleting destructor
-// (the base destructor, then the 0x3c-byte block back to its VFS pool), its instances' destructor (the
-// instance base's) and their deleting destructor, which hands the instance to the type's own free function.
-// The copies differ only in the table address they store first (overwritten by the base destructor).
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/vfs/vfs.h"
 #include "gow1/mem/heap.h"
 #include "gow1/foe/foe.h"
 #include "gow1/magic/sonic_scream.h"
 
-namespace gowc::game { void sky_instance_free(void* p); }   // 0xa6dcc (effects_misc.cpp)
+namespace gowc::game { void sky_instance_free(void* p); }
 
-namespace gowc::vfs { void tweak_template_destruct(TweakTemplate* t); }   // 0x1caba4 (tweak_template_b.cpp)
+namespace gowc::vfs { void tweak_template_destruct(TweakTemplate* t); }
 namespace gowc::engine {
-void csm_entry_free(void* p);     // 0x6c4cc chest.cpp
-void tandf_entry_free(void* p);   // 0x6e054 tandf.cpp
+void csm_entry_free(void* p);
+void tandf_entry_free(void* p);
 }
-namespace gowc::rope { void rope_tweaks_free(void* p); }   // 0x7ccb4 rope.cpp
+namespace gowc::rope { void rope_tweaks_free(void* p); }
 
 namespace gowc::game {
 
-extern bep<mem::Pool> g_aim_joint_pools[4];   // effects_misc.cpp 0x53a680
-extern mem::Pool* g_fog_pool;                 // effects_misc.cpp 0x53a6a8
-extern mem::Pool* g_windup_pool;              // effects_misc.cpp 0x53a708 (Push instances)
-extern mem::Pool* g_player_stats_pool;        // effects_misc.cpp 0x53ad64 (Bonus instances)
-extern mem::Pool* g_tu_00046d6c_pool;         // hero_viewport.cpp 0x53a094 (Brkb instances)
-extern mem::Pool* g_music_playlist_pool;      // behaviours.cpp 0x560964 (Attachment instances)
-extern bep<mem::Pool> g_force_feedback_pool;  // game_templates.cpp 0x53b648
+extern bep<mem::Pool> g_aim_joint_pools[4];
+extern mem::Pool* g_fog_pool;
+extern mem::Pool* g_windup_pool;
+extern mem::Pool* g_player_stats_pool;
+extern mem::Pool* g_tu_00046d6c_pool;
+extern mem::Pool* g_music_playlist_pool;
+extern bep<mem::Pool> g_force_feedback_pool;
 struct Tu000b71f8Statics;
-extern Tu000b71f8Statics g_tu_000b71f8;       // behaviours.cpp 0x56085c: +4 / +8 the Mix / PlayList pools
+extern Tu000b71f8Statics g_tu_000b71f8;
 
 namespace {
 mem::Pool* music_pool(u32 off) {
     return (*reinterpret_cast<bep<mem::Pool>*>(reinterpret_cast<u8*>(&g_tu_000b71f8) + off)).get();
 }
-}  // namespace
-
-// ---- the types' instance free functions (each instance came from the type's pool)
+}
 
 // @gow1 0005ed4c
 void camera_shake_free(void* p) { mem::pool_free(g_aim_joint_pools[0].get(), p); }
@@ -62,8 +56,6 @@ void playlist_free(void* p) { mem::pool_free(music_pool(8), p); }
 // @gow1 000b5654
 void force_feedback_free(void* p) { mem::pool_free(g_force_feedback_pool.get(), p); }
 
-// ---- template destructors (slot 0 of every game template table): the base's
-
 // @gow1 0034c94c @gow1 0034f8a8 @gow1 003526d0 @gow1 00352700 @gow1 00352730 @gow1 00352760 @gow1 00354708
 // @gow1 00355cc0 @gow1 003563a8 @gow1 00356a38 @gow1 00356eb4 @gow1 00357bc0 @gow2-open 003a1ab4 @gow1 0035962c @gow1 0035a6b8
 // @gow1 0035afe8 @gow1 0035b6d8 @gow1 0035b708 @gow1 0035cad0 @gow1 0035cb00 @gow1 0035cb30 @gow1 0035e35c
@@ -71,8 +63,6 @@ void force_feedback_free(void* p) { mem::pool_free(g_force_feedback_pool.get(), 
 // @gow1 00369dcc @gow1 0036a06c @gow1 0036a98c @gow1 0036ae24 @gow1 0036b58c @gow1 0036b5bc @gow1 0036c4d4
 // @gow1 0036cc6c @gow1 0036d4b0 @gow1 0036dcb8 @gow1 0036e30c @gow1 0036e5b8 @gow1 0036e5e8 @gow1 0037d338
 void game_template_dtor(vfs::TweakTemplate* t) { vfs::tweak_template_destruct(t); }
-
-// ---- template deleting destructors (slot 4 of every game template table)
 
 // @gow1 0034cd6c @gow1 0034faac @gow1 00352a1c @gow1 00352a70 @gow1 00352ac4 @gow1 00352b18 @gow1 00354db8
 // @gow1 003558c4 @gow1 00355fac @gow1 0035663c @gow1 0035728c @gow1 00357760 @gow1 003599c0 @gow1 0035aa5c
@@ -85,8 +75,6 @@ void game_template_destroy(vfs::TweakTemplate* t) {
     mem::pool_free(vfs::pool_for(0x3c), t);
 }
 
-// ---- slot 0x18 of every game template table: an instance let go (its own destroy, when there is one)
-
 // @gow1 0034c7f0 @gow1 0034f5f8 @gow1 00352544 @gow1 0035258c @gow1 003525d4 @gow1 0035261c @gow1 00354590
 // @gow1 003557ec @gow1 00355ed4 @gow1 00356560 @gow1 00356ddc @gow1 00357684 @gow1 00359540 @gow1 0035a5a8
 // @gow1 0035af00 @gow1 0035b5a4 @gow1 0035b5ec @gow1 0035c988 @gow1 0035c9d0 @gow1 0035ca18 @gow1 0035de1c
@@ -97,14 +85,10 @@ void game_template_free_instance(vfs::TweakTemplate*, vfs::TemplateInstance* ins
     if (inst) inst->vt->destroy(inst);
 }
 
-// ---- instance destructors (slot 0 of every instance table): the base's (the directory block freed)
-
 // @gow1 0034f648 @gow1 00352bc4 @gow1 00352c0c @gow1 00352cac @gow1 00352d4c @gow1 0035467c @gow1 00355838
 // @gow1 00355f20 @gow1 003565b0 @gow1 00356e28 @gow1 003576d4 @gow1 0035b1ec @gow1 0035e18c @gow1 0035e68c
 // @gow1 0035e814 @gow1 0035f528 @gow1 0036a270 @gow1 0036e6c4 @gow1 0036e70c @gow1 0037d0c8
 void game_instance_destruct(vfs::TemplateInstance* inst) { vfs::instance_destruct(inst); }
-
-// ---- instance deleting destructors (slot 4): the base destructor, then the type's free
 
 // @gow1 0034f8d8
 void brkb_instance_destroy(vfs::TemplateInstance* inst) {
@@ -202,9 +186,7 @@ void scream48_instance_destroy(vfs::TemplateInstance* inst) {
     magic::scream_free_48(inst);
 }
 
-// ---- WadInfo / WadInfoGroup: the instances' destructors and the group sample's table
-
-extern bep<mem::Pool> g_pandora_pools[3];   // behaviours.cpp 0x561e48: WadInfo [0], WadInfoGroup [1], samples [2]
+extern bep<mem::Pool> g_pandora_pools[3];
 
 // @gow1 000de184
 void wad_info_free(void* p) { mem::pool_free(g_pandora_pools[0].get(), p); }
@@ -213,7 +195,6 @@ void wad_info_group_free(void* p) { mem::pool_free(g_pandora_pools[1].get(), p);
 // @gow1 000de124
 void wad_info_sample_free(void* p) { mem::pool_free(g_pandora_pools[2].get(), p); }
 
-// a WadInfoGroup's per-group sample (0x50 bytes; A's wad_info_group_sample): only a destructor of its own
 void wad_info_sample_dtor(vfs::TemplateInstance* s);
 void wad_info_sample_destroy(vfs::TemplateInstance* s);
 extern const vfs::TemplateInstanceVt k_wad_info_sample_vt = {wad_info_sample_dtor, wad_info_sample_destroy, nullptr,
@@ -225,11 +206,9 @@ void wad_info_sample_destroy(vfs::TemplateInstance* s) {
     s->vt = &k_wad_info_sample_vt;
     wad_info_sample_free(s);
 }
-// @gow1 00360dac @gow2-twin 003b4580 @gow2-twin 003b4594  slot 0x08 of the group template list's table 0x4d2df0: nothing
+// @gow1 00360dac @gow2-twin 003b4580 @gow2-twin 003b4594
 void wad_info_group_list_slot_08(vfs::TweakTemplate*) {}
 
-// A WadInfoGroup instance (0x140 bytes): its extra template (+0x13c, the per-group variables) emptied and
-// destroyed, then the instance base's destructor.
 // @gow1 000de678 @gow1 000de510
 void wad_info_group_instance_dtor(vfs::TemplateInstance* inst) {
     auto* extra = reinterpret_cast<bep<vfs::TweakTemplate>*>(reinterpret_cast<u8*>(inst) + 0x13c);
@@ -245,7 +224,6 @@ void wad_info_group_instance_destroy(vfs::TemplateInstance* inst) {
     wad_info_group_free(inst);
 }
 
-// A WadInfo instance (0x6c bytes): its five group samples (+0x34..) destroyed, then the base destructor.
 // @gow1 000de884 @gow1 000deb4c
 void wad_info_instance_dtor(vfs::TemplateInstance* inst) {
     for (u32 i = 0; i < 5; ++i) {
@@ -260,5 +238,5 @@ void wad_info_instance_destroy(vfs::TemplateInstance* inst) {
     wad_info_free(inst);
 }
 
-}  // namespace gowc::game
+}
 

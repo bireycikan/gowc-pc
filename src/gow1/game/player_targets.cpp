@@ -1,10 +1,6 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the hero's targets (player_frame 0x7a3a4): the
-// line-of-sight timers of the hero list's actors, the auto-aim pick (the actors around the hero whose bounds
-// the level reports, scored by distance over the stick's direction) and the lock-on marker ("goTargetLK",
-// PlayerCtl +0x80) put on the picked actor.
 #include <cmath>
-#include <cstdio>   // TEMP s78
-#include <cstdlib>  // TEMP s78
+#include <cstdio>
+#include <cstdlib>
 
 #include "gow1/engine/channel_set.h"
 #include "gow1/engine/coll_query.h"
@@ -16,23 +12,22 @@
 #include "gow1/game/statics.h"
 #include "gow1/mem/heap.h"
 #include "gow1/rope/creature.h"
-#include "gow1/render/video.h"   // TEMP s78
+#include "gow1/render/video.h"
 
 extern "C" {
-extern gowc::bep<void> g_0053a6b4;                         // the object handle table (level_loader.cpp)
-extern gowc::bep<gowc::engine::ObjClass> g_00563984;       // the default level
-extern gowc::u8 g_0053aaa4[0x294];                         // the player's state (0x53a710 + 0x394)
-extern gowc::be<gowc::f32> g_0052b750;                     // the frame step
-// not decompiled yet
+extern gowc::bep<void> g_0053a6b4;
+extern gowc::bep<gowc::engine::ObjClass> g_00563984;
+extern gowc::u8 g_0053aaa4[0x294];
+extern gowc::be<gowc::f32> g_0052b750;
 }
 
 #include "gow1/game/player_aim_b.h"
 namespace gowc::game {
 
 struct PlayerStatsTweaks;
-extern PlayerStatsTweaks g_player_stats_tweaks;   // 0x53a710 effects_misc.cpp
+extern PlayerStatsTweaks g_player_stats_tweaks;
 struct HeroStatics;
-extern HeroStatics g_hero_statics;                // 0x539c70 hero_viewport.cpp (+0x38c the actor list)
+extern HeroStatics g_hero_statics;
 
 using engine::Vec4;
 
@@ -42,7 +37,6 @@ T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base)
 u8* sv(u32 off) { return player_block_at(off); }
 template <class T>
 T& svar(u32 off) { return *reinterpret_cast<T*>(sv(off)); }
-// an actor's aim point (slot 29, a hidden-return call: out, actor, which)
 Vec4 slot29_point(void* obj, u32 which) {
     Vec4 p;
     void* const* vt = static_cast<bep<void* const>*>(obj)->get();
@@ -50,7 +44,6 @@ Vec4 slot29_point(void* obj, u32 which) {
     return p;
 }
 
-// the object handle table's entry for a handle's index
 struct HandleEntry {
     be<u32> handle;
     bep<engine::Instance> instance;
@@ -58,14 +51,11 @@ struct HandleEntry {
 };
 HandleEntry* handle_entry(u32 h) { return ptr<HandleEntry>(addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12); }
 
-// the targets the level reported: count (+0x424), handles (+0x428), the nearest (+0x63c, its distance +0x640),
-// the hero's position (+0x644)
 be<s32>& target_count() { return svar<be<s32>>(0x424); }
 be<u32>* targets() { return reinterpret_cast<be<u32>*>(sv(0x428)); }
-}  // namespace
+}
 
-// @gow1 00072e5c  the point to aim at for a handle: an actor's aim point (slot 29) or an instance's model
-// matrix row 3; 0 when the handle is stale
+// @gow1 00072e5c
 u32 handle_aim_point(u32 h, Vec4* out) {
     if (!(h & 0xe0000000u)) {
         HandleEntry* e = handle_entry(h);
@@ -82,14 +72,10 @@ u32 handle_aim_point(u32 h, Vec4* out) {
     return 1;
 }
 
-// TEMP s78 (GOWC_S78_TGT): the auto-aim's candidates and rejects, every 10th frame
 static bool s78_on() { static const bool on = std::getenv("GOWC_S78_TGT") != nullptr; return on; }
 static bool s78_frame() { return s78_on() && (render::g_video.frame % 10) == 0; }
 
-// @gow1 00075210  the level's report for each actor whose bounds touch the hero's sphere: the actor's handle
-// (the instance's first listed object, +0xf4) is kept when 0x5f900 is 0 (bit 0x200 set: not aimed at) and it
-// has an aim point;
-// the nearest is remembered
+// @gow1 00075210
 s32 target_collect() {
     auto* in = static_cast<u8*>(engine::g_coll_hit.instance.get());
     const u32 ring = u32(at<be<u32>>(in, 0xf4));
@@ -124,10 +110,7 @@ s32 target_collect() {
     return 0;
 }
 
-// @gow1 00072ff4  the auto-aim pick: the actors within range * 16 of the hero are collected (with_ground:
-// the query also takes the 0x100000 shapes); while the stick is pushed less than 0.8 the current target is
-// kept when still found, else the actor ahead in the stick's direction (more than 0.5 of it, measured across
-// the hero's up) scoring the least distance / cos^2 is taken (0: none)
+// @gow1 00072ff4
 be<u32>* target_pick(be<u32>* out, PlayerCtl* p, u32 cur, f32 range, u32 with_ground) {
     svar<be<s32>>(0x63c) = -1;
     target_count() = 0;
@@ -136,10 +119,10 @@ be<u32>* target_pick(be<u32>* out, PlayerCtl* p, u32 cur, f32 range, u32 with_gr
     const f32 px = at<be<f32>>(in, 0x50), py = at<be<f32>>(in, 0x54), pz = at<be<f32>>(in, 0x58),
               pw = at<be<f32>>(in, 0x5c);
     engine::CollQuery& q = engine::g_coll_query;
-    q._10[5] = 0u;   // +0x24
+    q._10[5] = 0u;
     svar<be<f32>>(0x648) = py;
     q._00 = with_ground != 0 ? 0x100003u : 3u;
-    q._10[1] = addr_of(in);   // +0x14 the instance skipped
+    q._10[1] = addr_of(in);
     q.report = target_collect;
     svar<be<f32>>(0x64c) = pz;
     q.mask = 0u;
@@ -147,7 +130,7 @@ be<u32>* target_pick(be<u32>* out, PlayerCtl* p, u32 cur, f32 range, u32 with_gr
     q._10[0] = 0u;
     q._10[2] = 0u;
     q._10[3] = 0u;
-    q._10[4] = addr_of(p);   // +0x20
+    q._10[4] = addr_of(p);
     svar<be<f32>>(0x644) = px;
     svar<be<f32>>(0x650) = pw;
     engine::level_touch_bounds(g_00563984.get(), Vec4{px, py, pz, pw}, range * 16.0f);
@@ -172,7 +155,7 @@ be<u32>* target_pick(be<u32>* out, PlayerCtl* p, u32 cur, f32 range, u32 with_gr
             dy -= uy * along, dx -= along * ux, dz -= uz * along;
             const f32 c = std::fmaf(mz, dz, std::fmaf(dx, mx, my * dy)) / dist;
             u8* o = (th & 0xe0000000u) ? nullptr : (u32(handle_entry(th)->handle) == th ? handle_entry(th)->obj.get() : nullptr);
-            const Vec4 p1 = o ? slot29_point(o, 1) : pt;   // TEMP s79: the aim sphere too
+            const Vec4 p1 = o ? slot29_point(o, 1) : pt;
             std::fprintf(stderr, "s78cand h %x obj %x hp %.0f pt %.0f %.0f %.0f dist %.0f c %.2f p1 %.0f %.0f %.0f %.0f\n", th, o ? addr_of(o) : 0u,
                         o ? f32(at<be<f32>>(o, 0x164)) : -1.0f, f32(pt.x), f32(pt.y), f32(pt.z), dist, c, f32(p1.x), f32(p1.y),
                         f32(p1.z), f32(p1.w));
@@ -214,12 +197,7 @@ be<u32>* target_pick(be<u32>* out, PlayerCtl* p, u32 cur, f32 range, u32 with_gr
     return out;
 }
 
-// @gow1 000797cc  the hero's targets this frame: each actor of the hero list counts its time (+0x188) and,
-// a second after its last look (+0x184), is looked at once a frame from the hero's eyes (height * 0.7 * 16);
-// a blocked one goes to the end of the list. Then the combat control's target (+0x80) is picked again
-// (the auto-aim, or the re-aim of a combo move with flags 0x18) and the lock-on marker is put on it, scaled
-// and lifted by the actor's marker size (slot 12's +0x3c: +0x14 scale, +0x18 height) and tinted (the stats'
-// +0x36c / +0x37c colours), or hidden
+// @gow1 000797cc
 void player_targets(PlayerCtl* p) {
     if (game_var0() != 0 || u32(at<be<u32>>(p, 0x10)) != 0) return;
     auto* hero = ptr<PlayerCtl>(u32(svar<be<u32>>(0x628)));
@@ -251,7 +229,6 @@ void player_targets(PlayerCtl* p) {
             if (engine::level_hit_segment(g_00563984.get(), eye, aim) == 0) {
                 since = 0.0f;
             } else {
-                // blocked: to the end of the list (a fresh node)
                 ListHead* prev = n->prev.get();
                 prev->next = n->next.get();
                 n->next->prev = prev;
@@ -315,7 +292,7 @@ void player_targets(PlayerCtl* p) {
         engine::vcall<void>(cls, 8, mk);
         return;
     }
-    u8* tin = ptr<u8>(u32(at<be<u32>>(tobj, 4))) + 0x20;   // the target's local matrix
+    u8* tin = ptr<u8>(u32(at<be<u32>>(tobj, 4))) + 0x20;
     f32 x = at<be<f32>>(tin, 0x30), y = at<be<f32>>(tin, 0x34), z = at<be<f32>>(tin, 0x38), w = at<be<f32>>(tin, 0x3c);
     f32 s, o;
     u8* sz = engine::vcall<u8*>(tobj, 12);
@@ -337,7 +314,6 @@ void player_targets(PlayerCtl* p) {
     m[8] = o, m[9] = o, m[10] = s, m[11] = 0.0f;
     m[12] = x, m[13] = y, m[14] = z, m[15] = w;
     engine::node_touch(marker);
-    // the marker's model part (its class 15 child; the part's node sits at +0x14): drawn, tinted
     const u32 e = u32(at<be<u32>>(mk, 0xb8 + u32(g_00698648[15]) * 4));
     u8* r = e ? ptr<u8>(e - 0x14) : nullptr;
     at<be<u64>>(r, 0xc0) = u64(at<be<u64>>(r, 0xc0)) | 0x1000u;
@@ -352,4 +328,4 @@ void player_targets(PlayerCtl* p) {
     engine::vcall<void>(cls, 6, mk);
 }
 
-}  // namespace gowc::game
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 23's level records (slot 28 of 0x4d4590).
-// The payload is an HFSM definition: a name at +4 (15 chars, else "DefaultHFSM"), a half at +0x1c, and
-// optional per-type data at +0x20. A matching behaviour-setup (g_behaviour_setups) runs on that data.
 #include <cstring>
 #include <utility>
 
@@ -18,7 +15,7 @@ namespace {
 
 void swap16(u8* p) { std::swap(p[0], p[1]); }
 
-}  // namespace
+}
 
 // @gow1 0013a474 @gow2-twin 0022cd4c
 void hfsm_swap_flags(u8* p) { swap16(p + 0x1c); }
@@ -57,8 +54,7 @@ void hfsm_def_construct(HfsmDef* o, u8* p) {
     o->owned = 0;
 }
 
-// @gow1 0013b8c8  a def made by the game (owned by its Hfsm): the behaviour type by name, with a copy of
-// data; a name that is no behaviour type is looked up as an object (kind 0 when it is one)
+// @gow1 0013b8c8
 void hfsm_def_init(HfsmDef* d, const char* name, const void* data, u16 flags) {
     d->id = 0x17;
     const int type = behavior::find(name);
@@ -87,7 +83,7 @@ void hfsm_def_init(HfsmDef* d, const char* name, const void* data, u16 flags) {
     d->owned = 1;
 }
 
-// @gow1 0013be40  (GOW2 0x22e5a0: src/gow2/game/hfsm_types2.cpp)
+// @gow1 0013be40
 ObjHdr* hfsm_record_load(ObjClass*, void*, void* payload) {
     auto* p = static_cast<u8*>(payload);
     hfsm_swap_flags(p);
@@ -96,4 +92,4 @@ ObjHdr* hfsm_record_load(ObjClass*, void*, void* payload) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-}  // namespace gowc::engine
+}

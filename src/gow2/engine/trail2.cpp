@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the trail definition (class 25 in GOW2, the hero's sword
-// trail "MAT_swordtrail" made by player_bind2). GOW1's is class 30's payload kind 0x64 (src/gow1/engine/c30_factory.cpp
-// trail_def_build 0x1499f8, 0x64 bytes); GOW2's is 0x8c bytes: the life is the source's own (no default), the flags
-// come from the caller, and two colours / scales follow the identity matrix. Its trail object (0x180 bytes, trail.h's
-// GOW2 layout): construct, reset and the alloc are GOW2's own; the object slots are shared (src/engine/engine/trail_slots.cpp).
-//   +0x10 source +4   +0x14 life (source +0x6c)   +0x18 points   +0x1c flags   +0x20 points * vec4 (x16)
-//   +0x24 identity matrix   +0x64 source +0x74..+0x80   +0x74 source +0x84..+0x90   +0x84 source +0x94   +0x88 +0x98
 #include <cmath>
 
 #include "gow1/engine/object.h"
@@ -20,29 +13,27 @@
 #include "gow1/render/vu_batch.h"
 
 extern "C" {
-extern gowc::particle::MotionConfig g_006ba090;   // the motion configuration every trail shares (GOW1 0x563a6c)
-extern gowc::be<gowc::f32> g_0056baf0;      // the frame step (60ths)
-extern gowc::be<gowc::f32> g_0056bafc[];    // the time-scale groups' rates
+extern gowc::particle::MotionConfig g_006ba090;
+extern gowc::be<gowc::f32> g_0056baf0;
+extern gowc::be<gowc::f32> g_0056bafc[];
 }
 
 namespace gowc::particle {
-void motion_fit2(const EmitterMotion* m);   // 0x23f188 (src/gow2/particle/emitter_list2.cpp)
+void motion_fit2(const EmitterMotion* m);
 }
 
 namespace gowc::engine {
 
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
 
-extern const C30ObjVt g_trail_vt;   // below (GOW2 0x5156d8)
+extern const C30ObjVt g_trail_vt;
 
 namespace {
 template <class T> T& at(void* p, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(p) + off); }
 template <class T> const T& at(const void* p, u32 off) { return *reinterpret_cast<const T*>(static_cast<const u8*>(p) + off); }
-}  // namespace
+}
 
-// @gow2 0023c238  (GOW1 trail_def_build 0x1499f8 with GOW2's longer definition) the trail definition's body from its
-// source: the life, n points sampled evenly from the curve named at the source's +0x54 (each segment's rational
-// cubic, divided by w, x16; none without a curve), an identity matrix, the flags and the source's colours
+// @gow2 0023c238
 void trail_def_build2(u8* o, const u8* src, s32 n, u32 flags) {
     at<be<f32>>(o, 0x14) = f32(at<be<f32>>(src, 0x6c));
     const auto* name = reinterpret_cast<const char*>(src + 0x54);
@@ -86,17 +77,14 @@ void trail_def_build2(u8* o, const u8* src, s32 n, u32 flags) {
     }
 }
 
-// @gow2 0023c97c @gow2 0023c64c  (GOW1 trail_def_init 0x149f74) a trail definition from its source with n points and the flags
+// @gow2 0023c97c @gow2 0023c64c
 void trail_def_init2(u8* o, const u8* src, s32 n, u32 flags) {
     objdef_init_from(reinterpret_cast<ObjDef*>(o), reinterpret_cast<const ObjDefSrc*>(src), 0);
     at<be<u32>>(o, 0x10) = u32(at<be<u32>>(src, 4));
     trail_def_build2(o, src, n, flags);
 }
 
-// ---- the trail object
-
 namespace {
-// an empty vertex: zero position, the w word holding the bit pattern 0x8000 (a tiny denormal: "unused")
 void clear_qwords2(be<u32>* q, s32 n) {
     for (s32 i = 0; i < n; ++i, q += 4) {
         q[3] = 0x8000u;
@@ -107,19 +95,15 @@ void clear_qwords2(be<u32>* q, s32 n) {
 }
 bool batch_active2(render::VuBatch* b) { return (u16(reinterpret_cast<ObjHdr*>(b)->state) & kObjStateActive) != 0; }
 s32 batch_current_slot2(render::VuBatch* b) { return b->single == 0 ? 1 : 0; }
-// fctiwz: truncation toward zero, saturating (NaN gives the most negative value)
 s32 to_int2(f32 v) {
     if (!(v == v)) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
     if (v <= -2147483648.0f) return s32(0x80000000u);
     return s32(v);
 }
-}  // namespace
+}
 
-// @gow2 0027c3e4  (GOW1 c13_part_set_layer_mode 0x186fb0 over GOW2's materials: byte layer counts, layers from +0x54)
-// every layer of every class 8 object of the part gets a draw mode in its two state words: 0, 1, 2, 4 put 1, 2, 8 or
-// 0x10 into bits 32..36 of the first word (both words' bits 32..36 cleared first); 3 sets bit 40 of the first and
-// clears it in the second; others leave them. Only changed layers are written; any change marks the pages dirty.
+// @gow2 0027c3e4
 void c13_part_set_layer_mode2(u8* o, s32 mode) {
     auto* arr = ptr<HeapArray>(u32(at<be<u32>>(o, 0xd0)));
     if (u32(arr->count) == 0) return;
@@ -154,8 +138,7 @@ void c13_part_set_layer_mode2(u8* o, s32 mode) {
     if (changed) g_material_pages.dirty = 1u;
 }
 
-// @gow2 0023bff0  (GOW1 trail_reset 0x149808) points, motion, clock, rows and ages (-1) emptied, and every vertex
-// record: with the batch active only the slot the next commit builds (and that slot remembered), otherwise both slots
+// @gow2 0023bff0
 void trail_reset(Trail* t) {
     const s32 qwords = s32(t->per_record) * s32(t->row_qwords);
     t->joined = 0u;
@@ -183,10 +166,7 @@ void trail_reset(Trail* t) {
     }
 }
 
-// @gow2 0023d268 @gow2 0023ca0c  (GOW1 trail_construct 0x14a160) the node, the motion, the point ring, the definition's colour, then
-// the class-23 batch: one material (the definition's +0x74 name, else MAT_trail1; a textured layer sets flag 2), two
-// vertices a point, as many point rows a record as fit the VU buffer (0xf5 qwords less one per block), and records
-// for life * 60 frames * 10 rows; then emptied (trail_reset)
+// @gow2 0023d268 @gow2 0023ca0c
 void trail_construct2(Trail* t, const u8* def) {
     node_init(&t->node, reinterpret_cast<const ObjDef*>(def));
     t->vt = &g_c30_obj_base_vt;
@@ -211,7 +191,6 @@ void trail_construct2(Trail* t, const u8* def) {
         }
     }
 
-    // the batch's blocks: kind 0 (positions), kind 1 with flag 1 (a second colour), kind 3 with flag 2 (uvs)
     u32 info_flags = 3, head_code2 = 0x51, head_field = 0x4c;
     s32 blocks = 2;
     if (!(u32(t->flags) & 1)) {
@@ -252,7 +231,6 @@ void trail_construct2(Trail* t, const u8* def) {
     auto* b = reinterpret_cast<render::VuBatch*>(c->vt->create(c, &d->def));
     t->batch = b;
 
-    // drawn in the blended pass: bits 0x804 of both masks cleared, 0x20000 and 0x1000 moved to the first
     auto* bits = reinterpret_cast<be<u64>*>(reinterpret_cast<u8*>(b) + 0xc0);
     bits[0] = u64(bits[0]) & ~0x804ull;
     bits[1] = u64(bits[1]) & ~0x804ull;
@@ -272,18 +250,18 @@ void trail_construct2(Trail* t, const u8* def) {
     trail_reset(t);
 }
 
-// @gow2 004319f0  (GOW1 trail_alloc 0x3a20f4) the trail factory's (0x517ce0) slot 1: a trail on the current heap
+// @gow2 004319f0
 void* trail_alloc2(void*, const ObjDef* def) {
     auto* t = static_cast<Trail*>(mem::heap_alloc(mem::heap_current(), sizeof(Trail), 0x10));
     trail_construct2(t, reinterpret_cast<const u8*>(def));
     return t;
 }
 
-const C30ObjVt g_trail_vt = {   // @gow2 005156d8 (GOW1 0x4d49e0)
+const C30ObjVt g_trail_vt = {   // @gow2 005156d8
     trail_dtor, trail_destroy, trail_on_activate, trail_on_deactivate, c30_obj_nop,
 };
 
-// @gow2 0023be78  (GOW1 trail_set_color 0x149768, the batch at +0x178) the ribbon's colour: its batch's node colour (+0xb0)
+// @gow2 0023be78
 void trail_set_color2(Trail* t, f32 r, f32 g, f32 b, f32 a) {
     auto* c = reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(t->batch.get()) + 0xb0);
     c[0] = r;
@@ -293,15 +271,7 @@ void trail_set_color2(Trail* t, f32 r, f32 g, f32 b, f32 a) {
     reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(t->batch.get()) + 0xb0)[3] = a;
 }
 
-// @gow2 0041986c  (GOW1 trail_frame 0x381f5c) a frame of the trail. GOW2's changes:
-//   - the step: flag 4 takes the trail's own +0x15c, else the owner's time rate (obj_time_rate2 group 0), with no
-//     owner the time-scale group 0 rate x the frame step; flag 4 is cleared at the end;
-//   - the other slot's rows are copied over only when the slot used last frame (+0x170) is not this one, and from
-//     that slot (trail_sync_slot's GOW2 form); +0x170 then becomes this slot;
-//   - the emitting matrix is in the batch's space (the world matrix x the batch node's inverse world matrix);
-//   - a row expires at age >= life (GOW1: >), and the colour block's alpha runs from the expiry time with the
-//     trail's alpha (colour +0x158) x 128 (GOW1: from the oldest row, x 128);
-//   - when both slots are empty the clock goes back to 0.
+// @gow2 0041986c
 void trail_frame2(Trail* t) {
     auto* def = reinterpret_cast<const TrailDef*>(t->node.def.get());
     const s32 cur = batch_current_slot2(t->batch.get());
@@ -339,7 +309,7 @@ void trail_frame2(Trail* t) {
         node_get_world(&t->node, &m);
     else
         m = def->local;
-    {   // into the batch node's space
+    {
         auto* bn = reinterpret_cast<WorldNode*>(t->batch.get());
         const Mat4* bw = &bn->local;
         if (s16(bn->joint) != kJointNone) {
@@ -390,7 +360,6 @@ void trail_frame2(Trail* t) {
         }
         trail_emit(t, &m, t->clock);
         if (!t->joined) {
-            // a new strip: the first row's leading vertices sit on its trailing ones
             be<u32>* d = render::vu_batch_data(t->batch.get(), 0, (first % s32(t->per_record)) * s32(t->row_qwords),
                                                first / s32(t->per_record), cur & 1);
             for (s32 i = 0; i < s32(t->row_qwords) / 2; ++i, d += 8) {
@@ -405,7 +374,6 @@ void trail_frame2(Trail* t) {
     }
     t->joined = emitting;
 
-    // rows at the end of their life expire
     const f32 oldest = f32(t->clock) - f32(def->life);
     const auto age_of = [t](s32 row) { return f32(t->ages.get()[row]); };
     const auto next = [t](s32 row) { return (row + 1) % s32(t->rows); };
@@ -425,7 +393,6 @@ void trail_frame2(Trail* t) {
     if (end != head) {
         const s32 pairs = s32(t->row_qwords) / 2;
         const f32 life = def->life;
-        // flag 1: the colour block's alpha words by age (the trail's alpha x 128 at a full life)
         if (u32(t->flags) & 1) {
             const f32 scale = f32(t->color[3]) * 128.0f;
             s32 prev = 0;
@@ -441,7 +408,6 @@ void trail_frame2(Trail* t) {
                 prev = a;
             }
         }
-        // flag 2: the uv block's v words: 4096 for a new row down to 0 at the end of its life
         if (u32(t->flags) & 2) {
             s32 row = t->head[cur];
             if (s32(t->tail[cur]) != row) {
@@ -466,8 +432,7 @@ void trail_frame2(Trail* t) {
     t->flags = u32(t->flags) & ~4u;
 }
 
-// @gow2 0041a1ec  (GOW1 trail_list_update 0x382714, with GOW2's trail_frame2) the trails' list frame: paused ones
-// skipped, killed ones deactivated (the class's slot), the others run their frame
+// @gow2 0041a1ec
 static void trail_list_update2(C30TypeList* l, ObjClass* c) {
     for (ObjLink* link = l->head.get(); link;) {
         auto* hdr = reinterpret_cast<ObjHdr*>(reinterpret_cast<u8*>(link) - 8);
@@ -483,8 +448,7 @@ static void trail_list_update2(C30TypeList* l, ObjClass* c) {
 }
 static const C30ListVt g_trail_list_vt2 = {reinterpret_cast<void (*)()>(trail_list_update2)};   // @gow2 005156f8
 
-// @gow2 0023bebc @gow2 0042dfc0  (GOW1 c30_list_alloc_4a00 0x1497ac) the trails' type list (factory 0x517ce0's slot 2;
-// 0x42dfc0 is the slot's wrapper)
+// @gow2 0023bebc @gow2 0042dfc0
 void* trail_list_alloc2() { return c30_list_alloc(&g_trail_list_vt2); }
 
-}  // namespace gowc::engine
+}

@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a creature move's events (GOW2's form of GOW1's
-// combat_events 0xcfbb4, foe/combat_events.cpp). Every frame a move (game/hit_volume2.cpp) plays, 0xea0ec walks
-// the move data's event list: an event whose window (its start..end as half floats, over the move's point 0..1)
-// holds the point, whose condition holds and whose level is reached (the hero state's +0x89, or with the player's
-// item flags 0x7c00 the per-item byte of +0x94) runs its action (set move / set flags, heal or hurt, sounds, orbs,
-// effects, time warp, ...). Events that run once are remembered in the move's mask (+0x38..+0x47) until their window
-// is left; GOW2 has no percent roll.
-// An event (4-byte aligned, self-relative from the data's table): +0 the action (< 33), +1 flags (1: not while the
-// creature's foe objects (slot 14: +4 / +8) are out of reach), +2 the condition (< 7), +3 the level (s8), +4 / +6 the
-// window's start / end (half floats), +8.. the action's arguments.
-// The move data (+0x6c of the move): +0x18 the event table (self-relative offset in the upper 20 bits, the count in
-// the low 12).
 #include <cstdio>
 #include <cstdlib>
 #include <bit>
@@ -31,59 +19,58 @@
 #include "gow2/game/follow_cam2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;      // the player
-extern gowc::bep<void> g_00577518;          // the object handle table (GOW1 0x53a6b4)
-extern gowc::u8 g_005775b8[0x3b4];          // the hero state (hero_stats2.cpp): +0x60 / +0x64 / +0x68, +0x88, +0x89, +0x94
-extern gowc::be<gowc::u32> g_00577658;      // the player's item flags (0x7c00: the level comes from an item)
-extern gowc::be<gowc::u32> g_00576790;      // the game's tweak block (+8 a self-relative table, +0x94 the reach, +0xd4)
-extern gowc::u8 g_00575300[0x14];           // byte 0: a minigame runs
-extern gowc::u8 g_0058bad0[0x64];           // tMove: +0x3c the time warp's timer, +0x40 its rate; +0x48.. two cached hashes
-extern gowc::be<gowc::u32> g_005761f4;      // the game object (game_init.cpp)
-extern gowc::game::FollowVols2 g_follow_vols2;   // 0x576c6c (follow_cam2.cpp): +0 the follow camera
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::bep<void> g_00577518;
+extern gowc::u8 g_005775b8[0x3b4];
+extern gowc::be<gowc::u32> g_00577658;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::u8 g_00575300[0x14];
+extern gowc::u8 g_0058bad0[0x64];
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::game::FollowVols2 g_follow_vols2;
 
-// not decompiled yet (GOW2)
 }
-namespace gowc::game { void player_combo_reward2(gowc::u8* p, gowc::u8* reward); }   // 0x8fc8c (hero_stats2.cpp)
-namespace gowc::render { void fade_start2(const gowc::u8* rec); }   // 0x267c0c (screen_fade2.cpp)
+namespace gowc::game { void player_combo_reward2(gowc::u8* p, gowc::u8* reward); }
+namespace gowc::render { void fade_start2(const gowc::u8* rec); }
 extern "C" {
 }
-namespace gowc::game { void arrow_event_fire2(gowc::u8* p, gowc::u8* level, gowc::u8* c, gowc::u32 handle); }   // 0xc0148 (arrow_fire_b179.cpp: event 4)
-namespace gowc::orb { void orb_emitter_spawn2(gowc::u8* em, gowc::u8* from, gowc::engine::Vec4 at, gowc::engine::Vec4 to, gowc::u32 no_weapon); }   // 0xc5c04 (orb2.cpp)
+namespace gowc::game { void arrow_event_fire2(gowc::u8* p, gowc::u8* level, gowc::u8* c, gowc::u32 handle); }
+namespace gowc::orb { void orb_emitter_spawn2(gowc::u8* em, gowc::u8* from, gowc::engine::Vec4 at, gowc::engine::Vec4 to, gowc::u32 no_weapon); }
 
 namespace gowc::engine {
-f32 class3_eval_dt2(u8* e);   // 0x2267d0
-f32 obj_time_rate2(ObjHdr* o, s32 group);   // 0x24be88 (class3_track2.cpp)
-void c26_obj_set_switch2(void* emitter, s32 i, s32 v);   // 0x2a368c (c26_server2.cpp)
+f32 class3_eval_dt2(u8* e);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void c26_obj_set_switch2(void* emitter, s32 i, s32 v);
 }
-namespace gowc::mem { void free_checked(void* p); }   // 0x262bf0
-namespace gowc::foe { void actor_add_164(f32 v, engine::Actor* a); }   // 0x6225c (engine/game/actor_fields.cpp)
+namespace gowc::mem { void free_checked(void* p); }
+namespace gowc::foe { void actor_add_164(f32 v, engine::Actor* a); }
 
 namespace gowc::game {
-void rage_add2(u8* player, f32 v, s32 force);   // 0x8a580 (rage_titans2.cpp)
-void magic_spend2(u8* p, f32 v);                // 0x8cc6c (hero_stats2.cpp)
+void rage_add2(u8* player, f32 v, s32 force);
+void magic_spend2(u8* p, f32 v);
 struct LevelScriptObj;
 LevelScriptObj* script_instance_handler2(u8* in);
-s32 spawn_handler_count_reached2(u8* h);   // 0x1df44 (act_level_obj2.cpp)   // 0x22e18 (script_spawn2.cpp)
-void player_hits_add2(f32 n, u32 player, u8* victim);   // 0x8a4d4 (rage_titans2.cpp)
+s32 spawn_handler_count_reached2(u8* h);
+void player_hits_add2(f32 n, u32 player, u8* victim);
 f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 want, engine::Vec4 push, u32 team,
-                 u32 flags);   // 0xeeeac (combat_contact2.cpp)
-}  // namespace gowc::game
+                 u32 flags);
+}
 namespace gowc::game {
 extern u32 g_watch_handle2;   // PC: test aid
-void rumble_play_effect2(u8* def);   // 0xc9de0 (rumble2.cpp)
-void creature_joint_fx_hash2(u8* c, u32 hash, s32 kind);   // 0xba9a8 (creature_fx2.cpp)
-void footprint_step2(s32 kind, engine::Vec4 at, engine::Vec4 dir, f32 size, engine::Vec4 up, s32 flip, u8* cr);   // 0x113b4 (blood_pools2.cpp)
-void creature_material_sound2(u8* c, s32 kind, s32 second);   // 0xb9c7c (creature_fx2.cpp)
-void creature_play_hashed2(u8* c, u32 hash);   // 0x624c0 (rage_titans2.cpp): an actor's sound by hash
+void rumble_play_effect2(u8* def);
+void creature_joint_fx_hash2(u8* c, u32 hash, s32 kind);
+void footprint_step2(s32 kind, engine::Vec4 at, engine::Vec4 dir, f32 size, engine::Vec4 up, s32 flip, u8* cr);
+void creature_material_sound2(u8* c, s32 kind, s32 second);
+void creature_play_hashed2(u8* c, u32 hash);
 
-u8 hero_item_byte2(u32 item);                                                    // 0x89a50 (hero_stats2.cpp)
-u8* screen_obj2();                                                               // 0x11f528 (camera_object2.cpp)
-void game_play_sound2(void* gv, s32 slot, const char* sound);                    // 0x320c4 (game_object2.cpp)
-s32 model_find_joint2(engine::Model* m, u32 hash);                               // 0x256c6c (creature2.cpp)
-void actor_show_marker2(u8* a, u32 on, s32 which);                               // 0x66874 (creature2.cpp)
-void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);    // 0x62934 (creature2.cpp)
-u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);             // 0x62ae8 (creature2.cpp)
-void cam_shake_start2(u8* slot, u32 def);                                         // 0x56784 (follow_cam2.cpp)
+u8 hero_item_byte2(u32 item);
+u8* screen_obj2();
+void game_play_sound2(void* gv, s32 slot, const char* sound);
+s32 model_find_joint2(engine::Model* m, u32 hash);
+void actor_show_marker2(u8* a, u32 on, s32 which);
+void actor_effects_stop2(f32 a, f32 b, f32 c, u8* actor, s32 which, u8 flag);
+u8* actor_effects_start2(f32 a, f32 b, f32 c, u8* actor, s32 which);
+void cam_shake_start2(u8* slot, u32 def);
 
 namespace {
 using VFn = void (*)();
@@ -92,12 +79,10 @@ T& at(void* base, u32 off) { return *reinterpret_cast<T*>(static_cast<u8*>(base)
 be<u32>& w(void* base, u32 off) { return at<be<u32>>(base, off); }
 be<f32>& f(void* base, u32 off) { return at<be<f32>>(base, off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
-// a self-relative pointer (0: none; 32-bit wrap: offsets may be negative)
 u8* rel(u8* at_) {
     const u32 o = *reinterpret_cast<be<u32>*>(at_);
     return o ? ptr<u8>(addr_of(at_) + o) : nullptr;
 }
-// a self-relative table: the offset in the upper 20 bits (signed), a count in the low 12
 u8* rel20(u8* at_) {
     const s32 o = s32(u32(*reinterpret_cast<be<u32>*>(at_)));
     return o ? ptr<u8>(addr_of(at_) + u32(o >> 12)) : nullptr;
@@ -107,21 +92,18 @@ R vcall(void* o, u32 slot, A... a) {
     auto* vt = ptr<const VFn>(u32(w(o, 0)));
     return reinterpret_cast<R (*)(void*, A...)>(vt[slot])(o, a...);
 }
-// a half float as the PS3 widens it (the bits moved up, divided by 2^-112)
 f32 half2(u16 h) {
     const u32 bits = (u32(h & 0x8000) << 16) | (u32(h & 0x7fff) << 13);
     return std::bit_cast<f32>(bits) / std::bit_cast<f32>(0x07800000u);
 }
 f32 hf(const u8* e, u32 off) { return half2(*reinterpret_cast<const be<u16>*>(e + off)); }
 
-// the object of handle h (null: a special or stale handle)
 u8* handle_obj(u32 h) {
     if (h & 0xe0000000u) return nullptr;
     u8* ent = p8(addr_of(g_00577518.get()) + 8 + (h & 0x1ff) * 12);
     return u32(w(ent, 0)) == h ? p8(w(ent, 8)) : nullptr;
 }
 
-// an instance's matrix: its world matrix (brought up to date) when it follows a joint, else its local one
 const engine::Mat4& inst_matrix(u8* in) {
     auto* n = reinterpret_cast<engine::WorldNode*>(in);
     if (s16(n->joint) == -1) return n->local;
@@ -129,7 +111,6 @@ const engine::Mat4& inst_matrix(u8* in) {
     return n->world;
 }
 
-// the length of the clip an eval plays (0: none)
 f32 eval_len(u8* e) {
     const u32 c = w(e, 0x3c);
     return c ? f32(f(p8(c), 0x14)) : 0.0f;
@@ -137,17 +118,16 @@ f32 eval_len(u8* e) {
 
 u8* hero() { return g_005775b8; }
 
-// the event `idx` of a move's data (the table at +0x18)
 u8* move_event(u8* table, u32 idx) { return rel(table + idx * 4); }
 
-}  // namespace
+}
 
-// @gow2 00056794  a camera shake `def` (none: nothing) in the camera object's shake slot (+0x1ec)
+// @gow2 00056794
 void cam_shake_at2(u32 cam, u8* def) {
     if (def) cam_shake_start2(p8(cam + 0x1ec), addr_of(def));
 }
 
-// @gow2 000d5174  an object (its +0xd4 vector) farther than the reach (the tweak block's +0x94, times 16)
+// @gow2 000d5174
 u32 out_of_reach2(u8* o) {
     const f32 r = f32(f(p8(u32(g_00576790)), 0x94)) * 16.0f;
     const f32 x = f(o, 0xd4), y = f(o, 0xd8), z = f(o, 0xdc);
@@ -155,8 +135,7 @@ u32 out_of_reach2(u8* o) {
     return d > r * r ? 1u : 0u;
 }
 
-// @gow2 000e3480  (GOW1 combat_holds_event 0xc9a8c) one of the objects the move holds (the ring +0x48; an object's
-// +0x6c its event) came from event e
+// @gow2 000e3480
 u32 move_holds_event2(u8* m, const u8* e) {
     u8* head = m + 0x48;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0))
@@ -164,9 +143,7 @@ u32 move_holds_event2(u8* m, const u8* e) {
     return 0;
 }
 
-// @gow2 000e4f54  the creature tied to the set (its handle +0x4c) when that creature's own set is tied back to the
-// first live object of our creature's instance ring (+0xf4); or, untied, when it is the player's creature and our
-// creature is the screen object's (null otherwise)
+// @gow2 000e4f54
 u8* hit_volumes_tied2(u8* hv) {
     u8* other = handle_obj(w(hv, 0x4c));
     if (!other) return nullptr;
@@ -188,8 +165,7 @@ u8* hit_volumes_tied2(u8* hv) {
     return u32(w(screen_obj2(), 4)) == u32(w(hv, 0x30)) ? other : nullptr;
 }
 
-// @gow2 00250558 @gow2 00250d4c  a class-4 definition for an object of the script type `t` (its callbacks copied to +0x24..+0x3f):
-// flags 0x1000, the default (empty) name
+// @gow2 00250558 @gow2 00250d4c
 void c4_def_from_type2(C4HandleDef2* d, const engine::ScriptTypeDesc* t) {
     d->id = 4;
     d->_04 = 0;
@@ -197,7 +173,7 @@ void c4_def_from_type2(C4HandleDef2* d, const engine::ScriptTypeDesc* t) {
     d->_22 = 0;
     d->_42 = 0;
     d->_40 = 0;
-    char name[0x18] = {};   // (0x4c8f18: empty)
+    char name[0x18] = {};
     name[0x17] = 0;
     std::memcpy(d->name, name, 0x18);
     std::memcpy(reinterpret_cast<u8*>(d) + 0x24, t, 0x1c);
@@ -206,14 +182,11 @@ void c4_def_from_type2(C4HandleDef2* d, const engine::ScriptTypeDesc* t) {
     d->_48 = 0;
 }
 
-// @gow2 000e4c34  (GOW1 combat_event_script 0xcdb2c) a script object of the type named `hash` for event e of the
-// move (none of that name: nothing): made with the creature's level set entered and its instance on the instance
-// set's construction stack; given (+0x64) the first live handle of the creature's instance ring, the move (+0x68),
-// the event (+0x6c), the type's hash (+0x70) and `arg` (+0x74); activated and held by the move (its ring +0x48)
+// @gow2 000e4c34
 void move_script2(u8* m, u32 hash, u32 arg, const u8* e) {
     auto* type = static_cast<const engine::ScriptTypeDesc*>(engine::find_hashed(hash));
     u8* cr = p8(w(p8(w(m, 0)), 0x30));
-    if (static const bool lg = std::getenv("GOWC_SCRLOG") != nullptr; lg)   // (n1 test aid: each move script asked for)
+    if (static const bool lg = std::getenv("GOWC_SCRLOG") != nullptr; lg)
         std::fprintf(stderr, "[scr] %08x arg %08x move %08x%s\n", hash, arg, u32(w(p8(w(m, 0x6c)), 0xc)), type ? "" : " (no such type)");
     if (!type) return;
     engine::ObjClass* c1 = engine::class_by_type(engine::kClassInstance);
@@ -225,7 +198,6 @@ void move_script2(u8* m, u32 hash, u32 arg, const u8* e) {
         engine::ObjClass* oc = engine::class_by_type(at<be<u16>>(p8(owner), 6));
         oc->vt->slot_40(oc, ptr<engine::ObjHdr>(owner + 4));
     }
-    // the instance on the construction stack (+0xd8 of the instance set, its top at +0x118)
     u8* st = reinterpret_cast<u8*>(engine::class_by_type(engine::kClassInstance)) + 0xd8;
     const s8 top = s8(st[0x40] + 1);
     st[0x40] = u8(top);
@@ -257,7 +229,6 @@ void move_script2(u8* m, u32 hash, u32 arg, const u8* e) {
     engine::ObjClass* hc = engine::obj_class_of(h);
     hc->vt->activate(hc, h);
     if (pushed) world->vt->slot_44(world);
-    // held: a node {next, prev, object} at the ring's tail
     u8* nd = static_cast<u8*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
     u8* ring = m + 0x48;
     w(nd, 8) = addr_of(h);
@@ -269,18 +240,13 @@ void move_script2(u8* m, u32 hash, u32 arg, const u8* e) {
     w(p8(tail), 0) = addr_of(nd);
 }
 
-// @gow2 000ea0ec  the move's events at its point (see the file comment). The move: +0 its set, +4 the eval it plays,
-// +8 an event (21), +0xc a number (18), +0x10 / +0x14 flags (1, 19, 20), +0x38 the once mask, +0x48 the held objects,
-// +0x57 a slot (handles at +0x64 + 12 * slot), +0x58 / +0x5c / +0x60 frame stamps, +0x64 a value (14), +0x6c its
-// data, +0x2b0 flags (1; 0x400000 when the tied set wants it), +0x2b4 flags (1 / 2 by 27, 4: untied and +0x2b0 had
-// 0x600000). The tied creature's moves (unless its creature's +0x168 has 0x2000) run their events this frame too.
+// @gow2 000ea0ec
 void move_events2(u8* m) {
     u8* ev = p8(w(m, 4));
     f32 t = f32(f(ev, 0xc)) / eval_len(ev);
     if (!(t > 0.0f)) t = 0.0f;
     else if (!(t < 1.0f)) t = 1.0f;
 
-    // held objects whose event window has passed are let go
     u8* head = m + 0x48;
     for (u32 n = w(head, 0); n != addr_of(head);) {
         u8* nd = p8(n);
@@ -308,8 +274,6 @@ void move_events2(u8* m) {
         std::fprintf(stderr, "[mevtie] f %u t %.3f h %08x obj %08x back %08x 2b0 %08x tied %d keep %d in %08x len %.2f\n", u32(render::g_video.frame), t,
                      u32(w(hv, 0x4c)), addr_of(o), o ? u32(w(p8(w(o, 0x1c0)), 0x4c)) : 0u, u32(w(m, 0x2b0)), tied ? 1 : 0, keep_flag ? 1 : 0,
                      u32(w(p8(w(hv, 0x30)), 4)), eval_len(ev));
-        // (b187: the clock's parts: the step, the eval's rate +0x10, its animation's speed +0x2c, time group +0x2a
-        // and time rate, the creature's +0x168 / +0x16c, and whether this move is the set's current one +0xb0)
         u8* an = u32(w(ev, 0x50)) ? p8(w(p8(w(ev, 0x50)), 0x14)) : nullptr;
         std::fprintf(stderr, "[mevclk] in %08x dt %.4f rate %.3f speed %.3f grp %d trate %.4f c168 %08x c16c %08x cur %d ev %08x an %08x\n",
                      u32(w(p8(w(hv, 0x30)), 4)), engine::class3_eval_dt2(ev), f32(f(ev, 0x10)), an ? f32(f(an, 0x2c)) : -1.0f,
@@ -317,7 +281,7 @@ void move_events2(u8* m) {
                      an ? engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(an), s16(u16(at<be<u16>>(an, 0x2a)))) : -1.0f,
                      u32(w(p8(w(hv, 0x30)), 0x168)), u32(w(p8(w(hv, 0x30)), 0x16c)), u32(w(hv, 0xb0)) == addr_of(m) ? 1 : 0,
                      addr_of(ev), addr_of(an));
-        if (an) {   // (b187: the player's state +4 and flags +0x28, the eval's flags +0x30, its followers +0x48 ring)
+        if (an) {
             std::fprintf(stderr, "[mevanim] in %08x an %08x st %04x fl28 %04x ev30 %08x evt %.3f follow", u32(w(p8(w(hv, 0x30)), 4)), addr_of(an),
                          u32(u16(at<be<u16>>(an, 4))), u32(u16(at<be<u16>>(an, 0x28))), u32(w(ev, 0x30)), f32(f(ev, 0xc)));
             u8* fh = ev + 0x48;
@@ -335,7 +299,7 @@ void move_events2(u8* m) {
             dumped[k] = dk;
             u8* dd = p8(dk);
             const u32 cnt = u32(w(dd, 0x18)) & 0xfff;
-            for (u32 i = 0; i < cnt; ++i) {   // (b187: every event of this copy of the move, once)
+            for (u32 i = 0; i < cnt; ++i) {
                 u8* e = move_event(rel20(dd + 0x18), i);
                 std::fprintf(stderr, "[mevdump] in %08x data %08x ev %u act %u fl %02x cond %u lvl %d win %.3f-%.3f args %08x %08x\n",
                              u32(w(p8(w(hv, 0x30)), 4)), dk, i, e[0], e[1], e[2], s32(s8(e[3])), f32(hf(e, 4)), f32(hf(e, 6)),
@@ -369,35 +333,34 @@ void move_events2(u8* m) {
         }
         if (mask & bit) continue;
         auto rearm = [&] { mask = u8(mask & ~bit); };
-        const u32 frame = u32(render::g_video.frame);   // (0x822664)
+        const u32 frame = u32(render::g_video.frame);
 
-        // the condition
         bool once = false;
         switch (e[2]) {
         case 0:
             once = true;
             break;
-        case 1:   // the stamp +0x5c was last frame
+        case 1:
             if (u32(w(m, 0x5c)) + 1 != frame) continue;
             break;
-        case 2:   // the same, once
+        case 2:
             if (u32(w(m, 0x5c)) + 1 != frame) continue;
             once = true;
             break;
-        case 3:   // the stamp +0x58 was last frame
+        case 3:
             if (u32(w(m, 0x58)) + 1 != frame) continue;
             break;
-        case 4: { // +0x5c last frame and the handle of slot +0x57 names the player's creature
+        case 4: {
             if (u32(w(m, 0x5c)) + 1 != frame) continue;
             const u32 slot_h = w(m, u32(s32(s8(m[0x57])) * 12 + 0x64));
             const u8* o = handle_obj(slot_h);
             if (!pl || u32(w(pl, 4)) != addr_of(o)) continue;
             break;
         }
-        case 5:   // the stamp +0x60 was last frame
+        case 5:
             if (u32(w(m, 0x60)) + 1 != frame) continue;
             break;
-        case 6:   // the creature's +0x170 is used up (once)
+        case 6:
             if (f32(f(cr, 0x170)) > 0.0f) continue;
             once = true;
             break;
@@ -406,12 +369,10 @@ void move_events2(u8* m) {
         }
         if (once) mask = u8(mask | bit);
 
-        // the level: the hero state's +0x89, or the item byte of +0x94 when the player has item flags 0x7c00
         s32 level = h[0x89];
         if (pl && (u32(g_00577658) & 0x7c00u)) level = hero_item_byte2(h[0x94]);
         if (s32(s8(e[3])) > level) continue;
 
-        // flag 1: not while one of the creature's foe objects (slot 14: +4, +8; kind +4 -> +0x20 1) is out of reach
         if (e[1] & 1) {
             if (u8* foe = vcall<u8*>(cr, 14)) {
                 bool far = false;
@@ -434,7 +395,7 @@ void move_events2(u8* m) {
         switch (e[0]) {
         case 0:
             break;
-        case 1: {   // move flags: +0x2b0 |= the word; 0x02000000 / 0x04000000 -> +0x10 bits 1 / 2, 0x400 -> +0x14 bit 1
+        case 1: {
             w(m, 0x2b0) = u32(w(m, 0x2b0)) | u32(w(e, 8));
             rearm();
             const u32 v = w(e, 8);
@@ -443,17 +404,17 @@ void move_events2(u8* m) {
             if (v & 0x400u) w(m, 0x14) = u32(w(m, 0x14)) | 1u;
             break;
         }
-        case 2: {   // an amount (+8) given to: 0 the creature, 1 the player's health, 2 its magic, 3 its rage (+0xc)
+        case 2: {
             f32 v = f(e, 8);
             const u8 kind = e[0xc];
             const u8 fl = e[0xd];
-            if (fl & 2) {   // relative: less what it has now
+            if (fl & 2) {
                 if (kind == 0) v -= f32(f(cr, 0x170));
                 else if (kind == 1) { if (pl) v -= f32(f(h, 0x60)); }
                 else if (kind == 2) { if (pl) v -= f32(f(h, 0x68)); }
                 else if (kind == 3) { if (pl) v -= f32(f(h, 0x64)); }
             }
-            if (fl & 1) {   // spread over the window, this frame's share
+            if (fl & 1) {
                 const u16 eh = at<be<u16>>(e, 6), sh = at<be<u16>>(e, 4);
                 const f32 dt = engine::class3_eval_dt2(ev);
                 const f32 len = eval_len(ev);
@@ -464,7 +425,7 @@ void move_events2(u8* m) {
             if (kind == 1) {
                 if (pl) magic_spend2(pl, -v);
             } else if (kind == 0) {
-                if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && v <= -999.0f) {   // (b183 test aid)
+                if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && v <= -999.0f) {
                     std::fprintf(stderr, "[hit] move %08x (data %08x) event %u of creature %08x: %.0f | ev",
                                  u32(w(p8(w(m, 0x6c)), 0xc)), u32(w(m, 0x6c)), i, addr_of(cr), v);
                     for (u32 b = 0; b < 16; ++b) std::fprintf(stderr, " %02x", e[b]);
@@ -477,14 +438,13 @@ void move_events2(u8* m) {
                     std::fprintf(stderr, " player creature %08x\n", pl ? u32(w(pl, 4)) : 0u);
                 }
                 if (v <= 0.0f)
-                    hv_take_hit2(-v, hv, 0, 0, -1, -1, 0, engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 0, 0xf);   // (r4: what the PS3 left there; only the listener slot 3 sees it)
+                    hv_take_hit2(-v, hv, 0, 0, -1, -1, 0, engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 0, 0xf);
                 else
                     foe::actor_add_164(v, reinterpret_cast<engine::Actor*>(cr));
             } else if (kind == 2) {
                 if (pl) rage_add2(pl, v, 0);
             } else if (kind == 3) {
                 if (pl) {
-                    // clamped to 0 .. the table entry (+8 of the tweak block) of the hero's +0x88
                     u8* tb = rel20(p8(u32(g_00576790)) + 8);
                     const f32 top = f32(s16(at<be<u16>>(tb, u32(h[0x88]) * 2)));
                     f32 r = f32(f(h, 0x64)) + v;
@@ -495,7 +455,7 @@ void move_events2(u8* m) {
             }
             break;
         }
-        case 3: {   // the set's +0x6c (+8 0) or +0x70 (+8 set) from the volume data's value +9 (0..3; else 0.1)
+        case 3: {
             u8* vd = p8(w(hv, 0x44));
             const u8 k = e[9];
             if (e[8] != 0) {
@@ -518,7 +478,7 @@ void move_events2(u8* m) {
             arrow_event_fire2(p, p8(w(il, 0x88)), cr, w(hv, 0x48));
             break;
         }
-        case 5: {   // orbs: from half the creature's height above it (slot 24 the height) to its position
+        case 5: {
             s32 no_weapon = 0;
             if (u8* hd = reinterpret_cast<u8*>(script_instance_handler2(p8(w(cr, 4))))) no_weapon = spawn_handler_count_reached2(hd);
             u8* p = rel(e + 8);
@@ -534,15 +494,15 @@ void move_events2(u8* m) {
             gowc::orb::orb_emitter_spawn2(p, in, from, to, no_weapon);
             break;
         }
-        case 6: {   // the creature's +0x1b0 -> +0x10 (when its template's kind is 1 or 5)
+        case 6: {
             u8* p = rel(e + 8);
             if (!p) break;
-            u8* tk = rel(p8(w(cr, 8)) + 4);   // (the PS3 reads address 0 when there is none)
+            u8* tk = rel(p8(w(cr, 8)) + 4);
             if (!tk) break;
             if (tk[0] == 1 || tk[0] == 5) w(p8(w(cr, 0x1b0)), 0x10) = addr_of(p);
             break;
         }
-        case 7: {   // a sound on the creature; the minigame's two are played on the game object
+        case 7: {
             if (g_00575300[0] != 0 && u32(w(data, 0xc)) == 0x10940e73u) break;
             const u32 hash = w(e, 8);
             auto& bu_done = g_0058bad0[0x60];
@@ -563,13 +523,13 @@ void move_events2(u8* m) {
                 creature_play_hashed2(cr, hash);
             break;
         }
-        case 8: {   // a sound on the object of the slot's handle
+        case 8: {
             const s32 k = s8(m[0x57]);
             if (k <= 0) break;
             if (u8* o = handle_obj(w(m, u32(k * 12 + 0x64)))) creature_play_hashed2(o, w(e, 8));
             break;
         }
-        case 9:     // a sound effect (SCR_Sound) unless one from this event is still held
+        case 9:
             if (!move_holds_event2(m, e)) move_script2(m, engine::name_hash("SCR_Sound", 0), w(e, 8), e);
             rearm();
             break;
@@ -579,11 +539,11 @@ void move_events2(u8* m) {
         case 11:
             if (u8* p = rel(e + 8)) rumble_play_effect2(p);
             break;
-        case 12:    // the time warp: timer (+0xa), rate (+8)
+        case 12:
             f(g_0058bad0, 0x3c) = hf(e, 0xa);
             f(g_0058bad0, 0x40) = hf(e, 8);
             break;
-        case 13:    // a script object of the type +8 (its data +0xc)
+        case 13:
             move_script2(m, w(e, 8), addr_of(rel(e + 0xc)), e);
             break;
         case 14:
@@ -594,10 +554,9 @@ void move_events2(u8* m) {
             f(hv, 0x38) = hf(e, 8);
             f(hv, 0x3c) = hf(e, 0xa);
             break;
-        case 16: {  // at the creature's position, offset (16 units) along its forward (+8), up (+0xa), right (+0xc)
+        case 16: {
             const engine::Mat4& a = inst_matrix(p8(w(cr, 4)));
             const f32 fx = -f32(a.m[8]), fy = -f32(a.m[9]), fz = -f32(a.m[10]), fw = a.m[11];
-            // right = forward x up
             f32 rx = fy * 0.0f - fz, ry = std::fmaf(fz, 0.0f, -(fx * 0.0f)), rz = fx - fy * 0.0f;
             const f32 len = std::sqrt(std::fmaf(rz, rz, std::fmaf(rx, rx, ry * ry)));
             if (len != 0.0f) {
@@ -657,7 +616,7 @@ void move_events2(u8* m) {
             f(cr, 0x28c) = hf(e, 8);
             rearm();
             break;
-        case 27:    // +0x2b4 bit 2 once the set's +0x54 reaches the value; until then bit 1 (every frame)
+        case 27:
             if (hf(e, 8) <= f32(f(hv, 0x54))) {
                 w(m, 0x2b4) = u32(w(m, 0x2b4)) | 2u;
             } else {
@@ -665,12 +624,12 @@ void move_events2(u8* m) {
                 rearm();
             }
             break;
-        case 28:    // the player's +0x28 (as an integer) at least the tweak block's +0xd4
+        case 28:
             if (!pl) break;
             if (s32(f32(f(pl, 0x28))) < s32(s16(at<be<u16>>(p8(u32(g_00576790)), 0xd4)))) break;
             gowc::game::player_combo_reward2(pl, rel(e + 8));
             break;
-        case 29: {  // a joint effect (+0xc the joint's name hash, +8 flags: 0xf its kind, 0x300 an effect at the joint)
+        case 29: {
             u8* in = p8(w(cr, 4));
             const u32 hash = w(e, 0xc);
             const u32 fl = w(e, 8);
@@ -706,7 +665,7 @@ void move_events2(u8* m) {
                             engine::Vec4{dx, dy, dz, uw + 0.0f}, 1.0f, engine::Vec4{ux, uy, uz, uw}, s32(fl & 0x100), cr);
             break;
         }
-        case 30: {  // +8 bit 1: a sound (+0xc); bit 2: the creature's +0x1a0 plays one of a list by its speed
+        case 30: {
             if (e[8] & 1) creature_play_hashed2(cr, w(e, 0xc));
             if (!(e[8] & 2)) break;
             const u32 o = w(cr, 0x1a0);
@@ -716,7 +675,7 @@ void move_events2(u8* m) {
                                                          f32(f(cr, 0xe4)) * f32(f(cr, 0xe4)))));
             const s32 n = s32(u32(w(e, 0x14)) & 0xfff);
             u8* list = rel20(e + 0x14);
-            if (!list) break;   // (the PS3 reads near address 0)
+            if (!list) break;
             s32 idx = s32(sp / (f32(f(cr, 0x15c)) * 16.0f) * f32(n));
             if (idx > n - 1) idx = n - 1;
             engine::c26_obj_set_switch2(p8(o), s32(u32(w(e, 0x10))), s32(u32(w(list, u32(idx) * 4))));
@@ -734,8 +693,7 @@ void move_events2(u8* m) {
             if (u32(w(p8(w(cr, 4)), 0xec)) & 0x80000u) creature_material_sound2(cr, a, b);
             break;
         }
-        case 32: {  // the creature's effect +0x14 (1-based; 0: all) started (+0x15 set) or stopped, over +8 (< 0:
-                    // the window's length)
+        case 32: {
             f32 a = f(e, 8);
             if (a < 0.0f) {
                 const f32 len = eval_len(ev);
@@ -757,7 +715,7 @@ void move_events2(u8* m) {
         if (!(u32(w(p8(w(thv, 0x30)), 0x168)) & 0x2000)) {
             for (u32 n = w(th, 0); n != addr_of(th); n = w(p8(n), 0)) {
                 u8* v = p8(w(p8(n), 8));
-                const u32 frame = u32(render::g_video.frame);   // (0x822664)
+                const u32 frame = u32(render::g_video.frame);
                 if (u32(w(v, 0x50)) != frame) {
                     w(v, 0x50) = frame;
                     move_events2(v);
@@ -771,4 +729,4 @@ void move_events2(u8* m) {
     if (f32(f(m, 0x64)) == 0.0f) f(p8(w(m, 0)), 0x50) = 0.0f;
 }
 
-}  // namespace gowc::game
+}

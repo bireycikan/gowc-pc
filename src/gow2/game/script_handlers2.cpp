@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the level script object types (GOW1 game/script_handlers.cpp):
-// their factories 0x39bbd4..0x39c4b4, vtables 0x511038..0x511290 and the parameter reads that differ from GOW1's.
-// The base, the parameter reads and seven inits are shared (src/engine/game/script_params.cpp). GOW2 has no type
-// like GOW1's 0x4d11a0; its vtables are GOW1's from 0x4d1038 on, 0x28 later, without that one. The base object is
-// 0xa0 bytes (script_entities.h), so each type is 8 bytes smaller than GOW1's but for 0x5111a0 (two more parameters).
 #include "gow1/render/video.h"
 #include "gow1/engine/name_hash.h"
 #include "gow1/engine/object.h"
@@ -27,69 +22,67 @@
 extern "C" {
 // PC: test aid, GOWC_WATCHARM
 int g_gowc_watch_fired2 = 0;
-extern gowc::u8 g_0058d7e0[0x14];   // the grapple points' rings (+0 and +0xc; n1 "grapples")
-extern gowc::u8 g_0058cabc[];   // (not 16-aligned: no size) the visited records (0x7c bytes each; +0x74 their handlers)
-extern gowc::be<gowc::u32> g_005752f8;   // set while a counted trigger fires from event 1
-extern gowc::be<gowc::u32> g_005752fc;   // set while a counted trigger fires from event 6
-extern gowc::be<gowc::u32> g_00576834;   // the game is loading a save (counted triggers: their +0xc0 test)
-extern gowc::be<gowc::u32> g_00576644;   // the current save slot record (+0x1c bit 4: in use, +0x14 its data)
+extern gowc::u8 g_0058d7e0[0x14];
+extern gowc::u8 g_0058cabc[];
+extern gowc::be<gowc::u32> g_005752f8;
+extern gowc::be<gowc::u32> g_005752fc;
+extern gowc::be<gowc::u32> g_00576834;
+extern gowc::be<gowc::u32> g_00576644;
 extern gowc::be<gowc::u32> g_005761f4;
-extern gowc::be<gowc::u32> g_00577e5c;   // nonzero: counted triggers' enemies are not made again (0x26db8)
-extern gowc::be<gowc::u32> g_005752dc;   // 1 while a spawn runs (GOW1 g_script_entity_lists._f8)
-extern gowc::u8 g_00543398[0xa4];   // +0x58 the id a respawned enemy gets (-1), +0x60 "CRT_<name>", +0x80 "go<name>"
-extern gowc::be<gowc::u32> g_00577968;   // the player (+4 its creature)
-extern gowc::be<gowc::u32> g_00572178;   // the object whose code runs (GOW1 ScriptVariables::eval_obj)
-extern gowc::be<gowc::s32> g_005708ec;   // the parameter an init reads next (GOW1 ScriptVariables::param_index)
-extern gowc::u8 g_0057524c[0x5c];        // list heads: +0 the objects waiting for their level (GOW1 list_5394f8),
-                                         //   +0x28 the polled objects (GOW1 list_539518)
-extern gowc::be<gowc::u32> g_00575248;   // the waiting objects' node pool (GOW1 pools[13])
-extern gowc::be<gowc::u32> g_005752b8;   // the polled objects' node pool (GOW1 pool_c4)
-extern gowc::u8 g_005751c0[0x8c];        // +4 the entity ids a listener of a negative id takes, +0x24 their count
-extern gowc::be<gowc::u32> g_007eec74[];   // the child-list slot of each class
-extern gowc::be<gowc::u32> g_00577518;     // the object handle table
-extern gowc::be<gowc::f32> g_00575268;   // the script time (GOW1 .time)
-extern gowc::u8 g_00575300[0x14];        // +8 the flow prompt's name hashed (byte), +0x10 that hash
-extern gowc::be<gowc::u32> g_00575314;   // the flow prompt is the player's own (GOW1 none)
-extern gowc::u8 g_0056bc90[0x30];        // a constants block (+0x28 the default re-arm time)
-extern gowc::u8 g_005752e8[0x18];        // +0x10 the script time restarts (no trigger delays), +0x14 delays at least 0.1 s
-// not decompiled yet (GOW2): the types' messages (slot 0x10), runs (0x14) and actions (0x18)
+extern gowc::be<gowc::u32> g_00577e5c;
+extern gowc::be<gowc::u32> g_005752dc;
+extern gowc::u8 g_00543398[0xa4];
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00572178;
+extern gowc::be<gowc::s32> g_005708ec;
+extern gowc::u8 g_0057524c[0x5c];
+extern gowc::be<gowc::u32> g_00575248;
+extern gowc::be<gowc::u32> g_005752b8;
+extern gowc::u8 g_005751c0[0x8c];
+extern gowc::be<gowc::u32> g_007eec74[];
+extern gowc::be<gowc::u32> g_00577518;
+extern gowc::be<gowc::f32> g_00575268;
+extern gowc::u8 g_00575300[0x14];
+extern gowc::be<gowc::u32> g_00575314;
+extern gowc::u8 g_0056bc90[0x30];
+extern gowc::u8 g_005752e8[0x18];
 
-extern gowc::be<gowc::u32> g_005752d4;   // messages sent by scripts this frame (nonzero: no checkpoint saves)
+extern gowc::be<gowc::u32> g_005752d4;
 }
 extern int g_ptdbg2;   // PC: test aid
 extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 namespace gowc::engine {
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
-void anim_player_seek2(void* anim, f32 time);   // 0x20e36c (class3_track2.cpp)
-f32 anim_player_length2(void* anim);             // 0x20ea10 (class3_track2.cpp)
+void message_post2(ObjClass* sys, void* instance, const void* msg);
+void anim_player_seek2(void* anim, f32 time);
+f32 anim_player_length2(void* anim);
 void coll_dump_near2(f32 x, f32 z, f32 r);       // PC: test aid
-f32 obj_time_rate2(ObjHdr* o, s32 group);        // 0x24be88 (class3_track2.cpp; b192 clip print)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-void* find_named(const char* name);              // 0x2b27b4 (class_loader.cpp)
-void c26_obj_stop2(u8* o);                        // 0x2a4280 (c26_server2.cpp)
-void c26_obj_stop_loops2(void* emitter);          // 0x2a3540 (c26_server2.cpp)
-u32 name_hash_or0(const char* name);   // 0x232dc0 (named_find.cpp) 0 for a null name
-void instance_cache_prefill_named2(const char* name, s32 count);   // 0x24eb9c (instance2.cpp)
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32, s32 a, s32 b);
+void* find_named(const char* name);
+void c26_obj_stop2(u8* o);
+void c26_obj_stop_loops2(void* emitter);
+u32 name_hash_or0(const char* name);
+void instance_cache_prefill_named2(const char* name, s32 count);
 }
 namespace gowc::game {
-s32 script_entity_index2(u32 instance);   // 0x21200 (vslots_b173.cpp)
-void* find_named_or0_2(u32 name, u8* level);   // 0x19ec0 (act_level_obj2.cpp)
-void script_group_reclaim2(u32 level);   // 0x1a1d4 (scr_entities2.cpp)
-void saved_delay_keep2(f32 time, LevelScriptObj* h, u32 a, u32 b);   // 0x19824 (records_save2.cpp)
-void hud_slot_set2(u32 slot, s32 v);   // 0xb3e38 (player_hud2.cpp)
+s32 script_entity_index2(u32 instance);
+void* find_named_or0_2(u32 name, u8* level);
+void script_group_reclaim2(u32 level);
+void saved_delay_keep2(f32 time, LevelScriptObj* h, u32 a, u32 b);
+void hud_slot_set2(u32 slot, s32 v);
 engine::Instance* script_spawn2(void* spawner, const engine::Mat4* xform, u32 hash, u32 id, s32 make_entity,
-                                s32 behaviour_count, const SpawnBehaviour* behaviours, u32 level, s32 in_zone);   // 0x26304
-void script_timer_add2(u32 obj, u32 e, f32 time);                  // 0x191ec (script_frame2.cpp)
-void trophy_watch_trigger2(const char* object, const char* trigger);   // 0x148d48 (trophy_watch2.cpp)
-u32 handler_instance_kept2(LevelScriptObj* o);                        // 0x19e74 (script_vars.cpp)
-void level_data_message2(LevelScriptObj* o, void*, s32 what);         // 0x1d63c (script_vars.cpp)
-void global_data_message2(LevelScriptObj* o, void*, s32 what);        // 0x1d89c (script_vars.cpp)
-s32 game_level_links_count2(u32 game);                                // 0x2f9c8 (level_queue2.cpp)
-u32 game_level_link2(u32 game, s32 n, be<u32>* level, be<u32>* kind); // 0x2fa3c (level_queue2.cpp)
-engine::Instance* counted_enemy_respawn2(LevelScriptObj* o, const char* name, s32 n);   // 0x26ae0 (below)
-void counted_enemies_respawn2(LevelScriptObj* o);                     // 0x26db8 (below)
+                                s32 behaviour_count, const SpawnBehaviour* behaviours, u32 level, s32 in_zone);
+void script_timer_add2(u32 obj, u32 e, f32 time);
+void trophy_watch_trigger2(const char* object, const char* trigger);
+u32 handler_instance_kept2(LevelScriptObj* o);
+void level_data_message2(LevelScriptObj* o, void*, s32 what);
+void global_data_message2(LevelScriptObj* o, void*, s32 what);
+s32 game_level_links_count2(u32 game);
+u32 game_level_link2(u32 game, s32 n, be<u32>* level, be<u32>* kind);
+engine::Instance* counted_enemy_respawn2(LevelScriptObj* o, const char* name, s32 n);
+void counted_enemies_respawn2(LevelScriptObj* o);
 
-// @gow2 00023a58  GOW1 trigger_rearm 0x22b98: the re-arm time (+0x70; a negative one: the default)
+// @gow2 00023a58
 f32 trigger_rearm2(LevelScriptObj* o) {
     ScriptParam& p = o->base[0];
     if (s32(p.code) != -1) {
@@ -101,7 +94,7 @@ f32 trigger_rearm2(LevelScriptObj* o) {
     return f32(*reinterpret_cast<const be<f32>*>(g_0056bc90 + 0x28));
 }
 
-// @gow2 00023120  GOW1 trigger_delay 0x21498: the delay before its run (+0x78)
+// @gow2 00023120
 f32 trigger_delay2(LevelScriptObj* o) {
     ScriptParam& p = o->base[1];
     if (s32(p.code) != -1) {
@@ -120,8 +113,7 @@ u32 enabled_for_log(LevelScriptObj* o) {
     return r;
 }
 
-// @gow2 00023e44  GOW1 trigger_blocked 0x22f84: 1 it may not fire now (disabled, or not re-armed); else it notes the
-// time and gives 0
+// @gow2 00023e44
 u32 trigger_blocked2(LevelScriptObj* o, void*) {
     static const char* force = std::getenv("GOWC_FORCE_TRIGGER");   // PC: test aid
     if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(o->name.get(), kl))   // PC: test aid
@@ -137,14 +129,12 @@ u32 trigger_blocked2(LevelScriptObj* o, void*) {
     return 1;
 }
 
-// @gow2 00023ef4  GOW1 trigger_fire 0x23034: fired: its run after the delay (none while the script time restarts;
-// at least 0.1 s while 0x5752fc is set); "ForceSleepWake-WakeTop" sets 0x575300; the trophy watch is told the
-// entity's instance (its definition's name) fired it
+// @gow2 00023ef4
 void trigger_fire2(LevelScriptObj* o, void* from) {
     if (static const char* wa = std::getenv("GOWC_WATCHARM"); wa && std::strstr(o->name.get(), wa)) g_gowc_watch_fired2 = 1;
     if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))   // PC: test aid
         std::fprintf(stderr, "[fire] %s%s at %.2f\n", o->name.get(), (enabled_for_log(o) || (std::getenv("GOWC_FORCE_TRIGGER") && !std::strcmp(o->name.get(), std::getenv("GOWC_FORCE_TRIGGER")))) ? "" : " (disabled)", f32(g_00575268));
-    if (static const char* fb = std::getenv("GOWC_FIREBT"); fb && std::strstr(o->name.get(), fb)) {   // (n1 test aid: who fired it)
+    if (static const char* fb = std::getenv("GOWC_FIREBT"); fb && std::strstr(o->name.get(), fb)) {
         void* bt[16];
         const unsigned short n = RtlCaptureStackBackTrace(0, 16, bt, nullptr);
         std::fprintf(stderr, "[firebt] %s from %08x:", o->name.get(), addr_of(from));
@@ -166,9 +156,7 @@ void trigger_fire2(LevelScriptObj* o, void* from) {
     }
 }
 
-// @gow2 00024f74 @gow2 00025038 @gow2 0002503c @gow2 00025040 @gow2 00025044 @gow2 00025048 (the run of 0x5111f0 .. 0x511290: 0x25038 / 0x2503c / 0x25040 / 0x25044 / 0x25048 branch here; GOW1
-// handler_links_fire)  each handler the object links to (its halfwords at +0x54, ids in its level record's handler
-// array +0x74) that is there is fired for the entity
+// @gow2 00024f74 @gow2 00025038 @gow2 0002503c @gow2 00025040 @gow2 00025044 @gow2 00025048
 void handler_links_fire2(LevelScriptObj* o, ScriptEntity* e) {
     for (s32 i = 0; i < s32(u16(o->link_count)); ++i) {
         const u32 id = u16(o->links.get()[i]);
@@ -178,8 +166,7 @@ void handler_links_fire2(LevelScriptObj* o, ScriptEntity* e) {
     }
 }
 
-// @gow2 00023ba4 @gow2 00023ad8 @gow2 00023c70  GOW1 trigger_message 0x22c18: 7 keeps its last firing time (when it
-// re-arms), 8 gets it back
+// @gow2 00023ba4 @gow2 00023ad8 @gow2 00023c70
 void trigger_keep_message2(LevelScriptObj* o, void* from, s32 what) {
     if (what == 7) {
         if (f32(o->fired_at) > 0.0f && trigger_rearm2(o) > 0.0f) saved_delay_keep2(f32(o->fired_at), o, 0, 0);
@@ -188,8 +175,7 @@ void trigger_keep_message2(LevelScriptObj* o, void* from, s32 what) {
     if (what == 8) o->fired_at = *reinterpret_cast<const be<f32>*>(static_cast<const u8*>(from) + 0xc);
 }
 
-// @gow2 00023d3c  GOW1 trigger_message_e7c 0x22e7c: 0: a mode-1 trigger sets its instance's +0xf0 (u16) to 2; 7 keeps
-// its last firing time, 8 gets it back
+// @gow2 00023d3c
 void trigger_message_e7c2(LevelScriptObj* o, void* from, s32 what) {
     if (what == 0) {
         if (u16(o->rec_4c) == 1) *reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(o->instance.get()) + 0xf0) = 2;
@@ -201,17 +187,16 @@ void trigger_message_e7c2(LevelScriptObj* o, void* from, s32 what) {
     }
     if (what == 8) o->fired_at = *reinterpret_cast<const be<f32>*>(static_cast<const u8*>(from) + 0xc);
 }
-}  // namespace gowc::game
+}
 
 
 namespace gowc::game {
 
-void act_level_obj2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e);   // 0x2bab8 act_level_obj2.cpp
-void act_spawn_enemy2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e); // 0x2ca34 act_level_obj2.cpp
+void act_level_obj2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e);
+void act_spawn_enemy2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e);
 be<s32>& script_param_index() { return g_005708ec; }
 
-// @gow2 00014d9c  (GOW1 entity_names_handler 0x159a4) one of the entity's 12 (instance +0x30, id +0x60) pairs names
-// the handler (its instance, its +0x4a)
+// @gow2 00014d9c
 bool entity_names_handler2(const void* e, const LevelScriptObj* o) {
     const u8* b = static_cast<const u8*>(e);
     const u32 in = addr_of(o->instance.get());
@@ -240,17 +225,15 @@ ScriptParam* params(LevelScriptObj* o) { return reinterpret_cast<ScriptParam*>(o
 ListHead* waiting_list() { return reinterpret_cast<ListHead*>(g_0057524c); }
 ListHead* polled_list() { return reinterpret_cast<ListHead*>(g_0057524c + 0x28); }
 
-// a polled object's node
 struct PollNode {
     ListHead link;              // 0x00
     bep<LevelScriptObj> value;  // 0x08
 };
 GOWC_SIZE(PollNode, 0xc);
 
-}  // namespace
+}
 
-// @gow2 00019444  GOW1 pending_add 0x19ca0: the object into the list waiting for its level, before the first one of a
-// higher priority (0x7fffffff: at the end)
+// @gow2 00019444
 void pending_add2(LevelScriptObj* o, s32 priority) {
     auto* p = static_cast<PendingObj*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_00575248))));
     p->link.prev = nullptr;
@@ -274,13 +257,12 @@ void pending_add2(LevelScriptObj* o, s32 priority) {
     prev->next = &p->link;
 }
 
-// @gow2 0001d180  GOW1 polled_message 0x1c844: polled every frame once its level is in (made: at the end of the
-// waiting ones); out of the list when dropped (6, from no one)
+// @gow2 0001d180
 void polled_message2(LevelScriptObj* o, void* from, s32 what) {
     ListHead* list = polled_list();
     if (what == 0) {
         auto* v = static_cast<PollNode*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_005752b8))));
-        v->link.prev = nullptr;   // (the PS3 stores `what` here first)
+        v->link.prev = nullptr;
         v->value = o;
         ListHead* last = list->prev.get();
         v->link.next = list;
@@ -306,10 +288,9 @@ void polled_message2(LevelScriptObj* o, void* from, s32 what) {
 }
 
 namespace {
-// a polled object's node appended to the list at `list` (pool 0x5752b8)
 void poll_add2(ListHead* list, LevelScriptObj* o, s32 what) {
     auto* v = static_cast<PollNode*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_005752b8))));
-    v->link.prev = reinterpret_cast<ListHead*>(static_cast<std::uintptr_t>(u32(what)));   // (overwritten below)
+    v->link.prev = reinterpret_cast<ListHead*>(static_cast<std::uintptr_t>(u32(what)));
     v->value = o;
     ListHead* last = list->prev.get();
     v->link.next = list;
@@ -331,11 +312,9 @@ void poll_remove2(ListHead* list, LevelScriptObj* o) {
         return;
     }
 }
-}  // namespace
+}
 
-// @gow2 0001db04  GOW1 script_listener_id 0x1d3b8 + listener_matches: the listener takes this entity id; its id
-// parameter (+0x98) evaluated when it is an expression: 0 any, a positive id that one, a negative one any of the
-// ids in the table at 0x5751c4
+// @gow2 0001db04
 s32 listener_takes2(u32 obj, u32 id) {
     auto* o = ptr<LevelScriptObj>(obj);
     ScriptParam& p = o->base[5];
@@ -353,12 +332,11 @@ s32 listener_takes2(u32 obj, u32 id) {
     return 0;
 }
 
-u32 script_group_list2(s32 i);   // 0xf3fd4 (script_vars.cpp)
-void instance_set_alpha2(f32 alpha, engine::Instance* in);  // 0x1808c (script_frame2.cpp)
-void instance_fade2(f32 time, f32 to, engine::Instance* in);  // 0x17a10 (script_frame2.cpp)
+u32 script_group_list2(s32 i);
+void instance_set_alpha2(f32 alpha, engine::Instance* in);
+void instance_fade2(f32 time, f32 to, engine::Instance* in);
 
-// @gow2 00017a94  (GOW1 instance_set_save_mode 0x18808) an instance's save mode (+0xf0): 1 flag 0x400, 2 flag 0x800,
-// else neither
+// @gow2 00017a94
 void instance_set_save_mode2(engine::Instance* in, s32 mode) {
     auto& fl = *reinterpret_cast<be<u16>*>(reinterpret_cast<u8*>(in) + 0xf0);
     const u16 f = u16(u16(fl) & ~0xc00u);
@@ -367,18 +345,13 @@ void instance_set_save_mode2(engine::Instance* in, s32 mode) {
     else if (mode == 2) fl = u16(f | 0x800);
 }
 
-// @gow2 00017acc  (GOW1 handler_instance_keep 0x18840) the instance kept in its level's record (save mode 1); a
-// handler given: only its own instance (+0x5c)
+// @gow2 00017acc
 void handler_instance_keep2(LevelScriptObj* o, engine::Instance* in) {
     if (o != nullptr && o->instance.get() != in) return;
     instance_set_save_mode2(in, 1);
 }
 
-// @gow2 0001eac0  (GOW1 act_sound_mode 0x1d8d4) the sound emitter (class slot 21) of an instance on the trigger's
-// joint (+0x44) or one of its parents started in a mode: the instance kept; the actor's own emitter (its first live
-// handle's object +0x1a4) skipped; else (as on the PS3) the last emitter looked at; activated when it is not; its
-// parameter (+0xa0 code / +0xa4 value, an int) 0..4: 0 stops every voice, otherwise the looping ones; then the mode
-// (+0x94; set again to the same nonzero mode its +0xcc is cleared)
+// @gow2 0001eac0
 void act_sound_mode2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     if (!in) return;
     handler_instance_keep2(o, in);
@@ -417,7 +390,7 @@ void act_sound_mode2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
             break;
         }
     }
-    if (!found) found = c;   // (the last one looked at)
+    if (!found) found = c;
     if (!found) return;
     auto* fo = ptr<engine::ObjHdr>(found);
     if (!(u16(fo->state) & engine::kObjStateActive)) {
@@ -438,15 +411,12 @@ void act_sound_mode2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
         engine::c26_obj_stop2(ptr<u8>(found));
     else
         engine::c26_obj_stop_loops2(ptr<void>(found));
-    // (0x2a361c, GOW1 c26_obj_set_mode)
     u8* em = ptr<u8>(found);
     if (u32(*reinterpret_cast<be<u32>*>(em + 0x94)) == m && m != 0) *reinterpret_cast<be<u16>*>(em + 0xcc) = 0;
     *reinterpret_cast<be<u32>*>(em + 0x94) = m;
 }
 
-// @gow2 0001e924  (GOW1 instance_children_switch 0x1d21c) the instance's children of class `cls` switched: mode 1
-// on (activated), 2 off (deactivated), 3 each to the other state; class 0x10's children (GOW1 0x11) only of kind
-// `kind` (their +0x44 object's slot 2; GOW1 +0x48)
+// @gow2 0001e924
 void instance_children_switch2(engine::Instance* in, u32 mode, u32 cls, u32 kind) {
     if (mode == 0) return;
     u32 link = *ptr<be<u32>>(addr_of(in) + 0xb8 + u32(g_007eec74[cls]) * 4);
@@ -467,8 +437,6 @@ void instance_children_switch2(engine::Instance* in, u32 mode, u32 cls, u32 kind
 }
 
 namespace {
-// each entity of every active group (a group's level +8: its state, bit 4 active; its entities from +0x14) whose
-// instance (+0x18) is active (state +4 bit 4)
 template <class F> void each_active_entity2(F&& f) {
     for (s32 i = 0;; ++i) {
         const u32 head = script_group_list2(i);
@@ -485,15 +453,13 @@ template <class F> void each_active_entity2(F&& f) {
         }
     }
 }
-}  // namespace
+}
 
-void script_instance_callback2(engine::Instance* in, u32 event, u32 arg);   // 0x205dc (script_spawn2.cpp)
-u32 script_instance_remove2(engine::Instance* in);   // 0x207d0 (script_spawn2.cpp)
-void script_event_queue2(u32 event, u32 arg, u32 a, u32 b);   // 0x1959c (script_frame2.cpp)
+void script_instance_callback2(engine::Instance* in, u32 event, u32 arg);
+u32 script_instance_remove2(engine::Instance* in);
+void script_event_queue2(u32 event, u32 arg, u32 a, u32 b);
 
-// @gow2 0001dc00 @gow2 0001df38 @gow2 0001df3c @gow2 0001df40  (GOW1 run_d590 0x1d590) a trigger's run: its action by
-// how it picks entities (+0x4c): 1 on its own instance (no entity), 2 on the entity that fired it (with an instance,
-// when the listener takes its id), 3 on every active entity the listener takes, 4 on those that also name it
+// @gow2 0001dc00 @gow2 0001df38 @gow2 0001df3c @gow2 0001df40
 void run_by_target2(LevelScriptObj* o, ScriptEntity* e) {
     switch (u16(o->rec_4c)) {
     case 1:
@@ -520,7 +486,6 @@ void run_by_target2(LevelScriptObj* o, ScriptEntity* e) {
 }
 
 namespace {
-// a parameter of the type's own (from +0xa0) evaluated as `kind` (when it is code) and its value
 u32 param_value2(LevelScriptObj* o, u32 i, u32 kind) {
     ScriptParam& p = params(o)[i];
     if (s32(p.code) != -1) {
@@ -530,8 +495,7 @@ u32 param_value2(LevelScriptObj* o, u32 i, u32 kind) {
     return u32(p.value);
 }
 
-// @gow2 0001dfec  (GOW1 run_event 0x1eaac) type 0x511178's run: picking mode 5 queues its event (+0xa0, int) with two
-// values (+0xa8, +0xb0) for the scripts; the other modes run as every trigger does
+// @gow2 0001dfec
 void run_event2(LevelScriptObj* o, ScriptEntity* e) {
     if (u16(o->rec_4c) != 5) {
         run_by_target2(o, e);
@@ -543,9 +507,7 @@ void run_event2(LevelScriptObj* o, ScriptEntity* e) {
     script_event_queue2(event, arg, a, 0);
 }
 
-// @gow2 0002099c  (GOW1 act_message 0x205fc) type 0x511178's act: a message to the instance (class 0x13 post): its type
-// (+0xa0, only a positive one), two values (+0xa8, +0xb0), this object and its record (+0x5c); counted (0x5752d4).
-// Type 0x3f0 on a script instance with no class 0x14 children removes it at once instead
+// @gow2 0002099c
 void act_message2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     if (!in) return;
     const s32 type = s32(param_value2(o, 0, kScriptInt));
@@ -578,12 +540,9 @@ void act_message2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     engine::message_post2(engine::obj_class_by_index(0x13), in, &msg);
     g_005752d4 = u32(g_005752d4) + 1;
 }
-}  // namespace
+}
 
-// @gow2 0002504c  (GOW1 act_parts 0x23ebc) the "parts" act (type 0x5111a0): the instance kept, its child objects by
-// class switched (each parameter a mode: 1 on, 2 off, 3 toggle; GOW2's classes renumbered and two more kinds of
-// class 0x10), its parts' alpha (+0xe0) set at once or faded over +0xf8 seconds, and the trigger joint's model flag
-// (+0xf0: 1 on, 2 off, 3 toggle)
+// @gow2 0002504c
 void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     (void)e;
     if (in == nullptr) return;
@@ -603,21 +562,21 @@ void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
         }
         std::fprintf(stderr, "\n");
     }
-    u32 m = param_value2(o, 0, kScriptInt);   // 0xa0
+    u32 m = param_value2(o, 0, kScriptInt);
     instance_children_switch2(in, m, 0x17, 0);
     instance_children_switch2(in, m, 0xf, 0);
-    instance_children_switch2(in, param_value2(o, 1, kScriptInt), 0x19, 0);   // 0xa8
-    instance_children_switch2(in, param_value2(o, 2, kScriptInt), 0x20, 0);   // 0xb0
-    instance_children_switch2(in, param_value2(o, 3, kScriptInt), 0x10, 0);   // 0xb8
-    instance_children_switch2(in, param_value2(o, 4, kScriptInt), 0x10, 2);   // 0xc0
-    instance_children_switch2(in, param_value2(o, 5, kScriptInt), 0x10, 1);   // 0xc8
-    instance_children_switch2(in, param_value2(o, 6, kScriptInt), 0x10, 3);   // 0xd0
-    instance_children_switch2(in, param_value2(o, 12, kScriptInt), 0x10, 5);  // 0x100
-    instance_children_switch2(in, param_value2(o, 7, kScriptInt), 0x15, 0);   // 0xd8
-    m = param_value2(o, 9, kScriptInt);   // 0xe8
+    instance_children_switch2(in, param_value2(o, 1, kScriptInt), 0x19, 0);
+    instance_children_switch2(in, param_value2(o, 2, kScriptInt), 0x20, 0);
+    instance_children_switch2(in, param_value2(o, 3, kScriptInt), 0x10, 0);
+    instance_children_switch2(in, param_value2(o, 4, kScriptInt), 0x10, 2);
+    instance_children_switch2(in, param_value2(o, 5, kScriptInt), 0x10, 1);
+    instance_children_switch2(in, param_value2(o, 6, kScriptInt), 0x10, 3);
+    instance_children_switch2(in, param_value2(o, 12, kScriptInt), 0x10, 5);
+    instance_children_switch2(in, param_value2(o, 7, kScriptInt), 0x15, 0);
+    m = param_value2(o, 9, kScriptInt);
     instance_children_switch2(in, m, 0x14, 0);
     instance_children_switch2(in, m, 4, 0);
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {   // (b190 aid)
+    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {
         std::fprintf(stderr, "[parts] %s after", o->name.get());
         for (u32 c : {0x17u, 0xfu, 0x19u, 0x20u, 0x10u, 0x15u, 0x14u, 4u, 3u}) {
             u32 n = 0, on = 0;
@@ -630,11 +589,11 @@ void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
         }
         std::fprintf(stderr, "\n");
     }
-    const f32 alpha = std::bit_cast<f32>(param_value2(o, 8, kScriptFloat));   // 0xe0
-    const f32 fade = std::bit_cast<f32>(param_value2(o, 11, kScriptFloat));   // 0xf8
+    const f32 alpha = std::bit_cast<f32>(param_value2(o, 8, kScriptFloat));
+    const f32 fade = std::bit_cast<f32>(param_value2(o, 11, kScriptFloat));
     if (fade <= 0.0f) instance_set_alpha2(alpha, in);
     else instance_fade2(fade, alpha, in);
-    const u32 j = param_value2(o, 10, kScriptInt);   // 0xf0
+    const u32 j = param_value2(o, 10, kScriptInt);
     if (j == 0) return;
     u8* md = ptr<u8>(u32(*ptr<be<u32>>(addr_of(in) + 0xfc)));
     const u32 flags = *reinterpret_cast<be<u32>*>(md + 0x58);
@@ -646,10 +605,7 @@ void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     *reinterpret_cast<be<u64>*>(md + 0x40) = 0;
 }
 
-// @gow2 00024340  GOW1 trigger_message_flow 0x231a4: the game flow trigger (polled on list +0x40); event 2 from its
-// entity with its condition (+0xb0) true, enabled and re-armed shows the "PB_R1BtnStatic" prompt; events 4 / 6 (from
-// an entity) with the condition clear it; 7 keeps its last firing time, 8 gets it back; event 5 fires it by mode
-// (2 an entity naming it, 3 an entity from its instance, 1 any)
+// @gow2 00024340
 void trigger_message_flow2(LevelScriptObj* o, void* from, s32 what) {
     ListHead* list = reinterpret_cast<ListHead*>(g_0057524c + 0x40);
     auto* e = static_cast<u8*>(from);
@@ -719,7 +675,6 @@ void trigger_message_flow2(LevelScriptObj* o, void* from, s32 what) {
 }
 
 namespace {
-// 7 keeps the last firing time (when it re-arms), 8 gets it back; true when taken
 bool keep_or_restore2(LevelScriptObj* o, void* from, s32 what) {
     if (what == 7) {
         if (f32(o->fired_at) > 0.0f && trigger_rearm2(o) > 0.0f) saved_delay_keep2(f32(o->fired_at), o, 0, 0);
@@ -731,9 +686,9 @@ bool keep_or_restore2(LevelScriptObj* o, void* from, s32 what) {
     }
     return false;
 }
-}  // namespace
+}
 
-// @gow2 00024e6c  GOW1 trigger_message_on2 0x23ce4: fires on event 2 from an entity; 7 / 8 keep / restore
+// @gow2 00024e6c
 void trigger_message_on2_2(LevelScriptObj* o, void* from, s32 what) {
     if (from && what == 2) {
         trigger_fire2(o, from);
@@ -742,7 +697,7 @@ void trigger_message_on2_2(LevelScriptObj* o, void* from, s32 what) {
     keep_or_restore2(o, from, what);
 }
 
-// @gow2 00024d64  GOW1 trigger_message_on4 0x23bdc: fires on event 4 from an entity; 7 / 8 keep / restore
+// @gow2 00024d64
 void trigger_message_on4_2(LevelScriptObj* o, void* from, s32 what) {
     if (from && what == 4) {
         trigger_fire2(o, from);
@@ -751,16 +706,14 @@ void trigger_message_on4_2(LevelScriptObj* o, void* from, s32 what) {
     keep_or_restore2(o, from, what);
 }
 
-// @gow2 0001f7f0  GOW1 handler_level_going 0x1f78c: the handler's world level is going (its +0x88 record's +8 bit 2)
+// @gow2 0001f7f0
 u32 handler_level_going2(LevelScriptObj* o) {
     engine::ObjClass* c1 = engine::obj_class_by_index(engine::kClassInstance);
     auto* lvl = static_cast<u8*>(c1->vt->slot_50(c1, reinterpret_cast<engine::ObjHdr*>(o->instance.get())));
     return u16(*ptr<be<u16>>(u32(*reinterpret_cast<be<u32>*>(lvl + 0x88)) + 8)) & 2;
 }
 
-// @gow2 0002477c  GOW1 trigger_message_on6 0x235f4: polled (list 0x575284) unless mode 1; 7 / 8 keep / restore; 6 from
-// no one: out of the list; on event 6 it fires by mode: 1 its level not going, 2 the entity came from its instance,
-// 3 any entity, 4 an entity naming it
+// @gow2 0002477c
 void trigger_message_on6_2(LevelScriptObj* o, void* from, s32 what) {
     ListHead* list = reinterpret_cast<ListHead*>(g_0057524c + 0x38);
     if (what == 0) {
@@ -792,7 +745,6 @@ void trigger_message_on6_2(LevelScriptObj* o, void* from, s32 what) {
 
 namespace {
 be<u32>& ow(LevelScriptObj* o, u32 off) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + off); }
-// the object's condition at code offset `pc_off` (-1: none; its last value kept at pc_off + 4) evaluated as `kind`
 u32 cond2(LevelScriptObj* o, u32 pc_off, u32 kind) {
     if (u32(ow(o, pc_off)) != 0xffffffffu) {
         g_00572178 = addr_of(o);
@@ -809,11 +761,9 @@ u32 instance_level2(LevelScriptObj* o) {
     engine::ObjClass* c1 = engine::obj_class_by_index(engine::kClassInstance);
     return addr_of(c1->vt->slot_50(c1, reinterpret_cast<engine::ObjHdr*>(o->instance.get())));
 }
-}  // namespace
+}
 
-// @gow2 0002403c  GOW1 trigger_message_counted11 0x28df8: 0 waits for every level (last); 1 with its instance kept
-// fires when its condition (+0xe0) holds, else its level notes it; 6 from an entity fires when +0xe8 holds; 7 keeps
-// its firing time when it re-arms or +0xd8 holds; 8 gets it back with its count (+0xf8)
+// @gow2 0002403c
 void trigger_message_counted11_2(LevelScriptObj* o, void* from, s32 what) {
     if (what == 0) {
         pending_add2(o, 0x7fffffff);
@@ -843,17 +793,14 @@ void trigger_message_counted11_2(LevelScriptObj* o, void* from, s32 what) {
     }
 }
 
-// @gow2 00026ae0  (GOW2 only) a counted trigger's enemy made again while a save loads: "go<name>" with the "Enemy1"
-// behaviour (creature "CRT_<name>", spawn move "BRA_Spawn"), at a random spot within 192 of the origin (y 1) but
-// more than 32 from the hero, turned about y by atan2(-dz, dx) + pi/2 (scale 0x280); script id 0x4d2 + n (0x5433f0
-// holds n meanwhile)
+// @gow2 00026ae0
 // @lib gow2 00372ad8 strcpy
 engine::Instance* counted_enemy_respawn2(LevelScriptObj* o, const char* name, s32 n) {
-    char* crt = reinterpret_cast<char*>(g_00543398 + 0x60);   // "CRT_"
-    char* go = reinterpret_cast<char*>(g_00543398 + 0x80);    // "go"
+    char* crt = reinterpret_cast<char*>(g_00543398 + 0x60);
+    char* go = reinterpret_cast<char*>(g_00543398 + 0x80);
     std::strcpy(crt + 4, name);
     std::strcpy(go + 2, name);
-    u8 data[0x1c] = {};   // the Enemy1 behaviour's data (sp+0x88)
+    u8 data[0x1c] = {};
     *reinterpret_cast<be<u32>*>(data + 0x00) = engine::name_hash_or0(crt);
     *reinterpret_cast<be<u16>*>(data + 0x04) = 0;
     *reinterpret_cast<be<u16>*>(data + 0x06) = 0;
@@ -868,7 +815,6 @@ engine::Instance* counted_enemy_respawn2(LevelScriptObj* o, const char* name, s3
     SpawnBehaviour b[1];
     b[0].name = "Enemy1";
     b[0].data = data;
-    // the hero's place: his creature's node, its world matrix when it hangs on a joint
     u8* node = ptr<u8>(u32(*ptr<be<u32>>(u32(*ptr<be<u32>>(u32(g_00577968) + 4)) + 4)));
     const u8* m = node + 0x20;
     if (s16(u16(*reinterpret_cast<be<u16>*>(node + 0x60))) != -1) {
@@ -899,12 +845,7 @@ engine::Instance* counted_enemy_respawn2(LevelScriptObj* o, const char* name, s3
     return in;
 }
 
-// @gow2 00026db8  (GOW2 only) a counted trigger's enemies made again while a save loads (unless 0x577e5c is set;
-// 0x5752dc set meanwhile): for each of the game object's level links (name, count, number) the instance cache is
-// filled with count "go<name>" (and "goCerpup00" for Cerbus00, "goOrders10" for Priest10); when the trigger's
-// instance is kept, count enemies are made (0x26ae0 with the link's number). The first link takes the trigger's
-// world level's class (slot 0x40, held until the end: the world class's slot 0x44); a trigger whose instance is
-// not kept has its level's script groups reclaimed.
+// @gow2 00026db8
 // @lib gow2 00372ad8 strcpy
 // @lib gow2 00373190 stricmp
 void counted_enemies_respawn2(LevelScriptObj* o) {
@@ -918,7 +859,7 @@ void counted_enemies_respawn2(LevelScriptObj* o) {
         const char* name = ptr<const char>(game_level_link2(u32(g_005761f4), i, &count, &kind));
         char go[0x20] = {'g', 'o'};
         std::strcpy(go + 2, name);
-        if (!taken) {   // the world level the trigger's instance level was made in (+0x88), its header at +4
+        if (!taken) {
             const u32 wl = *ptr<be<u32>>(level + 0x88);
             engine::ObjClass* c = engine::obj_class_by_index(u16(*ptr<be<u16>>(wl + 6)));
             c->vt->slot_40(c, ptr<engine::ObjHdr>(wl + 4));
@@ -940,8 +881,7 @@ void counted_enemies_respawn2(LevelScriptObj* o) {
     g_005752dc = 0u;
 }
 
-// @gow2 0002fc58  the game object's (`game`) bit 0 of the flag word for instance `x`'s entity index: index 0 +0x2c0,
-// 1 +0x2d0, 2 +0x2e0; any other index 0
+// @gow2 0002fc58
 u32 game_entity_flag2(u32 game, u32 x) {
     const s32 i = script_entity_index2(x);
     if (u32(i) > 2) return 0;
@@ -949,11 +889,7 @@ u32 game_entity_flag2(u32 game, u32 x) {
     return u32(*ptr<be<u32>>(game + off[i])) & 1;
 }
 
-// @gow2 0002d0d0  GOW1 trigger_message_counted (new shape): 0 waits for every level (last); 1 (not loading a save)
-// with its instance kept fires when +0xb0 holds, else a level record (the save slot's, when its +0xc0 value names
-// one, or the instance's level) notes it; loading, unless +0xc0 holds, fn_00026db8; 6 counts (+0xf4) and from an
-// entity fires when +0xb8 holds (loading: unless +0xc0 holds, the entity's +0x18 checked against the save);
-// 7 keeps its firing time (re-arms, or a count +0xf0); 8 gets it back with its counts (+0xf0, +0xf4)
+// @gow2 0002d0d0
 void trigger_message_counted2(LevelScriptObj* o, void* from, s32 what) {
     auto* e = static_cast<u8*>(from);
     if (what == 0) {
@@ -1019,10 +955,7 @@ void trigger_message_counted2(LevelScriptObj* o, void* from, s32 what) {
     }
 }
 
-// @gow2 00024a30  GOW1 trigger_message_on1 0x238a8: polled (list +0x30) unless its mode (+0x4c) is 1 or 5, waits for its
-// level (priority 10000); 7 keeps its last firing time (when it re-arms), 8 gets it back; 6 from no one: out of the
-// list; on event 1 it fires by mode: 1 its instance kept, 2 the entity came from its instance, 3 any entity, 4 an
-// entity naming it, 5 always
+// @gow2 00024a30
 void trigger_message_on1_2(LevelScriptObj* o, void* from, s32 what) {
     ListHead* list = reinterpret_cast<ListHead*>(g_0057524c + 0x30);
     if (what == 0) {
@@ -1072,14 +1005,13 @@ void trigger_message_on1_2(LevelScriptObj* o, void* from, s32 what) {
 
 namespace {
 
-// @gow2 00015e54  GOW1 init_d10d8 0x169e8 (near): two strings, then floats 1.0 / 0 / 1.0 (GOW1: 1.0 and three ints
-// -1), a string, two ints and two bools; the base; a bool; the count (+0xf8) cleared
+// @gow2 00015e54
 void init_511100(LevelScriptObj* o, const be<u16>* w, u32 n) {
     params_begin(o);
     params_read(o, 0, 2, 0, kScriptString, w, n);
-    params(o)[2] = param_read(o, 0x3f800000, w, n, kScriptFloat);   // 1.0 (lis r5, 0x3f80)
+    params(o)[2] = param_read(o, 0x3f800000, w, n, kScriptFloat);
     params(o)[3] = param_read(o, 0, w, n, kScriptFloat);
-    params(o)[4] = param_read(o, 0x3f800000, w, n, kScriptFloat);   // 1.0
+    params(o)[4] = param_read(o, 0x3f800000, w, n, kScriptFloat);
     params(o)[5] = param_read(o, 0, w, n, kScriptString);
     params_read(o, 6, 2, 0, kScriptInt, w, n);
     params_read(o, 8, 2, 0, kScriptBool, w, n);
@@ -1089,8 +1021,7 @@ void init_511100(LevelScriptObj* o, const be<u16>* w, u32 n) {
     *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0xf8) = 0;
 }
 
-// @gow2 000161cc  GOW1 init_d1100 0x16d6c (near): int 0, int -1, two bools, a string, two ints, a string, an int, a
-// string (GOW1: three ints, int -1, int, string); the base; both counters (+0xf0 let through, +0xf4) cleared
+// @gow2 000161cc
 void init_511128(LevelScriptObj* o, const be<u16>* w, u32 n) {
     params_begin(o);
     params(o)[0] = param_read(o, 0, w, n, kScriptInt);
@@ -1108,12 +1039,11 @@ void init_511128(LevelScriptObj* o, const be<u16>* w, u32 n) {
     c[0] = 0;
 }
 
-// @gow2 00016814  GOW1 init_d1178 0x173b8 (near): eight ints, a float 1.0; the base; then ints, a float 0 and an int
-// (GOW1: two ints)
+// @gow2 00016814
 void init_5111a0(LevelScriptObj* o, const be<u16>* w, u32 n) {
     params_begin(o);
     params_read(o, 0, 8, 0, kScriptInt, w, n);
-    params(o)[8] = param_read(o, 0x3f800000, w, n, kScriptFloat);   // 1.0
+    params(o)[8] = param_read(o, 0x3f800000, w, n, kScriptFloat);
     base_params_read(o, w, n);
     o->base[5] = param_read(o, 0, w, n, kScriptInt);
     params_read(o, 9, 2, 0, kScriptInt, w, n);
@@ -1121,7 +1051,6 @@ void init_5111a0(LevelScriptObj* o, const be<u16>* w, u32 n) {
     params(o)[12] = param_read(o, 0, w, n, kScriptInt);
 }
 
-// the base's init is the pure virtual call (0x390828, sdk::pure_virtual_called)
 void init_pure(LevelScriptObj*, const be<u16>*, u32) { sdk::pure_virtual_called(); }
 
 template <class T>
@@ -1130,17 +1059,15 @@ T pick(void (*f)()) { return reinterpret_cast<T>(f); }
 #define LSO_VT2(init, msg, run, act) \
     {level_script_obj_enabled, level_script_obj_destruct, level_script_obj_destroy, init, msg, run, act, nullptr, nullptr, nullptr}
 
-}  // namespace
+}
 
 namespace {
 u32 dword(const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*>(p + off)); }
 
-// the eval flags a play mode asks for: 4 (mode bit 4), 1 (bit 2), else 2
 u32 anim_mode_eval_flags2(u32 mode) { return (mode & 4) ? 4u : (mode & 2) ? 1u : 2u; }
-}  // namespace
+}
 
-// @gow2 000183bc  (GOW1 anim_player_clip 0x18d6c; GOW2 has 17 layers, a bank's clip offsets at +0x34) the index (in
-// the player's definition) of the clip its first busy channel runs (-1: none)
+// @gow2 000183bc
 s32 anim_player_clip2(engine::Obj* anim) {
     for (u32 layer = 0; layer != 0x11; ++layer) {
         u8* ch = engine::anim_player_channel(anim, layer);
@@ -1170,12 +1097,10 @@ s32 anim_player_clip2(engine::Obj* anim) {
 }
 
 namespace {
-// "$name" (GOW1 material_anim_player 0x25adc's inline part): the anim player (+0x4c; GOW1 +0x44) of the material
-// "MAT_<name>" (found with the instance's level current) on the instance's model (class 15); null when none
 engine::Obj* material_anim_player2(engine::Instance* in, const char* name) {
     char buf[0x20];
     std::memset(buf, 0, sizeof buf);
-    std::memcpy(buf, "MAT_", 4);   // (the PS3 copies "MAT_" and the string's terminating byte)
+    std::memcpy(buf, "MAT_", 4);
     for (const char* p = name; *p; ++p) {
         if (*p != ' ' && *p != '\t') {
             std::strncpy(buf + 4, p, 0x1c);
@@ -1185,7 +1110,7 @@ engine::Obj* material_anim_player2(engine::Instance* in, const char* name) {
     }
     engine::ObjClass* ic = engine::obj_class_by_index(1);
     u8* level = static_cast<u8*>(ic->vt->slot_50(ic, reinterpret_cast<engine::ObjHdr*>(in)));
-    u8* owner = ptr<u8>(dword(level, 0x88));   // a C++ object, ObjHdr at +4
+    u8* owner = ptr<u8>(dword(level, 0x88));
     auto* hdr = reinterpret_cast<engine::ObjHdr*>(owner + 4);
     engine::ObjClass* oc = engine::obj_class_by_index(*reinterpret_cast<be<u16>*>(owner + 6));
     oc->vt->slot_40(oc, hdr);
@@ -1195,7 +1120,7 @@ engine::Obj* material_anim_player2(engine::Instance* in, const char* name) {
     if (!mat) return nullptr;
     const u32 link = *ptr<be<u32>>(addr_of(in) + 0xb8 + u32(g_007eec74[15]) * 4);
     const u32 model = link ? link - 0x14 : 0;
-    const u8* list = ptr<u8>(dword(ptr<u8>(model), 0xd0));   // (the PS3 reads through a null model as well)
+    const u8* list = ptr<u8>(dword(ptr<u8>(model), 0xd0));
     const s32 count = s32(dword(list, 4));
     if (count <= 0) return nullptr;
     const u8* items = ptr<u8>(dword(list, 8));
@@ -1205,15 +1130,9 @@ engine::Obj* material_anim_player2(engine::Instance* in, const char* name) {
     }
     return nullptr;
 }
-}  // namespace
+}
 
-// @gow2 000255fc  (GOW1 act_anim_clip 0x25adc) type 0x5111c8's act: an animation clip played on the instance's anim
-// player (class 3; its +0x28 flag 2 cleared): the clip parameter (+0xa0, a string) is "!<index>", "$<material>"
-// (the material's own player, clip 0) or a clip name (its hash against each clip's +0x20); empty: the player
-// rewound and stopped. The mode (+0xa8): 0x10 deactivates the player, 0x11 only activates it, 0x12 seeks to the
-// time (+0xb8) and stops; otherwise the clip is started with a -1 blend (kept when it runs already in the same
-// eval mode and mode bit 8 is set) at the speed (+0xb0; bit 1 backwards, from the end when the time is 0 or less),
-// bit 8 keeping the position, bits 2 / 4 the eval flags 1 / 4 (else 2), with GOW2's 0x08000000
+// @gow2 000255fc
 void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     if (!in) return;
     handler_instance_keep2(o, in);
@@ -1227,7 +1146,7 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
         anim = ptr<engine::Obj>(link - 0x14);
         if (anim) clear_2(anim);
     }
-    const char* name = ptr<const char>(param_value2(o, 0, kScriptString));   // 0xa0
+    const char* name = ptr<const char>(param_value2(o, 0, kScriptString));
     auto speed_of = [](engine::Obj* a) -> be<f32>& {
         return *reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(a) + 0x2c);
     };
@@ -1238,7 +1157,7 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
         }
         return;
     }
-    s32 target = -1;   // the clip by index
+    s32 target = -1;
     if (name[0] == '!') {
         target = s32(std::strtol(name + 1, nullptr, 10));
     } else if (name[0] == '$') {
@@ -1253,7 +1172,7 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     const u32 banks = *reinterpret_cast<const be<u16>*>(def + 0x12);
     const s32 want = s16(u16(u32(target)));
     s32 clip = -1;
-    s32 index = 0;   // the clips counted over the banks
+    s32 index = 0;
     for (u32 b = 0; b < banks && clip < 0; ++b) {
         const u8* bank = def + dword(def, 0x18 + 4 * b);
         const u32 n = dword(bank, 0xc);
@@ -1271,7 +1190,7 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     }
     if (clip < 0) return;
 
-    const u32 mode = param_value2(o, 1, kScriptInt);   // 0xa8
+    const u32 mode = param_value2(o, 1, kScriptInt);
     engine::ObjClass* ac = engine::obj_class_of(anim);
     if (mode == 0x10) {
         if (u16(anim->state) & 4) ac->vt->deactivate(ac, anim);
@@ -1289,14 +1208,14 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
             if (auto* s = ptr<engine::Obj>(u32(started[i]))) engine::vcall<void>(s, 7);
         }
     }
-    const u32 tw = param_value2(o, 3, kScriptFloat);   // 0xb8
+    const u32 tw = param_value2(o, 3, kScriptFloat);
     f32 time = std::bit_cast<f32>(tw);
     if (mode == 0x12) {
         engine::anim_player_seek2(anim, time);
         speed_of(anim) = 0.0f;
         return;
     }
-    const f32 speed = std::bit_cast<f32>(param_value2(o, 2, kScriptFloat));   // 0xb0
+    const f32 speed = std::bit_cast<f32>(param_value2(o, 2, kScriptFloat));
     speed_of(anim) = (mode & 1) ? -speed : speed;
     if (!(mode & 8)) {
         if ((mode & 1) && time <= 0.0f) time = engine::anim_player_length2(anim);
@@ -1308,8 +1227,8 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))
         std::fprintf(stderr, "[clip] %s clip %d mode %x speed %.3f time %.3f len %.3f\n", o->name.get(), clip, mode, speed, time,
                      engine::anim_player_length2(anim));
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {   // (b192: its evaluators' rate, clip start
-        u8* a = reinterpret_cast<u8*>(anim);                                                         //  / length and the time rate)
+    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {
+        u8* a = reinterpret_cast<u8*>(anim);
         const u32 head = addr_of(a + 0x20);
         std::fprintf(stderr, "[clip]   group %d inst scale %.3f time rate %.5f:", s32(s16(u16(*reinterpret_cast<be<u16>*>(a + 0x2a)))),
                      f32(*reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(in) + 0x108)), f32(engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(a), 0)));
@@ -1332,35 +1251,32 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     }
 }
 
-// the base (GOW2 0x511038; GOW1 g_level_script_obj_vt 0x4d1010). Its message / run / act are the shared empty
-// function 0x39b56c..0x39b574 (script_entity_shared.cpp).
 const LevelScriptObjVt g_level_script_obj_vt = LSO_VT2(init_pure, message_none, run_none, act_none);
 
 namespace {
-const LevelScriptObjVt k_vt_511060 = LSO_VT2(init_d1038, trigger_keep_message2, run_by_target2,   // GOW1 0x4d1038
+const LevelScriptObjVt k_vt_511060 = LSO_VT2(init_d1038, trigger_keep_message2, run_by_target2,
                                              act_sound_mode2);
-const LevelScriptObjVt k_vt_511088 = LSO_VT2(init_d1060, message_none, run_none, act_none);   // GOW1 0x4d1060
-const LevelScriptObjVt k_vt_5110b0 = LSO_VT2(init_d1088, level_data_message2, run_none, act_none);   // 0x4d1088
-const LevelScriptObjVt k_vt_5110d8 = LSO_VT2(init_d1088, global_data_message2, run_none, act_none);   // 0x4d10b0
+const LevelScriptObjVt k_vt_511088 = LSO_VT2(init_d1060, message_none, run_none, act_none);
+const LevelScriptObjVt k_vt_5110b0 = LSO_VT2(init_d1088, level_data_message2, run_none, act_none);
+const LevelScriptObjVt k_vt_5110d8 = LSO_VT2(init_d1088, global_data_message2, run_none, act_none);
 const LevelScriptObjVt k_vt_511100 = LSO_VT2(init_511100, trigger_message_counted11_2, run_act, act_level_obj2);
-const LevelScriptObjVt k_vt_511128 = {   // GOW1 0x4d1100
+const LevelScriptObjVt k_vt_511128 = {
     enabled_counted, level_script_obj_destruct, level_script_obj_destroy, init_511128, trigger_message_counted2,
     run_act, act_spawn_enemy2, nullptr, nullptr, nullptr,
 };
-const LevelScriptObjVt k_vt_511150 = LSO_VT2(init_d1128, polled_message2, run_none, act_none);   // 0x4d1128
+const LevelScriptObjVt k_vt_511150 = LSO_VT2(init_d1128, polled_message2, run_none, act_none);
 const LevelScriptObjVt k_vt_511178 = LSO_VT2(init_d1150, trigger_keep_message2, run_event2,
-                                             act_message2);   // GOW1 0x4d1150
+                                             act_message2);
 const LevelScriptObjVt k_vt_5111a0 = LSO_VT2(init_5111a0, trigger_keep_message2, run_by_target2,
-                                             act_parts2);   // GOW1 0x4d1178
+                                             act_parts2);
 const LevelScriptObjVt k_vt_5111c8 = LSO_VT2(init_d11c8, trigger_message_e7c2, run_by_target2,
-                                             act_anim_clip2);   // GOW1 0x4d11c8
+                                             act_anim_clip2);
 const LevelScriptObjVt k_vt_5111f0 = LSO_VT2(init_d1150, trigger_message_flow2, handler_links_fire2, act_none);
 const LevelScriptObjVt k_vt_511218 = LSO_VT2(init_base, trigger_message_on6_2, handler_links_fire2, act_none);
 const LevelScriptObjVt k_vt_511240 = LSO_VT2(init_base, trigger_message_on1_2, handler_links_fire2, act_none);
 const LevelScriptObjVt k_vt_511268 = LSO_VT2(init_base, trigger_message_on4_2, handler_links_fire2, act_none);
 const LevelScriptObjVt k_vt_511290 = LSO_VT2(init_base, trigger_message_on2_2, handler_links_fire2, act_none);
 
-// one of a type: `size` bytes from the current heap, the base made, `extra` parameters cleared
 LevelScriptObj* make(u32 size, const LevelScriptObjVt* vt, u32 extra) {
     auto* o = static_cast<LevelScriptObj*>(mem::heap_alloc(mem::heap_current(), size, 0x10));
     level_script_obj_construct(o);
@@ -1370,20 +1286,19 @@ LevelScriptObj* make(u32 size, const LevelScriptObjVt* vt, u32 extra) {
     return o;
 }
 
-}  // namespace
+}
 
-// the factories (script_vars.cpp's handler table)
 // @gow2 0039be04
 LevelScriptObj* level_script_make_511060() { return make(0xd0, &k_vt_511060, 6); }
-// @gow2 0039beb8  the default type (its records are entities)
+// @gow2 0039beb8
 LevelScriptObj* level_script_make_511088() { return make(0xa0, &k_vt_511088, 0); }
 // @gow2 0039bf1c
 LevelScriptObj* level_script_make_5110b0() { return make(0x128, &k_vt_5110b0, 17); }
 // @gow2 0039bfbc
 LevelScriptObj* level_script_make_5110d8() { return make(0x128, &k_vt_5110d8, 17); }
-// @gow2 0039c05c  (its count at +0xf8 is left as the heap gives it; the init clears it)
+// @gow2 0039c05c
 LevelScriptObj* level_script_make_511100() { return make(0xfc, &k_vt_511100, 11); }
-// @gow2 0039c16c  (its counters at +0xf0 are left; the init clears them)
+// @gow2 0039c16c
 LevelScriptObj* level_script_make_511128() { return make(0xf8, &k_vt_511128, 10); }
 // @gow2 0039c268
 LevelScriptObj* level_script_make_511150() { return make(0xb0, &k_vt_511150, 2); }
@@ -1404,13 +1319,13 @@ LevelScriptObj* level_script_make_511268() { return make(0xa0, &k_vt_511268, 0);
 // @gow2 0039bda0
 LevelScriptObj* level_script_make_511290() { return make(0xa0, &k_vt_511290, 0); }
 
-}  // namespace gowc::game
+}
 
 #include "gow2/engine/coll2.h"
 #include "gow1/engine/sphere_table.h"
 #include <cmath>
-extern "C" { extern gowc::be<gowc::u32> g_006b9ce8; extern gowc::be<gowc::u32> g_0057683c; extern gowc::be<gowc::u32> g_00576838; }   // the default collision level
-namespace gowc::game { u32 trigger_listeners2(u32 key, s32 sub, s32 first); }   // 0x1fdd4 (script_frame2.cpp)
+extern "C" { extern gowc::be<gowc::u32> g_006b9ce8; extern gowc::be<gowc::u32> g_0057683c; extern gowc::be<gowc::u32> g_00576838; }
+namespace gowc::game { u32 trigger_listeners2(u32 key, s32 sub, s32 first); }
 
 // PC: test aid, the warp file's scripts and fire commands
 namespace gowc::game {
@@ -1448,31 +1363,28 @@ template <class F> void each_script_obj(F f) {
             if (const u32 h = u32(ptr<be<u32>>(list)[i])) f(k, ptr<LevelScriptObj>(h));
     }
 }
-}  // namespace
+}
 
 void script_entities_dump2(s32 id);   // PC: test aid
-engine::Mat4* grapple_point_matrix2(engine::Mat4* out, u32 pt);   // 0x10f45c (game_systems2.cpp; n1 "grapples")
-u32 grapple_point_active2(u32 pt);                                 // 0x10f5c0 (game_systems2.cpp)
+engine::Mat4* grapple_point_matrix2(engine::Mat4* out, u32 pt);
+u32 grapple_point_active2(u32 pt);
 void script_test_command2(const char* cmd) {
     char buf[256] = {};
     std::strncpy(buf, cmd, sizeof buf - 1);
     for (char* c = buf; *c; ++c)
         if (*c == '\r' || *c == '\n') *c = 0;
-    for (size_t l = std::strlen(buf); l && buf[l - 1] == ' '; --l) buf[l - 1] = 0;   // (the driver pads with spaces)
+    for (size_t l = std::strlen(buf); l && buf[l - 1] == ' '; --l) buf[l - 1] = 0;
     if (std::strncmp(buf, "scripts ", 8) == 0) {
-        for (u32 i = 0; i < 16; ++i)   // (n1: the variable tables' slots, to name a code's table numbers)
+        for (u32 i = 0; i < 16; ++i)
             if (const u32 tb = addr_of(engine::g_script_tables.tables[i].get())) std::fprintf(stderr, "script table %u: %08x\n", i, tb);
         each_script_obj([&](u32 k, LevelScriptObj* o) {
             if (!name_has(o->name.get(), buf + 8)) return;
-            // (the enabled parameter's last value, not evaluated: "*" when it is code; evaluating it here faulted
-            // on some objects)
             std::fprintf(stderr, "script: r%u %s type %s on %u%s pick %u at %.0f %.0f %.0f ->", k, o->name.get(),
                          lso_type_name(o), u32(o->enabled.value), s32(o->enabled.code) != -1 ? "*" : "",
-                         u32(u16(o->rec_4c)), f32(o->xform[12]), f32(o->xform[13]), f32(o->xform[14]));   // (b182: + the picking mode)
-            // (b191: the id parameter +0x98: an event-6 listener's entity id, a spawn's entity id; its last value, "*" when code)
+                         u32(u16(o->rec_4c)), f32(o->xform[12]), f32(o->xform[13]), f32(o->xform[14]));
             std::fprintf(stderr, " id %d%s fired_at %.2f", s32(u32(o->base[5].value)), s32(o->base[5].code) != -1 ? "*" : "",
-                         f32(o->fired_at));   // (b192: the last fire's script time, 0 never)
-            if (!std::strcmp(lso_type_name(o), "spawn")) {   // (b191: a spawn act's count, handler count, the two flags, +0xf0 / +0xf4)
+                         f32(o->fired_at));
+            if (!std::strcmp(lso_type_name(o), "spawn")) {
                 const ScriptParam* sp = params(o);
                 std::fprintf(stderr, " count %d%s hcount %d%s b0 %d%s respawn %d%s fired %u ended %u", s32(u32(sp[0].value)), s32(sp[0].code) != -1 ? "*" : "",
                              s32(u32(sp[1].value)), s32(sp[1].code) != -1 ? "*" : "", s32(u32(sp[2].value)), s32(sp[2].code) != -1 ? "*" : "",
@@ -1480,7 +1392,7 @@ void script_test_command2(const char* cmd) {
                              u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0xf0)),
                              u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0xf4)));
             }
-            if (const u32 in = addr_of(o->instance.get()))   // its instance's definition name (+0x1c -> +8)
+            if (const u32 in = addr_of(o->instance.get()))
                 if (const u32 d = u32(*ptr<be<u32>>(in + 0x1c))) std::fprintf(stderr, " [%s]", ptr<const char>(d + 8));
             u8* rec = g_0058cabc + 0x7c * s32(s16(o->record));
             const be<u32>* hs = ptr<be<u32>>(u32(*reinterpret_cast<be<u32>*>(rec + 0x74)));
@@ -1490,17 +1402,17 @@ void script_test_command2(const char* cmd) {
                 const u32 h = id < cnt ? u32(hs[id]) : 0u;
                 std::fprintf(stderr, " %s", h ? ptr<LevelScriptObj>(h)->name.get() : "?");
             }
-            if (s32(o->enabled.code) != -1) {   // (n1: the enabled code's first 40 bytes)
+            if (s32(o->enabled.code) != -1) {
                 const u8* b = ptr<const u8>(u32(o->code) + u32(s32(o->enabled.code)));
                 std::fprintf(stderr, " | on-code");
                 for (u32 i = 0; i < 40; ++i) std::fprintf(stderr, " %02x", b[i]);
-                for (u32 i = 0; i + 2 < 24; ++i)   // (its pushed strings, opcode 14: the code base + s16)
+                for (u32 i = 0; i + 2 < 24; ++i)
                     if (b[i] == 0x0e) {
                         const s16 off = s16(u16(b[i + 1] | (b[i + 2] << 8)));
                         std::fprintf(stderr, " str+%x \"%.40s\"", u32(u16(off)), ptr<const char>(u32(o->code) + u32(s32(off))));
                     }
             }
-            if (std::getenv("GOWC_SCRIPTCODE")) {   // (n1: the whole code block, up to its name in the record)
+            if (std::getenv("GOWC_SCRIPTCODE")) {
                 const u32 c0 = u32(o->code), c1 = addr_of(o->name.get());
                 if (c0 && c1 > c0 && c1 - c0 < 0x4000) {
                     std::fprintf(stderr, " | code");
@@ -1510,9 +1422,6 @@ void script_test_command2(const char* cmd) {
             std::fprintf(stderr, "\n");
         });
     } else if (std::strncmp(buf, "var ", 4) == 0 || std::strncmp(buf, "varr ", 5) == 0) {
-        // (b184 test aid) "var t i [v]": script variable i (hex) of table t (0..7); with v, written first. The
-        // level data table (3) is the running object's record's: the first object of record 1 runs meanwhile.
-        // (b185) "varr r t i [v]": the same with the first object of record r
         const bool by_rec = buf[3] == 'r';
         unsigned rec = 1, t = 0, i = 0;
         int v = 0;
@@ -1532,12 +1441,10 @@ void script_test_command2(const char* cmd) {
             script_eval_obj() = was;
         }
     } else if (std::strncmp(buf, "trigat ", 7) == 0) {
-        // "trigat x y z": the trigger query entity_frame2 makes at a point (table 3, its category), each
-        // hit's owner instance (definition name), material id and the listeners of that (owner, low half of the id)
         float x = 0, y = 0, z = 0;
         std::sscanf(buf + 7, "%f %f %f", &x, &y, &z);
         CollHitList2 hits;
-        ::g_ptdbg2 = std::strstr(buf, " v") ? 1 : 0;   // (b192: "trigat x y z v" also prints each candidate's shape test)
+        ::g_ptdbg2 = std::strstr(buf, " v") ? 1 : 0;
         const s32 n = coll_level_point_query2(3, 0xff9ce00fu, engine::Vec4{x, y, z, 1.0f}, 0, &hits);
         ::g_ptdbg2 = 0;
         std::fprintf(stderr, "trigat %.0f %.0f %.0f: %d hits\n", x, y, z, n);
@@ -1552,15 +1459,13 @@ void script_test_command2(const char* cmd) {
             std::fprintf(stderr, "\n");
         }
     } else if (std::strncmp(buf, "trigall ", 8) == 0) {
-        // "trigall <part|->": every entry of the default level's trigger sphere table (3) whose
-        // collision object's owner instance has a definition name holding part: its sphere and category masks
         auto* l = ptr<u8>(u32(g_006b9ce8));
         auto* t = ptr<engine::SphereTable>(u32(*reinterpret_cast<be<u32>*>(l + 0x103c + 4 * 3)));
         std::fprintf(stderr, "trigall: table 3 used %d of %u\n", t ? s32(t->used) : -1, t ? u32(t->capacity) : 0u);
         for (s32 i = 0; t && i < s32(t->used); ++i) {
             const engine::SphereEntry& e = t->entries.get()[i];
             const u32 co = e.owner;
-            const u32 in = co ? u32(*ptr<be<u32>>(co + 0x18)) : 0u;   // (the collision object's owner instance, +0x18)
+            const u32 in = co ? u32(*ptr<be<u32>>(co + 0x18)) : 0u;
             const u32 d = in ? u32(*ptr<be<u32>>(in + 0x1c)) : 0u;
             const char* nm = d ? ptr<const char>(d + 8) : "?";
             if (!name_has(nm, buf + 8)) continue;
@@ -1569,8 +1474,6 @@ void script_test_command2(const char* cmd) {
                          u32(e.category));
         }
     } else if (std::strncmp(buf, "trigrid ", 8) == 0) {
-        // "trigrid x0 x1 z0 z1 y step": the trigat query on an xz grid at height y; one line per point
-        // that hits, with each hit's owner definition name and the low half of its id
         float x0 = 0, x1 = 0, z0 = 0, z1 = 0, y = 0, st = 100;
         std::sscanf(buf + 8, "%f %f %f %f %f %f", &x0, &x1, &z0, &z1, &y, &st);
         if (st < 10) st = 10;
@@ -1588,11 +1491,8 @@ void script_test_command2(const char* cmd) {
                 std::fprintf(stderr, "\n");
             }
     } else if (std::strncmp(buf, "climbscan ", 10) == 0) {
-        // "climbscan cx cz y0 y1 dy r": horizontal segments out from (cx, y, cz) every 15 degrees, length
-        // r, at heights y0..y1; prints each hit with its surface flags (+0x258 table, 0x18 = climb) and ground
-        // flags (+0x254). "climbscan ... 0" (r 0): the floor under each grid point instead (a segment 3000 down).
         float cx = 0, cz = 0, y0 = 0, y1 = 0, dy = 20, r = 300;
-        unsigned qmask = 0x49030042u;   // (b193) a 7th number (hex): the query's skip mask (a push box: c030042)
+        unsigned qmask = 0x49030042u;
         std::sscanf(buf + 10, "%f %f %f %f %f %f %x", &cx, &cz, &y0, &y1, &dy, &r, &qmask);
         if (dy < 4) dy = 4;
         const CollQuery2 sq = coll_query2();
@@ -1620,7 +1520,6 @@ void script_test_command2(const char* cmd) {
                 const u32 mat = h.material;
                 const u32 sf = mat ? u32(*ptr<be<u32>>(mat + u32(g_00576838))) : 0u;
                 const u32 gf = mat ? u32(*ptr<be<u32>>(mat + u32(g_0057683c))) : 0u;
-                // (b189) the collision object's owner instance (+0x18) and its definition's name
                 const u32 own = u32(h.shape) ? u32(*ptr<be<u32>>(u32(h.shape) + 0x18)) : 0u;
                 const u32 odef = own ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
                 std::fprintf(stderr, "climbscan y %.0f a %d at %.0f %.0f %.0f n %.2f %.2f %.2f sf %08x gf %08x own %08x %s%s\n", y,
@@ -1630,18 +1529,17 @@ void script_test_command2(const char* cmd) {
             }
         coll_query2() = sq;
         coll_hit2() = sh;
-    } else if (std::strncmp(buf, "entities ", 9) == 0) {   // (b191) the script entities, all or one id (script_spawn2.cpp)
+    } else if (std::strncmp(buf, "entities ", 9) == 0) {
         script_entities_dump2(buf[9] == '-' ? -1 : std::atoi(buf + 9));
-    } else if (std::strncmp(buf, "collobjs ", 9) == 0) {   // (b190) the collision objects near x z (coll_level.cpp)
+    } else if (std::strncmp(buf, "collobjs ", 9) == 0) {
         float x = 0, z = 0, r = 100;
         std::sscanf(buf + 9, "%f %f %f", &x, &z, &r);
         engine::coll_dump_near2(x, z, r);
     } else if (std::strncmp(buf, "floorgrid ", 10) == 0) {
-        // "floorgrid x0 x1 z0 z1 ytop step": the first surface under each grid point (3000 down from ytop)
         float x0 = 0, x1 = 0, z0 = 0, z1 = 0, yt = 0, st = 50;
         std::sscanf(buf + 10, "%f %f %f %f %f %f", &x0, &x1, &z0, &z1, &yt, &st);
         if (st < 5) st = 5;
-        std::fprintf(stderr, "floorgrid at %.3f f%u\n", f32(g_00575268), u32(render::g_video.frame));   // (b191: the script time and frame)
+        std::fprintf(stderr, "floorgrid at %.3f f%u\n", f32(g_00575268), u32(render::g_video.frame));
         const CollQuery2 sq = coll_query2();
         const CollHit2 sh = coll_hit2();
         for (float z = z0; z <= z1; z += st) {
@@ -1672,8 +1570,6 @@ void script_test_command2(const char* cmd) {
         coll_query2() = sq;
         coll_hit2() = sh;
     } else if (std::strncmp(buf, "ceilgrid ", 9) == 0) {
-        // (b193) "ceilgrid x0 x1 z0 z1 ybot step": the first surface above each grid point (3000 up from ybot), as
-        // y/sf (the +0x258 surface flags in hex): ceilings and overhangs that floorgrid cannot see from above
         float x0 = 0, x1 = 0, z0 = 0, z1 = 0, yb = 0, st = 50;
         std::sscanf(buf + 9, "%f %f %f %f %f %f", &x0, &x1, &z0, &z1, &yb, &st);
         if (st < 5) st = 5;
@@ -1705,9 +1601,6 @@ void script_test_command2(const char* cmd) {
         coll_query2() = sq;
         coll_hit2() = sh;
     } else if (std::strncmp(buf, "grapples", 8) == 0) {
-        // every grapple point (0x58d7e0 +0xc ring, {next, prev, point}; +0 the active ring): its
-        // instance's definition name, joint, world position (grapple_point_matrix2), reach (+8 data +0x24), view cone
-        // (+0x28), flags (+0x10) and whether it is on the active ring
         auto gw = [](u32 a, u32 off) { return u32(*ptr<be<u32>>(a + off)); };
         for (const u32 head : {addr_of(g_0058d7e0), addr_of(g_0058d7e0) + 0xc})
         for (u32 n = gw(head, 0); n && n != head; n = gw(n, 0)) {
@@ -1723,7 +1616,7 @@ void script_test_command2(const char* cmd) {
                          f32(m.m[14]), data ? f32(*ptr<be<f32>>(data + 0x24)) : 0.0f,
                          data ? f32(*ptr<be<f32>>(data + 0x28)) : 0.0f, gw(pt, 0x10), grapple_point_active2(pt));
         }
-    } else if (std::strncmp(buf, "fire ", 5) == 0) {   // "fire <name>[,<name>...]"
+    } else if (std::strncmp(buf, "fire ", 5) == 0) {
         for (const char* p = buf + 5; *p;) {
             const char* end = std::strchr(p, ',');
             const size_t len = end ? size_t(end - p) : std::strlen(p);
@@ -1738,4 +1631,4 @@ void script_test_command2(const char* cmd) {
         }
     }
 }
-}  // namespace gowc::game
+}

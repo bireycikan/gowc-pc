@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CMPVEGravity_modifierPV (vt 0x4d8ad8).
 #include "gow1/fx/eval.h"
 #include "gow1/assets/asset_path.h"
 #include "gow1/fx/sound_params.h"
@@ -12,7 +11,7 @@ namespace gowc::fx {
 
 struct CmpveGravity {
     bep<const void> vt;              // +0x00
-    SharedPtr<VectorEval> force;     // +0x04  property 0x95a01c3b
+    SharedPtr<VectorEval> force;     // +0x04
 };
 GOWC_OFFSET(CmpveGravity, force, 0x04);
 GOWC_SIZE(CmpveGravity, 0x0c);
@@ -96,4 +95,4 @@ u32 cmpve_gravity_serialize(CmpveGravity* self, EvalBinWriter* w, void* helper) 
     }
     return start + u32(w->base);
 }
-}  // namespace gowc::fx
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Flash player (see flash_player.h).
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
@@ -12,19 +11,17 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::u8 g_0069e7e8[0x40];   // +0x18: the flash parts' class 8 array (data_static_init.cpp)
+extern gowc::u8 g_0069e7e8[0x40];
 }
 
 namespace gowc::engine {
 
-void c13_part_base(C13Part* o, const ObjDef* def, void* class8);   // 0x1872fc (c13_record.cpp)
+void c13_part_base(C13Part* o, const ObjDef* def, void* class8);
 
 FlashPoolSlot g_flash_pools[5] = {   // @gow1 0052b498
     {0x20, 500, nullptr}, {0x40, 100, nullptr}, {0x90, 0xdc, nullptr}, {0x120, 0x14, nullptr}, {0x200, 6, nullptr},
 };
 
-// the PS2 clock in 512-cycle units, carried past 32 bits into total_a (the carry is 0x10000; as in
-// system_class.cpp)
 u32 flash_clock() {
     const u32 t = u32(ps2clock::cycles() >> 9);
     auto& c = ps2clock::g_clock;
@@ -41,7 +38,7 @@ void* flash_alloc(u32 size) {
     return nullptr;
 }
 
-// @gow1 0017b878  (a pointer outside every pool is left alone)
+// @gow1 0017b878
 void flash_free(void* p) {
     const u32 a = addr_of(p);
     for (FlashPoolSlot& s : g_flash_pools) {
@@ -53,7 +50,7 @@ void flash_free(void* p) {
     }
 }
 
-// @gow1 00174524  src: added at the front of the list under `prefix`; null: the source named `prefix` unlinked
+// @gow1 00174524
 void flash_player_set_source(FlashPlayer* p, const char* prefix, FlashVarSource* src) {
     if (src) {
         src->prefix = prefix;
@@ -72,8 +69,7 @@ void flash_player_set_source(FlashPlayer* p, const char* prefix, FlashVarSource*
     }
 }
 
-// @gow1 00180acc  a sprite placed (by instance name) in one of `sprite`'s frames: the placed character's
-// sprite definition (kind 7), else null
+// @gow1 00180acc
 u8* flash_sprite_find_in(FlashPlayer* p, u8* sprite, const char* name) {
     const u16 frames = u16(*reinterpret_cast<be<u16>*>(sprite + 2));
     if (!frames) return nullptr;
@@ -98,7 +94,7 @@ u8* flash_sprite_find_in(FlashPlayer* p, u8* sprite, const char* name) {
     return nullptr;
 }
 
-// @gow1 00180c78  a named sprite: placed in the root, else in any sprite definition (first found)
+// @gow1 00180c78
 u8* flash_sprite_find(FlashPlayer* p, const char* name) {
     if (u8* s = flash_sprite_find_in(p, p->movie->p7.get(), name)) return s;
     FlpMovie* m = p->movie.get();
@@ -112,7 +108,7 @@ u8* flash_sprite_find(FlashPlayer* p, const char* name) {
     return nullptr;
 }
 
-// @gow1 00180d74  the first button (character kind 1) placed in the named sprite that has a resolved name
+// @gow1 00180d74
 u8* flash_button_find(FlashPlayer* p, const char* sprite_name) {
     u8* sprite = flash_sprite_find(p, sprite_name);
     if (!sprite) return nullptr;
@@ -140,7 +136,7 @@ u8* flash_button_find(FlashPlayer* p, const char* sprite_name) {
     return nullptr;
 }
 
-// @gow1 0017b244  the name of the instance the player's model belongs to (its definition +0xc)
+// @gow1 0017b244
 const char* flash_inst_model_name(FlashInst* f) {
     Obj* model = f->player->model.get();
     const u8* def = reinterpret_cast<const u8*>(model->owner->def.get());
@@ -158,7 +154,7 @@ void flash_inst_set_source(FlashInst* f, const char* prefix, FlashVarSource* src
 // @gow1 0017b238
 Obj* flash_inst_model(FlashInst* f) { return f->player->model.get(); }
 
-// @gow1 00181e50  the model's instance destroyed, the flash instance deactivated and destroyed
+// @gow1 00181e50
 void flash_inst_stop(FlashInst* f) {
     if (!f) return;
     Instance* owner = flash_inst_model(f)->owner.get();
@@ -170,8 +166,7 @@ void flash_inst_stop(FlashInst* f) {
     fc->vt->destroy(fc, f);
 }
 
-// @gow1 00181c9c  the named instance's movie "FLP_<name>" started on it: a new flash instance drawn on the
-// instance's first model, activated (null: no such instance or movie)
+// @gow1 00181c9c
 FlashInst* flash_inst_start(const char* name) {
     char buf[64];
     std::strcpy(buf, name);
@@ -198,7 +193,7 @@ void flash_inst_construct(FlashInst* f, const ObjDef* def) {
     auto* p = static_cast<FlashPlayer*>(mem::heap_alloc(mem::heap_current(), 0xd38, 0x10));
     Mat4* const mats[3] = {&p->m0, &p->m1, &p->m2};
     for (Mat4* m : mats) {
-        for (u32 i = 0; i < 16; ++i) m->m[i] = (i % 5) == 0 ? 1.0f : 0.0f;   // identity
+        for (u32 i = 0; i < 16; ++i) m->m[i] = (i % 5) == 0 ? 1.0f : 0.0f;
     }
     for (auto& c : p->cx) c = 0x100;
     p->movie = reinterpret_cast<FlpMovie*>(const_cast<ObjDef*>(def));
@@ -226,15 +221,14 @@ void flash_inst_construct(FlashInst* f, const ObjDef* def) {
     for (auto& o : f->objs) o = nullptr;
 }
 
-// @gow1 00183080 @gow2-open 00277c1c  (class 33's server: alloc)
+// @gow1 00183080 @gow2-open 00277c1c
 ObjHdr* flash_inst_make(ObjClass*, const ObjDef* def) {
     auto* f = static_cast<FlashInst*>(mem::heap_alloc(mem::heap_current(), 0xf0, 0x10));
     flash_inst_construct(f, def);
     return f;
 }
 
-// @gow1 00182024 @gow1 00181430  the player's buffer, root and the instance's display objects destroyed, the player freed,
-// the instance detached
+// @gow1 00182024 @gow1 00181430
 void flash_inst_release(FlashInst* f) {
     FlashPlayer* p = f->player.get();
     if (p->view) mem::free(p->view.get());
@@ -252,11 +246,11 @@ void flash_inst_release(FlashInst* f) {
     obj_detach(f);
 }
 
-// @gow1 00182124 @gow2-open 00276d28  (class 33's server: free)
+// @gow1 00182124 @gow2-open 00276d28
 void flash_inst_free(ObjClass*, ObjHdr* o) {
     if (!o) return;
     flash_inst_release(static_cast<FlashInst*>(o));
     mem::free(o);
 }
 
-}  // namespace gowc::engine
+}

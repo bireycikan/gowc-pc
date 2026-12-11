@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the world's levels (GOW1: src/gow1/engine/world_class.cpp,
-// world_level.h). A GOW2 level definition is 0x68 bytes (a word more before the level heap), and a level is 0x1ec
-// bytes: sixteen "current level" words, two 34-entry pool tables, and a list of its sound banks at +0x1e4.
 #include <cstring>
 
 #include "gow1/engine/frame_registry.h"
@@ -14,39 +11,38 @@
 #include "gow2/engine/level_file.h"
 
 extern "C" {
-extern gowc::u8 g_007eec70[0x94];    // +0x8c a list of {next, prev, level} records (instance_level2.cpp g_child_slot)
-extern gowc::be<gowc::u32> g_007eed04;   // ... their pool
-extern gowc::be<gowc::u32> g_007f43b0;   // the Fog effect (draw_system.cpp)
-extern gowc::be<gowc::u32> g_007eed00;   // the records' list tail (0x7eec70 + 0x90)
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
+extern gowc::u8 g_007eec70[0x94];
+extern gowc::be<gowc::u32> g_007eed04;
+extern gowc::be<gowc::u32> g_007f43b0;
+extern gowc::be<gowc::u32> g_007eed00;
+extern gowc::be<gowc::u32> g_006b9ce8;
 }
 
 namespace gowc::engine {
-void light_bind_target2(void* light);   // 0x27d098 (lights_server.cpp)
+void light_bind_target2(void* light);
 
-// a GOW2 world level (0x1ec)
 struct WorldLevel2 : System {
-    be<u32> _2c;                 // 0x2c 1
+    be<u32> _2c;                 // 0x2c
     be<u32> _30;                 // 0x30
     bep<u8> def;                 // 0x34
     SelfRing ring;               // 0x38
     bep<ObjClass> parent;        // 0x40
     be<u32> _44;                 // 0x44
-    bep<u8> registry;            // 0x48 GOW2: the module set (module_records2.cpp), not a registry frame
+    bep<u8> registry;            // 0x48
     bep<u8> sounds;              // 0x4c
-    be<u32> current[16];         // 0x50 levels current when it was made (level_note_current2)
-    be<u32> _90, _94;            // 0x90 the definition's +0x50 / +0x54
+    be<u32> current[16];         // 0x50
+    be<u32> _90, _94;            // 0x90
     bep<u8> memory;              // 0x98
     bep<mem::Heap> heap;         // 0x9c
-    be<u32> nodes;               // 0xa0 node pool: the world's new one, else the current level's
+    be<u32> nodes;               // 0xa0
     SelfRing ring2;              // 0xa4
     be<u32> pools[34];           // 0xac
     be<u32> pools2[34];          // 0x134
-    be<u32> _1bc;                // 0x1bc a ring of the class-3 sub-type-1 objects loaded (head made on the first)
-    be<u32> outer;               // 0x1c0 the level stack's +0x44 word
+    be<u32> _1bc;                // 0x1bc
+    be<u32> outer;               // 0x1c0
     SkipMap instances;           // 0x1c4
     be<u32> _1d8, _1dc, _1e0;    // 0x1d8
-    SelfRing banks;              // 0x1e4 its sound banks (sound_banks.cpp)
+    SelfRing banks;              // 0x1e4
 };
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
@@ -58,16 +54,15 @@ GOWC_OFFSET(WorldLevel2, banks, 0x1e4);
 #pragma clang diagnostic pop
 GOWC_SIZE(WorldLevel2, 0x1ec);
 
-void module_set_free2(bep<DList>* set);   // 0x23322c (module_records2.cpp)
-}  // namespace gowc::engine
+void module_set_free2(bep<DList>* set);
+}
 namespace gowc::render {
-void material_bind_linked2(u8* m);   // 0x2dc930 (render/material.cpp)
-}  // namespace gowc::render
+void material_bind_linked2(u8* m);
+}
 namespace gowc::engine {
 
 namespace {
 
-// a ring of 12-byte pool_12 nodes emptied (the nodes back to the pool, the head self-linked)
 void self_ring_release2(SelfRing* head) {
     for (SelfRing* n = head->next.get(); n != head;) {
         SelfRing* next = n->next.get();
@@ -78,7 +73,6 @@ void self_ring_release2(SelfRing* head) {
     head->prev = head;
 }
 
-// a pool ring's nodes back to pool_12 and its head freed
 void pool_ring_free2(u32 at) {
     auto* head = ptr<SelfRing>(at);
     if (!head) return;
@@ -86,9 +80,9 @@ void pool_ring_free2(u32 at) {
     mem::free_checked(head);
 }
 
-}  // namespace
+}
 
-// @gow2 00252c38  the level's record (if it has one: key) taken out of the list at 0x7eec70 + 0x8c (new in GOW2)
+// @gow2 00252c38
 void level_record_forget2(ObjClass* l, u32 key) {
     if (!key) return;
     auto* head = reinterpret_cast<SelfRing*>(g_007eec70 + 0x8c);
@@ -103,16 +97,14 @@ void level_record_forget2(ObjClass* l, u32 key) {
     }
 }
 
-// @gow2 002c29fc  the fog's per-level state cleared
+// @gow2 002c29fc
 void fog_level_reset2(u8* fog) {
     fog[0x13c] = 0;
     *reinterpret_cast<be<u32>*>(fog + 0x158) = 0u;
     *reinterpret_cast<be<u32>*>(fog + 0x154) = 0u;
 }
 
-// @gow2 002bd064 @gow2 002bc7a8  GOW1 world_level_dtor 0x1d0508: as GOW1's, plus its record (_1dc) forgotten, the
-// module set (+0x48) in place of the registry frame, its sound banks (+0x1e4) destroyed, one more pool ring (+0x1bc)
-// and the fog reset; no +0x44 block. Then the base's destructor (inlined: ring, table 0x511630)
+// @gow2 002bd064 @gow2 002bc7a8
 void world_level_dtor2(ObjClass* c) {
     auto* l = reinterpret_cast<WorldLevel2*>(c);
     u8* self = reinterpret_cast<u8*>(l);
@@ -125,7 +117,7 @@ void world_level_dtor2(ObjClass* c) {
     SelfRing* r2 = &l->ring2;
     for (SelfRing* n = r2->next.get(); n != r2; n = n->next.get()) {
         const u32 rec = *reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(n) + 8);
-        const u32 fn = *ptr<be<u32>>(rec);       // (a PS3 function descriptor: here the function)
+        const u32 fn = *ptr<be<u32>>(rec);
         const u32 arg = *ptr<be<u32>>(rec + 4);
         reinterpret_cast<void (*)(u32)>(uintptr_t(fn))(arg);
     }
@@ -141,7 +133,6 @@ void world_level_dtor2(ObjClass* c) {
         if (RbNode* n = root->get()) rb_free_subtree(root, n);
         mem::free_checked(snd);
     }
-    // its sound banks: each destroys itself (linked through their +8)
     SelfRing* banks = &l->banks;
     for (SelfRing* n = banks->next.get(); n != banks;) {
         SelfRing* next = n->next.get();
@@ -157,11 +148,11 @@ void world_level_dtor2(ObjClass* c) {
     instance_cache_destroy(&l->instances);
     if (l->instances.head) skipmap_free(&l->instances);
     self_ring_release2(r2);
-    self_ring_release2(&l->ring);   // (the base's destructor, table 0x5175b0)
-    c->vt = &g_obj_class_root_vt;   // GOW2 0x511630
+    self_ring_release2(&l->ring);
+    c->vt = &g_obj_class_root_vt;
 }
 
-// @gow2 002bcc00  (the destructor inlined, then the level freed)
+// @gow2 002bcc00
 void world_level_destroy_self2(ObjClass* c) {
     world_level_dtor2(c);
     mem::free_checked(c);
@@ -177,9 +168,8 @@ bool world_level_construct_slot2(ObjClass* c, ObjHdr* o, const ObjDef*) {
     return true;
 }
 
-}  // namespace
+}
 
-// GOW2 0x517538 (GOW1 g_world_level_vt 0x4d6f30)
 const ObjClassVt g_world_level_vt2 = {
     world_level_dtor2, world_level_destroy_self2, world_level_register2, system_update_all, system_shutdown, system_create,
     system_activate, obj_class_update, system_deactivate, system_destroy, system_slot_28, system_slot_2c,
@@ -187,7 +177,7 @@ const ObjClassVt g_world_level_vt2 = {
     obj_class_slot_48, system_alloc, system_slot_50, system_free, world_level_construct_slot2, system_can_free,
     system_can_deactivate, system_can_activate, system_find_existing};
 
-// @gow2 002bba94 @gow2 002bb72c  GOW1 world_level_construct 0x1cf8bc over a 0x68-byte definition (world_level_make_def2)
+// @gow2 002bba94 @gow2 002bb72c
 void world_level_construct2(WorldLevel2* l, const be<u32>* d) {
     l->hdr.id = (u32(d[0]) & 0x0fffffff) | 0x40000000;
     l->hdr.state = kObjStateNew;
@@ -239,10 +229,9 @@ void world_level_construct2(WorldLevel2* l, const be<u32>* d) {
     l->_1d8 = 0;
     l->_1dc = 0;
     l->outer = u32(level_stack2().outer);
-    // (0x253394 with a null second argument returns at once)
 }
 
-// @gow2 002bbcf4  slot 0x4c: made on the level's own heap (the definition's +0x64)
+// @gow2 002bbcf4
 ObjHdr* world_level_alloc2(ObjClass*, const ObjDef* def) {
     mem::heap_push(ptr<mem::Heap>(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(def) + 0x64)));
     auto* l = static_cast<WorldLevel2*>(mem::alloc(sizeof(WorldLevel2)));
@@ -251,8 +240,7 @@ ObjHdr* world_level_alloc2(ObjClass*, const ObjDef* def) {
     return l ? &l->hdr : nullptr;
 }
 
-// @gow2 0042bb48  slot 0x28: a level's definition (0x68 bytes): the level-base definition, a cleared word, two more
-// words and the level heap being loaded; named after the record in the current level's frame (or the top frame)
+// @gow2 0042bb48
 ObjHdr* world_level_make_def2(ObjClass*, void* rec, const ObjDef* def) {
     const char* name = static_cast<const char*>(rec) + 8;
     LevelStack2& st = level_stack2();
@@ -272,7 +260,7 @@ ObjHdr* world_level_make_def2(ObjClass*, void* rec, const ObjDef* def) {
     o[0x13] = 0u;
     o[0x14] = u32(d[0xc]);
     o[0x15] = u32(d[0xd]);
-    std::memcpy(o + 0x16, lh, sizeof(LevelHeap));   // +0x58
+    std::memcpy(o + 0x16, lh, sizeof(LevelHeap));
     ObjClass* wc = world_class();
     void* frame;
     if (!wc->vt->slot_48(wc)) {
@@ -290,7 +278,6 @@ ObjHdr* world_level_make_def2(ObjClass*, void* rec, const ObjDef* def) {
 
 
 namespace {
-// a new node at the front of a level's ring (GOW1 world_class.cpp level_ring_add); head: the level + ring_off
 void ring_add2(u8* l, u32 ring_off, ObjClass* object) {
     auto* head = reinterpret_cast<LevelLinkRing*>(l + ring_off);
     auto* n = static_cast<LevelLinkRing*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
@@ -302,16 +289,13 @@ void ring_add2(u8* l, u32 ring_off, ObjClass* object) {
     n->next = first;
     first->prev = n;
 }
-}  // namespace
+}
 
-void level_note_current2(u8* level, u32 cur);   // 0x2ba9f8 (level_file.cpp)
+void level_note_current2(u8* level, u32 cur);
 
-// GOW1 world_class.cpp level_construct_obj (inlined in each GOW2 slot 0x58) over a level whose ring, definition and
-// parent words are at ring_off / def_off / parent_off: a slot in the level set's bank, hung under its parent
-// level, the objects its definition lists made inside it
 void level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def, u32 ring_off, u32 def_off, u32 parent_off) {
     auto* d = reinterpret_cast<LevelObjDef*>(const_cast<ObjDef*>(def));
-    ObjClass* lo = sub_of_hdr(o);   // (the PS3 calls through a null level)
+    ObjClass* lo = sub_of_hdr(o);
     auto* l = reinterpret_cast<u8*>(lo);
     lo->vt->register_class(lo);
     auto* lc = static_cast<LevelClass*>(c);
@@ -343,21 +327,19 @@ void level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def, u32 ring_of
             auto* pd = static_cast<LevelObjDef*>(find_named(d->parent));
             parent = pd && pd->level ? reinterpret_cast<u8*>(sub_of_hdr(pd->level.get())) : nullptr;
         }
-        // (an unknown name: the PS3 links into the ring offset of address 0)
         if (parent) ring_add2(parent, ring_off, lo);
     }
     auto* deps = static_cast<LevelLinkRing*>(d->deps.get());
     if (deps) {
         ws->vt->slot_40(ws, o);
         for (LevelLinkRing* n = deps->next; n != deps; n = n->next) {
-            auto* od = reinterpret_cast<const ObjDef*>(n->object.get());   // a {next, prev, ObjDef*} ring
+            auto* od = reinterpret_cast<const ObjDef*>(n->object.get());
             ObjClass* m = class_by_type(obj_class(od->id));
             ObjHdr* h = m->vt->create(m, od);
             if (s32(u32(od->id)) >= 0) {
                 ObjClass* hm = obj_class_of(h);
                 hm->vt->activate(hm, h);
             } else {
-                // a level of another class: one of this level's, entered now
                 ring_add2(l, ring_off, h ? sub_of_hdr(h) : nullptr);
                 if (obj_class(h->id) != obj_type(c->hdr.id)) {
                     ObjClass* hm = obj_class_of(h);
@@ -369,15 +351,13 @@ void level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def, u32 ring_of
     }
 }
 
-// @gow2 00429b50  slot 0x58 (GOW1 world_level_base_construct_obj 0x3922fc): level_construct_obj2 over a world level
-// (ring +0x38, definition +0x34, parent +0x40) without noting the world's current level (checked against the asm)
+// @gow2 00429b50
 bool world_level_base_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj2(c, o, def, 0x38, 0x34, 0x40);
     return true;
 }
 
-// @gow2 0042c1d8  slot 0x58 (GOW1 world_level_construct_obj 0x397858): level_construct_obj2, then the world's
-// current level noted in its sixteen words
+// @gow2 0042c1d8
 bool world_level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     level_construct_obj2(c, o, def, 0x38, 0x34, 0x40);
     ObjClass* ws = ptr<ObjClass>(static_cast<LevelClass*>(c)->world);
@@ -385,11 +365,10 @@ bool world_level_construct_obj2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     return true;
 }
 
-// @gow2 0042a408  world slot 0x40 (GOW1 world_push 0x391e68): a level is entered: its heap and sound context, the
-// world's level stack (a byte index in GOW2), its objects' other classes told (slot 0x40); no registry frame
+// @gow2 0042a408
 void world_push2(ObjClass* c, ObjHdr* level) {
     auto* w = reinterpret_cast<World*>(c);
-    ObjClass* lc = level ? sub_of_hdr(level) : nullptr;   // (null: the PS3 reads the words at 0x9c / 0x4c)
+    ObjClass* lc = level ? sub_of_hdr(level) : nullptr;
     auto* l = reinterpret_cast<WorldLevel2*>(lc);
     mem::heap_push(l->heap);
     sound_context_push(addr_of(l->sounds.get()));
@@ -407,13 +386,12 @@ void world_push2(ObjClass* c, ObjHdr* level) {
     }
 }
 
-// @gow2 004295b8  world slot 0x44 (GOW1 world_pop 0x391594): the level on top left: its objects' other classes
-// told (slot 0x44), its sound context and heap left; the level's header
+// @gow2 004295b8
 ObjHdr* world_pop2(ObjClass* c) {
     auto* w = reinterpret_cast<World*>(c);
     const s32 t = w->top;
     w->top = s8(t - 1);
-    ObjClass* lc = t < 0 ? nullptr : w->levels[t].get();   // (the PS3 reads through null when empty)
+    ObjClass* lc = t < 0 ? nullptr : w->levels[t].get();
     auto* head = reinterpret_cast<LevelLinkRing*>(reinterpret_cast<u8*>(lc) + 0x38);
     const u32 type = obj_type(lc->hdr.id);
     for (LevelLinkRing* r = head->next; r != head; r = r->next) {
@@ -428,10 +406,9 @@ ObjHdr* world_pop2(ObjClass* c) {
     return hdr_of_sub(lc);
 }
 
-// @gow2 002bb3ac  slot 0x54 (GOW1 world_level_free 0x1cf200): the level destroys itself, then the dyna pools on its
-// heap (new in GOW2), the heap and the memory the heap was in go
+// @gow2 002bb3ac
 void world_level_free2(ObjClass*, ObjHdr* o) {
-    auto* l = o ? reinterpret_cast<WorldLevel2*>(sub_of_hdr(o)) : nullptr;   // (null: the PS3 reads 0x98 / 0x9c)
+    auto* l = o ? reinterpret_cast<WorldLevel2*>(sub_of_hdr(o)) : nullptr;
     u8* memory = l->memory.get();
     mem::Heap* heap = l->heap.get();
     if (o) {
@@ -443,9 +420,7 @@ void world_level_free2(ObjClass*, ObjHdr* o) {
     mem::free(memory);
 }
 
-// @gow2 00253394  a record for the level and its key (once): the OR of the key's 64-bit masks (+0x20, every 0x40
-// until a zero one), the highest bit of it and how many masks, at the end of the list at 0x7eec70 + 0x8c (its
-// 0x128-byte pool made on first use)
+// @gow2 00253394
 void level_record_add2(ObjClass* l, u32 key) {
     if (!key) return;
     auto* head = reinterpret_cast<SelfRing*>(g_007eec70 + 0x8c);
@@ -474,10 +449,7 @@ void level_record_add2(ObjClass* l, u32 key) {
     tail->next = link;
 }
 
-// @gow2 002539f0  the level's record (new in GOW2): the objects its key names made once the level is entered. After
-// the key's masks (and the zero one) come entries of 0x1c bytes {slot, name}, up to a zero slot; each name is found
-// in the level and made, kept at the record's +0x28 + 4 * slot. Nothing when the record is missing or the first
-// entry's slot is already filled.
+// @gow2 002539f0
 void level_record_objects_make2(ObjClass* l) {
     auto* head = reinterpret_cast<SelfRing*>(g_007eec70 + 0x8c);
     u8* r = nullptr;
@@ -500,7 +472,7 @@ void level_record_objects_make2(ObjClass* l) {
     }
 }
 
-// @gow2 002526b8  the level's record (if it has a key) marked entered (+0x10)
+// @gow2 002526b8
 void level_record_enter2(ObjClass* l, u32 key) {
     if (!key) return;
     auto* head = reinterpret_cast<SelfRing*>(g_007eec70 + 0x8c);
@@ -512,8 +484,7 @@ void level_record_enter2(ObjClass* l, u32 key) {
     }
 }
 
-// @gow2 0022f634  GOW1 level_push_entered 0x13d1a4: the word appended to the default level's list (count at
-// 0x1058, entries from 0x83c)
+// @gow2 0022f634
 void level_push_entered2(u8* level, u32 value) {
     if (!value) return;
     auto& n = *reinterpret_cast<be<u32>*>(level + 0x1058);
@@ -522,14 +493,12 @@ void level_push_entered2(u8* level, u32 value) {
     *reinterpret_cast<be<u32>*>(level + 0x83c + 4 * i) = value;
 }
 
-// @gow2 0022f664  GOW1 level_pop_entered 0x13d1d4 (shape: the count is at 0x1058): an entered level's word taken
-// off the default level's list (the later ones move down); the count drops by one even when the word is not there
-// (then the entry after the last is cleared)
+// @gow2 0022f664
 void level_pop_entered2(u8* level, u32 value) {
     if (!value) return;
     auto word = [&](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(level + off); };
     const s32 n = s32(u32(word(0x1058)));
-    s32 at = 0;   // the entry cleared
+    s32 at = 0;
     if (n > 0) {
         s32 i = 0;
         while (i < n && u32(word(0x83c + 4 * u32(i))) != value) ++i;
@@ -544,7 +513,7 @@ void level_pop_entered2(u8* level, u32 value) {
     word(0x83c + 4 * u32(at)) = 0u;
 }
 
-// @gow2 00252994  the level's record (if it has a key) marked left (+0x10 cleared; level_record_enter2's pair)
+// @gow2 00252994
 void level_record_leave2(ObjClass* l, u32 key) {
     if (!key) return;
     auto* head = reinterpret_cast<SelfRing*>(g_007eec70 + 0x8c);
@@ -562,11 +531,9 @@ void activate_hdr2(ObjHdr* h) {
     ObjClass* m = obj_class_of(h);
     m->vt->activate(m, h);
 }
-}  // namespace
+}
 
-// @gow2 002bc2e0  GOW1 world_level_enter 0x1cfd08: its manager's slot 0x40, the object its definition left (_1e0)
-// made, hung on its ring and activated, its lights and materials bound (their linked objects activated), its
-// record (_1dc) added, the world's slot 0x44. (GOW2 makes the instance cache in the constructor.)
+// @gow2 002bc2e0
 void world_level_enter2(WorldLevel2* l) {
     ObjClass* m = obj_class_of(&l->hdr);
     m->vt->slot_40(m, &l->hdr);
@@ -614,8 +581,7 @@ void world_level_enter2(WorldLevel2* l) {
     w->vt->slot_44(w);
 }
 
-// @gow2 002bc654  slot 0x64 (GOW1 world_level_can_activate 0x1d0074): one more user; the first activates its
-// ring's objects and enters it, its word (_1d8) to the default level's entered list, its record marked
+// @gow2 002bc654
 bool world_level_can_activate2(ObjClass*, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<WorldLevel2*>(sub_of_hdr(o)) : nullptr;
     l->_30 = u32(l->_30) + 1;
@@ -632,9 +598,7 @@ bool world_level_can_activate2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow2 002bbd68  slot 0x60 (GOW1 world_level_can_deactivate 0x1cfb4c, near): a world level is let go only by its
-// last user (_30): its objects still active are deactivated, its word (_1d8) leaves the default level's entered list
-// and its record (_1dc) is marked left; while others use it: false (a level marked for destruction: _2c one less)
+// @gow2 002bbd68
 bool world_level_can_deactivate2(ObjClass*, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<WorldLevel2*>(sub_of_hdr(o)) : nullptr;
     l->_30 = u32(l->_30) - 1;
@@ -647,7 +611,7 @@ bool world_level_can_deactivate2(ObjClass*, ObjHdr* o) {
         LevelLinkRing* next = n->next;
         ObjClass* child = n->object.get();
         ObjHdr* h = child ? &child->hdr : nullptr;
-        if (h && (u16(h->state) & kObjStateActive)) {   // (the PS3 reads a null one at 4)
+        if (h && (u16(h->state) & kObjStateActive)) {
             ObjClass* m = obj_class_of(h);
             m->vt->deactivate(m, h);
         }
@@ -658,8 +622,7 @@ bool world_level_can_deactivate2(ObjClass*, ObjHdr* o) {
     return true;
 }
 
-// @gow2 0042bf04  slot 0x5c (GOW1 world_level_can_free 0x397584): the instance cache always freed; the last
-// definition gone (_2c), the common free (level_free_common, inlined)
+// @gow2 0042bf04
 bool world_level_can_free2(ObjClass* c, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<WorldLevel2*>(sub_of_hdr(o)) : nullptr;
     instance_cache_destroy(&l->instances);
@@ -670,34 +633,29 @@ bool world_level_can_free2(ObjClass* c, ObjHdr* o) {
     return true;
 }
 
-// ---- the level records' frame: +0x20 a 64-bit mask of the record's slots wanted this frame,
-// +0x28 the slots' objects (0x40)
-
 namespace {
 u8* level_record_first() { return reinterpret_cast<u8*>(reinterpret_cast<SelfRing*>(g_007eec70 + 0x8c)->next.get()); }
 bool level_record_end(u8* r) { return r == g_007eec70 + 0x8c; }
 u8* level_record_next(u8* r) { return reinterpret_cast<u8*>(reinterpret_cast<SelfRing*>(r)->next.get()); }
 be<u64>& level_record_mask(u8* r) { return *reinterpret_cast<be<u64>*>(r + 0x20); }
 ObjClass* class_of_hdr(ObjHdr* h) { return obj_class_by_index(u16(u32(h->id) & 0xffff)); }
-}  // namespace
+}
 
-// @gow2 00252718  the frame's start: the records' pool made on first use, every record's mask cleared
+// @gow2 00252718
 void level_records_begin2() {
     if (!u32(g_007eed04))
         g_007eed04 = addr_of(mem::pool_create(mem::heap_current(), 0x128, 2, 0, 8));
     for (u8* r = level_record_first(); !level_record_end(r); r = level_record_next(r)) level_record_mask(r) = 0;
 }
 
-// @gow2 002527b0  slot `bit` wanted in every record of `level`
+// @gow2 002527b0
 void level_records_want2(s32 bit, u32 level) {
     const u64 b = u64(1) << (u32(bit) & 63);
     for (u8* r = level_record_first(); !level_record_end(r); r = level_record_next(r))
         if (u32(*reinterpret_cast<be<u32>*>(r + 8)) == level) level_record_mask(r) = u64(level_record_mask(r)) | b;
 }
 
-// @gow2 0025280c  the slots of every record whose boxes hold the point: the record's key lists
-// (+0x18) boxes of 0x40 bytes {lo[4], hi[4], u64 slots}; p clamped into the box (min with hi, then max with lo,
-// component by component) and left unchanged ORs the box's slots into the record's mask
+// @gow2 0025280c
 void level_records_want_at2(Vec4 p) {
     const f32 x = p.x, y = p.y, z = p.z, w = p.w;
     for (u8* r = level_record_first(); !level_record_end(r); r = level_record_next(r)) {
@@ -722,9 +680,7 @@ void level_records_want_at2(Vec4 p) {
     }
 }
 
-// @gow2 00253b98  each entered record's slots up to its highest bit: a wanted slot's object made when missing (the
-// slot's name from the key's name list for the count's mask set: entries of 0x1c bytes {slot, name}, found in the
-// record's level, created inside it) and activated; an unwanted one deactivated
+// @gow2 00253b98
 void level_records_update2() {
     for (u8* r = level_record_first(); !level_record_end(r); r = level_record_next(r)) {
         if (u32(*reinterpret_cast<be<u32>*>(r + 0x10)) == 0) continue;
@@ -771,8 +727,7 @@ void level_records_update2() {
     }
 }
 
-// @gow2 002bab20  (new in GOW2) a loaded class-3 object of sub-type 1 appended to the world level's ring at +0x1bc:
-// the head (8 bytes: next, prev) made on the first, the 12-byte node {next, prev, object} from the node pool
+// @gow2 002bab20
 void world_level_obj_add2(ObjClass* level, ObjHdr* o) {
     auto* l = reinterpret_cast<WorldLevel2*>(level);
     auto* head = ptr<SelfRing>(u32(l->_1bc));
@@ -793,15 +748,11 @@ void world_level_obj_add2(ObjClass* level, ObjHdr* o) {
     last->next = node;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// a level kept loaded (level_queue2.cpp's kLvl2ActivateStep with arg 4)
-
 struct InstanceLevel;
-void instance_level_detach_all2(InstanceLevel* l);   // 0x255bf0 (instance_level2.cpp)
-void c13_global_parts_release2();                    // 0x28eacc (c13_frame2.cpp)
+void instance_level_detach_all2(InstanceLevel* l);
+void c13_global_parts_release2();
 
-// @gow2 002bb98c  (GOW1 world_level_pools_destroy 0x1cf7b8) every class's pool ring taken down (its pools destroyed,
-// its nodes given back, the head freed), the slot and its second-table twin (+0x134) cleared
+// @gow2 002bb98c
 void world_level_pools_destroy2(ObjClass* c) {
     auto* l = reinterpret_cast<WorldLevel2*>(c);
     for (s32 i = 0; i < 34; ++i) {
@@ -814,7 +765,7 @@ void world_level_pools_destroy2(ObjClass* c) {
             n = next;
         }
         head = ptr<SelfRing>(u32(l->pools[i]));
-        if (head) {   // (a pool's destruction may have cleared it)
+        if (head) {
             for (SelfRing* n = head->next.get(); n != head;) {
                 SelfRing* next = n->next.get();
                 mem::pool_free(mem::g_heaps.pool_12.get(), n);
@@ -828,13 +779,7 @@ void world_level_pools_destroy2(ObjClass* c) {
     }
 }
 
-// @gow2 002bbf34  (GOW1 world_level_empty 0x1d01c0) a world level emptied in place, to be kept loaded: its manager's
-// slot 0x40 told, marked (state bit 2), its instance cache dropped and made again, its record (_1dc) forgotten; every
-// instance level of its ring has its attached instances detached; then over the ring: the light levels (class 6) and
-// material levels (class 8) clear a word of each of their objects (+0xe4 / +0x4c: 0x27d01c / 0x2dae04), and each
-// instance level (class 1) is noted (+0x1e0: its definition), taken out of the ring, deactivated when active and
-// destroyed. Then the world's slot 0x44, the +0x1d8 object's +0x44 slot 0x38, the fog reset, the global particle
-// systems' parts let go, +0x44 cleared, the pools taken down and the state's bit 2 cleared
+// @gow2 002bbf34
 void world_level_empty2(ObjClass* c) {
     auto* l = reinterpret_cast<WorldLevel2*>(c);
     ObjClass* mgr = class_by_type(obj_class(u32(l->hdr.id)));
@@ -855,12 +800,12 @@ void world_level_empty2(ObjClass* c) {
         const u32 cls = obj_class(u32(o->hdr.id));
         if (cls == 6) {
             for (ObjLink* k = o->active.get(); k; k = k->next.get())
-                *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(obj_from_active_link(k)) + 0xe4) = 0u;   // 0x27d01c
+                *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(obj_from_active_link(k)) + 0xe4) = 0u;
         } else if (cls == 8) {
             for (ObjLink* k = o->active.get(); k; k = k->next.get())
-                *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(obj_from_active_link(k)) + 0x4c) = 0u;   // 0x2dae04
+                *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(obj_from_active_link(k)) + 0x4c) = 0u;
         } else if (cls == 1) {
-            l->_1e0 = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0x7c));   // its definition
+            l->_1e0 = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0x7c));
             SelfRing* found = nullptr;
             for (SelfRing* m = head->next.get(); m != head; m = m->next.get()) {
                 if (u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(m) + 8)) == addr_of(o)) {
@@ -868,7 +813,7 @@ void world_level_empty2(ObjClass* c) {
                     break;
                 }
             }
-            if (found) {   // (none: the PS3 unlinks address 0)
+            if (found) {
                 SelfRing* prev = found->prev.get();
                 SelfRing* after = found->next.get();
                 prev->next = after;
@@ -896,4 +841,4 @@ void world_level_empty2(ObjClass* c) {
     l->hdr.state = u16(u16(l->hdr.state) & ~2u);
 }
 
-}  // namespace gowc::engine
+}

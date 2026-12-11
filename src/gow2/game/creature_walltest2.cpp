@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the creature's wall tests (GOW1 src/gow1/rope/creature_walltest.cpp):
-// the two-segment probe 0x6b404 (GOW1 wall_ray_pair), the side test 0x6f708 (GOW1 creature_side_test) and the cling test 0x6d688 (GOW1 creature_cling_test). GOW2 fields:
-// +0x258 the wall's material, +0x264 its group, +0x240 its normal (GOW1 +0x224 / +0x230 / +0x20c), +0x26c / +0x270 the
-// ride (instance / joint, GOW1 +0x238 / +0x23c), +0x254 / +0x260 / +0x230 the ground's material / group / normal, +0x140
-// the height (GOW1 +0x138), +0x128 the body depth (GOW1 size.z), +0x134 the point height (GOW1 point.y); the transform
-// is at +0x50. A hit's group is its collision object's +0x48 and its ride instance the object's +0x18.
 #include <cmath>
 #include <cstdio>   // PC: test aid, GOWC_CLINGLOG
 #include <cstdlib>
@@ -12,9 +6,9 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006b9ce8;   // the default level (GOW1 0x563984)
-extern gowc::be<gowc::u32> g_00576838;   // the surface flag table's offset (a contact's material)
-extern gowc::be<gowc::u32> g_0057683c;   // the second flag word's offset (a contact's material)
+extern gowc::be<gowc::u32> g_006b9ce8;
+extern gowc::be<gowc::u32> g_00576838;
+extern gowc::be<gowc::u32> g_0057683c;
 extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_CLINGLOG
 }
 
@@ -52,18 +46,15 @@ V4 mid(const V4& a, const V4& b) {
               std::fmaf(b.w - a.w, 0.5f, a.w)};
 }
 
-// a material's surface flags (the PS3 reads 0 + the offset for a hit without one; taken as no flags here)
 u32 surface_flags2(u32 mat) { return mat != 0 ? u32(w(p8(mat + u32(g_00576838)), 0)) : 0u; }
 u32 hit_group(const CollHit2& h) { return u32(h.shape) != 0 ? u32(w(p8(h.shape), 0x48)) : 0u; }
 void ride_from(u8* c, const CollHit2& h) {
     w(c, 0x26c) = u32(h.shape) != 0 ? u32(w(p8(h.shape), 0x18)) : 0u;
     w(c, 0x270) = u32(u16(h._30));
 }
-}  // namespace
+}
 
-// @gow2 0006b404  (GOW1 wall_ray_pair 0x4ad0c) two segments from pts[2], to pts[0] and to pts[1] (the caller set up the
-// query): each hit is copied to hits[i] and its material to mats[i]. Result: 1 / 2 the first hit without / with a
-// material matching `flags`; 4 / 8 the same for the second.
+// @gow2 0006b404
 u32 wall_ray_pair2(const engine::Vec4* pts, CollHit2* hits, u32* mats, u32 flags) {
     u32 r = 0;
     if (level_hit_segment2(u32(g_006b9ce8), pts[2], pts[0]) != 0) {
@@ -81,20 +72,7 @@ u32 wall_ray_pair2(const engine::Vec4* pts, CollHit2* hits, u32* mats, u32 flags
     return r;
 }
 
-// @gow2 0006f708  (GOW1 creature_side_test 0x4cd64) the walls in front of the creature: segments from p to both front
-// corners (half of row 0 * 16 to each side, 0.75 of the body depth forward; `back`: turned around), against surfaces
-// with flags 0x18 (`near`: 0x80218).
-// Both corners on one wall (normals within ~26 degrees): its material / group to +0x258 / +0x264; the wall (the two
-// normals, or +0x240 on a wall / hanging) upright enough (|row 1 . n| below 0.5) and a segment along its face hitting
-// it again with a surface flagged 0x80218 facing within ~32 degrees: the wall's normal from the three hits goes to
-// +0x240, p (when it moved) half the body depth out from between the corners; a surface without 0x80200 rides the
-// first corner's object: 1. One with it (a ladder-like wall) also drops p onto the ground below (a hit facing up over
-// 0.1; the ground's material / group / normal to +0x254 / +0x260 / +0x230, the ride cleared without a group): p.y the
-// hit + the point height unless already above (on the ground / a wall always): 1.
-// One corner on a wall: 0x18 (the first) / 0x28 (the second) with its material / group / normal.
-// `ledge`: the same from p raised by +0x140 - 1 against surface flag 8; one wall there with an upright facing is the
-// ledge's face: +0x240 its inward normal, p (when it moved) half the body depth out from it and +0x140 - 1 lower, the
-// ride the first corner's: 0x41. The result is masked with 0x79.
+// @gow2 0006f708
 u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s32 back, s32 near) {
     const V4 f0 = ld(from);
     const V4 r1 = ld_at(c + 0x60);
@@ -131,7 +109,6 @@ u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s3
 
     if ((r & 0xa) == 0xa) {
         ret = 0;
-        // both corners on one wall
         const V4 n0 = ld(h[0].normal), n1 = ld(h[1].normal);
         if (!(dot3(n1, n0) > 0.9f)) goto tail;
         w(c, 0x258) = u32(h[0].material);
@@ -154,8 +131,6 @@ u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s3
         if (!(dd >= -0.5f) || !(dd < 0.5f)) goto tail;
         CollHit2 fh;
         {
-            // a segment into the wall along its face: from p moved +0x140 - 1 down the face ((n x up) x n), 0.75 of
-            // the body depth along -n
             const f32 z0 = 0.0f;
             const f32 t0 = n.y * z0, t1 = n.x * z0;
             const f32 tz = n.x - t0;
@@ -184,7 +159,6 @@ u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s3
         }
         if (!(r & 0x20)) goto tail;
         {
-            // the wall's normal from the corners and the face hit
             const V4 cp = ld(fh.point);
             const V4 h0 = ld(h[0].point), h1 = ld(h[1].point);
             const V4 a = sub(h0, cp), b = sub(h1, cp);
@@ -214,7 +188,6 @@ u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s3
             return 1;
         }
         {
-            // a ladder-like wall: the ground under p
             const V4 pp = ld(*p);
             const f32 dy = pp.y - f0.y, dx = pp.x - f0.x, dz = pp.z - f0.z;
             f32 d = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
@@ -268,7 +241,6 @@ u32 creature_side_test2(u8* c, engine::Vec4* p, engine::Vec4 from, s32 ledge, s3
 
 tail:
     if (ledge != 0) {
-        // the ledge's face, from p raised by +0x140 - 1
         const f32 k = f32(f(c, 0x140)) - 1.0f;
         const V4 pp = ld(*p);
         const V4 lp = {std::fmaf(k, r1.x, pp.x), std::fmaf(k, r1.y, pp.y), std::fmaf(k, r1.z, pp.z),
@@ -317,19 +289,7 @@ tail:
     return ret & 0x79;
 }
 
-// @gow2 0006d688  (GOW1 creature_cling_test 0x4b770) a ledge to cling to: two segments down (2 * the move from `from`,
-// at least 3.2, from that plus +0x140 above) at a quarter width left and right of the point 3.2 in front of p, just
-// past the body's front. A material with surface flag 0x20 or second flag 0x10 does not count.
-// One side only: if p (raised the same way) cannot see the hit point and a segment from p out to that side's lower end
-// hits, that hit's flattened normal / material / group go to +0x240 / +0x258 / +0x264: 8 (a wall beside the ledge).
-// Both sides, both facing up (normal.y above 0.85), p not already below the edge while dropping (not hanging) and the
-// edge's middle M hidden from raised p: the ledge. A ladder-like edge (surface flags 0x10000004; on a wall / hanging
-// only with +0x16c bit 27) checks the wall just under M and puts p half the body depth out from it, +0x124 - +0x134
-// under M (unless on a wall / hanging). Else two pairs of side-by-side segments into the wall under M (or 2 lower) and
-// one along the wall's face find the wall, and p goes half the body depth out from it, onto the plane through M, with
-// the velocity into the wall removed (a move under 0.001: the facing, row 2, is the normal). The ledge: +0x230 / +0x254
-// / +0x260 the edge, +0x240 / +0x258 / +0x264 / +0x26c / +0x270 the wall: 1. Else 0. (GOW2 differs from GOW1 in the
-// query, the hanging checks and the fields; see the note at the lower pair.)
+// @gow2 0006d688
 u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
     const V4 f0 = ld(from);
     V4 pp = ld(*p);
@@ -374,7 +334,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         got[i] = level_hit_segment2(level, vec(s[i]), vec(e[i]));
         h[i] = coll_hit2();
         const u32 mat = h[i].material;
-        // (the PS3 reads the flags of a hit without a material at address 0 + offset)
         if (got[i] != 0 && mat != 0 &&
             ((u32(w(p8(mat + u32(g_00576838)), 0)) & 0x20) || (u32(w(p8(mat + u32(g_0057683c)), 0)) & 0x10)))
             got[i] = 0;
@@ -389,7 +348,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
                      f32(h[0].point.x), f32(h[0].point.y), f32(h[0].point.z), f32(h[0].normal.y), f32(h[1].point.x),
                      f32(h[1].point.y), f32(h[1].point.z), f32(h[1].normal.y));
     if (got[0] == 0 || got[1] == 0) {
-        // one side: a wall beside the ledge
         if (got[0] == 0 && got[1] == 0) return 0;
         const int i = got[0] != 0 ? 0 : 1;
         pp = ld(*p);
@@ -411,12 +369,11 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         return 8;
     }
 
-    // both sides: the edge must face up
     if (!(f32(h[0].normal.y) > 0.85f)) return 0;
     if (!(f32(h[1].normal.y) > 0.85f)) return 0;
     const V4 h0 = ld(h[0].point), h1 = ld(h[1].point);
     const f32 my = std::fmaf(h1.y - h0.y, 0.5f, h0.y);
-    if (!(u32(w(c, 0x168)) & 0x10) && f0.y > f32(p->y) && !(my - height >= f32(p->y))) return 0;   // dropping, below
+    if (!(u32(w(c, 0x168)) & 0x10) && f0.y > f32(p->y) && !(my - height >= f32(p->y))) return 0;
     const V4 m = {std::fmaf(h1.x - h0.x, 0.5f, h0.x), my, std::fmaf(h1.z - h0.z, 0.5f, h0.z),
                   std::fmaf(h1.w - h0.w, 0.5f, h0.w)};
     pp = ld(*p);
@@ -431,7 +388,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
     }
     if (hero_cl) std::fprintf(stderr, "[cling] edge seen m %.1f %.1f %.1f\n", m.x, m.y, m.z);
 
-    // the edge (+0x230 normal / +0x254 material / +0x260 group); without a group the ride is cleared
     auto edge_note = [&] {
         const u32 group = hit_group(h[0]);
         w(c, 0x254) = u32(h[0].material);
@@ -446,7 +402,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
     const u32 mat0 = h[0].material;
     const u32 st0 = w(c, 0x168);
     if ((surface_flags2(mat0) & 0x10000004u) && (!(st0 & 0x30) || (u32(w(c, 0x16c)) & 0x08000000u))) {
-        // a ladder-like edge: the wall just under it
         const f32 k = height - 2.0f;
         const V4 ma = sub(m, a);
         const V4 ws = {std::fmaf(k, r1.x, ma.x), std::fmaf(k, r1.y, ma.y), std::fmaf(k, r1.z, ma.z),
@@ -477,7 +432,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         return 1;
     }
 
-    // the wall under the edge: side by side segments into it from under M (then from 2 lower)
     const V4 hr = mul(mul(r0, -sx), 0.5f);
     const V4 hr2 = add(hr, hr);
     const V4 q0 = sub(m, a);
@@ -505,16 +459,13 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         if (level_hit_segment2(level, vec(q2), vec(e2)) == 0) return 0;
         keep();
         if (level_hit_segment2(level, vec(q2), vec(sub(e2, hr2))) == 0) return 0;
-        // (GOW2 0x6e820 joins the upper pair's code with the first hit's normal z still in the register that holds
-        // its point x there: the wall's normal and p below use normal.z as the first point's x)
         first_p.x = first_n.z;
     }
-    const CollHit2& g2 = coll_hit2();   // the second of the pair
+    const CollHit2& g2 = coll_hit2();
     const V4 sp = ld(g2.point);
     const V4 sn = ld(g2.normal);
     edge_note();
 
-    // along the wall's face: (the wall normal x up) x the normal
     V4 nn;
     if ((u32(w(c, 0x168)) & 0x30) == 0) {
         const f32 x = sn.x + first_n.x, y = sn.y + first_n.y, z = sn.z + first_n.z;
@@ -558,7 +509,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         w(c, 0x264) = first_group;
         st_at(c + 0x240, r2);
     } else {
-        // the wall's normal from the three hit points (flattened), p half the body depth out from it
         const V4 cp = ld(coll_hit2().point);
         const V4 h1p = first_p, h2p = sp;
         const f32 ay = h1p.y - cp.y, cy = h2p.y - cp.y;
@@ -580,7 +530,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         p->z = std::fmaf(sz * wz, 0.5f, md.z);
         p->x = std::fmaf(sz * wx, 0.5f, md.x);
         p->w = std::fmaf(sz * 0.0f, 0.5f, md.w);
-        // onto the plane through M across the wall (the wall's normal x row 0), +0x140 off it
         const V4 n = ld_at(c + 0x240);
         f32 ux = std::fmaf(n.y, r0.z, -(n.z * r0.y));
         f32 uy = std::fmaf(n.z, r0.x, -(n.x * r0.z));
@@ -601,7 +550,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
         p->x = std::fmaf(ux, t, pp.x);
         p->y = std::fmaf(uy, t, pp.y);
         p->z = std::fmaf(uz, t, pp.z);
-        // the velocity into the wall is removed
         const V4 v = ld_at(c + 0xe0);
         f32 dt = v.y * n.y;
         dt = std::fmaf(v.x, n.x, dt);
@@ -613,12 +561,7 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
     return 1;
 }
 
-// @gow2 0006a268  (GOW1 creature_feet_test 0x49eb4) the feet of a creature on a wall or ladder: five segments down
-// through the sole (the middle, then the front / back quarter corners: +0x128 * 0.5 along row 2, +0x120 * 0.25
-// against row 0) from p raised by the move length (at least +0x144) less the point height +0x134, to under it by
-// the length plus +0x134. Every hit facing up (cos against row 1 above 0.1) sets its bit (1 << segment); the first
-// one is the ground: material / group / normal to +0x254 / +0x260 / +0x230, the ride +0x26c / +0x270 (0 without
-// a group), p.y on it, the vertical speed +0xe4 0, *dot its cos. Checked against the asm.
+// @gow2 0006a268
 u32 creature_feet_test2(u8* c, engine::Vec4* p, engine::Vec4 from, be<f32>* dot) {
     const V4 p0 = ld(*p);
     const f32 dy = p0.y - f32(from.y);
@@ -675,10 +618,7 @@ u32 creature_feet_test2(u8* c, engine::Vec4* p, engine::Vec4 from, be<f32>* dot)
     return bits;
 }
 
-// @gow2 00068884  (GOW1 creature_ladder_fit 0x49ac4; GOW2's query and actor layout) fits a climber to a ladder:
-// from p, two points step out sideways (left and right by row 0 * 2) as long as a segment forward (3/4 of the body
-// depth +0x128 along -row 2) still hits a material with surface flag 0x10; p ends between the last left and right
-// points that did.
+// @gow2 00068884
 void creature_ladder_fit2(u8* c, engine::Vec4* p) {
     CollQuery2& q = coll_query2();
     q._20 = 0;
@@ -717,17 +657,9 @@ void creature_ladder_fit2(u8* c, engine::Vec4* p) {
     level_query_end2(u32(g_006b9ce8));
 }
 
-void actor_note_hit2(u8* a, CollHit2* hit);   // 0x6766c (creature2.cpp)
+void actor_note_hit2(u8* a, CollHit2* hit);
 
-// @gow2 0006e94c  (GOW2 only; the wall drop step 0xae434) the head under a ceiling to hang from: three segments from
-// p raised along row 1 (+0x60) to just under the body's top, straight up (world y) by the room above (at most the
-// height +0x124 less the point height +0x134 and 1) plus the point height and the move from `from` in y, through the
-// body's top: the forward row flattened, half the depth (+0x128) forward and the outer corners of the width (+0x120),
-// then the middle. Each must hit a surface facing down (cos against row 1 < -0.99, written to *dot); p.y follows each
-// hit to the hit less the height plus the point height (none more than 0.1 above the last; the third's may be, it is
-// then not taken). The surface's flag word must have 0x100 (hangable): then p is set, the ground's material / group /
-// normal (+0x254 / +0x260 / +0x230), the ride (+0x26c the shape's +0x18 or 0, +0x270 the contact's _30) and the hit
-// noted: 1. Otherwise 0 (p untouched).
+// @gow2 0006e94c
 u32 creature_hang_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot) {
     const f32 pt = f(c, 0x134);
     const f32 top = f(c, 0x124);
@@ -737,7 +669,6 @@ u32 creature_hang_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be
     if (!(dy > room)) room = dy;
     const f32 h = top - (room + pt);
     const V4 row0 = ld_at(c + 0x50), up = ld_at(c + 0x60), row2 = ld_at(c + 0x70);
-    // the forward row flattened (its w kept as it is)
     f32 fx = row2.x, fy = 0.0f, fz = row2.z;
     const f32 flen = std::sqrt(std::fmaf(row2.z, row2.z, std::fmaf(row2.x, row2.x, 0.0f)));
     if (flen != 0.0f) {
@@ -815,11 +746,7 @@ u32 creature_hang_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be
     return 1;
 }
 
-// @gow2 0007054c  (GOW1 creature_land_test 0x4c90c, GOW2's fields) a landing test: three segments from p down to
-// the body's front corners and its middle (as deep as the move from `from`, at least 3.2, plus the point height
-// +0x134). Each must hit ground facing up along row 1 (+0x60; cos > 0.1, written to *dot); p.y rises to the highest
-// hit plus the point height. Then the ground's material / group / normal (+0x254 / +0x260 / +0x230), the ride (+0x26c
-// the shape's +0x18 or 0, +0x270 the contact's _30) and the hit is noted: 1. 0: one of them missed (p untouched).
+// @gow2 0007054c
 u32 creature_land_probe2(u8* c, engine::Vec4* p, engine::Vec4 from, u32 mask, be<f32>* dot) {
     f32 py = p->y;
     const f32 dy = py - f32(from.y);
@@ -901,4 +828,4 @@ done:
     return ok;
 }
 
-}  // namespace gowc::game
+}

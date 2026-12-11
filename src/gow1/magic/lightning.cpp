@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Poseidon's Rage ("Lightning"), see lightning.h.
 #include <bit>
 #include <cmath>
 
@@ -32,13 +31,12 @@ using gowc::engine::Vec4;
 using gowc::engine::Mat4;
 
 extern "C" {
-// not decompiled yet
-extern gowc::u8 g_0050e898[0x2c];                                 // the Lightning settings (data)
-extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6b0;           // the Fog template (game_templates.cpp)
+extern gowc::u8 g_0050e898[0x2c];
+extern gowc::bep<gowc::vfs::TweakTemplate> g_0053a6b0;
 }
 
 namespace gowc::game {
-u8* level_perm_or_innermost();   // 0x36de8 level_loader.cpp
+u8* level_perm_or_innermost();
 }
 
 namespace gowc::magic {
@@ -61,7 +59,6 @@ const LightningStage& stage_settings(u32 stage) {
 const LightningTuning& tuning() { return *reinterpret_cast<const LightningTuning*>(g_0050e898); }
 
 const Vec4 k_white = {1.0f, 1.0f, 1.0f, 1.0f};
-// the PS3's pi (0x40490fd8, a few ulps under the float nearest pi)
 const f32 k_pi = std::bit_cast<f32>(0x40490fd8u);
 
 void push_level(engine::ObjClass* level) {
@@ -74,13 +71,12 @@ void pop_level() {
     world->vt->slot_44(world);
 }
 
-}  // namespace
+}
 
 // @gow1 000e9d9c @gow2-twin 00115ea0
 bool lightning_active() { return main_bolt() != nullptr; }
 
-// @gow1 000e9eac  the flash: `time` seconds between filters `on` (at a flash) and `off`, `rate` flashes a
-// second; with a fog template the flash lights that fog's colour (the light target is made if missing)
+// @gow1 000e9eac
 void lightning_flash_start(s16 fog, s16 on, s16 off, s16 rate, f32 time) {
     if (!game::light_target()) game::light_target_create(game::level_perm_or_innermost());
     game::SubTrackState& s = state();
@@ -98,8 +94,7 @@ void lightning_flash_start(s16 fog, s16 on, s16 off, s16 rate, f32 time) {
     s.flash_time = 0.0f;
 }
 
-// @gow1 000e9fd4  a bolt on a plain object (no creature): a damage message (0x40f) to its instance on each
-// hit; the previous target's tint is taken off when the bolt moves on
+// @gow1 000e9fd4
 void lightning_beam_hit_object(LightningBeam* b, Instance* in, u32 handle, f32 damage) {
     const u32 old = b->target;
     if (old != handle) {
@@ -126,7 +121,7 @@ void lightning_beam_free(LightningBeam* b) {
     b->bolt = nullptr;
 }
 
-// @gow1 000ea1f4  every bolt, strike, the main bolt and the sphere removed; the targets' tints taken off
+// @gow1 000ea1f4
 void lightning_stop() {
     for (LightningBeam& b : g_lightning_beams) {
         if (u32 h = b.target) {
@@ -151,13 +146,13 @@ void lightning_stop() {
     }
 }
 
-// @gow1 000ea394  while set, SCR_Lightning ends at once; setting it stops the running one
+// @gow1 000ea394
 void lightning_set_cancel(u32 on) {
     cancel() = on;
     if (on) lightning_stop();
 }
 
-// @gow1 000ea3a8  the lightning's level ("WAD_R_Lghtn") under the world's current default level
+// @gow1 000ea3a8
 engine::ObjClass* lightning_level() {
     auto* world = static_cast<engine::World*>(static_cast<engine::ClassSet*>(
         static_cast<void*>(engine::world_class())));
@@ -168,7 +163,7 @@ engine::ObjClass* lightning_level() {
         engine::level_class_find(reinterpret_cast<engine::LevelClass*>(base), "WAD_R_Lghtn"));
 }
 
-// @gow1 000ea424  bolt i, its "goLightningSingleBolt" spawned (in the lightning's level) on first use
+// @gow1 000ea424
 LightningBeam* lightning_beam(u32 i) {
     LightningBeam* b = &g_lightning_beams[i];
     if (b->bolt) return b;
@@ -178,8 +173,7 @@ LightningBeam* lightning_beam(u32 i) {
     return b;
 }
 
-// @gow1 000eac64  (C4Obj::release) the last SCR_Lightning gone: the flash filter back, everything removed,
-// the player's tint off
+// @gow1 000eac64
 void lightning_release(engine::C4Obj* o) {
     g_lightning_run.users = s32(g_lightning_run.users) - 1;
     if (s32(g_lightning_run.users) != 0) return;
@@ -192,8 +186,7 @@ void lightning_release(engine::C4Obj* o) {
     foe::instance_tint_models(instance_of(creature), k_white);
 }
 
-// @gow1 000ead48  a bolt on a creature: tinted while targeted, hit `damage_freq` times a second (the hit
-// sound, a hit reaction, a knock-back away from the player: the ground or the air impulse)
+// @gow1 000ead48
 void lightning_beam_hit_creature(LightningBeam* b, void* target, u32 handle, f32 damage) {
     const u32 stage = game::player_item_level(static_cast<game::PlayerCtl*>(static_cast<void*>(player())), 3);
     if (u32(b->target) != handle) {
@@ -229,7 +222,6 @@ void lightning_beam_hit_creature(LightningBeam* b, void* target, u32 handle, f32
             dx *= inv;
             dy *= inv;
         }
-        // on the ground (state bits 0..1) the ground impulse, else the air one
         const game::SubTrackRanges& r = game::g_sub_track_ranges;
         if (u32(fld<be<u32>>(target, 0x160)) & 3) foe::combat_push_apply(foe::combat_ctl(anim), Vec4{dx, dy, dz, dw}, r.range_a);
         else foe::combat_push_apply(foe::combat_ctl(anim), Vec4{dx, dy, dz, dw}, r.range_b);
@@ -237,8 +229,7 @@ void lightning_beam_hit_creature(LightningBeam* b, void* target, u32 handle, f32
     b->timer = f32(b->timer) + 1.0f / f32(s16(tune.damage_freq));
 }
 
-// @gow1 000eb118  a bolt drawn from 56 above the player to its target: the bolt sits at that point, its
-// "sourceJoint" and "targetJoint" turned along the line and the target joint moved onto the target
+// @gow1 000eb118
 void lightning_beam_update(LightningBeam* b) {
     Instance* bolt = b->bolt.get();
     if (!bolt) return;
@@ -266,8 +257,6 @@ void lightning_beam_update(LightningBeam* b) {
         nx *= inv;
         ny *= inv;
     }
-    // rows: side = forward x (0, 0, 1), forward, forward x side; the row orthonormalized by 0x1cc4f0 is
-    // not used (the joints take the rows as built)
     Mat4 m;
     be<f32>* r = m.m;
     r[0] = ny - nz * 0.0f;
@@ -292,7 +281,6 @@ void lightning_beam_update(LightningBeam* b) {
     joints[dst].m[14] = f32(tp[2]) - oz;
     joints[dst].m[15] = 1.0f;
 
-    // the bolt's model (its class 15 part): the first mesh's length parameter 1600
     u8* part = nullptr;
     if (void* link = b->bolt->children[engine::child_slot(15)].get())
         part = reinterpret_cast<u8*>(engine::obj_from_link(link));
@@ -304,7 +292,7 @@ void lightning_beam_update(LightningBeam* b) {
     b->bolt->model->stamp = 0;
 }
 
-// @gow1 000eb644  SCR_Lightning, run each frame while the magic lasts
+// @gow1 000eb644
 void scr_lightning(engine::C4Obj* o) {
     u8* pl = player();
     u8* creature = player_creature();
@@ -319,7 +307,6 @@ void scr_lightning(engine::C4Obj* o) {
     const LightningStage& st = stage_settings(stage);
     LightningRun& run = g_lightning_run;
 
-    // the first run of this object; the first object starts it all
     if (!(u32(o->flags) & 0x4000)) {
         o->flags = 0x4000;
         o->release = lightning_release;
@@ -351,7 +338,6 @@ void scr_lightning(engine::C4Obj* o) {
     }
     game::sub_track_flash_update();
 
-    // the mashometer: drains, a press (button 0x20 just down) adds one
     const f32 step = g_0052b750;
     if (u32(st.allow_mashing) != 0) {
         if (gowc::addr_of(gowc::game::g_game_statics.game.get())) game::prompt_set(4, 10);
@@ -374,7 +360,6 @@ void scr_lightning(engine::C4Obj* o) {
         engine::node_touch(bolt);
     }
 
-    // a strike falls somewhere in the reach (nearer the middle more often) every so often
     const LightningTuning& tune = tuning();
     run.strike_timer = f32(run.strike_timer) - mash * step * f32(s16(tune.from_above_bolt_freq));
     if (f32(run.strike_timer) <= 0.0f) {
@@ -400,8 +385,6 @@ void scr_lightning(engine::C4Obj* o) {
         if (s16(run.next_strike) > 3) run.next_strike = 0;
     }
 
-    // facing: with "Allow Movement" and on the ground he turns towards the stick (more than half pushed)
-    // and drifts with it; then he spins faster the fuller the mashometer
     Mat4 m = actor->xf;
     be<f32>* r = m.m;
     if (u32(game::g_sub_track_ranges.allow_movement) != 0 && (u32(actor->state) & 3)) {
@@ -415,7 +398,6 @@ void scr_lightning(engine::C4Obj* o) {
         }
         const f32 fx = r[8], fy = r[9], fz = r[10];
         r[4] = 0.0f, r[5] = 1.0f, r[6] = 0.0f, r[7] = 0.0f;
-        // side = up x forward
         f32 sy = std::fma(fx, 0.0f, -(fz * 0.0f));
         f32 sx = fz - fy * 0.0f;
         f32 sz = fy * 0.0f - fx;
@@ -433,7 +415,6 @@ void scr_lightning(engine::C4Obj* o) {
         r[12] = std::fma(speed * ix * 16.0f * push, step, f32(r[12]));
         r[13] = std::fma(speed * iy * 16.0f * push, step, f32(r[13]));
 
-        // ease the actor's rotation towards it: a tenth of the way per 1/60 s at full speed
         f32 rate = engine::vcall<f32>(creature, 25);
         rate = std::fma(rate, 0.25f, 0.75f) * f32(actor->_158);
         const f32 k = step * rate / 0.0166666675f;
@@ -468,7 +449,6 @@ void scr_lightning(engine::C4Obj* o) {
     render::mat4_mul(&out, &spin, &m);
     actor->xf = out;
 
-    // up to five targets in reach get a bolt each; the bolts left over are taken down
     const s32 count = game::player_find_around(reinterpret_cast<game::PlayerCtl*>(pl), reach, 0x100002, nullptr);
     u32 used = 0;
     for (s32 i = 0; i < count;) {
@@ -518,7 +498,6 @@ void scr_lightning(engine::C4Obj* o) {
         }
     }
 
-    // the sphere: eases to the reach, follows the player; its animations run over the duration
     const f32 rs = std::fma(reach - f32(run.radius_scale), 0.05f, f32(run.radius_scale));
     run.radius_scale = rs;
     const f32 z0 = rs * 0.0f;
@@ -551,4 +530,4 @@ void scr_lightning(engine::C4Obj* o) {
     if (f32(st.duration) <= f32(run.time)) foe::actor_ctl_set_400(reinterpret_cast<engine::Actor*>(creature));
 }
 
-}  // namespace gowc::magic
+}

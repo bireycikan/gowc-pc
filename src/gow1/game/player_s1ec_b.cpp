@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Player behaviour's state at +0x1ec (the grab hold
-// the move state's 0x407 enters; vtable 0x4d3290 with player_s1ec_exit 0x368300 in player.cpp).
 #include "gow1/engine/instance.h"
 #include "gow1/game/actor.h"
 #include "gow1/game/creature_group_link.h"
@@ -14,10 +12,7 @@ using engine::Hfsm;
 using engine::HfsmMsg;
 using engine::HfsmState;
 
-// @gow1 0036865c  0x1ec's messages: 0x74 an animation done (the one this state waits for, +4: the creature's
-// slot-15 object's +0x1a low bits cleared); 0x64 a frame (0x7a3a4 with 1); 0x40c / 0x3f7 back to idle (the move
-// state reset, the creature woken); 0x3f0 / 0x405 death (as the move state's: to state 0x1f8). Anything else goes
-// to the root.
+// @gow1 0036865c
 HfsmState* player_s1ec_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     auto* s = static_cast<PlayerState1ec*>(self);
     PlayerCtl* p = &static_cast<Player*>(h->behaviour.get())->ctl;
@@ -59,4 +54,4 @@ HfsmState* player_s1ec_handle(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     return parent->vt->handle(parent, h, msg);
 }
 
-}  // namespace gowc::game
+}

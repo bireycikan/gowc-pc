@@ -1,9 +1,3 @@
-"""SuperMedo GoW Collection decomp: annotated PPU disassembly of one function (or address range).
-
-usage: ppudis.py gow1|gow2 <addr|name> [count]
-Annotates: call targets (import names / fn_), TOC loads (slot value, string at value), lis+addi string
-addresses, and function descriptor (OPD) values.
-"""
 import os
 import re
 import struct
@@ -13,7 +7,7 @@ import capstone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf', 'gamesel': 'GAMESEL.elf', 'eboot': 'EBOOT.elf'}
 
@@ -28,7 +22,7 @@ class Dis:
         for r in rows:
             self.funcs[int(r[0], 16)] = int(r[1], 16)
             self.names[int(r[0], 16)] = r[4]
-        for nm in ('names.tsv', 'names_src.tsv'):   # our naming as decompilation proceeds
+        for nm in ('names.tsv', 'names_src.tsv'):
             nf = os.path.join(ROOT, 'work', game, nm)
             if os.path.exists(nf):
                 for l in open(nf, encoding='utf-8'):
@@ -39,13 +33,12 @@ class Dis:
         self.opd = dict((va, c) for va, c in self.e.opd_entries())
         self.md = capstone.Cs(capstone.CS_ARCH_PPC, capstone.CS_MODE_64 | capstone.CS_MODE_BIG_ENDIAN)
         self.md.detail = False
-        self.md.skipdata = True   # jump tables inside code
+        self.md.skipdata = True
 
     def name(self, a):
         return self.names.get(a, 'fn_%08x' % a if a in self.funcs else '%08x' % a)
 
     def describe(self, v):
-        """what a 32-bit value points at"""
         e = self.e
         if v in self.opd:
             return 'desc->%s' % self.name(self.opd[v])
@@ -85,7 +78,7 @@ class Dis:
         if count:
             end = start + 4 * count
         code = e.read(start, end - start)
-        regs = {}   # reg -> known constant (lis tracking)
+        regs = {}
         out = []
         out.append('%s:  ; %s  size %d' % (self.name(start), '%08x' % start, end - start))
         for ins in self.md.disasm(code, start):
@@ -100,14 +93,14 @@ class Dis:
             elif op == 16:
                 t = ins.address + (((w & 0xfffc) ^ 0x8000) - 0x8000)
                 note = '%08x' % t
-            elif op == 15:   # lis / addis
+            elif op == 15:
                 if ra == 0:
                     regs[rd] = (w & 0xffff) << 16
                 elif ra == 2:
                     regs[rd] = (e.toc + ((w & 0xffff) << 16 if (w & 0x8000) == 0 else ((w & 0xffff) << 16) - 0x100000000)) & 0xffffffff
                 else:
                     regs.pop(rd, None)
-            elif op == 14:   # addi / li
+            elif op == 14:
                 if ra == 0:
                     regs[rd] = simm & 0xffffffff
                 elif ra in regs:
@@ -121,9 +114,9 @@ class Dis:
                     note = 'toc+%d = %08x %s' % (simm, v, self.describe(v) or '')
                 else:
                     regs.pop(rd, None)
-            elif op == 24 and rd in regs:   # ori
+            elif op == 24 and rd in regs:
                 pass
-            elif op in (32, 34, 40, 42, 48, 50, 58) and (ra == 2 or ra in regs):   # loads
+            elif op in (32, 34, 40, 42, 48, 50, 58) and (ra == 2 or ra in regs):
                 base = e.toc if ra == 2 else regs[ra]
                 ea = (base + simm) & 0xffffffff
                 try:
@@ -141,10 +134,10 @@ class Dis:
                 else:
                     note = '[%08x]' % ea
                     regs.pop(rd, None)
-            elif op in (36, 37, 38, 44, 52, 54, 62) and (ra == 2 or ra in regs):   # stores
+            elif op in (36, 37, 38, 44, 52, 54, 62) and (ra == 2 or ra in regs):
                 base = e.toc if ra == 2 else regs[ra]
                 note = '[%08x]' % ((base + simm) & 0xffffffff)
-            elif op in (31,) and ((w >> 1) & 0x3ff) == 444 and rd == (w >> 11) & 31:   # mr
+            elif op in (31,) and ((w >> 1) & 0x3ff) == 444 and rd == (w >> 11) & 31:
                 if rd in regs:
                     regs[ra] = regs[rd]
                 else:

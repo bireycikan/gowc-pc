@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_Entities, the level script spawner (GOW1
-// game/script_level.cpp scr_entities_run 0x27d1c) and the pieces of it GOW2 changed: the records' swapped magic
-// is 0x2b, the class-4 object's fields moved by 4, the level script objects grew a word (+0x48 the record's
-// type; the rest moved by 2 or 4), and the visited records are 0x7c bytes (g_0058c6d0 + 0x3ec / + 0x468).
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -15,42 +11,41 @@
 #include "gow1/game/script_handlers.h"
 #include "gow1/mem/heap.h"
 namespace gowc::engine { struct InstanceLevel; }
-namespace gowc::game { void script_group_level_message2(engine::InstanceLevel* l, void* msg, u32 group); }   // 0x293e0 (script_spawn2.cpp)
+namespace gowc::game { void script_group_level_message2(engine::InstanceLevel* l, void* msg, u32 group); }
 
 extern "C" {
-extern gowc::u8 g_0058c6d0[0x4e4];           // the visited records at +0x3ec and +0x468 (level_queue2.cpp)
-extern gowc::be<gowc::s32> g_00543398;       // the default record type (a script entity; GOW1 g_00504fe0)
-extern gowc::be<gowc::u32> g_005708a4[32];   // the handlers by record type (native make functions; script_vars.cpp)
-extern gowc::be<gowc::u32> g_00572178;       // the object whose code runs (GOW1 eval_obj)
-extern gowc::be<gowc::u32> g_005752bc;       // past the last handler's name (GOW1 handler_strings)
-extern gowc::u8 g_0057524c[0x5c];            // list heads: +0x48 the instances whose level is in (GOW1 gone_levels)
-extern gowc::be<gowc::u32> g_005752b4;       // their node pool (GOW1 pool_c8)
-extern gowc::be<gowc::u32> g_005752d8;       // (GOW1 g_script_entity_lists.current)
-// not decompiled yet (GOW2)
-extern "C++" { namespace gowc::game { void scr_entities_release2(gowc::u8* o); } }   // 0x22ee0 SCR_Entities' release (scr_entities2.cpp)
+extern gowc::u8 g_0058c6d0[0x4e4];
+extern gowc::be<gowc::s32> g_00543398;
+extern gowc::be<gowc::u32> g_005708a4[32];
+extern gowc::be<gowc::u32> g_00572178;
+extern gowc::be<gowc::u32> g_005752bc;
+extern gowc::u8 g_0057524c[0x5c];
+extern gowc::be<gowc::u32> g_005752b4;
+extern gowc::be<gowc::u32> g_005752d8;
+extern "C++" { namespace gowc::game { void scr_entities_release2(gowc::u8* o); } }
 }
 
 namespace gowc::engine {
 struct C13Part;
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // 0x20f384 (model2.cpp)
-f32 obj_time_rate2(ObjHdr* o, s32 group);                                                  // 0x24be88 (class3_track2.cpp)
-void anim_player_seek2(void* anim, f32 time);                                              // 0x20e36c (class3_track2.cpp)
-void anim_player_update2(Obj* anim);                                                       // 0x20e67c (class3_track2.cpp)
-}  // namespace gowc::engine
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
+f32 obj_time_rate2(ObjHdr* o, s32 group);
+void anim_player_seek2(void* anim, f32 time);
+void anim_player_update2(Obj* anim);
+}
 
 namespace gowc::game {
 struct LevelScriptObj;
-void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);                  // 0x27c620 (creature2.cpp)
-void handler_instance_keep2(LevelScriptObj* o, engine::Instance* in);     // 0x17acc (script_handlers2.cpp)
-}  // namespace gowc::game
+void c13_part_set_alpha2(engine::C13Part* o, f32 alpha);
+void handler_instance_keep2(LevelScriptObj* o, engine::Instance* in);
+}
 
 namespace gowc::game {
 
-void handler_state_restore(VisitedRecord* r, LevelScriptObj* h);   // 0x17af4 (gow1/game/script_level.cpp)
-u8* visited_record_of2(u32 level);                                  // 0xf4648 (script_spawn2.cpp)
-ListHead* level_script_groups2(u32 level);                          // 0xf46b4 (script_spawn2.cpp)
-ScriptEntity* script_entity_alloc2(u32);                            // 0x19674 (script_spawn2.cpp)
-void script_entity_add2(ScriptEntity* e);                           // 0x21254 (script_spawn2.cpp)
+void handler_state_restore(VisitedRecord* r, LevelScriptObj* h);
+u8* visited_record_of2(u32 level);
+ListHead* level_script_groups2(u32 level);
+ScriptEntity* script_entity_alloc2(u32);
+void script_entity_add2(ScriptEntity* e);
 
 namespace {
 
@@ -78,7 +73,6 @@ void swap_half(u8* p) {
     std::memcpy(p, &v, 2);
 }
 
-// a saved object of the record's list (+0x20 + 8 * k) whose +0x10 names the handler (its id at +0x46)
 u8* saved_for(u8* rec, u32 k, const u8* h) {
     auto* head = reinterpret_cast<ListHead*>(rec + 0x20 + 8 * k);
     for (ListHead* n = head->next.get(); n != head; n = n->next.get()) {
@@ -88,10 +82,9 @@ u8* saved_for(u8* rec, u32 k, const u8* h) {
     return nullptr;
 }
 
-}  // namespace
+}
 
-// @gow2 0001bf14  GOW1 script_records_swap 0x1c5ac: the records from `at` to `end` to the PS3's byte order, up to
-// the first already swapped one (its magic +0x42 reads 0x2b in GOW2)
+// @gow2 0001bf14
 void script_records_swap2(u32 at, u32 end) {
     while (at < end) {
         u8* b = at8(at);
@@ -112,9 +105,8 @@ void script_records_swap2(u32 at, u32 end) {
     }
 }
 
-// @gow2 0001a120  GOW1 script_group_claim 0x1acfc: an instance level's script group (keyed by its +0x98) gets the
-// level as its owner and the level its group callback, when the group has no owner yet
-void group_log2(const char* what, u32 g);   // (records_save2.cpp, n1 test aid)
+// @gow2 0001a120
+void group_log2(const char* what, u32 g);
 void script_group_claim2(u32 level) {
     ListHead* groups = level_script_groups2(w32(at8(level), 0x88));
     if (std::getenv("GOWC_GRPLOG")) {
@@ -136,12 +128,9 @@ void script_group_claim2(u32 level) {
     }
 }
 
-void script_group_activate2(ScriptGroup* g);   // 0x1916c (script_spawn2.cpp)
+void script_group_activate2(ScriptGroup* g);
 
-// @gow2 0001a1d4  (GOW1 script_group_reclaim 0x1adb0) an instance level's script group gets its level back: the first
-// group keyed by the level's +0x98 that is owned by this level, or has no owner (then the level is found again among
-// the current instance levels of the same world level: none, nothing more). The owner gets the group callback, and
-// an inactive group is made active. (GOW1 stops at the first group with the key; GOW2 skips groups other levels own)
+// @gow2 0001a1d4
 void script_group_reclaim2(u32 level) {
     ListHead* groups = level_script_groups2(w32(at8(level), 0x88));
     if (std::getenv("GOWC_GRPLOG") && level) {
@@ -174,19 +163,17 @@ void script_group_reclaim2(u32 level) {
     }
 }
 
-void script_handler_forget2(u8* o);   // 0x1c2b0 (records_save2.cpp)
-u32 object_level2(u32 obj);           // (records_save2.cpp)
+void script_handler_forget2(u8* o);
+u32 object_level2(u32 obj);
 
-// @gow2 000f4c0c  GOW1 record_handler_clear: the handler's entry (+0x46) of the record's array (+0x74) cleared
+// @gow2 000f4c0c
 void record_handler_clear2(u8* r, u8* h) {
     const u32 a = u32(*reinterpret_cast<be<u32>*>(r + 0x74));
     if (!a) return;
     *ptr<be<u32>>(a + u32(h16(h, 0x46)) * 4) = 0u;
 }
 
-// @gow2 00022ee0  (GOW1 scr_entities_release 0x21108) SCR_Entities' release: the handlers it made (+0x50: count << 16
-// | first id) in the record of its instance's (+0x18) level forgotten (0x1c2b0), taken out of the record and destroyed
-// (slot 2); +0x50 cleared
+// @gow2 00022ee0
 void scr_entities_release2(u8* o) {
     const u32 in = u32(*reinterpret_cast<be<u32>*>(o + 0x18));
     if (in) {
@@ -207,8 +194,7 @@ void scr_entities_release2(u8* o) {
     *reinterpret_cast<be<u32>*>(o + 0x50) = 0u;
 }
 
-// @gow2 000f498c  GOW1 record_handler_set 0xdc084: a handler into the record's array (+0x74, made on the first
-// one: `count` entries, cleared; the count at +0x72)
+// @gow2 000f498c
 void record_handler_set2(u8* r, u8* h, u16 count) {
     if (h16(r, 0x72) == 0) {
         set16(r, 0x72, count);
@@ -219,12 +205,11 @@ void record_handler_set2(u8* r, u8* h, u16 count) {
     ptr<be<u32>>(w32(r, 0x74))[h16(h, 0x46)] = addr_of(h);
 }
 
-void script_timer_add2(u32 obj, u32 e, f32 time);   // 0x191ec (script_frame2.cpp)
+void script_timer_add2(u32 obj, u32 e, f32 time);
 
-u32 script_group_list2(s32 i);   // 0xf3fd4 (script_vars.cpp)
+u32 script_group_list2(s32 i);
 
-// @gow2 00017cfc  (GOW1 script_entity_find 0x18a10; GOW2 reads the node id at the definition's +0x20) the entity
-// with this id whose instance's definition has this node id, in any group list (0: none)
+// @gow2 00017cfc
 u32 script_entity_find2(u32 id, u32 node) {
     for (s32 i = 0;; ++i) {
         const u32 list = script_group_list2(i);
@@ -241,8 +226,7 @@ u32 script_entity_find2(u32 id, u32 node) {
     }
 }
 
-// @gow2 00019324  GOW1 handler_timer_restore 0x19b80: the handler's kept timer (list 3) started again, on the entity
-// it named if that is back
+// @gow2 00019324
 void handler_timer_restore2(u8* r, u8* h) {
     u8* s = saved_for(r, 3, h);
     if (!s) return;
@@ -252,8 +236,7 @@ void handler_timer_restore2(u8* r, u8* h) {
     saved_drop(reinterpret_cast<SavedObj*>(s));
 }
 
-// @gow2 0001c1ac  GOW1 scr_entities_enter 0x21234: SCR_Entities' enter callback: an active instance (+0x18) whose world
-// level is not going is noted on the gone-levels list (once: the callback +0x38 is dropped)
+// @gow2 0001c1ac
 void scr_entities_enter2(u8* o) {
     const u32 in = w32(o, 0x18);
     if (!(h16(at8(in), 4) & engine::kObjStateActive)) return;
@@ -262,7 +245,7 @@ void scr_entities_enter2(u8* o) {
         u8* v = static_cast<u8*>(mem::pool_alloc(ptr<mem::Pool>(u32(g_005752b4))));
         auto* list = reinterpret_cast<ListHead*>(g_0057524c + 0x48);
         auto* link = reinterpret_cast<ListHead*>(v);
-        set32(v, 4, 0);   // (the PS3 stores the flag test's 0 here first)
+        set32(v, 4, 0);
         set32(v, 8, in);
         ListHead* last = list->prev.get();
         link->next = list;
@@ -273,14 +256,7 @@ void scr_entities_enter2(u8* o) {
     set32(o, 0x38, 0);
 }
 
-// @gow2 0001e148  (GOW1 foe instance_state_restore 0x1e304) the kept state of the instance's node (record list 1,
-// SavedInstance: node id +0xc; none: nothing) put back. GOW2's classes: stopped bits 0..6 for the children of 0x17 0xf
-// 0x19 0x20 0x15 0x14 4 (SCR_Entities' own class 4 object skipped; table 0x4b98c0), and when any of 0xff00 is kept
-// each active class 16 child whose +0x44 object's state (slot 2) is 0 1 2 3 5 stopped by bit 0x100 0x800 0x200 0x400
-// 0x1000; the model's joint flags (+0x58, count +0x60, up to 32); the alpha (/255) of the 0x17 / 0xf / 0x20 children
-// (0x4b98e0); the animation player (class 3): on or off, its clip started again (blend -1), rate +0x2c, time less a
-// frame of its own time rate, eval flags; the sounds (class 0x15, up to 13) their modes, base 5. Then the instance is
-// kept (save mode 1) and the entry freed.
+// @gow2 0001e148
 void instance_state_restore2(u8* r, u32 in) {
     auto* list = reinterpret_cast<ListHead*>(r + 0x28);
     auto* inst = ptr<engine::Instance>(in);
@@ -313,7 +289,7 @@ void instance_state_restore2(u8* r, u32 in) {
 
     const u32 stopped = u16(s->stopped);
     if (stopped) {
-        static constexpr u32 k_stopped[] = {0x17, 0xf, 0x19, 0x20, 0x15, 0x14, 4};   // 0x4b98c0
+        static constexpr u32 k_stopped[] = {0x17, 0xf, 0x19, 0x20, 0x15, 0x14, 4};
         for (u32 i = 0; i < 7; ++i) {
             if (!((stopped >> i) & 1)) continue;
             const u32 cls = k_stopped[i];
@@ -332,7 +308,7 @@ void instance_state_restore2(u8* r, u32 in) {
                 case 2: bit = 0x200; break;
                 case 3: bit = 0x400; break;
                 case 5: bit = 0x1000; break;
-                default: continue;   // 4 and above 5: left alone
+                default: continue;
                 }
                 if (stopped & bit) deactivate(o);
             }
@@ -352,7 +328,7 @@ void instance_state_restore2(u8* r, u32 in) {
     }
 
     if (s->scale != 0xff) {
-        static constexpr u32 k_scale[] = {0x17, 0xf, 0x20};   // 0x4b98e0
+        static constexpr u32 k_scale[] = {0x17, 0xf, 0x20};
         for (u32 cls : k_scale)
             for (u8* o = first(cls); o; o = next(o))
                 c13_part_set_alpha2(reinterpret_cast<engine::C13Part*>(o), f32(s->scale) / 255.0f);
@@ -380,7 +356,6 @@ void instance_state_restore2(u8* r, u32 in) {
         engine::anim_player_update2(a);
     }
 
-    // the sounds (up to 13): their count of base-5 digits, the last sound's the least significant
     if (u8* f = first(0x15)) {
         u32 count = 1;
         for (u8* o = next(f); o && count < 13; o = next(o)) ++count;
@@ -393,7 +368,6 @@ void instance_state_restore2(u8* r, u32 in) {
         s->sounds = v;
         u32 i = 0;
         for (u8* o = f; o && i < 13; o = next(o), ++i) {
-            // (0x2a361c, GOW1 c26_obj_set_mode) the mode (+0x94); the same nonzero mode again clears +0xcc
             const u32 m = modes[i];
             if (w32(o, 0x94) == m && m != 0) set16(o, 0xcc, 0);
             set32(o, 0x94, m);
@@ -404,17 +378,14 @@ void instance_state_restore2(u8* r, u32 in) {
     saved_drop(s);
 }
 
-// @gow2 00022a48  GOW1 scr_entities_instance_message 0x21060: message 0x78 hands the instance its kept state (its world
-// level's visited record) and drops the callback
+// @gow2 00022a48
 void scr_entities_instance_message2(engine::Instance* in, u32 msg, u32) {
     if (*ptr<be<u16>>(msg) != 0x78) return;
     instance_state_restore2(visited_record_of2(w32(at8(level_of(addr_of(in))), 0x88)), addr_of(in));
     engine::instance_set_callback(in, nullptr, 0);
 }
 
-// @gow2 000215d0  GOW1 scr_entities_run 0x27d1c: SCR_Entities (a class-4 object's run, once): the level's script
-// records into script entities and level script objects; the handlers go into the world level's visited record
-// (sized by its "EntityCount"), hear message 0 and get back what the record kept. Then the object is killed.
+// @gow2 000215d0
 void scr_entities_run2(u8* o) {
     const u32 in = w32(o, 0x18);
     const u32 level = level_of(in);
@@ -503,4 +474,4 @@ void scr_entities_run2(u8* o) {
     set16(o, 4, u16(h16(o, 4) | 1));
 }
 
-}  // namespace gowc::game
+}

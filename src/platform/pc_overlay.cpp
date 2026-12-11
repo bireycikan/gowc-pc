@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the overlay drawn over each shown frame (see pc_overlay.h).
 #include "platform/pc_overlay.h"
 
 #include <algorithm>
@@ -16,27 +15,22 @@
 namespace gowc::platform::overlay {
 namespace {
 
-// (fixed arrays, so adding an icon or showing a frame never allocates)
 struct Icon {
-    int action;   // -100: a text
+    int action;
     float x0, y0, x1, y1, alpha;
     bool solid;
-    float tint[3];   // the game's colour multipliers of the art replaced
+    float tint[3];
     char text[48];
 };
 constexpr int kMax = 256;
 std::mutex g_lock;
 Icon g_building[kMax], g_shown[kMax];
 int g_nbuilding = 0, g_nshown = 0;
-unsigned g_serial = 0;   // frame_done calls
-// (test aid) what the last frame drew: icons, the largest icon's height in pixels
+unsigned g_serial = 0;
 int g_stat_icons = 0, g_stat_maxpx = 0;
 
-// (the RSX thread) the shown frame's icons, copied out of the lock
 Icon g_draw[kMax];
 int g_ndraw = 0;
-// (test aid GOWC_ICONS_CPU=1: the icons drawn as earlier versions did, on the CPU canvas with the synchronous
-// cache, for side-by-side shots and timings against the atlas)
 const bool g_icons_cpu = [] { const char* e = std::getenv("GOWC_ICONS_CPU"); return e && *e && *e != '0'; }();
 
 void take_shown() {
@@ -45,7 +39,7 @@ void take_shown() {
     std::memcpy(g_draw, g_shown, sizeof(Icon) * size_t(g_nshown));
 }
 
-}  // namespace
+}
 
 void add_icon(int action, float x0, float y0, float x1, float y1, float alpha, bool solid, float r, float g, float b) {
     if (alpha <= 0.004f || x1 <= x0 || y1 <= y0) return;
@@ -82,7 +76,6 @@ void frame_done() {
         g_nbuilding = 0;
         ++g_serial;
     }
-    // (test aid GOWC_PCMENU_AT=<frame>: the controls screen opens at that shown frame, for scripted shots)
     static const long open_at = [] { const char* e = std::getenv("GOWC_PCMENU_AT"); return e ? std::atol(e) : -1L; }();
     static long frames = 0;
     if (open_at >= 0 && frames++ == open_at) pc_menu::open();
@@ -95,22 +88,19 @@ int icon_quads(int w, int h, Quad* out, int max) {
     take_shown();
     g_stat_icons = g_ndraw;
     g_stat_maxpx = 0;
-    if (pc_menu::is_open() || g_icons_cpu) return 0;   // (the controls screen covers the game and its icons)
+    if (pc_menu::is_open() || g_icons_cpu) return 0;
     const int set = bindings::icon_set();
     int n = 0;
     for (int k = 0; k < g_ndraw; ++k) {
         const Icon& i = g_draw[k];
-        if (i.action == -100) continue;   // (texts: compose)
+        if (i.action == -100) continue;
         const float bx0 = i.x0 * w, by0 = i.y0 * h, bx1 = i.x1 * w, by1 = i.y1 * h;
         const float bw = bx1 - bx0, bh = by1 - by0;
         float cx = (bx0 + bx1) * 0.5f;
         const float cy = (by0 + by1) * 0.5f;
-        // the games' boxes are the 4:3 art stretched to 16:9 (wider than high): the icon keeps its own shape
         const float ih = std::min(bh * 1.22f, bw);
-        if (ih < 6.0f || ih > float(h) * 0.3f) continue;   // (a box from a zoom-in / off-screen animation step)
+        if (ih < 6.0f || ih > float(h) * 0.3f) continue;
         g_stat_maxpx = std::max(g_stat_maxpx, int(ih + 0.5f));
-        // a key cap wider than the box: the compact cap (one button wide, a key-top sign for Space / Enter / ...),
-        // and what is still wider grows mostly to the right (the text before it ends at the box)
         ui::atlas::Sprite s;
         float scale = 1.0f;
         if (!ui::atlas::find(i.action, set, ih, false, s, scale)) continue;
@@ -121,7 +111,6 @@ int icon_quads(int w, int h, Quad* out, int max) {
         }
         if (iw > bw) cx += (iw - bw) * 0.3f;
         if (i.solid && n < max) {
-            // cover the art underneath (the launcher's picture has its PS icons drawn in)
             Quad& q = out[n++];
             q = Quad{};
             q.x0 = bx0;
@@ -133,7 +122,6 @@ int icon_quads(int w, int h, Quad* out, int max) {
         }
         if (n >= max) break;
         Quad& q = out[n++];
-        // at its own size on whole pixels, as the CPU blit put it; scaled (a size not baked yet) where it falls
         if (scale == 1.0f) {
             q.x0 = float(std::lround(cx - s.cx));
             q.y0 = float(std::lround(cy - s.cy));
@@ -174,7 +162,6 @@ bool compose(uint32_t* px, int w, int h, int stride) {
                 continue;
             }
             if (!g_icons_cpu) continue;
-            // (GOWC_ICONS_CPU: the earlier drawing, unchanged)
             const float bx0 = i.x0 * w, by0 = i.y0 * h, bx1 = i.x1 * w, by1 = i.y1 * h;
             const float bw = bx1 - bx0, bh = by1 - by0;
             float cx = (bx0 + bx1) * 0.5f;
@@ -196,8 +183,6 @@ bool compose(uint32_t* px, int w, int h, int stride) {
     return true;
 }
 
-// (test aid) GOWC_FRAMETIME=<file>: one line per shown frame, "<frame> <ms since the last> <overlay ms>
-// <icons> <largest icon px>", for frame-time checks around the button prompts (work/k4/ft.py reads it)
 void frame_timing(double overlay_ms) {
     static FILE* f = [] {
         const char* e = std::getenv("GOWC_FRAMETIME");
@@ -215,4 +200,4 @@ void frame_timing(double overlay_ms) {
     if (n % 30 == 0) std::fflush(f);
 }
 
-}  // namespace gowc::platform::overlay
+}

@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the script commands of the "CombatFile" unit
-// (0xd3d34-0xd4880; registered by game/game_start.cpp aim_script_types_init 0xd3c8c): SCR_Sound,
-// SCR_NoShadow, SCR_NoPlayerBars and the aim blends SCR_RightAim / SCR_LeftAim / SCR_LeftRightAim.
-//
-// The first three last as long as the creature's move: they put themselves in the controller's command ring
-// (combat_cmd_add) and their release takes them out again (combat_cmd_remove); the effect (a sound, the
-// creature's class 0x27 shadow objects off, the player's bars hidden) is only started by the first command of
-// its kind (data word 0, combat_cmd_find_like flags 2) and only undone by the last.
-//
-// The aim commands blend the creature's stance animation towards its target each frame (combat_apply_blend):
-// x follows the playing move's point (-1..1), y the angle between where the creature faces and its target
-// mapped into the command's [left, right] window (half-float degrees at data +6), eased by 0.1 a frame.
 #include <bit>
 #include <cmath>
 
@@ -23,7 +11,7 @@
 #include "gow1/engine/object.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;   // the player object (player.cpp; +0x1b8: its bars shown)
+extern gowc::be<gowc::u32> g_player_obj;
 }
 
 namespace gowc::foe {
@@ -42,11 +30,11 @@ CombatCtl* ctl_of(u8* obj) { return combat_ctl(vcall<u8*>(obj, 12)); }
 u8* inst_of(u8* obj) { return ptr<u8>(u32(fld<be<u32>>(obj, 4))); }
 void player_bars(u32 on) { fld<be<u32>>(ptr<u8>(u32(g_player_obj)), 0x1b8) = on; }
 
-constexpr f32 kTurn = std::bit_cast<f32>(0x40c90fd8u);   // 6.28318 (a little under 2 pi, as the PS3 constant)
+constexpr f32 kTurn = std::bit_cast<f32>(0x40c90fd8u);
 
-}  // namespace
+}
 
-// @gow1 000d3d34  (C4Obj::release) of SCR_Sound: out of the ring; the last one stops the sound
+// @gow1 000d3d34
 void scr_sound_release(C4Obj* o) {
     u8* obj = cmd_obj(o);
     if (!obj) return;
@@ -56,7 +44,7 @@ void scr_sound_release(C4Obj* o) {
     if (!combat_cmd_find_like(c, o, 2)) actor_stop_sound(reinterpret_cast<Actor*>(obj), fld<be<u32>>(data, 0));
 }
 
-// @gow1 000d3e34  (C4Obj::release) of SCR_NoPlayerBars: out of the ring; the last one shows the bars again
+// @gow1 000d3e34
 void scr_no_player_bars_release(C4Obj* o) {
     u8* obj = cmd_obj(o);
     if (!obj) return;
@@ -65,7 +53,7 @@ void scr_no_player_bars_release(C4Obj* o) {
     if (!combat_cmd_find_like(c, o, 2)) player_bars(1);
 }
 
-// @gow1 000d3f1c  (C4Obj::release) of SCR_NoShadow: out of the ring; the last one turns class 0x27 back on
+// @gow1 000d3f1c
 void scr_no_shadow_release(C4Obj* o) {
     u8* obj = cmd_obj(o);
     if (!obj) return;
@@ -75,8 +63,7 @@ void scr_no_shadow_release(C4Obj* o) {
         engine::instance_activate_class(reinterpret_cast<Instance*>(inst_of(obj)), 0x27);
 }
 
-// @gow1 000d400c  SCR_NoShadow: the creature's class 0x27 objects off while its move lasts (NB with a stale
-// handle the PS3 searches a null controller and goes on through the null object)
+// @gow1 000d400c
 void scr_no_shadow(C4Obj* o) {
     u8* obj = cmd_obj(o);
     C4Obj* like = combat_cmd_find_like(obj ? ctl_of(obj) : nullptr, o, 2);
@@ -86,8 +73,7 @@ void scr_no_shadow(C4Obj* o) {
     combat_cmd_add(ctl_of(obj), o);
 }
 
-// @gow1 000d4160  SCR_Sound: the data's sound played on the creature while its move lasts (NB the handle is
-// not checked)
+// @gow1 000d4160
 void scr_sound(C4Obj* o) {
     u8* obj = cmd_obj(o);
     u8* data = cmd_data(o);
@@ -97,8 +83,7 @@ void scr_sound(C4Obj* o) {
     combat_cmd_add(ctl_of(obj), o);
 }
 
-// @gow1 000d4294  SCR_NoPlayerBars: the player's bars hidden while the creature's move lasts (NB with a stale
-// handle the ring of a null controller is searched and the add goes through the null object)
+// @gow1 000d4294
 void scr_no_player_bars(C4Obj* o) {
     u8* obj = cmd_obj(o);
     if (!combat_cmd_find_like(obj ? ctl_of(obj) : nullptr, o, 2)) player_bars(0);
@@ -107,8 +92,7 @@ void scr_no_player_bars(C4Obj* o) {
     combat_cmd_add(ctl_of(obj), o);
 }
 
-// @gow1 000d43c8 @gow1-inline 000d45b4  the aim blend (its tail at 0xd45b4 is a block of this function that
-// the function table lists on its own). left / right: the window's ends in radians (left negative)
+// @gow1 000d43c8 @gow1-inline 000d45b4
 void aim_blend(f32 left, f32 right, C4Obj* o) {
     u8* obj = cmd_obj(o);
     if (!obj) return;
@@ -126,7 +110,7 @@ void aim_blend(f32 left, f32 right, C4Obj* o) {
     f32 frac = f32(fld<be<f32>>(ev, 0xc)) / len;
     frac = (frac + frac) - 1.0f;
     f32 x;
-    if (frac <= -1.0f)   // NaN: 1
+    if (frac <= -1.0f)
         x = -1.0f;
     else if (!(frac < 1.0f))
         x = 1.0f;
@@ -148,7 +132,6 @@ void aim_blend(f32 left, f32 right, C4Obj* o) {
             dx = dx * inv;
             dy = inv * 0.0f;
         }
-        // where the creature faces: the negated row 1 of its matrix (+0x40)
         f32 fy = -f32(fld<be<f32>>(me, 0x44));
         f32 fx = -f32(fld<be<f32>>(me, 0x40));
         f32 fz = -f32(fld<be<f32>>(me, 0x48));
@@ -161,7 +144,6 @@ void aim_blend(f32 left, f32 right, C4Obj* o) {
         }
         const f32 angle = math::acos_poly(std::fmaf(dz, fz, std::fmaf(dx, fx, dy * fy)));
         u8* m = inst_of(obj);
-        // which side: the target along row 0 (+0x20)
         const f32 side = std::fmaf(dz, f32(fld<be<f32>>(m, 0x28)),
                                    std::fmaf(dx, f32(fld<be<f32>>(m, 0x20)), dy * f32(fld<be<f32>>(m, 0x24))));
         f32 sign = -1.0f;
@@ -169,7 +151,7 @@ void aim_blend(f32 left, f32 right, C4Obj* o) {
         const f32 mid = (right + left) * -0.5f;
         const f32 half = (right - left) * -0.5f;
         const f32 v = std::fmaf(sign, angle, mid) / half;
-        if (v <= -1.0f)   // NaN stays NaN
+        if (v <= -1.0f)
             y = -1.0f;
         else if (v >= 1.0f)
             y = 1.0f;
@@ -182,13 +164,13 @@ void aim_blend(f32 left, f32 right, C4Obj* o) {
     combat_apply_blend(c);
 }
 
-// @gow1 000d4720  SCR_RightAim: the window from 0 to the data's angle
+// @gow1 000d4720
 void scr_right_aim(C4Obj* o) { aim_blend(0.0f, cmd_half(o, 6) / 360.0f * kTurn, o); }
 
-// @gow1 000d4788  SCR_LeftAim: the window from minus the data's angle to 0
+// @gow1 000d4788
 void scr_left_aim(C4Obj* o) { aim_blend(cmd_half(o, 6) / -360.0f * kTurn, 0.0f, o); }
 
-// @gow1 000d47f0  SCR_LeftRightAim: the window from minus the data's angle to the angle
+// @gow1 000d47f0
 void scr_left_right_aim(C4Obj* o) { aim_blend(cmd_half(o, 6) / -360.0f * kTurn, cmd_half(o, 6) / 360.0f * kTurn, o); }
 
-}  // namespace gowc::foe
+}

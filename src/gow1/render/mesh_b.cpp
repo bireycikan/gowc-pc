@@ -1,28 +1,21 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: mesh-unit box helpers with no
-// caller left in GOW1: a box through a projective 4x4 matrix (its eight corners divided by w), and the box
-// around one face of a box through a 3x4 matrix.
 #include <cmath>
 
 #include "gowc/types.h"
 
 extern "C" {
-extern gowc::u8 g_00810638[];   // the unit's bounds record: +0x18 the empty box, +0x30 the infinite one
+extern gowc::u8 g_00810638[];
 }
 
 namespace gowc::render {
 
 namespace {
-// corner k of the box (bit 2: min x, else max x; bit 1: min y; bit 0: min z)
 void box_corner(const be<f32>* box, u32 k, f32& x, f32& y, f32& z) {
     x = (k & 4) ? f32(box[0]) : f32(box[3]);
     y = (k & 2) ? f32(box[1]) : f32(box[4]);
     z = (k & 1) ? f32(box[2]) : f32(box[5]);
 }
-}  // namespace
+}
 
-// The box through the 4x4 matrix m (row vectors): out starts as the empty box and takes in each corner
-// (x, y, z, 1) * m divided by its w, kept with the PS3's compares (min x: replaced when greater; min y, z
-// and max y, z: kept when >= / <=, so a NaN corner gets in; max x: replaced when smaller)
 // @gow1 002d39b0 @gow2 001f6450
 be<f32>* bounds_project(be<f32>* out, const be<f32>* box, const be<f32>* m) {
     const auto* empty = reinterpret_cast<const be<u32>*>(g_00810638 + 0x18);
@@ -56,14 +49,9 @@ be<f32>* bounds_project(be<f32>* out, const be<f32>* box, const be<f32>* m) {
     return out;
 }
 
-// The box around face `face` of `box` (axis face >> 1, the max side when face & 1) through the 3x4 matrix m
-// (rows: x, y, z axes, then the translation): out starts as the empty box and takes in the face's four
-// corners (the other two axes from the table 0x479ed0: {1, 2}, {0, 2}, {0, 1}; their min/min, min/max,
-// max/min, max/max). The compares are the PS3's: min x and the maxima replaced when beyond, min y / z kept
-// when >= (a NaN gets in), and the last corner's max z kept when >=.
 // @gow1 002d3c60 @gow2 001f6700
 be<f32>* bounds_face_transform(be<f32>* out, const be<f32>* box, const be<f32>* m, s32 face) {
-    static constexpr s32 kOtherAxes[3][2] = {{1, 2}, {0, 2}, {0, 1}};   // 0x479ed0
+    static constexpr s32 kOtherAxes[3][2] = {{1, 2}, {0, 2}, {0, 1}};
     const s32 axis = face >> 1;
     const u32 side = u32(face) & 1;
     const s32 u = kOtherAxes[axis][0], v = kOtherAxes[axis][1];
@@ -97,4 +85,4 @@ be<f32>* bounds_face_transform(be<f32>* out, const be<f32>* box, const be<f32>* 
     return out;
 }
 
-}  // namespace gowc::render
+}

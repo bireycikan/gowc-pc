@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the renderer's view (see view.h).
 #include "gow1/render/view.h"
 #include "gow1/render/video.h"
 
@@ -20,7 +19,7 @@ using engine::Vec4;
 
 namespace {
 
-inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }   // PPU fmadds: one rounding
+inline f32 fmadd(f32 a, f32 b, f32 c) { return std::fma(a, b, c); }
 
 void set_vec(Vec4& v, f32 x, f32 y, f32 z, f32 w) {
     v.x = x;
@@ -32,25 +31,23 @@ void set_identity(Mat4* m) {
     for (int i = 0; i < 16; i++) m->m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-// the first camera of the ring, or null
 Camera* first_camera(View* v) {
-    ViewLink* head = reinterpret_cast<ViewLink*>(&v->cameras);   // the head is a link without the camera
+    ViewLink* head = reinterpret_cast<ViewLink*>(&v->cameras);
     if (v->cameras.next.get() == head) return nullptr;
     return v->cameras.next->camera;
 }
 
-// the camera's world matrix, brought up to date: its local one when it follows no joint
 const Mat4* camera_world(Camera* cam) {
     if (s16(cam->joint) == -1) return &cam->local;
     if (u64(cam->stamp) != u64(engine::g_xform_stamp)) engine::node_update_world(cam, engine::g_xform_stamp);
     return &cam->world;
 }
 
-const f32 kDefaultTan = std::bit_cast<f32>(0x3f1135fcu);   // 0.56723 when there is no usable camera fov
+const f32 kDefaultTan = std::bit_cast<f32>(0x3f1135fcu);
 
-}  // namespace
+}
 
-// @gow1 001a20d0  GS perspective from the camera blob (after +0x30: x, unused, near, far)
+// @gow1 001a20d0
 void gs_draw_projection(const u8* cam, u32 use_4_3, Mat4* out) {
     cam += 0x30;
     const f32 x = f32(*reinterpret_cast<const be<f32>*>(cam));
@@ -61,7 +58,7 @@ void gs_draw_projection(const u8* cam, u32 use_4_3, Mat4* out) {
     for (int i = 0; i < 16; i++) out->m[i] = 0.0f;
     out->m[11] = -1.0f;
     f32 s = (1.0f / hyp) * near_n;
-    const f32 z = -far_v * std::bit_cast<f32>(0x3fa00000u);   // 1.25
+    const f32 z = -far_v * std::bit_cast<f32>(0x3fa00000u);
     const f32 n2 = near_n + near_n;
     const f32 denom = near_n - z;
     out->m[14] = (near_n * z) / denom;
@@ -70,9 +67,6 @@ void gs_draw_projection(const u8* cam, u32 use_4_3, Mat4* out) {
     s = s / aspect;
     out->m[5] = n2 / (s + s);
 }
-
-// ---------------------------------------------------------------------------------------------------------
-// the view
 
 // @gow1 001a1eac
 void view_set_viewport(f32 x0, f32 y0, f32 x1, f32 y1, f32 aspect_scale, View* v) {
@@ -84,8 +78,6 @@ void view_set_viewport(f32 x0, f32 y0, f32 x1, f32 y1, f32 aspect_scale, View* v
     v->aspect_scale = aspect_scale;
 }
 
-// The perspective projection and its inverse. tan_x comes from the camera's fov (sin/cos of half of it);
-// tan_y follows from the viewport's shape and the screen aspect.
 // @gow1 001a2774
 void view_set_projection(View* v) {
     Camera* cam = first_camera(v);
@@ -96,7 +88,7 @@ void view_set_projection(View* v) {
         f32 s = math::sin_cos(half, 0);
         f32 t = s / c;
         v->tan_x = t;
-        have = t > 0.0f;   // NaN or <= 0: the default
+        have = t > 0.0f;
     }
     if (!have) v->tan_x = kDefaultTan;
 
@@ -114,7 +106,6 @@ void view_set_projection(View* v) {
     p.m[8] = 0.0f;       p.m[9] = 0.0f;       p.m[10] = (n + f) / (n - f);      p.m[11] = -1.0f;
     p.m[12] = 0.0f;      p.m[13] = 0.0f;      p.m[14] = f * (n + n) / (f - n);  p.m[15] = 0.0f;
 
-    // the inverse (values reread from the view)
     n = v->near_plane;
     f = v->far_plane;
     Mat4& q = v->inv_proj;
@@ -125,8 +116,6 @@ void view_set_projection(View* v) {
 }
 
 
-// Rebuilds every matrix. The camera's view matrix (Camera::projection, its inverse world matrix) is
-// refreshed first when its world matrix is newer.
 // @gow1 001a2980
 void view_update(View* v) {
     Camera* cam = first_camera(v);
@@ -162,7 +151,7 @@ void view_update(View* v) {
     if (cam) cam->dirty = 0;
 }
 
-// @gow1 001e56ac  @gow1 001e5b68
+// @gow1 001e56ac @gow1 001e5b68
 void view_object_packet(DrawXformPacket* out, View* view, engine::WorldNode* node) {
     const u64 flags = u64(*reinterpret_cast<be<u64>*>(reinterpret_cast<u8*>(node) + 0xc0));
     const u32 def54 = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(node->def.get()) + 0x54));
@@ -229,12 +218,10 @@ void view_construct(void* p) {
 }
 
 namespace {
-// the view's matrices rebuilt first when the viewport changed or the first camera has its +0x100 pair set
 void refresh_if_dirty(View* v) {
     Camera* cam = first_camera(v);
     if (u32(v->dirty) != 0 || (cam && (u32(cam->dirty) | u32(cam->attached)) != 0)) view_update(v);
 }
-// p (a row vector) times m
 void row_times(Vec4* out, const Vec4& p, const Mat4* m) {
     const f32 x = p.x, y = p.y, z = p.z, w = p.w;
     f32 r[4];
@@ -242,9 +229,9 @@ void row_times(Vec4* out, const Vec4& p, const Mat4* m) {
         r[i] = fmadd(w, f32(m->m[12 + i]), fmadd(z, f32(m->m[8 + i]), fmadd(x, f32(m->m[i]), y * f32(m->m[4 + i]))));
     set_vec(*out, r[0], r[1], r[2], r[3]);
 }
-}  // namespace
+}
 
-// @gow1 001a3120  a world point in the camera's space (the view matrix)
+// @gow1 001a3120
 Vec4* view_to_camera(Vec4* out, View* v, Vec4 p) {
     refresh_if_dirty(v);
     row_times(out, p, &v->view);
@@ -252,7 +239,6 @@ Vec4* view_to_camera(Vec4* out, View* v, Vec4 p) {
 }
 
 namespace {
-// p times m, divided by w, all four scaled by 16 (the fixed-point screen units; w becomes 16)
 Vec4* project_by(Vec4* out, View* v, const Vec4& p, const Mat4* m) {
     refresh_if_dirty(v);
     Vec4 t;
@@ -262,36 +248,33 @@ Vec4* project_by(Vec4* out, View* v, const Vec4& p, const Mat4* m) {
     set_vec(*out, x * 16.0f, y * 16.0f, z * 16.0f, ww * 16.0f);
     return out;
 }
-// p times m (after the dirty check)
 Vec4* transform_by(Vec4* out, View* v, const Vec4& p, const Mat4* m) {
     refresh_if_dirty(v);
     row_times(out, p, m);
     return out;
 }
-}  // namespace
+}
 
-// @gow1 001a46bc  a camera-space point on the screen: times proj_screen, divided by w, all four scaled by 16
-// (the fixed-point screen units; w becomes 16)
+// @gow1 001a46bc
 Vec4* view_project(Vec4* out, View* v, Vec4 p) { return project_by(out, v, p, &v->proj_screen); }
 
-// The same family for the view's other matrices (no callers in the PS3 code; kept with their siblings)
-// @gow1 001a40dc  a camera-space point in the world (camera_world)
+// @gow1 001a40dc
 Vec4* view_camera_to_world(Vec4* out, View* v, Vec4 p) { return transform_by(out, v, p, &v->camera_world); }
-// @gow1 001a423c  a clip-space point back in camera space (inv_proj)
+// @gow1 001a423c
 Vec4* view_unproject(Vec4* out, View* v, Vec4 p) { return transform_by(out, v, p, &v->inv_proj); }
-// @gow1 001a439c  a clip-space point on the GS screen (gs_screen, /w, x16)
+// @gow1 001a439c
 Vec4* view_clip_to_gs_screen(Vec4* out, View* v, Vec4 p) { return project_by(out, v, p, &v->gs_screen); }
-// @gow1 001a452c  a clip-space point on the screen (screen, /w, x16)
+// @gow1 001a452c
 Vec4* view_clip_to_screen(Vec4* out, View* v, Vec4 p) { return project_by(out, v, p, &v->screen); }
-// @gow1 001a484c  a camera-space point in GS clip space (gs_proj)
+// @gow1 001a484c
 Vec4* view_gs_clip(Vec4* out, View* v, Vec4 p) { return transform_by(out, v, p, &v->gs_proj); }
-// @gow1 001a49ac  a camera-space point in clip space (proj)
+// @gow1 001a49ac
 Vec4* view_clip(Vec4* out, View* v, Vec4 p) { return transform_by(out, v, p, &v->proj); }
-// @gow1 001a4b0c  a world point on the screen (view_proj_screen, /w, x16)
+// @gow1 001a4b0c
 Vec4* view_world_to_screen(Vec4* out, View* v, Vec4 p) { return project_by(out, v, p, &v->view_proj_screen); }
-// @gow1 001a4c9c  a world point in GS clip space (view_gs_proj)
+// @gow1 001a4c9c
 Vec4* view_world_to_gs_clip(Vec4* out, View* v, Vec4 p) { return transform_by(out, v, p, &v->view_gs_proj); }
-// @gow1 001a4dfc  a world point in clip space (view_proj)
+// @gow1 001a4dfc
 Vec4* view_world_to_clip(Vec4* out, View* v, Vec4 p) { return transform_by(out, v, p, &v->view_proj); }
 
-}  // namespace gowc::render
+}

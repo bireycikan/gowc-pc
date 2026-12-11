@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: the skip map (instance.h), split from
-// src/gow1/engine/instance.cpp. Its search differs in GOW2 (0x3a6000 starts from the last search's path).
 #include <initializer_list>
 
 #include "gow1/engine/instance.h"
@@ -9,7 +7,7 @@
 
 namespace gowc::engine {
 
-// @gow1 0035c85c @gow2 003a6520  a head and an update node from the small pools (by level count); nothing once made
+// @gow1 0035c85c @gow2 003a6520
 void skipmap_init(SkipMap* m, u32 max_level) {
     if (m->head) return;
     m->max_level = max_level;
@@ -28,7 +26,7 @@ void skipmap_init(SkipMap* m, u32 max_level) {
     m->made = 1;
 }
 
-// @gow1 00382f34 @gow2 0041ac9c  every node, then the update and head nodes, back to the small pools (by level count)
+// @gow1 00382f34 @gow2 0041ac9c
 void skipmap_free(SkipMap* m) {
     auto give_back = [](SkipNode* n) {
         mem::pool_free(mem::g_heaps.small_pools.get()[u32(n->level)].get(), n);
@@ -56,7 +54,7 @@ bep<SkipNode>& skip_link(SkipNode* n, u32 i) {
 }
 
 #if GOWC_GAME == 1
-// @gow1 0035c350  predecessor of key (keys run high to low); fills update->next[i]
+// @gow1 0035c350
 SkipNode* skipmap_search(SkipMap* m, u32 key) {
     SkipNode* node = m->head.get();
     s32 lvl = s32(u32(m->level));
@@ -72,9 +70,7 @@ SkipNode* skipmap_search(SkipMap* m, u32 key) {
     return node;
 }
 #else
-// @gow2 003a6000 (checked against the asm)  as GOW1's, but once made (+8) it starts from the last search's path (the update node), when
-// that path is still ahead of `key`: from the level above the highest one whose update entry's successor at that
-// level is still ahead; else from the lowest level whose update entry is past `key` again, else from the head
+// @gow2 003a6000
 SkipNode* skipmap_search(SkipMap* m, u32 key) {
     SkipNode* node;
     s32 lvl;
@@ -89,7 +85,7 @@ SkipNode* skipmap_search(SkipMap* m, u32 key) {
         if (f && u32(f->key) > key) {
             s32 k = 1;
             if (top > 0) {
-                SkipNode* n = skip_link(skip_link(u, 1).get(), 1).get();   // (u->next[1] is not checked)
+                SkipNode* n = skip_link(skip_link(u, 1).get(), 1).get();
                 if (n && u32(n->key) > key) {
                     for (k = 2; k <= top; ++k) {
                         n = skip_link(skip_link(u, u32(k)).get(), u32(k)).get();
@@ -127,7 +123,7 @@ SkipNode* skipmap_search(SkipMap* m, u32 key) {
 }
 #endif
 
-// @gow1 0035c6b4 @gow2 003a6378  0 .. min(level+1, max_level-1); almost always 0 (rand() < 16383.5)
+// @gow1 0035c6b4 @gow2 003a6378
 u32 skipmap_random_level(SkipMap* m) {
     u32 cap = u32(m->level) + 1;
     if (u32(m->max_level) <= cap) cap = u32(m->level);
@@ -138,7 +134,7 @@ u32 skipmap_random_level(SkipMap* m) {
         ++lvl;
     }
 }
-}  // namespace
+}
 
 // @gow1 0035c51c @gow2 003a61e0
 void* skipmap_find(SkipMap* m, const be<u32>* key) {
@@ -148,8 +144,7 @@ void* skipmap_find(SkipMap* m, const be<u32>* key) {
     return nullptr;
 }
 
-// @gow1 0035c590 @gow2 003a6254  the node holding `value` under `key` taken out (when several hold the key, the first one is
-// unlinked and the found one takes its value); 1 when it was there
+// @gow1 0035c590 @gow2 003a6254
 u32 skipmap_remove(SkipMap* m, const be<u32>* key, void* value) {
     SkipNode* n = skip_link(skipmap_search(m, u32(*key)), 0).get();
     if (!n || u32(*key) != u32(n->key)) return 0;
@@ -191,7 +186,7 @@ void skipmap_insert(SkipMap* m, const be<u32>* key, void* value) {
     }
 }
 
-// @gow1 00159a5c @gow2 0024dd7c  the instance cache: a skip map of level 5
+// @gow1 00159a5c @gow2 0024dd7c
 void instance_cache_init(SkipMap* cache) { skipmap_init(cache, 5); }
 
-}  // namespace gowc::engine
+}

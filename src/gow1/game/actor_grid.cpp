@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: actors on the fight grids (creature_update,
-// bar_soldier.cpp): every combat file's grid (game::WatchedXform, foe/fight_grid.cpp) marks the cells an
-// actor stands on as taken (+0x44), and the "minigame available" circle's countdown.
-// 0xda0a4 / 0xda15c (a point's grid column / row) sit fight-grid range; they are written here
-// because 0x60a8c needs them (B: move them into foe/fight_grid.cpp if you like).
 #include <cmath>
 
 #include "gow1/engine/frame_registry.h"
@@ -12,21 +7,20 @@
 #include "gow1/rope/creature.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0052b750;   // the frame step
-extern gowc::be<gowc::u32> g_player_obj;   // 0x53ad38 the player object (player.cpp)
+extern gowc::be<gowc::f32> g_0052b750;
+extern gowc::be<gowc::u32> g_player_obj;
 }
 
 namespace gowc::engine {
 struct C26Obj;
-void c26_obj_play(C26Obj* o, u32 sound);   // 0x1af2f0 level_sets.cpp
-}  // namespace gowc::engine
+void c26_obj_play(C26Obj* o, u32 sound);
+}
 
 namespace gowc::game {
 
 using engine::Vec4;
 
 namespace {
-// the grid's corner cell centre: row 3 + (row 0 + row 2) * -160, less (row 0 + row 2) * 16
 Vec4 grid_origin(const WatchedXform* w) {
     const be<f32>* m = w->m.m;
     Vec4 o;
@@ -45,16 +39,14 @@ s32 grid_along(const WatchedXform* w, Vec4 p, int row) {
     const f32 t = std::fmaf(dz, r[2], std::fmaf(dx, r[0], dy * f32(r[1]))) * 0.03125f;
     return s32(t);
 }
-}  // namespace
+}
 
-// @gow1 000da0a4 @gow2 000f27e8  the grid column (along row 2, 32 units a cell) a point lies in
+// @gow1 000da0a4 @gow2 000f27e8
 s32 grid_column_of(const WatchedXform* w, Vec4 p) { return grid_along(w, p, 2); }
-// @gow1 000da15c @gow2 000f28a0  the grid row (along row 0)
+// @gow1 000da15c @gow2 000f28a0
 s32 grid_row_of(const WatchedXform* w, Vec4 p) { return grid_along(w, p, 0); }
 
-// @gow1 00060a8c  an actor on a combat file's grid: its own cell and every cell of the 5 x 5 around it whose
-// centre is within its radius (slot 24) * 16 are marked taken; a hanging actor (state 0x20) counts from its
-// height (slot 23) * 8 higher
+// @gow1 00060a8c
 void actor_grid_mark(engine::Actor* a, WatchedXform* w) {
     if (!w) return;
     auto* in = reinterpret_cast<u8*>(a->instance.get());
@@ -99,8 +91,7 @@ void actor_grid_mark(engine::Actor* a, WatchedXform* w) {
     }
 }
 
-// @gow1 00060248  the "goMiniGameCircle" countdown (+0x1a8, -1 when there is no circle or it ran out):
-// when it runs out "SND_MINIGAME_AVAILABLE" plays on the hero's sound node (the player's creature +0x18c)
+// @gow1 00060248
 void actor_minigame_tick(engine::Actor* a) {
     if (!a->circle || !(f32(a->_1a8) > 0.0f)) {
         a->_1a8 = -1.0f;
@@ -116,8 +107,7 @@ void actor_minigame_tick(engine::Actor* a) {
     u8* lvl = engine::vcall<u8*>(cls, 20, hin);
     const u32 s = engine::level_find(ptr<u8>(u32(*reinterpret_cast<be<u32>*>(lvl + 0x88))), "SND_MINIGAME_AVAILABLE");
     if (s == 0) return;
-    // on the hero's sound node
     engine::c26_obj_play(ptr<engine::C26Obj>(u32(*reinterpret_cast<be<u32>*>(hc + 0x18c))), s);
 }
 
-}  // namespace gowc::game
+}

@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - the sound SPU programs' filter design (see filter_spu.h), decompiled from
-// the effects DSP's copy (LS 0x6920..0x7b58) and checked against it with tools/spuemu.py. The RBJ cookbook
-// designs with the SPU's own sin/cos (inlined: a quadrant reduction by pi/2 and two short series), its
-// divides (spu_math.h) and its square roots; the band designs call the runtime's sinh (0xdbf0, software float:
-// the host's here, the same to the last bit or so).
 #include "gow1/spu/filter_spu.h"
 
 #include <bit>
@@ -15,7 +10,6 @@ namespace gowc::spu::filter {
 
 namespace {
 
-// sin or cos of x reduced to [-pi/4, pi/4] by quadrant q (q = k for sin, k + 1 for cos)
 f32 sin_quadrant(f32 x, s32 q) {
     const f32 x2 = x * x;
     const f32 c = fma(fma(fma(x2, fbits(0xbab24992), fbits(0x3d2aa035)), x2, fbits(0xbeffffdf)), x2, 1.0f);
@@ -24,9 +18,7 @@ f32 sin_quadrant(f32 x, s32 q) {
     return (q & 2) == 0 ? v : -v;
 }
 
-// @spu lr1 0dbf0 @spu nsynth 0ec10  the runtime's sinhf (Dinkumware; called with y = 1): x itself below 2^-12,
-// a rational series in double below 0.549, else h - 0.25 / h with h = e^|x| / 2 (the exponential the host's;
-// from 8 on h alone)
+// @spu lr1 0dbf0 @spu nsynth 0ec10
 f32 sinh_rt(f32 x) {
     const bool neg = x < 0.0f;
     const f32 ax = neg ? -x : x;
@@ -47,7 +39,6 @@ f32 sinh_rt(f32 x) {
     return neg ? -r : r;
 }
 
-// cflts: toward zero, saturating
 s32 to_int(f32 v) {
     if (!(v == v)) return 0;
     if (v >= 2147483648.0f) return 0x7fffffff;
@@ -55,19 +46,15 @@ s32 to_int(f32 v) {
     return s32(v);
 }
 
-// the SPU math library's logf series, inlined: x = m 2^E with m in [sqrt(1/2), sqrt(2)), z = (m - 1) / (m + 1)
-// (one Newton step on the reciprocal), r = z (z^2 P(z^2) - (m - 1)); the callers add E log 2 and (m - 1) in
-// their base. A zero (or denormal: the SPU reads it as zero) gives 0xffffffff, which the SPU takes as its most
-// negative value (it has no NaN): -FLT_MAX here.
 struct LogParts {
-    f32 e;       // E
-    f32 q;       // m - 1
-    f32 r;       // the series
+    f32 e;
+    f32 q;
+    f32 r;
     bool zero;
 };
 LogParts log_parts(f32 x) {
     const u32 bits = std::bit_cast<u32>(x);
-    f32 m = std::bit_cast<f32>((bits & 0x807fffffu) | 0x3f000000u);   // the mantissa, in [0.5, 1)
+    f32 m = std::bit_cast<f32>((bits & 0x807fffffu) | 0x3f000000u);
     s32 e = s32((bits & 0x7f800000u) >> 23) - 126;
     if (fbits(0x3f3504f3) > m) {
         m = m + m;
@@ -82,7 +69,6 @@ LogParts log_parts(f32 x) {
     return {f32(e), q, z * fms(poly, z2, q), (bits & 0x7f800000u) == 0};
 }
 
-// log10(x) (0x71f4: log 2 and log e as two-part constants)
 f32 log10_spu(f32 x) {
     const LogParts l = log_parts(x);
     if (l.zero) return -std::numeric_limits<f32>::max();
@@ -91,7 +77,6 @@ f32 log10_spu(f32 x) {
     return hi + lo;
 }
 
-// log2(x) as ln(x) times log2 e (0x76c0)
 f32 log2_spu(f32 x) {
     const LogParts l = log_parts(x);
     if (l.zero) return -std::numeric_limits<f32>::max();
@@ -99,9 +84,6 @@ f32 log2_spu(f32 x) {
     return ln * fbits(0x3fb8aa3c);
 }
 
-// 2^x, the library's powf for a positive base inlined (0x7578): n = ceil(x) (x + 0.99999994 truncated, for
-// x >= 0), 2^n from the exponent bits, times e^-t for t = (n - x) ln 2 by a polynomial; above 128 the SPU's
-// largest value, below -126 0
 f32 exp2_spu(f32 x) {
     const f32 up = std::signbit(x) ? 0.0f : fbits(0x3f7fffff);
     const s32 n = to_int(x + up);
@@ -117,7 +99,6 @@ f32 exp2_spu(f32 x) {
     return r;
 }
 
-// 20 log10(x) in [-32, 0] dB
 f32 decibels(f32 x) {
     const f32 db = log10_spu(x) * 20.0f;
     if (-32.0f > db) return -32.0f;
@@ -125,11 +106,7 @@ f32 decibels(f32 x) {
     return db;
 }
 
-// @spu lr1 071f4..077e8 @spu nsynth (the same code inlined in 0a118)  type 9: two gains in 0..1 into a band-pass
-// (the type 4 design, with a kept): a sets the low edge, 80 Hz * 2^((-3 - dB) / 6) (10 Hz at 0 dB, 1 octave
-// per 6 dB below -3), b the high edge, 2000 Hz * 2^((-3 - dB) / -4) (above -3 dB the divisor goes from -4 to
-// -0.7); the band is their ratio in octaves (0.05..14.55), the centre the low edge times 2^(band / 2).
-// (The SPU multiplies each exponent by log2 2, its powf's inlined log of the base: exactly 1.)
+// @spu lr1 071f4..077e8
 void design_band(f32 a, f32 b, f32& freq, f32& octaves) {
     const f32 da = decibels(a), db = decibels(b);
     const f32 lo = exp2_spu(div(-3.0f - da, da > -3.0f ? 1.0f : 6.0f)) * 80.0f;
@@ -142,7 +119,7 @@ void design_band(f32 a, f32 b, f32& freq, f32& octaves) {
     freq = lo * exp2_spu(band * 0.5f);
 }
 
-}  // namespace
+}
 
 // @spu nsynth 0a118 @spu lr1 06920
 void design(s32 type, f32 a, f32 b, f32 c, f32 inv_rate, Coefs& out) {
@@ -150,16 +127,15 @@ void design(s32 type, f32 a, f32 b, f32 c, f32 inv_rate, Coefs& out) {
         design_band(a, b, b, c);
         type = 4;
     }
-    f32 n = 1.0f;   // 1 / a0
+    f32 n = 1.0f;
     if (type == 0) {
         out = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     } else {
-        // w = 2 pi f / rate in [1.92e-8, pi]
         f32 w = b * (inv_rate * fbits(kTwoPiBits));
         if (w > fbits(0x40490fb0)) w = fbits(0x40490fb0);
         const f32 kMinW = fbits(0x32a501ac);
         if (kMinW > w) w = kMinW;
-        const f32 r = w * fbits(0x3f22f983);   // 2 / pi
+        const f32 r = w * fbits(0x3f22f983);
         const s32 k = to_int(r + std::copysign(0.5f, r));
         const f32 kf = f32(k);
         const f32 x = fnms(kf, fbits(0x33a22168), fnms(kf, fbits(0x3fc90fd9), w));
@@ -184,7 +160,7 @@ void design(s32 type, f32 a, f32 b, f32 c, f32 inv_rate, Coefs& out) {
             }
         } else if (type <= 6) {
             const f32 s = sn == 0.0f ? kMinW : sn;
-            const f32 alpha = s * sinh_rt(div(w * (c * fbits(0x3eb17217)), s));   // ln 2 / 2
+            const f32 alpha = s * sinh_rt(div(w * (c * fbits(0x3eb17217)), s));
             const f32 m = cs * -2.0f;
             if (type == 4) {
                 out = {alpha, 0.0f, -alpha, m, 1.0f - alpha};
@@ -223,4 +199,4 @@ void design(s32 type, f32 a, f32 b, f32 c, f32 inv_rate, Coefs& out) {
     out.a2 = out.a2 * n;
 }
 
-}  // namespace gowc::spu::filter
+}

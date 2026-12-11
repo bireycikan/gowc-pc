@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the DefaultShader component (see default_shader.h).
 #include "gow1/render/default_shader.h"
 
 #include <cstring>
@@ -14,7 +13,6 @@
 
 
 namespace gowc::core {
-// core/platform_name.cpp: the texture asset name for a slot name (a copy with "****" replaced by "_ps3")
 void platform_name_copy(ps3std::basic_string<char>* out, const ps3std::basic_string<char>* name);
 }
 
@@ -34,7 +32,6 @@ void slot_construct(ColorTextureSlot* s, f32 r, f32 g, f32 b, f32 a) {
     s->color[3] = a;
 }
 
-// the optional texture handle reset, then the name
 void slot_destruct(TextureSlot* s) {
     if (s->has_texture) {
         s->texture.vt = &assets::g_handle_ctxr_vt;
@@ -48,8 +45,6 @@ void shared_destruct(SharedPtr<ShaderPart>* p) {
     if (SharedCount* pn = p->pn.get()) shared_release(pn);
 }
 
-// the slot copy: the name copy-constructed, then the texture handle when the source holds one (its lock
-// taken too)
 void slot_copy(TextureSlot* s, const TextureSlot* from) {
     string_copy(&s->name, &from->name);
     s->has_texture = 0;
@@ -63,7 +58,6 @@ void slot_copy(ColorTextureSlot* s, const ColorTextureSlot* from) {
     for (u32 i = 0; i < 4; ++i) s->color[i] = from->color[i];
 }
 
-// shared_ptr(const shared_ptr&): a strong reference added
 void shared_copy(SharedPtr<ShaderPart>* p, const SharedPtr<ShaderPart>* from) {
     p->px = from->px;
     p->pn = from->pn;
@@ -77,7 +71,7 @@ const char* default_shader_base_name(DefaultShader* s) {
     return shader_component_base_name(reinterpret_cast<ShaderComponent*>(s));
 }
 
-}  // namespace
+}
 
 // @gow1 0022c828 @gow2 00320d48
 u32 default_shader_type(DefaultShader*) { return 0x283f6879u; }
@@ -91,17 +85,17 @@ const DefaultShaderVt g_default_shader_vt = {
     default_shader_name,
 };
 
-// @gow1 0023008c @gow2 003245ac  @gow1 002313fc @gow2 0032591c
+// @gow1 0023008c @gow2 003245ac @gow1 002313fc @gow2 0032591c
 void texture_set_construct(TextureSet* s) {
     for (TextureSlot& slot : s->slots) slot_construct(&slot);
 }
 
-// @gow1 00232248  @gow1 00232654 @gow2 00326768 @gow2 00326b74  (the slots in reverse)
+// @gow1 00232248 @gow1 00232654 @gow2 00326768 @gow2 00326b74
 void texture_set_destruct(TextureSet* s) {
     for (s32 i = 3; i >= 0; --i) slot_destruct(&s->slots[i]);
 }
 
-// @gow1 0022d874 @gow2 00321d94  @gow1 0022ef2c @gow2 0032344c  (the second copy writes the first two names inline)
+// @gow1 0022d874 @gow2 00321d94 @gow1 0022ef2c @gow2 0032344c
 void default_shader_construct(DefaultShader* s) {
     shader_component_construct(reinterpret_cast<ShaderComponent*>(s));
     s->vt = &g_default_shader_vt;
@@ -117,7 +111,6 @@ void default_shader_construct(DefaultShader* s) {
     s->shared_1cc.px = nullptr;
     s->shared_1cc.pn = nullptr;
     texture_set_construct(&s->set);
-    // the constructor body
     s->_1d4 = 0;
     for (be<f32>& c : s->slot0.color) c = 1.0f;
     s->slot1.color[0] = 0.0f, s->slot1.color[1] = 0.0f, s->slot1.color[2] = 0.0f, s->slot1.color[3] = 1.0f;
@@ -127,22 +120,22 @@ void default_shader_construct(DefaultShader* s) {
     s->flag_1c8 = 0;
 }
 
-// @gow1 00230088 @gow2 003245a8 @gow1 0013e4e0 @gow2 00230534 @gow2 00230538 @gow1 00170678 @gow2 00266438 @gow1 0017068c @gow2 0026644c @gow1 001cb03c @gow2 002b6e5c @gow1 001cb040 @gow2 002b6e60 @gow1 001cb044 @gow2 002b6e64 @gow1 001cb2f8 @gow2 002b7168 @gow2 002b716c @gow2 002b7170 @gow1 001cb2fc @gow1 003ae1dc @gow2 003b8ef4 @gow1 0041e118 @gow2 0046d050 @gow1 00426afc @gow2 00475a34 @gow1 00307470 @gow2 00358328 @gow1 00333da8 @gow1 00339718 @gow1 0044906c @gow1 00449070 @gow1 0044c8b4 @gow1 004680fc @gow1 0025cbac @gow1 003faab0 @gow1 003faab4 @gow1 000fe348 @gow1 000fe34c  a set has nothing to pass the value on to
+// @gow1 00230088 @gow2 003245a8 @gow1 0013e4e0 @gow2 00230534 @gow2 00230538 @gow1 00170678 @gow2 00266438 @gow1 0017068c @gow2 0026644c @gow1 001cb03c @gow2 002b6e5c @gow1 001cb040 @gow2 002b6e60 @gow1 001cb044 @gow2 002b6e64 @gow1 001cb2f8 @gow2 002b7168 @gow2 002b716c @gow2 002b7170 @gow1 001cb2fc @gow1 003ae1dc @gow2 003b8ef4 @gow1 0041e118 @gow2 0046d050 @gow1 00426afc @gow2 00475a34 @gow1 00307470 @gow2 00358328 @gow1 00333da8 @gow1 00339718 @gow1 0044906c @gow1 00449070 @gow1 0044c8b4 @gow1 004680fc @gow1 0025cbac @gow1 003faab0 @gow1 003faab4 @gow1 000fe348 @gow1 000fe34c
 // @gow1 000187c4 @gow2 0001796c @gow1 000187c8 @gow2 00017970 @gow1 0004e88c @gow2 000527b8 @gow2 000527bc @gow2 000527c0 @gow2 00053c8c @gow1 0004e890 @gow2 00053ecc @gow2 00053ed0 @gow1 00063700 @gow2 0010bf10 @gow1 00063704 @gow2 0010bf14 @gow2 0010c030 @gow2 0010c034 @gow1 0006637c @gow1 00066380 @gow2 00077754 @gow1 0006bcfc @gow2 0010f3ec @gow2 0010f3f0 @gow2 0011f424 @gow1 0006dbfc @gow2 001124e0 @gow2 001124e4 @gow1 00099b10 @gow2 000a97d0 @gow2 000a9948 @gow2 000a994c @gow1 000a2ad8
 // @gow1 000a6c34 @gow1 000fe354 @gow1 000fe364 @gow1 000fe368 @gow1 000fe36c @gow2 001489cc @gow2 001489d0 @gow2 001489d4 @gow2 001489d8 @gow2 001489dc @gow2 001489e0 @gow1 0010f25c @gow2 001879d4 @gow1 001361fc @gow1 001469c4 @gow2 00239094 @gow1 0018b48c @gow1 0018f5a4 @gow2 002858bc @gow1 0018f5a8 @gow2 002858c0 @gow1 0018f5ac @gow2 002858c4
 // @gow1 0018f64c @gow2 00285994 @gow1 0018f8e8 @gow2 00285c30 @gow1 001aec40 @gow2 002a34a4 @gow2 002a34a8 @gow1 001aec44 @gow1 001b2730 @gow2 002a64dc @gow1 001b2820 @gow1 001b2824 @gow2 002a66a4 @gow1 001bded0 @gow2 002b07c8 @gow1 001c2590 @gow1 001c2598 @gow1 001cafd4 @gow2 002b6df4 @gow1 001cafd8 @gow2 002b6df8
 // @gow1 001cafe4 @gow2 002b6e04 @gow1 001cafe8 @gow2 002b6e08 @gow1 001caff4 @gow2 002b6e14 @gow1 001caff8 @gow2 002b6e18 @gow1 001cb304 @gow2 002b71a4 @gow1 001d87e0 @gow2 002d16b4 @gow1 001d93cc @gow1 00272374 @gow2 001935c4 @gow1 00272378 @gow2 001935c8 @gow1 00272588 @gow2 00193a00 @gow1 0034d8c0 @gow1 003678bc
-// @gow1 00369658 @gow1 00389004 @gow2 00421734  (more empty functions, same code)
+// @gow1 00369658 @gow1 00389004 @gow2 00421734
 void texture_set_visit(TextureSet*, void*) {}
 
-// @gow1 0022c834 @gow2 00320d54  (no callers) arg passed to both shared objects and the set
+// @gow1 0022c834 @gow2 00320d54
 void default_shader_visit(DefaultShader* s, void* arg) {
     if (ShaderPart* p = s->shared_f0.px.get()) p->vt->visit(p, arg);
     if (ShaderPart* p = s->shared_1cc.px.get()) p->vt->visit(p, arg);
     texture_set_visit(&s->set, arg);
 }
 
-// @gow1 0022d36c @gow2 0032188c  @gow1 0022c8f8 @gow2 00320e18
+// @gow1 0022d36c @gow2 0032188c @gow1 0022c8f8 @gow2 00320e18
 void default_shader_destruct(DefaultShader* s) {
     s->vt = &g_default_shader_vt;
     texture_set_destruct(&s->set);
@@ -164,8 +157,7 @@ void default_shader_destroy(DefaultShader* s) {
     mem::free_checked(s);
 }
 
-// @gow1 003d09f8 @gow2 00464e90  the copy constructor (the base classes' copies inlined: the component type id and its
-// two PropEntry vectors, the buffer size word; then every member in order)
+// @gow1 003d09f8 @gow2 00464e90
 void default_shader_copy(DefaultShader* s, const DefaultShader* from) {
     component::component_type_base_copy(reinterpret_cast<component::ComponentType*>(s),
                                         reinterpret_cast<const component::ComponentType*>(from));
@@ -193,8 +185,6 @@ DefaultShader* default_shader_clone(const DefaultShader* s) {
     return c;
 }
 
-// ---- reading (vt slot 0x08): {u32 tag, u16 size} records
-
 namespace {
 
 constexpr u32 kTagSlot0Name = 0xa5b246c7;
@@ -209,13 +199,12 @@ constexpr u32 kTagSlot1Color = 0xb3c351c5;
 constexpr u32 kTagSlot2Color = 0xc8b27bdd;
 constexpr u32 kTagSlot3Color = 0xbf738245;
 constexpr u32 kTagSlot5Color = 0xf081f2d0;
-constexpr u32 kTagColorPart = 0xa9d9f354;    // shared_f0, factory slot 0x14
-constexpr u32 kTagVectorPart = 0x1838a99f;   // shared_1cc, factory slot 0x10
+constexpr u32 kTagColorPart = 0xa9d9f354;
+constexpr u32 kTagVectorPart = 0x1838a99f;
 constexpr u32 kTagFlag = 0x526e20d9;
 constexpr u32 kTagLightmaps = 0x5a505511;
-constexpr u32 kTagIgnored = 0x71ec4524;      // a u32 this build skips
+constexpr u32 kTagIgnored = 0x71ec4524;
 
-// a string record assigned to the slot name (slots 0/1/2/5 inline operator=, 3/4/6 call assign(s, 0, npos))
 void read_slot_name(TextureSlot* slot, core::Reader* r) {
     game::StdString tmp;
     read_string_into(&tmp, r);
@@ -229,8 +218,6 @@ void read_slot_color(ColorTextureSlot* slot, core::Reader* r) {
     for (u32 i = 0; i < 4; ++i) slot->color[i] = rgba[i];
 }
 
-// an evaluator part: made by the factory from its type id and the record, the shared pointer reset to it;
-// when the loader says the parts exist (flags bit 0), the one there reads the record again
 void read_part(SharedPtr<ShaderPart>* part, ComponentReadArgs* args, u16 size, void* owner, bool color) {
     if (u32(args->flags) & 1) {
         return;
@@ -276,9 +263,8 @@ void read_property(DefaultShader* s, ComponentReadArgs* args, u32 tag, u16 size,
     }
 }
 
-}  // namespace
+}
 
-// an optional 16-byte id, then the property records
 // @gow1 0022f120 @gow2 00323640
 void default_shader_read(DefaultShader* s, ComponentReadArgs* args, void* owner) {
     if (core::read_be<u8>(args->reader.get()) != 0) core::read_16(s->id, args->reader.get());
@@ -297,9 +283,8 @@ constexpr u32 kTagLightmap1 = 0x3699ea33;
 constexpr u32 kTagLightmap2 = 0x419edaa5;
 constexpr u32 kTagLightmap3 = 0xd8978b1f;
 
-}  // namespace
+}
 
-// the four lightmap names (the string read and assigned inline)
 // @gow1 002300e4 @gow2 00324604
 void texture_set_read(TextureSet* s, ComponentReadArgs* args) {
     const u16 count = core::read_be<be<u16>>(args->reader.get());
@@ -321,11 +306,8 @@ void texture_set_read(TextureSet* s, ComponentReadArgs* args) {
     }
 }
 
-// ---- finishing (vt slot 0x0c): every named slot gets its texture
-
 namespace {
 
-// the handle's reference dropped, the entry deleted with its last one (also inlined in the destructors)
 // @gow1 003d08c0 @gow2 00464e14
 void handle_release(assets::AssetHandle* h) {
     assets::AssetEntry* e = h->entry.get();
@@ -338,7 +320,6 @@ void handle_release(assets::AssetHandle* h) {
     }
 }
 
-// optional<texture handle>::reset
 // @gow1 003d1d50 @gow2 004661e8
 void slot_reset_texture(TextureSlot* slot) {
     if (!slot->has_texture) return;
@@ -347,7 +328,6 @@ void slot_reset_texture(TextureSlot* slot) {
     slot->has_texture = 0;
 }
 
-// optional<texture handle> = tex: constructed in place, or assigned through a copy of tex
 void slot_set_texture(TextureSlot* slot, const assets::AssetHandle& tex) {
     if (!slot->has_texture) {
         assets::handle_copy(&slot->texture, &assets::g_handle_ctxr_vt, tex);
@@ -369,18 +349,16 @@ void slot_set_texture(TextureSlot* slot, const assets::AssetHandle& tex) {
         assets::entry_lock(e);
         h.locked = 1;
     }
-    if (copy.locked) assets::entry_unlock(e);   // the copy's destructor
+    if (copy.locked) assets::entry_unlock(e);
     handle_release(&copy);
 }
 
-// the slot's texture from the package loader by its (platform) name, locked; none for an empty name
 void slot_load_texture(TextureSlot* slot) {
     if (u32(slot->name.size) == 0) {
         slot_reset_texture(slot);
         return;
     }
     game::StdString name;
-    // game::StdString and ps3std::basic_string<char> are the same 0x1c-byte Dinkumware string
     core::platform_name_copy(reinterpret_cast<ps3std::basic_string<char>*>(&name),
                              reinterpret_cast<const ps3std::basic_string<char>*>(&slot->name));
     assets::PackageLoader* loader = assets::g_package_loader.get();
@@ -398,7 +376,7 @@ void slot_load_texture(TextureSlot* slot) {
     game::destruct(&name);
 }
 
-}  // namespace
+}
 
 // @gow1 00231454 @gow2 00325974
 void texture_set_finish(TextureSet* s) {
@@ -419,4 +397,4 @@ void default_shader_finish(DefaultShader* s) {
     texture_set_finish(&s->set);
 }
 
-}  // namespace gowc::render
+}

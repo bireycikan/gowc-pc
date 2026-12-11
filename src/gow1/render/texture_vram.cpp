@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the texture servers' VRAM rebuild (class 12). When
-// the 480p choice changes, the frame start (boot/main.cpp game_frame_start) drops every texture's VRAM slot
-// and the slot pools (texture_vram_drop), lays the GS memory out again (gs_layout_init), then puts the
-// alpha textures back and sizes new slot pools from what the levels use (texture_vram_rebuild).
-//
-// The globals are the GS layout's (gs_layout.cpp): the block tables 0x6a004c and their count 0x6a0750, per
-// table a slot pool 0x6a0754[] and the number of textures using it 0x6a0854[], the slot pools' pool 0x6a0954,
-// the 12-byte slot pool 0x6a074c and the heap they all came from 0x6a0f98.
 #include "gow1/engine/level_set.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/gs_layout.h"
@@ -16,7 +8,7 @@ extern "C" {
 }
 
 namespace gowc::engine {
-void texture_server_release_all(ObjClass* srv, s32 force, s32 all);   // 0x18462c (level_sets.cpp)
+void texture_server_release_all(ObjClass* srv, s32 force, s32 all);
 }
 
 namespace gowc::render {
@@ -26,16 +18,14 @@ namespace {
 GsBlockTable* tables() { return reinterpret_cast<GsBlockTable*>(render::g_gs_vram.tables); }
 be<u32>* map0() { return reinterpret_cast<be<u32>*>(render::g_gs_vram.maps); }
 
-// the base level of the texture class set: the level in its current bank's base slot
 engine::ObjClass* base_level(engine::LevelSet* set) {
     engine::ObjHdr* h = set->banks.get()[u32(set->bank)].items.get()[u32(set->base_slot)];
     return h ? engine::sub_of_hdr(h) : nullptr;
 }
 
-}  // namespace
+}
 
-// every texture server of a level gives up its VRAM (its sub-managers: the level's active objects)
-// @gow1 001846e8  (GOW2 0x279e88: src/gow2/render/texture_vram2.cpp)
+// @gow1 001846e8
 void texture_level_release_all(engine::ObjClass* level, s32 force, s32 all) {
     for (engine::ObjLink* n = level->active.get(); n; n = n->next.get()) {
         engine::ObjHdr* h = engine::obj_from_active_link(n);
@@ -43,7 +33,6 @@ void texture_level_release_all(engine::ObjClass* level, s32 force, s32 all) {
     }
 }
 
-// all textures out of VRAM (forced), the page cursors back to 0, every slot pool freed
 // @gow1 00184760
 void texture_vram_drop(engine::LevelSet* set) {
     texture_level_release_all(base_level(set), 1, 0);
@@ -60,7 +49,6 @@ void texture_vram_drop(engine::LevelSet* set) {
     }
 }
 
-// a 12-byte VRAM slot {s16 block, u16, owner, 0} for t, placed by vram_place (end: the block after it)
 // @gow1 00185d64
 u8* vram_slot_place(GsTexture* t, be<s32>* end) {
     auto* slot = static_cast<u8*>(mem::pool_alloc(ptr<mem::Pool>(render::g_gs_vram.slot_pool)));
@@ -71,10 +59,6 @@ u8* vram_slot_place(GsTexture* t, be<s32>* end) {
     return slot;
 }
 
-// one texture server's textures of the kinds in mask (texture byte 0x31): the alpha ones (PSMT8H) get a
-// VRAM slot again and are sent at once, or drop back to PSMT8 when the slot ends past the PSMT8H limit;
-// with reclaim, ones that kept a slot mark it again. The others (and the dropped ones) count toward their
-// block table's use.
 // @gow1 00186158
 void texture_server_revram(engine::ObjClass* srv, u8 mask, s32 reclaim) {
     for (engine::ObjLink* n = srv->active.get(); n; n = n->next.get()) {
@@ -103,11 +87,6 @@ void texture_server_revram(engine::ObjClass* srv, u8 mask, s32 reclaim) {
     }
 }
 
-// After the layout is rebuilt: each texture server of the base level puts its alpha textures back and
-// counts the rest; then the slot pools are sized. Tables of up to 64 KB used by more than two textures
-// share a budget (their bytes, at most the free VRAM less a reserve: twice the biggest other texture, at
-// most half the free VRAM and at most what the rest uses, at least 32 KB) in proportion to their bytes; a
-// pool holds at least one slot and at most one per texture. Last, the used-page bound is found again.
 // @gow1 001862e0
 void texture_vram_rebuild(engine::LevelSet* set, u32 mask, s32 reclaim) {
     engine::ObjClass* level = base_level(set);
@@ -118,9 +97,9 @@ void texture_vram_rebuild(engine::LevelSet* set, u32 mask, s32 reclaim) {
 
     mem::heap_push(ptr<mem::Heap>(render::g_gs_vram.heap));
     const s32 count = render::g_gs_vram.table_count;
-    u32 small = 0;           // the bytes of the pooled tables
-    u32 total = 0;           // the bytes of all used tables
-    u32 largest = 0x10000;   // the biggest other texture (at least 64 KB)
+    u32 small = 0;
+    u32 total = 0;
+    u32 largest = 0x10000;
     for (s32 i = 0; i < count; ++i) {
         const s32 users = s32(render::g_gs_vram.table_users[i]);
         if (users <= 0) continue;
@@ -176,4 +155,4 @@ void texture_vram_rebuild(engine::LevelSet* set, u32 mask, s32 reclaim) {
     render::g_gs_vram.ring_oldest = 0;
 }
 
-}  // namespace gowc::render
+}

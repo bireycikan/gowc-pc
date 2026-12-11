@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: instances made up front for a level's cache (GOW1:
-// src/gow1/engine/instance.cpp instance_cache_prefill 0x159a84 and its callers). GOW2 gives a prefilled instance
-// its scene list at once, marks it in the half word at +0xf0, and starts a new cache entry with no limit of its own.
 #include <cstdlib>
 #include <utility>
 #include <vector>
@@ -13,31 +10,25 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::be<gowc::s32> g_007eea60;   // instances a cache entry may create beyond its prefill (GOW1 g_instance_cache_max)
-// not decompiled yet (GOW2)
-// not decompiled yet (GOW2): what instance_reset2 calls
+extern gowc::be<gowc::s32> g_007eea60;
 }
 
 namespace gowc::engine {
-void camera_attach2(Obj* o);   // 0x2642d4 (camera_server2.cpp)
+void camera_attach2(Obj* o);
 
-void instance_detach2(Instance* in, Instance* child, u32 keep);   // 0x24d574 (instance_put2.cpp)
+void instance_detach2(Instance* in, Instance* child, u32 keep);
 
-void model_alloc_world_joints2(Model* m);   // 0x257a44 (model2.cpp)
-void c26_obj_bind_channel2(Obj* obj);         // 0x2a3c0c (c26_server2.cpp)
-void model_obj_reset2(Obj* obj);   // model2.cpp 0x2836bc
-void anim_player_seek2(Obj* anim, f32 t);   // 0x20f1d0 (anim_seek2.cpp)
-u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);   // model2.cpp 0x20f384
+void model_alloc_world_joints2(Model* m);
+void c26_obj_bind_channel2(Obj* obj);
+void model_obj_reset2(Obj* obj);
+void anim_player_seek2(Obj* anim, f32 t);
+u32 anim_play_clip2(f32 blend, Obj* anim, u32 clip, be<u32>* out, u32 max, s32 a, s32 b);
 
 namespace {
 inline void* next_link(void* link) { return *static_cast<bep<void>*>(link); }
-}  // namespace
+}
 
-// @gow2 0041a770  (GOW1 node_reparent 0x382c98) the node put under `parent` (null: its level's root, +0x28) in the
-// scene lists: an active node (state bit 4) leaves the list of the node it is under (+0xb0; the list node back to
-// pool 12), an inactive one is activated by its level (its slot 25, with `parent` on the level's node stack; state
-// bit 4, the level's count +0x70 one more); then it joins the end of the scene list (+0xb4) of the node on top of
-// the level's node stack (+0x2c, top index a byte at +0x6c), which becomes its +0xb0
+// @gow2 0041a770
 void node_reparent2(Instance* parent, Node* child) {
     auto* hdr = reinterpret_cast<ObjHdr*>(child);
     auto* cb = reinterpret_cast<u8*>(child);
@@ -60,7 +51,6 @@ void node_reparent2(Instance* parent, Node* child) {
                 break;
             }
         }
-        // (the PS3 code assumes it is there)
         const u32 prev = wd(n, 4);
         wd(ptr<u8>(prev), 0) = wd(n, 0);
         const u32 next = wd(n, 0);
@@ -73,7 +63,7 @@ void node_reparent2(Instance* parent, Node* child) {
     } else {
         push();
         auto* lc = reinterpret_cast<ObjClass*>(lvl);
-        lc->vt->can_activate(lc, hdr);   // (the level's slot 25, 0x64: GOW1's can_activate place)
+        lc->vt->can_activate(lc, hdr);
         *reinterpret_cast<be<u16>*>(cb + 4) = u16(u16(*reinterpret_cast<be<u16>*>(cb + 4)) | 4);
         wd(lvl, 0x70) = u32(wd(lvl, 0x70)) + 1;
     }
@@ -93,8 +83,7 @@ void node_reparent2(Instance* parent, Node* child) {
 
 void instance_scene_list_make(Instance* in);
 
-// @gow2 0024caa0  (GOW1 instance_attach 0x158ef4) the child hung under the instance on `joint` (touched), added to
-// its children, then put under it in the scene lists (the instance's own list made first when it has none)
+// @gow2 0024caa0
 void instance_attach2(Instance* in, Instance* child, s32 joint) {
     child->joint = s16(joint);
     node_touch(child);
@@ -103,7 +92,7 @@ void instance_attach2(Instance* in, Instance* child, s32 joint) {
     node_reparent2(in, child);
 }
 
-// @gow2 0024c9b8  the instance's scene list (an empty dlist), made in the level the instance set says it is in
+// @gow2 0024c9b8
 void instance_scene_list_make(Instance* in) {
     ObjClass* set = class_by_type(1);
     auto* r = static_cast<u8*>(set->vt->slot_50(set, in));
@@ -121,8 +110,7 @@ void instance_scene_list_make(Instance* in) {
     w->vt->slot_44(w);
 }
 
-// @gow2 0024d7e0  GOW1 instance_deactivate_children 0x159488: child instances detached (0x24d574), the other
-// active children deactivated
+// @gow2 0024d7e0
 void instance_deactivate_children2(Instance* in) {
     const u32 inst_slot = child_slot(kClassInstance);
     for (u32 slot = 0; slot < 13; slot++) {
@@ -139,7 +127,7 @@ void instance_deactivate_children2(Instance* in) {
     }
 }
 
-// @gow2 0024e164  `count` instances of def made up front (inactive, children deactivated) into the cache
+// @gow2 0024e164
 void instance_prefill2(SkipMap* cache, const ObjDef* def, s32 count) {
     be<u32> key;
     key = addr_of(def);
@@ -176,7 +164,7 @@ void instance_prefill2(SkipMap* cache, const ObjDef* def, s32 count) {
     }
 }
 
-// @gow2 0024eb04  the hashed definition prefilled into the world's current level's cache (+0x1c4)
+// @gow2 0024eb04
 void instance_prefill_hash2(u32 hash, s32 count) {
     auto* def = static_cast<const ObjDef*>(find_hashed(hash));
     if (!def) return;
@@ -185,12 +173,10 @@ void instance_prefill_hash2(u32 hash, s32 count) {
     instance_prefill2(reinterpret_cast<SkipMap*>(wl + 0x1c4), def, count);
 }
 
-void instance_reset2(Instance* in, s32 quiet);   // 0x24d17c (below)
-void message_post2(ObjClass* sys, void* instance, const void* msg);   // 0x2347b4 (post_office.cpp)
+void instance_reset2(Instance* in, s32 quiet);
+void message_post2(ObjClass* sys, void* instance, const void* msg);
 
-// @gow2 0024dda4  GOW1 instance_cache_get 0x159c38: an instance of def, a free cached one (reset, restarted) or a new one
-// while the entry allows it; relink gives it and its children their managers' slots again. GOW2's children start at
-// +0xb8, its instances' slots come from class 1, and its model sets keep their player at +0x4c.
+// @gow2 0024dda4
 Instance* instance_cache_get2(SkipMap* cache, const ObjDef* def, u32 relink) {
     be<u32> key;
     key = addr_of(def);
@@ -259,8 +245,7 @@ Instance* instance_cache_get2(SkipMap* cache, const ObjDef* def, u32 relink) {
     return in;
 }
 
-// @gow2 0024ec34  GOW1 instance_from_def 0x15ab60: from the cache (+0x1c4) of the first world level that knows def
-// (the current one, then outward through +0x50)
+// @gow2 0024ec34
 Instance* instance_from_def2(const ObjDef* def) {
     ObjClass* world = world_class();
     for (u8* wl = ptr<u8>(world->vt->slot_48(world)); wl; wl = ptr<u8>(*reinterpret_cast<be<u32>*>(wl + 0x50))) {
@@ -277,16 +262,16 @@ Instance* instance_from_def2(const ObjDef* def) {
     return instance_cache_get2(reinterpret_cast<SkipMap*>(wl + 0x1c4), def, 1);
 }
 
-// @gow2 0024ee58  GOW1 instance_from_name 0x15ad04
+// @gow2 0024ee58
 Instance* instance_from_name2(const char* name) {
     auto* def = static_cast<const ObjDef*>(find_named(name));
     if (!def) return nullptr;
     ObjClass* world = world_class();
-    world->vt->slot_48(world);   // (the result is not used)
+    world->vt->slot_48(world);
     return instance_from_def2(def);
 }
 
-// @gow2 0024edd8  the same by hash
+// @gow2 0024edd8
 Instance* instance_from_hash2(u32 hash) {
     auto* def = static_cast<const ObjDef*>(find_hashed(hash));
     if (!def) return nullptr;
@@ -295,8 +280,7 @@ Instance* instance_from_hash2(u32 hash) {
     return instance_from_def2(def);
 }
 
-// @gow2 0024cb80  (GOW1 instance_deactivate_class 0x1591b4; GOW2 looks the class up in its own table) each of the
-// instance's active objects of the class deactivated
+// @gow2 0024cb80
 void instance_deactivate_class2(Instance* in, u32 cls) {
     for (u32 link = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0xb8 + child_slot(cls) * 4); link;) {
         auto* o = ptr<ObjHdr>(link - 0x14);
@@ -307,11 +291,10 @@ void instance_deactivate_class2(Instance* in, u32 cls) {
     }
 }
 
-// @gow2 0024cc44  (GOW1 instance_deactivate_anims 0x159278) the instance's animations (class 3) deactivated
+// @gow2 0024cc44
 void instance_deactivate_anims2(Instance* in) { instance_deactivate_class2(in, 3); }
 
-// @gow2 0024cd00  (GOW1 instance_activate_class 0x159334; GOW2 looks the class up in its own table) each of the
-// instance's objects of the class that is not active yet activated
+// @gow2 0024cd00
 void instance_activate_class2(Instance* in, u32 cls) {
     for (u32 link = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0xb8 + child_slot(cls) * 4); link;) {
         auto* o = ptr<ObjHdr>(link - 0x14);
@@ -322,8 +305,7 @@ void instance_activate_class2(Instance* in, u32 cls) {
     }
 }
 
-// @gow2 0024cb80  (GOW1 instance_deactivate_class 0x1591b4, whose file is not built for gow2; GOW2 looks the class
-// up in its own table) each of the instance's active objects of the class deactivated
+// @gow2 0024cb80
 void instance_deactivate_class(Instance* in, u32 cls) {
     for (u32 link = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0xb8 + child_slot(cls) * 4); link;) {
         auto* o = ptr<ObjHdr>(link - 0x14);
@@ -334,8 +316,7 @@ void instance_deactivate_class(Instance* in, u32 cls) {
     }
 }
 
-// @gow2 0024c484  an instance's time group (+0xf2) given to its class-15 objects' model players (+0x2a of each set
-// item's player, +0x4c) and to its class-17 particle systems of type 1 (their system's +0x18a)
+// @gow2 0024c484
 void instance_set_time_group2(Instance* in, s16 group) {
     auto* raw = reinterpret_cast<u8*>(in);
     *reinterpret_cast<be<u16>*>(raw + 0xf2) = u16(group);
@@ -357,13 +338,9 @@ void instance_set_time_group2(Instance* in, s16 group) {
     }
 }
 
-void model_construct2(Model* m, Instance* owner, const ModelDef* def);   // 0x257bec (model2.cpp)
-void model_bind_anim2(Model* m, Obj* anim);                              // 0x257504 (model2.cpp)
+void model_construct2(Model* m, Instance* owner, const ModelDef* def);
+void model_bind_anim2(Model* m, Obj* anim);
 
-// GOW1 instance_construct 0x158a5c: GOW2 keeps the flags as a half word (+0xf0, 0x10 set), takes them from the
-// definition's +0x22 and its model definition from +0x6c, and gives the instance a model only when the model
-// definition says so (its flags bit 2); a definition of type 1 is its own model definition. The definition does
-// not learn its instance.
 // @gow2 0024c6e8 @gow2 0024c580
 std::vector<std::pair<u32, u32>>& instance_log2();   // PC: test aid
 void instance_construct2(Instance* in, const ObjDef* def, ObjClass* mgr) {
@@ -398,13 +375,11 @@ void instance_construct2(Instance* in, const ObjDef* def, ObjClass* mgr) {
     }
 }
 
-// the instances made (GOWC_WARP only): {instance, its definition}
 std::vector<std::pair<u32, u32>>& instance_log2() {
     static std::vector<std::pair<u32, u32>> log;
     return log;
 }
 
-// GOW1 instance_obj_alloc 0x15d6d0 with GOW2's constructor: an instance from pools[0]
 // @gow2 00252654
 ObjHdr* instance_obj_alloc2(ObjClass* c, const ObjDef* def) {
     auto* in = static_cast<Instance*>(mem::pool_alloc(*reinterpret_cast<bep<mem::Pool>*>(reinterpret_cast<u8*>(c) + 0x8c)));
@@ -412,8 +387,6 @@ ObjHdr* instance_obj_alloc2(ObjClass* c, const ObjDef* def) {
     return in;
 }
 
-// GOW1 instance_local_from_def 0x1581cc: GOW2's definitions hold the local matrix itself (rows of three at +0x24),
-// not angles, scale and position
 // @gow2 0024d0a0
 void instance_local_from_def2(Instance* in) {
     const auto* d = reinterpret_cast<const be<f32>*>(reinterpret_cast<const u8*>(in->def.get()) + 0x24);
@@ -424,10 +397,6 @@ void instance_local_from_def2(Instance* in) {
     node_touch(in);
 }
 
-// GOW1 instance_reset 0x158534: an instance back to its initial state (matrices, model, children, start animation).
-// GOW2 also clears +0xf2 / +0xec / +0x100 / +0x104 and sets +0x108 to 1; a definition of type 1 keeps its matrices;
-// the children reset are classes 0xf, 9, 0x15 and 0x19 (GOW1 0xf, 9, 0x1a, 0x1e); the start clip is played with a
-// blend time of -1; the reset callbacks of class 4 sit at +0x40; quiet = 0 tells class 0x13's manager (0x7c).
 // @gow2 0024d17c
 void instance_reset2(Instance* in, s32 quiet) {
     const u8* def = reinterpret_cast<const u8*>(in->def.get());
@@ -458,7 +427,7 @@ void instance_reset2(Instance* in, s32 quiet) {
                 case 0x0f: model_obj_reset2(o); break;
                 case 0x09: camera_attach2(o); break;
                 case 0x15: c26_obj_bind_channel2(o); break;
-                case 0x19:   // a C++ object whose ObjHdr sits at +8: its virtual reset (slot 4)
+                case 0x19:
                     vcall<void>(reinterpret_cast<u8*>(o) - 8, 4);
                     break;
                 default: break;
@@ -489,7 +458,7 @@ void instance_reset2(Instance* in, s32 quiet) {
 
     for (void* link = in->children[child_slot(kClassScript)]; link; link = *static_cast<bep<void>*>(link)) {
         Obj* o = obj_from_link(link);
-        auto& reset = *reinterpret_cast<bfn<void(Obj*)>*>(reinterpret_cast<u8*>(o) + 0x40);   // set by the object's class
+        auto& reset = *reinterpret_cast<bfn<void(Obj*)>*>(reinterpret_cast<u8*>(o) + 0x40);
         if (reset) reset(o);
     }
 
@@ -509,7 +478,6 @@ void instance_reset2(Instance* in, s32 quiet) {
 }
 
 namespace {
-// GOW2's instance set keeps a stack of the instances being constructed (+0xd8, 16 words; its top a byte at +0x118)
 u8* building_stack() { return reinterpret_cast<u8*>(class_by_type(kClassInstance)) + 0xd8; }
 void building_push(Instance* in) {
     u8* st = building_stack();
@@ -527,7 +495,6 @@ Obj* create_child(Instance* in, const ObjDef* cd) {
     (void)in;
     return child;
 }
-// the definition chain: a definition of type 1 ends it, else the next one is at +0x6c
 const ObjDef* next_group(const ObjDef* g) {
     if (obj_type(g->id) == 1) return nullptr;
     return (*reinterpret_cast<const bep<const ObjDef>*>(reinterpret_cast<const u8*>(g) + 0x6c)).get();
@@ -539,12 +506,8 @@ struct ChildRing2 {
 ChildRing2* child_ring(const ObjDef* g) {
     return (*reinterpret_cast<const bep<ChildRing2>*>(reinterpret_cast<const u8*>(g) + 4)).get();
 }
-}  // namespace
+}
 
-// slot 0x58 (GOW1 instance_obj_construct 0x15e2c4): the instance is pushed on the set's construction stack; the
-// children of every definition in the chain are made (classes 4, 7 and 0x14 later; child instances, class 1, hang
-// at their joint (+0x6a); classes 9, 0x10, 0x11, 0x15, 0x19 and 0x20 need the model prepared), the instance is
-// reset, then the class 4 and 0x14 children are made
 // @gow2 00253e5c
 bool instance_obj_construct2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     auto* in = static_cast<Instance*>(o);
@@ -563,7 +526,7 @@ bool instance_obj_construct2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
             const ObjDef* cd = n->def;
             const u16 cls = u16(obj_class(u32(cd->id)));
             switch (cls) {
-            case 4: case 7: case 0x14: break;   // later
+            case 4: case 7: case 0x14: break;
             case 1: {
                 model_needed = true;
                 Obj* child = create_child(in, cd);
@@ -596,8 +559,7 @@ bool instance_obj_construct2(ObjClass* c, ObjHdr* o, const ObjDef* def) {
     return false;
 }
 
-// @gow2 0024dc54  (GOW1 instance_cache_find_named 0x15a7e0) the named definition's cache entry: the world's current
-// level's cache (+0x1c4), then each level it was made under (+0x50); null when none has one (or no such name)
+// @gow2 0024dc54
 void* instance_cache_find_named2(const char* name) {
     auto* def = static_cast<const ObjDef*>(find_named(name));
     if (!def) return nullptr;
@@ -610,14 +572,13 @@ void* instance_cache_find_named2(const char* name) {
     return nullptr;
 }
 
-// @gow2 0024dd14  (GOW1 instance_cache_free_named 0x15a8a0) the named definition's cached free instances (0: no entry)
+// @gow2 0024dd14
 s32 instance_cache_free_named2(const char* name) {
     const auto* e = static_cast<const CacheEntry*>(instance_cache_find_named2(name));
     return e ? s32(e->free_count) : 0;
 }
 
-// @gow2 0024eb9c  GOW1 instance_cache_prefill_named 0x15a908 (the world's level cache at +0x1c4 here): the named
-// definition prefilled `count` times in the world's current level
+// @gow2 0024eb9c
 void instance_cache_prefill_named2(const char* name, s32 count) {
     auto* def = static_cast<const ObjDef*>(find_named(name));
     if (!def) return;
@@ -626,12 +587,11 @@ void instance_cache_prefill_named2(const char* name, s32 count) {
     instance_prefill2(ptr<SkipMap>(wl + 0x1c4), def, count);
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::engine {
 
-// @gow2 0024c0fc  GOW1 instance_set_flags 0x1580cc: the flag bits set on an instance (GOW2: its +0xf0 half word)
-// and on every instance below it (class 1 links, link-0x14)
+// @gow2 0024c0fc
 void instance_set_flags2(Instance* in, u32 bits) {
     auto* raw = reinterpret_cast<u8*>(in);
     auto& fl = *reinterpret_cast<be<u16>*>(raw + 0xf0);
@@ -643,8 +603,7 @@ void instance_set_flags2(Instance* in, u32 bits) {
     }
 }
 
-// @gow2 0024c17c  GOW1 instance_clear_flags 0x15814c: the flag bits cleared on an instance (GOW2: its +0xf0 half
-// word) and on every instance below it (class 1 links, link-0x14)
+// @gow2 0024c17c
 void instance_clear_flags2(Instance* in, u32 bits) {
     auto* raw = reinterpret_cast<u8*>(in);
     auto& fl = *reinterpret_cast<be<u16>*>(raw + 0xf0);
@@ -656,4 +615,4 @@ void instance_clear_flags2(Instance* in, u32 bits) {
     }
 }
 
-}  // namespace gowc::engine
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: boost::regex 1.33's basic_regex_parser (the recursive
-// descent over the expression text that drives basic_regex_creator). See regex_compiler.h.
 #include "gow1/assets/regex_compiler.h"
 
 #include <cstring>
@@ -8,16 +6,12 @@ namespace gowc::assets {
 
 namespace {
 
-// regex_traits_wrapper::syntax_type / escape_syntax_type: only 7-bit characters have one (char is signed)
 u8 syntax_type(char c) { return (c & 0x7f) == c ? regex_syntax_type(u8(c)) : kSyntaxChar; }
 u8 escape_syntax_type(char c) { return (c & 0x7f) == c ? regex_escape_syntax_type(u8(c)) : kEscapeIdentity; }
 bool isctype(char c, u32 mask) { return regex_ctype_test(u8(c), mask) != 0; }
 
-// syntax types that only the perl extensions use
 enum : u8 { kSyntaxNot = 53 };
 
-// global_toi(p1, p2, radix): the number at p1 (p1 moved past it), -1 when there is none. The first
-// character's value is taken before p1 == p2 is checked.
 s32 toi(const char*& p1, const char* p2, s32 radix) {
     s32 next_value = regex_value(*p1, radix);
     if (p1 == p2 || next_value < 0 || next_value >= radix) return -1;
@@ -32,7 +26,6 @@ s32 toi(const char*& p1, const char* p2, s32 radix) {
 }
 
 u32 flags(const RegexParser* p) { return p->pdata->flags; }
-// basic_regex_creator::flags(f): new options (m_icase follows)
 void set_flags(RegexParser* p, u32 f) {
     p->pdata->flags = f;
     const bool icase = (f & kRegexIcase) != 0;
@@ -55,7 +48,6 @@ void append_toggle_case(RegexParser* p, bool icase) {
     static_cast<ReToggleCase*>(creator_append_state(p, kElemToggleCase, sizeof(ReToggleCase)))->icase = icase;
 }
 
-// basic_char_set members not out of line
 void char_set_add_class(BasicCharSet* s, u32 m) {
     s->classes = u32(s->classes) | m;
     s->empty = 0;
@@ -77,7 +69,6 @@ void char_set_add_equivalent(BasicCharSet* s, const Digraph& d) {
     s->empty = 0;
 }
 
-// a set made of one (possibly negated) class: \w \d [[:alpha:]] \p{..} ...
 bool append_class_set(RegexParser* p, u32 m, bool negate) {
     BasicCharSet set;
     char_set_construct(&set);
@@ -95,10 +86,9 @@ ps3std::string lookup_collatename(const char* p1, const char* p2) {
     return s;
 }
 
-}  // namespace
+}
 
-// @gow1 0040f288 @gow2 003eb910  fail(error, position): the first error code is kept and the parse stops (the regex_error
-// it would throw is never raised in this build; only its message is built and dropped)
+// @gow1 0040f288 @gow2 003eb910
 void parser_fail(RegexParser* p, s32 error, s32 position) {
     (void)position;
     if (s32(p->pdata->status) == 0) p->pdata->status = error;
@@ -106,7 +96,7 @@ void parser_fail(RegexParser* p, s32 error, s32 position) {
     ps3std::string message(get_default_error_string(error));
 }
 
-// @gow1 0042fb68 @gow2 003feb78  parse(p1, p2, flags)
+// @gow1 0042fb68 @gow2 003feb78
 void parser_parse(RegexParser* p, const char* p1, const char* p2, u32 f) {
     p->position = p1;
     p->base = p1;
@@ -118,15 +108,15 @@ void parser_parse(RegexParser* p, const char* p1, const char* p2, u32 f) {
         return;
     }
     switch (f & kRegexMainOptionType) {
-    case 0: p->parser_proc = parser_parse_extended; break;   // perl_syntax_group
-    case 1: p->parser_proc = parser_parse_basic; break;      // basic_syntax_group
+    case 0: p->parser_proc = parser_parse_extended; break;
+    case 1: p->parser_proc = parser_parse_basic; break;
     case 2: p->parser_proc = parser_parse_literal; break;
-    default: break;                                          // (3 leaves it unset)
+    default: break;
     }
     p->parser_proc_adj = 0;
     const bool result = parse_all(p);
     parser_unwind_alts(p, -1);
-    set_flags(p, f);   // a global (?imsx) may have changed them
+    set_flags(p, f);
     if (!result) {
         parser_fail(p, kErrorParen, offset_from_base(p));
         return;
@@ -136,7 +126,7 @@ void parser_parse(RegexParser* p, const char* p1, const char* p2, u32 f) {
     creator_finalize(p, p1, p2);
 }
 
-// @gow1 0041917c @gow2 003f5804  parse_extended(): one element of a perl expression
+// @gow1 0041917c @gow2 003f5804
 bool parser_parse_extended(RegexParser* p) {
     switch (syntax_type(*pos(p))) {
     case kSyntaxOpenMark: return parser_parse_open_paren(p);
@@ -175,7 +165,6 @@ bool parser_parse_extended(RegexParser* p) {
         if (flags(p) & kRegexNewlineAlt) return parser_parse_alt(p);
         return parser_parse_literal(p);
     case kSyntaxHash:
-        // with mod_x (and perl extensions on) a comment runs to the end of the line
         if ((flags(p) & (kRegexNoPerlEx | kRegexModX)) == kRegexModX) {
             while (!at_end(p)) {
                 const char c = *pos(p);
@@ -187,12 +176,11 @@ bool parser_parse_extended(RegexParser* p) {
         return parser_parse_literal(p);
     default: return parser_parse_literal(p);
     }
-    // a repeat with nothing before it
     parser_fail(p, kErrorBadRepeat, 0);
     return false;
 }
 
-// @gow1 00418e8c @gow2 003f5514  parse_basic(): one element of a POSIX basic expression
+// @gow1 00418e8c @gow2 003f5514
 bool parser_parse_basic(RegexParser* p) {
     const ReSyntaxBase* last = p->last_state.get();
     const bool can_repeat = last && u32(last->type) != kElemStartLine;
@@ -227,7 +215,7 @@ bool parser_parse_basic(RegexParser* p) {
     }
 }
 
-// @gow1 0040b960 @gow2 003e7f30  parse_literal(): the character as a literal (a space is skipped under mod_x)
+// @gow1 0040b960 @gow2 003e7f30
 bool parser_parse_literal(RegexParser* p) {
     if ((flags(p) & (kRegexMainOptionType | kRegexModX | kRegexNoPerlEx)) != kRegexModX ||
         !isctype(*pos(p), p->mask_space))
@@ -236,23 +224,20 @@ bool parser_parse_literal(RegexParser* p) {
     return true;
 }
 
-// parse_match_any() (inlined everywhere): '.', with its newline behaviour from mod_s / no_mod_s
 bool parser_parse_match_any(RegexParser* p) {
     advance(p);
     auto* dot = static_cast<ReDot*>(creator_append_state(p, kElemWild, sizeof(ReDot)));
-    // force_not_newline 0, dont_care 1, force_newline 2
     dot->mask = (flags(p) & kRegexNoModS) ? 0 : (flags(p) & kRegexModS) ? 2 : 1;
     return true;
 }
 
-// @gow1 00411dc8 @gow2 003ee450  parse_open_paren(): a (marked) sub-expression up to its ')'
+// @gow1 00411dc8 @gow2 003ee450
 bool parser_parse_open_paren(RegexParser* p) {
     advance(p);
     if (at_end(p)) {
         fail_here(p, kErrorParen);
         return false;
     }
-    // a perl (?...) extension
     if ((flags(p) & (kRegexMainOptionType | kRegexNoPerlEx)) == 0 ||
         (flags(p) & (kRegexMainOptionType | kRegexEmacsEx)) == (kRegexBasicSyntax | kRegexEmacsEx)) {
         if (syntax_type(*pos(p)) == kSyntaxQuestion) return parser_parse_perl_extension(p);
@@ -280,7 +265,7 @@ bool parser_parse_open_paren(RegexParser* p) {
         parser_fail(p, kErrorParen, s32(p->end.get() - p->base.get()));
         return false;
     }
-    advance(p);   // the ')'
+    advance(p);
     pb = static_cast<ReBrace*>(creator_append_state(p, kElemEndmark, sizeof(ReBrace)));
     pb->index = s32(markid);
     p->paren_start = last_paren_start;
@@ -289,7 +274,7 @@ bool parser_parse_open_paren(RegexParser* p) {
     return true;
 }
 
-// @gow1 004187fc @gow2 003f4e84  parse_basic_escape(): '\' in a basic expression
+// @gow1 004187fc @gow2 003f4e84
 bool parser_parse_basic_escape(RegexParser* p) {
     advance(p);
     const u32 f = flags(p);
@@ -297,7 +282,7 @@ bool parser_parse_basic_escape(RegexParser* p) {
     case kSyntaxOpenMark: return parser_parse_open_paren(p);
     case kSyntaxCloseMark: return false;
     case kSyntaxPlus:
-        if (f & kRegexNoModM) {   // bk_plus_qm
+        if (f & kRegexNoModM) {
             advance(p);
             return parser_parse_repeat(p, 1, ~0u);
         }
@@ -309,7 +294,7 @@ bool parser_parse_basic_escape(RegexParser* p) {
         }
         return parser_parse_literal(p);
     case kSyntaxOpenBrace:
-        if (f & kRegexNoPerlEx) return parser_parse_literal(p);   // no_intervals
+        if (f & kRegexNoPerlEx) return parser_parse_literal(p);
         advance(p);
         return parser_parse_repeat_range(p, true);
     case kSyntaxCloseBrace:
@@ -317,7 +302,7 @@ bool parser_parse_basic_escape(RegexParser* p) {
         fail_here(p, kErrorBrace);
         return false;
     case kSyntaxOr:
-        if (f & kRegexModX) return parser_parse_alt(p);   // bk_vbar
+        if (f & kRegexModX) return parser_parse_alt(p);
         return parser_parse_literal(p);
     case kSyntaxDigit: return parser_parse_backref(p);
     case kEscapeStartBuffer:
@@ -355,7 +340,6 @@ bool parser_parse_basic_escape(RegexParser* p) {
             case 'S': return parser_add_emacs_code(p, true);
             case 'c':
             case 'C':
-                // not supported
                 fail_here(p, kErrorEscape);
                 return false;
             default: break;
@@ -365,7 +349,7 @@ bool parser_parse_basic_escape(RegexParser* p) {
     }
 }
 
-// @gow1 004163c0 @gow2 003f2a48  parse_extended_escape(): '\' in a perl expression
+// @gow1 004163c0 @gow2 003f2a48
 bool parser_parse_extended_escape(RegexParser* p) {
     advance(p);
     bool negate = false;
@@ -383,7 +367,6 @@ bool parser_parse_extended_escape(RegexParser* p) {
             advance(p);
             return true;
         }
-        // not a class: an unknown escape
         break;
     }
     case kEscapeDecimal: return parser_parse_backref(p);
@@ -436,7 +419,6 @@ bool parser_parse_extended_escape(RegexParser* p) {
         }
         u32 m;
         if (syntax_type(*pos(p)) == kSyntaxOpenBrace) {
-            // \p{name}
             const char* name = pos(p);
             while (!at_end(p) && syntax_type(*pos(p)) != kSyntaxCloseBrace) advance(p);
             if (at_end(p)) {
@@ -457,7 +439,7 @@ bool parser_parse_extended_escape(RegexParser* p) {
             return true;
         }
         fail_here(p, kErrorCtype);
-        break;   // (and on to the literal, as 1.33 does)
+        break;
     }
     default: break;
     }
@@ -465,10 +447,9 @@ bool parser_parse_extended_escape(RegexParser* p) {
     return true;
 }
 
-// @gow1 004107a8 @gow2 003ece30  parse_repeat(low, high): wrap the last element (or the last group) in a repeat
+// @gow1 004107a8 @gow2 003ece30
 bool parser_parse_repeat(RegexParser* p, u32 low, u32 high) {
     bool greedy = true;
-    // a perl non-greedy '?'
     if (!at_end(p) &&
         ((flags(p) & (kRegexMainOptionType | kRegexNoPerlEx)) == 0 ||
          (flags(p) & (kRegexMainOptionType | kRegexEmacsEx)) == (kRegexBasicSyntax | kRegexEmacsEx))) {
@@ -484,10 +465,8 @@ bool parser_parse_repeat(RegexParser* p, u32 low, u32 high) {
     }
     s32 insert_point;
     if (u32(last->type) == kElemEndmark) {
-        // before the '(' of the last group
         insert_point = p->paren_start;
     } else if (u32(last->type) == kElemLiteral && u32(static_cast<ReLiteral*>(last)->length) > 1) {
-        // split the literal: only its last character repeats
         auto* lit = static_cast<ReLiteral*>(last);
         const char c = reinterpret_cast<const char*>(lit)[sizeof(ReLiteral) + u32(lit->length) - 1];
         lit->length = u32(lit->length) - 1;
@@ -496,12 +475,11 @@ bool parser_parse_repeat(RegexParser* p, u32 low, u32 high) {
         reinterpret_cast<char*>(lit)[sizeof(ReLiteral)] = c;
         insert_point = getoffset(p, p->last_state.get());
     } else {
-        // zero-width states, alternatives, jumps and group starts can't repeat
         constexpr u32 kNotRepeatable = (1u << kElemStartmark) | (1u << kElemStartLine) | (1u << kElemEndLine) |
                                        (1u << kElemWordBoundary) | (1u << kElemWithinWord) | (1u << kElemWordStart) |
                                        (1u << kElemWordEnd) | (1u << kElemBufferStart) | (1u << kElemBufferEnd) |
                                        (1u << kElemJump) | (1u << kElemAlt) | (1u << kElemSoftBufferEnd) |
-                                       (1u << kElemRestartContinue) | (1u << kElemBackstep);   // 0x4331f99
+                                       (1u << kElemRestartContinue) | (1u << kElemBackstep);
         const u32 t = last->type;
         if (t < 32 && ((kNotRepeatable >> t) & 1)) {
             fail_here(p, kErrorBadRepeat);
@@ -515,17 +493,15 @@ bool parser_parse_repeat(RegexParser* p, u32 low, u32 high) {
     rep->greedy = greedy;
     rep->leading = 0;
     const s32 rep_off = getoffset(p, rep);
-    // the jump back to the repeat
     auto* jmp = static_cast<ReJump*>(creator_append_state(p, kElemJump, sizeof(ReJump)));
     alt_offset(jmp) = rep_off - getoffset(p, jmp);
     data_align(p);
-    // and the repeat's way out past it
     rep = getaddress<ReRepeat>(p, rep_off);
     alt_offset(rep) = s32(data_size(p)) - rep_off;
     return true;
 }
 
-// @gow1 00410b00 @gow2 003ed188 @gow2 003ed3a4 @gow2 003ed534 (GOW2 cut the 1252 bytes in three: 540 + 400 + 312)  parse_repeat_range(isbasic): {n}, {n,}, {n,m} (\{ \} in basic syntax)
+// @gow1 00410b00 @gow2 003ed188 @gow2 003ed3a4 @gow2 003ed534
 bool parser_parse_repeat_range(RegexParser* p, bool isbasic) {
     auto skip_space = [p] {
         while (!at_end(p) && isctype(*pos(p), p->mask_space)) advance(p);
@@ -591,10 +567,10 @@ bool parser_parse_repeat_range(RegexParser* p, bool isbasic) {
     return parser_parse_repeat(p, min, max);
 }
 
-// @gow1 00418174 @gow2 003f47fc  vector<ptrdiff_t>::push_back (m_alt_jumps)
+// @gow1 00418174 @gow2 003f47fc
 void alt_jumps_push_back(ps3std::vector<be<s32>>* v, const be<s32>* value) { v->push_back(*value); }
 
-// @gow1 004185d8 @gow2 003f4c60  parse_alt(): '|': a trailing jump for this branch and an alternative at the insert point
+// @gow1 004185d8 @gow2 003f4c60
 bool parser_parse_alt(RegexParser* p) {
     const ReSyntaxBase* last = p->last_state.get();
     if (!last || u32(last->type) == kElemStartmark) {
@@ -609,18 +585,16 @@ bool parser_parse_alt(RegexParser* p) {
     jump_offset = s32(jump_offset) + s32(sizeof(ReAlt));
     data_align(p);
     alt_offset(palt) = s32(data_size(p)) - getoffset(p, palt);
-    // the next alternative goes in at the start of this new branch
     p->alt_insert_point = s32(data_size(p));
     if (p->has_case_change) append_toggle_case(p, p->icase);
     alt_jumps_push_back(&p->alt_jumps, &jump_offset);
     return true;
 }
 
-// @gow1 00410fe4 @gow2 003ed66c  unwind_alts(last_paren_start): point the pending branch-end jumps past the states added
+// @gow1 00410fe4 @gow2 003ed66c
 bool parser_unwind_alts(RegexParser* p, s32 last_paren_start) {
     ps3std::vector<be<s32>>& v = p->alt_jumps;
     if (p->alt_insert_point == s32(data_size(p)) && v.size() && s32(v.end_ptr()[-1]) > last_paren_start) {
-        // nothing after the last '|'
         fail_here(p, kErrorEmpty);
         return false;
     }
@@ -634,7 +608,7 @@ bool parser_unwind_alts(RegexParser* p, s32 last_paren_start) {
     return true;
 }
 
-// @gow1 00417dcc @gow2 003f4454  parse_set(): a [...] set
+// @gow1 00417dcc @gow2 003f4454
 bool parser_parse_set(RegexParser* p) {
     advance(p);
     if (at_end(p)) {
@@ -643,8 +617,8 @@ bool parser_parse_set(RegexParser* p) {
     }
     BasicCharSet set;
     char_set_construct(&set);
-    const char* base = pos(p);        // just past the '['
-    const char* item_base = pos(p);   // past the '[' or '^'
+    const char* base = pos(p);
+    const char* item_base = pos(p);
     bool result = false;
     bool done = false;
     while (!done && !at_end(p)) {
@@ -660,7 +634,6 @@ bool parser_parse_set(RegexParser* p) {
             break;
         case kSyntaxCloseSet:
             if (pos(p) == item_base) {
-                // a leading ']' is a member
                 parser_parse_set_literal(p, &set);
                 break;
             }
@@ -675,11 +648,10 @@ bool parser_parse_set(RegexParser* p) {
             break;
         case kSyntaxOpenSet:
             if (parser_parse_inner_set(p, &set)) break;
-            result = true;   // (boost returns true here)
+            result = true;
             done = true;
             break;
         case kSyntaxEscape: {
-            // \d \w \s ... inside the set
             advance(p);
             const u8 t = escape_syntax_type(*pos(p));
             if (t == kEscapeClass || t == kEscapeNotClass) {
@@ -703,7 +675,7 @@ bool parser_parse_set(RegexParser* p) {
     return result;
 }
 
-// @gow1 00417308 @gow2 003f3990  parse_inner_set(set): [:class:], [=equiv=] or [.coll.] inside a set; false ends the set
+// @gow1 00417308 @gow2 003f3990
 bool parser_parse_inner_set(RegexParser* p, BasicCharSet* set) {
     advance(p);
     if (at_end(p)) {
@@ -712,13 +684,11 @@ bool parser_parse_inner_set(RegexParser* p, BasicCharSet* set) {
     }
     switch (syntax_type(*pos(p))) {
     case kSyntaxDot:
-        // a collating element: as a literal
         advance(p, -1);
         parser_parse_set_literal(p, set);
         return true;
     case kSyntaxColon: {
         if ((flags(p) & (kRegexMainOptionType | kRegexNoBkRefs)) == (kRegexBasicSyntax | kRegexNoBkRefs)) {
-            // no_char_classes
             advance(p, -1);
             parser_parse_set_literal(p, set);
             return true;
@@ -753,7 +723,6 @@ bool parser_parse_inner_set(RegexParser* p, BasicCharSet* set) {
         const u32 m = regex_lookup_classname(name_first, name_last);
         if (m == 0) {
             if (set->empty && name_last - name_first == 1) {
-                // [[:<:]] and [[:>:]]: word start / end
                 advance(p);
                 if (!at_end(p) && syntax_type(*pos(p)) == kSyntaxCloseSet) {
                     if (escape_syntax_type(*name_first) == kEscapeLeftWord) {
@@ -818,7 +787,7 @@ bool parser_parse_inner_set(RegexParser* p, BasicCharSet* set) {
     }
 }
 
-// @gow1 00415110 @gow2 003f1798  parse_set_literal(set): a member or a range a-b
+// @gow1 00415110 @gow2 003f1798
 void parser_parse_set_literal(RegexParser* p, BasicCharSet* set) {
     Digraph start_range;
     parser_get_next_set_literal(&start_range, p, set);
@@ -843,7 +812,6 @@ void parser_parse_set_literal(RegexParser* p, BasicCharSet* set) {
                     return;
                 }
                 if (syntax_type(*pos(p)) == kSyntaxCloseSet) {
-                    // a trailing '-'
                     advance(p, -1);
                     return;
                 }
@@ -851,19 +819,17 @@ void parser_parse_set_literal(RegexParser* p, BasicCharSet* set) {
             }
             return;
         }
-        advance(p, -1);   // "a-]": the '-' is a member of its own
+        advance(p, -1);
     }
     char_set_add_single(set, &start_range);
 }
 
-// @gow1 00410078 @gow2 003ec700  get_next_set_literal(set): the next set member (a [.name.] collating element may be two
-// characters)
+// @gow1 00410078 @gow2 003ec700
 Digraph* parser_get_next_set_literal(Digraph* out, RegexParser* p, BasicCharSet* set) {
     Digraph result = {0, 0};
     switch (syntax_type(*pos(p))) {
     case kSyntaxDash:
         if (!set->empty) {
-            // only allowed at the end of the set
             advance(p);
             if (at_end(p) || syntax_type(*pos(p)) != kSyntaxCloseSet) {
                 fail_here(p, kErrorRange);
@@ -938,7 +904,7 @@ Digraph* parser_get_next_set_literal(Digraph* out, RegexParser* p, BasicCharSet*
     return out;
 }
 
-// @gow1 0040f910 @gow2 003ebf98  unescape_character(): the character an escape stands for (position past it); 0 on error
+// @gow1 0040f910 @gow2 003ebf98
 char parser_unescape_character(RegexParser* p) {
     if (at_end(p)) {
         fail_here(p, kErrorEscape);
@@ -955,7 +921,6 @@ char parser_unescape_character(RegexParser* p) {
     case kEscapeControlV: result = '\v'; break;
     case kEscapeWordAssert: result = '\b'; break;
     case kEscapeAsciiControl:
-        // \cX
         advance(p);
         if (at_end(p)) {
             fail_here(p, kErrorEscape);
@@ -970,7 +935,6 @@ char parser_unescape_character(RegexParser* p) {
             return 0;
         }
         if (syntax_type(*pos(p)) == kSyntaxOpenBrace) {
-            // \x{hhh}
             advance(p);
             if (at_end(p)) {
                 fail_here(p, kErrorEscape);
@@ -986,7 +950,6 @@ char parser_unescape_character(RegexParser* p) {
             advance(p);
             return char(i);
         }
-        // \xhh
         const s32 len = s32(p->end.get() - pos(p)) < 2 ? s32(p->end.get() - pos(p)) : 2;
         const char* cur = pos(p);
         const s32 i = toi(cur, cur + len, 16);
@@ -998,7 +961,6 @@ char parser_unescape_character(RegexParser* p) {
         return char(i);
     }
     case kEscapeDecimal: {
-        // an octal escape: a 0 and up to 3 octal digits
         const s32 len = s32(p->end.get() - pos(p)) < 4 ? s32(p->end.get() - pos(p)) : 4;
         const char* bp = pos(p);
         s32 val = toi(bp, bp + 1, 8);
@@ -1016,7 +978,6 @@ char parser_unescape_character(RegexParser* p) {
         return char(val);
     }
     case kEscapeNamedChar: {
-        // \N{name}
         advance(p);
         if (at_end(p)) {
             fail_here(p, kErrorEscape);
@@ -1047,7 +1008,7 @@ char parser_unescape_character(RegexParser* p) {
     return result;
 }
 
-// @gow1 004104a4 @gow2 003ecb2c  parse_backref(): \n, or an octal escape when n is 0 (or back-references are off)
+// @gow1 004104a4 @gow2 003ecb2c
 bool parser_parse_backref(RegexParser* p) {
     const char* pc = pos(p);
     const s32 i = toi(pc, pos(p) + 1, 10);
@@ -1064,19 +1025,18 @@ bool parser_parse_backref(RegexParser* p) {
     return false;
 }
 
-// @gow1 0040f620 @gow2 003ebca8  parse_QE(): \Q...\E, everything between as literals
+// @gow1 0040f620 @gow2 003ebca8
 bool parser_parse_QE(RegexParser* p) {
-    advance(p);   // the Q
+    advance(p);
     const char* start = pos(p);
     const char* end;
     for (;;) {
         while (!at_end(p) && syntax_type(*pos(p)) != kSyntaxEscape) advance(p);
         if (at_end(p)) {
-            // the expression may end inside \Q...
             end = pos(p);
             break;
         }
-        advance(p);   // the escape
+        advance(p);
         if (at_end(p)) {
             fail_here(p, kErrorEscape);
             return false;
@@ -1091,7 +1051,7 @@ bool parser_parse_QE(RegexParser* p) {
     return true;
 }
 
-// @gow1 0040f480 @gow2 003ebb08  parse_options(): the flags of a (?imsx-imsx) group (0 when the text runs out)
+// @gow1 0040f480 @gow2 003ebb08
 u32 parser_parse_options(RegexParser* p) {
     u32 f = flags(p);
     for (bool breakout = false; !breakout;) {
@@ -1132,15 +1092,13 @@ u32 parser_parse_options(RegexParser* p) {
     return f;
 }
 
-// @gow1 00411128 @gow2 003ed7b0  parse_perl_extension(): (?#...), (?:...), (?=...), (?!...), (?<=...), (?<!...), (?>...),
-// (?(cond)...) and (?imsx-imsx) / (?imsx:...)
+// @gow1 00411128 @gow2 003ed7b0
 bool parser_parse_perl_extension(RegexParser* p) {
     advance(p);
     if (at_end(p)) {
         fail_here(p, kErrorBadRepeat);
         return false;
     }
-    // a comment: no states at all
     if (syntax_type(*pos(p)) == kSyntaxHash) {
         while (!at_end(p)) {
             const char c = *pos(p);
@@ -1162,14 +1120,12 @@ bool parser_parse_perl_extension(RegexParser* p) {
     u8 old_case_change = p->has_case_change;
     p->has_case_change = 0;
 
-    // an assertion / independent group: the jump over it, then its contents
     auto open_jump = [&](s32 id) {
         pb->index = markid = id;
         jump_offset = getoffset(p, creator_append_state(p, kElemJump, sizeof(ReJump)));
     };
     switch (syntax_type(*pos(p))) {
     case kSyntaxColon:
-        // non-capturing
         pb->index = markid = 0;
         advance(p);
         break;
@@ -1186,7 +1142,6 @@ bool parser_parse_perl_extension(RegexParser* p) {
         p->alt_insert_point = s32(data_size(p));
         break;
     case kEscapeLeftWord: {
-        // a look-behind
         advance(p);
         if (at_end(p)) {
             fail_here(p, kErrorBadRepeat);
@@ -1208,14 +1163,12 @@ bool parser_parse_perl_extension(RegexParser* p) {
         break;
     }
     case kEscapeRightWord:
-        // an independent sub-expression
         advance(p);
         open_jump(-3);
         data_align(p);
         p->alt_insert_point = s32(data_size(p));
         break;
     case kSyntaxOpenMark: {
-        // a conditional
         pb->index = markid = -4;
         advance(p);
         if (at_end(p)) {
@@ -1237,7 +1190,6 @@ bool parser_parse_perl_extension(RegexParser* p) {
                 return false;
             }
         } else {
-            // must be a look-ahead or look-behind
             if (syntax_type(*pos(p)) != kSyntaxQuestion) {
                 fail_here(p, kErrorBadRepeat);
                 return false;
@@ -1260,7 +1212,7 @@ bool parser_parse_perl_extension(RegexParser* p) {
                 fail_here(p, kErrorBadRepeat);
                 return false;
             }
-            advance(p, behind ? -3 : -2);   // back to the '(' of the assertion
+            advance(p, behind ? -3 : -2);
         }
         break;
     }
@@ -1268,13 +1220,11 @@ bool parser_parse_perl_extension(RegexParser* p) {
         fail_here(p, kErrorBadRepeat);
         return false;
     default: {
-        // (?imsx) or (?imsx:...)
         const u32 opts = parser_parse_options(p);
         if (at_end(p)) return false;
         p->has_case_change = (opts & kRegexIcase) != (flags(p) & kRegexIcase);
         pb->index = markid = 0;
         if (syntax_type(*pos(p)) == kSyntaxCloseMark) {
-            // new flags for the rest of the enclosing group
             set_flags(p, opts);
             restore_flags = false;
             old_case_change |= p->has_case_change;
@@ -1296,7 +1246,7 @@ bool parser_parse_perl_extension(RegexParser* p) {
         parser_fail(p, kErrorParen, s32(p->end.get() - p->base.get()));
         return false;
     }
-    advance(p);   // the ')'
+    advance(p);
     if (restore_flags) {
         if (p->has_case_change) append_toggle_case(p, (old_flags & kRegexIcase) != 0);
         set_flags(p, old_flags);
@@ -1306,20 +1256,17 @@ bool parser_parse_perl_extension(RegexParser* p) {
         auto* jmp = getaddress<ReJump>(p, jump_offset);
         alt_offset(jmp) = s32(data_size(p)) - getoffset(p, jmp);
         if (p->last_state.get() == jmp) {
-            // an empty assertion
             fail_here(p, kErrorEmpty);
             return false;
         }
     }
     if (markid == -4) {
-        // a conditional needs its alternative: add an empty one
         ReSyntaxBase* b = getaddress(p, expected_alt_point);
         if (u32(b->type) != kElemAlt) {
             auto* alt = static_cast<ReAlt*>(creator_insert_state(p, expected_alt_point, kElemAlt, sizeof(ReAlt)));
             alt_offset(alt) = s32(data_size(p)) - getoffset(p, alt);
         } else if (u32(reinterpret_cast<ReSyntaxBase*>(reinterpret_cast<u8*>(b) +
                                                        s32(alt_offset(static_cast<ReAlt*>(b))))->type) == kElemAlt) {
-            // more than two branches
             fail_here(p, kErrorBadPattern);
             return false;
         }
@@ -1332,7 +1279,7 @@ bool parser_parse_perl_extension(RegexParser* p) {
     return true;
 }
 
-// @gow1 00416c38 @gow2 003f32c0  add_emacs_code(negate): \sX / \SX, an emacs syntax class
+// @gow1 00416c38 @gow2 003f32c0
 bool parser_add_emacs_code(RegexParser* p, bool negate) {
     advance(p);
     if (at_end(p)) {
@@ -1377,4 +1324,4 @@ bool parser_add_emacs_code(RegexParser* p, bool negate) {
     return true;
 }
 
-}  // namespace gowc::assets
+}

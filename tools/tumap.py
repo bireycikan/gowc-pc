@@ -1,21 +1,13 @@
-"""SuperMedo GoW Collection decomp: split a game's code into translation units / libraries.
-
-The compiler emits a TU's static-init function (_GLOBAL__I_*) after the TU's other functions, so every
-entry of the .ctors table ends a unit. Units without static data are merged into the next one; the
-strings and SDK imports each unit uses tell what it is.
-
-usage: tumap.py gow1|gow2 [--md out.md]   (prints units: range, functions, bytes, done, imports, strings)
-"""
 import collections
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
-import progress  # noqa: E402
+from ps3elf import Elf
+import progress
 
-CTORS = {'gow1': 0x4d0260, 'gow2': 0x5102a0}   # the last .ctors entry (runs first)
+CTORS = {'gow1': 0x4d0260, 'gow2': 0x5102a0}
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf'}
 
 

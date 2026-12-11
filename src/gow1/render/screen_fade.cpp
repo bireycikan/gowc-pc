@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the screen fade. A fade is four colour keys (RGB and
-// alpha as 0..1 floats, plus an integer per key) and three segment lengths; fade_start copies one into the
-// live state (0x69e5f4) and restarts the clock, fade_update steps the clock by the frame time and writes the
-// interpolated colour as PS2 values (RGB 0..255, alpha 0..128) into the fade output (0x52b264).
 #include "gow1/render/screen_fade.h"
 #include "gow1/render/gfx.h"
 #include "gow1/render/video.h"
@@ -16,30 +12,28 @@
 #include <cmath>
 
 extern "C" {
-extern gowc::u8 g_0069e5f4[0x60];             // the fade in progress (FadeKeys)
-extern gowc::u8 g_0052b264[0x28];             // its clock and output (FadeOutput; +0x24 is another global)
-extern gowc::be<gowc::f32> g_0052b74c;        // the frame time (seconds)
-void fn_0031f610(gowc::s32 code);             // _Exit (sdk/ps3std/crt_atexit.cpp)
+extern gowc::u8 g_0069e5f4[0x60];
+extern gowc::u8 g_0052b264[0x28];
+extern gowc::be<gowc::f32> g_0052b74c;
+void fn_0031f610(gowc::s32 code);
 }
 
 namespace gowc::render {
 
-extern u8 g_renderer_state[0x134980];   // renderer_state.cpp (0x563a78)
+extern u8 g_renderer_state[0x134980];
 
 namespace {
 FadeKeys& live_fade() { return *reinterpret_cast<FadeKeys*>(g_0069e5f4); }
 
-// what the Fade pass draws (R+0x3450c; draw_system.cpp's fade pass reads it): the Fade.fx mode, the colour,
-// the zoom of the last frame and its UV offset
 struct FadePass {
-    be<s32> mode;        // 0x00 0 none, 1 a colour over the last frame
+    be<s32> mode;        // 0x00
     be<f32> color[4];    // 0x04
     be<f32> zoom[2];     // 0x14
     be<f32> uv[2];       // 0x1c
 };
 FadePass& fade_pass() { return *reinterpret_cast<FadePass*>(g_renderer_state + 0x3450c); }
 
-// @gow1 0014f47c  no fade: mode 0, white with alpha 0 (the game stores integer 0 to the alpha), zoom 1
+// @gow1 0014f47c
 void fade_pass_clear() {
     FadePass& f = fade_pass();
     f.mode = 0;
@@ -53,8 +47,7 @@ void fade_pass_clear() {
     f.uv[1] = 0.0f;
 }
 
-// @gow1 0015038c  a colour over the screen; the zoom scaled by the current layout's safe area (the layout's
-// second width/height, gfx+0x34 picking it) over its full size
+// @gow1 0015038c
 void fade_pass_color(const be<f32>* rgba, f32 sx, f32 sy) {
     FadePass& f = fade_pass();
     const Gfx* g = g_gfx;
@@ -69,22 +62,20 @@ void fade_pass_color(const be<f32>* rgba, f32 sx, f32 sy) {
     f.zoom[0] = f32(s32(u32(widths[sel]))) * sx / f32(s32(u32(g->layout.width)));
 }
 
-// fctiwz: toward zero, saturating
 s32 to_int(f32 v) {
     if (std::isnan(v)) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
     if (v <= -2147483648.0f) return s32(0x80000000u);
     return s32(v);
 }
-}  // namespace
+}
 
-// @gow1 001c08f8 @gow2-twin 002b52c8  the pad library closed (only the shutdown calls it; it sits in the pad unit)
+// @gow1 001c08f8 @gow2-twin 002b52c8
 void pad_end() {
     if (const s32 r = cellPadEnd()) core::log_printf("ERROR: cellPadEnd () error %d\n", r);
 }
 
-// @gow1 0014f43c @gow2-twin 00242370  the game's shutdown: pads, trophies, a last flip, sound, then _Exit(1). The fade pass
-// clear inlined after it is never reached (_Exit does not return; the PS3 compiler did not know that).
+// @gow1 0014f43c @gow2-twin 00242370
 void render_shutdown() {
     pad_end();
     platform::trophy_shutdown();
@@ -109,7 +100,7 @@ void fade_start(const FadeKeys* f) {
     live.total = f32(f32(f32(f->length[0]) + f32(f->length[1])) + f32(f->length[2]));
 }
 
-// @gow1 00171d14  the key pair the clock is between (the last key once it passes them all)
+// @gow1 00171d14
 void fade_update() {
     const FadeKeys& f = live_fade();
     FadeOutput& out = fade_output();
@@ -165,7 +156,6 @@ void fade_update() {
     out.green = to_int(g * 255.0f);
 }
 
-// (an empty function after fade_update, with no caller or table entry left)
 // @gow1 00171f50
 void fade_nop() {}
 
@@ -209,8 +199,6 @@ void fade_frame() {
             gs_frame_copy_filtered();
         break;
     case 2: {
-        // the colour over the screen, the alpha inverted (PS2 0..128 -> 1..0), the width cut by the value
-        // on both sides
         const s32 w16 = s32(u32(g_video.display_w) << 4);
         const f32 scale = f32(s32(u32(w16) - (u32(s32(out.value)) << 1))) / f32(w16);
         const be<f32> rgba[4] = {f32(s32(out.red)) * 0.0078125f, f32(s32(out.green)) * 0.0078125f,
@@ -224,4 +212,4 @@ void fade_frame() {
     }
 }
 
-}  // namespace gowc::render
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: next-synth's set-up, locks, speaker layout and the
-// tick thread (see next_synth.h).
 #include <xmmintrin.h>
 
 #include <algorithm>
@@ -13,11 +11,10 @@
 #include "sdk/libc.h"
 #include "sdk/ps3_api.h"
 
-// not decompiled yet
 extern "C" {
-extern gowc::be<gowc::s32> g_005329a0;   // the cellAudio port (-1: none)
-extern gowc::be<gowc::s32> g_005329a4;   // tick thread wake-ups per second
-extern gowc::be<gowc::u32> g_005329a8;   // the block being mixed
+extern gowc::be<gowc::s32> g_005329a0;
+extern gowc::be<gowc::s32> g_005329a4;
+extern gowc::be<gowc::u32> g_005329a8;
 }
 
 namespace gowc::snd::nsynth {
@@ -29,23 +26,19 @@ Panner g_panner;   // @gow1 00812810 @gow2 0083bd90
 
 namespace {
 
-// the port (0x812900..)
 bep<f32> g_port_buffer;        // @gow1 00812900 @gow2 0083be80
 bep<be<u64>> g_read_index;     // @gow1 00812904 @gow2 0083be84
 be<u64> g_tick_thread;         // @gow1 00812908 @gow2 0083be88
 be<u32> g_tick_running;        // @gow1 00812910 @gow2 0083be90
-be<u32> g_mutex;               // @gow1 0081291c @gow2 0083be9c the mixer's lv2 mutex
+be<u32> g_mutex;               // @gow1 0081291c @gow2 0083be9c
 be<u32> g_cond;                // @gow1 00812920 @gow2 0083bea0
 sys_mutex_attribute_t g_mutex_attr;   // @gow1 00812928 @gow2 0083bea8
 sys_cond_attribute_t g_cond_attr;     // @gow1 00812950 @gow2 0083bed0
-be<u32> g_blocks_mixed;        // @gow1 00812914 @gow2 0083be94 blocks mixed (atomic)
+be<u32> g_blocks_mixed;        // @gow1 00812914 @gow2 0083be94
 be<u32> g_write_block;         // @gow1 00812968 @gow2 0083bee8
-// the 8 fx buses (256 floats each) every block's voices send into: the tick hands its address to the mixer
-// (the PS3 loads it from the TOC; the earlier reading of a word here was wrong: 0x812980..0x814980 is this)
 alignas(128) f32 g_fx_bus[8 * 256];   // @gow1 00812980 @gow2 0083bf00
 be<u32> g_in_init;             // @gow1 00814980 @gow2 0083df00
 
-// the lightweight mutexes (0x814988: {used, pad, sys_lwmutex_t} x 8, 0x20 apart)
 struct LockSlot {
     be<u32> used;
     u8 _04[4];
@@ -54,7 +47,7 @@ struct LockSlot {
 LockSlot g_locks[8];           // @gow1 00814988 @gow2 0083df08
 be<u32> g_locks_ready;         // @gow1 00814a88 @gow2 0083e008
 
-// @gow1 003ea6f8 @gow2 004549c8  128-aligned, the malloc'd block's address kept in the word before
+// @gow1 003ea6f8 @gow2 004549c8
 void* aligned_alloc(u32 size) {
     auto* raw = static_cast<u8*>(sdk::malloc(size + 0x83));
     const u32 at = (u32(uintptr_t(raw)) + 0x83) & ~0x7fu;
@@ -72,10 +65,10 @@ u64 create_thread(const char* name, sys_ppu_thread_entry entry, s32 priority, u3
     return id;
 }
 
-// @gow1 003e9be0 @gow2 00453eb0  the mixer's mutex and condition variable
+// @gow1 003e9be0 @gow2 00453eb0
 void create_sync() {
-    g_mutex_attr.protocol = 2;           // SYS_SYNC_PRIORITY
-    g_mutex_attr.recursive = 0x20;       // not recursive
+    g_mutex_attr.protocol = 2;
+    g_mutex_attr.recursive = 0x20;
     g_mutex_attr.pshared = 0x200;
     g_mutex_attr.adaptive = 0x2000;
     g_mutex_attr.ipc_key = 0;
@@ -89,7 +82,7 @@ void create_sync() {
     sys_cond_create(&g_cond, g_mutex, &g_cond_attr);
 }
 
-// @gow1 003e9bd8 @gow2 00453ea8  unused stub next to create_sync
+// @gow1 003e9bd8 @gow2 00453ea8
 s32 sync_nop() { return 0; }
 
 // @gow1 003e9c74 @gow2 00453f44
@@ -99,7 +92,6 @@ u32 destroy_sync() {
     return g_mutex;
 }
 
-// Wake the mixer tick: lock, signal the cond, unlock.
 // @gow1 003e9cb0 @gow2 00453f80
 void sync_signal() {
     sys_mutex_lock(g_mutex, 0);
@@ -107,7 +99,6 @@ void sync_signal() {
     sys_mutex_unlock(g_mutex);
 }
 
-// Wait on the mixer cond (caller is woken by sync_signal).
 // @gow1 003ea570 @gow2 00454840
 void sync_wait() {
     sys_mutex_lock(g_mutex, 0);
@@ -115,7 +106,6 @@ void sync_wait() {
     sys_mutex_unlock(g_mutex);
 }
 
-// Port / DMA size words for a speaker mode: 0 = stereo-ish defaults, 1/2 = surround variants.
 // @gow1 003ea670 @gow2 00454940
 void fill_port_format(s32 mode, be<u32>* out) {
     if (mode == 1 || mode == 2) {
@@ -133,7 +123,7 @@ void fill_port_format(s32 mode, be<u32>* out) {
     out[3] = 0x10;
 }
 
-// @gow1 003e9d34 @gow2 00454004  an 8-channel port of 8 blocks
+// @gow1 003e9d34 @gow2 00454004
 s32 open_port() {
     CellAudioPortParam param{};
     param.nChannel = 8;
@@ -161,8 +151,7 @@ s32 open_port() {
 // @gow1 003e9d04 @gow2 00453fd4
 s32 close_port() { return cellAudioPortClose(u32(s32(g_005329a0))); }
 
-// @gow1 003ea200 @gow2 004544d0  mixes the blocks between the one the port plays and the one written last; the frames made
-// ahead by each slot's generator are kept in step
+// @gow1 003ea200 @gow2 004544d0
 s32 tick(s32) {
     g_005329a8 = u32(u64(*g_read_index));
     s32 mixed = 0;
@@ -191,17 +180,16 @@ s32 tick(s32) {
     }
     mixer_kick();
     voice_unlock(0);
-    // an atomic add on the PS3 (lwarx/stwcx.); only this thread writes it
     g_blocks_mixed = u32(g_blocks_mixed) + u32(mixed);
     g_005329a4 = 0x3c;
     return mixed;
 }
 
-// @gow1 003ea5c8 @gow2 00454898  "syn_tick_timer_thread": keeps the port fed
+// @gow1 003ea5c8 @gow2 00454898
 void tick_thread(u64 arg) {
     // PC: mixing runs with denormals flushed to zero, as on the SPU
     static const bool keep_denormals = [] { const char* e = std::getenv("GOWC_AUDIO_DENORMALS"); return e && *e == '1'; }();
-    if (!keep_denormals) _mm_setcsr(_mm_getcsr() | 0x8040);   // FTZ | DAZ (test aid GOWC_AUDIO_DENORMALS=1: left off)
+    if (!keep_denormals) _mm_setcsr(_mm_getcsr() | 0x8040);
     s32 a = s32(arg);
     while (g_tick_running) {
         static const bool tl = std::getenv("GOWC_TICKLOG") != nullptr;   // PC: test aid, the tick's timing
@@ -211,8 +199,6 @@ void tick_thread(u64 arg) {
         const auto t0 = std::chrono::steady_clock::now();
         sys_timer_usleep(u64(u32(a)));
         if (tl) {
-            // every 120 ticks: the real sleep and the tick's own time (the voice lock's wait and the mixing); at once:
-            // a tick that came late
             using ms = std::chrono::duration<double, std::milli>;
             static auto last = tk;
             static double sum = 0, most = 0, tsum = 0, tmost = 0, last_sleep = 0;
@@ -239,7 +225,6 @@ void tick_thread(u64 arg) {
     sys_ppu_thread_exit(1);
 }
 
-// ---- the hooks init installs
 // @gow1 003ea4d4 @gow2 004547a4
 s32 init_hook() {
     mixer_init(g_state.dsp_arg, (u32(g_state.flags) >> 16) & 0xff);
@@ -292,7 +277,7 @@ s32 shutdown_hook() {
     return 1;
 }
 
-// @gow1 003ed0cc @gow2 0045739c  the arc from speaker 'prev' to speaker 'i'
+// @gow1 003ed0cc @gow2 0045739c
 void panner_arc(Panner* p, u32 i, u32 prev) {
     if (prev == 0xffffffffu) return;
     f32 d = f32(p->angle[i]) - f32(p->angle[prev]);
@@ -303,7 +288,7 @@ void panner_arc(Panner* p, u32 i, u32 prev) {
     p->inv_after[prev] = 16.0f / d;
 }
 
-}  // namespace
+}
 
 // @gow1 003e8738 @gow2 00452a08
 s32 set_alloc(AllocFn f) {
@@ -336,7 +321,7 @@ s32 set_shutdown_hook(Hook f) {
     return 0;
 }
 
-// @gow1 003e8618 @gow2 004528e8  a fixed pointer the PS3 binary exposes (0x10500 in the ELF image)
+// @gow1 003e8618 @gow2 004528e8
 void* build_stamp() { return reinterpret_cast<void*>(uintptr_t(0x10500)); }
 
 // @gow1 003e8624 @gow2 004528f4
@@ -357,7 +342,7 @@ s32 shutdown() {
     g_state.initialized = 0;
     return 0;
 }
-// @gow1 003e8830 @gow2 00452b00  empty stub between shutdown hooks and boot
+// @gow1 003e8830 @gow2 00452b00
 void boot_nop() {}
 
 // @gow1 003e8834 @gow2 00452b04
@@ -395,14 +380,14 @@ s32 set_speaker_mode(s32 mode) {
     u32 mask;
     const u32 channels = g_state.channels;
     switch (mode) {
-    case 0:   // stereo: left and right
+    case 0:
         if (channels < 2) return -1;
         g_state.speakers = 2;
-        angles[1] = kPi / 2;            // 0x5020e4
-        angles[6] = kPi * 3 / 2;        // 0x5020e8
+        angles[1] = kPi / 2;
+        angles[6] = kPi * 3 / 2;
         mask = 0x42;
         break;
-    case 1:   // quad
+    case 1:
         if (channels < 4) return -1;
         g_state.speakers = 4;
         angles[1] = kPi / 4;
@@ -411,7 +396,7 @@ s32 set_speaker_mode(s32 mode) {
         angles[6] = kPi * 7 / 4;
         mask = 0x66;
         break;
-    case 2:   // 5.1
+    case 2:
         if (channels < 6) return -1;
         g_state.speakers = 6;
         angles[0] = 0;
@@ -421,15 +406,15 @@ s32 set_speaker_mode(s32 mode) {
         angles[6] = kPi * 5 / 3;
         mask = 0xe7;
         break;
-    case 3:   // 7.1
+    case 3:
         if (channels < 8) return -1;
         g_state.speakers = 8;
         angles[0] = 0;
         angles[1] = kPi / 4;
-        angles[2] = 1.9198622f;          // 110 degrees
-        angles[3] = 2.6179938f;          // 150
-        angles[4] = 3.6651914f;          // 210
-        angles[5] = 4.2760568f;          // 245
+        angles[2] = 1.9198622f;
+        angles[3] = 2.6179938f;
+        angles[4] = 3.6651914f;
+        angles[5] = 4.2760568f;
         angles[6] = kPi * 7 / 4;
         angles[7] = 0;
         mask = 0xff;
@@ -440,7 +425,7 @@ s32 set_speaker_mode(s32 mode) {
     return 0;
 }
 
-// @gow1 003e8a18 @gow2 00452ce8  odd or zero channel counts become stereo, more than 8 become 8
+// @gow1 003e8a18 @gow2 00452ce8
 s32 set_output(f32 rate, s32 a0, u32 channels, s32 a8) {
     g_state._a0 = a0;
     g_state._a8 = a8;
@@ -495,8 +480,7 @@ s32 init(Config* c) {
     return 1;
 }
 
-// @gow1 003ed14c @gow2 0045741c @gow1 003ed240  angles clamped to [0, 2pi]; the arcs recomputed when the layout changes
-// (0x3ed240 is mid-function; Ghidra split the loop)
+// @gow1 003ed14c @gow2 0045741c @gow1 003ed240
 void panner_layout(Panner* p, const be<f32>* angles, u32 mask) {
     for (int i = 0; i < 7; ++i) {
         f32 a = angles[i];
@@ -536,8 +520,8 @@ s32 mutex_create(const char*) {
     for (s32 i = 0; i < 8; ++i) {
         if (g_locks[i].used) continue;
         sys_lwmutex_attribute_t attr{};
-        attr.protocol = 2;       // SYS_SYNC_PRIORITY
-        attr.recursive = 0x20;   // not recursive
+        attr.protocol = 2;
+        attr.recursive = 0x20;
         if (sys_lwmutex_create(&g_locks[i].mutex, &attr) != 0) return -1;
         g_locks[i].used = 1;
         return i;
@@ -562,7 +546,7 @@ u64 thread_id() {
     return id;
 }
 
-// @gow1 003ea154 @gow2 00454424  recursive for the owning thread
+// @gow1 003ea154 @gow2 00454424
 s32 voice_lock(s32, s32 wait) {
     if (thread_id() != u64(g_state.lock_owner)) {
         if (wait == 0) {
@@ -589,4 +573,4 @@ s32 voice_unlock(s32) {
     return 0;
 }
 
-}  // namespace gowc::snd::nsynth
+}

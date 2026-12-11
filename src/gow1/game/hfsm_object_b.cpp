@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: HFSM helpers next to
-// hfsm_object.cpp that nothing in GOW1 calls: a named lookup, dropping the owner's message handlers, a class
-// 26 node made for the owner, the owner's animation clips by name, and a clip played with the handlers
-// moved onto its first evaluator.
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/name_hash.h"
 #include "gow1/engine/touch_slots.h"
@@ -13,18 +9,16 @@ namespace gowc::engine {
 namespace {
 ObjClass* message_system() { return g_006cffd0[21]; }
 u32 rd32(u32 a) { return *ptr<be<u32>>(a); }
-// the owner's animation player: owner +0xfc -> +0x88
 u32 owner_anim(Hfsm* h) { return rd32(rd32(addr_of(h->obj.owner.get()) + 0xfc) + 0x88); }
-}  // namespace
+}
 
-// @gow1 0013a5b8  (the HFSM is not used)
+// @gow1 0013a5b8
 void* hfsm_find_named(Hfsm*, const char* name) { return find_named(name); }
 
-// @gow1 0013a5e4  the message handlers registered for the owner dropped
+// @gow1 0013a5e4
 void hfsm_drop_handlers(Hfsm* h) { message_handlers_drop(message_system(), h->obj.owner.get()); }
 
-// @gow1 0013a8cc  a class 26 node (c26_def_init(a, b, 1)) made, flagged 0x400, added to the owner's
-// children and activated
+// @gow1 0013a8cc
 Obj* hfsm_make_node(Hfsm* h, f32 a, f32 b) {
     C26Def def;
     c26_def_init(&def, a, b, 1);
@@ -37,8 +31,7 @@ Obj* hfsm_make_node(Hfsm* h, f32 a, f32 b) {
     return o;
 }
 
-// @gow1 0013a9c0  the clip number (counted through all sets of the owner's animation definition) whose name
-// hash matches `name`; -1 if none or no animation
+// @gow1 0013a9c0
 s32 hfsm_clip_by_name(Hfsm* h, const char* name) {
     const u32 anim = owner_anim(h);
     if (anim == 0) return -1;
@@ -59,9 +52,7 @@ s32 hfsm_clip_by_name(Hfsm* h, const char* name) {
     return -1;
 }
 
-// @gow1 0013b424  clip `clip` started on the owner's animation (up to 0x20 evaluators, anim_play_clip(.., 1,
-// 0)); the count is returned (0: negative clip or no animation). When none of the evaluators loops or holds
-// (flags 0x108), the owner's message handlers move to the first evaluator there is.
+// @gow1 0013b424
 s32 hfsm_play_clip(Hfsm* h, s32 clip) {
     if (clip < 0) return 0;
     const u32 anim = owner_anim(h);
@@ -86,4 +77,4 @@ s32 hfsm_play_clip(Hfsm* h, s32 clip) {
     return n;
 }
 
-}  // namespace gowc::engine
+}

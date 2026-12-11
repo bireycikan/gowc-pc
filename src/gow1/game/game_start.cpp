@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the tail of game_init (0xa42ec) after the level
-// system: the time-scale handle (0xca63c), the camera handle (0xb5568), the page stack (0xa2fb8), the button
-// prompts (0xa2f64) and the small helpers they share.
 #include <cstdio>
 #include <cstdlib>
 #include "gow1/engine/flash_player.h"
@@ -15,39 +12,35 @@
 #include "sdk/libc.h"
 #include <cstring>
 
-// the creatures' script commands (foe/combat_scripts.cpp)
 namespace gowc::engine { struct C4Obj; }
 namespace gowc::foe {
-void scr_left_right_aim(engine::C4Obj* o);   // 0xd47f0
-void scr_left_aim(engine::C4Obj* o);         // 0xd4788
-void scr_right_aim(engine::C4Obj* o);        // 0xd4720
-void scr_sound(engine::C4Obj* o);            // 0xd4160
-void scr_no_shadow(engine::C4Obj* o);        // 0xd400c
-void scr_no_player_bars(engine::C4Obj* o);   // 0xd4294
+void scr_left_right_aim(engine::C4Obj* o);
+void scr_left_aim(engine::C4Obj* o);
+void scr_right_aim(engine::C4Obj* o);
+void scr_sound(engine::C4Obj* o);
+void scr_no_shadow(engine::C4Obj* o);
+void scr_no_player_bars(engine::C4Obj* o);
 }
 
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;  // the player object (player.cpp): +4 its creature
-// not decompiled yet
-extern gowc::be<gowc::f32> g_0052b74c;   // the frame time
-extern gowc::be<gowc::f32> g_0052b758;   // the game's time scale
-extern gowc::be<gowc::u32> g_00563984;   // the current level
-extern gowc::u8 g_00505050[0x10];         // the difficulty (globgame_vars.cpp)
-extern gowc::be<gowc::u32> g_0053b124;    // nonzero: the restore is a loaded save's (game_flow.cpp)
-extern gowc::be<gowc::u32> g_0053b128;    // game_flow.cpp
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::f32> g_0052b74c;
+extern gowc::be<gowc::f32> g_0052b758;
+extern gowc::be<gowc::u32> g_00563984;
+extern gowc::u8 g_00505050[0x10];
+extern gowc::be<gowc::u32> g_0053b124;
+extern gowc::be<gowc::u32> g_0053b128;
 }
-namespace gowc::flash {   // flash/flash_inst_ops.cpp
-u32 inst_remove_sprite(engine::FlashInst* f, engine::FlashSprite* s);   // 0x17b90c
-engine::FlashSprite* inst_add_sprite(engine::FlashInst* f, const char* name);   // 0x18116c
-engine::FlashInst* record_start(u8* rec);   // 0x181e44
+namespace gowc::flash {
+u32 inst_remove_sprite(engine::FlashInst* f, engine::FlashSprite* s);
+engine::FlashSprite* inst_add_sprite(engine::FlashInst* f, const char* name);
+engine::FlashInst* record_start(u8* rec);
 }
 
 
 namespace gowc::game {
 
-// ---------------------------------------------------------------------------------------------------------
-
-// @gow1-inline 0015be1c  (each caller inlines the create/free/activate sequence)
+// @gow1-inline 0015be1c
 engine::ObjHdr* c4_handle_spawn(u16 a, void* cb) {
     C4HandleDef def;
     c4_handle_def_init(&def, a, 0, 0, 0, cb, nullptr, nullptr, 0, 0);
@@ -59,11 +52,6 @@ engine::ObjHdr* c4_handle_spawn(u16 a, void* cb) {
     return o;
 }
 
-// frame_register_current (0x1bd904): src/engine/engine/frame_registry.cpp
-
-// ---------------------------------------------------------------------------------------------------------
-// the time scale: a timed slow-down (scale, for `timer` seconds), applied by a class-4 handle every frame
-
 struct TimeScale {
     be<f32> scale;                  // 0x560a1c
     be<f32> timer;                  // 0x560a20
@@ -73,7 +61,7 @@ struct TimeScale {
 GOWC_SIZE(TimeScale, 0x10);
 TimeScale g_time_scale = {1.0f, 0.0f, 0u, nullptr};   // @gow1 00560a1c
 
-// @gow1 000cac78  the handle's callback: counts the timer down and sets the game's time scale
+// @gow1 000cac78
 void time_scale_update() {
     if (f32(g_time_scale.timer) > 0.0f) {
         g_time_scale.timer = f32(g_time_scale.timer) - f32(g_0052b74c);
@@ -86,7 +74,7 @@ void time_scale_update() {
     engine::level_collide_pairs(ptr<engine::ObjClass>(u32(g_00563984)));
 }
 
-// @gow1 000d3c8c  the aim / sound / shadow script types
+// @gow1 000d3c8c
 void aim_script_types_init() {
     void* frame = engine::current_frame();
     engine::frame_register(frame, "SCR_LeftRightAim", bfn<void(engine::C4Obj*)>::to_addr(foe::scr_left_right_aim));
@@ -106,40 +94,35 @@ void time_scale_init() {
     aim_script_types_init();
 }
 
-void feedback_handle_setup(engine::ObjHdr* o);   // 0x35e38c force_feedback.cpp
+void feedback_handle_setup(engine::ObjHdr* o);
 
-// @gow1 000b5568  the force feedback / camera shake class-4 handle (order 1000, before the 0x1000 ones)
+// @gow1 000b5568
 void camera_handle_init() { c4_handle_spawn(1000, reinterpret_cast<void*>(feedback_handle_setup)); }
 
 
-// ---------------------------------------------------------------------------------------------------------
-// the save stream (0xb6060-0xb6c7c): bytes go through a 0x800-byte buffer to/from a save image, or (while a
-// store slot is current) into/out of that slot of a 64 KB store that keeps the visited levels' state. The
-// slots are packed: rewriting one moves the later ones down.
-
 struct StreamSlot {
-    bep<u8> start;           // 0x00 in the store
+    bep<u8> start;           // 0x00
     bep<u8> cursor;          // 0x04
     be<u32> size;            // 0x08
 };
 GOWC_SIZE(StreamSlot, 0x0c);
 
 struct SaveStream {
-    bep<u8> end;             // 0x000 (0x53b660) writing: the buffer's end; reading: the bytes in it
-    bep<u8> cursor;          // 0x004 in the buffer
-    bep<u8> image;           // 0x008 the save image's next byte
+    bep<u8> end;             // 0x000
+    bep<u8> cursor;          // 0x004
+    bep<u8> image;           // 0x008
     bep<u8> image_end;       // 0x00c
-    bep<u8> image_on;        // 0x010 nonzero: a save image is attached
+    bep<u8> image_on;        // 0x010
     be<u32> _14;             // 0x014
-    be<u32> error;           // 0x018 1: the image was too small (write), 2: it ended early (read)
+    be<u32> error;           // 0x018
     u8 _1c[4];
-    u8 buffer[0x800];        // 0x020 (0x53b680)
-    be<u32> total;           // 0x820 (0x53be80) bytes through the buffer since the start
-    be<u32> store_used;      // 0x824 (0x53be84)
-    be<u32> slot_count;      // 0x828 (0x53be88)
-    StreamSlot slots[0x78];  // 0x82c (0x53be8c) one per visited level's entry
-    bep<be<s32>> current;    // 0xdcc (0x53c42c) the slot id being written / read (null: the buffer)
-    u8 store[0x10000];       // 0xdd0 (0x53c430)
+    u8 buffer[0x800];        // 0x020
+    be<u32> total;           // 0x820
+    be<u32> store_used;      // 0x824
+    be<u32> slot_count;      // 0x828
+    StreamSlot slots[0x78];  // 0x82c
+    bep<be<s32>> current;    // 0xdcc
+    u8 store[0x10000];       // 0xdd0
 };
 GOWC_OFFSET(SaveStream, buffer, 0x20);
 GOWC_OFFSET(SaveStream, total, 0x820);
@@ -151,9 +134,9 @@ SaveStream g_save_stream;   // @gow1 0053b660 @gow2-twin 00578810
 
 namespace {
 StreamSlot& slot_of(const be<s32>* id) { return g_save_stream.slots[s32(*id)]; }
-}  // namespace
+}
 
-// @gow1 000b6060  (GOW2 0xca448: save_stream_reset2, src/gow2/game/game_systems2.cpp)
+// @gow1 000b6060
 void tu_000b6060_reset() {
     SaveStream& s = g_save_stream;
     s.error = 0;
@@ -165,7 +148,7 @@ void tu_000b6060_reset() {
     s._14 = 0;
 }
 
-// @gow1 000b6088 @gow2-twin 000ca470  writing starts: an empty buffer
+// @gow1 000b6088 @gow2-twin 000ca470
 void stream_write_begin() {
     SaveStream& s = g_save_stream;
     s.total = 0;
@@ -179,7 +162,7 @@ void tu_000b6060_clear_pair() {
     g_save_stream.store_used = 0;
 }
 
-// @gow1 000b60b8  a slot's size (0: no slot yet)
+// @gow1 000b60b8
 u32 stream_slot_size(const be<s32>* id) {
     if (s32(*id) < 0) return 0;
     return slot_of(id).size;
@@ -188,22 +171,21 @@ u32 stream_slot_size(const be<s32>* id) {
 // @gow1 000b6124
 void stream_set_current(be<s32>* id) { g_save_stream.current = id; }
 
-// @gow1 000b6130  reading a slot ends: its cursor back at its start
+// @gow1 000b6130
 void stream_slot_end_read(be<s32>* id) {
     StreamSlot& sl = slot_of(id);
     sl.cursor = sl.start.get();
     g_save_stream.current = nullptr;
 }
 
-// @gow1 000b60f0  writing a slot ends: the same
+// @gow1 000b60f0
 void stream_slot_end(be<s32>* id) {
     StreamSlot& sl = slot_of(id);
     sl.cursor = sl.start.get();
     g_save_stream.current = nullptr;
 }
 
-// @gow1 000b6168  a slot is (re)written from now on: a new one at the store's end (id -1), else the old
-// bytes are dropped (the later slots moved down) and it starts again at the end
+// @gow1 000b6168
 void stream_slot_begin(be<s32>* id) {
     SaveStream& s = g_save_stream;
     s.current = id;
@@ -238,7 +220,7 @@ void stream_slot_begin(be<s32>* id) {
     sl.start = s.store + u32(s.store_used);
 }
 
-// @gow1 000b62e0  (GOW2 0xca5c4: stream_flush2, src/gow2/game/save_stream2.cpp) the buffer goes to the save image (as much as fits; error 1 when it did not), and empties
+// @gow1 000b62e0
 s32 stream_flush() {
     SaveStream& s = g_save_stream;
     s32 n = 0;
@@ -255,7 +237,7 @@ s32 stream_flush() {
     return n;
 }
 
-// @gow1 000b639c  (GOW2 0xca680: stream_refill2, src/gow2/game/save_stream2.cpp) the buffer refilled from the save image (up to 0x800 bytes); the bytes it got
+// @gow1 000b639c
 s32 stream_refill() {
     SaveStream& s = g_save_stream;
     s32 n = 0;
@@ -270,8 +252,7 @@ s32 stream_refill() {
     return n;
 }
 
-// @gow1 000b6448  bytes read: from the current slot, else through the buffer (refilled as needed; error 2
-// and a short read when the image ends)
+// @gow1 000b6448
 void stream_read(void* dst, u32 n) {
     SaveStream& s = g_save_stream;
     auto* d = static_cast<u8*>(dst);
@@ -302,7 +283,7 @@ void stream_read(void* dst, u32 n) {
     s.cursor = s.cursor.get() + left;
 }
 
-// @gow1 000b6634  a new slot filled with the next n bytes read
+// @gow1 000b6634
 void stream_slot_read_new(be<s32>* id, u32 n) {
     SaveStream& s = g_save_stream;
     *id = s32(u32(s.slot_count));
@@ -316,8 +297,7 @@ void stream_slot_read_new(be<s32>* id, u32 n) {
     stream_read(start, n);
 }
 
-// @gow1 000b669c  bytes written: into the current slot (it grows, the store too), else through the buffer
-// (flushed to the save image when full)
+// @gow1 000b669c
 void stream_write(const void* src, u32 n) {
     SaveStream& s = g_save_stream;
     auto* p = static_cast<const u8*>(src);
@@ -329,7 +309,7 @@ void stream_write(const void* src, u32 n) {
         s.store_used = n + u32(s.store_used);
         return;
     }
-    s.end = reinterpret_cast<u8*>(&s.total);   // the buffer's end
+    s.end = reinterpret_cast<u8*>(&s.total);
     s.total = u32(s.total) + n;
     if (n == 0) return;
     s32 left = s32(n);
@@ -347,36 +327,31 @@ void stream_write(const void* src, u32 n) {
     s.cursor = s.cursor.get() + left;
 }
 
-// @gow1 000b680c  a whole slot written to the stream
+// @gow1 000b680c
 void stream_write_slot(const be<s32>* id) {
     const StreamSlot& sl = slot_of(id);
     stream_write(sl.start.get(), sl.size);
 }
 
-// ---- the game saved (0xb69b0-0xb6c7c): a magic word, the game's +0x1c4, the two level slots, the
-// snapshot below, then the visited levels (records_save)
-
-// @gow1 0054c430  what the save takes of the player, camera, music and script state, and eleven bytes of
-// game settings
+// @gow1 0054c430
 struct SaveSnapshot {
-    u8 player[0x90];        // 0x000 player_state_snapshot
-    u8 camera[0xc0];        // 0x090 hero_cam_snapshot
-    u8 music[0xec];         // 0x150 music_snapshot
+    u8 player[0x90];        // 0x000
+    u8 camera[0xc0];        // 0x090
+    u8 music[0xec];         // 0x150
     u8 _23c[4];
-    u8 script[0x1c4];       // 0x240 the script variables +0x08..+0x1cc
-    u8 settings[0xb];       // 0x404 game var 0, the game's +0x290 +0x294 +0x298 +0x29c +0x2a4 +0x2a8 +0x1c8
-                            //       +0x1c4, the difficulty, +0x1b8 (a byte each)
+    u8 script[0x1c4];       // 0x240
+    u8 settings[0xb];       // 0x404
     u8 _40f;
 };
 GOWC_SIZE(SaveSnapshot, 0x410);
 SaveSnapshot g_save_snapshot;
 
-// @gow1 000191e0  the script variables' +0x08..+0x1cc copied out
+// @gow1 000191e0
 void script_state_snapshot(u8* dst) {
     std::memcpy(dst, reinterpret_cast<const u8*>(&g_script_variables) + 8, 0x1c4);   // @lib gow1 0031c5ec
 }
 
-// @gow1 000b69b0  the snapshot taken and written
+// @gow1 000b69b0
 void save_snapshot_write() {
     SaveSnapshot& s = g_save_snapshot;
     player_state_snapshot(s.player);
@@ -403,23 +378,18 @@ void save_snapshot_write() {
     stream_write(s.settings, 0xb);
 }
 
-// game_object_b.cpp / player.cpp / behaviours_b2.cpp / script_misc_b.cpp
-void game_music_volume_set(Game* g, s32 v);    // 0x2f2fc
-void game_sound_volume_set(Game* g, s32 v);    // 0x2f2ac
-void game_vibration_set(Game* g, u32 on);      // 0x2f230
-void game_widescreen_set(Game* g, s32 on);     // 0x2f1c8
-void game_deflicker_set(Game* g, u32 on);      // 0x2c618
-void game_sound_mode_set(Game* g, s32 mode);   // 0x2f18c
-void controls_lock_set(s32 which, s32 on);     // 0x39a5c
-void hero_cam_reset_named(const char* name);   // 0x53d18
-void music_restore(const u8* snap);            // 0xba014
-void script_variables_restore(const void* saved);   // 0x1c480
+void game_music_volume_set(Game* g, s32 v);
+void game_sound_volume_set(Game* g, s32 v);
+void game_vibration_set(Game* g, u32 on);
+void game_widescreen_set(Game* g, s32 on);
+void game_deflicker_set(Game* g, u32 on);
+void game_sound_mode_set(Game* g, s32 mode);
+void controls_lock_set(s32 which, s32 on);
+void hero_cam_reset_named(const char* name);
+void music_restore(const u8* snap);
+void script_variables_restore(const void* saved);
 
-// @gow1 000b683c  the snapshot (save_snapshot_write's) put back on a restart: the player, the hero camera,
-// the music, the script variables and the controls lock (settings[0]). With a loaded save (g_0053b124) also
-// the options: music / sound volume, vibration, widescreen, deflicker, sound mode and the game's +0x1c8
-// (g_0053b128 cleared). Then the game's +0x1c4 and +0x1b8; +0x1c0 and the difficulty from settings[9], or
-// both 0 while g_0053b128 is set.
+// @gow1 000b683c
 void save_snapshot_restore() {
     SaveSnapshot& s = g_save_snapshot;
     player_state_restore(s.player);
@@ -452,8 +422,7 @@ void save_snapshot_restore() {
     }
 }
 
-// @gow1 000b6b14  the game into the stream: 0xcafebad1, the game's +0x1c4, each level slot's name (10 bytes)
-// and flag, the snapshot, the visited levels
+// @gow1 000b6b14
 void game_save_write() {
     be<u32> w = 0xcafebad1u;
     stream_write(&w, 4);
@@ -470,7 +439,7 @@ void game_save_write() {
     records_save();
 }
 
-// @gow1 000b6bf8 @gow2-open 000cb260  the game saved into a save image of `size` bytes: the bytes written, or -1 when it did not fit
+// @gow1 000b6bf8 @gow2-open 000cb260
 s32 game_save_to(u8* image, u32 size) {
     SaveStream& s = g_save_stream;
     s.image_end = image + size;
@@ -486,14 +455,12 @@ s32 game_save_to(u8* image, u32 size) {
     return s32(u32(s.total));
 }
 
-// @gow1 000b6c64  the checkpoint: the game saved into the save data buffer
+// @gow1 000b6c64
 s32 checkpoint_save() { return game_save_to(g_save_data_buffer, 0x14000); }
-
-// ---- the game read back (0xb65d0-0xb7148)
 
 be<s32> g_checkpoint_load_step = -1;   // @gow1 0050e814
 
-// @gow1 000b65d0  the snapshot read back (its owners apply it when the level comes in)
+// @gow1 000b65d0
 void save_snapshot_read() {
     SaveSnapshot& s = g_save_snapshot;
     stream_read(s.player, 0x90);
@@ -503,11 +470,7 @@ void save_snapshot_read() {
     stream_read(s.settings, 0xb);
 }
 
-// @gow1 000b6e0c  the game read back from the stream, in two steps (level commands 15 and 16). Each checks
-// the magic word, then reads the hero number and the two level slots' names and flags. Step 0 makes room:
-// with another hero the areas go and both level slots are cleared; else each slot holding one of the saved
-// levels is activated again (its level kept) and the other slots cleared. Step 1 loads: the saved hero (if
-// another), the snapshot, the visited levels, then the saved pair of levels; the step ends (-1).
+// @gow1 000b6e0c
 void game_load_read(s32 step) {
     g_checkpoint_load_step = step;
     be<u32> magic = 0u;
@@ -522,7 +485,7 @@ void game_load_read(s32 step) {
         stream_read(names[i], 10);
         stream_read(&flags[i], 1);
     }
-    if (std::getenv("GOWC_FLOWLOG"))   // port debug aid (with game_flow.cpp's flowlog)
+    if (std::getenv("GOWC_FLOWLOG"))
         std::fprintf(stderr, "loadlog: step %d hero %d/%d names '%s' %u '%s' %u slots '%s' %x '%s' %x\n", step, s32(hero),
                      s32(g_level_system.hero->index), names[0], flags[0], names[1], flags[1], g_level_system.levels[0]->name,
                      u32(g_level_system.levels[0]->flags), g_level_system.levels[1]->name, u32(g_level_system.levels[1]->flags));
@@ -539,8 +502,8 @@ void game_load_read(s32 step) {
         for (s32 i = 0; i < 2; ++i) level_slot_post_activate(i, 0);
         return;
     }
-    s32 slot_of[2] = {-1, -1};   // the level slot holding saved level j
-    u32 kept[2] = {0, 0};        // level slot s holds a saved level
+    s32 slot_of[2] = {-1, -1};
+    u32 kept[2] = {0, 0};
     for (s32 s = 0; s < 2; ++s) {
         const LevelSlot* l = g_level_system.levels[s].get();
         if (!(u32(l->flags) & kSlotLoading)) continue;
@@ -558,14 +521,13 @@ void game_load_read(s32 step) {
         if (names[j][0] != 0 && slot_of[j] >= 0) level_slot_reactivate(slot_of[j]);
 }
 
-// @gow1 000b70d0 @gow2-open 000cb0d4  the game read back from a save image of `size` bytes (step as above): the bytes read, or -1
-// when the image ended early (the stream's error is not cleared first)
+// @gow1 000b70d0 @gow2-open 000cb0d4
 s32 game_load_from(u8* image, u32 size, s32 step) {
     SaveStream& s = g_save_stream;
     s.image_end = image + size;
     s.image = image;
     s.image_on = image;
-    stream_write_begin();   // the buffer emptied: the first read refills it
+    stream_write_begin();
     game_load_read(step);
     s.image_on = nullptr;
     s.image = nullptr;
@@ -574,19 +536,18 @@ s32 game_load_from(u8* image, u32 size, s32 step) {
     return s32(u32(s.total));
 }
 
-// @gow1 000b7148  the checkpoint read back from the save data buffer (`name`, the level command's, is unused)
+// @gow1 000b7148
 s32 checkpoint_load(const char* name, s32 step) {
     (void)name;
     return game_load_from(g_save_data_buffer, 0x14000, step);
 }
 
-// @gow1 000b6aec @gow2-open 000cb2cc  the game restarted from the checkpoint
+// @gow1 000b6aec @gow2-open 000cb2cc
 void checkpoint_restart() { level_checkpoint_restart(nullptr); }
 
-be<s32> g_checkpoint_id;   // @gow1 00560840 the save altar reached last
+be<s32> g_checkpoint_id;   // @gow1 00560840
 
-// @gow1 000b6c7c  a save altar reached: its id kept, the hero's start transform (creature +8) set to where he
-// stands, the game saved and the save screen opened
+// @gow1 000b6c7c
 void checkpoint_reach(s32 id) {
     g_checkpoint_id = id;
     if (u32 pl = g_player_obj) {
@@ -600,18 +561,17 @@ void checkpoint_reach(s32 id) {
     game_flow_save(1);
 }
 
-// a small stack of 0x20-byte pages
 struct PageStack {
-    bep<u8> pages;      // 0x00 cap * 0x20 bytes
-    u8 cap;             // 0x04 4
-    u8 top;             // 0x05 0xff: empty
+    bep<u8> pages;      // 0x00
+    u8 cap;             // 0x04
+    u8 top;             // 0x05
     u8 count;           // 0x06
-    u8 owns;            // 0x07 1: pages allocated here
+    u8 owns;            // 0x07
 };
 GOWC_SIZE(PageStack, 8);
 bep<PageStack> g_page_stack;   // @gow1 0053b064
 
-// @gow1 000a2fb8  the page stack, made once, emptied
+// @gow1 000a2fb8
 void page_stack_reset() {
     PageStack* s = g_page_stack.get();
     if (!s) {
@@ -627,8 +587,7 @@ void page_stack_reset() {
     s->top = 0xff;
 }
 
-// @gow1 000a28c4  the oldest queued prompt request (0x20 bytes) taken into `out` (a ring of `cap` entries:
-// `top` the oldest, 0xff empty; `count` where the next one goes); 0 when there is none
+// @gow1 000a28c4
 u32 page_queue_take(void* out) {
     PageStack* s = g_page_stack.get();
     if (s->top == 0xff) return 0;
@@ -641,7 +600,7 @@ u32 page_queue_take(void* out) {
     return 1;
 }
 
-// @gow1 000a26b8  a prompt request (0x20 bytes) queued behind the others; dropped when the ring is full
+// @gow1 000a26b8
 void page_queue_push(const void* req) {
     PageStack* s = g_page_stack.get();
     if (s->top == s->count) return;
@@ -651,7 +610,6 @@ void page_queue_push(const void* req) {
 }
 
 namespace {
-// the request as 0xa286c / 0xa27c8 build it on the stack (game_flow.cpp reads it)
 struct PromptQueued {
     be<s32> prompt;    // 0x00
     be<s32> choice;    // 0x04
@@ -664,12 +622,12 @@ struct PromptQueued {
 };
 GOWC_SIZE(PromptQueued, 0x20);
 u32 game_word(u32 off) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(g_game_statics.game.get()) + off); }
-}  // namespace
+}
 
-// @gow1 000a286c  prompt `id` queued (with its time and the two words the frame hands on), unless it is up
+// @gow1 000a286c
 void prompt_queue_show(s32 id, f32 time, u32 flag, u32 arg) {
     if (s32(game_word(0x1528)) == id) return;
-    PromptQueued r{};   // (the hint words are not written on the PS3; nothing reads them for a prompt)
+    PromptQueued r{};
     r.prompt = id;
     r.choice = -1;
     r.held = -1;
@@ -679,10 +637,10 @@ void prompt_queue_show(s32 id, f32 time, u32 flag, u32 arg) {
     page_queue_push(&r);
 }
 
-// @gow1 000a27c8  held prompt `id` queued with its argument and hints, unless it is up
+// @gow1 000a27c8
 void prompt_queue_held(s32 id, u32 arg, s32 hint_a, s32 hint_b) {
     if (s32(game_word(0x1530)) == id) return;
-    PromptQueued r{};   // (time and flag are not written on the PS3; nothing reads them for a held prompt)
+    PromptQueued r{};
     r.prompt = -1;
     r.choice = -1;
     r.held = id;
@@ -700,7 +658,7 @@ const char* const k_prompt_anims[15] = {   // @gow1 004d0370
     "XButtonPress", "R2ButtonPress",       "WiggleStick",       "WiggleBackForth",   "R2ButtonStatic",
 };
 
-// @gow1 0002ce18  shows button prompt `which` (-1: none) on the first prompt instance that has its animation
+// @gow1 0002ce18
 void game_set_prompt(Game* g, s32 which) {
     if (s32(g->prompt) == which) return;
     const u32 playing = g->prompt_anim;
@@ -719,7 +677,7 @@ void game_set_prompt(Game* g, s32 which) {
     }
 }
 
-// @gow1 000a4240  the icon of HUD slot `slot` set to `id` (-1: none); a new button icon (10..13) beeps
+// @gow1 000a4240
 void prompt_set(u32 slot, s32 id) {
     if (s32(g_prompt_ids[slot]) != id && u32(id - 10) <= 3) game_play_sound(g_game_statics.game.get(), 0, "SND_ICON");
     g_prompt_ids[slot] = id;
@@ -731,4 +689,4 @@ void prompts_reset() {
     game_set_prompt(g_game_statics.game.get(), -1);
 }
 
-}  // namespace gowc::game
+}

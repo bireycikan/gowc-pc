@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: a game model instance's draw state (GOW1
-// src/gow1/render/model_instance.cpp model_draw_state_new 0x220a68). The state is laid out as GOW1's
-// (slots vector at +0, cells +0x10, handles +0x14), but GOW2's draw slot is 0xd0 bytes with two 0x60-byte
-// layers (GOW1: 0x130 bytes, three layers), and its three trailing bytes (+0xcc..) are cleared.
 #include <cstring>
 
 #include "gow1/assets/asset_handle.h"
@@ -12,24 +8,22 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::u8 g_006b8a08[];   // the null asset entry (0x56c650 holds its address)
+extern gowc::u8 g_006b8a08[];
 }
 
 namespace gowc::render {
 
 namespace {
 struct ModelDrawSlot2 {
-    be<u32> kind;                 // 0x00 2
+    be<u32> kind;                 // 0x00
     be<u32> _04, _08;             // 0x04
     ModelDrawLayer layers[2];     // 0x0c
     u8 _cc, _cd, _ce;             // 0xcc
     u8 _pad;
 };
 GOWC_SIZE(ModelDrawSlot2, 0xd0);
-}  // namespace
+}
 
-// Meshes in the cells x = [first, end) of the grid get a render node (owner +0xd8 = the instance); every
-// other cell, and empty ones, get -1.
 // @gow2 00182254
 // @lib gow2 0037bbe8 memalign
 // @lib gow2 0036ade0 memcpy
@@ -37,8 +31,6 @@ ModelDrawState* model_draw_state_new2(GameModelInstance* inst, s32 first, s32 en
     const u32 cells = u32(inst->dims[0]) * u32(inst->dims[1]) * u32(inst->dims[2]) * u32(inst->per_cell);
     auto* st = static_cast<ModelDrawState*>(sdk::memalign(0x10, cells * 4 + 0x14));
 
-    // the slot every element is copied from; the layers' first words are never written (stack garbage
-    // on the PS3, zero here)
     ModelDrawSlot2 proto;
     std::memset(&proto, 0, sizeof(proto));
     proto.kind = 2;
@@ -63,7 +55,6 @@ ModelDrawState* model_draw_state_new2(GameModelInstance* inst, s32 first, s32 en
     proto._cd = 0;
     proto._ce = 0;
 
-    // vector<slot>(slots, proto), each element copied 0xcf bytes
     auto* words = reinterpret_cast<be<u32>*>(st);
     words[3] = 0;
     words[1] = 0;
@@ -109,4 +100,4 @@ ModelDrawState* model_draw_state_new2(GameModelInstance* inst, s32 first, s32 en
     return st;
 }
 
-}  // namespace gowc::render
+}
