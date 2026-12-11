@@ -233,6 +233,7 @@ void shot_queue() {
     const s8 n = s8(g_0058e274 + 1);
     g_0058e274 = u8(n > 0 ? 1 : n);
 }
+// @gow2 00142a94
 void scr_wind_trigger_release2(u8*) { g_0058de30[0xc] = u8(g_0058de30[0xc] - 1); }
 }
 

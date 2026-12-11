@@ -22,7 +22,7 @@ extern gowc::u8 g_0053aaa4[0x294];
 
 namespace gowc::magic {
 
-bep<Instance> g_medusa_head;       // @gow1 005620ec @gow2 0058cfc4
+bep<Instance> g_medusa_head;       // @gow1 005620ec
 be<s32> g_medusa_aimers;           // @gow1 005620f0
 be<s32> g_medusa_users;            // @gow1 005620fc
 be<u32> g_medusa_state_100;        // @gow1 00562100
@@ -54,7 +54,7 @@ void* clips_of(engine::Obj* anim) { return fld<bep<void>>(anim, 0x1c).get(); }
 // @gow1 000ec9c4
 bool medusa_head_shown() { return g_medusa_head != nullptr; }
 
-// @gow1 000ec9e4 @gow2 001080ec
+// @gow1 000ec9e4
 void medusa_aim_release(engine::C4Obj*) { g_medusa_aimers = s32(g_medusa_aimers) - 1; }
 
 // @gow1 000ee450

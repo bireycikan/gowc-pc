@@ -10,8 +10,69 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOK = re.compile(r'(\s*)@(lib\s+)?(gow[12])(-inline|-open)?\s+([0-9a-fA-F]{8})(?(2)(\s+\w+)|)')
 
 
+def drop_tags(line, addrs):
+    if '//' not in line or 'gow2' not in line:
+        return line, 0
+    cr = '\r' if line.endswith('\r') else ''
+    body = line[:-1] if cr else line
+    code, com = body.split('//', 1)
+    n = [0]
+
+    def fx(m):
+        if m.group(3) == 'gow2' and int(m.group(5), 16) in addrs:
+            n[0] += 1
+            return ''
+        return m.group(0)
+
+    com2 = TOK.sub(fx, com)
+    if not n[0]:
+        return line, 0
+    if not com2.strip():
+        return code.rstrip() + cr, n[0]
+    return code + '//' + com2 + cr, n[0]
+
+
+def drop_mode(addrs, apply):
+    skip = progress.quarantined()
+    tot, files_n = 0, 0
+    for d, _, fs in os.walk(os.path.join(ROOT, 'src')):
+        if os.path.basename(d) == 'gen':
+            continue
+        for f in sorted(fs):
+            p = os.path.join(d, f)
+            rel = os.path.relpath(p, ROOT).replace(os.sep, '/')
+            if not f.endswith(('.cpp', '.h', '.inc')) or p in skip or rel.startswith('src/gow2/'):
+                continue
+            text = open(p, encoding='utf-8', errors='surrogateescape', newline='').read()
+            if 'gow2' not in text:
+                continue
+            res = [drop_tags(l, addrs) for l in text.split('\n')]
+            k = sum(r[1] for r in res)
+            if not k:
+                continue
+            tot += k
+            files_n += 1
+            if not apply:
+                for l, (nl, c) in zip(text.split('\n'), res):
+                    if c:
+                        print('%s\n- %s\n+ %s' % (os.path.relpath(p, ROOT), l.strip(), nl.strip()))
+                continue
+            tmp = p + '.g2tag.tmp'
+            open(tmp, 'w', encoding='utf-8', errors='surrogateescape', newline='').write('\n'.join(r[0] for r in res))
+            os.replace(tmp, p)
+    print('%s: dropped %d tags in %d files' % ('applied' if apply else 'dry run', tot, files_n))
+
+
 def main():
     apply = '--apply' in sys.argv
+    if '--drop' in sys.argv:
+        i = sys.argv.index('--drop') + 1
+        addrs = set()
+        while i < len(sys.argv) and not sys.argv[i].startswith('-'):
+            addrs.add(int(sys.argv[i], 16))
+            i += 1
+        drop_mode(addrs, apply)
+        return
     to2 = collections.defaultdict(list)
     cls = {}
     for l in open(os.path.join(ROOT, 'work', 'gow2', 'pairs.tsv')).readlines()[1:]:

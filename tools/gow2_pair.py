@@ -245,7 +245,7 @@ def compare(g1, a, ws1, g2, b, ws2, gvotes, anchor=False):
                     if (v1, v2) not in adelta:
                         adelta[(v1, v2)] = d
                         gvotes[(v1, v2)] -= 1
-                        gvotes[(v1, (v2 + d) & 0xffffffff)] += 1
+                        gvotes[((v1 + o1) & 0xffffffff, (v2 + o2) & 0xffffffff)] += 1
                     if adelta[(v1, v2)] == d:
                         if op in LOADS and op not in (48, 49, 50, 51):
                             track.pop(rd_, None)
@@ -552,9 +552,11 @@ def main():
             f.write('%08x\t%08x\t%s\n' % (k[0], k[1], ' '.join(sorted(src[k])[:4])))
 
     share = {}
-    for l in open(os.path.join(ROOT, 'work', 'gow2', 'share.tsv')).readlines()[1:]:
-        r = l.rstrip('\n').split('\t')
-        share[int(r[0], 16)] = r
+    sp = os.path.join(ROOT, 'work', 'gow2', 'share.tsv')
+    if os.path.exists(sp):
+        for l in open(sp).readlines()[1:]:
+            r = l.rstrip('\n').split('\t')
+            share[int(r[0], 16)] = r
     cnt, byt = collections.Counter(), collections.Counter()
     out = os.path.join(ROOT, 'work', 'gow2', 'pairs.tsv')
     with open(out, 'w') as f:

@@ -23,7 +23,7 @@
 
 ## Hypotheses to confirm
 
-- [ ] The Medusa head global (`@gow1 005620ec`) carries a wrong `@gow2 0058cfc4` tag: GOW2 has no Medusa head, GOW2's TOC has no entry for `0x58cfc4`, and `@gow2 002ab1dc` writes to `+0x10` of the 0x14-byte dynamic descriptor at `0x58cfb4`, which runs up to `0x58cfc8`. Confirm how the tag was assigned and drop it through the tagging tool rather than by hand.
+None open.
 
 ## Supermedo's open issues (not a priority)
 

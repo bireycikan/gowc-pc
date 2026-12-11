@@ -25,7 +25,7 @@ extern gowc::bep<gowc::vfs::TweakTemplate> g_0053b614;
 
 namespace gowc::magic {
 
-bep<Instance> g_thunderbolt_bolt;      // @gow1 005624bc @gow2 0058de34
+bep<Instance> g_thunderbolt_bolt;      // @gow1 005624bc
 bep<Instance> g_thunderbolt_charge;    // @gow1 005624c0
 u8 g_thunderbolt_triggers;             // @gow1 005624c4
 be<s16> g_thunderbolt_clips[7];        // @gow1 0056254c
@@ -48,7 +48,7 @@ engine::Obj* player_anim() {
 // @gow1 000fa564
 s32 thunderbolt_shown() { return g_thunderbolt_bolt && g_thunderbolt_charge ? 1 : 0; }
 
-// @gow1 000fa594 @gow2 00142a94
+// @gow1 000fa594
 void thunderbolt_trigger_release(engine::C4Obj*) { --g_thunderbolt_triggers; }
 
 // @gow1 000fa64c
