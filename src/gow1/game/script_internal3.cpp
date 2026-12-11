@@ -129,13 +129,6 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
     ScriptVariables& v = g_script_variables;
     ScriptEntityLists& l = g_script_entity_lists;
     *out = 0;
-    {
-        static const bool lvllog = std::getenv("GOWC_LVLLOG") != nullptr;
-        if (lvllog && ((index >= 2 && index <= 7) || (index >= 20 && index <= 25))) {
-            LevelScriptObj* o = running();
-            std::fprintf(stderr, "lvlfn %u by %s\n", u32(index), o && o->name ? o->name.get() : "-");
-        }
-    }
     switch (index) {
     case 0: {
         if (!player_alive()) return;
@@ -169,7 +162,6 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         const char* lv = a.popstr();
         if (!player_alive()) return;
         const char* here = handler_level_name(running());
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn %u level %s here %s%c", u32(index), lv, here, 10);
         if (sdk::stricmp(lv, here) == 0) return;
         script_movie_cancel();
         level_load_pair(lv, here, 0);
@@ -180,7 +172,6 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         const char* lv = a.popstr();
         if (!player_alive()) return;
         const char* here = handler_level_name(running());
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn %u level %s here %s%c", u32(index), lv, here, 10);
         if (sdk::stricmp(lv, here) == 0) return;
         script_movie_cancel();
         const s32 slot = level_slot_find(here);
@@ -199,7 +190,6 @@ void internal3_call(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* s
         return;
     case 6: {
         const char* lv = a.popstr();
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn 6 level %s%c", lv, 10);
         if (!player_alive()) return;
         level_wait_for(lv);
         return;

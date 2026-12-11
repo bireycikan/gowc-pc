@@ -1,5 +1,4 @@
 #include <cmath>
-#include <cstdio>   // PC: test aid, GOWC_CLINGLOG
 #include <cstdlib>
 
 #include "gow1/engine/object.h"
@@ -9,7 +8,6 @@ extern "C" {
 extern gowc::be<gowc::u32> g_006b9ce8;
 extern gowc::be<gowc::u32> g_00576838;
 extern gowc::be<gowc::u32> g_0057683c;
-extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_CLINGLOG
 }
 
 namespace gowc::game {
@@ -339,14 +337,6 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
             got[i] = 0;
     }
 
-    // PC: test aid, GOWC_CLINGLOG
-    static const bool cl = std::getenv("GOWC_CLINGLOG") != nullptr;
-    const bool hero_cl = cl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4));
-    if (hero_cl)
-        std::fprintf(stderr, "[cling] p %.1f %.1f %.1f st %x s0 %.1f %.1f %.1f e0y %.1f s1 %.1f %.1f %.1f got %u %u h0 %.1f %.1f %.1f ny %.2f h1 %.1f %.1f %.1f ny %.2f\n",
-                     pp.x, pp.y, pp.z, u32(w(c, 0x168)), s[0].x, s[0].y, s[0].z, e[0].y, s[1].x, s[1].y, s[1].z, got[0], got[1],
-                     f32(h[0].point.x), f32(h[0].point.y), f32(h[0].point.z), f32(h[0].normal.y), f32(h[1].point.x),
-                     f32(h[1].point.y), f32(h[1].point.z), f32(h[1].normal.y));
     if (got[0] == 0 || got[1] == 0) {
         if (got[0] == 0 && got[1] == 0) return 0;
         const int i = got[0] != 0 ? 0 : 1;
@@ -377,16 +367,8 @@ u32 creature_cling_test2(u8* c, engine::Vec4* p, engine::Vec4 from) {
     const V4 m = {std::fmaf(h1.x - h0.x, 0.5f, h0.x), my, std::fmaf(h1.z - h0.z, 0.5f, h0.z),
                   std::fmaf(h1.w - h0.w, 0.5f, h0.w)};
     pp = ld(*p);
-    if (level_hit_segment2(level, vec(add(up, pp)), engine::Vec4{m.x + 0.0f, m.y + 1.0f, m.z + 0.0f, m.w + 0.0f}) != 0) {
-        if (hero_cl) {   // PC: test aid, GOWC_CLINGLOG
-            const CollHit2& g = coll_hit2();
-            const u32 gm = g.material;
-            std::fprintf(stderr, "[cling] edge hidden at %.1f %.1f %.1f n %.2f %.2f %.2f sf %08x\n", f32(g.point.x), f32(g.point.y),
-                         f32(g.point.z), f32(g.normal.x), f32(g.normal.y), f32(g.normal.z), gm ? u32(w(p8(gm + u32(g_00576838)), 0)) : 0u);
-        }
+    if (level_hit_segment2(level, vec(add(up, pp)), engine::Vec4{m.x + 0.0f, m.y + 1.0f, m.z + 0.0f, m.w + 0.0f}) != 0)
         return 0;
-    }
-    if (hero_cl) std::fprintf(stderr, "[cling] edge seen m %.1f %.1f %.1f\n", m.x, m.y, m.z);
 
     auto edge_note = [&] {
         const u32 group = hit_group(h[0]);

@@ -192,35 +192,9 @@ void tick_thread(u64 arg) {
     if (!keep_denormals) _mm_setcsr(_mm_getcsr() | 0x8040);
     s32 a = s32(arg);
     while (g_tick_running) {
-        static const bool tl = std::getenv("GOWC_TICKLOG") != nullptr;   // PC: test aid, the tick's timing
-        const auto tk = std::chrono::steady_clock::now();
         tick(a);
         a = 1000000 / s32(g_005329a4);
-        const auto t0 = std::chrono::steady_clock::now();
         sys_timer_usleep(u64(u32(a)));
-        if (tl) {
-            using ms = std::chrono::duration<double, std::milli>;
-            static auto last = tk;
-            static double sum = 0, most = 0, tsum = 0, tmost = 0, last_sleep = 0;
-            static u32 n = 0, mixed0 = 0;
-            const double gap = ms(tk - last).count(), took = ms(t0 - tk).count();
-            if (gap > 30.0 || took > 15.0)
-                std::fprintf(stderr, "[ticklog] t %lld late tick: %.1f ms since the last, slept %.1f ms before it, tick took %.1f ms\n",
-                             (long long)std::chrono::duration_cast<std::chrono::milliseconds>(tk.time_since_epoch()).count(), gap,
-                             last_sleep, took);
-            last = tk;
-            last_sleep = ms(std::chrono::steady_clock::now() - t0).count();
-            sum += last_sleep;
-            most = std::max(most, last_sleep);
-            tsum += took;
-            tmost = std::max(tmost, took);
-            if (++n % 120 == 0) {
-                std::fprintf(stderr, "[ticklog] 120 ticks: asked %d us, slept %.2f ms avg, %.2f most, blocks mixed %u, tick %.3f ms avg, %.2f most\n",
-                             a, sum / 120, most, u32(g_blocks_mixed) - mixed0, tsum / 120, tmost);
-                mixed0 = u32(g_blocks_mixed);
-                sum = most = tsum = tmost = 0;
-            }
-        }
     }
     sys_ppu_thread_exit(1);
 }

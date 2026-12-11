@@ -391,16 +391,6 @@ void tandf_lift_move2(u8* o) {
 
 // @gow2 0007a3e4
 u32 tandf_frame2(u8* o) {
-    {   // PC: test aid, GOWC_LIFTLOG
-        static const u32 every = [] { const char* e = std::getenv("GOWC_LIFTLOG"); return e ? u32(std::atoi(e)) : 0u; }();
-        static u32 n = 0;
-        if (every && n++ % every == 0) {
-            u8* in_ = p8(w(o, 4));
-            std::fprintf(stderr, "liftlog %p hold %08x/%d st %.2f spd %.2f base %.1f y %.1f x %.1f z %.1f lift %d f20c %x node %08x ec %08x\n", (void*)o,
-                         u32(w(o, 0x188)), s32(w(o, 0x18c)), f32(f(o, 0x204)), f32(f(o, 0x1e4)), f32(f(o, 0x208)),
-                         f32(inst_matrix(in_)[13]), f32(inst_matrix(in_)[12]), f32(inst_matrix(in_)[14]), tmpl(o)[0x71] & 1, u32(w(o, 0x20c)), u32(w(o, 4)), u32(w(in_, 0xec)));
-        }
-    }
     if (u32(w(g_0058da44, 0)) & 1) {
         if (!(f32(f(o, 0x204)) < 2.0f)) return 0;
         f(o, 0x1e4) = 0.0f;

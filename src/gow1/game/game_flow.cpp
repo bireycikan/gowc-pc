@@ -776,29 +776,9 @@ void game_flow_pause_frame() {
 }
 
 }
-extern "C" unsigned char g_00505040[];
 namespace gowc::game {
-namespace { const char* g_00505040_name() { return reinterpret_cast<const char*>(g_00505040); } }
 // @gow1 000a6948
 void game_flow_frame() {
-    {
-        static const u32 every = [] { const char* e = std::getenv("GOWC_FLOWLOG"); return e ? u32(std::atoi(e)) : 0u; }();
-        static u32 n = 0;
-        if (every && (n++ % every) == 0) {
-            const LevelSystem& l = g_level_system;
-            std::fprintf(stderr, "flowlog %u: state %u b8 %u 64 %u c0 %u c4 %u player %08x wait '%s' q cmd %u count %d slots '%s' %x '%s' %x paused %u\n", n,
-                      u32(flow_state()), u32(*reinterpret_cast<be<u32>*>(g_0053b060 + 0xb8)),
-                      u32(*reinterpret_cast<be<u32>*>(g_0053b060 + 0x64)), u32(*reinterpret_cast<be<u32>*>(g_0053b060 + 0xc0)),
-                      u32(*reinterpret_cast<be<u32>*>(g_0053b060 + 0xc4)), u32(g_player_obj), g_00505040_name(),
-                      u32(l.command), s32(l.count), l.levels[0]->name, u32(l.levels[0]->flags), l.levels[1]->name,
-                      u32(l.levels[1]->flags), u32(l.paused));
-            const ScriptEntityLists& s = g_script_entity_lists;
-            auto lstate = [](const LevelSlot* sl) { return sl->level ? u32(u16(sl->level->hdr.state)) : 0xffffu; };
-            std::fprintf(stderr, "flowlog-script: restart %u gone %u d8 %u step %d lvl state %x %x\n", u32(s.restart),
-                         s.gone_levels.next.get() != &s.gone_levels ? 1u : 0u, u32(s._d8), s32(g_checkpoint_load_step),
-                         lstate(l.levels[0].get()), lstate(l.levels[1].get()));
-        }
-    }
     flow_70() = 0;
     if (game_prompt_count(g_game_statics.game.get()) > 0) {
         if (pad_removed_frame() != 0) return;
@@ -811,7 +791,6 @@ void game_flow_frame() {
 
 // @gow1 000a6b84
 u32 game_update() {
-    mem::heap_watch_frame();
     music_frame(music_player());
     auto* level = reinterpret_cast<engine::ObjClass*>(level_perm_or_innermost());
     engine::ObjClass* m = g_006cffd0[engine::obj_class(level->hdr.id)];

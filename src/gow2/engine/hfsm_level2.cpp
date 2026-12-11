@@ -12,7 +12,6 @@ using gowc::engine::ObjClass;
 using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
 extern gowc::u8 g_006b9ad8[0x20c];
-extern gowc::be<gowc::u32> g_00577968;   // PC: test aid
 extern gowc::be<gowc::u32> g_006b9ce4;
 }
 
@@ -154,15 +153,6 @@ void hfsm2_reset(Hfsm* hv, u32 restart) {
 void hfsm2_handle(Hfsm* hv, HfsmMsg* msg) {
     auto* h = reinterpret_cast<Hfsm2*>(hv);
     const u32 saved = g_006b9ce4;
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && u16(msg->type) == 0x64 && u32(g_00577968)) {   // PC: test aid
-        const u32 pc = u32(g_00577968), cr = u32(*ptr<be<u32>>(pc + 4)), hi = cr ? u32(*ptr<be<u32>>(cr + 4)) : 0u;
-        static u32 hn = 0;
-        if (hi && u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(h) + 0x1c)) == hi && (u32(*ptr<be<u32>>(cr + 0x16c)) & 4) && hn++ < 60) {
-            HfsmState* s = h->state.get();
-            std::fprintf(stderr, "hfsm64 player state %08x handle %p beh %08x\n", addr_of(s), s ? reinterpret_cast<void*>(s->vt->handle) : nullptr,
-                         addr_of(h->behaviour.get()));
-        }
-    }
     if (h->behaviour && h->obj.def) {
         if (HfsmState* s = h->state.get()) {
             g_006b9ce4 = addr_of(msg);

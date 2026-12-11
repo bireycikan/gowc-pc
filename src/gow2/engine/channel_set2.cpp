@@ -55,17 +55,6 @@ void channel_set_update2(ChannelSet2* s) {
     }
     auto bit32 = [](u32 b) { return b < 32 ? 1u << b : 0u; };
     const u8* cb = ptr<u8>(word(d, 8));
-    if (static const bool pm = std::getenv("GOWC_PADMAP") != nullptr; pm) {   // PC: test aid
-        static const u8* shown[8] = {};
-        bool seen = false;
-        for (const u8* sd : shown) seen = seen || sd == d;
-        if (!seen) {
-            for (auto& sd : shown) if (!sd) { sd = d; break; }
-            std::fprintf(stderr, "padmap desc %08x:", addr_of(d));
-            for (s32 i = 0; i < s32(word(d, 0xc)); ++i) std::fprintf(stderr, " raw%u->bit%u/k%u", cb[i * 8], cb[i * 8 + 1], word(cb + i * 8, 4));
-            std::fprintf(stderr, "\n");
-        }
-    }
     for (s32 i = 0; i < s32(word(d, 0xc)); ++i, cb += 8) {
         const u32 kind = word(cb, 4);
         const u8* owner = s->owner.get();

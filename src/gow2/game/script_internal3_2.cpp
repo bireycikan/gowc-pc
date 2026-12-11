@@ -143,13 +143,6 @@ void script_call_request2(u32 enter) {
 void internal3_call2(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* stack) {
     Args2 a{reinterpret_cast<engine::ScriptStack*>(stack)};
     *out = 0u;
-    {   // PC: test aid, GOWC_LVLLOG
-        static const bool lvllog = std::getenv("GOWC_LVLLOG") != nullptr;
-        if (lvllog) {
-            const u32 o = u32(g_00572178);
-            std::fprintf(stderr, "lvlfn %u by %s\n", u32(index), o ? ptr<LevelScriptObj>(o)->name.get() : "-");
-        }
-    }
     switch (index) {
     case 0: {
         if (!player_alive2()) return;
@@ -183,7 +176,6 @@ void internal3_call2(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* 
     }
     case 6: {
         const char* lv = a.popstr();
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn 6: wait for %s\n", lv);
         if (!player_alive2()) return;
         level_wait_for2(lv);
         return;
@@ -211,7 +203,6 @@ void internal3_call2(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* 
     }
     case 0xc: {
         const s32 on = s32(a.pop());
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn 12: control lock %d\n", on);
         controls_lock_set2(0, on);
         return;
     }
@@ -536,7 +527,6 @@ void internal3_call2(engine::ScriptVarTable*, u16 index, be<u32>* out, be<u32>* 
     }
     case 0x42: {
         const char* name = a.popstr();
-        if (std::getenv("GOWC_LVLLOG")) std::fprintf(stderr, "lvlfn 0x42: zone %s slot %d\n", name, 1 - running_level_slot2());
         level_zone_load2(name, 1 - running_level_slot2());
         return;
     }

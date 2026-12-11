@@ -107,18 +107,6 @@ void gs_texture_construct(GsTexture* t, const GsTextureDef* def) {
     u8* d = static_cast<u8*>(t->flags & kGsTexHeapTop ? mem::heap_alloc_top(mem::heap_current(), size, 0x10)
                                                        : mem::heap_alloc(mem::heap_current(), size, 0x10));
     t->data = d;
-    if (mem::heap_watch_on()) {
-        mem::heap_watch_tag(d, size, addr_of(t));
-        mem::heap_watch_unmark((u64(1) << 32) | addr_of(t));
-        mem::heap_watch_mark((u64(3) << 32) | addr_of(t), addr_of(d));
-        static const int texdr = [] { const char* e = std::getenv("GOWC_TEXDR"); return e ? std::atoi(e) : 0; }();
-        static int nth = 0;
-        if (texdr && u32(t->id) == 0x4000000cu) {
-            ++nth;
-            std::fprintf(stderr, "heapwatch: id-c texture #%d at %08x data %08x\n", nth, addr_of(t), addr_of(d));
-            if (nth == texdr) mem::heap_watch_hw(addr_of(&t->data));
-        }
-    }
     const u8* src = reinterpret_cast<const u8*>(def) + 0x18;
     const u32 step = u32(frame_bytes) & ~3u;
     for (s32 f = 0; f < s32(u16(t->frames)); ++f) {
@@ -165,55 +153,8 @@ void gs_texture_release(GsTexture* t, s32 force, s32 all) {
     t->flags = t->flags & ~kGsTexInVram;
 }
 
-namespace {
-void check_data_block(const GsTexture* t) {
-    const auto* up = reinterpret_cast<const be<u32>*>(t->data.get());
-    if (mem::is_bp_heap(mem::heap_of(addr_of(up)))) return;
-    const u32 hdr = up[-1];
-    const u32 size = hdr & mem::kSizeMask;
-#if !GOWC_MEM_GOW2
-    const u32 pad = (hdr >> 25) & 0x1f;
-#else
-    const u32 pad = (hdr >> mem::kPadShift) & 0x1f;
-#endif
-    const auto* blk = up - 1 - pad;
-    bool bad = !(hdr & mem::kUsed) || size < 4 || size > 0x1000000 || u32(blk[0]) != hdr ||
-               u32(blk[size - 1]) != hdr;
-    const char* why = bad ? "header" : "";
-    if (!bad) {
-        const u32 pf = blk[-1];
-        if ((pf & 0xc0000000) == 0) {
-            const auto* pb = reinterpret_cast<const mem::FreeBlock*>(blk - (pf & mem::kSizeMask));
-            if (!pb->next || !pb->prev || u32(pb->size) != pf) bad = true, why = "free block below";
-        }
-        const u32 nh = blk[size];
-        if (!bad && (nh & 0xc0000000) == 0) {
-            const auto* nb = reinterpret_cast<const mem::FreeBlock*>(blk + size);
-            if (!nb->next || !nb->prev) bad = true, why = "free block above";
-        }
-    }
-    if (bad)
-        std::fprintf(stderr, "[gs_texture] bad data block (%s): tex %08x id %08x flags %02x data %08x hdr %08x\n",
-                     why, addr_of(t), u32(t->id), unsigned(t->flags), addr_of(up), hdr);
-    if (bad && mem::heap_watch_on()) {
-        mem::heap_watch_stack("this dtor");
-        if (!mem::heap_watch_marked((u64(1) << 32) | addr_of(t), "earlier dtor of this texture"))
-            std::fprintf(stderr, "heapwatch:   no earlier dtor of this texture\n");
-        if (!mem::heap_watch_marked((u64(2) << 32) | addr_of(up), "data tagged"))
-            std::fprintf(stderr, "heapwatch:   this data was never tagged\n");
-        if (!mem::heap_watch_marked((u64(3) << 32) | addr_of(t), "construct of this texture"))
-            std::fprintf(stderr, "heapwatch:   no construct of this texture seen\n");
-    }
-}
-}
-
 // @gow1 001dfcc4 @gow1 001dfd40
 void gs_texture_dtor(GsTexture* t) {
-    if (t->data && (t->flags & kGsTexOwnsData)) check_data_block(t);
-    if (mem::heap_watch_on()) {
-        if (t->data) mem::heap_watch_untag(t->data.get());
-        mem::heap_watch_mark((u64(1) << 32) | addr_of(t), addr_of(t->data.get()));
-    }
     if (t->data && (t->flags & kGsTexOwnsData)) mem::free(t->data.get());
     gs_texture_release(t, 1, 1);
 }
@@ -251,10 +192,6 @@ void gs_texture_unmake_psmt8h(GsTexture* t) {
     const u32 bytes = u32(t->w) * u32(t->frame_h) * u32(t->bpp >> 3) + 0x10;
     void* d = mem::heap_alloc(mem::heap_current(), bytes, 0x10);
     std::memcpy(d, t->data.get(), bytes);
-    if (mem::heap_watch_on()) {
-        mem::heap_watch_untag(t->data.get());
-        mem::heap_watch_tag(d, bytes, addr_of(t));
-    }
     mem::free(t->data.get());
     t->data = static_cast<u8*>(d);
     mem::heap_pop();
@@ -436,7 +373,6 @@ void gs_texture_upload_immediate(GsTexture* t) {
     vif::pop_arena();
     a->vt->destroy(a);
     t->flags = t->flags | kGsTexInVram;
-    if (mem::heap_watch_on()) mem::heap_watch_untag(t->data.get());
     mem::free(t->data.get());
     t->data = nullptr;
 }

@@ -321,9 +321,6 @@ f32 go_io_joint_dot2(u8* o, s32 joint) {
         ny = inv * 0.0f;
     }
     const f32 dot = std::fmaf(nz, rz, std::fmaf(nx, rx, ny * ry));
-    if (static const bool iodot = std::getenv("GOWC_IODOT") != nullptr; iodot)
-        std::fprintf(stderr, "[iodot] arg %x d %.3f row %.3f %.3f vel %.1f %.1f t %.3f\n", u32(w(o, 0x2b8)), dot, rx, rz, x, z,
-                     f32(f(o, 0x2a8)));
     return dot;
 }
 
@@ -481,8 +478,6 @@ void go_io_progress2(u8* o, f32 t, f32 len, f32 x) {
     }
     const s32 xs = s32(x * 100.0f);
     if (s32(w(o, 0x2b0)) == pct && s32(w(o, 0x2b4)) == xs) return;
-    if (static const bool iolog = std::getenv("GOWC_IOLOG") != nullptr; iolog && s32(w(o, 0x2b0)) != pct)
-        std::fprintf(stderr, "[io] prog arg %x pct %d sp %d\n", u32(w(o, 0x2b8)), pct, xs);
     w(o, 0x2b0) = u32(pct);
     w(o, 0x2b4) = u32(xs);
     u32 inst = 0;
@@ -788,16 +783,9 @@ engine::Vec4* go_io_velocity2(engine::Vec4* out, u8* o, be<u32>* still, engine::
 engine::Vec4* go_io_move2(engine::Vec4* out, u8* o, engine::Vec4 p) {
     const u32 mask = (u32(w(o, 0x278)) & 0x4300000u) | 0x2030002u;
     for (s32 tries = 0;; ++tries) {
-        const engine::Vec4 p_in = p;   // PC: test aid
         u32 hit = body_push2(o, &p);
         const f32 x0 = p.x, z0 = p.z, w0 = p.w;
         hit |= push_object_walls2(o, &p, 0x8020000u);
-        if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && (u32(w(o, 0x16c)) & 8) && hit) {   // PC: test aid
-            static u32 bn = 0;
-            if (bn++ % 10 == 0)
-                std::fprintf(stderr, "boxwall hit %x in %.1f %.1f %.1f bodies %.1f %.1f walls %.1f %.1f vel %.1f %.1f\n", hit, f32(p_in.x),
-                             f32(p_in.y), f32(p_in.z), x0, z0, f32(p.x), f32(p.z), f32(f(o, 0xe0)), f32(f(o, 0xe8)));
-        }
         if (hit != 0) {
             const f32 dx = f32(p.x) - x0;
             const f32 dz = f32(p.z) - z0;
@@ -918,25 +906,6 @@ f32 go_io_stop_near2(u8* o, f32 x, f32 eps) {
 // @gow2 00076d30
 s32 go_io_wind_goal2(u8* o, f32 frac, f32 eps, s32 tied, s32 tie, u32* entry, f32* target, u32* flag) {
     u8* in = p8(w(o, 4));
-    if (static const bool iolog = std::getenv("GOWC_IOLOG") != nullptr; iolog) {
-        static u32 seen_o[16], seen_k[16];
-        const u32 key = (tied ? 0x80000000u : 0u) | (u32(w(o, 0x2a4)) >> 4) | (u32(o[0x2c1]) << 24);
-        u32 i = 0;
-        while (i < 16 && seen_o[i] && seen_o[i] != addr_of(o)) ++i;
-        if (i < 16 && (seen_o[i] != addr_of(o) || seen_k[i] != key)) {
-            seen_o[i] = addr_of(o);
-            seen_k[i] = key;
-            u8* t = p8(w(o, 0x290));
-            const u32 word = w(t, 0x3c);
-            std::fprintf(stderr, "[io] %08x arg %x tied %d frac %.2f kept %.2f fl %02x tm3 %02x reach %.3f back %.3f/%.3f fwd %.3f/%.3f len %.3f sp %.3f stops %u:",
-                         addr_of(o), u32(w(o, 0x2b8)), tied, frac, f32(f(o, 0x2a4)), o[0x2c1], t[3], f32(f(t, 0x38)),
-                         f32(f(t, 0x24)), f32(f(t, 0x28)), f32(f(t, 0x1c)), f32(f(t, 0x20)), f32(f(o, 0x2ac)), f32(f(o, 0x2a0)),
-                         word & 0xfff);
-            for (u32 k = 0; k < (word & 0xfff) && k < 8; ++k)
-                std::fprintf(stderr, " %.3f", f32(f(p8(addr_of(t) + 0x3c + u32(s32(word) >> 12) + 4 * k), 0)));
-            std::fprintf(stderr, "\n");
-        }
-    }
     *entry = 0u;
     *target = -1.0f;
     if (o[0x2c1] & 4) {
@@ -1404,11 +1373,6 @@ void io_misc_start2(IoMisc2* b, Hfsm* h) {
     u8* c = b->object.get();
     b->target = c;
     if (c) w(c, 0x1b0) = addr_of(&b->listener_vt);
-    if (std::getenv("GOWC_HFSMLOG")) {   // PC: test aid
-        const u32 in = u32(w(h, 0x1c)), d = in ? u32(w(p8(in), 0x1c)) : 0u;
-        std::fprintf(stderr, "io_misc inst %08x [%s] hash %08x arg %u template %08x kind %d goIO %08x\n", in, d ? ptr<const char>(d + 8) : "-",
-                     u32(data->hash), arg, addr_of(t), t ? s32(t[1]) : -1, addr_of(c));
-    }
 }
 }
 

@@ -103,7 +103,6 @@ void repeat_press_tick2(engine::C4Obj* co) {
     } else {
         f(s, 0x2c) = nb;
         if (!(nb < 1.0f)) {
-            if (std::getenv("GOWC_FIRELOG") && !(bar >= 1.0f)) std::fprintf(stderr, "[rpt] full\n");
             u8* a = ctl_of(c);
             if (u32(w(a, 0xa0)) == u32(w(s, 0x38))) stance_rate2(a, 1.0f);
             u8* b = ctl_of(tied);
@@ -119,7 +118,6 @@ void repeat_press_tick2(engine::C4Obj* co) {
         else lose &= u32(w(s, 0x34)) & 1;
     }
     if (check && lose) {
-        if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[rpt] lost\n");
         actor_hit_volume_mark2(c);
         return;
     }
@@ -135,11 +133,9 @@ void repeat_press_tick2(engine::C4Obj* co) {
 void scr_repeat_press2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     u8* c = handle_obj(w(o, 0x64));
-    if (std::getenv("GOWC_FIRELOG") && !c) std::fprintf(stderr, "[rpt] run: no script creature\n");
     if (!c) return;
     u8* hv = p8(w(c, 0x1c0));
     u8* tied = hit_volumes_tied2(hv);
-    if (std::getenv("GOWC_FIRELOG") && !tied) std::fprintf(stderr, "[rpt] run: not tied\n");
     if (!tied) return;
     u8* s = st();
     f(s, 0x24) = 0.0f;
@@ -162,9 +158,6 @@ void scr_repeat_press2(engine::C4Obj* co) {
     at<bfn<void(engine::C4Obj*)>>(o, 0x48) = repeat_press_release2;
     at<bfn<void(engine::C4Obj*)>>(o, 0x3c) = repeat_press_tick2;
     if (const u32 hash = w(p8(w(s, 0x20)), 0x14)) anim_ctl_play_now2(ctl_of(c), hash);
-    if (std::getenv("GOWC_FIRELOG"))
-        std::fprintf(stderr, "[rpt] start kind %u limit %.2f timeout %.2f gain %.3f decay %.3f\n", u32(p8(w(s, 0x20))[0x18]),
-                     f32(f(p8(w(s, 0x20)), 0)), f32(f(p8(w(s, 0x20)), 4)), f32(f(p8(w(s, 0x20)), 0xc)), f32(f(p8(w(s, 0x20)), 0x10)));
 }
 
 namespace {
@@ -184,7 +177,6 @@ void timed_press_release2(engine::C4Obj* co) {
         }
     }
     hud_slot_set2(3, s32(engine::name_hash("PB_CSBtnFail", 0)));
-    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] fail\n");
     if (const u32 p = g_00577968) f(p8(p), 0x14) = 1.0f;
 }
 
@@ -246,7 +238,6 @@ void timed_press_tick2(engine::C4Obj* co) {
     hud_slot_set2(3, 0);
     w(o, 0x48) = 0u;
     at<be<u16>>(o, 0x2a) = 0xffffu;
-    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] hit\n");
 }
 
 // @gow2 0011d8f8
@@ -289,7 +280,6 @@ void scr_timed_press2(engine::C4Obj* co) {
     }
     if (w(p8(t), 0)) game_play_sound2(ptr<void>(u32(g_005761f4)), 0, "SND_MINIGAME_BUTTON");
     at<bfn<void(engine::C4Obj*)>>(o, 0x3c) = timed_press_tick2;
-    if (std::getenv("GOWC_FIRELOG")) std::fprintf(stderr, "[tnf] prompt %u\n", u32(u16(k)));
 }
 
 }

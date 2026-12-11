@@ -28,7 +28,6 @@ extern gowc::u8 g_0056bc90[0x30];
 extern gowc::u8 g_007efbbc[0xbd4];
 }
 
-extern int g_ptdbg2;
 namespace gowc::engine {
 
 void* default_collision_level();
@@ -1596,15 +1595,6 @@ s32 collision_mesh_hit_point2(CollisionMesh2* m, Vec4 pt) {
         }
         if (hulls && n != 1) {
             bool outside = false;
-            if (g_ptdbg2) {
-                std::fprintf(stderr, "[hull] %u mat %08x %u planes:", k, mat ? u32(*ptr<be<u32>>(mat)) : 0u, n);
-                for (u32 i = 0; i < n; ++i) {
-                    const Vec4& pl = elems[u16(first + i)];
-                    std::fprintf(stderr, " (%.3f %.3f %.3f %.1f: %.1f)", f32(pl.x), f32(pl.y), f32(pl.z), f32(pl.w),
-                                 std::fmaf(w, pl.w, std::fmaf(z, pl.z, std::fmaf(x, pl.x, y * f32(pl.y)))));
-                }
-                std::fprintf(stderr, "\n");
-            }
             for (u32 left = n; left != 0; --left) {
                 const Vec4& pl = elems[u16(p)];
                 ++p;

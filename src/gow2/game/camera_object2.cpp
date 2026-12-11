@@ -28,8 +28,6 @@ extern gowc::be<gowc::u32> g_0057795c;
 extern gowc::be<gowc::u32> g_00821e50;
 }
 
-int g_eyelog_frames2 = 0;
-
 namespace gowc::engine {
 void message_post2(ObjClass* sys, void* instance, const void* msg);
 Instance* instance_from_name2(const char* name);
@@ -523,12 +521,6 @@ void camera_blend_update2(u8* cam) {
 // @gow2 000feee4
 void camera_object_end2(u8* cam, u8* o) {
     if (u32(g_0058cd90) != addr_of(o)) return;
-    if (std::getenv("GOWC_EYELOG")) {
-        std::fprintf(stderr, "[cutlook] cut camera ended: flags %04x state %u blend %g weight %g object %08x params %08x (fade out %g ease %g %g)\n",
-                     u32(u16(h16(cam, 0x1e))), u32(w32(cam, 0xa8)), f32(f32at(cam, 0x10)), f32(f32at(cam, 0x78)), addr_of(o), u32(w32(cam, 0x24)),
-                     f32(f32at(ptr<u8>(u32(w32(cam, 0x24))), 0x30)), f32(f32at(ptr<u8>(u32(w32(cam, 0x24))), 0x34)), f32(f32at(ptr<u8>(u32(w32(cam, 0x24))), 0x38)));
-        g_eyelog_frames2 = 6;
-    }
     g_0058cd90 = 0u;
     if (const u32 in = w32(cam, 0x20)) {
         engine::instance_def_release2(ptr<engine::Instance>(in));

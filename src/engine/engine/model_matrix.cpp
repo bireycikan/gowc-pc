@@ -28,10 +28,6 @@ Mat4* model_matrix_fix(Mat4* m, u64 bits) {
         m->m[9] = 0.0f;
     }
     if (bits & kModelMaskBillboard) {
-        static const bool scale_log = std::getenv("GOWC_SCALELOG") != nullptr;
-        if (scale_log && !(f32(g_model_pass.scale) < 1e4f))
-            std::fprintf(stderr, "scalelog fix: scale %g bits %016llx t %g %g %g\n", f32(g_model_pass.scale),
-                         (unsigned long long)bits, f32(m->m[12]), f32(m->m[13]), f32(m->m[14]));
         Mat4 t;
         for (u32 i = 4; i < 16; ++i) t.m[i] = m->m[i];
         auto M = [&](u32 i) { return f32(m->m[i]); };

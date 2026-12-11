@@ -279,14 +279,8 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
         f(c, 0x328) = g_0056bcb8;
     }
     u32 r = 0;
-    static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // PC: test aid
-    const bool hero = wl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4));
-    if (hero)
-        std::fprintf(stderr, "[wall] in %.2f %.2f %.2f at %.2f %.2f %.2f st %x\n", f32(p.x), f32(p.y), f32(p.z),
-                     f32(f(c, 0x80)), f32(f(c, 0x84)), f32(f(c, 0x88)), st);
     auto ret = [&]() {
         *out = p;
-        if (hero) std::fprintf(stderr, "[wall] out %.2f %.2f %.2f r %x\n", f32(p.x), f32(p.y), f32(p.z), r);
         return out;
     };
     auto land = [&]() {
@@ -447,20 +441,6 @@ engine::Vec4* creature_wall_catch2(f32 rate, engine::Vec4* out, u8* c, engine::V
             goto common;
         }
         r = creature_side_test2(c, &p, vec_at(c + 0x110), 1, s32(u32(w(c, 0x16c)) & 0x200), 1);
-        if (hero) {   // PC: test aid, GOWC_WALLLOG
-            const u32 m = w(c, 0x258);
-            std::fprintf(stderr, "[wall] p %.1f %.1f %.1f side %x mat %08x sf %08x 16c %08x 364 %08x vy %.2f d %.2f %.2f %.2f %.2f mv %.2f %.2f%s\n",
-                         f32(p.x), f32(p.y), f32(p.z), r, m, m ? u32(w(p8(m + u32(g_00576838)), 0)) : 0u,
-                         u32(w(c, 0x16c)), u32(w(c, 0x364)), f32(f(c, 0xe4)), dx, dy, dz, dw, f32(f(c, 0x2d0)),
-                         f32(f(c, 0x2d4)), blocked ? " blocked" : "");
-            u8* head = p8(u32(w(c, 0x1c0))) + 0xa8;
-            std::fprintf(stderr, "[wall]   stance %x moves", u32(at<be<u16>>(p8(u32(w(c, 0x3b0))), 0xd2)));
-            for (u8* n = p8(u32(w(head, 0))); n != head; n = p8(u32(w(n, 0)))) {
-                u8* rec = p8(u32(w(p8(u32(w(n, 8))), 0x6c)));
-                std::fprintf(stderr, " %08x/%02x", addr_of(rec), u32(rec[4]));
-            }
-            std::fprintf(stderr, "\n");
-        }
         if (!(r & 1)) {
             if (u32(w(c, 0x16c)) & 0x300) {
                 creature_stand2(c);

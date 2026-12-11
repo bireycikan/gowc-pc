@@ -31,7 +31,6 @@ gowc::game::CamCurveState2 g_cam_curve2;     // @gow2 005773a4
 gowc::be<gowc::f32> g_cam_stick_yaw_speed2 = -1.0f;   // @gow2 005434d8
 gowc::be<gowc::f32> g_cam_stick_pitch_speed2 = 1.0f;  // @gow2 005434dc
 gowc::be<gowc::f32> g_cam_stick_zoom_speed2 = -4.0f;  // @gow2 005434e0
-gowc::u8 b130_fade_dump(gowc::f32* out);
 extern gowc::be<gowc::u32> g_00821cbc;
 extern gowc::be<gowc::u32> g_00577968;
 extern gowc::be<gowc::u32> g_pad_channels2;
@@ -44,9 +43,7 @@ extern gowc::u8 g_00570588[0x364];
 extern gowc::be<gowc::u32> g_00576758;
 extern gowc::be<gowc::u32> g_0057795c;
 extern gowc::u8 g_005774f0[0x10];
-extern "C++" { extern int g_eyelog_frames2;
-extern int g_ptdbg2;
-
+extern "C++" {
 namespace gowc::game { gowc::f32 cam_curve_search_c12(CamCurveState2* s, gowc::f32 total, gowc::f32 a, gowc::f32 b,
     gowc::s32 n, gowc::engine::Vec4 look, gowc::engine::Vec4 back, gowc::u8 now); } }
 extern "C++" { namespace gowc::game { void follow_list_point2(gowc::engine::Vec4* out, gowc::u8* list, gowc::u32 mask, gowc::u8* mode); } }
@@ -633,12 +630,6 @@ void cam_mode_follow2(u8* m) {
         L.yaw = yaw_c;
     else if (ys == 2 || ys == 3)
         L.yaw = yaw_a;
-    if (static const bool el = std::getenv("GOWC_RAILLOG") != nullptr; el && ys == 3) {
-        static u32 n = 0;
-        if (++n % 20 == 0)
-            std::fprintf(stderr, "[rail] t %.3f step %.4f T %.1f %.1f %.1f P %.1f %.1f %.1f cam %.1f %.1f %.1f yaw a %.1f b %.1f pitch a %.1f b %.1f\n",
-                         f32(f32at(m, 0x54)), f32(f32at(m, 0x88)), T.x, T.y, T.z, P.x, P.y, P.z, r3.x, r3.y, r3.z, yaw_a, yaw_b, pitch_a, pitch_b);
-    }
 
     const bool pfree = pm == 0 || pm == 4;
     const bool yfree = ys == 0 || ys == 4;
@@ -1623,10 +1614,6 @@ void follow_cam_reset2(u8* s, const u8* rec) {
     cam_look_reset2(s + 0x10);
     blend_walk2(s);
     bool pushed = false;
-    if (std::getenv("GOWC_EYELOG"))
-        std::fprintf(stderr, "[camreset] rec %p volumes %u blends %d first %.24s level %.24s\n", static_cast<const void*>(rec),
-                     rec ? u32(w32(const_cast<u8*>(rec), 0)) : 9u, rec ? s32(u32(w32(const_cast<u8*>(rec), 4))) : -1,
-                     rec ? reinterpret_cast<const char*>(rec + 0x10) : "-", rec ? reinterpret_cast<const char*>(rec + 0x28) : "-");
     if (rec) {
         u8* r = const_cast<u8*>(rec);
         g_cam_volumes_on2 = u32(w32(r, 0));
@@ -1644,10 +1631,6 @@ void follow_cam_reset2(u8* s, const u8* rec) {
                 const u32 lw = w32(entry, 4 * u32(w32(cls, 0xd4)));
                 auto* lc = lw ? ptr<engine::LevelClass>(lw - 4) : nullptr;
                 u8* level = reinterpret_cast<u8*>(engine::level_class_find(lc, reinterpret_cast<const char*>(e + 0x18)));
-                if (std::getenv("GOWC_EYELOG"))
-                    std::fprintf(stderr, "[camreset]   %.24s in %.24s: level %p def %p\n", reinterpret_cast<const char*>(e),
-                                 reinterpret_cast<const char*>(e + 0x18), static_cast<void*>(level),
-                                 level ? engine::find_named(reinterpret_cast<const char*>(e)) : nullptr);
                 if (level) {
                     auto* lh = reinterpret_cast<engine::ObjHdr*>(level + 4);
                     engine::ObjClass* lcls = engine::class_by_type(engine::obj_class(u32(lh->id)));
@@ -1882,27 +1865,6 @@ void follow_volumes_at2(u8*, engine::Vec4 p) {
         const u32 o = engine::level_find_hash(ptr<u8>(u32(e.group)), u32(e.mat_id));
         if (o) follow_volume_add2(o, (f32(e.depth) + f32(e.sum)) * f32(e.scale));
     }
-    if (static const bool vl = std::getenv("GOWC_CAMVOLLOG") != nullptr; vl) {
-        static u64 last = ~0ull;
-        u64 sig = u64(count);
-        for (s32 i = 0; i < count; ++i) sig = sig * 1000003u + u32(hits.e[i].mat_id);
-        if (sig != last) {
-            last = sig;
-            std::fprintf(stderr, "[camvol] at %.1f %.1f %.1f: %d volumes", f32(p.x), f32(p.y), f32(p.z), count);
-            for (s32 i = 0; i < count; ++i) {
-                const CollHitEntry2& e = hits.e[i];
-                const u32 o = engine::level_find_hash(ptr<u8>(u32(e.group)), u32(e.mat_id));
-                const u32 d = o ? u32(w32(p8(o), 0x1c)) : 0u;
-                std::fprintf(stderr, " %08x/%08x %s w %g", u32(e.group), u32(e.mat_id), d ? reinterpret_cast<const char*>(p8(d) + 0x74) : "-",
-                             (f32(e.depth) + f32(e.sum)) * f32(e.scale));
-            }
-            std::fprintf(stderr, "\n");
-            CollHitList2 again;
-            g_ptdbg2 = 1;
-            coll_level_point_query2(2, 0, p, 1, &again);
-            g_ptdbg2 = 0;
-        }
-    }
 }
 
 // @gow2 00057414
@@ -2056,16 +2018,6 @@ void follow_volumes_weigh2(u8* s) {
                 std::strncpy(name, reinterpret_cast<const char*>(p8(w32(p8(chosen), 0x1c)) + 0x74), 0x18);
                 name[0x17] = 0;
                 std::memcpy(s + 0x12c, name, 0x18);
-                if (static const bool el = std::getenv("GOWC_EYELOG") != nullptr; el) {
-                    engine::Vec4 hp{};
-                    if (g_00577968) hero_point2(&hp);
-                    std::fprintf(stderr, "[camdef] %s (was %.24s) at hero %.1f %.1f %.1f, %d volumes asked\n", name,
-                                 reinterpret_cast<const char*>(s + 0x144), f32(hp.x), f32(hp.y), f32(hp.z), s32(g.count));
-                    u8* dd = p8(w32(p8(chosen), 0x1c)) + 0x10;
-                    std::fprintf(stderr, "[camdef]   flags %08x pitch mode %d yaw mode %d follow %g far %g near %g range %g %g curve %08x\n",
-                                 u32(w32(dd, 8)), s32(h16(dd, 0xc)), s32(h16(dd, 0xe)), f32(f32at(dd, 0x10)), f32(f32at(dd, 0x14)),
-                                 f32(f32at(dd, 0x18)), f32(f32at(dd, 0x24)), f32(f32at(dd, 0x28)), u32(w32(p8(e.mode), 0x50)));
-                }
             }
         }
     }
@@ -2220,15 +2172,6 @@ void follow_modes_frame2(u8* s) {
         sn = w * math::sin_cos(a, 0) + sn;
     }
     f32at(s, 0x20) = math::atan2_xy(sn, c) / kPi2 * 180.0f;
-    if (static const bool el = std::getenv("GOWC_EYELOG") != nullptr; el && g_eyelog_frames2 > 0) {
-        --g_eyelog_frames2;
-        auto fl = [](const u8* p, u32 off) { return f32(*reinterpret_cast<const be<f32>*>(p + off)); };
-        const u8* cut = p8(w32(s, 0xac));
-        std::fprintf(stderr, "[cutlook] amount %g mixed %d h2 %u fl2000 %u own %.1f %.1f %.1f %.1f %.1f | cut %08x %.1f %.1f %.1f %.1f %.1f\n",
-                     f32(f32at(s, 0xb0)), int(mixed), u32(u16(h16(s, 2))), (u32(g_follow_vols2.flags) & 0x2000) ? 1u : 0u,
-                     fl(look, 0), fl(look, 4), fl(look, 8), fl(look, 0x10), fl(look, 0x14), addr_of(cut),
-                     cut ? fl(cut, 0) : 0.0f, cut ? fl(cut, 4) : 0.0f, cut ? fl(cut, 8) : 0.0f, cut ? fl(cut, 0x10) : 0.0f, cut ? fl(cut, 0x14) : 0.0f);
-    }
     if (f32(f32at(s, 0xb0)) > 0.0f && u16(h16(s, 2)) != 0 && (u32(g_follow_vols2.flags) & 0x2000))
         cam_look_lerp2(f32at(s, 0xb0), look, p8(w32(s, 0xac)), look);
     cam_look_to_mat(mat_at(s, 0x50), reinterpret_cast<const CamLook*>(look));
@@ -2356,21 +2299,6 @@ void follow_cam_update2(u8* s) {
         render::render_effect_key_add(ptr<render::RenderEffect>(u32(w32(p8(fx), 8))), 0, fx, 1.0f);
     }
     if (g_00577968 && !weighed) follow_volumes_weigh2(s);
-    {
-        static const int every = [] { const char* e = std::getenv("GOWC_CAMLOG"); return e ? std::atoi(e) : 0; }();
-        static int cnt = 0;
-        if (every && ++cnt % every == 0) {
-            u8* md = p8(w32(s, 0x15c));
-            u8* dd = p8(w32(p8(w32(md, 0x4c)), 0x1c));
-            f32 fc[5];
-            b130_fade_dump(fc);
-            std::printf("[cam] %d pos %.1f %.1f %.1f fwd %.2f %.2f %.2f fov %.3f focus %.1f %.1f %.1f def %08x fl %08x blends %08x fade %g (%.2f %.2f %.2f %.2f)\n",
-                        cnt, f32(cm.m[12]), f32(cm.m[13]), f32(cm.m[14]), f32(cm.m[8]), f32(cm.m[9]), f32(cm.m[10]), f32(f32at(s, 0x40)), f32(f32at(s, 0x10)),
-                        f32(f32at(s, 0x14)), f32(f32at(s, 0x18)), addr_of(dd), u32(g.flags), u32(w32(s, 0xa0)), fc[4], fc[0], fc[1], fc[2], fc[3]);
-            if (u32 e = g_0057795c) std::printf("[cam]  ent %08x %.1f %.1f %.1f\n", e, f32(f32at(p8(e), 0x64)), f32(f32at(p8(e), 0x68)), f32(f32at(p8(e), 0x6c)));
-            std::fflush(stdout);
-        }
-    }
     s[0] = 0;
     s[0xe4] = 0;
     camera_sway_frame2(ptr<render::CameraSwayFx>(u32(g_0058cd98)));

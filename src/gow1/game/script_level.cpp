@@ -194,8 +194,6 @@ void scr_entities_release(engine::C4Obj* o) {
 // @gow1 00021234
 void scr_entities_enter(engine::C4Obj* o) {
     engine::Instance* in = o->owner.get();
-    static const bool evlog = std::getenv("GOWC_EVLOG") != nullptr;
-    if (evlog) std::fprintf(stderr, "screnter obj %08x active %u\n", addr_of(o), u32(u16(in->state)) & engine::kObjStateActive);
     if (!(u16(in->state) & engine::kObjStateActive)) return;
     engine::ObjClass* world = world_level_of(level_of(in));
     const u16 flags = world->hdr.state;
@@ -214,8 +212,6 @@ void scr_entities_enter(engine::C4Obj* o) {
 
 // @gow1 00027d1c
 void scr_entities_run(engine::C4Obj* o) {
-    static const bool evlog = std::getenv("GOWC_EVLOG") != nullptr;
-    if (evlog) std::fprintf(stderr, "scrrun obj %08x\n", addr_of(o));
     ScriptVariables& v = g_script_variables;
     ScriptEntityLists& l = g_script_entity_lists;
     engine::Instance* in = o->owner.get();

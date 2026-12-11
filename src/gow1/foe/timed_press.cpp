@@ -261,14 +261,12 @@ void repeat_press_run(C4Obj* o) {
     } else {
         s.progress = p;
         if (!(p < 1.0f)) {
-            if (std::getenv("GOWC_HITLOG")) std::fprintf(stderr, "repeatpress pass %u\n", u32(u16(t->pass_move)));
             both_play(ctl, partner, u16(t->pass_move));
             return;
         }
     }
     t = reinterpret_cast<const RepeatPress*>(s.repeat.get());
     if ((f32(s.idle) > f32(t->slip) || f32(s.total) > f32(t->total)) && u16(t->fail_move) != u16(t->pass_move)) {
-        if (std::getenv("GOWC_HITLOG")) std::fprintf(stderr, "repeatpress fail %u\n", u32(u16(t->fail_move)));
         both_play(ctl, partner, u16(t->fail_move));
         return;
     }
@@ -327,8 +325,6 @@ void scr_timed_press(C4Obj* o) {
     default: break;
     }
     if (s.timed.get()[0x17]) press_sound(s.timed.get(), reinterpret_cast<const char*>(s.timed.get() + 0x17), obj);
-    static const bool press_log = std::getenv("GOWC_HITLOG") != nullptr;
-    if (press_log) std::fprintf(stderr, "presslog start btn %u\n", u32(u16(s.button)));
     g_auto_qte_frames = 0;
     o->run = timed_press_run;
 }
@@ -404,8 +400,6 @@ void scr_repeat_press(C4Obj* o) {
     u8* obj = handle_obj(fld<be<u32>>(o, 0x60));
     u8* ctl = vcall<u8*>(obj, 12);
     u8* partner = handle_obj(fld<be<u32>>(ctl, 0x84));
-    static const bool rp_log = std::getenv("GOWC_HITLOG") != nullptr;
-    if (rp_log) std::fprintf(stderr, "repeatpress cmd partner %08x\n", addr_of(partner));
     if (!partner) return;
     u8* pctl = vcall<u8*>(partner, 12);
     u32 h = 0;
@@ -418,7 +412,6 @@ void scr_repeat_press(C4Obj* o) {
             }
         }
     }
-    if (rp_log) std::fprintf(stderr, "repeatpress hold %08x back %08x\n", h, u32(fld<be<u32>>(pctl, 0x84)));
     if (h != u32(fld<be<u32>>(pctl, 0x84))) return;
     PressStatics& s = ps();
     s.repeat = reinterpret_cast<u8*>(vfs::template_instance(g_00561f1c.get(), u16(s32(fld<be<u32>>(o, 0x68))), true));
@@ -438,7 +431,6 @@ void scr_repeat_press(C4Obj* o) {
     f32 len = 0.0f;
     if (u8* clip = fld<bep<u8>>(play, 0x3c).get()) len = fld<be<f32>>(clip, 0x1c);
     const f32 k = f32(fld<be<f32>>(play, 0xc)) / len;
-    if (rp_log) std::fprintf(stderr, "repeatpress k %.2f\n", k);
     if (k > 0.0f && (k >= 1.0f || k >= 0.5f)) return;
     u8* pnav = vcall<u8*>(partner, 11);
     s.clip_b = u32(fld<be<u32>>(pnav, 0xb4));

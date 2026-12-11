@@ -189,10 +189,6 @@ void post(u8* instance, u16 type) {
     at<be<u16>>(m, 0) = type;
     message_post2(class_by_type(0x13), instance, m);
 }
-bool enemy1_log() {
-    static const int on = std::getenv("GOWC_EN1LOG") ? 1 : 0;
-    return on != 0;
-}
 }
 
 void enemy_ai_destruct2(u8* a);
@@ -799,10 +795,6 @@ void enemy_ai_init2(u8* a, Obj* owner, s32 site, u32 hash, s32 b) {
         const f32 width = vc<f32>(c, 25);
         h16(a, 0x32) = u16(site_nearest2(p8(w(a, 0x2c)), pos, width, &id));
     }
-    if (enemy1_log())
-        std::fprintf(stderr, "en1 init t %08x tw %08x kind %u site %d pt %d pos %.1f %.1f %.1f mode %u flags %04x\n",
-                     addr_of(t), addr_of(tw), rel(t)[0xc], site, s32(s16(h16(a, 0x32))), f32(pos.x), f32(pos.y),
-                     f32(pos.z), tw[0], u32(u16(h16(tw, 2))));
     u8* s = rel(t);
     game::creature_movement_setup2(f(s, 0x18), 4.0f, c, w(s, 0x6c));
     u8* bl = rel(t + 8);
@@ -993,11 +985,6 @@ void enemy1_destroy2(Behaviour* b) {
 void enemy1_setup2(u8* root, Hfsm* h, u8* a, HfsmMsg*) {
     Obj* obj = &h->obj;
     u8* d = data_of(h);
-    if (enemy1_log()) {
-        std::fprintf(stderr, "en1 data");
-        for (u32 i = 0; i < 0x1c; ++i) std::fprintf(stderr, " %02x", d[i]);
-        std::fprintf(stderr, "\n");
-    }
     enemy_ai_init2(a, obj, s16(h16(d, 4)), u32(w(d, 0)), s8(d[7]));
     h16(a, 0x88) = data_of(h)[0xd];
     game::creature_set_state_byte2(p8(w(a, 4)), data_of(h)[0x18]);
@@ -1081,9 +1068,6 @@ HfsmState* enemy1_start2(u8* wait, Hfsm* h, u8* a, HfsmMsg*) {
     u8* e = wait - 0xac;
     u8* tw = p8(w(a, 0x38));
     u8* root = p8(w(wait, 0xc));
-    if (enemy1_log())
-        std::fprintf(stderr, "en1 start kind %d mode %u flags %04x intro %08x pending %u\n", s32(s16(h16(a, 0x88))), tw[0],
-                     u32(u16(h16(tw, 2))), u32(w(root, 4)), root[8]);
     if (u16(h16(tw, 2)) & 0x1000) {
         if (root[8] && w(root, 4)) {
             root[8] = 0;
@@ -1291,26 +1275,12 @@ HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
             }
         }
         enemy_ai_think2(a);
-        if (enemy1_log() && (u32(render::g_video.frame) % 120) < 3) {   // PC: test aid, GOWC_EN1LOG
-            u8* c = p8(w(a, 4));
-            auto* n = reinterpret_cast<engine::WorldNode*>(p8(w(c, 4)));
-            u8* hv = p8(w(c, 0x1c0));
-            std::fprintf(stderr, "en1 at %s %.0f %.0f %.0f hp %.0f f%u st %08x %08x mv %x tie %08x\n",
-                         reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)),
-                         f32(n->local.m[12]), f32(n->local.m[13]), f32(n->local.m[14]), f32(f(c, 0x170)),
-                         u32(render::g_video.frame) - u32(render::g_video.frame) % 120,
-                         u32(w(c, 0x168)), u32(w(c, 0x16c)), u32(*reinterpret_cast<be<u16>*>(p8(w(c, 0x3b0)) + 0xd0)),
-                         hv ? u32(w(hv, 0x4c)) : 0u);
-        }
         u8* r = p8(w(s, 0xc));
         if (!r[9]) return nullptr;
         r[9] = u8(r[9] - 1);
         u8* c = p8(w(a, 4));
         if (!(f32(f(c, 0x170)) <= 0.0f)) return nullptr;
         if (u32(w(c, 0x364)) & 0x10000u) return nullptr;
-        if (static const bool dl = std::getenv("GOWC_DEADLOG") != nullptr; dl)
-            std::fprintf(stderr, "[gone] 0x405 wait %s c %08x hp %.1f count %u\n",
-                         reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)), addr_of(c), f32(f(c, 0x170)), u32(r[9]));
         post(p8(w(c, 4)), 0x405);
         return nullptr;
     }
@@ -2536,9 +2506,6 @@ void enemy_ai_think_body2(u8* a) {
     }
     w(c, 0x368) = u32(w(c, 0x368)) & ~0x80u;
     if (u32(w(c, 0x16c)) & 0x10000u) {
-        if (static const bool dl = std::getenv("GOWC_DEADLOG") != nullptr; dl)
-            std::fprintf(stderr, "[gone] 0x405 flag %s c %08x hp %.1f\n",
-                         reinterpret_cast<const char*>(p8(w(in, 0x1c) + 8)), addr_of(c), f32(f(c, 0x170)));
         post(in, 0x405);
     }
     const f32 rate = obj_time_rate2(reinterpret_cast<ObjHdr*>(p8(w(p8(w(a, 4)), 4))), 0);

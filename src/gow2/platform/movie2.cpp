@@ -74,30 +74,6 @@ void movie_end2() {
     movie_play(1);
 }
 
-// PC: test aid, GOWC_MOVIETIME
-struct MovieTimes {
-    double part[8] = {};
-    u32 pictures = 0, loops = 0;
-};
-MovieTimes g_mt;
-const bool g_mt_on = std::getenv("GOWC_MOVIETIME") != nullptr;
-double mt_now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-void mt_add(int k, double& t) {
-    const double n = mt_now();
-    g_mt.part[k] += n - t;
-    t = n;
-}
-void mt_picture() {
-    if (++g_mt.pictures % 60) return;
-    const char* nm[8] = {"read+split", "getpic", "tex", "draw", "flip", "destroy", "sound+pads", "other"};
-    const f64 real = f64(ps2clock::timebase() - u64(M().start_time)) / f64(sys_time_get_timebase_frequency());
-    std::fprintf(stderr, "[movietime] 60 pictures (movie %.2f fps; real %.2f s, clock %.2f, sound %.2f, no_sound %u), %u loops, ms per picture:",
-                 f32(M().fps), real, f32(M().time), f32(M().sound_time), u32(M().no_sound), g_mt.loops);
-    for (int i = 0; i < 8; ++i) std::fprintf(stderr, " %s %.2f", nm[i], g_mt.part[i] / 60);
-    std::fprintf(stderr, "\n");
-    g_mt = MovieTimes{};
-}
-
 void movie_clock2() {
     MoviePlayer& m = M();
     m.last_wanted = u32(m.wanted);
@@ -121,7 +97,6 @@ void movie_draw_pictures2() {
     const u32 wanted = m.wanted;
     bep<const ps3::CellVdecPicItem> item = nullptr;
     while (u32(m.shown) < u32(m.pictures_out) && u32(m.shown) <= wanted) {
-        double mt = g_mt_on ? mt_now() : 0.0;
         if (cellVdecGetPicItem(m.vdec, &item) == 0) m.fps = f32(kFrameRates2[item->picInfo->frame_rate_code]);
         ps3::CellVdecPicFormat format;
         format.formatType = ps3::CELL_VDEC_PICFMT_RGBA32_ILV;
@@ -133,13 +108,10 @@ void movie_draw_pictures2() {
         be<u32> pitch = 0;
         tex->vt->lock(tex, &data, &pitch);
         mem::heap_pop();
-        if (g_mt_on) mt_add(2, mt);
         if (cellVdecGetPicture(m.vdec, &format, data.get()) != 0) return;
-        if (g_mt_on) mt_add(1, mt);
         m.shown = u32(m.shown) + 1;
         mem::heap_push(mem::g_heaps.bp.get());
         tex->vt->unlock(tex);
-        if (g_mt_on) mt_add(2, mt);
         render::draw_context_begin_frame(render::g_draw_context.get());
         render::RenderTargets targets;
         for (auto& c : targets.color) c = nullptr;
@@ -170,19 +142,11 @@ void movie_draw_pictures2() {
             for (int i = 0; i < 8; i += 2) quad[i] = f32(quad[i]) * 0.75f;
         }
         render::draw_quad2(&shader, quad, kQuadUv2, m.color);
-        if (g_mt_on) mt_add(3, mt);
         if (tex) tex->vt->destroy(tex);
-        if (g_mt_on) mt_add(5, mt);
         render::draw_context_end_frame(render::g_draw_context.get());
-        if (g_mt_on) mt_add(3, mt);
         render::draw_context_flip(render::g_draw_context.get());
-        if (g_mt_on) mt_add(4, mt);
         mem::heap_pop();
         shader.vt->destruct(&shader);
-        if (g_mt_on) {
-            mt_add(3, mt);
-            mt_picture();
-        }
     }
 }
 
@@ -197,11 +161,8 @@ void movie_run2() {
     for (;;) {
         platform::sysutil_poll(platform::g_sysutil.get());
         if (m.no_video || platform::g_sysutil->exit_requested) return movie_end2();
-        double mt = g_mt_on ? mt_now() : 0.0;
-        if (g_mt_on) ++g_mt.loops;
         movie_read();
         movie_split();
-        if (g_mt_on) mt_add(0, mt);
         if (u32(m.pictures_out) == 0) continue;
         if (s32(u32(m.consumed)) == s32(u32(m.file_size)) && s32(u32(m.pictures_out)) == s32(u32(m.shown))) {
             cellVdecEndSeq(m.vdec);
@@ -210,7 +171,6 @@ void movie_run2() {
         const f32 before = m.time;
         movie_clock2();
         movie_draw_pictures2();
-        if (g_mt_on) mt = mt_now();
         if (m.skippable && --skip_wait < 0) {
             const auto* pad = reinterpret_cast<const be<u32>*>(g_00822544 + 0x28);
             const u32 held = pad[0];
@@ -231,7 +191,6 @@ void movie_run2() {
         pads_update();
         auto* sound_class = ptr<engine::ObjClass>(u32(*reinterpret_cast<be<u32>*>(g_00821cd4 + 0xb8)));
         sound_class->vt->update_all(sound_class);
-        if (g_mt_on) mt_add(6, mt);
         f32 step = f32(m.time) - before;
         if (step < 0.0f) step = 0.0f;
         if (game::movie_tick2(step)) return movie_end2();

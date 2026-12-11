@@ -544,15 +544,6 @@ void level_queue_frame() {
     if (u32(g.command) == 0) {
         if (s32(g.count) == 0) return;
         g.command = u32(g.queue[head].kind);
-        static const bool lvllog = std::getenv("GOWC_LVLLOG") != nullptr;
-        if (lvllog) {
-            const LevelCommand& c = g.queue[head];
-            s32 blocks = 0;
-            const u32 fr = g.levels_heap.get() ? mem::heap_free_bytes(g.levels_heap.get(), &blocks) : 0;
-            std::fprintf(stderr, "lvlq kind %u slot %u arg %d name '%.24s' slots '%s'/%x '%s'/%x levels_free %u (%d blocks)\n",
-                         u32(c.kind), u32(c.slot), s32(c.arg), c.name, g.levels[0]->name, u32(g.levels[0]->flags),
-                         g.levels[1]->name, u32(g.levels[1]->flags), fr, blocks);
-        }
     }
     engine::LevelFile* loader = g.loader.get();
     switch (u32(g.command)) {

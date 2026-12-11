@@ -142,14 +142,7 @@ const ObjClassVt g_frame_start_vt = SYSTEM_VT(system_register, frame_start_updat
 void message_post(ObjClass* sys, void* instance, const void* msg) {
     auto* s = reinterpret_cast<System21*>(sys);
     {
-        static const bool msg_log = std::getenv("GOWC_MSGLOG") != nullptr;
         const u16 id = u16(*static_cast<const be<u16>*>(msg));
-        if (msg_log && instance && (id == 0x3fc || id == 0x40f || id == 0x3f1 || id == 0x40c || id == 0x7c)) {
-            const u8* def = *reinterpret_cast<const bep<u8>*>(static_cast<const u8*>(instance) + 0x1c);
-            std::fprintf(stderr, "msglog f%u id %x amt %d target %08x %s\n", u32(render::g_video.frame), id,
-                         s32(*reinterpret_cast<const be<s32>*>(static_cast<const u8*>(msg) + 4)), addr_of(instance),
-                         def ? reinterpret_cast<const char*>(def + 0xc) : "-");
-        }
         static const bool crate_god = std::getenv("GOWC_CRATEGOD") != nullptr;
         if (crate_god && instance && (id == 0x3fc || id == 0x40f || id == 0x3f1 || id == 0x40c)) {
             const u8* def = *reinterpret_cast<const bep<u8>*>(static_cast<const u8*>(instance) + 0x1c);

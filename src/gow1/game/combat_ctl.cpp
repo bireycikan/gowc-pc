@@ -160,9 +160,6 @@ s32 combat_move_has_script(CombatCtl* c, const char* name) {
 // @gow1 000cae14
 void combat_ctl_set_move(CombatCtl* c, s16 move) {
     const foe::CombatLink* l = combat_file_link(c->combat_file.get(), u16(move));
-    if (std::getenv("GOWC_HITLOG"))
-        std::fprintf(stderr, "s71key creature %08x key %d link %d\n", u32(*reinterpret_cast<be<u32>*>(c->creature.get() + 4)),
-                     s32(move), l ? s32(l->move) : -99);
     if (!l) return;
     c->_64 = 0.0f;
     c->_1c6 = 0;

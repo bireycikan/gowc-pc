@@ -371,16 +371,6 @@ s32 combat_try_block(CombatCtl* c, Instance* attacker, u16 move_id, u16 x) {
     return 1;
 }
 
-
-static void hit_log(Instance* v, Instance* a, s32 kind, s32 dmg) {
-    static const bool on = std::getenv("GOWC_HITLOG") != nullptr;
-    static u32 n = 0;
-    if (!on || n > 6000) return;
-    ++n;
-    std::fprintf(stderr, "hitlog f%u v %08x(%x) a %08x(%x) kind %d dmg %d\n", u32(render::g_video.frame),
-                 addr_of(v), v ? inst_flags(v) : 0, addr_of(a), a ? inst_flags(a) : 0, kind, dmg);
-}
-
 // @gow1 000d20b4
 s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker, s32 kind, u16 attacker_joint,
                    CollHit* hit) {
@@ -410,49 +400,11 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     auto* vactor = reinterpret_cast<Actor*>(handle_obj(vh));
     auto* aactor = reinterpret_cast<Actor*>(handle_obj(first_handle(attacker, 0)));
     CombatCtl* actl = vcall<CombatCtl*>(aactor, 12);
-    {
-        static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-        static u32 n79 = 0;
-        auto lid = [](Actor* a) { return a && a->listener ? s32(s16(vcall<u32>(a->listener.get(), 3))) : -1; };
-        if (lg && n79 < 400 && (lid(vactor) == 250 || lid(aactor) == 250)) {
-            ++n79;
-            std::fprintf(stderr, "s79main f%u vlid %d alid %d kind %d mkind %d aplaying %d amove %d\n", u32(render::g_video.frame),
-                         lid(vactor), lid(aactor), kind, mkind, actl->playing ? 1 : 0, s32(actl->move_id));
-        }
-    }
     if (!actl->playing) return 0;
     CombatCtl* vctl = vcall<CombatCtl*>(vactor, 12);
     if (vctl->playing && vctl->stamp != render::g_video.frame) {
         vctl->stamp = render::g_video.frame;
         combat_events_update(vctl);
-    }
-    {
-        static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-        if (lg && (s32(actl->move_id) == 200 || s32(actl->move_id) == 800) && s32(u32(aactor->state)) < 0)
-            std::fprintf(stderr, "s67grab f%u m%d vh %x target %x kind %d mkind %d vflags %x base %x vmove %d var0 %d e %d slot %d mat %d\n",
-                         u32(render::g_video.frame), s32(actl->move_id), vh, u32(actl->target), kind, mkind, u32(vctl->flags), u32(fld<be<u32>>(vctl->combat_file.get(), 0x30)), s32(vctl->move_id),
-                         s32(game::game_var0()), combat_hit_event(actl, vh, kind) ? 1 : 0, s32(actl->slot),
-                         s32(*ptr<be<u32>>(material + u32(g_00539c40)) & 1));
-        static const bool s77tgt = std::getenv("GOWC_S77_TGT") != nullptr;
-        if (s77tgt && s32(actl->move_id) == 800 && u32(actl->target) == 0 && s32(u32(aactor->state)) < 0)
-            actl->target = vh;
-        static bool s77once = false;
-        if (lg && !s77once && s32(actl->move_id) == 800 && s32(u32(aactor->state)) < 0) {
-            s77once = true;
-            u8* mv = actl->move.get();
-            u8* en = mv + u16(fld<be<u16>>(mv, 8));
-            for (u32 i = 0; i < fld<u8>(mv, 0x15); ++i, en += 4) {
-                auto* he = reinterpret_cast<const CombatHitEvent*>(en + u16(fld<be<u16>>(en, 0)));
-                std::fprintf(stderr, "s77hit move 800 i %u kind %d win %u..%u flags %x dmg %d react %d\n", i,
-                             s32(he->kind), u32(u16(he->start)), u32(u16(he->end)), u32(he->flags), s32(he->damage),
-                             s32(he->reaction));
-            }
-        }
-        static u32 s68n = 0;
-        if (lg && s32(u32(vactor->state)) < 0 && s32(actl->move_id) >= 110 && s32(actl->move_id) <= 116 && s68n++ < 3000)
-            std::fprintf(stderr, "s68rev f%u amove %d kind %d mkind %d vflags %x kmove %d e %d a1b0 %d\n", u32(render::g_video.frame),
-                         s32(actl->move_id), kind, mkind, u32(vctl->flags), s32(vctl->move_id),
-                         combat_hit_event(actl, vh, kind) ? 1 : 0, s32(actl->_1b0));
     }
     if (u32(vctl->flags) & 2) return 0;
     if (game::game_var0()) return 0;
@@ -482,7 +434,6 @@ s32 combat_contact(Instance* victim, u32 material, u16 joint, Instance* attacker
     const Vec4 line = vec(lx, ly, lz, lw);
     if (!(*ptr<be<u32>>(material + u32(g_00539c40)) & 1)) return 0;
     combat_note_hit(actl, vh, e);
-    hit_log(victim, attacker, kind, s32(e->damage));
 
     auto deal = [&]() -> s32 {
         const u32 r = combat_deal_hit(mkind, attacker, actl, attacker_joint, victim, vactor, vctl, material, joint,

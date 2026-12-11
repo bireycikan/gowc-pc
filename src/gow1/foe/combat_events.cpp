@@ -263,19 +263,6 @@ void combat_events_update(CombatCtl* c) {
 
     for (u32 i = 0; i < count; ++i) {
         const u64 mask = c->fired;
-        {
-            static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-            static std::set<u64> seen;
-            if (lg) {
-                const CombatEvent* e0 = move_event(move, i);
-                const s32 md = s16(vcall<u32>(c->creature->listener.get(), 3));
-                const u64 key = (u64(u32(md) & 0xffff) << 40) | (u64(u32(s32(c->move_id)) & 0xffff) << 24) | (u64(i) << 16) | u64(u8(e0->action));
-                if (seen.insert(key).second)
-                    std::fprintf(stderr, "s68evt mode %d move %d i %u act %d cond %d flags %x win %u..%u param %d chance %d diff %d\n",
-                                 md, s32(c->move_id), i, s32(e0->action), s32(e0->condition), u32(e0->flags),
-                                 u32(u16(e0->start)), u32(u16(e0->end)), s32(s16(e0->param)), s32(e0->chance), s32(e0->difficulty));
-            }
-        }
         if (mask & event_bit(i)) continue;
         const CombatEvent* e = move_event(move, i);
         if (!(f32(u16(e->start)) / 65535.0f <= t)) continue;

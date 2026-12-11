@@ -159,9 +159,6 @@ void movie_request2(const char* name, s32 mode) {
     LevelSystem2& ls = level_system2();
     mem::Heap* heap = ls.levels_heap.get();
     g_005751bc = addr_of(heap);
-    if (std::getenv("GOWC_LVLLOG"))
-        std::fprintf(stderr, "[movie] request %s mode %d: Levels heap largest free %08x (needs > 0034b44f)%s\n", name, mode,
-                     u32(mem::heap_largest_free(heap, 8)), s32(mem::heap_largest_free(heap, 8)) > 0x34b44f ? "" : ": the other slot put away");
     if (s32(mem::heap_largest_free(heap, 8)) > 0x34b44f) {
         g_005751a8 = 1;
         return;

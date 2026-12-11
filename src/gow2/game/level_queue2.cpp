@@ -30,7 +30,7 @@ extern gowc::u8 g_005753f8[0xd90];
 extern gowc::be<gowc::u32> g_00576834;
 extern gowc::be<gowc::u32> g_00577e5c;
 extern gowc::be<gowc::u32> g_00576790;
-extern "C++" { extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
+extern "C++" {
 extern gowc::be<gowc::f32> g_00575268;
 
 namespace gowc::game { void script_level_release2(gowc::engine::ObjClass* level); } }
@@ -459,16 +459,6 @@ void level_slot_wait_done2(const char* slot_name) {
 // @gow2 0003eee0
 void level_post2(u32 kind, s32 slot, s32 arg, const char* name) {
     LevelSystem2& l = level_system2();
-    if (std::getenv("GOWC_LVLLOG")) {
-        std::fprintf(stderr, "[lvlq] post kind %u slot %d arg %d name %s at %.2f\n", kind, slot, arg, name ? name : "-", f32(g_00575268));
-        if (std::getenv("GOWC_LVLQBT")) {
-            void* bt[10];
-            const unsigned short n = RtlCaptureStackBackTrace(0, 10, bt, nullptr);
-            std::fprintf(stderr, "[lvlq] bt");
-            for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-            std::fprintf(stderr, "\n");
-        }
-    }
     s32 at;
     if (kind - kLvl2UnloadArea <= 1 || kind == kLvl2Start) {
         l.count = s32(l.count) + 1;
@@ -770,9 +760,6 @@ void level_queue_frame2() {
     if (u32(g.command) == 0) {
         if (s32(g.count) == 0) return;
         g.command = u32(g.queue[head].kind);
-        if (std::getenv("GOWC_LVLLOG"))
-            std::fprintf(stderr, "[lvlq] run kind %u slot %u arg %d name %s at %.2f\n", u32(g.command), u32(u16(g.queue[head].slot)), s32(g.queue[head].arg),
-                         g.queue[head].name, f32(g_00575268));
     }
     if (u32(g.command) > kLvl2Tell) return;
     switch (u32(g.command)) {

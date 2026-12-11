@@ -16,7 +16,6 @@ extern gowc::be<gowc::f32> g_0056baec;
 
 namespace gowc::game { void trophy_watch_message2(void* instance, const void* msg); }
 
-namespace gowc::game { extern s32 g_b193_watch; }   // PC: test aid
 namespace gowc::engine {
 
 void message_post2(ObjClass* sys, void* instance, const void* msg);
@@ -34,10 +33,6 @@ s64 fctidz(f32 v) {
 void system21_update_all2(ObjClass* c) {
     auto* s = reinterpret_cast<System21*>(c);
     const u32 arg = addr_of(engine::obj_class_by_index(20));
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && game::g_b193_watch > 0) {   // PC: test aid
-        static u32 k = 99;
-        if (k != u32(s->paused) && (k = u32(s->paused), true)) std::fprintf(stderr, "s21 paused %u timed %u queued %u\n", u32(s->paused), u32(u16(s->timed_count)), u32(u16(s->queued)));
-    }
     if (u32(s->paused)) return;
     const u16 n = s->timed_count;
     if (n) {

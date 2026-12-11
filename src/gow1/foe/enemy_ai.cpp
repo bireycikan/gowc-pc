@@ -589,9 +589,6 @@ void enemy_ai_init(EnemyAi* a, engine::Obj* owner, s32 site, s32 ai1_ref, s16 st
     const Vec4 pos{hm.m[12], hm.m[13], hm.m[14], hm.m[15]};
     auto* t = reinterpret_cast<Ai1Tweaks*>(vfs::template_instance(g_00535134.get(), u16(ai1_ref), true));
     a->tweaks = t;
-    if (std::getenv("GOWC_HITLOG"))
-        std::fprintf(stderr, "s71ai ref %d id %d level %d pos %.1f %.1f %.1f\n", ai1_ref, s32(s16(t->id)), s32(s16(t->level)),
-                     f32(pos.x), f32(pos.y), f32(pos.z));
     a->projectile_block = t->projectile_block;
     a->block = t->block;
     vfs::TemplateInstance* sold = t->soldier.get();

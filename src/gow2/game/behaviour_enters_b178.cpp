@@ -57,8 +57,6 @@ engine::HfsmState* pegasus_enter_b178(engine::Behaviour* self, engine::Hfsm* h, 
     w(ps, 0x1cc) = 0u;
     for (u32 o = 0x1ec; o >= 0x1d0; o -= 4) w(ps, o) = 0u;
     u8* a = b + 4;
-    if (std::getenv("GOWC_SPAWNLOG"))   // PC: test aid
-        std::fprintf(stderr, "pegasus: enter mode %d path %d\n", s32(s16(u16(at<be<u16>>(d, 0xc)))), s32(s16(u16(at<be<u16>>(d, 4)))));
     peg_mount_c12(a, addr_of(h) + 4, s16(u16(at<be<u16>>(d, 0xc))), s16(u16(at<be<u16>>(d, 4))), u32(w(d, 8)));
     if (u16(at<be<u16>>(d, 0xc)) != 0) {
         a[0x6cc] = 0xff;

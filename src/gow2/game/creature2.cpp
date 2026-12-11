@@ -13,7 +13,6 @@
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/render/view.h"
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 namespace gowc::rope {
 struct SkinnedRope;
 void rope_anchor_remove(SkinnedRope* r, s32 n);
@@ -563,15 +562,6 @@ void anim_ctl_root_motion2(u8* ac) {
     engine::class3_pose_joint_matrix2(&b, ch, sj);
     render::mat4_mul(&out, &b, last);
     joints[sj] = out;
-    {   // PC: test aid, GOWC_PAIRLOG
-        static const bool on = std::getenv("GOWC_PAIRLOG") != nullptr;
-        if (on && (sj == 121 || sj == 76))
-            std::fprintf(stderr, "rootlog sj %d zj %d n %d time %.3f/%.3f a r2 %.2f %.2f %.2f t %.1f %.1f %.1f b r2 %.2f %.2f %.2f t %.1f %.1f %.1f mo %.1f %.1f %.1f\n",
-                         sj, zj, n, f32(f(ch, 0xc)), f32(f(ch, 0x10)), f32(a.m[8]), f32(a.m[9]), f32(a.m[10]),
-                         f32(a.m[12]), f32(a.m[13]), f32(a.m[14]), f32(b.m[8]), f32(b.m[9]), f32(b.m[10]),
-                         f32(b.m[12]), f32(b.m[13]), f32(b.m[14]), f32(motion->m[12]), f32(motion->m[13]),
-                         f32(motion->m[14]));
-    }
     engine::g_xform_stamp = u64(engine::g_xform_stamp) + 1;
     *reinterpret_cast<be<u64>*>(model + 0x40) = 0;
 }
@@ -1096,9 +1086,6 @@ void creature_movement_setup2(f32 scale, f32 shadow, u8* c, u32 flags) {
 
 // @gow2 00066874
 void actor_show_marker2(u8* a, u32 on, s32 which) {
-    if (std::getenv("GOWC_MARKLOG") && (on || w(a, 0x1d8)))
-        std::fprintf(stderr, "[mark] %s %d hp %.1f shown %u ra %p self %p\n", on ? "on" : "off", which, f32(f(a, 0x170)),
-                     u32(w(a, 0x1d8)) != 0, __builtin_return_address(0), reinterpret_cast<void*>(&actor_show_marker2));
     if (on && u32(g_00577968) != 0 && !(u32(g_00577658) & 0x10000)) {
         if (w(a, 0x1d8)) return;
         u8* rec = rel(p8(w(a, 8)) + 8);
@@ -1190,16 +1177,8 @@ void actor_untie2(u8* a) {
 }
 
 // @gow2 0007240c
-u32 g_watch_handle2 = 0;   // PC: test aid
 void handle_release2(u32 t, u32 handle) {
     const u32 index = handle & 0x1ff;
-    if (g_watch_handle2 && handle == g_watch_handle2 && t == addr_of(g_00577518.get())) {   // PC: test aid
-        void* bt[16];
-        const unsigned short n = RtlCaptureStackBackTrace(0, 16, bt, nullptr);
-        std::fprintf(stderr, "[hrel] handle %08x frame %u bt", handle, u32(gowc::render::g_video.frame));
-        for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-        std::fprintf(stderr, "\n");
-    }
     auto& eh = *ptr<be<u32>>(t + 8 + index * 0xc);
     const u32 inst = *ptr<be<u32>>(t + 8 + index * 0xc + 4);
     if (u32(eh) == handle && inst != 0) {
@@ -1734,10 +1713,6 @@ void actor_hit_volume_mark2(u8* a) {
 
 // @gow2 000ac2cc
 void creature_drop_rope2(u8* c, u32 stand) {
-    if (std::getenv("GOWC_ROPELOG") && vcall<u32>(c, 7))
-        std::printf("[ropedrop] %08x stand %u f168 %08x f16c %08x f364 %08x d %.1f ra %p self %p\n", addr_of(c), stand,
-                    u32(w(c, 0x168)), u32(w(c, 0x16c)), u32(w(c, 0x364)), f32(f(c, 0x314)), __builtin_return_address(0),
-                    reinterpret_cast<void*>(&creature_drop_rope2));
     if (vcall<u32>(c, 7) && s32(u32(w(c, 0x31c))) != -1)
         rope::rope_anchor_remove(reinterpret_cast<rope::SkinnedRope*>(p8(vcall<u32>(c, 7))), s32(u32(w(c, 0x31c))));
     f(c, 0x32c) = 1.0f;
@@ -2177,15 +2152,6 @@ void creature_hurt_note2(u8* c, f32 amount, const be<f32>* normal, u32 fx, u32 f
         const f32 lim = f32(f(c, 0x174)) * 10.0f;
         if (amount > -1.0f) v = (amount >= lim) ? lim : amount;
         else v = (-1.0f < lim) ? -1.0f : lim;
-    }
-    // PC: test aid, GOWC_HITLOG
-    if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && v >= 999.0f && u32(g_00577968) &&
-        addr_of(c) == u32(w(p8(u32(g_00577968)), 4))) {
-        void* bt[10];
-        const unsigned short n = RtlCaptureStackBackTrace(0, 10, bt, nullptr);
-        std::fprintf(stderr, "[hit] note %.1f fx %08x full %u bt", v, fx, full);
-        for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-        std::fprintf(stderr, "\n");
     }
     f(c, 0x300) = v;
     for (u32 i = 0; i < 4; i++) f(c, 0x2f0 + 4 * i) = normal[i];

@@ -581,20 +581,6 @@ void creature_wall_anim2(f32 rate, u8* c, f32* a0, f32* a4, f32* a8, f32* ac) {
     *a8 = q;
 }
 
-static void ms_chk(u8* c, const char* where, f32 a = 0.0f, f32 b = 0.0f, f32 d = 0.0f, f32 e = 0.0f) {
-    static const bool on = std::getenv("GOWC_NANWATCH") != nullptr;
-    static bool told = false;
-    if (!on || told || !(u32(w(c, 0x16c)) & 0x200000)) return;
-    const f32 v[10] = {a, b, d, e, f(c, 0x80), f(c, 0x84), f(c, 0x88), f(c, 0xe0), f(c, 0xe4), f(c, 0xe8)};
-    for (f32 x : v)
-        if (!std::isfinite(x)) {
-            told = true;
-            std::fprintf(stderr, "nanwatch: move step: first at %s (args %f %f %f %f pos %f %f %f vel %f %f %f st168 %08x)\n",
-                         where, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], u32(w(c, 0x168)));
-            return;
-        }
-}
-
 // @gow2 003a426c
 void creature_move_step2(f32 rate, u8* c) {
     u8* hv = p8(u32(w(c, 0x1c0)));
@@ -654,13 +640,11 @@ void creature_move_step2(f32 rate, u8* c) {
         }
     }
 
-    ms_chk(c, "root", px, py, pz, pw);
     hv = p8(u32(w(c, 0x1c0)));
     for (u32 i = 0; i < 0x20; i += 4) w(hv, i) = 0u;
     engine::Vec4 in;
     creature_ground_push2(&in, c);
     f32 ix = in.x, iy = in.y, iz = in.z, iw = in.w;
-    ms_chk(c, "ground push", ix, iy, iz, iw);
     w(c, 0x364) = u32(w(c, 0x364)) & ~0x4000u;
 
     bool frame_done_here = false;
@@ -788,9 +772,7 @@ void creature_move_step2(f32 rate, u8* c) {
             const s32 snap = snap_ok ? ((u32(w(c, 0x364)) & 0x20000) ? 0 : 1) : 0;
             const u32 st = w(c, 0x168);
             const s32 set = ((st & 0x380) || (st & 0x20)) ? 0 : (((st ^ 0x400) >> 10) & 1);
-            ms_chk(c, "ride point", p.x, p.y, p.z, p.w);
             game::creature_move_to2(rate, &r, c, p, snap, set, 1);
-            ms_chk(c, "ride move_to", r.x, r.y, r.z, r.w);
             f32 x = r.x, y = r.y, z = r.z, ww = r.w;
             if (u8* rider = handle_obj(w(c, 0x1b8))) {
                 if (u8* h2 = p8(u32(w(rider, 0x1c0)))) {
@@ -809,10 +791,8 @@ void creature_move_step2(f32 rate, u8* c) {
         a8 = f(c, 0x358);
         b = 0.0f;
         creature_half_rate_leave2(c);
-        ms_chk(c, "ride placed");
         creature_frame_done2(c);
         if (u32(w(c, 0x16c)) & 0x2000000) creature_take_velocity2(rate, c);
-        ms_chk(c, "ride frame done");
         frame_done_here = true;
     } else {
         const u32 half = u32(w(c, 0x364)) & 0x40000;
@@ -844,9 +824,7 @@ void creature_move_step2(f32 rate, u8* c) {
             }
         }
         if (!restored) {
-            ms_chk(c, "before drive", rr);
             creature_drive2(rr, c, engine::Vec4{px, py, pz, pw}, engine::Vec4{ix, iy, iz, iw});
-            ms_chk(c, "drive");
             a0 = -1.0f;
             a4 = f(c, 0x348);
             a8 = 0.0f;
@@ -955,17 +933,13 @@ void creature_move_step2(f32 rate, u8* c) {
         b = f32(f(c, 0x338)) / f32(f(p8(u32(w(c, 0x3ac))), 0x90));
     }
 
-    ms_chk(c, "anim inputs", a0, a4, a8, ac);
     if (!frame_done_here) {
         creature_frame_done2(c);
-        ms_chk(c, "frame done");
         if (u32(w(c, 0x16c)) & 0x2000000) creature_take_velocity2(rate, c);
-        ms_chk(c, "take velocity");
     }
     const s32 fl = (move_byte(p8(u32(w(c, 0x1c0))), 4, 8) >> 3) & 1;
     const f32 res = stance_frame2(p8(u32(w(c, 0x3b0))), a0, a4, a8, b, 0.0f, 0.0f, ac, f(c, 0x160), fl);
     if (res != 0.0f) f(c, 0x330) = res;
-    ms_chk(c, "stance frame", res, b);
 }
 
 }

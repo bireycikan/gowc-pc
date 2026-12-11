@@ -84,84 +84,63 @@ u32 combat_state_bits(Actor* a) {
 }
 
 // @gow1 000cb0f8
-#define S68FAIL(n) do { static const bool lg_ = std::getenv("GOWC_HITLOG") != nullptr; static u32 s68n_ = 0; \
-    if (lg_ && s32(u32(c->creature->state)) < 0 && s32(l->a) >= 820 && s32(l->a) <= 840 && s68n_++ < 6000) \
-        std::fprintf(stderr, "s68link f%u move %d a %d la %d kind %d fail %d flags %x lmode %d b %d lb %d y %d\n", \
-                     u32(render::g_video.frame), s32(l->move), a, s32(l->a), kind, n, u32(l->flags), s32(l->mode), b, s32(l->b), y); } while (0)
 u32 combat_link_matches(CombatCtl* c, const CombatLink* l, u32* score, s32 kind, u32 state, s32 x, s32 a, s32 b,
                         s32 y, s32 who) {
-    {
-        static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-        static u32 seen[64];
-        static u32 nseen = 0;
-        if (lg && s32(u32(c->creature->state)) < 0 &&
-            ((s32(l->move) >= 820 && s32(l->move) <= 830) || (s32(l->a) >= 820 && s32(l->a) <= 840))) {
-            bool old = false;
-            for (u32 i = 0; i < nseen; ++i) old = old || seen[i] == addr_of(l);
-            if (!old && nseen < 64) {
-                seen[nseen++] = addr_of(l);
-                std::fprintf(stderr, "s69lnk %08x move %d kind %d flags %x win %u..%u at %u range %d..%d hp %d..%d mode %d a %d b %d who %d 1d %u x %d diff %d\n",
-                             addr_of(l), s32(l->move), s32(l->kind), u32(l->flags), u32(l->start), u32(l->end), u32(l->start_at),
-                             s32(l->range_lo), s32(l->range_hi), s32(l->health_lo), s32(l->health_hi), s32(l->mode), s32(l->a),
-                             s32(l->b), s32(l->who), u32(l->_1d), s32(l->x), s32(l->difficulty));
-            }
-        }
-    }
     u32 f;
     if (kind != -1) {
         const s32 k = l->kind;
-        if (k != kind) { S68FAIL(1); return 0; }
+        if (k != kind) return 0;
         if (k == 0x11 || k == 0x16) {
             if (k == 0x11) {
-                if (l->_1d == 4) { S68FAIL(2); return 0; }
-                if (s32(c->_a4) != frame_now()) { S68FAIL(3); return 0; }
+                if (l->_1d == 4) return 0;
+                if (s32(c->_a4) != frame_now()) return 0;
             } else {
-                if (s32(c->_a8) != frame_now()) { S68FAIL(4); return 0; }
+                if (s32(c->_a8) != frame_now()) return 0;
             }
             f = l->flags;
-            if (!(f & 1)) { S68FAIL(5); return 0; }
+            if (!(f & 1)) return 0;
         } else {
             f = l->flags;
         }
     } else {
         f = l->flags;
     }
-    if (!(f & state)) { S68FAIL(6); return 0; }
+    if (!(f & state)) return 0;
     if (f & 0x400) {
         const u32 h = c->target;
         u8* e = ptr<u8>(addr_of(g_0053a6b4.get()) + 8 + (h & 0x1ff) * 12);
-        if (u32(fld<be<u32>>(e, 0)) != h) { S68FAIL(7); return 0; }
-        if (u32(fld<be<u32>>(e, 4)) == 0) { S68FAIL(8); return 0; }
+        if (u32(fld<be<u32>>(e, 0)) != h) return 0;
+        if (u32(fld<be<u32>>(e, 4)) == 0) return 0;
     }
-    if ((f & 0x800) && !(u32(c->flags) & 0x400)) { S68FAIL(9); return 0; }
-    if ((f & 8) && !(u32(c->flags) & 0x1000)) { S68FAIL(10); return 0; }
-    if (s32(g_0053aaa4[0x7d]) < s32(l->difficulty)) { S68FAIL(11); return 0; }
+    if ((f & 0x800) && !(u32(c->flags) & 0x400)) return 0;
+    if ((f & 8) && !(u32(c->flags) & 0x1000)) return 0;
+    if (s32(g_0053aaa4[0x7d]) < s32(l->difficulty)) return 0;
     if (!(f & 0x8000)) {
         if (f & 0x2000) {
-            if (!(player_flags() & 0x20)) { S68FAIL(12); return 0; }
+            if (!(player_flags() & 0x20)) return 0;
         } else if (player_flags() & 0x20) {
-            { S68FAIL(13); return 0; }
+            return 0;
         }
     }
     if (!(f & 0x40000)) {
         if (f & 0x20000) {
-            if (!(player_flags() & 8)) { S68FAIL(14); return 0; }
+            if (!(player_flags() & 8)) return 0;
         } else if (player_flags() & 8) {
-            { S68FAIL(15); return 0; }
+            return 0;
         }
     }
     if (!(f & 0x100000)) {
         if (f & 0x80000) {
-            if (!(player_flags() & 0x10)) { S68FAIL(16); return 0; }
+            if (!(player_flags() & 0x10)) return 0;
         } else if (player_flags() & 0x10) {
-            { S68FAIL(17); return 0; }
+            return 0;
         }
     }
     if (!(f & 0x200)) {
         if (f & 0x100) {
-            if (!(player_flags() & 2)) { S68FAIL(18); return 0; }
+            if (!(player_flags() & 2)) return 0;
         } else if (player_flags() & 2) {
-            { S68FAIL(19); return 0; }
+            return 0;
         }
     }
     if (!(f & 0x40)) {
@@ -173,38 +152,38 @@ u32 combat_link_matches(CombatCtl* c, const CombatLink* l, u32* score, s32 kind,
         }
         if (who_a) circle = u32(fld<be<u32>>(who_a, 0x1a4)) != 0;
         if (f & 0x10) {
-            if (!circle) { S68FAIL(20); return 0; }
+            if (!circle) return 0;
         } else if (circle) {
-            { S68FAIL(21); return 0; }
+            return 0;
         }
     }
     if (c->playing) {
         const f32 t = combat_seen_point(c, move_point(c));   // PC: the point a fixed step would see (issue #6)
-        if (f32(u16(l->start)) / 65535.0f > t) { S68FAIL(22); return 0; }
-        if (f32(u16(l->end)) / 65535.0f < t) { S68FAIL(23); return 0; }
+        if (f32(u16(l->start)) / 65535.0f > t) return 0;
+        if (f32(u16(l->end)) / 65535.0f < t) return 0;
     }
     if (y != -1) {
-        if (s32(l->range_lo) > y) { S68FAIL(24); return 0; }
-        if (s32(l->range_hi) < y) { S68FAIL(25); return 0; }
+        if (s32(l->range_lo) > y) return 0;
+        if (s32(l->range_hi) < y) return 0;
     }
     Actor* cr = c->creature;
     const s32 hp = s32(f32(cr->_164));
-    if (s32(l->health_lo) > hp) { S68FAIL(26); return 0; }
-    if (s32(l->health_hi) < hp) { S68FAIL(27); return 0; }
+    if (s32(l->health_lo) > hp) return 0;
+    if (s32(l->health_hi) < hp) return 0;
     u32 sc = 0;
-    if (!loose_match(s32(l->who), who, 1, sc)) { S68FAIL(28); return 0; }
-    if (!loose_match(s32(l->x), x, 2, sc)) { S68FAIL(29); return 0; }
+    if (!loose_match(s32(l->who), who, 1, sc)) return 0;
+    if (!loose_match(s32(l->x), x, 2, sc)) return 0;
     const s32 la = l->a;
     if (la == a) {
-        if (la != -1 && (f & 0x4000)) { S68FAIL(30); return 0; }
+        if (la != -1 && (f & 0x4000)) return 0;
     } else if (a == -1 || la == -1) {
         sc |= 4;
     } else if (!(f & 0x4000)) {
-        { S68FAIL(31); return 0; }
+        return 0;
     }
-    if (!loose_match(s32(l->b), b, 8, sc)) { S68FAIL(32); return 0; }
+    if (!loose_match(s32(l->b), b, 8, sc)) return 0;
     const s32 mode = s16(vcall<u32>(cr->listener.get(), 3));
-    if (!loose_match(s32(l->mode), mode, 0x10, sc)) { S68FAIL(33); return 0; }
+    if (!loose_match(s32(l->mode), mode, 0x10, sc)) return 0;
     if (score) *score = sc;
     return 1;
 }
@@ -231,68 +210,7 @@ void collect_links(CombatCtl* c, u8* table, u32 count, s32 kind, u32 state, s32 
 }
 
 // @gow1 000cb670
-void s70_dump_file(CombatCtl* c) {
-    static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-    static u32 seen[256];
-    static u32 nseen = 0;
-    if (!lg || !c->combat_file) return;
-    const u32 f = addr_of(c->combat_file.get());
-    u32 sig = f;
-    for (u32 k = 0; k < 8; ++k) {
-        const u32 s = fld<be<u32>>(c->combat_file.get(), 0x44 + k * 4);
-        sig = sig * 31 + s + (s ? u32(fld<be<u32>>(ptr<u8>(s), 8)) * 7 : 0);
-    }
-    for (u32 i = 0; i < nseen; ++i) if (seen[i] == sig) return;
-    if (nseen >= 256) return;
-    seen[nseen++] = sig;
-    Actor* cr = c->creature;
-    const s32 lid = cr->listener ? s16(vcall<u32>(cr->listener.get(), 3)) : -1;
-    const bool kr = s32(u32(cr->state)) < 0;
-    auto pl = [&](const char* tag, s32 set, s32 mv, const CombatLink* l) {
-        std::fprintf(stderr, "s70lnk %08x %s set %d from %d -> move %d kind %d flags %x win %u..%u a %d b %d who %d mode %d x %d hp %d..%d r %d..%d 1d %u 1e %d %d diff %d at %u\n",
-                     f, tag, set, mv, s32(l->move), s32(l->kind), u32(l->flags), u32(l->start), u32(l->end), s32(l->a), s32(l->b),
-                     s32(l->who), s32(l->mode), s32(l->x), s32(l->health_lo), s32(l->health_hi), s32(l->range_lo), s32(l->range_hi),
-                     u32(l->_1d), s32(s8(l->_1e[0])), s32(s8(l->_1e[1])), s32(l->difficulty), u32(l->start_at));
-    };
-    std::fprintf(stderr, "s70file %08x %s lid %d sig %08x f%u\n", f, kr ? "kratos" : "foe", lid, sig, u32(render::g_video.frame));
-    for (u32 k = 0; k < 8; ++k) {
-        u8* set = ptr<u8>(u32(fld<be<u32>>(c->combat_file.get(), 0x44 + k * 4)));
-        if (!set) continue;
-        u8* data = ptr<u8>(u32(fld<be<u32>>(set, 8)));
-        const u32 nm = u16(fld<be<u16>>(data, 0));
-        const u32 nl = u16(fld<be<u16>>(data, 2));
-        std::fprintf(stderr, "s70set %08x set %d set@%08x moves %u links %u\n", f, k, addr_of(set), nm, nl);
-        u8* lt = data + u16(fld<be<u16>>(data, 4)) + 4;
-        for (u32 i = 0; i < nl; ++i) {
-            u8* e = lt + i * 4;
-            pl("pad", s32(k), s32(u16(fld<be<u16>>(e, 2))), reinterpret_cast<const CombatLink*>(e + u16(fld<be<u16>>(e, 0))));
-        }
-        for (u32 m = 0; m < nm; ++m) {
-            u8* mv = data + 8 + m * 0x18;
-            const s32 id = u16(fld<be<u16>>(mv, 4));
-            const u32 cnt = mv[0x14];
-            std::fprintf(stderr, "s70move %08x set %d move %d links %u hits %u events %u\n", f, k, id, cnt, u32(mv[0x15]), u32(mv[0x16]));
-            u8* t = mv + u16(fld<be<u16>>(mv, 6));
-            for (u32 i = 0; i < cnt; ++i) {
-                u8* e = t + i * 4;
-                pl("fol", s32(k), id, reinterpret_cast<const CombatLink*>(e + u16(fld<be<u16>>(e, 0))));
-            }
-            if (kr && (id == 200 || id >= 800 || id == 80)) {
-                u8* et = mv + u16(fld<be<u16>>(mv, 0x0a));
-                for (u32 i = 0; i < u32(mv[0x16]); ++i) {
-                    u8* ee = et + i * 4;
-                    const auto* ev = reinterpret_cast<const CombatEvent*>(ee + u16(fld<be<u16>>(ee, 0)));
-                    std::fprintf(stderr, "s71evt %08x move %d i %u act %d cond %d flags %x win %u..%u param %d chance %d diff %d hash %08x\n",
-                                 f, id, i, s32(ev->action), s32(ev->condition), u32(ev->flags), u32(u16(ev->start)),
-                                 u32(u16(ev->end)), s32(s16(ev->param)), s32(ev->chance), s32(ev->difficulty), u32(ev->hash));
-                }
-            }
-        }
-    }
-}
-
 const CombatLink* combat_pick_link(CombatCtl* c, s32 kind, s32 x, s32 a, s32 b, s32 y, s32 who) {
-    s70_dump_file(c);
     const CombatLink* list[64];
     const u32 state = combat_state_bits(c->creature);
     s32 best = 0x7fffffff;
@@ -434,30 +352,6 @@ void combat_play_link(CombatCtl* c, const CombatLink* l) {
     }
     if (!move) return;
     Actor* cr = c->creature;
-    static const char* const hitlog_env = std::getenv("GOWC_HITLOG");
-    const s32 lid = (hitlog_env && cr->listener) ? s16(vcall<u32>(cr->listener.get(), 3)) : -1;
-    if (hitlog_env && lid >= 250 && lid <= 253) s70_dump_file(c);
-    if (hitlog_env && (s32(u32(cr->state)) < 0 || (lid >= 250 && lid <= 253) || hitlog_env[0] == '2'))
-        std::fprintf(stderr, "s42move f%u %s move %d kind %d hp %.0f 1b0 %d pos %.1f %.1f %.1f lid %d mf %x tgt %x tie %x\n", u32(render::g_video.frame),
-                     s32(u32(cr->state)) < 0 ? "kratos" : lid == 251 ? "hydra" : "foe", id, s32(l->kind), f32(cr->_164), s32(c->_1b0),
-                     cr->instance ? f32(cr->instance->local.m[12]) : 0.0f, cr->instance ? f32(cr->instance->local.m[13]) : 0.0f,
-                     cr->instance ? f32(cr->instance->local.m[14]) : 0.0f, lid,
-                     u32(u16(fld<be<u16>>(move, 0xe))), u32(c->target), u32(c->tie));
-    if (hitlog_env && s32(u32(cr->state)) < 0) {
-        Actor* tg = combat_target(c);
-        std::fprintf(stderr, "s67tgt f%u target %x tie %x obj %p lid %d param %d mode %d hp %d\n", u32(render::g_video.frame),
-                     u32(c->target), u32(c->tie), static_cast<void*>(tg),
-                     (tg && tg->listener) ? s32(s16(vcall<u32>(tg->listener.get(), 3))) : -1, combat_target_param(c),
-                     combat_target_mode(c), combat_target_health(c));
-        if (tg) {
-            Vec4 p0, p1;
-            void* const* vt = reinterpret_cast<bep<void* const>*>(tg)->get();
-            reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[29])(&p0, tg, 0);
-            reinterpret_cast<void (*)(Vec4*, void*, u32)>(vt[29])(&p1, tg, 1);
-            std::fprintf(stderr, "s67aim aim0 %.1f %.1f %.1f aim1 %.1f %.1f %.1f\n", f32(p0.x), f32(p0.y), f32(p0.z),
-                         f32(p1.x), f32(p1.y), f32(p1.z));
-        }
-    }
     u8* stance = vcall<u8*>(cr, 11);
     ClipQuery q;
     q._00 = 0;

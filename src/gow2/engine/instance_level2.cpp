@@ -17,8 +17,6 @@ using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
 }
 
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
-
 namespace gowc::engine {
 
 namespace {
@@ -147,18 +145,6 @@ void instance_activate_children2(Instance* in) {
 // @gow2 00252db4
 bool instance_obj_can_activate2(ObjClass*, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
-    if (static const char* al = std::getenv("GOWC_ACTLOG"); al && *al) {
-        const u32 d = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c);
-        const char* nm = d ? ptr<const char>(d + 8) : "?";
-        if (std::strstr(nm, al)) {
-            std::fprintf(stderr, "[act] inst %08x [%s] state %04x\n", addr_of(in), nm, u16(o->state));
-            void* bt[12];
-            const unsigned short n = RtlCaptureStackBackTrace(0, 12, bt, nullptr);
-            std::fprintf(stderr, "[act] bt");
-            for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-            std::fprintf(stderr, "\n");
-        }
-    }
     instance_activate_children2(in);
     if (u32 head = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0xb4)) {
         for (u32 n = *ptr<be<u32>>(head); n != head; n = *ptr<be<u32>>(n)) {
@@ -250,18 +236,6 @@ bool instance_obj_can_free2(ObjClass*, ObjHdr* o) {
 // @gow2 00254560
 bool instance_obj_can_deactivate2(ObjClass* c, ObjHdr* o) {
     auto* in = static_cast<Instance*>(o);
-    if (static const char* dl = std::getenv("GOWC_DEACTLOG"); dl) {
-        const u32 d = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c);
-        const char* nm = d ? ptr<const char>(d + 8) : "?";
-        std::fprintf(stderr, "[deact] inst %08x [%s] state %04x\n", addr_of(in), nm, u16(o->state));
-        if (*dl && std::strstr(nm, dl)) {
-            void* bt[12];
-            const unsigned short n = RtlCaptureStackBackTrace(0, 12, bt, nullptr);
-            std::fprintf(stderr, "[deact] bt");
-            for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-            std::fprintf(stderr, "\n");
-        }
-    }
     InstanceEvent m{};
     m.type = 0x7a;
     instance_notify(in, addr_of(&m));
@@ -492,14 +466,6 @@ void instance_level_place2(InstanceLevel* l) {
             }
         }
         const u16 joint = def_attach_joint2(n);
-        if (static const bool pl = std::getenv("GOWC_PLACELOG") != nullptr; pl) {
-            auto nm = [](Instance* x) {
-                const u32 d = x ? u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(x) + 0x1c)) : 0u;
-                return d ? ptr<const char>(d + 8) : "?";
-            };
-            std::fprintf(stderr, "[place] level %08x %s to %d joint %d -> %s (outside %d, walk depth %d)\n",
-                         addr_of(l), nm(n), to, joint, nm(target), outside_count, w.top);
-        }
         if (u16(n->state) & 4) {
             for (s32 i = 0; i < w.top; ++i)
                 if (w.stack[i].cursor->node.get() == n) w.stack[i].cursor = w.stack[i].cursor->prev.get();

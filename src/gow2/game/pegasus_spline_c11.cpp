@@ -361,8 +361,6 @@ s32 peg_flight_next_path_c11(u8* r, u8* arg) {
     };
     u32 found = in_slot(0);
     if (!found) found = in_slot(1);
-    if (std::getenv("GOWC_PEGLOG"))   // PC: test aid
-        std::fprintf(stderr, "peg: next path %s found %08x\n", name, found);
     if (!found) return 0;
     bool go = true;
     if (wd(r, 0x1f0)) go = u32(wd(path_row(r), u32(wd(r, 0x22c)))) != 0;

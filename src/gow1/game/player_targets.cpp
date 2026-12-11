@@ -72,9 +72,6 @@ u32 handle_aim_point(u32 h, Vec4* out) {
     return 1;
 }
 
-static bool s78_on() { static const bool on = std::getenv("GOWC_S78_TGT") != nullptr; return on; }
-static bool s78_frame() { return s78_on() && (render::g_video.frame % 10) == 0; }
-
 // @gow1 00075210
 s32 target_collect() {
     auto* in = static_cast<u8*>(engine::g_coll_hit.instance.get());
@@ -86,16 +83,10 @@ s32 target_collect() {
     if (h == 0) return engine::kCollContinue;
     if (!(h & 0xe0000000u)) {
         HandleEntry* e = handle_entry(h);
-        if (u32(e->handle) == h && e->obj && engine::actor_targetable(e->obj.get()) != 0) {
-            if (s78_frame()) std::fprintf(stderr, "s78rej f%d h %x obj %x not-targetable\n", s32(render::g_video.frame), h, addr_of(e->obj.get()));
-            return engine::kCollContinue;
-        }
+        if (u32(e->handle) == h && e->obj && engine::actor_targetable(e->obj.get()) != 0) return engine::kCollContinue;
     }
     Vec4 pt;
-    if (handle_aim_point(h, &pt) == 0) {
-        if (s78_frame()) std::fprintf(stderr, "s78rej f%d h %x no-aim-point\n", s32(render::g_video.frame), h);
-        return engine::kCollContinue;
-    }
+    if (handle_aim_point(h, &pt) == 0) return engine::kCollContinue;
     const f32 dy = f32(pt.y) - f32(svar<be<f32>>(0x648));
     const f32 dx = f32(pt.x) - f32(svar<be<f32>>(0x644));
     const f32 dz = f32(pt.z) - f32(svar<be<f32>>(0x64c));
@@ -142,25 +133,6 @@ be<u32>* target_pick(be<u32>* out, PlayerCtl* p, u32 cur, f32 range, u32 with_gr
     const f32 strength = at<be<f32>>(js, 0xfc);
     const f32 hx = at<be<f32>>(ci, 0x50), hy = at<be<f32>>(ci, 0x54), hz = at<be<f32>>(ci, 0x58);
 
-    if (s78_frame()) {
-        std::fprintf(stderr, "s78pick f%d hero %.0f %.0f %.0f range %.1f cur %x n %d stick %.2f %.2f %.2f str %.2f up %.2f %.2f %.2f\n",
-                    s32(render::g_video.frame), hx, hy, hz, f32(range), cur, s32(target_count()), mx, my, mz, strength, ux, uy, uz);
-        for (s32 i = 0; i < s32(target_count()); ++i) {
-            Vec4 pt;
-            const u32 th = targets()[i];
-            if (handle_aim_point(th, &pt) == 0) continue;
-            f32 dy = f32(pt.y) - hy, dx = f32(pt.x) - hx, dz = f32(pt.z) - hz;
-            const f32 along = std::fmaf(uz, dz, std::fmaf(dx, ux, uy * dy));
-            const f32 dist = std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy)));
-            dy -= uy * along, dx -= along * ux, dz -= uz * along;
-            const f32 c = std::fmaf(mz, dz, std::fmaf(dx, mx, my * dy)) / dist;
-            u8* o = (th & 0xe0000000u) ? nullptr : (u32(handle_entry(th)->handle) == th ? handle_entry(th)->obj.get() : nullptr);
-            const Vec4 p1 = o ? slot29_point(o, 1) : pt;
-            std::fprintf(stderr, "s78cand h %x obj %x hp %.0f pt %.0f %.0f %.0f dist %.0f c %.2f p1 %.0f %.0f %.0f %.0f\n", th, o ? addr_of(o) : 0u,
-                        o ? f32(at<be<f32>>(o, 0x164)) : -1.0f, f32(pt.x), f32(pt.y), f32(pt.z), dist, c, f32(p1.x), f32(p1.y),
-                        f32(p1.z), f32(p1.w));
-        }
-    }
     s32 found = -1;
     for (s32 i = 0; i < s32(target_count()); ++i)
         if (u32(targets()[i]) == cur) found = i;
@@ -270,11 +242,6 @@ void player_targets(PlayerCtl* p) {
         target_pick(&t, p, target, svar<be<f32>>(0x2c), 1);
         target = u32(t);
     }
-    if (s78_frame())
-        std::fprintf(stderr, "s78tgt f%d playing %d mf %x pick %d target %x\n", s32(render::g_video.frame),
-                    s32(u32(at<be<u32>>(cc, 0x4c)) != 0),
-                    u32(at<be<u32>>(cc, 0x4c)) ? u32(u16(at<be<u16>>(ptr<u8>(u32(at<be<u32>>(cc, 0x54))), 0xe))) : 0u,
-                    int(pick), u32(target));
 
     const u32 th = target;
     u8* tobj = nullptr;

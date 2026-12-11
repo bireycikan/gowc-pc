@@ -18,7 +18,6 @@
 #include "gow2/game/follow_cam2.h"
 
 extern "C" {
-extern gowc::be<gowc::f32> g_0056baec;   // PC: test aid
 extern gowc::u8 g_005775b8[0x3b4];
 extern gowc::be<gowc::u32> g_00576790;
 extern gowc::be<gowc::u32> g_00577968;
@@ -31,8 +30,6 @@ extern gowc::be<gowc::u32> g_00576758;
 extern gowc::be<gowc::s32> g_00577de8;
 extern gowc::be<gowc::u32> g_007eec74[];
 }
-
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 
 namespace gowc::engine {
 void anim_player_seek_clip2(u8* player, u32 idx, f32 t);
@@ -347,15 +344,6 @@ void move_start2(f32 t, u8* m, u8* hv, u8* set, u32 clip) {
     move_events_clear2(m);
     u8* creature = p8(w(hv, 0x30));
     script_event_post2(0x40b, w(data, 0xc), u32(s32(s8(set[0x1f]))), 0, w(creature, 4));
-    if (std::getenv("GOWC_MOVENAMES")) {
-        std::fprintf(stderr, "[movedata] %08x at %08x:", u32(w(data, 0xc)), addr_of(data));
-        for (u32 i = 0; i < 0x20; ++i) std::fprintf(stderr, " %02x", data[i]);
-        for (s32 d = -0x400; d < 0x400; ++d) {
-            const char* q = reinterpret_cast<const char*>(data + d);
-            if (q[0] == 'M' && q[1] == 'O' && q[2] == 'V' && q[3] == '_') std::fprintf(stderr, " [%+d %.40s]", d, q);
-        }
-        std::fprintf(stderr, "\n");
-    }
     u8* ctl = p8(vcall<u32>(creature, 13));
     u8* tb = rel(p8(w(hv, 0x40)));
     if (t == -1.0f) t = half2(at<be<u16>>(set, 0x14));
@@ -477,16 +465,6 @@ void move_end2(u8* m) {
         f32 len = 0.0f;
         if (const u32 c = w(e, 0x3c)) len = f(p8(c), 0x14);
         const f32 at_ = (time + dt) / len;
-        if (static const char* me = std::getenv("GOWC_MOVEEND"); me && std::strtoul(me, nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc)))
-            std::fprintf(stderr, "[moveend] %08x inst %08x at %.3f (time %.3f len %.3f)\n", u32(w(p8(w(m, 0x6c)), 0xc)),
-                         u32(w(creature, 4)), at_, time, len);
-        if (std::getenv("GOWC_MOVEEND_BT") && std::getenv("GOWC_MOVEEND") && std::strtoul(std::getenv("GOWC_MOVEEND"), nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc))) {
-            void* bt[10];
-            const unsigned short n = RtlCaptureStackBackTrace(0, 10, bt, nullptr);
-            std::fprintf(stderr, "[moveend] bt");
-            for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-            std::fprintf(stderr, "\n");
-        }
         if (!(at_ <= 0.0f) && !(at_ < 1.0f))
             script_event_post2(0x417, w(p8(w(m, 0x6c)), 0xc), 0, 0, w(creature, 4));
     }
@@ -992,14 +970,6 @@ s32 move_entry_allowed2(u8* hv, u32 m, u8* e, u32 pad_a) {
     }
 }
 
-static bool choice_watch2(u32 h) {
-    static const char* cl = std::getenv("GOWC_CHOICELOG");
-    if (!cl || !h) return false;
-    char b[12];
-    std::snprintf(b, sizeof b, "%08x", h);
-    return std::strstr(cl, b) != nullptr;
-}
-
 // @gow2 000ec850
 void hit_volumes_choose2(u8* hv, u32 anim) {
     if (u32(g_00576758) != 0 || s32(g_00577de8) != 0xb) anim = 0;
@@ -1026,18 +996,6 @@ void hit_volumes_choose2(u8* hv, u32 anim) {
             const u32 at_ = list + u32(i) * 4;
             const u32 r = w(p8(at_), 0);
             u8* entry = p8(r ? r + at_ : 0u);
-            if (u8* dd = rel(entry); dd && choice_watch2(u32(w(dd, 0xc)))) {
-                static char last[256];
-                char buf[256];
-                const u32 cm = w(hv, 0xb0);
-                std::snprintf(buf, sizeof buf, "[setchoice] cur %08x -> %08x k%d c%d s%d a%d t%d", cm ? u32(w(p8(w(p8(cm), 0x6c)), 0xc)) : 0u,
-                              u32(w(dd, 0xc)), entry[0x20], entry[0x21], entry[0x22], move_entry_allowed2(hv, w(hv, 0xb0), entry, anim),
-                              move_entry_test2(hv, w(hv, 0xb0), entry, nullptr, -1, a, e, b, c, d, 0));
-                if (std::strcmp(buf, last) != 0) {
-                    std::fprintf(stderr, "%s\n", buf);
-                    std::memcpy(last, buf, sizeof last);
-                }
-            }
             if (!move_entry_allowed2(hv, w(hv, 0xb0), entry, anim)) continue;
             be<s32> rank;
             if (!move_entry_test2(hv, w(hv, 0xb0), entry, &rank, -1, a, e, b, c, d, 0)) continue;
@@ -1346,44 +1304,6 @@ void move_choose_next2(f32 t, u8* m, u32 anim) {
             picks[n++] = e;
         }
     }
-    bool watch = choice_watch2(u32(w(data, 0xc)));
-    for (s32 i = 0; i < cnt && !watch && std::getenv("GOWC_CHOICELOG"); ++i) {
-        const u32 lw = addr_of(data) + 0x10;
-        const s32 packed = s32(u32(w(p8(lw), 0)));
-        const u32 slot = (packed != 0 ? u32(packed >> 12) + lw : 0u) + u32(i) * 4;
-        const u32 r = w(p8(slot), 0);
-        if (u8* d = r ? rel(p8(r + slot)) : nullptr) watch = choice_watch2(u32(w(d, 0xc)));
-    }
-    if (watch) {
-        static char last[2048];
-        char buf[2048];
-        s32 o = std::snprintf(buf, sizeof buf, "[choice] %08x t %.2f anim %d:", u32(w(data, 0xc)), t, anim ? 1 : 0);
-        o += std::snprintf(buf + o, sizeof buf - o, " inst %08x bits %x tmove %d tcls %d thp %d hp %.0f",
-                           u32(w(p8(w(hv, 0x30)), 4)), bits, tmove, tcls, thp, f32(f(p8(w(hv, 0x30)), 0x170)));
-        if (const u32 pa = g_00577968) {
-            u8* gb = p8(u32(g_00576790));
-            std::fprintf(stderr, "[shake] %.3f need %.3f len %.2f\n", f32(f(p8(pa), 0x18)), f32(f(gb, 0x24)),
-                         f32(f(p8(w(p8(pa), 8)), 0xe4)));
-        }
-        for (s32 i = 0; i < cnt && o < 1900; ++i) {
-            const u32 lw = addr_of(data) + 0x10;
-            const s32 packed = s32(u32(w(p8(lw), 0)));
-            const u32 slot = (packed != 0 ? u32(packed >> 12) + lw : 0u) + u32(i) * 4;
-            const u32 r = w(p8(slot), 0);
-            u8* e = p8(r != 0 ? r + slot : 0u);
-            u8* d = rel(e);
-            const s32 al = move_entry_allowed2(hv, addr_of(m), e, anim);
-            const s32 te = move_entry_test2(hv, addr_of(m), e, nullptr, -1, bits, tgt, tmove, tcls, thp, 0);
-            o += std::snprintf(buf + o, sizeof buf - o, " | %08x %.2f-%.2f k%d c%d s%d a%d t%d fl %x %x hp %d..%d own %d..%d mv %d cl %d it %d",
-                               d ? u32(w(d, 0xc)) : 0u, half2(at<be<u16>>(e, 0x10)), half2(at<be<u16>>(e, 0x12)), e[0x20], e[0x21],
-                               e[0x22], al, te, u32(w(e, 8)), u32(w(e, 0xc)), s16(at<be<u16>>(e, 0x16)), s16(at<be<u16>>(e, 0x18)),
-                               s16(at<be<u16>>(e, 0x1a)), s16(at<be<u16>>(e, 0x1c)), s8(e[0x1f]), s8(e[0x1e]), e[0x23]);
-        }
-        if (std::strcmp(buf + 30, last + 30) != 0) {
-            std::fprintf(stderr, "%s\n", buf);
-            std::memcpy(last, buf, sizeof last);
-        }
-    }
     if (m[0x2bd] != 0xff) {
         u8* queued = p8(w(p8(u32(w(m, 0x2b8)) + u32(m[0x2bd]) * 8), 0));
         if (move_entry_rank2(m, queued, 1) > best) return;
@@ -1472,31 +1392,6 @@ void hv_pair_align2(u8* hv) {
     be<f32> qa[4], qb[4], q[4];
     math::mat3_to_quat(qa, two.m);
     math::mat3_to_quat(qb, target.m);
-    {   // PC: test aid, GOWC_PAIRLOG
-        static const bool on = std::getenv("GOWC_PAIRLOG") != nullptr;
-        if (on) {
-            auto row = [](const char* nm, const engine::Mat4& m) {
-                std::fprintf(stderr, " %s r0 %.3f %.3f %.3f r2 %.3f %.3f %.3f t %.1f %.1f %.1f", nm, f32(m.m[0]),
-                             f32(m.m[1]), f32(m.m[2]), f32(m.m[8]), f32(m.m[9]), f32(m.m[10]), f32(m.m[12]),
-                             f32(m.m[13]), f32(m.m[14]));
-            };
-            std::fprintf(stderr, "pairlog f %u blend %.3f cj %d tj %d k %.2f/%.2f", u32(::gowc::render::g_video.frame), blend,
-                         s32(s16(at<be<s16>>(cctl, 0xec))), s32(s16(at<be<s16>>(tctl, 0xec))), f32(f(cctl, 0xf0)),
-                         f32(f(tctl, 0xf0)));
-            u8* cch = p8(w(cctl, 0xac));
-            u8* tch = p8(w(tctl, 0xac));
-            std::fprintf(stderr, " ctime %.4f %.3f ttime %.4f %.3f crate %.5f trate %.5f step %.5f", cch ? f32(f(cch, 0xc)) : -1.0f,
-                         cch ? f32(f(cch, 0x10)) : -1.0f, tch ? f32(f(tch, 0xc)) : -1.0f, tch ? f32(f(tch, 0x10)) : -1.0f,
-                         engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(c, 4))), 0),
-                         engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(w(tied, 4))), 0), f32(g_0056baec));
-            row("theirs", theirs);
-            row("ours", ours);
-            row("cw", cw);
-            row("target", target);
-            row("tw", tw);
-            std::fprintf(stderr, "\n");
-        }
-    }
     // PC: at an unlocked frame rate the per-frame blend share is scaled to this frame's length
     const f32 share = engine::pc_ease2(blend);
     math::quat_slerp2(share, 0.0f, q, qa, qb);
@@ -1660,16 +1555,6 @@ u8* move_event_pick2(u8* m, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
 
 // @gow2 000ec504
 void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32 want) {
-    bool hero_log = false;
-    if (std::getenv("GOWC_CHOICELOG") && u32(g_00577968)) {
-        u8* hc = p8(w(p8(u32(g_00577968)), 4));
-        if (hc && u32(w(hc, 0x1c0)) == addr_of(hv)) {
-            hero_log = true;
-            const u32 cm = w(hv, 0xb0);
-            std::fprintf(stderr, "[hevent] kind %x tgt %08x move %d cls %d hp %d want %08x cur %08x\n", u32(kind), tgt, tmove, tcls, thp,
-                         want, cm ? u32(w(p8(w(p8(cm), 0x6c)), 0xc)) : 0u);
-        }
-    }
     u8* moves[0x40];
     s32 n = 0;
     if (const u32 cur = w(hv, 0xb0)) moves[n++] = p8(cur);
@@ -1680,7 +1565,6 @@ void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
     }
     for (s32 i = 0; i < n; ++i) {
         if (u8* e = move_event_pick2(moves[i], kind, tgt, tmove, tcls, thp, want)) {
-            if (hero_log) std::fprintf(stderr, "[hevent] -> %08x (move entry)\n", rel(e) ? u32(w(rel(e), 0xc)) : 0u);
             hit_volumes_start_now2(-1.0f, hv, addr_of(moves[i]), e);
             return;
         }
@@ -1696,13 +1580,6 @@ void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
         u8* list = lv ? ptr<u8>(addr_of(lst) + u32(lv >> 12)) : nullptr;
         u8* e = rel(list + u32(i) * 4);
         be<s32> rank = 0;
-        if (rel(e) && choice_watch2(u32(w(rel(e), 0xc))))
-            std::fprintf(stderr, "[hevent] set entry %08x k%d c%d s%d fl %08x %08x cls %d move %d: test %d (event %x tgt %08x move %d cls %d hp %d want %08x cur %08x) bits %x thp %d..%d own %d..%d t %.2f-%.2f lvl %d it %d hpnow %.0f\n",
-                         u32(w(rel(e), 0xc)), e[0x20], e[0x21], e[0x22], u32(w(e, 8)), u32(w(e, 0xc)), s8(e[0x1e]), s8(e[0x1f]),
-                         move_entry_test2(hv, w(hv, 0xb0), e, nullptr, kind, bits, tgt, tmove, tcls, thp, want), u32(kind), tgt, tmove, tcls,
-                         thp, want, w(hv, 0xb0) ? u32(w(p8(w(p8(w(hv, 0xb0)), 0x6c)), 0xc)) : 0u, bits, s16(at<be<u16>>(e, 0x16)),
-                         s16(at<be<u16>>(e, 0x18)), s16(at<be<u16>>(e, 0x1a)), s16(at<be<u16>>(e, 0x1c)), f32(half2(at<be<u16>>(e, 0x10))),
-                         f32(half2(at<be<u16>>(e, 0x12))), s8(e[0x24]), move_entry_has_item2(e), f32(f(p8(w(hv, 0x30)), 0x170)));
         if (!move_entry_test2(hv, w(hv, 0xb0), e, &rank, kind, bits, tgt, tmove, tcls, thp, want)) continue;
         const s32 r = rank;
         if (best > r) {
@@ -1716,7 +1593,6 @@ void hv_move_event2(u8* hv, s32 kind, u32 tgt, s32 tmove, s32 tcls, s32 thp, u32
     if (count <= 0) return;
     const f32 r = engine::rng_next(&engine::g_rng);
     u8* pick = picks[to_int(r * f32(count))];
-    if (hero_log) std::fprintf(stderr, "[hevent] -> %08x (set entry, %d)\n", rel(pick) ? u32(w(rel(pick), 0xc)) : 0u, count);
     hit_volumes_start_now2(-1.0f, hv, 0, pick);
 }
 

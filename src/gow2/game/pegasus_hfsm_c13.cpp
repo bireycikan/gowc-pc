@@ -209,7 +209,6 @@ void ai_actor38_destruct_c13(u8* s) { ai_actor_base_destruct2(s - 0x38); }
 // @gow2 00127540
 void peg_path_set_c13(u8* a, u32 id, s32 kind) {
     u8* ps = a + 0x30c;
-    if (std::getenv("GOWC_PEGLOG")) std::fprintf(stderr, "peg: path set %d kind %d\n", s32(id), kind);   // PC: test aid
     set_1f4_c7(ps, u32(s32(id)));
     if (kind != 1) {
         if (kind != 2) return;

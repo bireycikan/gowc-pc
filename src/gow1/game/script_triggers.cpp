@@ -149,30 +149,6 @@ void trophy_watch_trigger(const char* object, const char* trigger);
 // @gow1 00023034
 void trigger_fire(LevelScriptObj* o, ScriptEntity* e) {
     const u32 blocked = trigger_blocked(o, e);
-    static const bool ev_log = std::getenv("GOWC_EVLOG") != nullptr;
-    if (ev_log)
-        std::fprintf(stderr, "firelog %s ent %d blocked %u%s at %.2f rearm %.2f t %.2f\n", o->name ? o->name.get() : "-",
-                     e ? s32(u16(e->id)) : -1, blocked, blocked ? (level_script_obj_enabled(o) ? " (re-arm/count)" : " (disabled)") : "",
-                     f32(o->fired_at), trigger_rearm(o), script_time());
-    if (ev_log && blocked) {
-        auto code_at = [o](s32 off) {
-            static char buf[64];
-            buf[0] = 0;
-            if (off == -1) return static_cast<const char*>("-");
-            const u8* p = ptr<const u8>(u32(o->code) + u32(off));
-            char* w = buf;
-            for (int i = 0; i < 16 && p[i] != 0x3a; ++i) w += std::snprintf(w, 4, "%02x ", p[i]);
-            return static_cast<const char*>(buf);
-        };
-        std::fprintf(stderr, "s69why %s enabled code %d value %u [%s]", o->name ? o->name.get() : "-",
-                     s32(o->enabled.code), u32(o->enabled.value), code_at(s32(o->enabled.code)));
-        if (o->vt->enabled == enabled_counted) {
-            const auto* p = reinterpret_cast<const ScriptParam*>(reinterpret_cast<const u8*>(o) + 0xa8);
-            std::fprintf(stderr, " limit code %d value %d [%s] count %u", s32(p[0].code), s32(u32(p[0].value)),
-                         code_at(s32(p[0].code)), u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(o) + 0xf8)));
-        }
-        std::fprintf(stderr, "\n");
-    }
     if (blocked) return;
     ScriptEntityLists& l = g_script_entity_lists;
     f32 d = trigger_delay(o);

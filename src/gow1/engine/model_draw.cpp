@@ -598,20 +598,6 @@ void model_obj_draw(ObjClass* c, ModelObj* o, u32 inside) {
         else model_joint_world(&jw, model, joint);
         auto J = [&](u32 k) { return f32(jw.m[k]); };
         g_model_pass.scale = std::sqrt(std::fmaf(J(2), J(2), std::fmaf(J(0), J(0), J(1) * J(1))));
-        static const bool scale_log = std::getenv("GOWC_SCALELOG") != nullptr;
-        if (scale_log && f32(g_model_pass.scale) > 1e4f) {
-            auto row0 = [](const Mat4& m) {
-                return std::sqrt(f32(m.m[0]) * f32(m.m[0]) + f32(m.m[1]) * f32(m.m[1]) + f32(m.m[2]) * f32(m.m[2]));
-            };
-            std::fprintf(stderr, "scalelog: obj %08x def %08x model %08x part %u joint %d/%u scale %g stamp %d owner %08x "
-                         "owner.local %g owner.joint %d\n", addr_of(o), addr_of(o->def.get()), addr_of(model), i, joint,
-                         u32(u16(model->num_joints)), f32(g_model_pass.scale), u64(model->stamp) == u64(g_xform_stamp),
-                         addr_of(model->owner.get()), row0(model->owner->local), s32(s16(model->owner->joint)));
-            for (s32 j = joint; j > 0; j = s16(model->joints.get()[j].parent))
-                std::fprintf(stderr, "scalelog:   joint %d local row0 %g t %g %g %g\n", j, row0(model->local_joints.get()[j]),
-                             f32(model->local_joints.get()[j].m[12]), f32(model->local_joints.get()[j].m[13]),
-                             f32(model->local_joints.get()[j].m[14]));
-        }
 
         const u64 bits = o->bits_c0;
         Mat4 mv;

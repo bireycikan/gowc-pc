@@ -11,7 +11,6 @@
 #include "gow1/render/view.h"
 #include "gow2/engine/coll2.h"
 
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 extern "C" {
 extern gowc::be<gowc::u32> g_00576848;
 extern gowc::be<gowc::u32> g_0057683c;
@@ -647,18 +646,6 @@ f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 w
         f(hv, 0x50) = dmg + f32(f(hv, 0x50));
         script_event_post2(0x40f, to_s64_low(dmg), to_s64_low(f(c, 0x170)), 0, w(c, 4));
         took = true;
-    }
-    static const bool hit_log = std::getenv("GOWC_HITLOG") != nullptr;   // PC: test aid
-    if (hit_log && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4))) {
-        std::fprintf(stderr, "[hit] hero dmg %.1f took %d health %.1f attacker %08x move %d cls %d flags %x\n", dmg,
-                     int(took), f32(f(c, 0x170)), attacker, move, cls, flags);
-        if (dmg >= 999.0f) {
-            void* bt[12];
-            const unsigned short n = RtlCaptureStackBackTrace(0, 12, bt, nullptr);
-            std::fprintf(stderr, "[hit] bt");
-            for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-            std::fprintf(stderr, "\n");
-        }
     }
     if (friends && !moves_or(hv, 0x5c, 0x2b0, 0x100000) && !(flags & 8)) return took ? dmg : 0.0f;
 

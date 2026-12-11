@@ -145,13 +145,6 @@ u32 script_eval(be<u32>* code, u32 start, u32 kind) {
             break;
         case 6: case 7: case 8: case 9:
             scratch = s.v[s.n - 1];
-            {
-                static const bool varlog = std::getenv("GOWC_VARLOG") != nullptr;
-                if (varlog) {
-                    const u32 opd = le16(ptr<const u8>(pc));
-                    std::fprintf(stderr, "varset t%u i%u = %d\n", opd >> 12, opd & 0xfff, s32(u32(scratch)));
-                }
-            }
             var_write(&pc, u32(scratch));
             break;
         case 10: case 11: case 12: case 13:

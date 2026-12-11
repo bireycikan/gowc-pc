@@ -54,43 +54,24 @@ void level_listeners_call(ObjClass* lvl, void* msg) {
     if (!l || addr_of(l) == 8) return;
     auto& current = game::current_hfsm_word();
     const u32 saved = current;
-    // PC: test aid, GOWC_LISTENLOG
-    static const bool ll = std::getenv("GOWC_LISTENLOG") != nullptr;
-    u32 count = 0, last_node = 0;
     for (u8* node = reinterpret_cast<u8*>(l) - 0xc; node;) {
         ObjLink* next = l->next.get();
         current = addr_of(node);
-        ++count; last_node = addr_of(node);
         vcall<void>(node, 2, msg);
         current = saved;
         l = next;
         if (!l || addr_of(l) == 8 || addr_of(l) == 0xc) break;
         node = reinterpret_cast<u8*>(l) - 0xc;
     }
-    if (ll) {
-        static u32 lv[32] = {}, lc[32] = {};
-        const u32 a = addr_of(lvl);
-        for (u32 i = 0; i < 32; ++i) {
-            if (lv[i] == a || lv[i] == 0) {
-                if (lv[i] == 0 || lc[i] != count) std::fprintf(stderr, "listeners level %08x count %u (was %u) last %08x end %08x\n", a, count, lc[i], last_node, addr_of(l));
-                lv[i] = a; lc[i] = count;
-                break;
-            }
-        }
-    }
 }
 
 // @gow1 0013c2c4 @gow2 0022ee6c
-s32 g_listen_dbg = 0;   // PC: test aid
 void levels_listeners_call(ObjClass* c, void* msg) {
     ObjClass* wc = world_class();
     const u32 cur = wc->vt->slot_48(wc);
-    const bool dbg = g_listen_dbg > 0 && u16(*static_cast<be<u16>*>(msg)) == 0x64;
-    if (dbg) { --g_listen_dbg; std::fprintf(stderr, "levels cur %08x:", cur); }
     for (ObjLink* l = c->active.get(); l; l = l->next.get()) {
         auto* lvl = addr_of(l) != 8 ? reinterpret_cast<ObjClass*>(reinterpret_cast<u8*>(l) - 0xc) : nullptr;
         auto* words = reinterpret_cast<be<u32>*>(lvl);
-        if (dbg) std::fprintf(stderr, " %08x/%x/%08x", addr_of(lvl), u32(words[0x2c / 4]), u32(words[0x44 / 4]));
         if (!u32(words[0x2c / 4])) continue;
         const u32 parent = words[0x44 / 4];
         if (cur == parent) {
@@ -103,7 +84,6 @@ void levels_listeners_call(ObjClass* c, void* msg) {
             wc->vt->slot_44(wc);
         }
     }
-    if (dbg) std::fprintf(stderr, "\n");
 }
 
 // @gow1 0013c408 @gow2 0022efb0

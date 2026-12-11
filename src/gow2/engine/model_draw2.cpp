@@ -349,17 +349,6 @@ void mesh_draw2(f32 alpha, u8* lod, ModelObj* o, u32 part, u32 group, u32 level,
     u64 bits = (u64(pass) << 63) | 0x84000;
     if (alpha < 1.0f) bits |= 0x0010000040000000ull;
     at<be<f32>>(mesh, 0xd4) = alpha;
-    {   // PC: test aid, GOWC_FADELOG
-        static const bool fade_log = std::getenv("GOWC_FADELOG") != nullptr;
-        if (fade_log && alpha < 1.0f && u32(render::g_gfx->frame) % 600 == 0) {
-            const u8* def = reinterpret_cast<const u8*>(o->def.get());
-            std::printf("[fade] frame %u obj %08x part %u group %u level %u entry %u alpha %.3f depth %.1f near %.1f far %.1f sphere %.1f %.1f %.1f r %.1f\n",
-                        u32(render::g_gfx->frame), addr_of(o), part, group, level, entry, alpha, f32(g_model_pass.depth),
-                        f32(*reinterpret_cast<const be<f32>*>(def + 0x80)), f32(*reinterpret_cast<const be<f32>*>(def + 0x84)),
-                        f32(g_model_pass.sphere[0]), f32(g_model_pass.sphere[1]), f32(g_model_pass.sphere[2]), f32(g_model_pass.sphere[3]));
-            std::fflush(stdout);
-        }
-    }
     ModelDrawRec* rec = g_model_pass.rec.get();
     if (const u32 lights = rec->lights) {
         u8* L = ptr<u8>(lights);

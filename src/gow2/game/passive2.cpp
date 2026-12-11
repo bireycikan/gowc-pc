@@ -544,15 +544,6 @@ u32 std_effects_fade_own2(u8* e, u8* c) { return std_effects_fade2(e, c, f(e, 0x
 // @gow2 000dec60
 u32 std_effects_frame2(u8* e, u8* c) {
     const u32 fl = w(e, 0x18);
-    if (static const bool dl = std::getenv("GOWC_DEADLOG") != nullptr; dl && (fl & 0xc0000000u)) {
-        // PC: test aid
-        const u32 r = (fl & 0x80000000u) ? std_effects_dead_frame2(e, c) : std_effects_fade_own2(e, c);
-        if (f32(f(e, 0x14)) < 0.034f || r)
-            std::fprintf(stderr, "[dead] %s f %u c %08x in %08x clock %.2f start %.2f len %.2f fx %08x fl %08x\n",
-                         r ? "done" : "start", u32(render::g_video.frame), addr_of(c), u32(w(c, 4)), f32(f(e, 0x14)),
-                         f32(f(e, 0x20)), f32(f(e, 0x24)), u32(w(e, 0x1c)), u32(w(e, 0x18)));
-        return r;
-    }
     if (fl & 0x80000000u) return std_effects_dead_frame2(e, c);
     if (fl & 0x40000000u) return std_effects_fade_own2(e, c);
     return 0;

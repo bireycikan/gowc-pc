@@ -76,11 +76,6 @@ u32 hv_flags(u8* hv, u32 mask) {
     for (u32 n = w(hv, 0xa8); n != head; n = w(p8(n), 0)) r |= u32(w(p8(w(p8(n), 8)), 0x2b0)) & mask;
     return r;
 }
-
-bool clr_log() {
-    static const int on = std::getenv("GOWC_CRLOG") ? 1 : 0;
-    return on != 0;
-}
 }
 
 // @gow2 00102d2c
@@ -169,12 +164,6 @@ void scr_clear_radius2(engine::C4Obj* co) {
     if (hv_flags(hv, 0x00600000u)) {
         skip = w(hv, 0x4c);
         w(o, 0x78) = skip;
-    }
-    if (clr_log()) {
-        static int n = 0;
-        if (n++ < 40)
-            std::fprintf(stderr, "[clr] cr %08x node %08x joints %d r %.2f flags %02x far %.2f near %.2f skip %08x\n",
-                         addr_of(cr), addr_of(node), count, reach0, ev[0x14], f32(f(ev, 0x18)), f32(f(ev, 0x1c)), skip);
     }
     const f32 near = f(ev, 0x1c);
     const f32 span = f32(f(ev, 0x18)) - near;
@@ -286,12 +275,6 @@ void scr_clear_radius2(engine::C4Obj* co) {
             }
             const Vec4 vel{mx * push + f32(f(t, 0xf0)), my * push + f32(f(t, 0xf4)),
                            mz * push + f32(f(t, 0xf8)), mw * push + f32(f(t, 0xfc))};
-            if (clr_log()) {
-                static int n = 0;
-                if (n++ < 40)
-                    std::fprintf(stderr, "[clr]  push %08x dist %.2f reach %.2f push %.2f -> %.2f %.2f %.2f\n",
-                                 addr_of(t), dist, reach, push, f32(vel.x), f32(vel.y), f32(vel.z));
-            }
             engine::vcall<void>(t, 11, vel, 0u);
             if (fl & 1) continue;
             u8* thv = p8(w(t, 0x1c0));

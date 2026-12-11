@@ -297,9 +297,6 @@ void act_anim_clip(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
             }
         }
     }
-    static const bool animlog = std::getenv("GOWC_EVLOG") != nullptr;
-    if (animlog) std::fprintf(stderr, "animclip inst %08x name %s clip %d anim %08x state %x\n", addr_of(in), name, clip,
-                              addr_of(anim), u32(u16(anim->state)));
     if (clip < 0) return;
 
     const u32 mode = param_value(o, 1, engine::kScriptInt);
@@ -338,7 +335,6 @@ void act_anim_clip(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     }
     engine::anim_player_clear_eval_flags(anim, 7);
     engine::anim_player_set_eval_flags(anim, anim_mode_eval_flags(mode));
-    if (animlog) std::fprintf(stderr, "animclip   mode %x speed %.2f time %.2f len %.2f\n", mode, speed, time, engine::anim_player_length(anim));
 }
 
 }
@@ -363,12 +359,6 @@ void act_message(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     const u32 type = param_value(o, 0, engine::kScriptInt);
     const u32 a = param_value(o, 1, engine::kScriptInt);
     const u32 b = param_value(o, 2, engine::kScriptInt);
-    {
-        static const bool lg = std::getenv("GOWC_EVLOG") != nullptr;
-        if (lg)
-            std::fprintf(stderr, "s71msg %s type %x a %d b %d to %08x\n", o->name ? o->name.get() : "-", type, s32(a),
-                         s32(b), addr_of(in));
-    }
     if (type == 0x3f0 &&!in->children[engine::child_slot(0x17)] &&
         engine::instance_get_callback(in, nullptr) == script_instance_callback) {
         script_instance_remove(in);

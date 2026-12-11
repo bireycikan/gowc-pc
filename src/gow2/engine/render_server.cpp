@@ -16,7 +16,6 @@ extern "C" {
 using gowc::engine::ObjClass;
 using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
-extern int g_ptdbg2;
 extern gowc::be<gowc::u32> g_007f2e4c;
 extern gowc::be<gowc::u32> g_007f2e54;
 extern gowc::be<gowc::u32> g_007f2e58;
@@ -159,15 +158,11 @@ void render_server_frame2(ObjClass* c) {
     if (g_007f2e48) game::game_view_frame2(ptr<game::GameView>(u32(g_007f2e48)));
     level_records_begin2();
     ViewportLink2* head = viewports();
-    static const bool eyelog = std::getenv("GOWC_EYELOG") != nullptr;
-    u32 eye_views = 0, eye_cam = 0, eye_flags = 0;
     for (ViewportLink2* l = head->next.get(); l != head; l = l->next.get()) {
         render::View* v = l->view.get();
         if (u32(v->_3a8) == 0) continue;
         u8* cam = first_camera2(v);
-        if (eyelog && cam && !eye_cam) { eye_cam = addr_of(cam); eye_flags = camera_flags(cam); }
         if (!cam || !(camera_flags(cam) & 0x10)) continue;
-        ++eye_views;
         auto* n = reinterpret_cast<WorldNode*>(cam);
         const Mat4* m = &n->local;
         if (s16(n->joint) != kJointNone) {
@@ -182,23 +177,6 @@ void render_server_frame2(ObjClass* c) {
         eye.w = f32(m->m[15]);
         CollHitList2 hits;
         const s32 count = coll_level_point_query2(5, 0, eye, 1, &hits);
-        if (std::getenv("GOWC_EYELOG")) {
-            static u64 last_sig = ~0ull;
-            u64 sig = u64(count);
-            for (s32 i = 0; i < count; ++i) sig = sig * 1000003u + u32(hits.e[i].mat_id) * 31u + u32(hits.e[i].group);
-            if (sig != last_sig) {
-                last_sig = sig;
-                std::fprintf(stderr, "[eye] %.1f %.1f %.1f cam %08x owner %08x joint %d zones %d:", f32(eye.x), f32(eye.y), f32(eye.z), addr_of(cam), addr_of(n->owner.get()), s32(s16(n->joint)), count);
-                for (s32 i = 0; i < count; ++i) std::fprintf(stderr, " %08x/%08x", u32(hits.e[i].group), u32(hits.e[i].mat_id));
-                std::fprintf(stderr, "\n");
-                if (std::getenv("GOWC_EYEDUMP")) {
-                    CollHitList2 again;
-                    g_ptdbg2 = 1;
-                    coll_level_point_query2(5, 0, eye, 1, &again);
-                    g_ptdbg2 = 0;
-                }
-            }
-        }
         for (s32 i = 0; i < count; ++i) {
             const CollHitEntry2& e = hits.e[i];
             const u32 o = render::effect_find_hash2(u32(e.mat_id), ptr<ObjClass>(u32(e.group)));
@@ -210,14 +188,6 @@ void render_server_frame2(ObjClass* c) {
                 render::render_effect_key_add(ptr<render::RenderEffect>(u32(*ptr<be<u32>>(o + 8))), 1, o,
                                               (f32(e.depth) + f32(e.sum)) * f32(e.scale));
             }
-        }
-    }
-    if (eyelog) {
-        static u32 last = ~0u;
-        const u32 sig = eye_views ? 1u : (eye_cam ^ eye_flags ^ 0x80000000u);
-        if (sig != last) {
-            last = sig;
-            if (!eye_views) std::fprintf(stderr, "[eye] no view with a flag-0x10 camera (first camera %08x flags %08x)\n", eye_cam, eye_flags);
         }
     }
     level_records_update2();

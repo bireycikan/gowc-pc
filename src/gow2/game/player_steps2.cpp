@@ -813,8 +813,6 @@ void player_targets2(u8* p) {
     u8* mk = p8(u32(w(hero, 0x3bc)));
     const u32 old = w(mk, 4);
     if (!(u32(w(hero, 0x168)) & 0x8000) && mark != old) {
-        if (static const bool graplog = std::getenv("GOWC_GRAPLOG") != nullptr; graplog)
-            std::fprintf(stderr, "[grap] mark %08x old %08x\n", mark, old);
         if (old && grapple_point_active2(old)) grapple_marker_off2(old);
         if (mark) grapple_marker_on2(mark);
         w(mk, 4) = mark;

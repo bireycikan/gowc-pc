@@ -423,22 +423,6 @@ void rope_skinned_update2(SkinnedRope* r) {
     r->frame = u32(render::g_video.frame);
     rope_simulate2(r);
     rope_update_bounds2(r);
-    static const int ropelog = [] { const char* e = std::getenv("GOWC_ROPELOG"); return e ? std::atoi(e) : 0; }();
-    if (ropelog > 0 && u32(r->frame) % u32(ropelog) == 0) {   // PC: test aid
-        const u32 in = addr_of(r->instance.get());
-        const u32 d = in ? u32(*ptr<be<u32>>(in + 0x1c)) : 0u;
-        const s32 n = s32(r->count);
-        const RopePoint* p = r->points.get();
-        if (p && n > 0) {
-            const RopePoint* m = p + n / 2;
-            const RopePoint* l = p + (n - 1);
-            std::fprintf(stderr, "[rope] %08x [%s] n %d fl %x len %.1f p0 %.0f %.0f %.0f mid %.0f %.0f %.0f end %.0f %.0f %.0f\n",
-                         addr_of(r), d ? ptr<const char>(d + 8) : "?", n, u32(r->flags), f32(r->length) * 16.0f,
-                         f32(p->pos.x) * 16.0f, f32(p->pos.y) * 16.0f, f32(p->pos.z) * 16.0f, f32(m->pos.x) * 16.0f,
-                         f32(m->pos.y) * 16.0f, f32(m->pos.z) * 16.0f, f32(l->pos.x) * 16.0f, f32(l->pos.y) * 16.0f,
-                         f32(l->pos.z) * 16.0f);
-        }
-    }
 }
 
 namespace {

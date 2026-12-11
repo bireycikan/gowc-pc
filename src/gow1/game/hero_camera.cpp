@@ -827,29 +827,6 @@ extern engine::ChannelDesc g_pad_desc_free, g_pad_desc_viewer, g_pad_desc_play, 
 
 // @gow1 00055db0
 void hero_cam_frame(u8* cam) {
-    if (static const bool log = std::getenv("GOWC_CAMLOG") != nullptr; log) {
-        static u32 n = 0;
-        if (n++ % 60 == 0) {
-            auto* hm = reinterpret_cast<CamMode*>(mode_at(cam, at<be<s32>>(cam, kHead)));
-            const engine::Mat4& l = game_cam(cam)->local;
-            std::fprintf(stderr, "s81cam st %u vol '%s' last '%s' head %d vol %08x on %u local %.1f %.1f %.1f fwd %.2f %.2f %.2f\n",
-                         u32(u16(at<be<u16>>(cam, 2))), reinterpret_cast<const char*>(cam + 0x7a8),
-                         reinterpret_cast<const char*>(cam + 0x7c0), s32(at<be<s32>>(cam, kHead)),
-                         addr_of(hm->volume.get()), u32(g_cam_volumes_on), f32(l.m[12]), f32(l.m[13]), f32(l.m[14]),
-                         f32(l.m[8]), f32(l.m[9]), f32(l.m[10]));
-            if (engine::Camera* vc = hm->volume.get()) {
-                const engine::CameraParams& q = cam_params(vc);
-                const engine::Mat4& vw = cam_node_world(vc);
-                std::fprintf(stderr, "s81cam  fl %08x pm %u ym %u follow %.2f r0 %.2f %.2f r1 %.2f %.2f pr %.1f yr %.1f r2 %.2f %.2f r3 %.2f %.2f damp %.2f off %.2f %.2f %.2f curve %08x t %.3f jump %u drop %.1f base %.1f pt %.1f %.1f %.1f yaw %.1f pitch %.1f vol@ %.1f %.1f %.1f\n",
-                             u32(q.flags), u32(u16(q.pitch_mode)), u32(u16(q.yaw_mode)), f32(q.follow), f32(q.range0_max),
-                             f32(q.range0_min), f32(q.range1_max), f32(q.range1_min), f32(q.pitch_range), f32(q.yaw_range),
-                             f32(q.range2_max), f32(q.range2_min), f32(q.range3_min), f32(q.range3_max), f32(q.damping),
-                             f32(q.offset[0]), f32(q.offset[1]), f32(q.offset[2]), addr_of(hm->curve.get()), f32(hm->curve_t),
-                             u32(hm->jump), f32(hm->drop), f32(hm->base_y), f32(hm->look.point[0]), f32(hm->look.point[1]),
-                             f32(hm->look.point[2]), f32(hm->look.yaw), f32(hm->look.pitch), f32(vw.m[12]), f32(vw.m[13]), f32(vw.m[14]));
-            }
-        }
-    }
     cam_restore_local(cam);
     auto* js = ptr<engine::ChannelSet>(u32(at<be<u32>>(cam, 0x864)));
     switch (u16(at<be<u16>>(cam, 2))) {

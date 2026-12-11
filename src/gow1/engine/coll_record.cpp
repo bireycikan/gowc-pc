@@ -296,28 +296,6 @@ void sheet_hide(SheetShape* s, s32 i, u32 bits) {
     c->vt->deactivate(c, &l->hdr);
 }
 
-void s47_sheet_log(SheetShape* s, u32 bits) {
-    static u32 sheets[8];
-    static char last[8][2048];
-    s32 k = 0;
-    while (k < 8 && sheets[k] && sheets[k] != addr_of(s)) ++k;
-    if (k == 8) return;
-    sheets[k] = addr_of(s);
-    char buf[2048];
-    s32 at = std::snprintf(buf, sizeof buf, "seen %llx:", (unsigned long long)u64(s->_150));
-    const s32 n = u16(s->n70);
-    for (s32 i = 0; i < n && at < 1900; ++i) {
-        const char* name = reinterpret_cast<const char*>(s->p6c.get()) + 0x18 * i;
-        ObjClass* l = sheet_linked(s, i);
-        if (!l) { at += std::snprintf(buf + at, sizeof buf - at, " %s=-", name); continue; }
-        at += std::snprintf(buf + at, sizeof buf - at, " %s=%c%x", name, (u16(l->hdr.state) & kObjStateActive) ? 'A' : 'i',
-                            level_view_mask(l));
-    }
-    if (std::strcmp(buf, last[k]) == 0) return;
-    std::memcpy(last[k], buf, sizeof buf);
-    std::fprintf(stderr, "s47sheet: f %u sheet %08x bits %x %s\n", u32(s32(render::g_video.frame)), addr_of(s), bits, buf);
-}
-
 // @gow1 001aacc4
 void sheet_view_pass(CollShape* cs, u32 bits) {
     auto* s = static_cast<SheetShape*>(cs);
@@ -340,7 +318,6 @@ void sheet_view_pass(CollShape* cs, u32 bits) {
         level_view_mask_set(l, bits, 0xffffffffu);
     }
     sheet_level_leave();
-    if (std::getenv("GOWC_S47")) s47_sheet_log(s, bits);
 }
 
 // @gow1 001aa9c4
@@ -456,48 +433,6 @@ void sheet_view_at(CollShape* cs, Vec4 eye, u32 bits) {
     const f32 x = eye.x, y = eye.y, z = eye.z;
     sheet_level_enter(s);
     const s32 n = u16(*reinterpret_cast<be<u16>*>(s->data.get() + 0x5c));
-    if (std::getenv("GOWC_S47")) {
-        static u32 dumped[16];
-        s32 k = 0;
-        while (k < 16 && dumped[k] && dumped[k] != addr_of(s)) ++k;
-        auto* boxes = reinterpret_cast<SheetZoneBox*>(s->p8c.get());
-        if (k < 16 && !dumped[k]) {
-            dumped[k] = addr_of(s);
-            for (s32 i = 0; i < n; ++i) {
-                const SheetZoneBox& b = boxes[i];
-                const u8* lp = s->p68.get() + (u32(b.list) << 1);
-                std::fprintf(stderr, "s47box: sheet %08x %d [%.1f %.1f %.1f]-[%.1f %.1f %.1f] list %x hdr %x recs %u\n", addr_of(s), i,
-                             f32(b.min[0]), f32(b.min[1]), f32(b.min[2]), f32(b.max[0]), f32(b.max[1]), f32(b.max[2]), u32(b.list),
-                             u32(*reinterpret_cast<const be<u16>*>(lp)), u32(*reinterpret_cast<const be<u16>*>(lp + 2)));
-                const u8* r = lp + 4;
-                const u32 nrec = *reinterpret_cast<const be<u16>*>(lp + 2);
-                for (u32 q = 0; q < nrec; ++q) {
-                    const u32 ty = *reinterpret_cast<const be<u16>*>(r), cnt = *reinterpret_cast<const be<u16>*>(r + 2);
-                    r += 4;
-                    std::fprintf(stderr, "s47rec:   type %u count %u:", ty, cnt);
-                    if (ty < 4) {
-                        for (u32 j = 0; j < cnt && j < 24; ++j) std::fprintf(stderr, " %u", u32(*reinterpret_cast<const be<u16>*>(r + 2 * j)));
-                        r += 2 * cnt;
-                    } else {
-                        r = ptr<u8>(zone_record_skip(addr_of(r), ty, cnt));
-                    }
-                    std::fprintf(stderr, "\n");
-                }
-            }
-        }
-        u32 in = 0;
-        for (s32 i = 0; i < n && i < 32; ++i) {
-            const SheetZoneBox& b = boxes[i];
-            if (f32(b.min[0]) <= x && f32(b.max[0]) >= x && f32(b.min[1]) <= y && f32(b.max[1]) >= y && f32(b.min[2]) <= z &&
-                f32(b.max[2]) >= z)
-                in |= 1u << i;
-        }
-        static u32 last_in[16];
-        if (k < 16 && (last_in[k] != in || (u32(render::g_video.frame) % 600) == 0)) {
-            last_in[k] = in;
-            std::fprintf(stderr, "s47at: f %d sheet %08x eye %.1f %.1f %.1f in %x\n", s32(render::g_video.frame), addr_of(s), x, y, z, in);
-        }
-    }
     for (s32 pass = 0; pass < 2; ++pass) {
         const u32 skip = pass ? 8u : ~8u;
         auto* boxes = reinterpret_cast<SheetZoneBox*>(s->p8c.get());

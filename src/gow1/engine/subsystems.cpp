@@ -135,22 +135,6 @@ void frame_timing_update() {
     fr.step = step;
     fr.scaled_step = step * f32(fr.scale_a) * f32(fr.scale_b);
     pc_frame_step(step);
-    // PC: diagnostics, GOWC_TICKLOG
-    static const bool ticklog = std::getenv("GOWC_TICKLOG") != nullptr;
-    if (ticklog) {
-        static u64 t0 = 0, n = 0;
-        static double sum = 0.0, sum_scaled = 0.0;
-        sum += double(f32(fr.step));
-        sum_scaled += double(f32(fr.scaled_step));
-        if (++n % 300 == 0) {
-            const u64 now = platform::system_time_us();
-            if (t0) gowc::log("[tick] 300 frames in %.0f ms, game time %.0f ms (scaled %.0f), step %.4f scaled %.4f divisor %d\n",
-                              double(now - t0) / 1000.0, sum * 1000.0, sum_scaled * 1000.0,
-                              double(f32(fr.step)), double(f32(fr.scaled_step)), s32(fr.divisor));
-            t0 = now;
-            sum = sum_scaled = 0.0;
-        }
-    }
 }
 
 // @gow1 001d93d4

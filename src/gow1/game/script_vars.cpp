@@ -131,29 +131,11 @@ void global_data_write(engine::ScriptVarTable*, u16 index, u32 value) {
 // @gow1 000186b4 @gow2-open 000178ac
 void level_data_read(engine::ScriptVarTable*, u16 index, be<u32>* out) {
     *out = u32(level_var(index)->value);
-    static const bool varget = std::getenv("GOWC_VARGET") != nullptr;
-    if (varget) {
-        static u32 seen[0x500];
-        static bool init = false;
-        if (!init) {
-            for (u32& v : seen) v = 0xdeadbeefu;
-            init = true;
-        }
-        const u32 slot = index + u32(record_of_running().words[6]);
-        if (slot < 0x500 && seen[slot] != u32(*out)) {
-            seen[slot] = u32(*out);
-            std::fprintf(stderr, "varget LD slot %u (i%u + %u) = %d\n", slot, u32(index), slot - index, s32(u32(*out)));
-        }
-    }
 }
 
 // @gow1 0001bd04 @gow2-open 0001b684
 void level_data_write(engine::ScriptVarTable*, u16 index, u32 value) {
     level_var(index)->value = value;
-    static const bool varget = std::getenv("GOWC_VARGET") != nullptr;
-    if (varget)
-        std::fprintf(stderr, "varput LD slot %u (i%u) = %d\n", u32(index) + u32(record_of_running().words[6]), u32(index),
-                     s32(value));
 }
 
 // @gow1 0034d880

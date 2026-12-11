@@ -51,17 +51,6 @@ void instance_def_release2(Instance* in);
 }
 
 namespace gowc::game {
-void group_log2(const char* what, u32 g) {
-    static const bool on = std::getenv("GOWC_GRPLOG") != nullptr;
-    if (!on || !g) return;
-    auto rd = [](u32 a) { return u32(*ptr<be<u32>>(a)); };
-    const u32 ow = rd(g + 8);
-    const u32 ld = ow ? rd(ow + 0x7c) : 0u;
-    s32 n = 0;
-    for (u32 e = rd(g + 0x14); e != g + 0x14 && n < 999; e = rd(e)) ++n;
-    std::fprintf(stderr, "[grp] %s %08x key %08x owner %08x [%.24s] active %u ents %d\n", what, g, rd(g + 0xc), ow,
-                 ld ? ptr<const char>(ld + 0x34) : "-", rd(g + 0x10), n);
-}
 void script_groups_destroy2(u32 head, u32 level);
 void stream_write2(const void* src, u32 n);
 void instance_set_save_mode2(engine::Instance* in, s32 mode);
@@ -534,8 +523,6 @@ void level_handlers_save2(u8* rec) {
         const u32 o = *ptr<be<u32>>(u32(w(rec, 0x74)) + 4 * u32(i));
         if (!o) continue;
         auto* h = ptr<LevelScriptObj>(o);
-        if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(h->name.get(), kl))   // PC: test aid
-            std::fprintf(stderr, "[keep] save rec %d %s fired %.2f\n", s32(s16(at<be<s16>>(rec, 0x70))), h->name.get(), f32(h->fired_at));
         h->vt->message(h, nullptr, 7);
         const u32 in = w(p8(o), 0x5c);
         if (!in || in == last) continue;
@@ -700,11 +687,6 @@ void group_entities_write(u8* g) {
     u8* head = g + 0x14;
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
         auto* e = ptr<ScriptEntity>(n);
-        if (std::getenv("GOWC_GRPLOG")) {
-            const u32 in = w(e, 0x18), d = in ? u32(w(p8(in), 0x1c)) : 0u;
-            std::fprintf(stderr, "[grp]   ent %08x obj %08x inst %08x [%s] level %08x\n", n, u32(w(e, 0x1c)), in, d ? ptr<const char>(d + 8) : "-",
-                         u32(w(e, 0x24)));
-        }
         if (const u32 ob = w(e, 0x1c)) {
             auto* o = ptr<ScriptObj>(ob);
             write_byte(u8(o->vt->kind(o)));
@@ -732,7 +714,6 @@ void record_write2(u8* rec, u8* slot, s32 destroy) {
     u8* groups = rec + 0x20;
     write_word(u32(list_length2(groups)));
     for (u32 n = w(groups, 0); n != addr_of(groups); n = w(p8(n), 0)) {
-        group_log2("recsave", n);
         write_word(w(p8(n), 0xc));
         group_entities_write(p8(n));
     }
@@ -743,19 +724,14 @@ void record_write2(u8* rec, u8* slot, s32 destroy) {
 // @gow2 000f599c
 void script_groups_write2(s32 destroy) {
     u8* head = g_00575260;
-    if (std::getenv("GOWC_GRPLOG")) std::fprintf(stderr, "[grp] write count %d (list %d)\n", list_length2(head) - 1, list_length2(head));
     write_word(u32(list_length2(head) - 1));
     for (u32 n = w(head, 0); n != addr_of(head); n = w(p8(n), 0)) {
         u8* g = p8(n);
         if (const u32 lv = w(g, 8)) {
             u8* slot = p8(u32(g_00576644));
             const u32 zone = (u32(w(slot, 0x1c)) & 4) ? u32(w(slot, 0x14)) : 0u;
-            if (zone != u32(w(p8(lv), 0x88))) {
-                group_log2("skip", n);
-                continue;
-            }
+            if (zone != u32(w(p8(lv), 0x88))) continue;
         }
-        group_log2("save", n);
         write_word(w(g, 0xc));
         group_entities_write(g);
     }
@@ -1020,7 +996,6 @@ void groups_read(u8* head, s32 n) {
             w(e, 4) = etail;
             w(p8(etail), 0) = addr_of(e);
         }
-        group_log2("read", addr_of(g));
     }
 }
 }
@@ -1060,7 +1035,6 @@ void record_read2(u8* rec, u8* slot) {
 // @gow2 000f696c
 void script_groups_read2() {
     const s32 n = read_count();
-    if (std::getenv("GOWC_GRPLOG")) std::fprintf(stderr, "[grp] read count %d\n", n);
     groups_read(g_00575260, n);
 }
 

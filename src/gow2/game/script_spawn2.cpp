@@ -18,8 +18,6 @@
 #include "gow2/game/level_system2.h"
 #include "sdk/libc.h"
 
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
-
 namespace gowc::engine { void instance_def_release2(Instance* in); }
 namespace gowc::game { void entity_release2(gowc::u32 e); }
 namespace gowc::game { void entity_pool2_free2(void* p); }
@@ -125,11 +123,6 @@ void script_entity_return2(ScriptEntity* e, void* world) {
         saved = reinterpret_cast<SavedObj*>(e->obj.get());
     }
     engine::Instance* in = saved->vt->respawn(saved, level, &e->joint, &e->id);
-    if (std::getenv("GOWC_GRPLOG")) {
-        const u32 d = in ? u32(*reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(in) + 0x1c)) : 0u;
-        std::fprintf(stderr, "[grp] return entity %08x level %08x -> inst %08x [%s] id %u\n", addr_of(e), addr_of(level), addr_of(in),
-                     d ? ptr<const char>(d + 8) : "-", u32(u16(e->id)));
-    }
     e->instance = in;
     if (in) {
         engine::instance_set_callback(in, script_instance_callback2, addr_of(e));
@@ -182,16 +175,6 @@ void script_group_level_message2(engine::InstanceLevel* l, void* msg, u32 group)
     const u32 game = *reinterpret_cast<be<u32>*>(g_00577c30 + 0xa0);
     if (!u32(*ptr<be<u32>>(game + 0x3a8)) || !group) return;
     auto* g = ptr<ScriptGroup>(group);
-    if (std::getenv("GOWC_LVLLOG")) {
-        const u32 ld = u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(l) + 0x7c));
-        std::fprintf(stderr, "[group] msg %x level %08x [%.24s] group %08x active %u\n", u32(u16(*static_cast<const be<u16>*>(msg))), addr_of(l),
-                     ld ? ptr<const char>(ld + 0x34) : "?", group, u32(g->active));
-        void* bt[14];
-        const unsigned short n = RtlCaptureStackBackTrace(0, 14, bt, nullptr);
-        std::fprintf(stderr, "[group] bt");
-        for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-        std::fprintf(stderr, "\n");
-    }
     switch (u16(*static_cast<const be<u16>*>(msg))) {
     case 0x79:
         if (!u32(g->active)) script_group_activate2(g);
@@ -506,10 +489,6 @@ void script_entity_add2(ScriptEntity* e) {
     }
     ScriptGroup* g = script_group_alloc2(0x1c);
     script_group_construct(g, ptr<ObjClass>(level));
-    {
-        void group_log2(const char* what, u32 g);
-        group_log2("new", addr_of(g));
-    }
     engine::instance_level_set_callback(ptr<engine::InstanceLevel>(level), bfn<void(engine::InstanceLevel*, void*, u32)>::to_addr(script_group_level_message2), addr_of(g));
     ListHead* last = groups->prev.get();
     groups->prev = &g->link;
@@ -607,9 +586,6 @@ Instance* script_spawn2(void* spawner, const engine::Mat4* xform, u32 hash, u32 
                 d->data = data;
                 return d;
             };
-            if (std::getenv("GOWC_SPAWNLOG") && behaviour_count > 0)   // PC: test aid
-                std::fprintf(stderr, "spawn2: in %08x beh %s type %d hfsm link %08x\n", addr_of(in), behaviours[0].name.get(),
-                             s32(s8(behavior::find2(behaviours[0].name.get()))), link);
             if (behaviour_count > 0) {
                 while (link) {
                     auto* h = link == 0x14 ? nullptr : ptr<u8>(link - 0x18);
@@ -801,18 +777,11 @@ void player_entity_thaw2(const char* name) {
 // @gow2 00020e44
 u32 script_instance_end2(engine::Instance* in) {
     ScriptEntity* e = script_entity_of2(addr_of(in), nullptr);
-    static const bool endlog = std::getenv("GOWC_ENDLOG") != nullptr;   // PC: test aid
-    if (endlog) {
-        const u32 d = in ? u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(in) + 0x1c)) : 0u;
-        std::fprintf(stderr, "[end] %s inst %08x entity %08x id %d flags %x\n", d ? ptr<const char>(d + 8) : "-", addr_of(in),
-                     addr_of(e), e ? s32(u16(e->id)) : -1, e ? u32(e->flags) : 0u);
-    }
     if (!e || (u32(e->flags) & 0x10)) return 0;
     ListHead* list = reinterpret_cast<ListHead*>(g_0057524c + 0x38);
     for (ListHead* n = list->next.get(); n != list; n = n->next.get()) {
         auto* o = ptr<LevelScriptObj>(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<u8*>(n) + 8)));
         if (listener_takes2(addr_of(o), u16(e->id))) {
-            if (endlog) std::fprintf(stderr, "[end]   heard by %s\n", o->name.get());
             o->vt->message(o, e, 6);
         }
     }

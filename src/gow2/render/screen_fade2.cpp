@@ -202,11 +202,3 @@ void fade_stop2() {
 }
 
 }
-
-extern "C" gowc::u8 b130_fade_dump(gowc::f32* out) {
-    auto& f = *reinterpret_cast<gowc::be<gowc::f32>*>(gowc::render::g_renderer_state + 0x34548);
-    const gowc::be<gowc::f32>* c = &f;
-    for (int i = 0; i < 4; ++i) out[i] = c[i];
-    out[4] = gowc::f32(gowc::s32(*reinterpret_cast<gowc::be<gowc::s32>*>(gowc::render::g_renderer_state + 0x34544)));
-    return 0;
-}

@@ -297,13 +297,6 @@ void hfsm_def_construct2(HfsmDef* o, u8* p) {
     }
     o->flags = *reinterpret_cast<be<u16>*>(p + 0x1c);
     o->owned = 0;
-    if (std::getenv("GOWC_HFSMLOG")) {   // PC: test aid
-        const u8* d = o->data.get();
-        std::fprintf(stderr, "hfsmdef %.16s id %u -> type %d %s flags %x data", reinterpret_cast<const char*>(p + 4), u32(o->id), s32(o->type),
-                     behavior::name2(o->type), u32(u16(o->flags)));
-        for (u32 i = 0; d && i < 16 && i + 4 <= size; i += 4) std::fprintf(stderr, " %08x", u32(*reinterpret_cast<const be<u32>*>(d + i)));
-        std::fprintf(stderr, "\n");
-    }
 }
 
 // @gow2 0022e5a0

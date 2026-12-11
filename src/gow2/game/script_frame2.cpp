@@ -335,33 +335,16 @@ u32 trigger_listeners2(u32 key, s32 sub, s32 first) {
     return 0;
 }
 
-// PC: test aid, GOWC_TRIGLOG
 // @gow2 00020154
-static const char* trig_log_part() {
-    static const char* p = std::getenv("GOWC_TRIGLOG");
-    return p;
-}
-static void trig_log(const char* what, u32 e, u32 o, s32 takes) {
-    const char* part = trig_log_part();
-    const char* n = ptr<LevelScriptObj>(o)->name.get();
-    if (!part || !n || !std::strstr(n, part)) return;
-    std::fprintf(stderr, "triglog %s %s entity %08x id %u takes %d t %.2f\n", what, n, e,
-                 u32(u16(*ptr<be<u16>>(e + 0x22))), takes, f32(g_00575268));
-}
-
 void trigger_entered2(u32 e, u32 key, s32 sub) {
     const s16 s = s16(sub);
     bool noted = false;
     for (u32 o = trigger_listeners2(key, s, 1); o; o = trigger_listeners2(key, s, 0)) {
-        if (trig_log_part()) trig_log("point", e, o, listener_takes2(o, *ptr<be<u16>>(e + 0x22)));
         if (!listener_takes2(o, *ptr<be<u16>>(e + 0x22))) continue;
         if (!noted) {
             noted = true;
             if (entity_trigger_note2(e, key, s, g_005708e8) == 0) return;
         }
-        if (trig_log_part())   // PC: test aid
-            trig_log(u32(g_005752d0) == 0 && !(u32(*ptr<be<u32>>(e + 0x28)) & 1) ? "point-msg2" : "point-held", e, o,
-                     s32(u32(g_005752d0)) * 16 + s32(u32(*ptr<be<u32>>(e + 0x28)) & 0xf));
         if (u32(g_005752d0) == 0 && !(u32(*ptr<be<u32>>(e + 0x28)) & 1)) {
             auto* so = ptr<ScriptObj>(o);
             so->vt->message(so, ptr<void>(e), 2);
@@ -379,7 +362,6 @@ s32 followed_sweep_report2() {
     const s16 sub = s16(u16(*ptr<be<u16>>(u32(hit.material) + 2)));
     for (s32 what : {2, 4}) {
         for (u32 o = trigger_listeners2(key, sub, 1); o; o = trigger_listeners2(key, sub, 0)) {
-            if (trig_log_part()) trig_log(what == 2 ? "sweep" : "sweep-out", e, o, listener_takes2(o, *ptr<be<u16>>(e + 0x22)));
             if (!listener_takes2(o, *ptr<be<u16>>(e + 0x22))) continue;
             if (entity_names_handler2(ptr<void>(e), ptr<LevelScriptObj>(o))) continue;
             auto* so = ptr<ScriptObj>(o);
@@ -410,8 +392,6 @@ u32 handler_may_run2(u32 o) { return handler_param2(o, 0x80, engine::kScriptBool
 
 // @gow2 0001edb0
 void timer_run2(u32 obj, u32 entity) {
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(ptr<LevelScriptObj>(obj)->name.get(), fl))
-        std::fprintf(stderr, "[timer] %s may %d\n", ptr<LevelScriptObj>(obj)->name.get(), s32(handler_may_run2(obj)));   // PC: test aid
     if (s32(handler_may_run2(obj)) == 0) return;
     handler_param2(obj, 0x88, engine::kScriptNone);
     auto* so = ptr<ScriptObj>(obj);
@@ -428,18 +408,6 @@ void script_call_run2(Link* n) {
     ScriptEntity* ent = script_entity_of2(in, nullptr);
     g_005752d8 = addr_of(ent);
     Link* list = link_at(g_0057524c + 0x40);
-    static const bool calllog = std::getenv("GOWC_CALLLOG") != nullptr;
-    bool show = false;
-    if (calllog) {
-        static u32 last[4] = {~0u, 0, 0, 0};
-        const u32 cur[4] = {u32(u16(*ptr<be<u16>>(call + 8))), u32(word_at(call, 0xc)), u32(word_at(call, 0x10)),
-                            u32(word_at(call, 0x14))};
-        if (std::memcmp(cur, last, sizeof cur) != 0) {
-            std::memcpy(last, cur, sizeof cur);
-            std::fprintf(stderr, "[call] ev %x args %x %x %x inst %08x:", cur[0], cur[1], cur[2], cur[3], in);
-            show = true;
-        }
-    }
     for (Link* p = list->next.get(); p != list; p = p->next.get()) {
         const u32 o = reinterpret_cast<ValueNode2*>(p)->value;
         auto& at = *ptr<be<s32>>(o + 0xa0);
@@ -450,14 +418,12 @@ void script_call_run2(Link* n) {
             id = engine::script_eval(code, u32(*code) + u32(s32(at)), 1);
         }
         if (u32(id) != u32(u16(*ptr<be<u16>>(call + 8)))) continue;
-        if (show) std::fprintf(stderr, " %s", ptr<LevelScriptObj>(o)->name.get());
         g_0057523c = word_at(call, 0xc);
         g_00575240 = word_at(call, 0x10);
         g_00575244 = word_at(call, 0x14);
         auto* so = ptr<ScriptObj>(o);
         so->vt->message(so, ent, 5);
     }
-    if (show) std::fprintf(stderr, "\n");
 }
 
 // @gow2 00021d94
@@ -521,18 +487,6 @@ void entity_frame2(u32 e) {
     if (!(f & 0x10) && !(f & 2) && in && (u16(*ptr<be<u16>>(in + 4)) & 4)) {
         engine::Vec4 pos;
         script_entity_pos2(&pos, e);
-        {   // PC: test aid, GOWC_TRIGNEAR
-            static const char* near_env = std::getenv("GOWC_TRIGNEAR");
-            static f32 nx = 0, ny = 0, nz = 0, nr = -1;
-            static u32 tick = 0;
-            if (near_env && nr < 0 && std::sscanf(near_env, "%f %f %f %f", &nx, &ny, &nz, &nr) != 4) nr = 0;
-            if (near_env && nr > 0) {
-                const f32 dx = f32(pos.x) - nx, dy = f32(pos.y) - ny, dz = f32(pos.z) - nz;
-                if (dx * dx + dy * dy + dz * dz < nr * nr && (++tick % 20) == 0)
-                    std::fprintf(stderr, "trignear entity %08x id %u at %.0f %.0f %.0f\n", e,
-                                 u32(u16(*ptr<be<u16>>(e + 0x22))), f32(pos.x), f32(pos.y), f32(pos.z));
-            }
-        }
         CollHitList2 hits;
         const s32 n = coll_level_point_query2(3, 0xff9ce00fu, pos, 0, &hits);
         for (s32 i = 0; i < n; ++i) trigger_entered2(e, hits.e[i].owner, s32(u32(hits.e[i].mat_id)));
@@ -655,13 +609,6 @@ void groups_frame2() {
     if (fo && u32(g_0057795c) != 0 && !(u32(word_at(fo, 0x28)) & 0x10)) {
         engine::Vec4 pos;
         script_entity_pos2(&pos, fo);
-        if (trig_log_part()) {   // PC: test aid
-            static u32 n = 0;
-            if (++n % 30 == 0)
-                std::fprintf(stderr, "triglog follow %08x id %u %.0f %.0f %.0f skip %u t %.2f\n", fo,
-                             u32(u16(*ptr<be<u16>>(fo + 0x22))), f32(pos.x), f32(pos.y), f32(pos.z),
-                             u32(g_005752b0), f32(g_00575268));
-        }
         if (u32(g_005752b0) != 0) {
             g_005752b0 = 0;
         } else {
@@ -852,16 +799,6 @@ void script_entities_frame2() {
 
 // @gow2 0001fc8c
 void script_event_post2(u32 event, u32 arg, u32 a, u32 b, u32 instance) {
-    if (static const char* ml = std::getenv("GOWC_MOVELOG"); ml && (event == 0x40b || event == 0x417)) {
-        const char* nm = "?";
-        static char buf[1024];
-        std::strncpy(buf, ml, sizeof buf - 1);
-        for (char* t = std::strtok(buf, ","); t; t = std::strtok(nullptr, ","))
-            if (engine::name_hash(t, 0) == arg) { nm = ml + (t - buf); break; }
-        char one[64] = {};
-        for (u32 i = 0; i < 63 && nm[i] && nm[i] != ','; ++i) one[i] = nm[i];
-        std::fprintf(stderr, "[move] %s %08x inst %08x %s\n", event == 0x40b ? "start" : "end", arg, instance, one);
-    }
     if (s32(*reinterpret_cast<be<s32>*>(g_0058c6d0)) == 0) return;
     u32 target = 0;
     if (instance) {

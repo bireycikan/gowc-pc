@@ -35,8 +35,6 @@ namespace {
 
 namespace bd = gowc::platform::bindings;
 
-const bool g_log = std::getenv("GOWC_BTNLOG") != nullptr;
-
 enum class Kind : u8 {
     Face,
     Rotate,
@@ -211,12 +209,6 @@ bool prompt_shape(PromptRun& r, const ShapeLook& s, const SBox& box) {
 void prompt_icon(const PromptRun& r, int action, const SBox& b, f32 alpha) {
     if (!b.ok() || alpha <= 0.0f) return;
     platform::overlay::add_icon(action, b.x0, b.y0, b.x1, b.y1, alpha, false, r.tint[0], r.tint[1], r.tint[2]);
-    if (g_log) {
-        static int n = 0;
-        if (n++ < 3000)
-            std::fprintf(stderr, "[k3] prompt %s icon %d box %.4f %.4f %.4f %.4f alpha %.2f tint %.2f\n", r.def->name,
-                         action, b.x0, b.y0, b.x1, b.y1, alpha, r.tint[0]);
-    }
 }
 
 void prompt_done(const PromptRun& r) {
@@ -334,11 +326,6 @@ bool pc_marker_part(const void* owner, f32 x, f32 y, f32 z, f32 r, render::View*
     it->serial = serial;
     const SBox b = square(sx, sy, rw * 0.24f);
     platform::overlay::add_icon(bd::kCircle, b.x0, b.y0, b.x1, b.y1, 1.0f);
-    if (g_log) {
-        static int n = 0;
-        if (n++ < 2000)
-            std::fprintf(stderr, "[k3] marker %08x at %.1f %.1f %.1f r %.2f -> %.4f %.4f rw %.4f\n", a, x, y, z, r, sx, sy, rw);
-    }
     return true;
 }
 
@@ -387,12 +374,6 @@ const MovieInfo& movie_info(FlashPlayer* p) {
         for (int i = 0; i < int(sizeof kNamed / sizeof *kNamed); ++i)
             if (u8* s = flash_sprite_find(p, kNamed[i].name)) {
                 it->second.defs.emplace(addr_of(s), i);
-                if (g_log) {
-                    const u8* d = s;
-                    std::fprintf(stderr, "[btn] movie %08x %s def %08x w %u words %08x %08x\n", addr_of(p->movie.get()),
-                                 kNamed[i].name, addr_of(s), u32(*reinterpret_cast<const be<u16>*>(d + 0xa)),
-                                 u32(*reinterpret_cast<const be<u32>*>(d + 8)), u32(*reinterpret_cast<const be<u32>*>(d + 12)));
-                }
             }
     }
     return it->second;
@@ -420,12 +401,6 @@ void add_box(FlashPlayer* p, const Mat4* m, f32 cx, f32 cy, f32 hw, f32 hh, int 
     const f32 r = unit(s16(u16(cx4[0]))), g = unit(s16(u16(cx4[1]))), b = unit(s16(u16(cx4[2])));
     platform::overlay::add_icon(action, std::fmin(ax, bx), std::fmin(ay, by), std::fmax(ax, bx), std::fmax(ay, by), alpha,
                                 false, r, g, b);
-    if (g_log) {
-        static int n = 0;
-        if (n++ < 100000)
-            std::fprintf(stderr, "[btn] icon %d box %.4f %.4f %.4f %.4f alpha %.2f rgb %.2f %.2f %.2f\n", action,
-                         std::fmin(ax, bx), std::fmin(ay, by), std::fmax(ax, bx), std::fmax(ay, by), alpha, r, g, b);
-    }
 }
 
 int symbol_action(const u8* shape, u32 parts) {
@@ -545,13 +520,6 @@ bool pc_button_shape(FlashPlayer* p, const u8* shape, const Mat4* m, const be<u1
         const ShapeLook s = look(p, shape, cx);
         const SBox box = shape_box(p, shape, m);
         const bool out = prompt_shape(r, s, box);
-        if (g_log) {
-            static std::unordered_map<u64, int> seen;
-            if (seen.emplace((u64(addr_of(shape)) << 8) | u64(r.def - kPrompts), 0).second)
-                std::fprintf(stderr, "[k3] %s shape idx %u parts %u c0 %08x t0 %08x cx %d %d %d %d box %.4f %.4f %.4f %.4f %s\n",
-                             r.def->name, u32(*reinterpret_cast<const be<u16>*>(shape)), s.parts, s.c0, s.t0, s.cx[0],
-                             s.cx[1], s.cx[2], s.cx[3], box.x0, box.y0, box.x1, box.y1, out ? "out" : "kept");
-        }
         return out;
     }
     {
@@ -582,19 +550,6 @@ bool pc_button_shape(FlashPlayer* p, const u8* shape, const Mat4* m, const be<u1
     }
     const u32 parts = shape_parts(p, shape);
     const int action = g_last_disc && g_last_player == p ? symbol_action(shape, parts) : -100;
-    if (g_log) {
-        static std::unordered_map<u32, int> seen;
-        if (seen.emplace(addr_of(shape), 0).second) {
-            const u8* pp = ptr<u8>(u32(*reinterpret_cast<const be<u32>*>(shape + 4)));
-            const SBox bx = shape_box(p, shape, m);
-            std::fprintf(stderr, "[btn] shape %08x movie %08x idx %u parts %u c0 %08x t0 %08x c1 %08x t1 %08x disc-before %d action %d box %.3f %.3f %.3f %.3f cx %d %d %d %d\n",
-                         addr_of(shape), addr_of(p->movie.get()), u32(*reinterpret_cast<const be<u16>*>(shape)), parts,
-                         u32(*reinterpret_cast<const be<u32>*>(pp)), u32(*reinterpret_cast<const be<u32>*>(pp + 4)),
-                         parts > 1 ? u32(*reinterpret_cast<const be<u32>*>(pp + 8)) : 0u,
-                         parts > 1 ? u32(*reinterpret_cast<const be<u32>*>(pp + 12)) : 0u, int(g_last_disc), action,
-                         bx.x0, bx.y0, bx.x1, bx.y1, s16(u16(cx[0])), s16(u16(cx[1])), s16(u16(cx[2])), s16(u16(cx[3])));
-        }
-    }
     if (action < 0) {
         g_last_disc = is_disc(shape, parts);
         if (g_last_disc) g_disc_m = *m;
@@ -724,7 +679,6 @@ void pc_button_named_sprite2(u32 def, const char* name) {
             return;
         }
     g2_named.erase(def);
-    if (g_log) std::fprintf(stderr, "[k3] PB_%s def %08x: not a known prompt\n", name, def);
 }
 
 void pc_button_text_sprite2(u32 def, const char* name) {
@@ -740,10 +694,6 @@ void pc_button_text_sprite2(u32 def, const char* name) {
         {"XButton", bd::kCross}, {"CircleButton", bd::kCircle}, {"SquareButton", bd::kSquare},
         {"TriangleButton", bd::kTriangle},
     };
-    if (g_log) {
-        static std::unordered_map<u32, int> seen;
-        if (seen.emplace(def, 0).second) std::fprintf(stderr, "[k3] text sprite [%s] def %08x\n", name, def);
-    }
     for (const PromptDef& d : kText2)
         if (std::strcmp(d.name, name) == 0) {
             g2_named[def] = {&d, def_check(def)};
@@ -796,13 +746,6 @@ void pc_button_shape2(u32 p, u32 shape, u32 parts, const Mat4* mm, const be<u16>
         const SBox box = shape_box2(p, shape, mm);
         const bool out = prompt_shape(r, s, box);
         if (out) *ptr<be<u32>>(e + 0x14) = u32(*ptr<be<u32>>(e + 0x14)) | 0x80000000u;
-        if (g_log) {
-            static std::unordered_map<u64, int> seen;
-            if (seen.emplace((u64(shape) << 32) | u64(g2_prompt[g2_prompt_n - 1].def), 0).second)
-                std::fprintf(stderr, "[k3] %s shape idx %u parts %u c0 %08x t0 %08x cx %d %d %d %d box %.4f %.4f %.4f %.4f %s\n",
-                             r.def->name, u32(*ptr<be<u16>>(shape + 4)), parts, s.c0, s.t0, s.cx[0], s.cx[1], s.cx[2],
-                             s.cx[3], box.x0, box.y0, box.x1, box.y1, out ? "out" : "kept");
-        }
         return;
     }
     if (parts == 1 && part_word(shape, 0, 4) == 0) {
@@ -814,21 +757,7 @@ void pc_button_shape2(u32 p, u32 shape, u32 parts, const Mat4* mm, const be<u16>
     }
     int action = g2_last_disc && g2_last_player == p ? symbol_action2(shape, parts) : -100;
     if (action >= 0 && g2_face_n > 0 && g2_face[g2_face_n - 1].p == p) {
-        if (g_log && action != g2_face[g2_face_n - 1].action) {
-            static std::unordered_map<u32, int> seen;
-            if (seen.emplace(shape, 0).second)
-                std::fprintf(stderr, "[k3] face sprite %08x: symbol colour %08x reads %d, named %d\n",
-                             g2_face[g2_face_n - 1].def, part_word(shape, 0, 0), action, g2_face[g2_face_n - 1].action);
-        }
         action = g2_face[g2_face_n - 1].action;
-    }
-    if (g_log) {
-        static std::unordered_map<u32, int> seen;
-        if (seen.emplace(shape, 0).second)
-            std::fprintf(stderr, "[btn2] shape %08x idx %u parts %u c0 %08x t0 %08x c1 %08x t1 %08x disc-before %d action %d\n",
-                         shape, u32(*ptr<be<u16>>(shape + 4)), parts, part_word(shape, 0, 0), part_word(shape, 0, 4),
-                         parts > 1 ? part_word(shape, 1, 0) : 0u, parts > 1 ? part_word(shape, 1, 4) : 0u,
-                         int(g2_last_disc), action);
     }
     if (action < 0) {
         g2_last_disc = is_disc2(shape, parts);
@@ -849,10 +778,6 @@ void pc_button_shape2(u32 p, u32 shape, u32 parts, const Mat4* mm, const be<u16>
     const f32 r = unit(s16(u16(cx[0]))), g = unit(s16(u16(cx[1]))), b = unit(s16(u16(cx[2])));
     platform::overlay::add_icon(action, std::fmin(sx[0], sx[1]), std::fmin(sy[0], sy[1]), std::fmax(sx[0], sx[1]),
                                 std::fmax(sy[0], sy[1]), alpha, false, r, g, b);
-    if (g_log)
-        std::fprintf(stderr, "[btn2] icon %d box %.4f %.4f %.4f %.4f alpha %.2f rgb %.2f %.2f %.2f\n", action,
-                     std::fmin(sx[0], sx[1]), std::fmin(sy[0], sy[1]), std::fmax(sx[0], sx[1]), std::fmax(sy[0], sy[1]),
-                     alpha, r, g, b);
 }
 #endif
 

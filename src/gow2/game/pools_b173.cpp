@@ -56,22 +56,6 @@ void level_free(u8* desc, void* rec, const u8* level) {
 void own_free(u8* desc, void* rec) {
     if (mem::Pool* p = engine::dyna_pool_find(desc, mem::heap_of(addr_of(rec)))) mem::pool_free(p, rec);
 }
-// PC: test aid, GOWC_ARROWLOG
-bool pc_arrow_log() {
-    static const bool on = [] { const char* e = std::getenv("GOWC_ARROWLOG"); return e && *e && *e != '0'; }();
-    return on;
-}
-s32 g_arrows_live = 0;
-u32 pool_free_count(mem::Pool* p) {
-    if (!p) return 0;
-    u32 n = 0;
-    for (u32 e = addr_of(p->free.get()); e && n < 999; e = u32(*ptr<be<u32>>(e))) ++n;
-    return n;
-}
-f64 pc_secs() {
-    static const auto t0 = std::chrono::steady_clock::now();
-    return std::chrono::duration<f64>(std::chrono::steady_clock::now() - t0).count();
-}
 void* level_alloc(u8* desc, const u8* level) {
     mem::Pool* p = engine::dyna_pool_find(desc, level_heap(level));
     return p ? mem::pool_alloc(p) : nullptr;
@@ -150,23 +134,10 @@ void pool_bcecc_b173(void* rec, const u8* level) { level_free(g_00578680, rec, l
 // @gow2 000bcf20
 void pool_bcf20_b173(void* rec) {
     own_free(g_00578680, rec);
-    if (pc_arrow_log()) {
-        --g_arrows_live;
-        std::fprintf(stderr, "[arrow] free %08x (%d live) at %.2f\n", addr_of(rec), g_arrows_live, pc_secs());
-    }
 }
 // @gow2 000bcf80
 void* pool_bcf80_b173(const u8* level) {
-    static const bool drop = [] { const char* e = std::getenv("GOWC_ARROWLOG"); return e && *e == 'd'; }();
-    void* r = drop ? nullptr : level_alloc(g_00578680, level);
-    if (pc_arrow_log()) {
-        if (r) ++g_arrows_live;
-        mem::Pool* p = engine::dyna_pool_find(g_00578680, level_heap(level));
-        std::fprintf(stderr, "[arrow] alloc %08x level %08x heap %08x pool %08x (%d live, %u free left) at %.2f\n",
-                     addr_of(r), addr_of(level), addr_of(level_heap(level)), addr_of(p), g_arrows_live, pool_free_count(p),
-                     pc_secs());
-    }
-    return r;
+    return level_alloc(g_00578680, level);
 }
 // PC: why a level gave no arrow record
 void pc_arrow_pool_report(const u8* level, const char* name, u32 wad_kind) {

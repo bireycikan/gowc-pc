@@ -30,7 +30,6 @@ void unlink(FreeBlock* b) {
 
 // @gow1 0016da04
 Heap* heap_create(void* mem, u32 size, const char* name, u32 handles) {
-    if (heap_watch_on()) heap_watch_claim(addr_of(mem), addr_of(mem) + size, "heap_create");
     Heap* h = static_cast<Heap*>(mem);
     h->magic = kHeapMagic;
     if (!name) {
@@ -81,7 +80,6 @@ Heap* heap_create(void* mem, u32 size, const char* name, u32 handles) {
 void* heap_alloc(Heap* h, u32 size, u32 align) {
     if (is_bp_heap(h)) {
         void* p = sdk::mspace_memalign(g_bp_mspace, align, size);   // @gow1-inline 0016d40c
-        if (bp_watch_on()) bp_watch_alloc(p, size);
         return p;
     }
     u32 nw = ((size + 3) >> 2) + 2;
@@ -119,7 +117,6 @@ void* heap_alloc(Heap* h, u32 size, u32 align) {
         }
         w[0] = hdr;
         w[pad] = hdr;
-        if (heap_watch_on()) heap_watch_alloc(w + pad + 1, size);
         return w + pad + 1;
     }
     return nullptr;
@@ -162,7 +159,6 @@ void* heap_alloc_top(Heap* h, u32 size, u32 align) {
         w[left - 1] = left;
         a[0] = hdr;
         a[nw - 1] = hdr;
-        if (heap_watch_on()) heap_watch_alloc(a + 1, size);
         return a + 1;
     }
     u32 padw = 0, pad_hdr = kUsed;
@@ -180,7 +176,6 @@ void* heap_alloc_top(Heap* h, u32 size, u32 align) {
     w[0] = hdr;
     w[padw] = hdr;
     w[bsz - 1] = hdr;
-    if (heap_watch_on()) heap_watch_alloc(w + padw + 1, size);
     return w + padw + 1;
 }
 
@@ -188,11 +183,9 @@ void* heap_alloc_top(Heap* h, u32 size, u32 align) {
 void free(void* p) {
     Heap* h = heap_of(A(p));
     if (is_bp_heap(h)) {   // @gow1-inline 0016d144
-        if (bp_watch_on()) bp_watch_free(p);
         sdk::mspace_free(g_bp_mspace, p);
         return;
     }
-    if (heap_watch_on()) heap_watch_free(p);
     W* up = static_cast<W*>(p);
     u32 hdr = up[-1];
     u32 size = hdr & kSizeMask;

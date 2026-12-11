@@ -485,10 +485,6 @@ void game_load_read(s32 step) {
         stream_read(names[i], 10);
         stream_read(&flags[i], 1);
     }
-    if (std::getenv("GOWC_FLOWLOG"))
-        std::fprintf(stderr, "loadlog: step %d hero %d/%d names '%s' %u '%s' %u slots '%s' %x '%s' %x\n", step, s32(hero),
-                     s32(g_level_system.hero->index), names[0], flags[0], names[1], flags[1], g_level_system.levels[0]->name,
-                     u32(g_level_system.levels[0]->flags), g_level_system.levels[1]->name, u32(g_level_system.levels[1]->flags));
     if (step != 0) {
         if (other_hero) level_hero_load(hero);
         save_snapshot_read();

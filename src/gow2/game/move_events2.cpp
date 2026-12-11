@@ -56,7 +56,6 @@ f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 w
                  u32 flags);
 }
 namespace gowc::game {
-extern u32 g_watch_handle2;   // PC: test aid
 void rumble_play_effect2(u8* def);
 void creature_joint_fx_hash2(u8* c, u32 hash, s32 kind);
 void footprint_step2(s32 kind, engine::Vec4 at, engine::Vec4 dir, f32 size, engine::Vec4 up, s32 flip, u8* cr);
@@ -186,8 +185,6 @@ void c4_def_from_type2(C4HandleDef2* d, const engine::ScriptTypeDesc* t) {
 void move_script2(u8* m, u32 hash, u32 arg, const u8* e) {
     auto* type = static_cast<const engine::ScriptTypeDesc*>(engine::find_hashed(hash));
     u8* cr = p8(w(p8(w(m, 0)), 0x30));
-    if (static const bool lg = std::getenv("GOWC_SCRLOG") != nullptr; lg)
-        std::fprintf(stderr, "[scr] %08x arg %08x move %08x%s\n", hash, arg, u32(w(p8(w(m, 0x6c)), 0xc)), type ? "" : " (no such type)");
     if (!type) return;
     engine::ObjClass* c1 = engine::class_by_type(engine::kClassInstance);
     auto* il = static_cast<u8*>(c1->vt->slot_50(c1, ptr<engine::ObjHdr>(u32(w(cr, 4)))));
@@ -267,47 +264,6 @@ void move_events2(u8* m) {
     u8* hv = p8(w(m, 0));
     u8* tied = hit_volumes_tied2(hv);
     const bool keep_flag = !tied && (u32(w(m, 0x2b0)) & 0x600000u) != 0;
-    if (static const char* ml = std::getenv("GOWC_MEVLOG"); ml && std::strtoul(ml, nullptr, 16) == u32(w(p8(w(m, 0x6c)), 0xc))) {
-        // PC: test aid
-        u8* o = handle_obj(w(hv, 0x4c));
-        if (u32(g_00577968) && u32(w(hv, 0x30)) == u32(w(p8(u32(g_00577968)), 4)) && !(u32(w(hv, 0x4c)) & 0xe0000000u)) g_watch_handle2 = u32(w(hv, 0x4c));
-        std::fprintf(stderr, "[mevtie] f %u t %.3f h %08x obj %08x back %08x 2b0 %08x tied %d keep %d in %08x len %.2f\n", u32(render::g_video.frame), t,
-                     u32(w(hv, 0x4c)), addr_of(o), o ? u32(w(p8(w(o, 0x1c0)), 0x4c)) : 0u, u32(w(m, 0x2b0)), tied ? 1 : 0, keep_flag ? 1 : 0,
-                     u32(w(p8(w(hv, 0x30)), 4)), eval_len(ev));
-        u8* an = u32(w(ev, 0x50)) ? p8(w(p8(w(ev, 0x50)), 0x14)) : nullptr;
-        std::fprintf(stderr, "[mevclk] in %08x dt %.4f rate %.3f speed %.3f grp %d trate %.4f c168 %08x c16c %08x cur %d ev %08x an %08x\n",
-                     u32(w(p8(w(hv, 0x30)), 4)), engine::class3_eval_dt2(ev), f32(f(ev, 0x10)), an ? f32(f(an, 0x2c)) : -1.0f,
-                     an ? s32(s16(u16(at<be<u16>>(an, 0x2a)))) : -1,
-                     an ? engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(an), s16(u16(at<be<u16>>(an, 0x2a)))) : -1.0f,
-                     u32(w(p8(w(hv, 0x30)), 0x168)), u32(w(p8(w(hv, 0x30)), 0x16c)), u32(w(hv, 0xb0)) == addr_of(m) ? 1 : 0,
-                     addr_of(ev), addr_of(an));
-        if (an) {
-            std::fprintf(stderr, "[mevanim] in %08x an %08x st %04x fl28 %04x ev30 %08x evt %.3f follow", u32(w(p8(w(hv, 0x30)), 4)), addr_of(an),
-                         u32(u16(at<be<u16>>(an, 4))), u32(u16(at<be<u16>>(an, 0x28))), u32(w(ev, 0x30)), f32(f(ev, 0xc)));
-            u8* fh = ev + 0x48;
-            u32 k = 0;
-            for (u32 n = w(fh, 0); n && n != addr_of(fh) && k < 4; n = w(p8(n), 0), ++k)
-                std::fprintf(stderr, " %08x", u32(w(p8(w(p8(n), 8)), 0x60)));
-            std::fprintf(stderr, "\n");
-        }
-        static u32 dumped[8];
-        const u32 dk = u32(w(m, 0x6c));
-        bool seen = false;
-        for (u32 k = 0; k < 8; ++k) seen |= dumped[k] == dk;
-        for (u32 k = 0; k < 8 && !seen; ++k) {
-            if (dumped[k]) continue;
-            dumped[k] = dk;
-            u8* dd = p8(dk);
-            const u32 cnt = u32(w(dd, 0x18)) & 0xfff;
-            for (u32 i = 0; i < cnt; ++i) {
-                u8* e = move_event(rel20(dd + 0x18), i);
-                std::fprintf(stderr, "[mevdump] in %08x data %08x ev %u act %u fl %02x cond %u lvl %d win %.3f-%.3f args %08x %08x\n",
-                             u32(w(p8(w(hv, 0x30)), 4)), dk, i, e[0], e[1], e[2], s32(s8(e[3])), f32(hf(e, 4)), f32(hf(e, 6)),
-                             u32(w(e, 8)), u32(w(e, 0xc)));
-            }
-            break;
-        }
-    }
     w(m, 0x2b4) = u32(w(m, 0x2b4)) & ~1u;
     w(m, 8) = 0u;
     w(m, 0x64) = 0u;
@@ -388,9 +344,6 @@ void move_events2(u8* m) {
             }
         }
         if (e[0] > 0x20) continue;
-        if (static const char* ml = std::getenv("GOWC_MEVLOG"); ml && std::strtoul(ml, nullptr, 16) == u32(w(data, 0xc)))   // PC: test aid
-            std::fprintf(stderr, "[mev] %08x ev %u act %u cond %u win %.2f-%.2f t %.3f args %08x %08x cr %08x\n", u32(w(data, 0xc)), i, e[0], e[2],
-                         f32(hf(e, 4)), f32(hf(e, 6)), t, u32(w(e, 8)), u32(w(e, 0xc)), addr_of(cr));
 
         switch (e[0]) {
         case 0:
@@ -425,18 +378,6 @@ void move_events2(u8* m) {
             if (kind == 1) {
                 if (pl) magic_spend2(pl, -v);
             } else if (kind == 0) {
-                if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && v <= -999.0f) {
-                    std::fprintf(stderr, "[hit] move %08x (data %08x) event %u of creature %08x: %.0f | ev",
-                                 u32(w(p8(w(m, 0x6c)), 0xc)), u32(w(m, 0x6c)), i, addr_of(cr), v);
-                    for (u32 b = 0; b < 16; ++b) std::fprintf(stderr, " %02x", e[b]);
-                    std::fprintf(stderr, " | frame %u stamps 58 %u 5c %u 60 %u | t %.3f | slots %d:", frame, u32(w(m, 0x58)),
-                                 u32(w(m, 0x5c)), u32(w(m, 0x60)), t, int(s8(m[0x57])));
-                    for (s32 k = 0; k < s32(s8(m[0x57])) && k < 4; ++k) {
-                        const u8* so = handle_obj(w(m, u32(k * 12 + 0x64)));
-                        std::fprintf(stderr, " %08x", so ? addr_of(so) : 0u);
-                    }
-                    std::fprintf(stderr, " player creature %08x\n", pl ? u32(w(pl, 4)) : 0u);
-                }
                 if (v <= 0.0f)
                     hv_take_hit2(-v, hv, 0, 0, -1, -1, 0, engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 0, 0xf);
                 else

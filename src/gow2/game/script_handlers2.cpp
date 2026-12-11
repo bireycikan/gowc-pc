@@ -20,8 +20,6 @@
 #include <cstring>
 
 extern "C" {
-// PC: test aid, GOWC_WATCHARM
-int g_gowc_watch_fired2 = 0;
 extern gowc::u8 g_0058d7e0[0xc];
 extern gowc::u8 g_0058d7ec[0xc];
 extern gowc::u8 g_0058cabc[];
@@ -50,8 +48,6 @@ extern gowc::u8 g_005752e8[0x18];
 
 extern gowc::be<gowc::u32> g_005752d4;
 }
-extern int g_ptdbg2;   // PC: test aid
-extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
 namespace gowc::engine {
 void message_post2(ObjClass* sys, void* instance, const void* msg);
 void anim_player_seek2(void* anim, f32 time);
@@ -105,21 +101,9 @@ f32 trigger_delay2(LevelScriptObj* o) {
     return std::bit_cast<f32>(u32(p.value));
 }
 
-// PC: a log line's enabled check gives its count back, so it uses up no spawn
-u32 enabled_for_log(LevelScriptObj* o) {
-    auto& count = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0xf0);
-    const u32 was = count;
-    const u32 r = o->vt->enabled(o);
-    if (o->vt->enabled == enabled_counted) count = was;
-    return r;
-}
-
 // @gow2 00023e44
 u32 trigger_blocked2(LevelScriptObj* o, void*) {
     static const char* force = std::getenv("GOWC_FORCE_TRIGGER");   // PC: test aid
-    if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && std::strstr(o->name.get(), kl))   // PC: test aid
-        std::fprintf(stderr, "[keep] check %s enabled %u fired %.2f rearm %.2f now %.2f\n", o->name.get(), enabled_for_log(o),
-                     f32(o->fired_at), trigger_rearm2(o), f32(g_00575268));
     if (o->vt->enabled(o) != 0 || (force && std::strcmp(o->name.get(), force) == 0)) {
         const f32 at = f32(o->fired_at) + trigger_rearm2(o);
         if (at <= f32(g_00575268)) {
@@ -132,16 +116,6 @@ u32 trigger_blocked2(LevelScriptObj* o, void*) {
 
 // @gow2 00023ef4
 void trigger_fire2(LevelScriptObj* o, void* from) {
-    if (static const char* wa = std::getenv("GOWC_WATCHARM"); wa && std::strstr(o->name.get(), wa)) g_gowc_watch_fired2 = 1;
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))   // PC: test aid
-        std::fprintf(stderr, "[fire] %s%s at %.2f\n", o->name.get(), (enabled_for_log(o) || (std::getenv("GOWC_FORCE_TRIGGER") && !std::strcmp(o->name.get(), std::getenv("GOWC_FORCE_TRIGGER")))) ? "" : " (disabled)", f32(g_00575268));
-    if (static const char* fb = std::getenv("GOWC_FIREBT"); fb && std::strstr(o->name.get(), fb)) {
-        void* bt[16];
-        const unsigned short n = RtlCaptureStackBackTrace(0, 16, bt, nullptr);
-        std::fprintf(stderr, "[firebt] %s from %08x:", o->name.get(), addr_of(from));
-        for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
-        std::fprintf(stderr, "\n");
-    }
     if (trigger_blocked2(o, from)) return;
     f32 d = trigger_delay2(o);
     if (*reinterpret_cast<const be<u32>*>(g_005752e8 + 0x10) != 0u) {
@@ -533,11 +507,6 @@ void act_message2(LevelScriptObj* o, engine::Instance* in, ScriptEntity*) {
     msg.b = b;
     msg.from = addr_of(o);
     msg.from_record = *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(o) + 0x5c);
-    if (std::getenv("GOWC_MSGLOG")) {   // PC: test aid
-        const u32 d = u32(*ptr<be<u32>>(addr_of(in) + 0x1c));
-        std::fprintf(stderr, "[msg] %s -> %08x [%s] type %x a %x b %x\n", o->name.get(), addr_of(in),
-                     d ? ptr<const char>(d + 8) : "?", u32(type), a, b);
-    }
     engine::message_post2(engine::obj_class_by_index(0x13), in, &msg);
     g_005752d4 = u32(g_005752d4) + 1;
 }
@@ -548,21 +517,6 @@ void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     (void)e;
     if (in == nullptr) return;
     handler_instance_keep2(o, in);
-    // PC: test aid, GOWC_FIRELOG
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {
-        std::fprintf(stderr, "[parts] %s in %08x vals", o->name.get(), addr_of(in));
-        for (u32 i = 0; i < 13; ++i) std::fprintf(stderr, " %x", param_value2(o, i, i == 8 || i == 11 ? kScriptFloat : kScriptInt));
-        std::fprintf(stderr, " kids");
-        for (u32 c : {0x17u, 0xfu, 0x19u, 0x20u, 0x10u, 0x15u, 0x14u, 4u, 3u}) {
-            u32 n = 0, on = 0;
-            for (u32 l = *ptr<be<u32>>(addr_of(in) + 0xb8 + u32(g_007eec74[c]) * 4); l; l = *ptr<be<u32>>(l)) {
-                ++n;
-                if (u16(*ptr<be<u16>>(l - 0x14 + 4)) & 4) ++on;
-            }
-            if (n) std::fprintf(stderr, " %x:%u/%u", c, on, n);
-        }
-        std::fprintf(stderr, "\n");
-    }
     u32 m = param_value2(o, 0, kScriptInt);
     instance_children_switch2(in, m, 0x17, 0);
     instance_children_switch2(in, m, 0xf, 0);
@@ -577,19 +531,6 @@ void act_parts2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     m = param_value2(o, 9, kScriptInt);
     instance_children_switch2(in, m, 0x14, 0);
     instance_children_switch2(in, m, 4, 0);
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {
-        std::fprintf(stderr, "[parts] %s after", o->name.get());
-        for (u32 c : {0x17u, 0xfu, 0x19u, 0x20u, 0x10u, 0x15u, 0x14u, 4u, 3u}) {
-            u32 n = 0, on = 0;
-            for (u32 l = *ptr<be<u32>>(addr_of(in) + 0xb8 + u32(g_007eec74[c]) * 4); l; l = *ptr<be<u32>>(l)) {
-                ++n;
-                if (u16(*ptr<be<u16>>(l - 0x14 + 4)) & 4) ++on;
-                if (c == 0x10) std::fprintf(stderr, " [c16 %08x]", l - 0x14);
-            }
-            if (n) std::fprintf(stderr, " %x:%u/%u", c, on, n);
-        }
-        std::fprintf(stderr, "\n");
-    }
     const f32 alpha = std::bit_cast<f32>(param_value2(o, 8, kScriptFloat));
     const f32 fade = std::bit_cast<f32>(param_value2(o, 11, kScriptFloat));
     if (fade <= 0.0f) instance_set_alpha2(alpha, in);
@@ -964,9 +905,6 @@ void trigger_message_on1_2(LevelScriptObj* o, void* from, s32 what) {
         pending_add2(o, 10000);
         return;
     }
-    if (static const char* kl = std::getenv("GOWC_KEEPLOG"); kl && (what == 7 || what == 8) && std::strstr(o->name.get(), kl))
-        std::fprintf(stderr, "[keep] on1 %s msg %d fired %.2f rearm %.2f saved %.2f\n", o->name.get(), what, f32(o->fired_at),
-                     trigger_rearm2(o), from ? f32(*reinterpret_cast<const be<f32>*>(static_cast<const u8*>(from) + 0xc)) : -1.0f);   // PC: test aid
     if (what == 7) {
         if (f32(o->fired_at) > 0.0f && trigger_rearm2(o) > 0.0f) saved_delay_keep2(f32(o->fired_at), o, 0, 0);
         return;
@@ -1224,32 +1162,6 @@ void act_anim_clip2(LevelScriptObj* o, engine::Instance* in, ScriptEntity* e) {
     }
     engine::anim_player_clear_eval_flags(anim, 7);
     engine::anim_player_set_eval_flags(anim, 0x08000000u | anim_mode_eval_flags2(mode));
-    // PC: test aid, GOWC_FIRELOG
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl))
-        std::fprintf(stderr, "[clip] %s clip %d mode %x speed %.3f time %.3f len %.3f\n", o->name.get(), clip, mode, speed, time,
-                     engine::anim_player_length2(anim));
-    if (static const char* fl = std::getenv("GOWC_FIRELOG"); fl && std::strstr(o->name.get(), fl)) {
-        u8* a = reinterpret_cast<u8*>(anim);
-        const u32 head = addr_of(a + 0x20);
-        std::fprintf(stderr, "[clip]   group %d inst scale %.3f time rate %.5f:", s32(s16(u16(*reinterpret_cast<be<u16>*>(a + 0x2a)))),
-                     f32(*reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(in) + 0x108)), f32(engine::obj_time_rate2(reinterpret_cast<engine::ObjHdr*>(a), 0)));
-        u32 shown = 0;
-        for (u32 n = u32(*ptr<be<u32>>(head)); n != head && shown < 6; n = u32(*ptr<be<u32>>(n))) {
-            u8* ch = ptr<u8>(n - 4);
-            const u32 th = addr_of(ch + 0x18);
-            for (u32 tn = u32(*ptr<be<u32>>(th)); tn != th && shown < 6; tn = u32(*ptr<be<u32>>(tn))) {
-                const u32 eh = tn - 4 + 0xc;
-                for (u32 en = u32(*ptr<be<u32>>(eh)); en != eh && shown < 6; en = u32(*ptr<be<u32>>(en)), ++shown) {
-                    u8* e = ptr<u8>(en - 4);
-                    const u32 d = u32(*reinterpret_cast<be<u32>*>(e + 0x3c));
-                    std::fprintf(stderr, " [rate %.3f t %.3f e14 %.3f d0c %.3f d14 %.3f d6c %.3f]", f32(*reinterpret_cast<be<f32>*>(e + 0x10)),
-                                 f32(*reinterpret_cast<be<f32>*>(e + 0xc)), f32(*reinterpret_cast<be<f32>*>(e + 0x14)),
-                                 d ? f32(*ptr<be<f32>>(d + 0xc)) : 0.0f, d ? f32(*ptr<be<f32>>(d + 0x14)) : 0.0f, d ? f32(*ptr<be<f32>>(d + 0x6c)) : 0.0f);
-                }
-            }
-        }
-        std::fprintf(stderr, "\n");
-    }
 }
 
 const LevelScriptObjVt g_level_script_obj_vt = LSO_VT2(init_pure, message_none, run_none, act_none);
@@ -1413,13 +1325,6 @@ void script_test_command2(const char* cmd) {
                         std::fprintf(stderr, " str+%x \"%.40s\"", u32(u16(off)), ptr<const char>(u32(o->code) + u32(s32(off))));
                     }
             }
-            if (std::getenv("GOWC_SCRIPTCODE")) {
-                const u32 c0 = u32(o->code), c1 = addr_of(o->name.get());
-                if (c0 && c1 > c0 && c1 - c0 < 0x4000) {
-                    std::fprintf(stderr, " | code");
-                    for (u32 i = c0; i < c1; ++i) std::fprintf(stderr, " %02x", *ptr<const u8>(i));
-                }
-            }
             std::fprintf(stderr, "\n");
         });
     } else if (std::strncmp(buf, "var ", 4) == 0 || std::strncmp(buf, "varr ", 5) == 0) {
@@ -1445,9 +1350,7 @@ void script_test_command2(const char* cmd) {
         float x = 0, y = 0, z = 0;
         std::sscanf(buf + 7, "%f %f %f", &x, &y, &z);
         CollHitList2 hits;
-        ::g_ptdbg2 = std::strstr(buf, " v") ? 1 : 0;
         const s32 n = coll_level_point_query2(3, 0xff9ce00fu, engine::Vec4{x, y, z, 1.0f}, 0, &hits);
-        ::g_ptdbg2 = 0;
         std::fprintf(stderr, "trigat %.0f %.0f %.0f: %d hits\n", x, y, z, n);
         for (s32 i = 0; i < n; ++i) {
             const u32 in = hits.e[i].owner;

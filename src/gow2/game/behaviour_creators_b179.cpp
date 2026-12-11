@@ -124,7 +124,6 @@ void* beam_totter_create2(behavior::BehaviorType*) {
 // @gow2 000f9b48
 void* pegasus_create2(behavior::BehaviorType*) {
     u8* o = static_cast<u8*>(pool_f9af8_b173(current_level()));
-    if (std::getenv("GOWC_SPAWNLOG")) std::fprintf(stderr, "pegasus: create %p\n", static_cast<void*>(o));   // PC: test aid
     w(o, 0) = addr_of(&k_pegasus_behaviour_vt_c14);
     pegasus_screen_construct_c15(o + 4);
     w(o, 0x6d4) = addr_of(&k_peg_root_vt_b179);

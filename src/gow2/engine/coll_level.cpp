@@ -21,7 +21,6 @@ extern const gowc::be<gowc::u32> g_0056b890[6];
 extern const gowc::be<gowc::u32> g_0056c99c[7];
 }
 
-int g_ptdbg2 = 0;
 namespace gowc::engine {
 
 CollisionObj2* collision_obj_create2(const ObjDef* def);
@@ -298,24 +297,6 @@ s32 level_hit_point2(CollLevel2* level, Vec4 p) {
         pt.z = p.z;
         pt.w = 1.0f;
         const s32 hit = shape_slot<s32(CollShape2*, Vec4)>(sh, 0x24)(sh, pt);
-        if (g_ptdbg2) {
-            const u32* w = reinterpret_cast<const u32*>(sh);
-            const u32 own = addr_of(o->owner.get());
-            const u32 odef = own > 0x10000000u && own < 0x30000000u ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
-            std::fprintf(stderr, "[ptq] owner %08x [%s] ", own, odef > 0x10000000u && odef < 0x30000000u ? ptr<const char>(odef + 8) : "?");
-            std::fprintf(stderr, "obj %08x group %08x shape %08x test %p hit %d mat %08x |", addr_of(o), u32(o->group),
-                         addr_of(sh), reinterpret_cast<void*>(sh->vt->slot[0x24 / 4]), hit,
-                         hit && u32(h.material) ? u32(*ptr<be<u32>>(u32(h.material))) : 0u);
-            for (int i = 1; i < 24; ++i) {
-                const u32 v = __builtin_bswap32(w[i]);
-                f32 f;
-                std::memcpy(&f, &v, 4);
-                const u32 top = v >> 24;
-                if (top == 0x10 || top == 0x14 || top == 0x16 || top == 0x17 || v == 0) std::fprintf(stderr, " %08x", v);
-                else std::fprintf(stderr, " %g", f);
-            }
-            std::fprintf(stderr, "\n");
-        }
         r |= hit;
         if (hit == 0) continue;
         if (nearest && !(f32(h.t) >= best)) {

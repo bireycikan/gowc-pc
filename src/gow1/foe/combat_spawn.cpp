@@ -61,23 +61,6 @@ const be<f32>* node_matrix(engine::WorldNode* n) {
 // @gow1 000cdb2c
 void combat_event_script(CombatCtl* c, u32 hash, const CombatEvent* e, s32 param) {
     void* script = engine::find_hashed(hash);
-    {
-        static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-        if (lg) {
-            static const char* const names[] = {"SCR_TimedPress", "SCR_RepeatPress", "SCR_PlayEffect", "SCR_Sound",
-                "SCR_ResetHUD", "SCR_Spawn", "SCR_SendBreakEvent", "SCR_SubTrack", "SCR_ConcussionBurst",
-                "SCR_GrowTimer", "SCR_BalanceMeter", "SCR_BalanceMeterRight", "SCR_RegenHealthBar", "SCR_FlashSprite",
-                "SCR_Teleport", "SCR_SwitchNavBanks", "SCR_HideAttachments", "SCR_ShowAttachments", "SCR_Commend",
-                "SCR_FirstTimeMsg", "SCR_ClearRadius", "SCR_NoPlayerBars", "SCR_GlowEnemyMeter", "SCR_DetachFromWall"};
-            const char* nm = "?";
-            for (const char* n : names)
-                if (engine::name_hash(n, 0) == hash) nm = n;
-            Actor* cr = c->creature;
-            std::fprintf(stderr, "s70scr lid %d move %d hash %08x %s param %d found %d\n",
-                         cr->listener ? s32(s16(engine::vcall<u32>(cr->listener.get(), 3))) : -1, s32(c->move_id), hash, nm,
-                         param, script ? 1 : 0);
-        }
-    }
     if (!script) return;
     const bool pushed = push_set(creature_set(c->creature.get()));
     game::C4HandleDef def;

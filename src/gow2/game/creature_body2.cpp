@@ -6,7 +6,6 @@
 #include "gow2/engine/coll2.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_WALLLOG
 extern gowc::be<gowc::u32> g_006b9ce8;
 extern gowc::be<gowc::u32> g_00576838;
 extern gowc::u8 g_0056bc90[0x30];
@@ -81,13 +80,6 @@ u32 body_ray2(u8* c, engine::Vec4* p, engine::Vec4 d) {
     }
     const V4 n = ld(h.normal);
     const V4 hp = ld(h.point);
-    if (static const char* wl = std::getenv("GOWC_WALLLOG");   // PC: test aid
-        wl && ((wl[0] == '3' && (u32(w(c, 0x16c)) & 8)) || (u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)) && ((u32(w(c, 0x168)) & 0x20) || wl[0] == '2')))) {
-        const u32 inst = u32(h.shape) != 0 ? u32(w(p8(h.shape), 0x18)) : 0u;
-        const u32 def = inst ? u32(w(p8(inst), 0x1c)) : 0u;
-        std::fprintf(stderr, "[ray] d %.2f %.2f %.2f at %.2f %.2f %.2f n %.2f %.2f %.2f mat %08x sf %08x inst %08x %s\n", f32(d.x), f32(d.y),
-                     f32(d.z), hp.x, hp.y, hp.z, n.x, n.y, n.z, u32(h.material), surface_flags2(u32(h.material)), inst, def ? ptr<const char>(def + 8) : "-");
-    }
     f32 depth = (end.y - hp.y) * n.y;
     depth = std::fmaf(end.x - hp.x, n.x, depth);
     depth = std::fmaf(end.z - hp.z, n.z, depth);

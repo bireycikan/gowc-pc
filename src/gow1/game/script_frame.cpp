@@ -296,14 +296,6 @@ void groups_frame() {
 void countdowns_frame() {
     ScriptVariables& v = g_script_variables;
     bool shown = false;
-    {
-        static const bool lg = std::getenv("GOWC_LVLLOG") != nullptr;
-        static u32 n = 0;
-        if (lg && n++ % 300 == 0)
-            std::fprintf(stderr, "s77cd flags %x %x %x %x left %.2f total %.2f dt %.4f\n", v.countdown_flags[0],
-                         v.countdown_flags[1], v.countdown_flags[2], v.countdown_flags[3], f32(v.countdown[0]),
-                         f32(v.countdown_total[0]), f32(g_0052b750));
-    }
     for (u32 i = 0; i < 4; ++i) {
         const u8 flags = v.countdown_flags[i];
         if (flags == 0) continue;
@@ -481,12 +473,6 @@ void script_call_run(ListHead* n) {
             id = engine::script_eval(code, u32(*code) + u32(s32(at)), 1);
         }
         if (u32(id) != u32(call->event)) continue;
-        static const bool ev_log = std::getenv("GOWC_EVLOG") != nullptr;
-        if (ev_log)
-            std::fprintf(stderr, "evlog f%u ev %x arg %x a %x b %x target %08x ent %d obj %08x %s\n",
-                         u32(render::g_video.frame), u32(call->event), u32(call->arg), u32(call->a), u32(call->b), h,
-                         ent ? s32(u16(ent->id)) : -1, addr_of(o),
-                         reinterpret_cast<LevelScriptObj*>(o)->name ? reinterpret_cast<LevelScriptObj*>(o)->name.get() : "-");
         *reinterpret_cast<be<u32>*>(b + 0x60) = u32(call->arg);
         *reinterpret_cast<be<u32>*>(b + 0x64) = u32(call->a);
         *reinterpret_cast<be<u32>*>(b + 0x68) = u32(call->b);

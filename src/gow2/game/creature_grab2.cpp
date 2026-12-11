@@ -47,9 +47,7 @@ u8* p8(u32 a) { return ptr<u8>(a); }
 
 void actor_tie2(u8* a, u8* o, s32 joint, u32 kind);
 }
-namespace gowc::engine { extern s32 g_listen_dbg; }   // PC: test aid
 namespace gowc::game {
-s32 g_b193_watch = 0;   // PC: test aid
 
 // @gow2 0008cbc0
 void player_lift_begin2(u8* p) {
@@ -197,9 +195,6 @@ s32 grab_fit2(u8* obj, engine::Vec4 center, engine::Vec4 facing, engine::Vec4* p
         const f32 wv = std::fmaf(ww, pos.w, std::fmaf(z, r2.w, std::fmaf(x, r0.w, y * f32(r1.w))));
         const f32 ey = wy - cy, ex = wx - cx, ez = wz - cz;
         const Vec4& n = nrm[i];
-        if (static const bool gl = std::getenv("GOWC_GRABLOG") && std::getenv("GOWC_GRABLOG")[0] == '2'; gl)   // PC: test aid
-            std::fprintf(stderr, "grabfit side %d point %.1f %.1f %.1f centre %.1f %.1f %.1f dist %.1f facing.n %.2f size %.1f %.1f\n", i, wx, wy, wz, cx, cy, cz,
-                         std::sqrt(std::fmaf(ez, ez, std::fmaf(ex, ex, ey * ey))), std::fmaf(fz, f32(n.z), std::fmaf(fx, f32(n.x), fy * f32(n.y))), sx, sz);
         if (std::sqrt(std::fmaf(ez, ez, std::fmaf(ex, ex, ey * ey))) >= 20.0f) continue;
         if (!(std::fmaf(fz, f32(n.z), std::fmaf(fx, f32(n.x), fy * f32(n.y))) < -0.5f)) continue;
         *joint = -1;
@@ -270,8 +265,6 @@ u8* creature_grab_search2(u8* c) {
 void creature_try_grab2(u8* c, engine::Vec4) {
     if (u32(w(c, 0x16c)) & 4) return;
     if (!(u32(w(c, 0x3a8)) & 0x80)) return;
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)))   // PC: test aid
-        std::fprintf(stderr, "trygrab cmd st168 %08x st16c %08x\n", u32(w(c, 0x168)), u32(w(c, 0x16c)));
     const u32 st = w(c, 0x168);
     if (!(st & 1) && !(st & 0x200)) return;
     {
@@ -289,11 +282,7 @@ void creature_try_grab2(u8* c, engine::Vec4) {
     if (u32(w(c, 0x16c)) & 0x80) return;
     creature_grab_search2(c);
     GrabSearch2& g = g_00577b10;
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)))
-        std::fprintf(stderr, "trygrab st168 %08x found %08x hit %08x index %d centre %.1f %.1f %.1f\n", u32(w(c, 0x168)), u32(g.found), u32(g.hit), s32(g.index),
-                     f32(g.center.x), f32(g.center.y), f32(g.center.z));
     if (!u32(g.found)) return;
-    if (std::getenv("GOWC_GRABLOG")) { g_b193_watch = 400; engine::g_listen_dbg = 30; }   // PC: test aid
     const f32 sy = f(c, 0x124);
     const engine::Vec4 from{std::fmaf(sy * f(c, 0x60), 0.5f, f(c, 0x80)), std::fmaf(sy * f(c, 0x64), 0.5f, f(c, 0x84)),
                             std::fmaf(sy * f(c, 0x68), 0.5f, f(c, 0x88)), std::fmaf(sy * f(c, 0x6c), 0.5f, f(c, 0x8c))};
@@ -309,10 +298,7 @@ void creature_try_grab2(u8* c, engine::Vec4) {
     q._10[0] = 0;
     q._10[2] = 0;
     q._20 = 0;
-    if (level_hit_segment2(u32(g_006b9ce8), from, to) != 0) {
-        if (std::getenv("GOWC_GRABLOG")) std::fprintf(stderr, "trygrab segment blocked\n");   // PC: test aid
-        return;
-    }
+    if (level_hit_segment2(u32(g_006b9ce8), from, to) != 0) return;
     if ((u32(w(c, 0x168)) & 0x200) && !(u32(w(p8(w(p8(g.found), 4)), 0xec)) & 0x420000u)) return;
     fates_mode_set2(0, 1, 0, 1);
     creature_grab_take2(c, p8(g.found), engine::Vec4{-f32(g.normal.x), -f32(g.normal.y), -f32(g.normal.z), -f32(g.normal.w)},
@@ -538,34 +524,14 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
             out->y = f32(out->y) + std::fmaf(rate, vy, push.y);
         }
     }
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl && (u32(w(c, 0x16c)) & 4)) {   // PC: test aid
-        static u32 hn = 0;
-        if (hn++ % 20 == 0) {
-            u8* lo = p8(w(c, 0x184));
-            std::fprintf(stderr, "hold tie %x cmd %08x charge %.3f f364 %08x st168 %08x move %x d %.2f %.2f %.2f w %.2f obj %08x st %08x pos %.1f %.1f %.1f vel %.1f %.1f %.1f\n",
-                         u32(w(c, 0x190)), u32(w(c, 0x3a8)), f(c, 0x33c), u32(w(c, 0x364)), u32(w(c, 0x168)), u32(move_code(c)), f32(d.x), f32(d.y), f32(d.z), f32(d.w),
-                         addr_of(lo), lo ? u32(w(lo, 0x168)) : 0u, lo ? f(lo, 0x80) : 0.0f, lo ? f(lo, 0x84) : 0.0f, lo ? f(lo, 0x88) : 0.0f,
-                         lo ? f(lo, 0xe0) : 0.0f, lo ? f(lo, 0xe4) : 0.0f, lo ? f(lo, 0xe8) : 0.0f);
-            if (lo) {
-                u8* t = p8(w(c, 0x3ac));
-                const u32 s31 = engine::vcall<u32>(lo, 31);
-                std::fprintf(stderr, "hold2 want %.1f %.1f %.1f hero move %.2f %.2f %.2f hero pos %.1f %.1f %.1f slot31 %u lo %.2f hi %.2f f2d4 %.2f\n", f(c, 0x2d0), f(c, 0x2d4), f(c, 0x2d8),
-                             f(c, 0x100), f(c, 0x104), f(c, 0x108), f(c, 0x80), f(c, 0x84), f(c, 0x88), s31, f(t, 0x128 + 4 * s31), f(t, 0x134 + 4 * s31), f(c, 0x2d4));
-            }
-        }
-    }
     if (u32(w(c, 0x16c)) & 4) {
         bool untie = true;
-        int why = 0;   // PC: test aid
         [&] {
             l = p8(w(c, 0x184));
             if (!l) return;
-            why = 1;
             if (!(u32(w(l, 0x168)) & 1) && !(u32(w(l, 0x168)) & 2)) return;
-            why = 2;
             const u32 st = w(c, 0x168);
             if (!(st & 1) && !(st & 0x200)) return;
-            why = 3;
             {
                 u8* head = p8(u32(w(c, 0x1c0)) + 0xa8);
                 u8* n = p8(w(head, 0));
@@ -578,9 +544,7 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
                     if (!bits) return;
                 }
             }
-            why = 4;
             if (u32(w(c, 0x16c)) & 0x80) return;
-            why = 5;
             untie = false;
             tie = w(c, 0x190);
             if ((tie & 2) && (u32(w(p8(w(l, 4)), 0xec)) & 0x1000)) {
@@ -651,10 +615,6 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
                     fr(l, 0xec) = f(l, 0xec) - s * f32(m[11]) * 16.0f;
                     if (pct <= 0) pct = 0;
                     else if (pct > 99) pct = 100;
-                    if (std::getenv("GOWC_GRABLOG"))   // PC: test aid
-                        std::fprintf(stderr, "holdpull charge %.3f of %.3f k %.2f s %.2f (%.2f..%.2f slot31 %u) row2 %.2f %.2f %.2f obj vel %.1f %.1f %.1f pos %.1f %.1f %.1f arg %u pct %d\n",
-                                     f(c, 0x33c), f(t, 0x158), k, s, a, f(tw, 0x14c), engine::vcall<u32>(l, 31), f32(m[8]), f32(m[9]), f32(m[10]), f(l, 0xe0), f(l, 0xe4),
-                                     f(l, 0xe8), f(l, 0x80), f(l, 0x84), f(l, 0x88), u32(w(l, 0x2b8)), pct);
                     script_event_post2(0x41d, w(l, 0x2b8), u32(pct), 0, w(c, 4));
                     w(c, 0x3a8) = u32(w(c, 0x3a8)) & ~1u;
                     w(c, 0x364) = u32(w(c, 0x364)) & ~0x400u;
@@ -708,9 +668,6 @@ engine::Vec4* creature_hold_move2(f32 rate, engine::Vec4* out, u8* c, engine::Ve
             if (move_code(c) != 0x5e) return;
             untie = move_done(c);
         }();
-        if (untie && std::getenv("GOWC_GRABLOG"))
-            std::fprintf(stderr, "hold untie why %d tie %x cmd %08x st168 %08x f16c %08x move %x obj st %08x\n", why, u32(w(c, 0x190)), u32(w(c, 0x3a8)), u32(w(c, 0x168)),
-                         u32(w(c, 0x16c)), u32(move_code(c)), l ? u32(w(l, 0x168)) : 0u);
         if (untie) actor_untie2(c);
     }
     engine::Vec4 t;

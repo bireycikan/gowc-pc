@@ -507,8 +507,6 @@ engine::Instance* saved_spawn_respawn2(SavedObj* so, void* spawner, be<u16>* joi
     }
     void* wyp = engine::find_named(site);
     world_leave2();
-    if (std::getenv("GOWC_SPAWNLOG"))   // PC: test aid
-        std::fprintf(stderr, "spawn: model %s def %d kind %d\n", model ? model : "-", def ? 1 : 0, t ? s32(*rel2(t + 4)) : -1);
     if (def == nullptr) return nullptr;
     const u8 kind = *rel2(t + 4);
     const char* behaviour = "Enemy1";
@@ -533,12 +531,6 @@ engine::Instance* saved_spawn_respawn2(SavedObj* so, void* spawner, be<u16>* joi
     engine::Mat4 xform;
     place_unpack(at<be<f32>>(s, 0x10), at<be<f32>>(s, 0x14), at<be<f32>>(s, 0x18), &xform, at<be<u16>>(s, 0x20),
                  at<s8>(s, 0x1c), at<s8>(s, 0x1d), at<s8>(s, 0x1e), at<s8>(s, 0x1f));
-    if (std::getenv("GOWC_SPAWNLOG")) {
-        f32 m[16];
-        for (int i = 0; i < 16; ++i) m[i] = f32(xform.m[i]);
-        std::fprintf(stderr, "spawn: respawn at %.1f %.1f %.1f rows %.2f %.2f %.2f / %.2f %.2f %.2f / %.2f %.2f %.2f site %d id %u\n", m[12], m[13], m[14],
-                     m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10], s32(at<be<s16>>(s, 0x28)), u32(at<be<u16>>(s, 0xe)));
-    }
     engine::Instance* in = script_spawn2(spawner, &xform, hash, eid, frozen, 1, beh, 0, from_zone ? 1 : 0);
     if (in == nullptr) return nullptr;
     if (joint != nullptr) {
@@ -562,9 +554,6 @@ void act_spawn_enemy2(LevelScriptObj* lo, engine::Instance*, ScriptEntity*) {
     at<be<u32>>(data, 0) = tname ? engine::name_hash_or0(tname) : 0u;
     void* t = tname ? engine::find_named2(tname, nullptr) : nullptr;
     world_leave2();
-    if (std::getenv("GOWC_SPAWNLOG"))   // PC: test aid
-        std::fprintf(stderr, "spawn: %s template %s found %d zone %d\n", lo->name.get(), tname ? tname : "-", t ? 1 : 0,
-                     zone_level2() && tname && engine::find_named2(tname, zone_level2()) ? 1 : 0);
     if (t == nullptr) {
         u8* zone = zone_level2();
         if (zone == nullptr) return;

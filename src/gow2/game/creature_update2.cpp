@@ -75,69 +75,6 @@ void post_out(u8* c) {
     engine::message_post2(engine::obj_class_by_index(19), p8(u32(w(c, 4))), msg);
 }
 
-void nan_watch(u8* c, const char* where) {
-    static const char* nw = std::getenv("GOWC_NANWATCH");
-    static const char* cwn = std::getenv("GOWC_CRWATCH");
-    static const u32 cw = [] { const char* e = std::getenv("GOWC_CRWATCH"); return e ? u32(std::strtoul(e, nullptr, 16)) : 0u; }();
-    auto named = [&] {
-        if (!cwn || cw || !*cwn) return false;
-        const u32 in = u32(w(c, 4));
-        const u32 d = in ? u32(w(p8(in), 0x1c)) : 0u;
-        return d && std::strstr(ptr<const char>(d + 8), cwn) != nullptr;
-    };
-    if (((cw && u32(w(c, 4)) == cw) || named()) && std::strcmp(where, "entry") == 0) {
-        static u32 who[16] = {}, cnt[16] = {};
-        u32 slot = 0;
-        while (slot < 15 && who[slot] && who[slot] != addr_of(c)) ++slot;
-        who[slot] = addr_of(c);
-        if (cnt[slot]++ % 60 == 0) {
-            u8* nd = p8(u32(w(c, 4)));
-            const u32 d = u32(w(nd, 0x1c));
-            std::fprintf(stderr, "crwatch %08x [%s] pos %.1f %.1f %.1f node %.1f %.1f %.1f st168 %08x st16c %08x health %.1f\n", u32(w(c, 4)),
-                         d ? ptr<const char>(d + 8) : "?",
-                         f32(f(c, 0x80)), f32(f(c, 0x84)), f32(f(c, 0x88)), f32(f(nd, 0x50)), f32(f(nd, 0x54)), f32(f(nd, 0x58)),
-                         u32(w(c, 0x168)), u32(w(c, 0x16c)), f32(f(c, 0x170)));
-        }
-    }
-    static const f32 near_r = [] { const char* e = std::getenv("GOWC_NEARLOG"); return e ? f32(std::atof(e)) : 0.0f; }();
-    if (near_r > 0.0f && std::strcmp(where, "entry") == 0 && u32(g_00577968) && u32(w(p8(u32(g_00577968)), 4)) &&
-        u32(w(p8(u32(g_00577968)), 4)) != addr_of(c) && (u32(render::g_video.frame) % 60) == 0) {
-        u8* h = p8(u32(w(p8(u32(g_00577968)), 4)));
-        const f32 dx = f32(f(c, 0x80)) - f32(f(h, 0x80)), dy = f32(f(c, 0x84)) - f32(f(h, 0x84)),
-                  dz = f32(f(c, 0x88)) - f32(f(h, 0x88));
-        if (dx * dx + dy * dy + dz * dz < near_r * near_r) {
-            u8* nd = p8(u32(w(c, 4)));
-            const u32 d = u32(w(nd, 0x1c));
-            const u32 mv = u32(w(c, 0x1c0)) ? u32(w(p8(u32(w(c, 0x1c0))), 0xb0)) : 0u;
-            std::fprintf(stderr, "[near] %08x [%s] pos %.1f %.1f %.1f st168 %08x st16c %08x health %.1f move %08x/%02x size %.1f %.1f pt %.1f %.1f\n",
-                         u32(w(c, 4)), d ? ptr<const char>(d + 8) : "?", f32(f(c, 0x80)), f32(f(c, 0x84)), f32(f(c, 0x88)),
-                         u32(w(c, 0x168)), u32(w(c, 0x16c)), f32(f(c, 0x170)), mv,
-                         mv ? u32(p8(u32(w(p8(mv), 0x6c)))[5]) : 0xffu, f32(f(c, 0x120)), f32(f(c, 0x124)),
-                         f32(f(c, 0x130)), f32(f(c, 0x138)));
-        }
-    }
-    const bool all = nw && std::strcmp(nw, "all") == 0;
-    if (!nw || (!all && !(u32(w(c, 0x16c)) & 0x200000))) return;
-    static u32 told[16] = {};
-    bool fired = false;
-    for (u32 t : told) fired = fired || t == addr_of(c);
-    static char last[200] = "";
-    u8* node = p8(u32(w(c, 4)));
-    const f32 v[9] = {f(c, 0x80), f(c, 0x84), f(c, 0x88), f(c, 0xe0), f(c, 0xe4), f(c, 0xe8),
-                      node ? f32(f(node, 0x50)) : 0.0f, node ? f32(f(node, 0x54)) : 0.0f, node ? f32(f(node, 0x58)) : 0.0f};
-    bool bad = false;
-    for (f32 x : v) bad = bad || !std::isfinite(x);
-    if (!bad) {
-        std::snprintf(last, sizeof last, "%s: pos %.1f %.1f %.1f vel %.1f %.1f %.1f node %.1f %.1f %.1f st %08x", where,
-                      v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], u32(w(c, 0x168)));
-        return;
-    }
-    if (fired) return;
-    for (u32& t : told)
-        if (!t) { t = addr_of(c); break; }
-    std::fprintf(stderr, "nanwatch: inst %08x not finite after %s (pos %f %f %f vel %f %f %f node %f %f %f st %08x); last good %s\n",
-                 u32(w(c, 4)), where, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], u32(w(c, 0x168)), last);
-}
 }
 
 // @gow2 00063e38
@@ -209,19 +146,6 @@ void actor_minigame_tick2(u8* a) {
 char g_b196_sethp_name[32];   // PC: test aid
 f32 g_b196_sethp = -1.0f;
 s32 creature_update2(u8* c, u32 arg) {
-    nan_watch(c, "entry");
-    // PC: test aid, GOWC_FOELOG
-    if (static const bool fl = std::getenv("GOWC_FOELOG") != nullptr; fl && (u32(render::g_video.frame) % 120) < 3 &&
-        u32(w(c, 0x3c8)) && !(u32(w(c, 0x16c)) & 0x200000u)) {
-        auto* n = reinterpret_cast<engine::WorldNode*>(p8(w(c, 4)));
-        u8* hv = p8(w(c, 0x1c0));
-        std::fprintf(stderr, "en1 at %s %.0f %.0f %.0f hp %.0f f%u st %08x %08x mv %x tie %08x\n",
-                     reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)), f32(n->local.m[12]),
-                     f32(n->local.m[13]), f32(n->local.m[14]), f32(f(c, 0x170)),
-                     u32(render::g_video.frame) - u32(render::g_video.frame) % 120, u32(w(c, 0x168)), u32(w(c, 0x16c)),
-                     p8(w(c, 0x3b0)) ? u32(*reinterpret_cast<be<u16>*>(p8(w(c, 0x3b0)) + 0xd0)) : 0u,
-                     hv ? u32(w(hv, 0x4c)) : 0u);
-    }
     // PC: test aid, the warp command sethp
     if (g_b196_sethp >= 0.0f && u32(w(c, 0x3c8)) &&
         std::strcmp(reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)), g_b196_sethp_name) == 0) {
@@ -245,7 +169,6 @@ s32 creature_update2(u8* c, u32 arg) {
     const u8* cf = reinterpret_cast<const u8*>(&g_combat_files);
     for (u8 i = 0; i < cf[0]; ++i) actor_grid_mark2(c, u32(*reinterpret_cast<const be<u32>*>(cf + 4 + 4 * i)));
     actor_minigame_tick2(c);
-    nan_watch(c, "minigame tick");
     if (u32(w(c, 0x16c)) & 0x200000) {
         player_box_update2(c);
         if (u32(w(c, 0x16c)) & 0x10000000) {
@@ -272,7 +195,6 @@ s32 creature_update2(u8* c, u32 arg) {
     } else {
         creature_size_set2(c);
     }
-    nan_watch(c, "player box / size");
     if (u32(w(c, 0x168)) & 0x2000) return creature_held_move2(c);
     if (arg == 2) return creature_carried_move2(c);
     auto* in_hdr = ptr<engine::ObjHdr>(u32(w(c, 4)));
@@ -317,17 +239,13 @@ s32 creature_update2(u8* c, u32 arg) {
         f(c, 0x394) = y, f(c, 0x398) = z;
     }
     creature_health2(c);
-    nan_watch(c, "health");
     creature_take_hit2(engine::obj_time_rate2(in_hdr, 0), c);
-    nan_watch(c, "take hit");
     creature_move_step2(engine::obj_time_rate2(in_hdr, 0), c);
-    nan_watch(c, "move step");
     if (u32(g_00576758) == 0) {
         const f32 turn = f32(f(c, 0x180));
         const f32 r = turn * engine::obj_time_rate2(in_hdr, 0);
         if (r != 0.0f) engine::vcall<void>(c, 10, -r);
     }
-    nan_watch(c, "turn");
     bool hit;
     if (u32(g_00577500) != 0) {
         hit = true;
@@ -335,9 +253,6 @@ s32 creature_update2(u8* c, u32 arg) {
         hit = (u32(w(c, 0x168)) & 8) && f32(f(c, 0x33c)) >= 8.0f;
     }
     if (hit) {
-        if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl)   // PC: test aid
-            std::fprintf(stderr, "[hit] kill c %08x: 577500 %u st %08x fall %.2f hp %.1f\n", addr_of(c), u32(g_00577500),
-                         u32(w(c, 0x168)), f32(f(c, 0x33c)), f32(f(c, 0x170)));
         if (!(u32(w(c, 0x168)) & 0x400)) {
             hv_take_hit2(f32(f(c, 0x174)) * 100.0f, p8(u32(w(c, 0x1c0))), 0, 0, -1, -1, 0,
                         engine::Vec4{0.0f, 0.0f, 0.0f, 0.0f}, 0, 0xe);
@@ -367,16 +282,13 @@ s32 creature_update2(u8* c, u32 arg) {
             w(c, 0x16c) = u32(w(c, 0x16c)) | 0x8000u;
         }
     }
-    nan_watch(c, "alive / out");
     if (u8* b = p8(u32(w(c, 0x3c8))); b && (u32(w(c, 0x36c)) & 0x400000)) engine::vcall<void>(b, 4, c);
-    nan_watch(c, "brain slot 4");
     if (u8* s = p8(u32(w(c, 0x1ac))); s && (u16(at<be<u16>>(s, 4)) & 4)) {
         const f32 h = engine::vcall<f32>(c, 24) * 0.5f * 16.0f;
         const engine::Vec4 pt{f32(f(c, 0x60)) * h + f32(f(c, 0x80)), h * f32(f(c, 0x64)) + f32(f(c, 0x84)),
                               h * f32(f(c, 0x68)) + f32(f(c, 0x88)), h * f32(f(c, 0x6c)) + f32(f(c, 0x8c))};
         shadow_set_ground2(u32(w(c, 4)), pt, p8(u32(w(c, 0x3c4))), c);
     }
-    nan_watch(c, "shadow");
     return 0;
 }
 
@@ -604,10 +516,8 @@ s32 creature_carried_move2(u8* c) {
     actor_place_smooth2(engine::obj_time_rate2(inh, 0), c, from, pt, &X);
     foe::phys_actor_follow_joint(reinterpret_cast<engine::PhysActor*>(c));
     s32 r = 0;
-    nan_watch(c, "carried: placed");
     if (u8* o = p8(w(c, 0x3c8))) r = engine::vcall<s32>(o, 5, c);
     creature_frame_done2(c);
-    nan_watch(c, "carried: done");
     return r;
 }
 

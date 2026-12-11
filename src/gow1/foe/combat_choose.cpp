@@ -24,7 +24,6 @@ void c26_obj_play(C26Obj* o, u32 sound);
 }
 
 namespace gowc::foe {
-void s70_dump_file(CombatCtl* c);
 
 using engine::Actor;
 using engine::vcall;
@@ -275,37 +274,6 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
     const s32 b = combat_target_mode(c);
     const s32 y = combat_target_health(c);
     const CombatLink* cand[35];
-    if (s32(u32(c->creature->state)) < 0) s70_dump_file(c);
-    {
-        static const char* const key = std::getenv("GOWC_S71_KEY");
-        static const char* const hkey = std::getenv("GOWC_S79_HEADKEY");
-        static bool hk_armed = false;
-        if (hkey && pad && s32(u32(c->creature->state)) < 0 &&
-            (u32(fld<be<u32>>(ptr<u8>(pad), 0x28)) & ~u32(fld<be<u32>>(ptr<u8>(pad), 0x2c)) & 0x400)) {
-            hk_armed = true;
-            return;
-        }
-        if (hkey && hk_armed && c->creature->listener && s16(vcall<u32>(c->creature->listener.get(), 3)) == 250) {
-            hk_armed = false;
-            game::combat_ctl_set_move(reinterpret_cast<game::CombatCtl*>(c), s16(std::atoi(hkey)));
-            return;
-        }
-        if (key && pad && s32(u32(c->creature->state)) < 0 &&
-            (u32(fld<be<u32>>(ptr<u8>(pad), 0x28)) & ~u32(fld<be<u32>>(ptr<u8>(pad), 0x2c)) & 0x400)) {
-            game::combat_ctl_set_move(reinterpret_cast<game::CombatCtl*>(c), s16(std::atoi(key)));
-            return;
-        }
-    }
-    {
-        static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-        const u32 nw = pad ? u32(fld<be<u32>>(ptr<u8>(pad), 0x28)) & ~u32(fld<be<u32>>(ptr<u8>(pad), 0x2c)) : 0;
-        if (lg && nw && s32(u32(c->creature->state)) < 0) {
-            Actor* tg = combat_target(c);
-            std::fprintf(stderr, "s67press f%u new %x playing %d move %d target %x a %d b %d y %d circle %x state %x\n",
-                         u32(render::g_video.frame), nw, c->playing ? 1 : 0, s32(c->move_id), u32(c->target), a, b, y,
-                         tg ? u32(fld<be<u32>>(tg, 0x1a4)) : 0xdeadu, state);
-        }
-    }
 
     if (c->playing) {
         u8* move = c->move;
@@ -324,15 +292,6 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
             t = combat_seen_point(c, t);   // PC: the point a fixed step would see (issue #6)
             if (!(f32(u16(l->start)) / 65535.0f <= t)) continue;
             if (!(f32(u16(l->end)) / 65535.0f >= t)) continue;
-            {
-                static const bool lg = std::getenv("GOWC_HITLOG") != nullptr;
-                if (lg && s32(u32(c->creature->state)) < 0 && (s32(c->move_id) == 800 || s32(c->move_id) == 204))
-                    std::fprintf(stderr, "s80lnk f%u m%d i%u lmove %d kind %d 1d %u win %u..%u flags %x tm %.4f len %.4f t %.4f pt %.4f q %u allow %u match %u b %d\n",
-                                 u32(render::g_video.frame), s32(c->move_id), i, s32(l->move), s32(l->kind), u32(l->_1d),
-                                 u32(l->start), u32(l->end), u32(l->flags), f32(fld<be<f32>>(ev, 0xc)), len, t, point,
-                                 u32(c->queue_head), combat_link_allowed(c, l, ptr<u8>(pad)),
-                                 combat_link_matches(c, l, nullptr, -1, state, -1, a, b, y, -1), b);
-            }
             const s32 shift = s16(fld<be<s16>>(e, 2)) & 0x7f;
             const u64 bit = shift < 64 ? (u64(1) << shift) : 0;
             if (combat_link_allowed(c, l, ptr<u8>(pad)) &&
@@ -378,10 +337,6 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
             for (u32 i = 0; i < n; i++) {
                 u8* e = table + i * 4;
                 const auto* l = reinterpret_cast<const CombatLink*>(e + u16(fld<be<u16>>(e, 0)));
-                if (std::getenv("GOWC_HITLOG") && s32(l->a) >= 820 && s32(l->a) <= 840 && a >= 820 && a <= 840)
-                    std::fprintf(stderr, "s68allow f%u set %u move %d la %d lb %d kind %d 1d %u 1e %d need %d allowed %u flags %x a %d b %d\n",
-                                 u32(render::g_video.frame), set, s32(l->move), s32(l->a), s32(l->b), s32(l->kind), u32(l->_1d),
-                                 s32(s8(l->_1e[0])), s32(s8(l->_1e[1])), combat_link_allowed(c, l, ptr<u8>(pad)), u32(l->flags), a, b);
                 if (!combat_link_allowed(c, l, ptr<u8>(pad))) continue;
                 u32 score;
                 if (!combat_link_matches(c, l, &score, -1, state, -1, a, b, y, -1)) continue;

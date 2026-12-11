@@ -912,8 +912,6 @@ bool c4_level_can_activate(ObjClass*, ObjHdr* o) {
             m->vt->activate(m, h);
         }
     }
-    static const bool evlog = std::getenv("GOWC_EVLOG") != nullptr;
-    if (evlog) std::fprintf(stderr, "c4enter level %08x users %u\n", addr_of(l), u32(l->_78));
     c4_level_enter(l);
     return true;
 }

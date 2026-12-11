@@ -565,7 +565,6 @@ void player_brain_after(PlayerBrain* b, rope::Creature* c) {
                 }
             } else if (std::strcmp(buf, last) != 0 && std::strncmp(buf, "bpdump", 6) == 0) {
                 std::strcpy(last, buf);
-                mem::bp_watch_dump("warp file");
             } else if (u32 map_mask = 0x02000002u; std::strcmp(buf, last) != 0 &&
                 std::sscanf(buf, "map %f %f %f %f %f %f %x", &m0, &m1, &n0, &n1, &stp, &top, &map_mask) >= 6 && stp > 0.0f) {
                 std::strcpy(last, buf);
@@ -1564,19 +1563,6 @@ void player_frame(PlayerCtl* p, u32 arg) {
         my = -f32(c->xf.m[9]);
         mz = -f32(c->xf.m[10]);
         mw = 0.0f;
-    }
-    {
-        static const bool hero_log = std::getenv("GOWC_HEROLOG") != nullptr;
-        static u32 n = 0;
-        if (hero_log && (n++ % 30) == 0) {
-            const u8* pad = ptr<u8>(u32(at<be<u32>>(js, 4)));
-            std::fprintf(stderr,
-                         "herolog-pad %u: lx %02x ly %02x str %.2f stick %.2f %.2f w %.2f move %.2f %.2f %.2f w %.2f "
-                         "bits %08x ctl10 %u var0 %u st %08x\n",
-                         n - 1, pad[0x20], pad[0x21], f32(at<be<f32>>(const_cast<u8*>(pad), 0x44)), fx, fy, fw, mx, my,
-                         mz, mw, u32(at<be<u32>>(js, 0x14)), u32(at<be<u32>>(p, 0x10)), u32(game_var0()),
-                         u32(c->state));
-        }
     }
     player_magic_select(p);
     player_hint_10(p);

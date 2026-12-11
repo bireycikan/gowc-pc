@@ -338,13 +338,6 @@ bool level_file_pump(LevelFile* l) {
                             b = static_cast<u8*>(mem::heap_alloc(mem::g_heaps.bp.get(), u32(padded) & ~0xfu, 0x80));
                         else
                             b = static_cast<u8*>(mem::heap_alloc_top(mem::heap_current(), u32(padded) & ~0xfu, 0x40));
-                        if (rec->name[0] == '~' && mem::bp_watch_on()) {
-                            sdk::MspaceStats st;
-                            sdk::mspace_stats(mem::g_bp_mspace, &st);
-                            std::fprintf(stderr, "bpheap: gather '%.24s' %d at %08x: used %u free %u largest %u\n", rec->name,
-                                         padded, addr_of(b), st.used_bytes, st.free_bytes, st.largest_free);
-                            if (!b) mem::bp_watch_dump("gather buffer did not fit");
-                        }
                         l->big = b;
                         l->big_cursor = b;
                         rec->flags = u16(u16(rec->flags) | kRecordOwnBuffer);

@@ -36,11 +36,6 @@
 extern "C" {
 extern gowc::be<gowc::u32> g_00576838;
 extern gowc::be<gowc::f32> g_00575268;
-extern int g_gowc_watch_fired2;
-// PC: test aid, an lldb watchpoint hook
-__attribute__((noinline)) void gowc_watch_arm2(void* node50, void* actor80) {
-    std::fprintf(stderr, "watcharm node50 %p actor80 %p\n", node50, actor80);
-}
 extern gowc::be<gowc::u32> g_006b9ce8;
 extern gowc::u8 g_0058ccc0[];
 extern gowc::u8 g_0058ba78[];
@@ -432,13 +427,6 @@ void player_magic_pick2(u32 kind, const char* sound) {
 // @gow2 0008b170
 void player_magic_select2(PlayerCtl2* pc) {
     u8* h = g_005775b8;
-    if (static const bool ml = std::getenv("GOWC_MAGICLOG") != nullptr; ml) {
-        u8* pd = ptr<u8>(u32(at<be<u32>>(reinterpret_cast<u8*>(pc), 8)));
-        if (const u64 nb = u64(at<be<u64>>(pd, 0x18)) & ~u64(at<be<u64>>(pd, 0x20)))
-            std::fprintf(stderr, "[magic] pressed %08x%08x pick %u own %08x magic %.1f flags %08x cam %u st %08x\n",
-                         u32(nb >> 32), u32(nb), u32(h[0x93]), u32(at<be<u32>>(h, 0x54)), f32(at<be<f32>>(h, 0x60)),
-                         u32(at<be<u32>>(h, 0xa0)), u32(g_00576758), u32(at<be<u32>>(static_cast<u8*>(pc->creature.get()), 0x168)));
-    }
     if (u32(g_00576758) != 0 || (u32(at<be<u32>>(h, 0xa0)) & 8)) return;
     u8* c = static_cast<u8*>(pc->creature.get());
     u8* pad = ptr<u8>(u32(at<be<u32>>(reinterpret_cast<u8*>(pc), 8)));
@@ -463,20 +451,10 @@ void player_magic_select2(PlayerCtl2* pc) {
 }
 
 // @gow2 00096c00
-extern s32 g_b193_watch;   // PC: test aid
 s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind);
 void player_frame2(PlayerCtl2* pc, s32 how) {
     u8* p = reinterpret_cast<u8*>(pc);
     const u32 vols = u32(g_follow_vols2.state);
-    if (static const bool gl = std::getenv("GOWC_GRABLOG") != nullptr; gl) {   // PC: test aid
-        static u32 pn = 0;
-        u8* hc = static_cast<u8*>(pc->creature.get());
-        if (g_b193_watch > 0 && pn++ < 400) {
-            --g_b193_watch;
-            std::fprintf(stderr, "pframe %u how %d vols %08x flow %d e70 %u flip %u f16c %08x st168 %08x move %x\n", pn, how, vols, s32(g_00577de8), u32(g_00577e70), u32(render::g_video.frame),
-                         u32(at<be<u32>>(hc, 0x16c)), u32(at<be<u32>>(hc, 0x168)), u32(at<be<u16>>(ptr<u8>(u32(at<be<u32>>(hc, 0x3b0))), 0xd0)));
-        }
-    }
     if (!vols) return;
     if (!(s32(g_00577de8) == 0xb || u32(g_00577e70) != 0 || s32(g_00577de8) == 0xe)) return;
     u8* c = static_cast<u8*>(pc->creature.get());
@@ -530,85 +508,6 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
     }
     if (u32(at<be<u32>>(c, 0x16c)) & 0x20000) step = false;
     if (step && !(u32(hflags) & 8)) engine::vcall<void>(c, 2, how == 0 ? 1u : 4u);
-    {   // PC: test aid, GOWC_WATCHARM
-        static int armed = 0;
-        if (!armed && g_gowc_watch_fired2) {
-            armed = 1;
-            gowc_watch_arm2(ptr<u8>(u32(at<be<u32>>(c, 4))) + 0x50, c + 0x80);
-        }
-    }
-    {   // PC: test aid, GOWC_HEROLOG
-        static const u32 every = [] { const char* e = std::getenv("GOWC_HEROLOG"); return e ? u32(std::atoi(e)) : 0u; }();
-        static u32 n = 0;
-        if (every && n++ % every == 0) {
-            u8* node = ptr<u8>(u32(at<be<u32>>(c, 4)));
-            std::fprintf(stderr, "herolog %u flow %d health %.1f f16c %08x hf %x st168 %08x vy %.2f pos %.1f %.1f %.1f fwd %.3f %.3f (hero +0xe4 at %p) move %x\n", n,
-                         s32(g_00577de8), f32(at<be<f32>>(c, 0x170)), u32(at<be<u32>>(c, 0x16c)), u32(hflags),
-                         u32(at<be<u32>>(c, 0x168)), f32(at<be<f32>>(c, 0xe4)), f32(at<be<f32>>(node, 0x50)),
-                         f32(at<be<f32>>(node, 0x54)), f32(at<be<f32>>(node, 0x58)),
-                         -f32(at<be<f32>>(c, 0x70)), -f32(at<be<f32>>(c, 0x78)),
-                         static_cast<void*>(c + 0xe4),
-                         u32(at<be<u16>>(ptr<u8>(u32(at<be<u32>>(c, 0x3b0))), 0xd0)));
-            const u32 par = u32(at<be<u32>>(node, 0x18));
-            u32 pdef = 0;
-            for (const auto& [ia, da] : engine::instance_log2())
-                if (ia == par && da && u32(at<be<u32>>(ptr<u8>(par), 0x1c)) == da) pdef = da;
-            std::fprintf(stderr, "herolog2 %u actor %.1f %.1f %.1f owner %08x %s joint %d top %.1f\n", n,
-                         f32(at<be<f32>>(c, 0x80)), f32(at<be<f32>>(c, 0x84)), f32(at<be<f32>>(c, 0x88)), par,
-                         pdef ? ptr<const char>(pdef + 8) : "-", s32(s16(u16(at<be<u16>>(node, 0x60)))),
-                         f32(at<be<f32>>(c, 0x174)));
-            std::fprintf(stderr, "herolog4 %u vel %.1f %.1f %.1f f36c %08x water %.1f mat %08x\n", n, f32(at<be<f32>>(c, 0xe0)),
-                         f32(at<be<f32>>(c, 0xe4)), f32(at<be<f32>>(c, 0xe8)), u32(at<be<u32>>(c, 0x36c)),
-                         f32(at<be<f32>>(c, 0x250)), u32(at<be<u32>>(c, 0x25c)));
-            {
-                const auto* lk = reinterpret_cast<const be<s32>*>(&g_00576758);
-                std::fprintf(stderr, "herolog6 %u rates %.3f %.3f %.3f %.3f step %.4f f364 %08x f368 %08x f2d8 %.2f lock %d %d %d\n", n,
-                             f32(g_0056bafc[0]), f32(g_0056bafc[1]), f32(g_0056bafc[2]),
-                             f32(g_0056bafc[3]), f32(g_0056baf0), u32(at<be<u32>>(c, 0x364)),
-                             u32(at<be<u32>>(c, 0x368)), f32(at<be<f32>>(c, 0x2d8)), s32(lk[0]), s32(lk[1]), s32(lk[2]));
-            }
-            {
-                u8* hv = ptr<u8>(u32(at<be<u32>>(c, 0x1c0)));
-                u8* an = ptr<u8>(u32(at<be<u32>>(c, 0x3b0)));
-                const u32 mv = hv ? u32(at<be<u32>>(hv, 0xb0)) : 0u;
-                const s32 fl5 = mv ? s32(ptr<u8>(u32(at<be<u32>>(ptr<u8>(mv), 0x6c)))[5]) : -1;
-                if (hv && an)
-                    std::fprintf(stderr, "herolog5 %u push %.1f %.1f %.1f / %.1f %.1f %.1f tie %08x fl5 %x root %.2f %.2f %.2f s %.2f\n", n,
-                                 f32(at<be<f32>>(hv, 0)), f32(at<be<f32>>(hv, 4)), f32(at<be<f32>>(hv, 8)),
-                                 f32(at<be<f32>>(hv, 0x10)), f32(at<be<f32>>(hv, 0x14)), f32(at<be<f32>>(hv, 0x18)),
-                                 u32(at<be<u32>>(hv, 0x4c)), fl5, f32(at<be<f32>>(an, 0x78)), f32(at<be<f32>>(an, 0x7c)),
-                                 f32(at<be<f32>>(an, 0x80)), f32(at<be<f32>>(c, 0x160)));
-            }
-            {
-                CollQuery2 sq = coll_query2();
-                CollHit2 sh = coll_hit2();
-                CollQuery2& q = coll_query2();
-                q._00 = 0x80000000u;
-                q._20 = 0u;
-                q.mask = 0x4d330042u;
-                q.flags = 2u;
-                q.report = nullptr;
-                q._10[0] = 0u;
-                q._10[1] = u32(at<be<u32>>(c, 4));
-                q._10[2] = 0u;
-                q.data = 0u;
-                const f32 x = at<be<f32>>(c, 0x80), y = at<be<f32>>(c, 0x84), z = at<be<f32>>(c, 0x88);
-                const u32 hit = level_hit_segment2(u32(g_006b9ce8), engine::Vec4{x, y + 50.0f, z, 1.0f},
-                                                   engine::Vec4{x, y - 3000.0f, z, 1.0f});
-                const u32 pl = u32(g_00577968) ? u32(at<be<u32>>(ptr<u8>(u32(g_00577968)), 4)) : 0u;
-                const u32 gmat = hit ? u32(coll_hit2().material) : 0u;
-                const u32 gfl = gmat ? u32(*ptr<be<u32>>(gmat + u32(g_00576838))) : 0u;
-                std::fprintf(stderr, "herolog7 %u ground mat %08x flags %08x\n", n, gmat, gfl);
-                std::fprintf(stderr, "herolog3 %u ground %u y %.1f shape %08x mine %d world %.1f %.1f %.1f fresh %d\n", n,
-                             hit, hit ? f32(coll_hit2().point.y) : 0.0f, hit ? u32(coll_hit2().shape) : 0u,
-                             pl == addr_of(c) ? 1 : 0, f32(at<be<f32>>(node, 0xa0)), f32(at<be<f32>>(node, 0xa4)),
-                             f32(at<be<f32>>(node, 0xa8)),
-                             u64(at<be<u64>>(node, 0x68)) == u64(engine::g_xform_stamp) ? 1 : 0);
-                coll_query2() = sq;
-                coll_hit2() = sh;
-            }
-        }
-    }
     {   // PC: test aid, GOWC_WARP
         static const char* warp = std::getenv("GOWC_WARP");
         static u32 n = 0;

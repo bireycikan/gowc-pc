@@ -150,12 +150,6 @@ void wad_dyna_prefill(u8* level, u8* wad) {
     for (s32 i = 0; i < n; ++i) {
         u8* e = rel_list(w) + i * 8;
         engine::dyna_reserve(u32(at<be<u32>>(e, 0)), heap, s32(u16(at<be<u16>>(e, 4))));
-        // PC: test aid, GOWC_ARROWLOG
-        static const bool alog = std::getenv("GOWC_ARROWLOG") != nullptr;
-        static const u32 arrow_hash = engine::name_hash("odbArrow", 0);
-        if (alog && u32(at<be<u32>>(e, 0)) == arrow_hash)
-            std::fprintf(stderr, "[arrow] level %08x (%s) heap %08x reserves %u arrows\n", addr_of(level),
-                         ptr<const char>(u32(at<be<u32>>(level, 0x34)) + 0x38), heap, u32(u16(at<be<u16>>(e, 4))));
     }
     engine::dyna_reserves_make(heap);
     engine::dyna_reserves_drop(heap);
@@ -176,7 +170,6 @@ void level_wad_prefill(const char* name) {
         engine::ObjClass* c = engine::obj_class_of(h);
         c->vt->slot_40(c, h);
     }
-    if (std::getenv("GOWC_ARROWLOG")) std::fprintf(stderr, "[arrow] %s is level %08x\n", name, addr_of(lvl));   // PC: test aid
     wad_dyna_prefill(lvl, wad);
     wad_instances_prefill(wad);
     u8* perm = reinterpret_cast<u8*>(L().perm.get());

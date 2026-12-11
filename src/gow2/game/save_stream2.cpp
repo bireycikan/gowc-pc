@@ -210,25 +210,7 @@ s32 checkpoint_save2() {
             *reinterpret_cast<engine::Mat4*>(cr + 0x10) = *m;
         }
     }
-    const s32 n = game_save_to2(g_00581920, 0xa000);
-    // PC: test aid, GOWC_CPLOG
-    static const bool cplog = std::getenv("GOWC_CPLOG") && std::getenv("GOWC_CPLOG")[0] == '1';
-    if (cplog) std::fprintf(stderr, "cplog: checkpoint saved, %d bytes\n", n);
-    // PC: test aid, GOWC_CP_DUMP
-    if (const char* dir = std::getenv("GOWC_CP_DUMP"); dir && *dir && n > 0) {
-        static int k = 0;
-        char zone[0x14];
-        level_zone_snapshot2(zone);
-        zone[0x13] = 0;
-        char path[512];
-        std::snprintf(path, sizeof path, "%s/cp_%s_%d_%02d.bin", dir, zone[0] ? zone : "none", s32(g_0058b920), k++);
-        if (std::FILE* fp = std::fopen(path, "wb")) {
-            std::fwrite(g_00581920, 1, 0xa000, fp);
-            std::fclose(fp);
-            std::fprintf(stderr, "cpdump: %s\n", path);
-        }
-    }
-    return n;
+    return game_save_to2(g_00581920, 0xa000);
 }
 
 // @gow2 000cb508
@@ -338,9 +320,6 @@ s32 checkpoint_load2(const char*, s32 step) {
         }
     }
     const s32 n = game_load_from2(g_00581920, 0xa000, step);
-    // PC: test aid, GOWC_CPLOG
-    static const bool cplog = std::getenv("GOWC_CPLOG") && std::getenv("GOWC_CPLOG")[0] == '1';
-    if (cplog) std::fprintf(stderr, "cplog: checkpoint read, step %d, %d bytes\n", step, n);
     return n;
 }
 

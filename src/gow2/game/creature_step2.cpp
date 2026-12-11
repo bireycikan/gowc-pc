@@ -15,7 +15,6 @@ extern gowc::be<gowc::u32> g_00576838;
 extern gowc::be<gowc::u32> g_00577500;
 extern gowc::be<gowc::f32> g_005434b0;
 extern gowc::be<gowc::u32> g_00577518;
-extern gowc::be<gowc::u32> g_00577968;   // PC: test aid, GOWC_WALLLOG
 extern gowc::be<gowc::u32> g_00577b0c;
 }
 
@@ -219,13 +218,6 @@ s32 body_push_report2() {
         py = std::fmaf(a1, m1y, b2 * m0y);
         pz = std::fmaf(a1, m1z, b2 * m0z);
     }
-    if (static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;   // PC: test aid
-        wl && (st & 0x20) && u32(g_00577968) && u32(b->actor) == u32(w(p8(u32(g_00577968)), 4))) {
-        const u32 def = u32(w(p8(inst), 0x1c));
-        const u32 omv = u32(w(p8(u32(w(o, 0x1c0))), 0xb0));
-        std::fprintf(stderr, "[bpush] by %08x %s at %.1f %.1f %.1f hp %.1f st %08x move %08x k %.2f push %.2f %.2f %.2f%s", oa, def ? ptr<const char>(def + 8) : "-",
-                     qx, qy, qz, f32(f(o, 0x170)), u32(w(o, 0x168)), omv ? u32(w(p8(u32(w(p8(omv), 0x6c))), 0xc)) : 0u, k, px, py, pz, "\n");
-    }
     b->base.x = f32(b->base.x) + px;
     b->base.y = f32(b->base.y) + py;
     b->base.z = f32(b->base.z) + pz;
@@ -401,15 +393,6 @@ s32 step_report2() {
     const u32 mat = coll_hit2().material;
     s32 r = 0;
     if (mat != 0 && (surface_flags2(mat) & 0x40)) {
-        // PC: test aid, GOWC_HITLOG
-        if (static const bool hl = std::getenv("GOWC_HITLOG") != nullptr; hl && !u32(g_00577500)) {
-            const CollHit2& kh = coll_hit2();
-            const u32 own = u32(kh.shape) ? u32(*ptr<be<u32>>(u32(kh.shape) + 0x18)) : 0u;
-            const u32 od = own ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
-            std::fprintf(stderr, "[hit] kill surface mat %08x flags %08x at %.1f %.1f %.1f own %08x %s\n", mat,
-                         surface_flags2(mat), f32(kh.point.x), f32(kh.point.y), f32(kh.point.z), own,
-                         od ? ptr<const char>(od + 8) : "-");
-        }
         g_00577500 = 1;
         r = 0xb;
     }
@@ -751,13 +734,7 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
     const u32 ride = u32(w(c, 0x36c)) & 0x80000;
     const u32 qmask = mask | qbase;
     u32 snapped = 0;
-    // PC: test aid, GOWC_WALLLOG
-    static const bool wl = std::getenv("GOWC_WALLLOG") != nullptr;
-    const bool slog = wl && u32(g_00577968) && addr_of(c) == u32(w(p8(u32(g_00577968)), 4)) && (u32(w(c, 0x168)) & 0x20);
-    if (slog) std::fprintf(stderr, "[step] in %.2f %.2f %.2f old %.2f %.2f %.2f mask %08x\n", f32(p.x), f32(p.y), f32(p.z),
-                           f32(f(c, 0x110)), f32(f(c, 0x114)), f32(f(c, 0x118)), mask | qbase);
     if (!(st0 & 0x20000)) snapped = body_push2(c, &p);
-    if (slog) std::fprintf(stderr, "[step] push %x %.2f %.2f %.2f\n", snapped, f32(p.x), f32(p.y), f32(p.z));
     auto query = [&]() {
         CollQuery2& q = coll_query2();
         q._00 = 0xfe14e008u;
@@ -779,7 +756,6 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
     };
     for (s32 i = 0;; ++i) {
         const u32 touch = creature_body_test2(c, &p, mask, woken) | snapped;
-        if (slog) std::fprintf(stderr, "[step] %d body %x %.2f %.2f %.2f\n", i, touch, f32(p.x), f32(p.y), f32(p.z));
         snapped = 0;
         u32 fl = w(c, 0x364);
         const u32 held4000 = fl & 0x4000;
@@ -808,7 +784,6 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
         } else if (st & 0x20) {
             creature_wall_drop_step2(&r, c, p, s32(ride));
             p = r;
-            if (slog) std::fprintf(stderr, "[step] %d wall %.2f %.2f %.2f\n", i, f32(p.x), f32(p.y), f32(p.z));
         } else if (!(f32(f(c, 0xe4)) <= 0.0f)) {
             be<f32> dot;
             const u32 hit = creature_ceiling_probe2(c, &p, vec_at(c + 0x110), ride, mask, &dot);
@@ -877,11 +852,6 @@ engine::Vec4* creature_step2(f32 rate, engine::Vec4* out, u8* c, engine::Vec4 p)
         }
         query();
         if (level_hit_segment2(u32(g_006b9ce8), vec_at(c + 0x110), p) != 0) {
-            if (slog) {
-                const CollHit2& h = coll_hit2();
-                std::fprintf(stderr, "[step] %d seg hit %.2f %.2f %.2f n %.2f %.2f %.2f sf %08x\n", i, f32(h.point.x), f32(h.point.y),
-                             f32(h.point.z), f32(h.normal.x), f32(h.normal.y), f32(h.normal.z), surface_flags2(u32(h.material)));
-            }
             push_off();
             if (i == 2) break;
             continue;

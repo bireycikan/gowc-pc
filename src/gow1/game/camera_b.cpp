@@ -614,33 +614,6 @@ void ares_cam_frame(CamMode* m) {
     const f32 s1 = s0 + soft_clamp(lo, hi, best_s - s0);
     ares_cam_place(s1, rail_point_v4(s1), m);
     cam_look_from_mat(&m->xform, &L);
-    if (static const bool log = std::getenv("GOWC_CAMLOG") != nullptr; log) {
-        static u32 fr = 0;
-        if (fr++ % 60 == 0) {
-            const V4 c3 = mat_row(m->xform, 3);
-            std::fprintf(stderr, "s81ares t %.3f cpt %.1f %.1f %.1f P %.1f %.1f %.1f pt %.1f %.1f %.1f s0 %.1f smax %.1f best %.1f s1 %.1f cam %.1f %.1f %.1f fwd %.2f %.2f %.2f pitch %.1f n %d tg0 %.1f %.1f %.1f tg1 %.1f %.1f %.1f segs %u\n",
-                         t, cx * k, cy * k, cz * k, P.x, P.y, P.z, px, py, pz, s0, s_max, best_s, s1, c3.x, c3.y, c3.z, f32(m->xform.m[8]), f32(m->xform.m[9]), f32(m->xform.m[10]), f32(L.pitch), n,
-                         f32(ares_f(0xc8)), f32(ares_f(0xcc)), f32(ares_f(0xd0)), f32(ares_f(0xd8)), f32(ares_f(0xdc)),
-                         f32(ares_f(0xe0)), u32(curve->count));
-            const u32 listener = *ptr<be<u32>>(u32(g_player_obj) + 4);
-            engine::Instance* ins[2] = {ptr<engine::Instance>(u32(*ptr<be<u32>>(listener + 4))), nullptr};
-            if (u32(*ares(0x104)))
-                ins[1] = ptr<engine::Instance>(u32(*ptr<be<u32>>(u32(*reinterpret_cast<be<u32>*>(ares(0x104))) + 4)));
-            for (int i = 0; i < 2; ++i) {
-                if (!ins[i]) continue;
-                engine::Model* md = ins[i]->model.get();
-                if (u64(md->stamp) != u64(engine::g_xform_stamp)) engine::model_update(md, engine::g_xform_stamp);
-                const s32 jn = named_joint(ins[i], g_ares_camera[i == 0 ? 2 : 1].get());
-                const engine::Mat4& j0 = md->world_joints.get()[0];
-                const engine::Mat4& jc = md->world_joints.get()[jn < 0 ? 0 : jn];
-                const f32 s0 = std::sqrt(f32(j0.m[0]) * f32(j0.m[0]) + f32(j0.m[1]) * f32(j0.m[1]) + f32(j0.m[2]) * f32(j0.m[2]));
-                const f32 sc = std::sqrt(f32(jc.m[0]) * f32(jc.m[0]) + f32(jc.m[1]) * f32(jc.m[1]) + f32(jc.m[2]) * f32(jc.m[2]));
-                std::fprintf(stderr, "s81ares  %s joints %u j0 %.1f %.1f %.1f s %.3f cj %d %.1f %.1f %.1f s %.3f\n",
-                             i == 0 ? "hero" : "bar", u32(md->num_joints), f32(j0.m[12]), f32(j0.m[13]), f32(j0.m[14]), s0, jn,
-                             f32(jc.m[12]), f32(jc.m[13]), f32(jc.m[14]), sc);
-            }
-        }
-    }
 }
 
 // @gow1 00056380

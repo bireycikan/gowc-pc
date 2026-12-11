@@ -106,19 +106,12 @@ void script_records_swap2(u32 at, u32 end) {
 }
 
 // @gow2 0001a120
-void group_log2(const char* what, u32 g);
 void script_group_claim2(u32 level) {
     ListHead* groups = level_script_groups2(w32(at8(level), 0x88));
-    if (std::getenv("GOWC_GRPLOG")) {
-        const u32 ld = w32(at8(level), 0x7c);
-        std::fprintf(stderr, "[grp] claim level %08x [%.24s] key %08x list %p\n", level, ld ? ptr<const char>(ld + 0x34) : "?",
-                     w32(at8(level), 0x98), static_cast<void*>(groups));
-    }
     if (!groups) return;
     for (ListHead* n = groups->next.get(); n != groups; n = n->next.get()) {
         auto* g = reinterpret_cast<ScriptGroup*>(n);
         if (u32(g->key) != w32(at8(level), 0x98)) continue;
-        group_log2("claimed", addr_of(g));
         if (!g->owner) {
             g->owner = ptr<ScriptGroupOwner>(level);
             engine::instance_level_set_callback(ptr<engine::InstanceLevel>(level), bfn<void(engine::InstanceLevel*, void*, u32)>::to_addr(script_group_level_message2),
@@ -133,10 +126,6 @@ void script_group_activate2(ScriptGroup* g);
 // @gow2 0001a1d4
 void script_group_reclaim2(u32 level) {
     ListHead* groups = level_script_groups2(w32(at8(level), 0x88));
-    if (std::getenv("GOWC_GRPLOG") && level) {
-        const u32 ld = w32(at8(level), 0x7c);
-        std::fprintf(stderr, "[grp] reclaim level %08x [%.24s] key %08x\n", level, ld ? ptr<const char>(ld + 0x34) : "?", w32(at8(level), 0x98));
-    }
     if (!groups) return;
     const u32 key = w32(at8(level), 0x98);
     for (ListHead* n = groups->next.get(); n != groups; n = n->next.get()) {
@@ -157,7 +146,6 @@ void script_group_reclaim2(u32 level) {
         engine::instance_level_set_callback(ptr<engine::InstanceLevel>(owner),
                                             bfn<void(engine::InstanceLevel*, void*, u32)>::to_addr(script_group_level_message2),
                                             addr_of(g));
-        group_log2("reclaimed", addr_of(g));
         if (g->owner && !u32(g->active)) script_group_activate2(g);
         return;
     }
