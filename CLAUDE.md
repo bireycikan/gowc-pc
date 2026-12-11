@@ -59,7 +59,7 @@ Docs stay this way through every change, so they never need a separate clean-up:
 ## Commands
 
 - Toolchain: MSYS2 (`C:\msys64`) with the CLANG64 packages the [README](README.md#building) names (clang, CMake, Ninja, zlib). From Git Bash, put it first on the path: `export PATH="/c/msys64/clang64/bin:$PATH"`.
-- Configure a development build: `cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_DEV_COPY=<game copy folder>`. A development build finds the game copy without `gowc.ini` and never looks for an update.
+- Configure a development build: `cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_DEV_COPY=<game copy folder>`. A development build never looks for an update. It finds a folder copy (one with `PS3_GAME` in it) without asking, but not an `.iso`: the `.iso` in `game-iso/` is picked once and kept in `gowc.ini` in `build/`.
 - Build all three exes: `cmake --build build --target gow1 gow2 gamesel`. A plain `cmake --build build` builds `gow1` only.
 - Check one file without the full build: the `clang++ -fsyntax-only` loop in the [decompilation guide](docs/DECOMP_GUIDE.md) (Done means), with `-DGOWC_GAME=2` for GOW2.
 - The decompilation tools (`python tools/ppudis.py`, `python tools/ghidra_fix.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.

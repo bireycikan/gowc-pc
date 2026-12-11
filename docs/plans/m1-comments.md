@@ -1,6 +1,6 @@
 # M1: Comments
 
-**Status:** planned; starts when M0 is done. Next: step 1.
+**Status:** next. Next: step 1.
 
 Goal: the code carries no comments but the kinds kept below, and the code itself does not change.
 
