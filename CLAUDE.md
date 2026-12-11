@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+## Language
+
+- Talk to the user in **Turkish**.
+- Everything in the project is **English**: code, comments, UI strings, commit messages, docs.
+
+## Git
+
+- Commit messages are one subject line (≤72 chars, imperative, Conventional Commits, e.g. `fix: keep the settings menu at full frame rate`): no body, no trailers, no `Co-Authored-By`.
+- **Never** commit or push without the user's approval of that change: show the files and the subject, then wait. Every commit and every push needs its own approval.
+- The only remote is `origin` (bireycikan/gowc-pc). Supermedo/gowc-pc is not a remote: nothing is merged from it or sent to it.
+- `main` holds releases, `develop` is the integration branch. A milestone or other multi-step work gets its own branch off `develop` (`<type>/<topic>`); a short change goes on `develop` directly.
+- A release moves the CHANGELOG's `[Unreleased]` entries under `[X.Y.Z] — <date>`, raises `GOWC_VERSION` in `CMakeLists.txt`, fast-forwards `main` to `develop` and tags it with an annotated `vX.Y.Z`.
+
+## Project
+
+God of War Collection PC: a native Windows port of God of War and God of War II from the PS3 God of War Collection (US disc BCUS98229). The PS3 executables are decompiled by hand into C++ that runs on a Direct3D 12 renderer, with a PC launcher in place of the disc's game-select menu. The project is the user's fork of Supermedo/gowc-pc at its v0.1.4 (2026-12-10) and continues on its own, with its own rules.
+
+Folders:
+
+- `src/engine/`: code both games share, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code. `src/sdk/`: PC versions of the PS3 libraries. `src/platform/`: the Windows side (D3D12 renderer, window, input, settings, PC menus). `src/gamesel/`: the launcher. `include/gowc/`: core types and the memory arena.
+- `src/gow1/gen/`, `src/gow2/gen/`: link stubs written by the decompilation tools.
+- `tools/`: the decompilation tools (Python, Ghidra scripts) and the DLSS shim.
+- `third_party/`: upscaler SDK headers; their DLLs are added by hand.
+- `work/`: decompilation inputs and outputs (decrypted ELFs, Ghidra exports, function tables), made from the user's own copy. Not in git.
+- `build/`: the build. The exes run from here and write `gowc.ini`, `gowc.log`, `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
+- `game-iso/`: the game copy, the user's own BCUS98229 disc as a decrypted `.iso`. Not in git.
+
+## Critical rules
+
+1. Game data never goes into git or a release: nothing from the game copy or `work/`, and no file extracted from or made out of game files (ELF bytes, assets, textures, audio, video, game text). The generated stubs under `gen/` are the one exception, and only as the tools write them.
+2. Never write into the game copy. The port and the tools only read it.
+3. Decompiled code does what the PS3 code does, odd cases included ([decompilation guide](docs/DECOMP_GUIDE.md)). When Ghidra's pseudo-C and the disassembly disagree, the disassembly wins. A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
+4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads `gowc.log` in `build/`.
+5. Licensed SDK files (NVIDIA DLSS, AMD FidelityFX DLLs) never go into git; [third_party](third_party/README.md) says what is added by hand.
+
+## Docs
+
+Each fact lives in one place; other docs link to it instead of repeating it:
+
+- binding rules → this file · playing, settings and building → [README](README.md) · how the port works → [architecture](docs/ARCHITECTURE.md) · how code is decompiled → [decompilation guide](docs/DECOMP_GUIDE.md) · the game copy → [game copy](docs/GAME_COPY.md) · milestones → [ROADMAP](ROADMAP.md) · goals, steps, decisions and reasons per milestone → [plans](docs/plans/) · everything left to do, in-game checks, user decisions and hypotheses to confirm → [TODO](TODO.md) · what the PS3 code does → the code itself (names, address tags, offset checks) · changes a player notices → [CHANGELOG](CHANGELOG.md) · notes that explain the tools and ideas the project uses, for the user to learn from → `docs/knowledge/` (created with its first note)
+
+How docs are written:
+
+- Short, plain sentences. Say a thing once, without filler, history or restating another doc. Lists; tables only for lookups (addresses, offsets, flag bits, key bindings).
+- Name code by what it does and, for decompiled code, by its PS3 address (`@gow1 00092de8`), never by path, file name or function name. Allowed: the folders above, the commands the user runs, `CMakeLists.txt`, the files the exes write, CMake options and variables (`GOWC_DEV_COPY`, `GOWC_VERSION`), environment variables and links between docs.
+- A reverse-engineering finding that is not proven yet is a hypothesis in the TODO, with its evidence (an address, a disassembly, a data value, a log line). Once proven it goes into the code; once disproven it is deleted.
+- Add a new doc only when none of the above fits.
+
+Docs stay this way through every change, so they never need a separate clean-up:
+
+- A change updates the docs it affects in the same step and leaves the lines it touches to this standard; the docs inherited from Supermedo are brought to it this way too. A correction replaces the old text, never sits beside it.
+- A user decision or correction goes into the doc it belongs to in the same step, never into Claude's memory (`~/.claude/projects/<project>/memory/`), not even a preference. Only plans date decisions.
+- A done to-do is deleted. A finished plan step is deleted from its plan (the CHANGELOG and the code keep its facts); open work moves to the TODO; a rule that reaches this file leaves the plan. A plan with nothing of its own left is deleted, and its roadmap row keeps only the status.
+- A CHANGELOG entry is one short line per change a player notices, in the player's words, naming the game it affects.
+- Before every commit, `git diff <base> -- '*.md' | grep '^+' | grep -oE '[A-Za-z0-9_./\\-]+\.(cpp|h|inc|py|java|ps1|bat|txt)\b' | sort -u` lists the file names the diff adds to docs; replace each that is not `CMakeLists.txt` or part of a command the user runs with what the file does.
+
+## Commands
+
+- Toolchain: MSYS2 (`C:\msys64`) with the CLANG64 packages the [README](README.md#building) names (clang, CMake, Ninja, zlib). From Git Bash, put it first on the path: `export PATH="/c/msys64/clang64/bin:$PATH"`.
+- Configure a development build: `cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_DEV_COPY=<game copy folder>`. A development build finds the game copy without `gowc.ini` and never looks for an update.
+- Build all three exes: `cmake --build build --target gow1 gow2 gamesel`. A plain `cmake --build build` builds `gow1` only.
+- Check one file without the full build: the `clang++ -fsyntax-only` loop in the [decompilation guide](docs/DECOMP_GUIDE.md) (Done means), with `-DGOWC_GAME=2` for GOW2.
+- The decompilation tools (`python tools/ppudis.py`, `python tools/ghidra_fix.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.
+- Play: `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
+
+## Testing
+
+The project has no automated tests yet (TODO, User decisions). Every step passes these gates:
+
+- All three exes build, and the lines the change touches add no compiler warnings.
+- A change to code both games run (`src/engine/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked in both games.
+- Changed decompiled code is read against the PS3 disassembly when `work/bin/` has the ELFs; without them, the TODO says the change was not checked against it.
+- What the change does in game is an in-game check in the TODO (critical rule 4), with the frame rate cap it needs: many port bugs show only with an unlocked frame rate.
+
+## Following the docs
+
+PC code follows the current official docs: Microsoft's docs for Direct3D 12, DXGI, Win32, XInput and WinHTTP, CMake's docs, and the docs of each SDK the port loads (AMD FidelityFX, NVIDIA DLSS). Where they document a way, that way is used. Read them (search the web when unsure) before writing something Windows or the C++ standard library already covers. No undocumented behavior. PS3 behavior comes from the PS3 code itself, never from a guess.
+
+## Code rules
+
+- C++20, built with MSYS2's clang, CMake and Ninja. A new dependency needs the user's approval, and only when Windows, the C++ standard library or zlib do not cover the need.
+- Decompiled code follows the [decompilation guide](docs/DECOMP_GUIDE.md): an address tag on every decompiled function and global, exact PS3 struct layouts with `be<>` / `bep<>` and `GOWC_OFFSET` / `GOWC_SIZE` checks, game memory from the game's own allocators, per-game differences with `GOWC_PICK` or `#if GOWC_GAME`, code nobody has decompiled yet called through `fn_<address>` declarations.
+- `GOWC_PICK` and `GOWC_GAME` never appear in `src/sdk/` or `src/platform/`: both are built once for the two games.
+- The `@gow2` and `@gow2-open` tags and the files under `gen/` are written by the tools, never by hand.
+- Style: 4-space indents, lines up to 120 characters, `snake_case` functions, `g_` globals, `gowc::<subsystem>` namespaces.
+- **Comments:** none by default; names say what code does. Allowed: the address tags the tools read (`// @gow1 0016670c`), the PS3 offset of a struct field or vtable slot, and a one-line _why_ where code looks wrong or removable but exists for the PS3 code (a quirk kept on purpose) or for the PC (a deliberate PC difference, starting with `PC:`). Before every commit, `git diff <base> -- '*.cpp' '*.h' '*.inc' | grep -E '^\+.*(//|/\*)' | grep -vE '//\s*@(gow|lib|sdk)'` lists the added comments that are not address tags; delete each one that is not such an offset or _why_.

@@ -18,3 +18,10 @@ shot_*.bmp
 
 __pycache__/
 *.pyc
+
+# game data never goes into git (CLAUDE.md, Critical rules): the game copy and what the tools make from it
+/game-iso/
+/work/
+
+# Claude Code local settings
+.claude/settings.local.json
