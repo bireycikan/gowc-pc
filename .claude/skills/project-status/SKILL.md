@@ -8,7 +8,7 @@ Read CLAUDE.md in the project root in full and adopt its rules: the critical rul
 
 Check the git state: the current branch (work branches off `develop`, never `main`), uncommitted changes, `develop` against `origin/develop`, and the recent commits on `develop` compared to `main`. Make sure no game data is tracked or staged: nothing from `work/`, `build/` or the game copy, no decrypted ELF, extracted asset or licensed SDK file.
 
-Check the build state: whether MSYS2's CLANG64 toolchain is installed (`clang++`, `cmake` and `ninja` under `/c/msys64/clang64/bin`), whether `build/` is configured, and whether its exes are older than the sources changed since. If a run left logs in `build/` (`launcher.log`, `gamesel.log`, `gow1.log`, `gow2.log`), read them and name their errors. Note whether `work/bin/` holds the decrypted ELFs the decompilation tools need.
+Check the build state: whether MSYS2's CLANG64 toolchain is installed (`clang++`, `cmake` and `ninja` under `/c/msys64/clang64/bin`), whether `build/` and `build-release/` are configured, and whether their exes, and those installed in `play/`, are older than the sources changed since. If a run left logs in `play/` or `build/` (`launcher.log`, `gamesel.log`, `gow1.log`, `gow2.log`), read them and name their errors. Note whether `work/bin/` holds the decrypted ELFs the decompilation tools need.
 
 Determine the current project state: which milestone or plan step we are in, the last completed step and the next one.
 

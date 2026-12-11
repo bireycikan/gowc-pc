@@ -2,6 +2,8 @@
 
 ## Open
 
+- [ ] First release, v0.2.0 as proposed, published as a pre-release (user, 2026-12-11): it waits for the licence (User decisions). Then the release steps in CLAUDE.md (Git), with the zip from the release build (Commands).
+- [ ] `work/build-keep-2026-12-11/` holds what `build/` had before it was rebuilt from scratch: saves (also copied to `play/`), `gowc.ini`, and a `settings.ini` with the old `Upscaler` and `Bind.*` lines that the in-game checks for the removed upscalers and controller-only play start from. Copy that `settings.ini` into `play/` before those checks; delete the folder once they are done.
 - [ ] Feature requests from before v0.1.4, for a later milestone: the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
 - [ ] Source file names that say nothing about their code: the `_b` suffix (98 files), a trailing `2` on GOW2 files (199), `cNN_` prefixes (30) and `_bNNN` / `_cNN` suffixes. Rename each after what its code does, in a step of its own.
 - [ ] Upscaling: AMD FSR and NVIDIA DLSS were removed (user, 2026-12-11) and may be added again in a later milestone.
@@ -44,6 +46,8 @@ Run once all milestones are done (CLAUDE.md, critical rule 4).
 
 ## User decisions
 
+- [ ] The launcher after its first version: call the milestone done (its plan is then deleted), or add more to it, such as the `settings.ini` settings the Options menus lack (fullscreen, texture filter, background audio, frame rate cap) or finding an `.iso` beyond the exes' folder. Open since 2026-12-11.
+- [ ] CMake presets (`CMakePresets.json`) for the configure and build commands, offered in place of a Makefile, which would add `make` to the toolchain. Open since 2026-12-11.
 - [ ] DualSense vibration: it needs an output report Sony does not document, which CLAUDE.md does not allow; the port reads the DualSense without it. Decide whether to make an exception. Open since 2026-12-11.
 - [ ] The docs from v0.1.4 (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
 - [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.

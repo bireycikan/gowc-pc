@@ -1,6 +1,6 @@
 # Launcher
 
-**Status:** in progress. The first version is done; what comes next in it is not decided yet.
+**Status:** in progress. The first version is done; whether more follows is a user decision in the [TODO](../../TODO.md).
 
 Goal: a small launcher from which the user manages everything the port needs.
 
