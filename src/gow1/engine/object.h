@@ -24,7 +24,10 @@ inline u32 obj_type(u32 id) { return (id >> 16) & 0xfff; }
 inline u32 obj_class(u32 id) { return id & 0xffff; }
 
 enum : u16 {
+    kObjStateKill = 0x0001,
+    kObjStateDestroy = 0x0002,
     kObjStateActive = 0x0004,
+    kObjStatePaused = 0x0010,
     kObjStateNew = 0x0020,
 };
 
@@ -197,12 +200,6 @@ struct ObjLink {
 };
 inline ObjLink* obj_link(ObjHdr* o) { return reinterpret_cast<ObjLink*>(&o->next); }
 inline ObjHdr* obj_from_active_link(ObjLink* l) { return reinterpret_cast<ObjHdr*>(reinterpret_cast<u8*>(l) - 8); }
-
-enum : u16 {
-    kObjStateKill = 0x0001,
-    kObjStateDestroy = 0x0002,
-    kObjStatePaused = 0x0010,
-};
 
 struct ObjClass {
     bep<const ObjClassVt> vt;   // 0x00

@@ -260,9 +260,9 @@ void c0f_tree_draw2(ObjClass* cl, BoundSphere* tree, const Mat4* v, u32 node, u3
             const f32 xs = (V(12) + std::fmaf(V(8), z, std::fmaf(V(0), x, V(4) * y))) * f32(view->planes[0].x);
             const f32 ys = (V(13) + std::fmaf(V(9), z, std::fmaf(V(1), x, V(5) * y))) * f32(view->planes[1].y);
             static const bool no_view_cull2 = std::getenv("GOWC_NOVIEWCULL") != nullptr;   // PC: test aid
-            if (no_view_cull2 || !(cz - r >= f32(view->near_plane)) && !(cz + r <= f32(view->far_plane)) &&
-                !(cz * f32(view->planes[0].z) <= std::fabs(xs) - r) &&
-                !(cz * f32(view->planes[1].z) <= std::fabs(ys) - r)) {
+            if (no_view_cull2 || (!(cz - r >= f32(view->near_plane)) && !(cz + r <= f32(view->far_plane)) &&
+                                  !(cz * f32(view->planes[0].z) <= std::fabs(xs) - r) &&
+                                  !(cz * f32(view->planes[1].z) <= std::fabs(ys) - r))) {
                 stack[sp++] = node * 2;
                 node = node * 2 + 1;
                 continue;

@@ -22,8 +22,6 @@
 #include "platform/settings.h"
 #include "platform/window.h"
 
-#pragma comment(lib, "winmm.lib")
-
 using namespace gowc;
 using namespace gowc::ps3;
 

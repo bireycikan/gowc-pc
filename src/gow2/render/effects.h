@@ -98,6 +98,8 @@ struct Fog : RenderEffect {
     be<u32> on;                      // 0x190
     u8 _194[0x0c];
 };
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
 GOWC_OFFSET(Fog, level, 0x4c);
 GOWC_OFFSET(Fog, material, 0xa0);
 GOWC_OFFSET(Fog, mtx, 0xd0);
@@ -105,6 +107,7 @@ GOWC_OFFSET(Fog, material_seen, 0x13c);
 GOWC_OFFSET(Fog, step, 0x15c);
 GOWC_OFFSET(Fog, u, 0x170);
 GOWC_OFFSET(Fog, on, 0x190);
+#pragma clang diagnostic pop
 GOWC_SIZE(Fog, 0x1a0);
 
 struct WarpBuffers {

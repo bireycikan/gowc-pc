@@ -24,8 +24,8 @@ namespace gowc::sdk {
 void cxx_runtime_static_init() {}
 
 namespace {
-int g_ios_init_count = 0;
-int g_winit_count = 0;
+[[maybe_unused]] int g_ios_init_count = 0;
+[[maybe_unused]] int g_winit_count = 0;
 }
 
 // @lib gow1 003361e8 std @lib gow2 00384fa0 std

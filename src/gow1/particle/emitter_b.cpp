@@ -8,7 +8,7 @@ namespace gowc::particle {
 // @gow1 001edb00
 void emitter_frame(const Emitter* e, engine::Vec4* pos, engine::Vec4* dir) {
     const engine::Mat4& c = g_particle_scratch.cur;
-    auto m = [&c](u32 i) { return f32(c.m[i]); };
+    auto m = [](u32 i) { return f32(c.m[i]); };
     const f32 px = f32(e->offset.x) + m(12), py = f32(e->offset.y) + m(13);
     const f32 pz = f32(e->offset.z) + m(14), pw = f32(e->offset.w) + m(15);
     pos->x = px;

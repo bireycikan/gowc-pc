@@ -72,7 +72,10 @@ struct CollLevel2 : LevelClass {
     be<u32> _1064, _1068, _106c, _1070;
 };
 GOWC_SIZE(CollLevel2, 0x1074);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
 GOWC_OFFSET(CollLevel2, tables, 0x103c);
+#pragma clang diagnostic pop
 
 ObjHdr* level_base_find_existing(ObjClass*, const ObjDef* def);
 void pooled_register(ObjClass*);

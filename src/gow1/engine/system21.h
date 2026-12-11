@@ -70,8 +70,11 @@ struct System21 : System {
     be<u32> paused;              // 0x4634
 };
 GOWC_SIZE(System21, GOWC_PICK(0x4638, 0x3834));
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
 GOWC_OFFSET(System21, queue, GOWC_PICK(0x162c, 0x82c));
 GOWC_OFFSET(System21, paused, GOWC_PICK(0x4634, 0x3830));
+#pragma clang diagnostic pop
 
 void system21_dtor(ObjClass* c);
 void system21_destroy_self(ObjClass* c);

@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] 30 warnings in the inherited code: 12 `offsetof` on non-standard-layout types, 6 enum conversions, 5 globals set but never read, 3 string-plus-int, 2 unused lambda captures, an unknown pragma and a precedence warning in GOW2's tree draw (`@gow2 0028b4e0`). Part of the linter decision below.
 - [ ] Look for more code that reaches from one stubbed global into the next, as GOW2's fade start did (the decompilation guide, Calling code nobody has decompiled yet): copies or clears longer than the first global, and pointers past its end. The compiler caught only the fade start's fixed-size copy.
 - [ ] The static-initializer relinker (`python tools/gow2_ctors.py`) wants to unlink three GOW2 initializers whose `@gow2` tags are found nowhere else: 001411c4, 00115494, 0010bf6c. It did so already before this fork's changes. Find out why before running it with `--apply`.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.

@@ -34,7 +34,7 @@ s32 fail(s32 cell_err) {
 constexpr u32 k_fd_slots = 0x100;
 s32 g_fd_flag[k_fd_slots];
 s32 g_fd_aux[k_fd_slots];
-s32 g_fd_stdin = 0, g_fd_stdout = 1, g_fd_stderr = 2;
+[[maybe_unused]] s32 g_fd_stdin = 0, g_fd_stdout = 1, g_fd_stderr = 2;
 
 }
 

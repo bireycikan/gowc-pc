@@ -35,8 +35,11 @@ struct C20Obj : ObjHdr {
     bep<u8> part_18;           // 0x40
     be<u32> name_hash;         // 0x44
 };
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
 GOWC_OFFSET(C20Obj, parts, 0x24);
 GOWC_OFFSET(C20Obj, name_hash, 0x44);
+#pragma clang diagnostic pop
 GOWC_SIZE(C20Obj, 0x48);
 
 // @gow1 001d1a04 @gow2 002bde80

@@ -82,18 +82,6 @@ enum : u8 {
     kEscapeNamedChar = 56,
 };
 
-enum : u32 {
-    kRegexNoBkRefs = 1u << 8,
-    kRegexNoModM = 1u << 10,
-    kRegexModX = 1u << 11,
-    kRegexModS = 1u << 12,
-    kRegexNoModS = 1u << 13,
-    kRegexNoEscapeInLists = 1u << 16,
-    kRegexNewlineAlt = 1u << 17,
-    kRegexNoExcept = 1u << 18,
-    kRegexNosubs = 1u << 22,
-};
-
 struct Digraph {
     char first;
     char second;

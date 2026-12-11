@@ -651,11 +651,14 @@ void parser_construct(RegexParser* p, RegexData* data) {
     data->status = 0;
     static const char k_w[] = "w";
     static const char k_s[] = "s";
+    static const char k_lower[] = "lower";
+    static const char k_upper[] = "upper";
+    static const char k_alpha[] = "alpha";
     p->word_mask = regex_lookup_classname(k_w, k_w + 1);
     p->mask_space = regex_lookup_classname(k_s, k_s + 1);
-    p->lower_mask = regex_lookup_classname("lower", "lower" + 5);
-    p->upper_mask = regex_lookup_classname("upper", "upper" + 5);
-    p->alpha_mask = regex_lookup_classname("alpha", "alpha" + 5);
+    p->lower_mask = regex_lookup_classname(k_lower, k_lower + 5);
+    p->upper_mask = regex_lookup_classname(k_upper, k_upper + 5);
+    p->alpha_mask = regex_lookup_classname(k_alpha, k_alpha + 5);
     data->word_mask = p->word_mask;
 }
 
