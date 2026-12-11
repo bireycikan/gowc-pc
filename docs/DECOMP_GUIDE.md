@@ -177,6 +177,10 @@ extern "C" gowc::bep<Foo> g_00810340;      // a global owned by another subsyste
 abort with "not decompiled yet", globals get storage holding their PS3 initial bytes. When the real function gets
 decompiled, callers are switched to the real name (gen_stubs reports them as `relink:`).
 
+Each stubbed global gets its own 16-byte-aligned storage, so globals that sit next to each other on the PS3 do not
+sit next to each other in the port. Code that reaches from one into the next (a copy longer than the first, a pointer
+past its end) addresses each one by its own name instead.
+
 PS3 system functions (cellFs*, sys_lwmutex_*, cellSpurs*, ...): call them by their SDK name, declared in
 `src/sdk/ps3_api.h` (add a declaration there if it is missing - one line, the SDK signature). They are
 implemented natively in `src/sdk/` (tagged `// @sdk name`); gen_stubs stubs the ones not implemented yet.
