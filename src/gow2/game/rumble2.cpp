@@ -92,7 +92,7 @@ void rumble_player_start2(u32 p, u32 e) {
 // @gow2 002b4a8c
 void rumble_player_set_param2(u32 p, f32 v, u32 index) { set_rf(p, 0x10 + index * 4, v); }
 
-// @gow2 002b4b80 @gow2 002b4ebc
+// @gow2 002b4b80
 void rumble_player_update2(u32 p) {
     s32 state = s32(w32(p, 0x30));
     if (state == 0) return;

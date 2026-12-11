@@ -149,7 +149,6 @@ void first_order_set4(FirstOrderDesc& d, s32 type, const f32 value[4]) {
 }
 
 // @spu lr1 08080
-// @gow1-inline 004c144c
 void first_order_design(const FirstOrderDesc& d, FirstOrder& f, const Info& info) {
     const f32 k = info.inv_frames;
     for (u32 l = 0; l < 4; ++l) {

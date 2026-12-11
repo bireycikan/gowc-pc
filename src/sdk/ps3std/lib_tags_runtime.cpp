@@ -309,7 +309,6 @@ namespace gowc::ps3std {
 // @lib gow1 004532e0 Dinkumware @lib gow2 00498660 Dinkumware
 // @lib gow1 004536f8 Dinkumware @lib gow2 00498a78 Dinkumware
 // @lib gow1 00454cb8 Dinkumware @lib gow2 0049a038 Dinkumware
-// @lib gow1 0045524c Dinkumware
 // @lib gow1 0045532c Dinkumware @lib gow2 0049a6ac Dinkumware
 // @lib gow1 004554bc Dinkumware @lib gow2 0049a83c Dinkumware
 // @lib gow1 0045564c Dinkumware @lib gow2 0049a9cc Dinkumware
@@ -414,8 +413,6 @@ namespace gowc::ps3std {
 // @lib gow1 004721bc Dinkumware @lib gow2 004b753c Dinkumware
 // @lib gow1 00472358 Dinkumware @lib gow2 004b76d8 Dinkumware
 // @lib gow1 004726d4 Dinkumware @lib gow2 004b7a54 Dinkumware
-
-// @lib gow1 004b2598 not
 
 void host_runtime_replaced() {}
 

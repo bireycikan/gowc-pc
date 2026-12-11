@@ -450,7 +450,6 @@ void break_pieces_init(BreakPieces* ps, Instance* in) {
     }
 }
 
-// @gow1-inline 00050698 @gow1-inline 0005071c @gow1-inline 0005076c @gow1-inline 00050a94
 // @gow1 00050598
 void break_pieces_update(BreakPieces* ps, Instance* in) {
     Model* m = in->model.get();

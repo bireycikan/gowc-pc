@@ -61,10 +61,4 @@ s16 dtest(f64* px, s64 bits) {
 extern "C" {
 gowc::s16 fn_0031a208(gowc::f64* px, gowc::s64 bits) { return gowc::ps3std::dtest(px, bits); }
 gowc::s16 fn_0031a394(gowc::f64* px) { return gowc::ps3std::dtest_classify(px); }
-// @gow1 0031a388
-gowc::s16 fn_0031a388(gowc::u16* words) {
-    words[1] = 0;
-    words[2] = 0;
-    return -1;
-}
 }

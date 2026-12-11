@@ -536,7 +536,7 @@ void level_slot_drop_loading() {
     }
 }
 
-// @gow1 00037e48 @gow1-inline 00038598 @gow1-inline 00038d1c
+// @gow1 00037e48
 void level_queue_frame() {
     LevelSystem& g = L();
     const s32 head = g.head;

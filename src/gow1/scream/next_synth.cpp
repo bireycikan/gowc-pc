@@ -480,7 +480,7 @@ s32 init(Config* c) {
     return 1;
 }
 
-// @gow1 003ed14c @gow2 0045741c @gow1 003ed240
+// @gow1 003ed14c @gow2 0045741c
 void panner_layout(Panner* p, const be<f32>* angles, u32 mask) {
     for (int i = 0; i < 7; ++i) {
         f32 a = angles[i];

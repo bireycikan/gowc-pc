@@ -155,7 +155,6 @@ void read_pass_body(EffectPassBody* b, core::Reader* r) {
 void read_pass_bodies(ps3std::vector<EffectPassBody>* v, core::Reader* r) { read_vector(v, r, read_pass_body); }
 
 // @gow1 0020bfd0 @gow2 00161e48 @gow2 00162120 @gow1 0020c2a8
-// @gow1-inline 0020c380
 void read_pass(EffectPass* p, core::Reader* r) {
     read_names(&p->names, r);
     read_pass_bodies(&p->bodies, r);

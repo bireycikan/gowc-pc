@@ -247,7 +247,7 @@ static void fire_timed_node(Binder* self, BinderTimedNode* n) {
     }
 }
 
-// @gow1 002e197c @gow2 0033ef5c @gow2 00340418
+// @gow1 002e197c @gow2 0033ef5c
 void binder_apply(Binder* self, PropEntry* prop, void* ctx_a, void* ctx_b, void* pred_ctx) {
     u32 id = prop_event_id(prop);
     if (id == 0x3e7) {

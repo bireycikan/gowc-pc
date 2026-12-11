@@ -324,7 +324,7 @@ u32 push_object_probe(PushObject* o, Vec4* p, Vec4 at, Vec4 r, u32 mask) {
     return bits;
 }
 
-// @gow1 000696c8 @gow1-inline 00069830
+// @gow1 000696c8
 Vec4* push_object_velocity(Vec4* out, PushObject* o, be<u32>* still, Vec4 drive) {
     const f32 t = push_step(o);
     Vec4& v = o->vel;

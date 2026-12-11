@@ -106,6 +106,4 @@ f32 mat4_inverse_affine_det_c15(const Mat4* in, Mat4* out) {
     return det;
 }
 
-// @lib gow2 004f4ea8 not
-
 }

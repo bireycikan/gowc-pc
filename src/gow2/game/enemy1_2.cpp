@@ -4279,7 +4279,7 @@ void enemy_ai_grid_step2(f32 radius, u8* a, u8* grid, Vec4* move, Vec4* look, Ve
     *move = Vec4{0.0f, 0.0f, 0.0f, 0.0f};
 }
 
-// @gow2 000502e8 @gow2-inline 0005053c
+// @gow2 000502e8
 void enemy_ai_fight_step2(u8* a, u8* foe) {
     u8* c = p8(w(a, 4));
     Vec4 pc, pf;

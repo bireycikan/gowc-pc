@@ -67,7 +67,7 @@ void c4_level_base_destroy_self(ObjClass* c) { node_level_destroy_self(c); }
 
 // @gow1 00384954 @gow2 0041cfe8 @gow1 00384614 @gow2 0041cc94
 void level_base_root_dtor(ObjClass* c) { c->vt = &g_obj_class_root_vt; }
-// @gow1 00384620 @gow2 0041cfac @gow1 003845e4 @gow2 0041cc64 @gow1 00387728 @gow2 0041fcd8 @gow1 0038b838 @gow2 00423c74
+// @gow1 00384620 @gow2 0041cfac @gow1 003845e4 @gow1 00387728 @gow1 0038b838
 void level_base_root_destroy_self(ObjClass* c) {
     level_base_root_dtor(c);
     mem::free_checked(c);

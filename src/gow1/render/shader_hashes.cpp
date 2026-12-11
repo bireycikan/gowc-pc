@@ -33,7 +33,7 @@ extern gowc::u8 g_00753180[];
 
 namespace gowc::render {
 
-// @gow1 0020e774 @gow1 0020eb90 @gow1 0020ff68 @gow2 001641f4 @gow2 001659e8
+// @gow1 0020e774 @gow1 0020ff68 @gow2 001641f4 @gow2 001659e8
 void common_param_hashes_construct(CommonParamHashes* p) {
     p->external_shader_param = crc::crc32_name("g_ExternalShaderParam");
     p->world = crc::crc32_name("g_World");

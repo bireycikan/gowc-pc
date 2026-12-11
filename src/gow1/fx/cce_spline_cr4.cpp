@@ -62,7 +62,7 @@ static void bind_color_child(SharedPtr<EvalBase>& slot, EvalLoadCtx* ctx, u16 si
     bind_shared_child(slot, child, &g_eval_shared_color_vt);
 }
 
-// @gow1 00294614 @gow1 002947a0 @gow1 002936a8 @gow2 001b3ef8 @gow2 001b4e64
+// @gow1 00294614 @gow1 002936a8 @gow2 001b3ef8 @gow2 001b4e64
 void cce_spline_cr4_dtor(CceSplineCr4* self) {
     self->vt = reinterpret_cast<const void*>(&g_cce_spline_cr4_vt);
     for (int i = 8; i >= 0; --i) release_eval(self->c[i]);

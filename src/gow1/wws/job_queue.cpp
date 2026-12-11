@@ -11,8 +11,6 @@ namespace gowc::wws {
 namespace {
 constexpr u32 kPolicyModule = 0x004ba600;   // @gow1 0023f1f0 @gow2 002f9bc0
 constexpr u32 kPolicyBytes = 0x2cf8;
-// @lib gow1 004babd0 wws_policy_module_image
-// @lib gow2 004fd4d0 wws_policy_module_image
 
 inline void lwsync() { std::atomic_thread_fence(std::memory_order_release); }
 
@@ -184,7 +182,7 @@ void list_skip_pending(JobQueue* q, u32 list) {
     lwsync();
 }
 
-// @gow1 00238460 @gow2 002f2e30 @gow1-inline 00238604
+// @gow1 00238460 @gow2 002f2e30
 bool list_done(JobQueue* q, u32 list) {
     const u32 end = list_end(q, list);
     if (end > list_completed(q, list)) return false;

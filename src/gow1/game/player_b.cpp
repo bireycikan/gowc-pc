@@ -53,7 +53,7 @@ void player_cam_targets_drop(PlayerCtl*) {
     cam_targets_clear();
 }
 
-// @gow1 00078eb0 @gow1 000790e0 @gow1-inline 0007911c
+// @gow1 00078eb0 @gow1 000790e0
 void player_ctl_destruct(PlayerCtl* p) {
     p->vt = g_player_ctl_vt;
     magic::rock_statue_break();

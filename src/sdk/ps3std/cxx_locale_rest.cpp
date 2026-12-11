@@ -41,7 +41,6 @@ void static_nomem_b_destruct() {
 // @lib gow1 0033f350 std @lib gow2 0038e108 std
 // @lib gow1 0033fa00 std @lib gow2 0038e7b8 std
 // @lib gow1 00340088 std @lib gow2 0038ee40 std
-// @lib gow1 00340418 std
 // @lib gow1 003405bc std @lib gow2 0038f374 std
 // @lib gow1 00340ae8 std @lib gow2 0038f8a0 std
 // @lib gow1 00340c1c std @lib gow2 0038f9d4 std

@@ -904,7 +904,7 @@ void game_bonus_scroll(Game* g, s32 how) {
     game_flow_menu_back();
 }
 
-// @gow1 0002ff4c @gow1 00031e24 @gow1-inline 0003024c
+// @gow1 0002ff4c @gow1 00031e24
 void game_construct(Game* g) {
     for (auto& p : g->prompts) p = nullptr;
     g->src.vt = k_game_vt;
@@ -1065,7 +1065,7 @@ void game_hud_off(Game* g, u32 all) {
     }
 }
 
-// @gow1 0002de70 @gow1-inline 0002df14 @gow1-inline 0002df38
+// @gow1 0002de70
 void game_hit_counter(Game* g, u32 mode, s32 value, s32 amount, s32 msg) {
     if (mode != 0 && (u32(g->_1528[2]) != 0 || u32(g->_1528[0]) != 0 || u32(g->_1528[1]) != 0)) return;
     GameStatics& st = g_game_statics;

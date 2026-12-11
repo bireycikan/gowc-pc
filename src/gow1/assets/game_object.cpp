@@ -99,7 +99,7 @@ static void shared_drop(render::SharedPtr<component::ComponentType>* p) {
     if (render::SharedCount* pn = p->pn.get()) render::shared_release(pn);
 }
 
-// @gow1 002ddf68 @gow2 0033b548 @gow1 002de684 @gow1 002de9ac @gow2 0033bc64
+// @gow1 002ddf68 @gow2 0033b548 @gow1 002de684 @gow2 0033bc64
 void game_object_construct_described(GameObject* self, const render::SharedPtr<void>* desc,
                                      ComponentFactory* factory, const ComponentId* id) {
     self->_10 = 0;

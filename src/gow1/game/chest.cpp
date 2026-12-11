@@ -252,7 +252,6 @@ void* chest_alloc(u32) {
 }
 
 // @gow1 0006cc80
-// @gow1-inline 0006cc90
 void chest_play(Chest* c, s32 which) {
     u8* rec = anim_record(c->anim.get());
     s32 clip;

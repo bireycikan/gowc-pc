@@ -17,7 +17,7 @@ void* pure_reallocate(fios::allocator*, void*, u32, u32, const char*, s32) { sdk
 void allocator_base_dtor(fios::allocator* a);
 void allocator_base_destroy(fios::allocator* a);
 
-// @gow1 004d69d0
+// @gow1 004d69d0 @gow2 005174a0
 const fios::AllocatorVt g_fios_allocator_vt = {
     pure_allocate, pure_deallocate, pure_reallocate, allocator_base_dtor, allocator_base_destroy,
 };

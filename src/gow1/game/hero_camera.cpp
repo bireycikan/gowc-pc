@@ -704,7 +704,7 @@ void cam_restore_local(u8* cam) {
     cam_local_set(game_cam(cam), *reinterpret_cast<const engine::Mat4*>(cam + 0x870));
 }
 
-// @gow1 00054464 @gow1-inline 000549a0
+// @gow1 00054464
 void cam_follow_frame(u8* cam) {
     cam_targets_frame();
     if (cam[0x75d]) cam_volume_update(cam);

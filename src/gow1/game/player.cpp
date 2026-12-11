@@ -949,7 +949,7 @@ void player_brain_bind(PlayerBrain* b, rope::Creature* c) {
     b->node = n;
 }
 
-// @gow1 000d4f90 @gow1-inline 000d4fac
+// @gow1 000d4f90
 void player_brain_attach(PlayerBrain* b, rope::Creature* c) {
     b->_18 = 0;
     b->_28 = at<be<f32>>(c->tmpl->dir_block.get(), 0x24c);

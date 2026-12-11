@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] Run `python tools/gow2_tag.py --apply` once ready to drop the 4 duplicate `@gow2` tags (`0041f1b0`, `0041cc64`, `0041fcd8`, `00423c74`) and promote the 10 `@gow2-open` tags on `@gow1 00360ac0` that now close through `@gow2 003a6000`.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
 
 ## In-game checks

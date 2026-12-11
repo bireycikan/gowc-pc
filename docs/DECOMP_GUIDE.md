@@ -1,4 +1,4 @@
-# How to decompile a function (SuperMedo God of War Collection PC)
+# How to decompile a function
 
 This is a **source port by hand decompilation**: every PS3 PPU function of `GOW1.self` / `GOW2.self` is
 rewritten as readable C++ that does exactly what the original does, and built natively for Windows x64.
@@ -17,13 +17,14 @@ Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
 The disassembler needs the capstone package: `python -m pip install capstone`.
 
 | Command | What it shows |
-|---|---|
+| --- | --- |
 | `python tools/ppudis.py gow1 0016670c [n]` | annotated disassembly (TOC slots, strings, call names); `n` = instruction count |
 | `python tools/who.py gow1 <addr> [...]` | callers of a function, data words holding its descriptor (vtables, callback tables), functions that load a global's TOC slot |
 | `python tools/data.py gow1 <addr> [n]` | initialized data words (hex, float, what they point to); `--vt <addr>` lists a vtable's functions; `--str <addr>` |
 | `python tools/calltree.py gow1 <addr> [depth]` | callee tree, `*` = not decompiled yet |
 | `python tools/tumap.py gow1` | the code split into source-file units with the strings/imports they use (`work/gow1/tumap.txt`) |
 | `python tools/progress.py [--missing gow1 N]` | progress; largest functions not done yet |
+| `python tools/survey.py work/bin/GOW1.elf work/gow1` | writes the function list, imports and strings under `work/` (likewise for GOW2) |
 
 Calling convention reminders (PPC64 ELF, 32-bit pointers): args in r3..r10, floats in f1..f13, result in
 r3/f1; r2 = TOC; a call through a function pointer loads an OPD
@@ -36,7 +37,7 @@ unsigned 16, `lbz` unsigned 8 (`extsb` makes it signed). `fdiv/fmul/fadd` (no `s
 - `src/gow1/<subsystem>/<file>.{h,cpp}`; GOW2-only code in `src/gow2/<subsystem>/`. Code both games share
   stays where it is for now (see "Code both games share"); `src/engine/` is for later moves.
 - Namespace `gowc::<subsystem>` (e.g. `gowc::xml`, `gowc::fios`, `gowc::snd`).
-- One subsystem per directory; you own the directory you were given. Do not edit other subsystems' files.
+- One subsystem per directory.
 
 ## Tags (how progress and names are tracked)
 
@@ -50,6 +51,8 @@ Registry g_registry;   // @gow1 00698748
 ```
 
 - Several addresses on one function (identical copies, C1/C2 constructors, thunks): `// @gow1 00165c50 @gow1 00165c60`.
+- A tag names a start in the function list. That list takes no start from an absolute branch (`ba`, `bla`) or from a
+  branch word inside an embedded SPU image: those are data, so the middle of a function never gets a tag of its own.
 - A function folded into another (an inlined helper, a static-init function the `_GLOBAL__I` wrapper calls):
   `// @gow1-inline 001660c4` above the function that contains its code.
 - SDK library code replaced by a PC implementation (not decompiled): `// @lib gow1 0032cf04 malloc`.
@@ -78,11 +81,12 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
   `shape` / `near` (similar code: decompile for GOW2 with the GOW1 C++ as a guide), `new`.
 - `python tools/gow2_tag.py [--apply]` syncs the `@gow2` / `@gow2-open` tags with the pair table (re-run after
   `python tools/gow2_pair.py`; dry run without `--apply`); `--drop <addr>... [--apply]` removes named `@gow2` tags
-  outside `src/gow2/` without needing the pair table.
+  outside `src/gow2/` without needing the pair table, and inside it too with `--include-gow2`.
 - `python tools/gow2_files.py` -> `src/gow2/shared_files.txt`: GOW1 .cpp files whose every function is
-  `closed`. CMake adds them to gow2. `work/gow2_build.sh` builds gow2 (gen_stubs gow2, compile, then
-  `tools/gow2_link_stubs.py` stubs what the gow2 objects call in not-shared GOW1 files: functions stop with
-  the GOW2 address, globals are zeroed storage, then link again). gow2 is EXCLUDE_FROM_ALL.
+  `closed`. CMake adds them to gow2. To build gow2: `python tools/gen_stubs.py gow2`, build, then
+  `python tools/gow2_link_stubs.py build` stubs what the gow2 objects call in not-shared GOW1 files (functions stop
+  with the GOW2 address, globals are zeroed storage), then build again. gow2 is EXCLUDE_FROM_ALL, so it is built by
+  name (`--target gow2`).
 - **Per-game globals.** Code names PS3 globals; each game's executable has its own instance, so a named
   global in a shared file needs nothing. Its GOW2 address goes on its tag line (`@gow1 X @gow2 Y`, Y from
   gmap.tsv) when known. Placeholders keep GOW1 addresses in shared GOW1 files and in `src/engine`
@@ -173,9 +177,8 @@ reaches through one anchor register into a struct when they are clearly one obje
 Declare it with C linkage under its address, in your own .cpp, with the best signature you can tell:
 
 ```cpp
-// not decompiled yet
 extern "C" u32 fn_001beabc(u32 size);
-extern "C" gowc::bep<Foo> g_00810340;      // a global owned by another subsystem
+extern "C" gowc::bep<Foo> g_00810340;
 ```
 
 `python tools/gen_stubs.py gow1` generates link stubs (`src/gow1/gen/stubs.cpp`, do not edit): functions
@@ -224,7 +227,7 @@ containers; until `src/sdk/ps3std/` exists, write the container struct out expli
 
 1. Every function in your range is tagged in `src/` (`python tools/progress.py`), including tiny ones,
    dead ones, thunks and static-init wrappers.
-2. Your files compile. Several people work at once, so check only your own files (bash):
+2. Your files compile. To check them without the full build (bash):
    `export PATH="/c/msys64/clang64/bin:$PATH"; for f in src/gow1/<yours>/*.cpp; do clang++ -std=c++20 -fsyntax-only -Wall -Wno-unused-variable -Wno-unused-function -fno-strict-aliasing -Iinclude -Isrc -DGOWC_GAME=1 "$f" || echo "FAIL $f"; done`
-   Do not run the shared `build/` directory; the full build and link are done centrally.
 3. `python tools/srcnames.py` was run.
+4. All three exes build (CLAUDE.md, Testing).

@@ -1,22 +1,10 @@
 import collections
 import os
 import re
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ps3elf import Elf
-
-
-def spu_elf_size(e, va):
-    h = e.read(va, 52)
-    phoff, shoff = struct.unpack('>II', h[28:36])
-    phentsize, phnum, shentsize, shnum = struct.unpack('>HHHH', h[42:50])
-    end = max(shoff + shentsize * shnum, phoff + phentsize * phnum)
-    for i in range(phnum):
-        p = struct.unpack('>8I', e.read(va + phoff + i * phentsize, 32))
-        end = max(end, p[1] + p[4])
-    return end
 
 
 def main(path, out):
@@ -57,7 +45,7 @@ def main(path, out):
     os.makedirs(spu_dir, exist_ok=True)
     spus = []
     for va in e.embedded_elfs():
-        n = spu_elf_size(e, va)
+        n = e.spu_elf_size(va)
         open(os.path.join(spu_dir, 'spu_%08x.elf' % va), 'wb').write(e.read(va, n))
         spus.append((va, n))
     libs = collections.Counter(lib for lib, _, _ in stubs.values())

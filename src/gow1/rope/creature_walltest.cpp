@@ -1375,7 +1375,7 @@ Vec4* creature_ride(Vec4* out, Actor* c, Vec4 v) {
     return out;
 }
 
-// @gow1 0004c90c @gow1-inline 0004ca00
+// @gow1 0004c90c
 u32 creature_land_test(PhysActor* c, Vec4* p, Vec4 from, u32 mask, be<f32>* dot) {
     f32 py = p->y;
     const f32 px = p->x, pz = p->z;

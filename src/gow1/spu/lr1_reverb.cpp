@@ -161,7 +161,6 @@ void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
 }
 
 // @spu lr1 0a828
-// @gow1-inline 004c4538
 void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
     const snd::Lr1Params& p = r.params;
     const u32 frames = info.frames;

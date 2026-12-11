@@ -193,7 +193,7 @@ u32 ai_spawner_ready(EnemyAi* a, u8*, u32 arg) {
     return u32(spawn_handler_ready(sp));
 }
 
-// @gow1 0001469c @gow1-inline 00014708
+// @gow1 0001469c
 u32 ai_foe_on_top(EnemyAi* a, u8* foe, u32) {
     if (!ai_foe_above(a, foe, 0)) return 0;
     const f32 side = std::bit_cast<f32>(ai_foe_side(a, foe, 0));

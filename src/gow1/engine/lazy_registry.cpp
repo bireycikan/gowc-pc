@@ -26,7 +26,7 @@ void registry_destruct(LazyRegistry* r) {
     ps3std::op_delete(m);
 }
 
-// @gow1 00270570 @gow2 0018e768 @gow1-inline 00270584
+// @gow1 00270570 @gow2 0018e768
 void registry_set(LazyRegistry* r, u32 key, RegistryFn* fn, u32 extra) {
     registry_ensure(r);
     ps3std::MapPair<be<u32>, RegistryEntry> v;

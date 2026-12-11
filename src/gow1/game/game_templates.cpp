@@ -1789,7 +1789,7 @@ void ai1_add_dir(vfs::TweakTemplate* t, const char* path, const char* name, vfs:
 static const vfs::TweakTemplateVt k_ai1_vt = {gowc::game::game_template_dtor, gowc::game::game_template_destroy, TEMPLATE_DROP, template_slot_0c,
     reinterpret_cast<void (*)(vfs::TweakTemplate*)>(ai1_make), reinterpret_cast<void (*)(vfs::TweakTemplate*)>(ai1_add_dir), reinterpret_cast<void (*)(gowc::vfs::TweakTemplate*)>(gowc::game::game_template_free_instance)};   // @gow1 004d0de0
 
-// @gow1 00010a10 @gow1-inline 00010c14
+// @gow1 00010a10
 void ai1_template_init() {
     mem::heap_push(gowc::vfs::g_vfs.heap.get());
     vfs::TweakTemplate* t = new_template("AI1", &k_ai1_vt);

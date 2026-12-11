@@ -20,7 +20,7 @@ static const char* slot_string(const NodeSet* ns, u32 i) {
     return n ? n->value.c_str() : "";
 }
 
-// @gow1 0030a0b8 @gow1 0030a188 @gow1 0030a2c0 @gow2 0035af70
+// @gow1 0030a0b8 @gow2 0035af70
 void processor_equal_nodeset(XPathProcessor* self, Expression* ns_expr, Expression* other) {
     NodeSet* ns = &ns_expr->node_set;
     u32 n = ns->count;

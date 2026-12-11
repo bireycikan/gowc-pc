@@ -6,6 +6,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nid_names
 
 
+def branches(words, text_va, text_end, skip):
+    out = []
+    for i, w in enumerate(words):
+        if w >> 26 != 18 or w & 2:
+            continue
+        a = text_va + 4 * i
+        if any(lo <= a < hi for lo, hi in skip):
+            continue
+        t = a + (((w & 0x03fffffc) ^ 0x02000000) - 0x02000000)
+        if text_va <= t < text_end:
+            out.append((a, t, w & 1))
+    return out
+
+
 class Elf:
     def __init__(self, path):
         self.path = path
@@ -115,13 +129,7 @@ class Elf:
         text = self.segs[0][1]
         n = (self.text_end - self.text_va) // 4
         words = struct.unpack('>%dI' % n, text[:4 * n])
-        bls = []
-        for i, w in enumerate(words):
-            if w >> 26 == 18:
-                a = self.text_va + 4 * i
-                t = (a if not (w & 2) else 0) + (((w & 0x03fffffc) ^ 0x02000000) - 0x02000000)
-                if self.is_code(t):
-                    bls.append((a, t, w & 1))
+        bls = branches(words, self.text_va, self.text_end, self.spu_ranges())
         starts |= set(t for a, t, lk in bls if lk)
         for _ in range(3):
             ss = sorted(starts)
@@ -144,6 +152,19 @@ class Elf:
                 break
         ss = sorted(starts)
         return [(s, ss[i + 1] if i + 1 < len(ss) else self.text_end) for i, s in enumerate(ss)]
+
+    def spu_elf_size(self, va):
+        h = self.read(va, 52)
+        phoff, shoff = struct.unpack('>II', h[28:36])
+        phentsize, phnum, shentsize, shnum = struct.unpack('>HHHH', h[42:50])
+        end = max(shoff + shentsize * shnum, phoff + phentsize * phnum)
+        for i in range(phnum):
+            p = struct.unpack('>8I', self.read(va + phoff + i * phentsize, 32))
+            end = max(end, p[1] + p[4])
+        return end
+
+    def spu_ranges(self):
+        return [(va, va + self.spu_elf_size(va)) for va in self.embedded_elfs()]
 
     def embedded_elfs(self):
         out = []

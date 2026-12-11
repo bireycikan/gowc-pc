@@ -1,11 +1,12 @@
 # GOW2 survey (2026-11-18)
 
-Survey only; no GOW2 code yet. Tool: `tools/gow2_share.py` (outputs work/gow2/share.tsv, share_files.tsv).
+Tables under `work/gow2/` come from `python tools/gow2_share.py`. The sharing numbers are from the survey date, before
+GOW2 was decompiled; `python tools/progress.py` gives the current state.
 
 ## Binary
 - PPU: dump USRDIR/GOW2.self (read-only); decrypted copy work/bin/GOW2.elf.
 - TOC 0x541128. Segments 0x10000+0x4fbd60 (text), 0x510000+0x462988 (data).
-- 13040 functions, 4,975,896 bytes.
+- 12,997 functions (and 149 import stubs), 4,882,016 bytes.
 - .ctors 0x510004-0x5102a4: 168 entries (GOW1 152). The last entry runs first: 0x25c280 = GOW1 0x166548 (heaps).
 - main 0x25c444 (0.971 like GOW1 0x16670c). Imports: the same 149 as GOW1.
 - SPU: 3 of 4 ELFs byte-identical to GOW1 (004e5280 = 004a2980 edge zlib, 004ee900 = 004ac000,
@@ -38,33 +39,11 @@ Weak: engine 240K exact + 64K shape of 778K; game 58K + 73K of 676K; foe, rope, 
 coll_record 14%, collision 19%, anim_pose 0%. 62 of the 283 fully shared files still use fn_/g_ placeholders
 (331 lines) that need names before they can be shared.
 
-## Tool support
-- Works for gow2 already: gen_stubs, progress, srcnames, ppudis, who, data, calltree, xref, vtables,
-  dupes (within one game), match.py, psarc, tumap (fixed).
-- GOW1-only (fix): `python tools/regs.py`, spudis/spuemu/survey.
-- Missing: work/gow2/vtables.tsv; dual tags (`@gow1 X @gow2 Y` on one function) in gen_stubs/progress.
-
-## Plan
-1. Layout: shared code moves into `src/engine/<dir>/` (already in CMake as ENGINE_SRC, compiled once per game
-   with GOWC_GAME=1/2). Game-only code stays in `src/gow1/` and goes to `src/gow2/<subsystem>/`. No copying:
-   a file moves only when its functions match in both games.
-2. Tags: a shared function carries both tags, e.g. `// @gow1 001f3a20 @gow2 00148c10`. gen_stubs/progress
-   learn to read the tag for their game; a near function gets `@gow2-near` and `#if GOWC_GAME == 2` branches
-   for small differences. Per-game globals (g_XXXXXXXX differ per game) go behind names in a small per-game
-   header (`src/gow1/addr.h`, `src/gow2/addr.h`) or are given real names first.
-3. Order of moves (most shared first): libs/SDK (lib tags), scream, xml, xpath, component, assets, fx, render,
-   sound, core, wws; then engine files >= 95%. Name the placeholders in each file before moving it.
-4. Build: target gow2 already exists (`foreach(G 1 2)`); src/gow2/main_pc.cpp is a fatal placeholder.
-5. Boot order: crt init, then the 168 .ctors from the last (0x25c280 heaps) down, then main 0x25c444
-   (decompile main fresh from GOW1's main_pc). Renderer SPU 004d7d00 needs its own diff against GOW1's.
-6. First work: dual-tag support in gen_stubs/progress, vtables.tsv for gow2, fix regs for gow2,
-   then move scream+xml+xpath (closed, exact, few placeholders) and get gow2 linking with them.
-
-## Update: verified pairs replace the "exact" class
+## Verified pairs
 `tools/gow2_pair.py` re-checks every "exact" pair field by field (the survey's normalization also hid li/lis/ori
 immediates, branch displacements and TOC constants) and requires globals and callees to agree:
 closed 5494 / 1.17 MB (23.6%), open 2873 / 1.43 MB (28.8%, a callee differs), data 185 / 35 KB, shape 859,
 near 394, new 3235. All 168 .ctors thunks are equal, but their bodies are mostly new. Dual tags, the gow2
-target, the boot path and the per-game mechanism: docs/DECOMP_GUIDE.md "Code both games share".
+target, the boot path and the per-game mechanism: [decompilation guide](DECOMP_GUIDE.md), Code both games share.
 `work/gow2/file_split.tsv`: per GOW1 .cpp the closed / open / changed / GOW1-only bytes; 61 files are fully
 closed (shared now), 319 hold 589 KB of closed code next to other code (split candidates once moves are allowed).

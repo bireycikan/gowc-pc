@@ -304,7 +304,7 @@ void scr_concussion_burst(C4Obj* o) {
 
 namespace {
 
-// @gow1 000e5854 @gow1-inline 000e5d38
+// @gow1 000e5854
 void conc_run(C4Obj* o) {
     Instance* in = nullptr;
     if (u8* e = handle_entry(fld<be<u32>>(o, 0x60)); e && fld<be<u32>>(e, 8))

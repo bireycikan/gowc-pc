@@ -501,7 +501,7 @@ bool parser_parse_repeat(RegexParser* p, u32 low, u32 high) {
     return true;
 }
 
-// @gow1 00410b00 @gow2 003ed188 @gow2 003ed3a4 @gow2 003ed534
+// @gow1 00410b00 @gow2 003ed188
 bool parser_parse_repeat_range(RegexParser* p, bool isbasic) {
     auto skip_space = [p] {
         while (!at_end(p) && isctype(*pos(p), p->mask_space)) advance(p);

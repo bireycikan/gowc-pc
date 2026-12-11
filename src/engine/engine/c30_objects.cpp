@@ -71,7 +71,7 @@ static void c30_list_update(C30TypeList* l, ObjClass* c) {
     }
 }
 static const C30ListVt g_c30_list_vt_7650 = {reinterpret_cast<void (*)()>(c30_list_update)};   // @gow1 004d7650 @gow2 00517d60
-static const C30ListVt g_c30_list_vt_7ca8 = {reinterpret_cast<void (*)()>(c30_list_update)};   // @gow1 004d7ca8
+static const C30ListVt g_c30_list_vt_7ca8 = {reinterpret_cast<void (*)()>(c30_list_update)};   // @gow1 004d7ca8 @gow2 005178b0
 
 C30TypeList* c30_list_alloc(const C30ListVt* vt) {
     mem::Pool* pool = (*reinterpret_cast<bep<mem::Pool>*>(g_006d16c8)).get();

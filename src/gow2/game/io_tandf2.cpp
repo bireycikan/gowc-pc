@@ -307,7 +307,7 @@ void inst_set_local(u8* in, const f32 (&m)[16]) {
 }
 }
 
-// @gow2 00079004 @gow2-inline 0007911c
+// @gow2 00079004
 void tandf_report2(u8* o, f32 pos, f32 full, f32 speed) {
     s32 pct;
     if (full <= 0.0f) {

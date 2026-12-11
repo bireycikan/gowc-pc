@@ -646,7 +646,7 @@ void saved_spawn_construct(SavedSpawn* s, u16 handler_id, const engine::Mat4* pl
 
 // @gow1 00360af0
 void saved_level_obj_dtor(SavedObj* o) { o->vt = &g_saved_obj_vt; }
-// @gow1 00360ac0 @gow2-open 003a70c8 @gow2-open 003a7140 @gow2-open 003a717c @gow2-open 003a71b8 @gow2-open 003a71f4 @gow2-open 003a7230 @gow2-open 003a726c @gow2-open 003a72a8 @gow2-open 003a72e4 @gow2-open 003a7320
+// @gow1 00360ac0 @gow2 003a70c8 @gow2 003a7140 @gow2 003a717c @gow2 003a71b8 @gow2 003a71f4 @gow2 003a7230 @gow2 003a726c @gow2 003a72a8 @gow2 003a72e4 @gow2 003a7320
 // @gow1-inline 00019180
 void saved_level_obj_destroy(SavedObj* o) {
     o->vt = &g_saved_obj_vt;

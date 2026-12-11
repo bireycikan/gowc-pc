@@ -92,7 +92,7 @@ void scr_no_player_bars(C4Obj* o) {
     combat_cmd_add(ctl_of(obj), o);
 }
 
-// @gow1 000d43c8 @gow1-inline 000d45b4
+// @gow1 000d43c8
 void aim_blend(f32 left, f32 right, C4Obj* o) {
     u8* obj = cmd_obj(o);
     if (!obj) return;

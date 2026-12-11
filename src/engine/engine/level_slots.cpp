@@ -105,7 +105,7 @@ void instance_obj_destroy(ObjClass* c, ObjHdr* o) {
     if (reinterpret_cast<bool (*)(ObjClass*, ObjHdr*)>(c->vt->can_free)(c, o)) c->vt->free(c, o);
 }
 
-// @gow1 0038465c @gow2 0041c930 @gow2 0041f1b0
+// @gow1 0038465c @gow2 0041c930
 bool c4_level_can_free(ObjClass* c, ObjHdr* o) {
     auto* l = o ? reinterpret_cast<NodeLevel*>(sub_of_hdr(o)) : nullptr;
     l->_74 = u32(l->_74) - 1;

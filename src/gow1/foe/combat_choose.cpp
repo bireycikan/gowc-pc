@@ -405,10 +405,4 @@ void combat_choose(f32 point, CombatCtl* c, u32 pad) {
     }
 }
 
-// @gow1 000c9c30
-s32 creature_health_int(const u8* cr) {
-    if (!cr) return 0;
-    return s32(f32(*reinterpret_cast<const be<f32>*>(cr + 0x164)));
-}
-
 }

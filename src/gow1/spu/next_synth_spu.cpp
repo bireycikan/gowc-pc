@@ -304,8 +304,6 @@ void gain_stage(const VoiceIn& in, f32* buf, u32 count) {
     }
 }
 
-// @gow1-inline 004bab58 @gow2-inline 004fd458
-// @gow1-inline 004b2610
 // @spu nsynth 0a118
 void design(Biquad& q, const snd::FilterParams& p) {
     q.type = p.type;

@@ -149,7 +149,7 @@ void media_base_destruct(media* m) {
 // @lib gow1 00248e4c @lib gow1 0024ac70 @lib gow1 0024da64 @lib gow1 002559c0 @lib gow1 0025903c
 // @lib gow2 0030381c @lib gow2 00305640 @lib gow2 00308434 @lib gow2 00310390 @lib gow2 00313a0c
 void static_init() {}
-// @lib gow1 00248e5c @lib gow1 002559b0 @lib gow2 00310380 @lib gow2 0030382c
+// @lib gow1 00248e5c @lib gow2 0030382c @lib gow1 002559b0 @lib gow2 00310380
 void static_term() {}
 
 bool media_valid(const media* m) {

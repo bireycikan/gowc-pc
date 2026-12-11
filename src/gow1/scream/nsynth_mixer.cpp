@@ -345,7 +345,7 @@ void start_jobs(u32 priority) { (void)priority; }
 u8 mixer_busy() { return 0; }
 
 // @gow1 003eae24 @gow2 004550f4
-// @gow2-inline 0045524c
+
 u8 mixer_sync() {
     if (g_block_count == 0) return 1;
     const u8 busy = mixer_busy();

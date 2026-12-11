@@ -367,7 +367,6 @@ void dearchiver_construct(dearchiver* d, media* lower, decompressor* dec, u32 ar
 // @lib gow1 0024c808 op @lib gow2 003071d8 op
 // @lib gow1 0024c868 op @lib gow2 00307238 op
 // @lib gow1 0024c87c op @lib gow2 0030724c op
-// @lib gow1 0024c990 op
 // @lib gow1 0024c9c0 op @lib gow2 00307390 op
 // @lib gow1 0024ca48 op @lib gow2 00307418 op
 // @lib gow1 0024ca78 op @lib gow2 00307448 op

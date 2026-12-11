@@ -312,7 +312,7 @@ void cfe_spline_cr4_destroy(CfeSplineCr4* self) {
     cfe_spline_cr4_dtor(self);
     mem::free_checked(self);
 }
-// @gow1 002b4d98 @gow1 002b4f1c @gow2 001d55e8
+// @gow1 002b4d98 @gow2 001d55e8
 void cfe_spline_cr4_load(CfeSplineCr4* self, EvalLoadCtx* ctx, u32 arg) {
     static const char kUnknown[] =
         "Unknown property 0x%08x in evaluator loader CFESplineCR4_float.\n";
@@ -690,7 +690,7 @@ void cfe_gaussian_random_destroy(CfeGaussianRandom* self) {
     cfe_gaussian_random_dtor(self);
     mem::free_checked(self);
 }
-// @gow1 002b6548 @gow1 002b66a0 @gow2 001d6d98
+// @gow1 002b6548 @gow2 001d6d98
 void cfe_gaussian_random_load(CfeGaussianRandom* self, EvalLoadCtx* ctx, u32 arg) {
     static const char kUnknown[] =
         "Unknown property 0x%08x in evaluator loader CFEGaussianRandom_float.\n";

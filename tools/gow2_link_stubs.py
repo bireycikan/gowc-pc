@@ -74,7 +74,7 @@ def gow2_partner():
 
 
 def main():
-    bd = os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else 'build_b')
+    bd = os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else 'build')
     srcs = [l.strip() for l in open(os.path.join(ROOT, 'src', 'gow2', 'shared_files.txt'), encoding='utf-8')
             if l.strip().startswith('src/')]
     for d in ('src/gow2', 'src/engine'):

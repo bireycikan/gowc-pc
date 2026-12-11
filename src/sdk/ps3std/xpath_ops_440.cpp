@@ -139,7 +139,7 @@ StdString* string_append_cstr(StdString* s, const char* p) {
     return s;
 }
 
-// @gow1 00444400 @gow1 00444550 @gow2 00489798
+// @gow1 00444400 @gow2 00489798
 void processor_push_string_copy(XPathProcessor* self, const StdString* src) {
     StdString tmp;
     str_construct(&tmp);
@@ -223,8 +223,6 @@ gowc::xml::StdString* fn_00443eb8(gowc::xml::StdString* s, const char* p) {
 void fn_00444400(gowc::xpath::XPathProcessor* self, gowc::xml::StdString* src) {
     gowc::ps3std::processor_push_string_copy(self, src);
 }
-// @gow1 00444550
-void fn_00444550() {}
 void fn_004446c0(gowc::xpath::Expression* e) { gowc::ps3std::expression_destruct(e); }
 void fn_00444768(gowc::xpath::XPathProcessor* self) { gowc::ps3std::processor_destroy(self); }
 void fn_00444838(gowc::xpath::XPathProcessor* self) { gowc::ps3std::processor_destruct(self); }
