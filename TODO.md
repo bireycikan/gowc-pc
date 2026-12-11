@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] The sound looper check (`@gow1 003dab98 @gow2 00444e68`) returns no value when the block is an `SBlk` block. Read the disassembly for what the PS3 returns there. Evidence: the build's `-Wreturn-type` warning.
 - [ ] 23 more warnings in the inherited code: 12 `offsetof` on non-standard-layout types, 6 enum conversions, 3 string-plus-int, 2 unused lambda captures, and a precedence warning in GOW2's tree draw (`@gow2 0028b4e0`). Part of the linter decision below.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
 
@@ -14,6 +13,10 @@
 - [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.
 - [ ] Decrypted ELFs in `work/bin/`, made from your own copy: the decompilation tools need them, and without them changed decompiled code cannot be checked against the PS3 code. Open since 2026-12-11.
 - [ ] Licence: neither this repo nor Supermedo's has one, so the code is not under an open licence. Decide before the first release whether to publish builds and under what terms. Open since 2026-12-11.
+
+## Hypotheses to confirm
+
+- [ ] The sound looper check (`@gow1 003dab98 @gow2 00444e68`) returns, for an `SBlk` block, the sound's looping flag (`flags & 1`), as the block looper check after it (`@gow1 003dad78`) does. The port had no return there; nothing calls the function in either game. Read the disassembly once `work/bin/` has the ELFs.
 
 ## Supermedo's open issues (not a priority)
 

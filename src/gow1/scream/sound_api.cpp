@@ -518,6 +518,7 @@ s32 is_sound_a_looper(SFXBlock* b, const char* bank_name, s32 index, const char*
         fatal("SCREAM is_sound_a_looper: no block for index %d", index);
     }
     if (b->data_id != kBlockSBlk) return 0;
+    return s32(block_sound_is_looper(b, index));
 }
 
 // @gow1 003dad78 @gow2 00445048
