@@ -53,3 +53,15 @@ up in place. To read the original assets unchanged and keep struct layouts ident
 
 - Reading aid: the annotated disassembler (`python tools/ppudis.py`).
 - Whole program: play both games and compare against the PS3 behaviour (CLAUDE.md, critical rule 4).
+- Driving a game without playing it, to see a change in code checks. Copy `userdata/` aside first; the run writes
+  over the exe's log. Screenshots land in the working directory.
+  - `GOWC_PADFILE=<file>`: read every 50 ms; its steps start at the current frame, `<frame>[+<count>]:<inputs>`
+    joined by `;`, inputs being PS3 button names (`cross`, `square`, `r1`, `start`, `up`, ...) or `lx=`, `ly=`,
+    `rx=`, `ry=` stick values. Steps run only when the text changes, so end each one with a changing `#<n>`.
+    `GOWC_SCRIPT_ONLY=1` ignores the real pad and keyboard.
+  - `GOWC_SHOT_FILE=<file>`: while the file exists, a screenshot every 100 ms.
+  - `GOWC_DRAWLOG_FILE=<file>`: writing a number k logs every draw of the frame k frames later (textures, blend,
+    attributes, constants) into the exe's log, with a screenshot of that frame.
+  - `GOWC_CAPTURE=0:<first>:<last>:<step>`: in the draw log's frame, saves the render target after those draws.
+  - `GOWC_PCMENU_AT=<frame>` opens the F1 screen at that frame; `GOWC_FRAMETIME=<file>` writes each frame's length
+    and the overlay's share of it.

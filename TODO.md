@@ -25,6 +25,10 @@ Run once all milestones are done (CLAUDE.md, critical rule 4).
 - [ ] GOW1 and GOW2 — Model and asset loading: start a new game and load into the first playable area of each game at 60 FPS and with an unlocked frame rate. Characters, weapons and world models load cleanly with no missing placeholders or crashes on exit.
 - [ ] GOW1 and GOW2 — Enemy combat moves and magic triggers: fight enemies in the opening ship battle (GOW1) and in Rhodes (GOW2), using combos and magic triggers at 60 FPS and with an unlocked frame rate. Enemy move selection behaves normally for the chosen difficulty, magic triggers activate and release cleanly, and GOW2 hits no missing link stub or crash.
 
+## Hypotheses to confirm
+
+- GOW1: impact effects, orbs and spray particles are drawn with the shared 4x4 texture instead of their own soft sprite, which gives the hard discs, octagon rings and white diamonds of upstream issues 29 and 41. Evidence: a draw log in the first ship fight (a new game, Mortal) has particle draws binding the texture at `29440000` (format 0x85, 4x4, remap aae4) while their vertices carry texture coordinates 0..0.5; every texture in that frame is format 0x85 with the default remap, so the format and remap translation are ruled out, and the renderer draws every triangle smooth, so the shade model is ruled out too. Not known yet: whether the PS3 binds that texture to the same draws. Next: `GOWC_CAPTURE` on that frame to tie each draw to what it puts on screen, then the code that picks its texture.
+
 ## User decisions
 
 - [ ] DualSense vibration: it needs an output report Sony does not document, which CLAUDE.md does not allow; [M2](docs/plans/controls.md) supports the DualSense without it. Decide whether to make an exception. Open since 2026-12-11.
