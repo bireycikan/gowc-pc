@@ -72,8 +72,9 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
   GOW1 -> GOW2 global map; callees must be pairs too. Classes: `closed` (shareable as is), `open` (a callee
   differs), `data` (equal code, different constants or globals: needs `GOWC_PICK` / per-game data),
   `shape` / `near` (similar code: decompile for GOW2 with the GOW1 C++ as a guide), `new`.
-- `python tools/gow2_tag.py [--apply]` syncs the `@gow2` / `@gow2-open` tags with pairs.tsv (re-run after
-  gow2_pair.py; dry run without --apply).
+- `python tools/gow2_tag.py [--apply]` syncs the `@gow2` / `@gow2-open` tags with the pair table (re-run after
+  `python tools/gow2_pair.py`; dry run without `--apply`); `--drop <addr>... [--apply]` removes named `@gow2` tags
+  outside `src/gow2/` without needing the pair table.
 - `python tools/gow2_files.py` -> `src/gow2/shared_files.txt`: GOW1 .cpp files whose every function is
   `closed`. CMake adds them to gow2. `work/gow2_build.sh` builds gow2 (gen_stubs gow2, compile, then
   `tools/gow2_link_stubs.py` stubs what the gow2 objects call in not-shared GOW1 files: functions stop with
