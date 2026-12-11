@@ -353,33 +353,54 @@ std::optional<fs::path> ini_disc() {
     return std::nullopt;
 }
 
-std::optional<Location> resolve(std::wstring* problem) {
+struct Resolved {
+    Check check;
+    fs::path set_path;
+    const wchar_t* set_in = nullptr;
+};
+
+Resolved resolve_check() {
+    Resolved r;
     if (auto e = env_disc()) {
-        const Check c = check_pick(*e);
-        if (c.ok) return c.loc;
-        *problem = L"The copy set in GOWC_DISC cannot be used:\n" + e->wstring() + L"\n" + c.problem;
-        return std::nullopt;
+        r.set_in = L"GOWC_DISC";
+        r.set_path = *e;
+        r.check = check_pick(*e);
+        return r;
     }
     if (auto i = ini_disc()) {
-        const Check c = check_pick(*i);
-        if (c.ok) return c.loc;
-        *problem = L"The copy set in gowc.ini cannot be used:\n" + i->wstring() + L"\n" + c.problem;
-        return std::nullopt;
+        r.set_in = L"gowc.ini";
+        r.set_path = *i;
+        r.check = check_pick(*i);
+        return r;
     }
     std::error_code ec;
     if (kDevCopy && fs::is_directory(kDevCopy, ec)) {
         const Check c = check(Location{kDevCopy, false, false});
-        if (c.ok) return c.loc;
+        if (c.ok) {
+            r.check = c;
+            return r;
+        }
     }
     std::vector<Location> beside;
     find_below(exe_dir(), 1, beside);
-    std::optional<Location> found;
     for (const Location& l : beside) {
         const Check c = check(l);
-        if (c.ok && c.title_id == kTitleId) return c.loc;
-        if (c.ok && !found) found = c.loc;
+        if (c.ok && c.title_id == kTitleId) {
+            r.check = c;
+            return r;
+        }
+        if (c.ok && !r.check.ok) r.check = c;
     }
-    return found;
+    return r;
+}
+
+std::optional<Location> resolve(std::wstring* problem) {
+    const Resolved r = resolve_check();
+    if (r.check.ok) return r.check.loc;
+    if (r.set_in)
+        *problem = std::wstring(L"The copy set in ") + r.set_in + L" cannot be used:\n" + r.set_path.wstring() +
+                   L"\n" + r.check.problem;
+    return std::nullopt;
 }
 
 void save(const Location& loc) {
@@ -445,12 +466,12 @@ HICON game_icon() {
     return icon;
 }
 
-int ask_kind(HWND owner, const std::wstring& problem, bool changing) {
+int ask_kind(HWND owner, const std::wstring& problem, bool changing, const fs::path& in_use) {
     std::wstring content =
         L"This port plays the game from your own PS3 copy of God of War Collection (made from the US disc, "
         L"BCUS98229). Choose the copy's folder (the one with PS3_GAME in it) or a decrypted .iso file. "
         L"It is only read, never changed.";
-    if (changing && !location().root.empty()) content += L"\n\nIn use now: " + location().root.wstring();
+    if (changing && !in_use.empty()) content += L"\n\nIn use now: " + in_use.wstring();
     if (!problem.empty()) content += L"\n\n" + problem;
     if (TaskDialogIndirectFn td = task_dialog()) {
         const TASKDIALOG_BUTTON buttons[] = {
@@ -545,35 +566,44 @@ std::optional<fs::path> pick_path(HWND owner, bool folder, const fs::path& start
     return r;
 }
 
-std::optional<Location> ask(HWND owner, std::wstring problem, bool changing) {
+std::optional<Location> pick_until_usable(HWND owner, std::wstring problem, fs::path start, bool changing,
+                                          const fs::path& in_use) {
+    for (;;) {
+        const int kind = ask_kind(owner, problem, changing, in_use);
+        if (kind == 0) return std::nullopt;
+        const std::optional<fs::path> pick = pick_path(owner, kind == 1, start);
+        if (!pick) continue;
+        start = kind == 1 ? *pick : pick->parent_path();
+        const Check k = check_pick(*pick);
+        if (!k.ok) {
+            problem = L"That one cannot be used:\n" + pick->wstring() + L"\n" + k.problem;
+            continue;
+        }
+        problem.clear();
+        if (!k.title_id.empty() && k.title_id != kTitleId && !ask_other_version(owner, k)) continue;
+        return k.loc;
+    }
+}
+
+std::optional<Location> ask(HWND owner, std::wstring problem, bool changing, fs::path start, const fs::path& in_use) {
     dpi_aware();
     std::optional<Location> result;
-    std::thread([&] {
-        const HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-        fs::path start;
-        if (changing && !location().root.empty())
-            start = location().iso ? location().root.parent_path() : location().root;
-        for (;;) {
-            const int kind = ask_kind(owner, problem, changing);
-            if (kind == 0) break;
-            const std::optional<fs::path> pick = pick_path(owner, kind == 1, start);
-            if (!pick) continue;
-            start = kind == 1 ? *pick : pick->parent_path();
-            const Check k = check_pick(*pick);
-            if (!k.ok) {
-                problem = L"That one cannot be used:\n" + pick->wstring() + L"\n" + k.problem;
-                continue;
-            }
-            problem.clear();
-            if (!k.title_id.empty() && k.title_id != kTitleId && !ask_other_version(owner, k)) continue;
-            result = k.loc;
-            break;
-        }
+    const HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    if (co == RPC_E_CHANGED_MODE) {
+        std::thread([&] {
+            const HRESULT own = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+            result = pick_until_usable(owner, problem, start, changing, in_use);
+            if (SUCCEEDED(own)) CoUninitialize();
+        }).join();
+    } else {
+        result = pick_until_usable(owner, problem, start, changing, in_use);
         if (SUCCEEDED(co)) CoUninitialize();
-    }).join();
+    }
     if (result) save(*result);
     return result;
 }
+
+fs::path start_folder(const Location& l) { return l.iso ? l.root.parent_path() : l.root; }
 
 std::once_flag g_once;
 Location g_loc;
@@ -602,7 +632,7 @@ bool ensure() {
     std::wstring why;
     std::optional<Location> l = resolve(&why);
     if (!l) {
-        l = ask(nullptr, why, false);
+        l = ask(nullptr, why, false, fs::path(), fs::path());
         if (!l) {
             gowc::log("[disc] no game copy chosen: quitting\n");
             return false;
@@ -616,9 +646,30 @@ bool ensure() {
 }
 
 bool choose(void* owner) {
-    const std::optional<Location> l = ask(HWND(owner), std::wstring(), true);
+    const std::optional<Location> l = ask(HWND(owner), std::wstring(), true, start_folder(location()), location().root);
     if (l) log_location(*l);
     return l.has_value();
+}
+
+bool change(void* owner, const Status& current) {
+    const fs::path start = current.ok ? start_folder(current.location) : current.set_path.parent_path();
+    const fs::path in_use = current.ok ? current.location.root : fs::path();
+    const std::optional<Location> l = ask(HWND(owner), std::wstring(), true, start, in_use);
+    if (l) log_location(*l);
+    return l.has_value();
+}
+
+Status status() {
+    const Resolved r = resolve_check();
+    Status s;
+    s.ok = r.check.ok;
+    s.location = r.check.loc;
+    s.set_path = r.set_path;
+    s.problem = r.check.problem;
+    s.title_id = widen(r.check.title_id);
+    s.title = widen(r.check.title);
+    s.us_disc = r.check.title_id == kTitleId;
+    return s;
 }
 
 }

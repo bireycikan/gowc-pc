@@ -23,7 +23,8 @@ A copy placed next to the exe (in the exe's folder or one folder below) is found
 
 ## Changing it later
 
-Write the new path in the `disc=` line of `gowc.ini`, or delete that line: at the next start the port looks for a copy
+Start `launcher.exe` and press Change: it shows the copy in use and whether it can be used, and asks for the new one
+the way the first start does. Or write the new path in the `disc=` line of `gowc.ini`, or delete that line: at the next start the port looks for a copy
 again as on the first start.
 
 ## Other versions

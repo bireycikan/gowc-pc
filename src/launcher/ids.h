@@ -1,3 +1,6 @@
 #pragma once
 
 #define GOWC_LAUNCHER_DIALOG 100
+#define GOWC_COPY_PATH 110
+#define GOWC_COPY_STATE 111
+#define GOWC_COPY_CHANGE 112

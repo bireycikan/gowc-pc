@@ -6,6 +6,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Added
 
+- A launcher, `launcher.exe`, shows the game copy in use and whether it can be used, and picks another one.
 - The game-select menu, GOW1 and GOW2 read a DualSense directly over USB or Bluetooth, without DS4Windows, and show the game's PlayStation icons while it is used.
 
 ### Changed
@@ -17,7 +18,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Removed
 
-- The game-select menu no longer has a "Game Copy" option; another copy is picked by changing the `disc=` line in `gowc.ini`.
+- The game-select menu no longer has a "Game Copy" option; another copy is picked in the launcher.
 - The game-select menu, GOW1 and GOW2 are played with a controller only: keyboard play and button remapping are gone, and the keyboard keeps F1, F11 and Alt+Enter.
 - The game-select menu, GOW1 and GOW2 no longer offer AMD FSR or NVIDIA DLSS upscaling.
 
