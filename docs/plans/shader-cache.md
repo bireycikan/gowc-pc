@@ -1,12 +1,12 @@
 # M4 Shader cache
 
-**Status:** planned, next. Its steps are written when it starts, beginning with the measurement in Decisions.
+**Status:** planned, after the launcher. Its steps are written when it starts, beginning with the measurement in Decisions.
 
 Goal: the shaders and pipelines a game needs are ready before play, so no draw is skipped while they compile.
 
 ## Decisions
 
-- A milestone of its own, after M2 and before the launcher (user, 2026-12-11).
+- A milestone of its own, after the launcher (user, 2026-12-11).
 - It starts by measuring: how many draws are skipped while compiling, how many shaders compile and how long pipeline
   creation takes, so the work goes where the cost is (2026-12-11).
 - The cache is made on the user's machine from what the game draws and never goes into git or a release, since

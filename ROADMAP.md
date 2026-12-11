@@ -6,5 +6,5 @@ Work happens on `develop`; everything left to do is in the [TODO](TODO.md).
 - **M1 Comments** (done): only the comments the code rules allow are left, with proof that the code did not change.
 - **M2 Controls and window** (done): controller-only play with a native DualSense, management keys only on the keyboard, no console window.
 - **M3 Inherited bugs** (paused): every bug from v0.1.4 traced in code and fixed where the port differs from the PS3 code. [Plan](docs/plans/inherited-bugs.md)
-- **M4 Shader cache** (planned, next): shaders and pipelines ready before play, so a draw is not skipped while they compile. [Plan](docs/plans/shader-cache.md)
-- **Launcher** (planned, last): a small launcher that manages everything from one place. [Plan](docs/plans/launcher.md)
+- **Launcher** (in progress): a small launcher that manages everything from one place. [Plan](docs/plans/launcher.md)
+- **M4 Shader cache** (planned): shaders and pipelines ready before play, so a draw is not skipped while they compile. [Plan](docs/plans/shader-cache.md)
