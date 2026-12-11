@@ -1,4 +1,4 @@
-#include "gamesel/updater.h"
+#include "launcher/updater.h"
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -512,7 +512,9 @@ struct Release {
     std::string sha256;
 };
 
-std::atomic<int> g_state{0};
+std::atomic<State> g_state{State::checking};
+HWND g_notify_window = nullptr;
+UINT g_notify_message = 0;
 Release g_release;
 std::once_flag g_started;
 
@@ -540,7 +542,7 @@ bool turned_off() {
 void check() {
     if (turned_off()) {
         gowc::log("[update] the update check is off\n");
-        g_state = 2;
+        g_state = State::off;
         return;
     }
     std::wstring url = env(L"GOWC_UPDATE_URL");
@@ -549,19 +551,19 @@ void check() {
     std::wstring err;
     if (!http_get(url, L"Accept: application/vnd.github+json\r\n", body, {}, err)) {
         gowc::log("[update] could not ask %ls: %ls\n", url.c_str(), err.c_str());
-        g_state = 2;
+        g_state = State::failed;
         return;
     }
     Json j;
     if (!JsonReader(body).read(j) || j.type != Json::Object) {
         gowc::log("[update] the release description from %ls could not be read\n", url.c_str());
-        g_state = 2;
+        g_state = State::failed;
         return;
     }
     const std::string tag = j.text("tag_name");
     if (!is_newer(tag, GOWC_VERSION)) {
         gowc::log("[update] up to date (this is %s, the latest is %s)\n", GOWC_VERSION, tag.c_str());
-        g_state = 2;
+        g_state = State::latest;
         return;
     }
     Release r;
@@ -586,12 +588,12 @@ void check() {
     }
     if (r.zip_url.empty()) {
         gowc::log("[update] %s is out but has no GOWC-PC zip\n", tag.c_str());
-        g_state = 2;
+        g_state = State::failed;
         return;
     }
     gowc::log("[update] %s is out (this is %s)\n", tag.c_str(), GOWC_VERSION);
     g_release = r;
-    g_state = 1;
+    g_state = State::newer;
 }
 
 struct Job {
@@ -623,7 +625,8 @@ void run(Job* j) {
     }
     std::vector<File> files;
     if (ok) ok = unzip(zip, files, err);
-    if (ok && std::none_of(files.begin(), files.end(), [](const File& f) { return _stricmp(f.rel.c_str(), "gamesel.exe") == 0; })) {
+    if (ok && std::none_of(files.begin(), files.end(),
+                           [](const File& f) { return _stricmp(f.rel.c_str(), "launcher.exe") == 0; })) {
         ok = false;
         err = L"the download doesn't hold the launcher";
     }
@@ -735,10 +738,13 @@ void clean_old() {
     }
 }
 
-void start_check() {
-    std::call_once(g_started, [] {
+void start_check(void* notify_window, unsigned notify_message) {
+    std::call_once(g_started, [&] {
+        g_notify_window = HWND(notify_window);
+        g_notify_message = notify_message;
         std::thread([] {
             check();
+            if (g_notify_window) PostMessageW(g_notify_window, g_notify_message, 0, 0);
             for (int i = 0; i < 5; ++i) {
                 Sleep(1000);
                 clean_old();
@@ -747,10 +753,12 @@ void start_check() {
     });
 }
 
-std::string newer_version() { return g_state == 1 ? g_release.version : std::string(); }
+State state() { return g_state; }
+
+std::string newer_version() { return g_state == State::newer ? g_release.version : std::string(); }
 
 void install(void* owner_hwnd) {
-    if (g_state != 1) return;
+    if (g_state != State::newer) return;
     HWND owner = HWND(owner_hwnd);
     Job job;
     job.rel = g_release;

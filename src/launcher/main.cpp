@@ -1,5 +1,6 @@
 #include "gowc/arena.h"
 #include "launcher/ids.h"
+#include "launcher/updater.h"
 #include "platform/game_copy.h"
 
 #include <windows.h>
@@ -12,6 +13,8 @@
 namespace gowc::launcher {
 
 namespace {
+
+constexpr UINT kUpdateChecked = WM_APP + 1;
 
 game_copy::Status g_copy;
 
@@ -90,11 +93,54 @@ void show_copy(HWND dialog) {
     gowc::log("[launcher] game copy: %s: %s\n", utf8(path).c_str(), g_copy.ok ? "usable" : utf8(state).c_str());
 }
 
+std::wstring widen(const std::string& s) {
+    if (s.empty()) return {};
+    const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
+    std::wstring w(size_t(n > 0 ? n : 0), L'\0');
+    if (n > 0) MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), w.data(), n);
+    return w;
+}
+
+const wchar_t* update_state_text(updater::State state) {
+    switch (state) {
+    case updater::State::checking:
+        return L"Looking for updates...";
+    case updater::State::newer:
+        return L"A new version is out.";
+    case updater::State::latest:
+        return L"Up to date.";
+    case updater::State::failed:
+        return L"Could not look for updates.";
+    case updater::State::off:
+        return L"The update check is off.";
+    }
+    return L"";
+}
+
+void show_update(HWND dialog) {
+    const updater::State state = updater::state();
+    SetDlgItemTextW(dialog, GOWC_UPDATE_STATE, update_state_text(state));
+    const HWND button = GetDlgItem(dialog, GOWC_UPDATE);
+    if (state == updater::State::newer) {
+        const std::wstring label = L"&Update to " + widen(updater::newer_version());
+        SetWindowTextW(button, label.c_str());
+        ShowWindow(button, SW_SHOW);
+    } else {
+        ShowWindow(button, SW_HIDE);
+    }
+}
+
 INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
     switch (message) {
     case WM_INITDIALOG:
         set_icons(dialog);
         show_copy(dialog);
+        SetDlgItemTextW(dialog, GOWC_VERSION_TEXT, (L"Version " + widen(updater::version())).c_str());
+        show_update(dialog);
+        updater::start_check(dialog, kUpdateChecked);
+        return TRUE;
+    case kUpdateChecked:
+        show_update(dialog);
         return TRUE;
     case WM_COMMAND:
         switch (LOWORD(wparam)) {
@@ -105,6 +151,10 @@ INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
         case GOWC_PLAY_GOW2:
             if (g_copy.ok && start_game(dialog, LOWORD(wparam) == GOWC_PLAY_GOW1 ? L"gow1.exe" : L"gow2.exe"))
                 EndDialog(dialog, 0);
+            return TRUE;
+        case GOWC_UPDATE:
+            updater::install(dialog);
+            show_update(dialog);
             return TRUE;
         case IDCANCEL:
             EndDialog(dialog, 0);
@@ -122,6 +172,7 @@ INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
 int run() {
     gowc::log_stdio();
     gowc::log("[launcher] version %s\n", GOWC_VERSION);
+    updater::clean_old();
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     const INITCOMMONCONTROLSEX controls{sizeof(INITCOMMONCONTROLSEX), ICC_STANDARD_CLASSES};
     if (!InitCommonControlsEx(&controls)) gowc::log("[launcher] common controls could not be set up\n");

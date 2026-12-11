@@ -41,9 +41,8 @@ Saves go in `userdata` next to the exes.
 
 ### Updates
 
-From v0.1.1 on, the game-select menu checks this page for a newer release when it starts. When there is one it shows
-"Update to ..." at the bottom: press Select (View on an Xbox pad) and it downloads,
-checks and installs it, then starts again. Only the port's own files are replaced; your saves, settings and
+The launcher checks this page for a newer release when it starts. When there is one it shows an "Update to ..."
+button at the bottom: press it and it downloads, checks and installs it, then starts again. Only the port's own files are replaced; your saves, settings and
 game copy stay. To turn the check off, add the line `updates=off` to `gowc.ini`.
 
 ## Controls

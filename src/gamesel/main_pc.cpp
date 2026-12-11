@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-#include "gamesel/updater.h"
 #include "gowc/arena.h"
 #include "platform/game_copy.h"
 #include "platform/input/input_bindings.h"
@@ -69,14 +68,12 @@ struct Menu {
     bool lx_left = false, lx_right = false, dpad_left = false, dpad_right = false;
     bool quit = false;                   // +0x344
     int launch = -1;
-    bool do_update = false;
 };
 
 struct Input {
     float ly = 0, lx = 0;
     bool up = false, down = false, left = false, right = false;
     bool cross = false, circle = false;
-    bool update = false;
 };
 
 bool edge(bool now, bool& was) {
@@ -99,9 +96,7 @@ void update(Menu& m, const Input& in) {
         if (edge(in.left, m.dpad_left)) dir = -1;
         if (edge(in.right, m.dpad_right)) dir = 1;
         if (dir) m.index = (m.index + dir + 4) % 4;
-        if (in.update) {
-            m.do_update = true;
-        } else if (in.cross) {
+        if (in.cross) {
             if (m.index == 2) m.overlay = kTiny;
             else m.leave = kTiny;
         } else if (in.circle) {
@@ -219,16 +214,11 @@ void add_hints(float alpha, float bonus) {
                      (cy + bh * 0.5f) / kH, bonus, true);
     }
     alpha *= 1.0f - bonus;
-    const std::string ver = std::string("v") + gowc::updater::version();
+    const std::string ver = std::string("v") + GOWC_VERSION;
     const float vcap = 11.0f;
     ov::add_text(ver.c_str(), (1240.0f - gowc::platform::ui::text_width(ver.c_str(), vcap)) / kW, 690.0f / kH,
                  vcap / kH, alpha * 0.6f);
-    const std::string newer = gowc::updater::newer_version();
-    const std::string update = newer.empty() ? std::string() : "= Update to " + newer;
-    if (set == 3) {
-        if (!update.empty()) ov::add_text(("Select " + update).c_str(), 345.0f / kW, cy / kH, cap / kH, alpha);
-        return;
-    }
+    if (set == 3) return;
     float x = 126.0f;
     auto item = [&](int action, const char* text) {
         const float iw = std::max(ih, gowc::platform::ui::action_icon_width(action, set, ih));
@@ -239,13 +229,10 @@ void add_hints(float alpha, float bonus) {
         x += gowc::platform::ui::text_width(text, cap) + 34.0f;
     };
     item(bd::kCross, "= Select");
-    if (!update.empty()) item(bd::kSelect, update.c_str());
 }
 
-bool g_input_resync = false;
-
 Input read_input(Menu& m) {
-    static bool was_cross = false, was_circle = false, was_select = false;
+    static bool was_cross = false, was_circle = false;
     Input in;
     CellPadData pad{};
     if (cellPadGetData(0, &pad) == 0 && pad.len > 0) {
@@ -258,11 +245,6 @@ Input read_input(Menu& m) {
         in.ly = (int(pad.button[7]) * 2 - 255) / 255.0f;
         in.cross = edge((d2 & 0x40) || (d1 & 0x08), was_cross);
         in.circle = edge(d2 & 0x20, was_circle);
-        in.update = edge(d1 & 0x01, was_select);
-    }
-    if (g_input_resync) {
-        g_input_resync = false;
-        return Input{};
     }
     (void)m;
     return in;
@@ -359,9 +341,7 @@ int main(int, char**) {
     gowc::log_stdio();
     gowc::platform::pc_menu::disable();
     gowc::arena::init();
-    gowc::log("[gamesel] version %s\n", gowc::updater::version());
-    gowc::updater::clean_old();
-    gowc::updater::start_check();
+    gowc::log("[gamesel] version %s\n", GOWC_VERSION);
     if (!gowc::game_copy::ensure()) return 0;
     gowc::sdk::libc_init();
 
@@ -401,17 +381,8 @@ int main(int, char**) {
     while (!m.quit) {
         QueryPerformanceCounter(&now);
         const u64 due = u64((now.QuadPart - t0.QuadPart) * 60 / freq.QuadPart) + 1;
-        for (int n = 0; steps < due && n < 4 && !m.quit && !m.do_update; ++n, ++steps) update(m, read_input(m));
+        for (int n = 0; steps < due && n < 4 && !m.quit; ++n, ++steps) update(m, read_input(m));
         if (steps < due) steps = due;
-        if (m.do_update) {
-            m.do_update = false;
-            if (!gowc::updater::newer_version().empty()) {
-                gowc::updater::install(gowc::platform::window::hwnd());
-                g_input_resync = true;
-                QueryPerformanceCounter(&t0);
-                steps = 0;
-            }
-        }
         set_music_volume(1.0f - std::fabs(m.black));
         const bool ps_icons = gowc::platform::bindings::icon_set() == 3;
         render(m, ps_icons ? items : items_pc, overlay, disp.buf[disp.back]);

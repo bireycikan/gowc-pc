@@ -12,7 +12,8 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Changed
 
-- The game-select menu looks for updates on this project's own releases.
+- The launcher looks for updates on this project's own releases and installs them; the game-select menu no longer
+  does.
 - The game-select menu, GOW1 and GOW2 windows are titled "God of War Collection PC".
 - The game-select menu, GOW1 and GOW2 no longer open a console window; what they printed there goes to their log.
 - GOW1 and GOW2: F1 opens a small panel whose one choice, Quit, closes the game; the Options menus and the game-select menu no longer have a Controls entry.
