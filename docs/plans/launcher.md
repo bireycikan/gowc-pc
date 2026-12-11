@@ -1,6 +1,6 @@
 # Launcher
 
-**Status:** in progress. Done: the window, the game copy, Play, updates, folders. Next: graphics settings.
+**Status:** in progress. The first version is done; what comes next in it is not decided yet.
 
 Goal: a small launcher from which the user manages everything the port needs.
 
@@ -17,8 +17,3 @@ Goal: a small launcher from which the user manages everything the port needs.
 - The game-select menu loses its "Game Copy" option; choosing a copy comes back in the launcher (user, 2026-12-11).
 - Finding the game copy belongs to it: today an `.iso` is found only next to the exes or one folder below them, or
   when picked by hand (2026-12-11).
-
-## Steps
-
-1. Graphics settings: the settings of the games' Options menus (resolution, V-Sync, anti-aliasing, unlocked frame
-   rate), read from and written to `settings.ini` with the same names, ranges and defaults as the games.

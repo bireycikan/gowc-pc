@@ -67,7 +67,8 @@ the game, and **Alt+Enter** or **F11** switches fullscreen.
 ## Settings
 
 Each game's Options menu has V-Sync, anti-aliasing, the unlocked frame rate and the resolution. They're saved to
-`settings.ini` next to the exes if you'd rather edit by hand.
+`settings.ini` next to the exes if you'd rather edit by hand, and the launcher's Graphics settings change the same ones
+before a game starts.
 
 ## How far it goes
 

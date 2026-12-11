@@ -2,6 +2,8 @@
 #include "launcher/ids.h"
 #include "launcher/updater.h"
 #include "platform/game_copy.h"
+#include "platform/settings.h"
+#include "platform/window/window.h"
 
 #include <windows.h>
 #include <commctrl.h>
@@ -113,6 +115,46 @@ void open_saves(HWND dialog) {
     open_folder(dialog, folder);
 }
 
+namespace settings = platform::settings;
+
+constexpr const wchar_t* kResolutions[] = {L"720p", L"1440p", L"4K"};
+
+struct Toggle {
+    int control;
+    settings::Key key;
+};
+
+constexpr Toggle kToggles[] = {
+    {GOWC_VSYNC, settings::kVSync},
+    {GOWC_ANTI_ALIASING, settings::kAntiAliasing},
+    {GOWC_UNLOCKED_FPS, settings::kUnlockedFps},
+};
+
+void show_graphics(HWND dialog) {
+    const HWND resolution = GetDlgItem(dialog, GOWC_RESOLUTION);
+    for (const wchar_t* name : kResolutions) SendMessageW(resolution, CB_ADDSTRING, 0, LPARAM(name));
+    SendMessageW(resolution, CB_SETCURSEL, WPARAM(settings::get(settings::kRenderScale) - 1), 0);
+    for (const Toggle& t : kToggles)
+        CheckDlgButton(dialog, t.control, settings::get(t.key) ? BST_CHECKED : BST_UNCHECKED);
+}
+
+void set_resolution(HWND dialog) {
+    const LRESULT pick = SendDlgItemMessageW(dialog, GOWC_RESOLUTION, CB_GETCURSEL, 0, 0);
+    if (pick == CB_ERR) return;
+    const int scale = int(pick) + 1;
+    settings::set(settings::kRenderScale, scale);
+    uint32_t width = 1280 * uint32_t(scale), height = 720 * uint32_t(scale);
+    platform::window::fitted_window_size(dialog, width, height);
+    settings::set(settings::kWindowWidth, int(width));
+    settings::set(settings::kWindowHeight, int(height));
+    gowc::log("[launcher] resolution %ls, window %ux%u\n", kResolutions[pick], width, height);
+}
+
+void set_toggle(HWND dialog, const Toggle& t) {
+    const bool on = IsDlgButtonChecked(dialog, t.control) == BST_CHECKED;
+    settings::set(t.key, on ? 1 : 0);
+}
+
 void show_copy(HWND dialog) {
     g_copy = game_copy::status();
     const std::wstring path = copy_path_text(g_copy);
@@ -166,6 +208,7 @@ INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
     case WM_INITDIALOG:
         set_icons(dialog);
         show_copy(dialog);
+        show_graphics(dialog);
         SetDlgItemTextW(dialog, GOWC_VERSION_TEXT, (L"Version " + widen(updater::version())).c_str());
         show_update(dialog);
         updater::start_check(dialog, kUpdateChecked);
@@ -182,6 +225,15 @@ INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
         case GOWC_PLAY_GOW2:
             if (g_copy.ok && start_game(dialog, LOWORD(wparam) == GOWC_PLAY_GOW1 ? L"gow1.exe" : L"gow2.exe"))
                 EndDialog(dialog, 0);
+            return TRUE;
+        case GOWC_RESOLUTION:
+            if (HIWORD(wparam) == CBN_SELCHANGE) set_resolution(dialog);
+            return TRUE;
+        case GOWC_VSYNC:
+        case GOWC_ANTI_ALIASING:
+        case GOWC_UNLOCKED_FPS:
+            for (const Toggle& t : kToggles)
+                if (t.control == LOWORD(wparam)) set_toggle(dialog, t);
             return TRUE;
         case GOWC_OPEN_SAVES:
             open_saves(dialog);

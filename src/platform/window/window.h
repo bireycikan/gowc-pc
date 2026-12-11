@@ -11,6 +11,7 @@ void client_size(uint32_t& width, uint32_t& height);
 bool fullscreen();
 void set_fullscreen(bool on);
 void set_window_size(uint32_t width, uint32_t height);
+void fitted_window_size(void* near_window, uint32_t& width, uint32_t& height);
 void close();
 bool has_focus();
 

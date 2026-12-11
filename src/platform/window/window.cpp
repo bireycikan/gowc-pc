@@ -58,19 +58,30 @@ void apply_fullscreen(HWND h, bool on) {
     g_fullscreen = on;
 }
 
-void apply_size(HWND h, uint32_t w, uint32_t h_) {
+struct FittedSize {
+    LONG width, height;
+    RECT work;
+};
+
+FittedSize fit_on_monitor(HMONITOR monitor, DWORD style, uint32_t w, uint32_t h) {
     MONITORINFO mi{sizeof mi};
-    GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
+    GetMonitorInfoW(monitor, &mi);
     const RECT& work = mi.rcWork;
-    const LONG style = LONG(g_fullscreen.load() && g_saved_style ? g_saved_style : GetWindowLongPtrW(h, GWL_STYLE));
     RECT frame{0, 0, 0, 0};
-    AdjustWindowRect(&frame, DWORD(style), FALSE);
+    AdjustWindowRect(&frame, style, FALSE);
     const double max_w = double((work.right - work.left) - (frame.right - frame.left));
     const double max_h = double((work.bottom - work.top) - (frame.bottom - frame.top));
     double k = 1.0;
     if (double(w) > max_w) k = max_w / double(w);
-    if (double(h_) * k > max_h) k = max_h / double(h_);
-    const LONG cw = LONG(double(w) * k), ch = LONG(double(h_) * k);
+    if (double(h) * k > max_h) k = max_h / double(h);
+    return {LONG(double(w) * k), LONG(double(h) * k), work};
+}
+
+void apply_size(HWND h, uint32_t w, uint32_t h_) {
+    const LONG style = LONG(g_fullscreen.load() && g_saved_style ? g_saved_style : GetWindowLongPtrW(h, GWL_STYLE));
+    const FittedSize fitted = fit_on_monitor(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), DWORD(style), w, h_);
+    const RECT& work = fitted.work;
+    const LONG cw = fitted.width, ch = fitted.height;
     RECT r{0, 0, cw, ch};
     AdjustWindowRect(&r, DWORD(style), FALSE);
     const LONG ww = r.right - r.left, wh = r.bottom - r.top;
@@ -226,6 +237,13 @@ bool fullscreen() { return g_fullscreen.load(); }
 
 void set_fullscreen(bool on) {
     if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_FULLSCREEN, on ? 1 : 0, 0);
+}
+
+void fitted_window_size(void* near_window, uint32_t& width, uint32_t& height) {
+    const HMONITOR monitor = MonitorFromWindow(HWND(near_window), MONITOR_DEFAULTTOPRIMARY);
+    const FittedSize fitted = fit_on_monitor(monitor, WS_OVERLAPPEDWINDOW, width, height);
+    width = uint32_t(fitted.width);
+    height = uint32_t(fitted.height);
 }
 
 void set_window_size(uint32_t width, uint32_t height) {
