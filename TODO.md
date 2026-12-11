@@ -4,6 +4,7 @@
 
 - [ ] Look for more code that reaches from one stubbed global into the next, as GOW2's fade start did (the decompilation guide, Calling code nobody has decompiled yet): copies or clears longer than the first global, and pointers past its end. The compiler caught only the fade start's fixed-size copy.
 - [ ] The static-initializer relinker (`python tools/gow2_ctors.py`) wants to unlink three GOW2 initializers whose `@gow2` tags are found nowhere else: 001411c4, 00115494, 0010bf6c. It did so already before this fork's changes. Find out why before running it with `--apply`.
+- [ ] The 21 `fatal()` calls in decompiled code (`src/gow1/`, `src/gow2/`, `src/engine/`) carry no `// PC:` line. Read what the PS3 does at each (a read from address 0, a trap, an assert) and mark each as the PC difference it is; the sound looper check (`@gow1 003dab98`) reads address 0 there.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
 
 ## User decisions
@@ -16,8 +17,7 @@
 
 ## Hypotheses to confirm
 
-- [ ] GOW2's fade record (`@gow2 00267c0c` copies it): 0x54 bytes, the four colour keys at 0x7f0be0 (0x40), the three lengths at 0x7f0c20 (0x0c) and the four border insets at 0x7f0c2c (s16, 1/16 pixel; the fade layer's scale comes from them). Read from the port's own fade start and fade update, as GOW1's fade start (`@gow1 00171c1c`) lays it out; not read against the disassembly.
-- [ ] The sound looper check (`@gow1 003dab98 @gow2 00444e68`) returns, for an `SBlk` block, the sound's looping flag (`flags & 1`), as the block looper check after it (`@gow1 003dad78`) does. The port had no return there; nothing calls the function in either game. Read the disassembly once `work/bin/` has the ELFs.
+None open.
 
 ## Supermedo's open issues (not a priority)
 
