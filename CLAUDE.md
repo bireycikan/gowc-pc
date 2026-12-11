@@ -11,6 +11,7 @@
 - **Never** commit or push without the user's approval of that change: show the files and the subject, then wait. Every commit and every push needs its own approval.
 - The only remote is `origin` (bireycikan/gowc-pc). Supermedo/gowc-pc is not a remote: nothing is merged from it or sent to it.
 - `main` holds releases, `develop` is the integration branch. A milestone or other multi-step work gets its own branch off `develop` (`<type>/<topic>`); a short change goes on `develop` directly.
+- A branch stays local and is never pushed. After each commit on it, `develop` fast-forwards to it; only `develop` is pushed. When its work is done, the branch is deleted.
 - A release moves the CHANGELOG's `[Unreleased]` entries under `[X.Y.Z] — <date>`, raises `GOWC_VERSION` in `CMakeLists.txt`, fast-forwards `main` to `develop` and tags it with an annotated `vX.Y.Z`.
 
 ## Project
