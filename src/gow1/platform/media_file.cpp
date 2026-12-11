@@ -176,6 +176,7 @@ s32 close_done(void*, fios::op* o, s32 event, void*) {
 
 // @gow1 001bf028 @gow2 002b39ec
 void media_fatal_error(u32 err) {
+    // PC: stops with the error; the PS3 waits for the system to close the game
     if (!platform::g_sysutil->exit_requested) gowc::fatal("media: disc read error 0x%08x", err);
     while (!platform::g_sysutil->exit_requested) {
         cellSysutilCheckCallback();

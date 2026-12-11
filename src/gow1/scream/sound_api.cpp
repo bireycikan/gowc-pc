@@ -491,6 +491,7 @@ void* get_sound_user_data(SFXBlock* b, const char* bank_name, s32 index, const c
         }
     }
     if (!b) {
+        // PC: stops; the PS3 reads the user data from address 0
         fatal("SCREAM get_sound_user_data: no block for index %d", index);
     }
     if (b->data_id != kBlockSBlk) return nullptr;
@@ -515,6 +516,7 @@ s32 is_sound_a_looper(SFXBlock* b, const char* bank_name, s32 index, const char*
         }
     }
     if (!b) {
+        // PC: stops; the PS3 reads the block id from address 0
         fatal("SCREAM is_sound_a_looper: no block for index %d", index);
     }
     if (b->data_id != kBlockSBlk) return 0;

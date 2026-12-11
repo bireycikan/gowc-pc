@@ -9,6 +9,7 @@
 #include "gow1/vfs/variables.h"
 #include "gow1/vfs/vfs.h"
 #include "gowc/arena.h"
+#include "sdk/cxxrt.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_006a2508;
@@ -26,7 +27,7 @@ namespace gowc::vfs {
 
 namespace {
 
-[[noreturn]] void stream_pure(Stream*) { fatal("pure virtual call (vfs::Stream)"); }
+[[noreturn]] void stream_pure(Stream*) { sdk::pure_virtual_called(); }
 u8 stream_pure_peek(Stream* s) { stream_pure(s); }
 void stream_pure_read(Stream* s, void*, u32) { stream_pure(s); }
 

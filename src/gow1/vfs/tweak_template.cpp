@@ -438,7 +438,7 @@ const TemplateInstanceVt g_template_instance_vt = {instance_destruct, instance_d
 
 namespace {
 
-[[noreturn]] void instance_dir_pure(InstanceDir*) { fatal("pure virtual call (InstanceDir)"); }
+[[noreturn]] void instance_dir_pure(InstanceDir*) { sdk::pure_virtual_called(); }
 
 s32 member_count(const TweakTemplate* t) {
     auto* head = reinterpret_cast<const TemplateMember*>(&t->members);

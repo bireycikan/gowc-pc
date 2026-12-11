@@ -4,11 +4,12 @@
 #include <cstring>
 
 #include "gowc/arena.h"
+#include "sdk/cxxrt.h"
 
 namespace gowc::behavior {
 
 namespace {
-[[noreturn]] void pure_virtual(BehaviorType*) { fatal("pure virtual call (BehaviorType)"); }
+[[noreturn]] void pure_virtual(BehaviorType*) { sdk::pure_virtual_called(); }
 void* pure_virtual_create(BehaviorType* t) { pure_virtual(t); }
 const char* pure_virtual_name(BehaviorType* t) { pure_virtual(t); }
 u32 pure_virtual_size(BehaviorType* t) { pure_virtual(t); }

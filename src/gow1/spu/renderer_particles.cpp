@@ -414,6 +414,7 @@ u32 type_line(ParticleState* s, const u8* X, const u8*, const Quad* L) {
 void build_ring(ParticleState* s, const V4& P, const u8* E, s32 n, f32 c) {
     const f32 ce = rf(E, 0x20), se = rf(E, 0x24);
     f32 sn = 0.0f;
+    // PC: stops; the PS3 writes past the 65-entry ring
     if (n > 64 / 2) fatal("Renderer_SPU: particle ring of %d", n);
     for (s32 i = 0; i < n; ++i) {
         Quad& a = s->ring[1 + i];
@@ -692,7 +693,9 @@ void particle(ParticleState* s, const u8* job, const u8* p, const u8* rec, Quad*
         case 17: out = ch_scale_linear(T, P, S, out); break;
         case 18: out = ch_scale_quadratic(T, P, S, out); break;
         case 19: out = ch_back(T, P, S, out); break;
-        default: fatal("Renderer_SPU: particle channel %d", m);
+        default:
+            // PC: stops; the PS3 calls whatever its channel table holds past the end
+            fatal("Renderer_SPU: particle channel %d", m);
         }
     }
     const Quad* o = s->O;
@@ -705,6 +708,7 @@ void particle(ParticleState* s, const u8* job, const u8* p, const u8* rec, Quad*
         if (m >= 0) s->L[m].f[3] = (o++)->f[3];
     }
     const u32 type = rw(rec, 4);
+    // PC: stops; the PS3 calls whatever its type table holds past the end
     if (type >= 14) fatal("Renderer_SPU: particle type %u", type);
     const u8* E = reinterpret_cast<const u8*>(slots) + (rw(rec, 8) & ~3u);
     kTypes[type](s, job + 0x28, E, s->L);
@@ -748,6 +752,7 @@ struct Commands {
 };
 
 void reserve(Commands* c, u32 words) {
+    // PC: stops; the PS3 calls the context's callback, which the particle job leaves unset
     if (c->current + words > c->end) fatal("Renderer_SPU: particle commands overflow");
 }
 

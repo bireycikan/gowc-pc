@@ -13,6 +13,7 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/game/script_handlers.h"
 #include "gow1/mem/heap.h"
+#include "sdk/cxxrt.h"
 #include "sdk/libc.h"
 
 extern "C" {
@@ -528,7 +529,7 @@ void init_d11a0(LevelScriptObj* o, const be<u16>* w, u32 n) {
     o->base[5] = param_read(o, 0, w, n, kScriptInt);
 }
 
-void init_pure(LevelScriptObj*, const be<u16>*, u32) { fatal("pure virtual call (level script object init)"); }
+void init_pure(LevelScriptObj*, const be<u16>*, u32) { sdk::pure_virtual_called(); }
 #define LSO_VT(init, msg, run, act) \
     {level_script_obj_enabled, level_script_obj_destruct, level_script_obj_destroy, init, msg, run, act, nullptr, nullptr, nullptr}
 

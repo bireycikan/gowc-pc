@@ -9,6 +9,7 @@
 #include "gow1/engine/model.h"
 #include "gow1/mem/heap.h"
 #include "gowc/arena.h"
+#include "sdk/cxxrt.h"
 
 extern "C" {
 extern gowc::bep<void> g_00563984;
@@ -90,7 +91,7 @@ inline void mesh_update_if_stale(CollisionMesh* m) {
     }
 }
 
-[[noreturn]] void pure_virtual(CollShape*) { fatal("pure virtual call (CollShape)"); }
+[[noreturn]] void pure_virtual(CollShape*) { sdk::pure_virtual_called(); }
 
 }
 

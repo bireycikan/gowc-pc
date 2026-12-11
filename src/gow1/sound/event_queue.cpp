@@ -1,6 +1,5 @@
 #include "gow1/sound/event_queue.h"
 
-#include <cstdlib>
 #include <cstring>
 
 #include "gow1/assets/signal.h"
@@ -11,6 +10,7 @@
 #include "gow1/render/shared_count.h"
 #include "sdk/ps3std/alloc.h"
 #include "sdk/ps3std/exception.h"
+#include "sdk/cxxrt.h"
 
 namespace gowc::component {
 void component_lwmutex_create(ps3::sys_lwmutex_t* m);
@@ -331,8 +331,7 @@ u8 event_queue_callbacks_empty_flag(EventQueue* q) {
 void any_placeholder_dtor(assets::AnyHolder* h);
 // @gow1 0040639c @gow2 00468088
 void any_placeholder_destroy(assets::AnyHolder* h);
-// @gow1 00341a70
-assets::AnyHolder* any_placeholder_clone(const assets::AnyHolder*) { std::abort(); }
+assets::AnyHolder* any_placeholder_clone(const assets::AnyHolder*) { sdk::pure_virtual_called(); }
 const assets::AnyHolderVt g_any_placeholder_vt = {any_placeholder_dtor, any_placeholder_destroy,
                                                   any_placeholder_clone};   // @gow1 004d86d0 @gow2 005185c0
 void any_placeholder_dtor(assets::AnyHolder* h) { h->vt = &g_any_placeholder_vt; }
