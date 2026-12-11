@@ -182,6 +182,17 @@ Each stubbed global gets its own 16-byte-aligned storage, so globals that sit ne
 sit next to each other in the port. Code that reaches from one into the next (a copy longer than the first, a pointer
 past its end) addresses each one by its own name instead.
 
+A stub runs up to the next global the code uses. An array bound in an `extern` makes it longer, and the globals inside
+it become parts of it. `gen_stubs` reads the bound as a byte count (`GOWC_PICK` bounds of `u32`, `s32`, `u16`, `s16`,
+`u64` and `float` arrays as element counts), so the bound that sizes a stub is a `u8` array's: give it the PS3 size of
+the object, no more (`extern gowc::u8 g_0052b59c[0x90];`).
+
+`python tools/stub_reach.py` compiles each game file to LLVM IR (toolchain on the path, `build/` configured) and lists
+the stubs the code declares or reaches past their storage. It must list none.
+
+GOW2 stubs of shared GOW1 files hold the bytes of the GOW2 global that matches each GOW1 one. `gen_stubs` reads the
+matches from `work/gow2/gmap.tsv`, or without it from the notes the GOW2 stubs already carry.
+
 PS3 system functions (cellFs*, sys_lwmutex_*, cellSpurs*, ...): call them by their SDK name, declared in
 `src/sdk/ps3_api.h` (add a declaration there if it is missing - one line, the SDK signature). They are
 implemented natively in `src/sdk/` (tagged `// @sdk name`); gen_stubs stubs the ones not implemented yet.

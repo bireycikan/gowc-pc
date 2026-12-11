@@ -24,7 +24,7 @@ NAMED_GOW2 = {
     '_ZN4gowc4game18g_behaviour_setupsE': 0x006b9ad8,
     '_ZN4gowc4game18g_creature_ai_poolE': 0x00575204,
 }
-GMAP_NONE = {0x006a0ff4, 0x006a0ff8, 0x0052b264}
+GMAP_NONE = {0x006a0ff4, 0x006a0ff8, 0x0052b264, 0x005624a4, 0x005624b0, 0x005624b4, 0x005624b8}
 GVSZ = re.compile(r'\bg_([0-9a-f]{8})\[(0x[0-9a-fA-F]+|[0-9]+)\]')
 GVPICK = re.compile(r'(u64|u32|s32|u16|s16|float)?>?\s+g_([0-9a-f]{8})\[GOWC_PICK\(\s*(0x[0-9a-fA-F]+|[0-9]+)\s*,\s*(0x[0-9a-fA-F]+|[0-9]+)\s*\)\]')
 PICKED = set()
@@ -32,6 +32,20 @@ PICK_ELEM = {'u64': 8, 'u32': 4, 's32': 4, 'float': 4, 'u16': 2, 's16': 2}
 
 
 IMPL = re.compile(r'@sdk\s+(\w+)')
+
+
+def extern_sizes(code, game):
+    sizes = {}
+    for m in GVSZ.finditer(code):
+        sizes[int(m.group(1), 16)] = max(sizes.get(int(m.group(1), 16), 0), int(m.group(2), 0))
+    for m in GVPICK.finditer(code):
+        n = int(m.group(3 if game == 'gow1' else 4), 0) * PICK_ELEM.get(m.group(1) or '', 1)
+        sizes[int(m.group(2), 16)] = max(sizes.get(int(m.group(2), 16), 0), n)
+    return sizes
+
+
+def picked_names(code):
+    return {int(m.group(2), 16) for m in GVPICK.finditer(code)}
 
 
 def sdk_names(game):
@@ -79,17 +93,21 @@ def scan(game, paths=None):
             for m in FN.finditer(code):
                 fns.setdefault(int(m.group(1), 16), []).append('%s:%d' % (os.path.relpath(p, ROOT), i + 1))
             if 'extern' in code:
-                for m in GVSZ.finditer(code):
-                    sizes[int(m.group(1), 16)] = max(sizes.get(int(m.group(1), 16), 0), int(m.group(2), 0))
+                for a, n in extern_sizes(code, game).items():
+                    sizes[a] = max(sizes.get(a, 0), n)
                 if game == 'gow2':
-                    for m in GVPICK.finditer(code):
-                        n = int(m.group(4), 0) * PICK_ELEM.get(m.group(1) or '', 1)
-                        sizes[int(m.group(2), 16)] = max(sizes.get(int(m.group(2), 16), 0), n)
-                        PICKED.add(int(m.group(2), 16))
+                    PICKED.update(picked_names(code))
             for m in GV.finditer(code):
                 gvs.setdefault(int(m.group(1), 16), []).append('%s:%d' % (os.path.relpath(p, ROOT), i + 1))
             sdk.update(word.findall(code))
     return fns, gvs, sdk, sizes
+
+
+GMAP_NOTE = re.compile(r'// gow1 ([0-9a-f]{8}) = gow2 ([0-9a-f]{8})(?! \(near )')
+
+
+def gmap_from_stubs(text):
+    return {int(m.group(1), 16): int(m.group(2), 16) for m in GMAP_NOTE.finditer(text)}
 
 
 def gow2_maps():
@@ -105,6 +123,10 @@ def gow2_maps():
         for l in open(p).readlines()[1:]:
             r = l.rstrip('\n').split('\t')
             gmap[int(r[0], 16)] = int(r[1], 16)
+    else:
+        stubs = os.path.join(ROOT, 'src', 'gow2', 'gen', 'stubs.cpp')
+        if os.path.exists(stubs):
+            gmap = gmap_from_stubs(open(stubs, encoding='utf-8').read())
     gmap.update(GMAP_CHECKED)
     for a in GMAP_NONE:
         gmap.pop(a, None)
