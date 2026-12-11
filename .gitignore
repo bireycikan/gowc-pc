@@ -1,11 +1,6 @@
 /build*/
 /out/
 
-/third_party/dlss/
-/third_party/fsr/bin/
-/tools/ngx_shim/bin/
-/tools/ngx_shim/obj/
-
 gowc.ini
 gamesel.log
 gow1.log

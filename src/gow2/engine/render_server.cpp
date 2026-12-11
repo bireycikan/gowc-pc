@@ -6,7 +6,6 @@
 #include "gow1/engine/level_set.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"
-#include "gow1/render/pc_ups_camera.h"
 #include "gow1/render/video.h"
 #include "gow1/render/gs_layout.h"
 #include "gow2/engine/coll2.h"
@@ -219,7 +218,6 @@ void render_server_frame2(ObjClass* c) {
         v->near_plane = near_plane;
         v->dirty = 1;
         v = ptr<render::View>(u32(g_007f2e4c));
-        render::pc_ups_camera(v);   // PC: the frame's camera, for DLSS / FSR
         g_007f2e50 = (u32(v->_3b0) & 0x800000aau) == 0 ? 1u : 0u;
         if (!camera_draws(v)) continue;
         call_slot(s->c21.get(), 0x0c);

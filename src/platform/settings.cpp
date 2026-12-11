@@ -31,31 +31,7 @@ constexpr Def kDefs[kKeyCount] = {
     {"RenderScale", 1, 1, 3},
     {"VSync", 1, 0, 1},
     {"AntiAliasing", 0, 0, 1},
-    {"Upscaler", 0, 0, 2},
-    {"UpscaleMode", 1, 0, 4},
-    {"Sharpness", 3, 0, 10},
 };
-
-const char* const kUpscalerNames[] = {"Off", "DLSS", "FSR"};
-const char* const kUpscaleModeNames[] = {"Native", "Quality", "Balanced", "Performance", "UltraPerformance"};
-int value_count(Key k, const char* const** names) {
-    if (k == kUpscaler) { *names = kUpscalerNames; return 3; }
-    if (k == kUpscaleMode) { *names = kUpscaleModeNames; return 5; }
-    return 0;
-}
-int parse_value(Key k, const char* text) {
-    while (*text == ' ' || *text == '\t') ++text;
-    char v[32];
-    size_t n = 0;
-    while (text[n] && text[n] != '\r' && text[n] != '\n' && text[n] != ' ' && text[n] != ';' && n + 1 < sizeof v) v[n] = text[n], ++n;
-    v[n] = 0;
-    const char* const* names = nullptr;
-    const int count = value_count(k, &names);
-    for (int i = 0; i < count; ++i)
-        if (_stricmp(v, names[i]) == 0) return i;
-    if (k == kUpscaleMode && (_stricmp(v, "DLAA") == 0 || _stricmp(v, "NativeAA") == 0)) return 0;
-    return std::atoi(v);
-}
 
 std::atomic<int> g_val[kKeyCount];
 std::once_flag g_once;
@@ -82,7 +58,7 @@ void load() {
         *eq = 0;
         bool known = false;
         for (int k = 0; k < kKeyCount; ++k)
-            if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), parse_value(Key(k), eq + 1)), known = true;
+            if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), std::atoi(eq + 1)), known = true;
         if (!known) bindings::load_line(line, eq + 1);
     }
     std::fclose(f);
@@ -95,20 +71,11 @@ void save() {
     FILE* f = _wfopen(file_path().c_str(), L"wb");
     if (!f) return;
     std::fputs("; God of War Collection PC settings\r\n", f);
-    for (int k = 0; k < kKeyCount; ++k) {
-        if (const char* n = value_name(Key(k), g_val[k].load())) std::fprintf(f, "%s=%s\r\n", kDefs[k].name, n);
-        else std::fprintf(f, "%s=%d\r\n", kDefs[k].name, g_val[k].load());
-    }
+    for (int k = 0; k < kKeyCount; ++k) std::fprintf(f, "%s=%d\r\n", kDefs[k].name, g_val[k].load());
     bindings::save_lines(f);
     std::fclose(f);
 }
 
-}
-
-const char* value_name(Key k, int v) {
-    const char* const* names = nullptr;
-    const int count = value_count(k, &names);
-    return v >= 0 && v < count ? names[v] : nullptr;
 }
 
 int menu_var(const char* name) {

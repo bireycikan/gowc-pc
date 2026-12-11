@@ -14,9 +14,6 @@ enum Key {
     kRenderScale,
     kVSync,
     kAntiAliasing,
-    kUpscaler,
-    kUpscaleMode,
-    kSharpness,
     kKeyCount
 };
 
@@ -29,7 +26,5 @@ inline int menu_value(Key k, int v) { return k == kRenderScale ? v - 1 : v; }
 inline int from_menu(Key k, int v) { return k == kRenderScale ? v + 1 : v; }
 
 int menu_var(const char* name);
-
-const char* value_name(Key k, int v);
 
 }

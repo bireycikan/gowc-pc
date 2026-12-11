@@ -11,8 +11,8 @@ the keyboard keeps only management keys, and no console window opens.
 - No keyboard in play: the games and the launcher menu read controllers only. The keyboard keeps management keys:
   F11 (and Alt+Enter) for fullscreen and F1 for the management panel (user, 2026-12-11).
 - The F1 panel offers only "Quit", which closes the game completely (user, 2026-12-11).
-- The F1 screen's settings leave the interface: button remapping and the button icon choice go away; upscaler,
-  upscaler mode and sharpness stay in `settings.ini` and come back in the launcher (user, 2026-12-11).
+- The F1 screen's settings leave the interface: button remapping and the button icon choice go away (user,
+  2026-12-11).
 - Xbox controllers keep working through XInput with Xbox button icons; a DualSense shows the game's own PlayStation
   icons (user, 2026-12-11).
 - DualSense vibration is left out: it needs an output report Sony does not document (CLAUDE.md, following the
@@ -42,7 +42,6 @@ the keyboard keeps only management keys, and no console window opens.
 3. F1 management panel.
    - F1 opens a panel with one item, "Quit"; choosing it ends the process as closing the window does today.
      F1 again closes the panel.
-   - Upscaler, upscaler mode and sharpness are read from `settings.ini` only.
    - In-game check: at 60 FPS and with an unlocked frame rate, in fullscreen, F1 then Quit closes each game at
      once, in the menu and in play; F11 still switches fullscreen.
 4. DualSense.

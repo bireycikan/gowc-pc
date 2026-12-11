@@ -23,8 +23,7 @@ Folders:
 
 - `src/engine/`: code both games share, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code. `src/sdk/`: PC versions of the PS3 libraries. `src/platform/`: the Windows side (D3D12 renderer, window, input, settings, PC menus). `src/gamesel/`: the launcher. `include/gowc/`: core types and the memory arena.
 - `src/gow1/gen/`, `src/gow2/gen/`: link stubs written by the decompilation tools.
-- `tools/`: the decompilation tools (Python), the comment remover and the DLSS shim. `tools/tests/`: the tools' tests.
-- `third_party/`: upscaler SDK headers; their DLLs are added by hand.
+- `tools/`: the decompilation tools (Python) and the comment remover. `tools/tests/`: the tools' tests.
 - `work/`: decompilation inputs and outputs (decrypted ELFs, function tables), made from the user's own copy. Not in git.
 - `build/`: the build. The exes run from here and write `gowc.ini`, their logs (`gamesel.log`, `gow1.log`, `gow2.log`), `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
 - `game-iso/`: the game copy, the user's own BCUS98229 disc as a decrypted `.iso`. Not in git.
@@ -35,7 +34,6 @@ Folders:
 2. Never write into the game copy. The port and the tools only read it.
 3. Decompiled code does what the PS3 code does, odd cases included, as its disassembly shows ([decompilation guide](docs/DECOMP_GUIDE.md)). A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
 4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. The user runs the in-game checks only once all milestones are done; until then every change is checked in code (Testing). Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `build/`.
-5. Licensed SDK files (NVIDIA DLSS, AMD FidelityFX DLLs) never go into git; [third_party](third_party/README.md) says what is added by hand.
 
 ## Docs
 
@@ -82,7 +80,7 @@ The game code has no automated tests yet (TODO, User decisions); the tools' test
 
 ## Following the docs
 
-PC code follows the current official docs: Microsoft's docs for Direct3D 12, DXGI, Win32, XInput and WinHTTP, CMake's docs, and the docs of each SDK the port loads (AMD FidelityFX, NVIDIA DLSS). Where they document a way, that way is used. Read them (search the web when unsure) before writing something Windows or the C++ standard library already covers. No undocumented behavior. PS3 behavior comes from the PS3 code itself, never from a guess.
+PC code follows the current official docs: Microsoft's docs for Direct3D 12, DXGI, Win32, XInput and WinHTTP, and CMake's docs. Where they document a way, that way is used. Read them (search the web when unsure) before writing something Windows or the C++ standard library already covers. No undocumented behavior. PS3 behavior comes from the PS3 code itself, never from a guess.
 
 ## Code rules
 

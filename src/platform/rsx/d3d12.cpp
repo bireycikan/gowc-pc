@@ -29,7 +29,6 @@
 #include "platform/rsx/rsx.h"
 #include "platform/rsx/shaders.h"
 #include "platform/rsx/tex.h"
-#include "platform/rsx/upscale.h"
 #include "platform/pc_overlay.h"
 #include "platform/settings.h"
 #include "platform/window.h"
@@ -156,8 +155,6 @@ struct Surface {
     uint32_t made_at = 1;
     uint32_t gw = 0, gh = 0;
     float content = 1;
-    bool aa = false;
-    uint32_t aa_depth = 0;
     uint8_t stencil_clear = 0;
     struct Reinterp {
         ComPtr<ID3D12Resource> res;
@@ -378,12 +375,9 @@ private:
     uint32_t bound_lw = 0, bound_lh = 0;
     float bound_sx = 1, bound_sy = 1;
     float bound_rs = 1;
-    uint32_t bound_aa = 1;
-    bool bound_large = false, mv_bound = false, vconst_kept = false;
-    uint64_t mv_rtv = 0, frame_start = 0;
+    bool bound_large = false;
     Surface* tex_surf[16]{};
     float tex_fx[16]{}, tex_fy[16]{};
-    std::unordered_map<uint64_t, uint64_t> vp_var, fp_var;
     std::unordered_map<uint64_t, Texture> textures;
     std::unordered_map<uint64_t, ShaderBlob> vs_cache, ps_cache;
     std::unordered_map<uint64_t, FpProgram> fp_meta;
@@ -482,11 +476,6 @@ private:
         smp_inc = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
         make_null_srvs();
         make_root();
-        {
-            UINT64 tf = 0;
-            queue->GetTimestampFrequency(&tf);
-            ups::init(dev.Get(), [](void* c) { static_cast<D3D12Backend*>(c)->wait_gpu(); }, this, tf);
-        }
         make_blit();
         make_depth_as_color();
         make_reinterpret();
@@ -533,16 +522,15 @@ private:
         D3D12_DESCRIPTOR_RANGE smp_frag{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 16, 0, 0, 0};
         D3D12_DESCRIPTOR_RANGE smp_vtx{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 4, 16, 0, 0};
         D3D12_DESCRIPTOR_RANGE smp_cmp{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 16, 20, 0, 0};
-        D3D12_ROOT_PARAMETER p[9]{};
+        D3D12_ROOT_PARAMETER p[8]{};
         for (int i = 0; i < 3; i++) { p[i].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV; p[i].Descriptor = {UINT(i), 0}; }
-        p[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV; p[8].Descriptor = {3, 0};
         p[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV; p[3].Descriptor = {0, 1};
         p[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[4].DescriptorTable = {1, &srv_range};
         p[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[5].DescriptorTable = {1, &smp_frag};
         p[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[6].DescriptorTable = {1, &smp_vtx};
         p[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[7].DescriptorTable = {1, &smp_cmp};
         for (auto& x : p) x.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        D3D12_ROOT_SIGNATURE_DESC rd{9, p, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE};
+        D3D12_ROOT_SIGNATURE_DESC rd{8, p, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE};
         ComPtr<ID3DBlob> blob, err;
         HR(D3D12SerializeRootSignature(&rd, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &err));
         HR(dev->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&root)));
@@ -950,7 +938,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
 
     static uint32_t scaled(uint32_t n, float s) { return s == 1.0f ? n : uint32_t(std::ceil(double(n) * s - 0.01)); }
     Surface* get_surface(uint32_t addr, uint32_t pitch, uint32_t fmt, bool depth, uint32_t gw, uint32_t gh, float scale = 1) {
-        const uint32_t setting = ups::scale_gen(platform::settings::get(platform::settings::kRenderScale));
+        const uint32_t setting = uint32_t(platform::settings::get(platform::settings::kRenderScale));
         const uint32_t w = scaled(gw, scale), h = scaled(gh, scale);
         auto key = std::make_pair(addr, depth);
         auto it = surfaces.find(key);
@@ -1064,9 +1052,9 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         uint32_t aa = (fmtw >> 12) & 0xf;
         uint32_t sx = (aa == 3 || aa == 4 || aa == 5) ? 2 : 1, sy = (aa == 4 || aa == 5) ? 2 : 1;
         const bool large = w >= 600 && h >= 300;
-        const float rs = large ? ups::target_scale(platform::settings::get(platform::settings::kRenderScale)) : 1.0f;
+        const float rs = large ? float(platform::settings::get(platform::settings::kRenderScale)) : 1.0f;
         bound_lw = w; bound_lh = h; bound_sx = float(sx) * rs; bound_sy = float(sy) * rs; bound_rs = rs;
-        bound_aa = sx * sy; bound_large = large;
+        bound_large = large;
         const uint32_t gw = w * sx, gh = h * sy;
         w = scaled(gw, rs); h = scaled(gh, rs);
         static const uint32_t offs[4] = {M_COLOR_AOFFSET, M_COLOR_BOFFSET, M_COLOR_COFFSET, M_COLOR_DOFFSET};
@@ -1102,13 +1090,9 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
     void rebind_targets() {
         if (!list_open) return;
         transition_targets();
-        D3D12_CPU_DESCRIPTOR_HANDLE rt[5];
+        D3D12_CPU_DESCRIPTOR_HANDLE rt[4];
         uint32_t n = 0;
         for (uint32_t i = 0; i < bound_count; i++) rt[n++] = rtv_heap.at(bound_color[i] ? bound_color[i]->view : null_rtv);
-        if (mv_bound) {
-            while (n < 4) rt[n++] = rtv_heap.at(null_rtv);
-            rt[n++] = {SIZE_T(mv_rtv)};
-        }
         D3D12_CPU_DESCRIPTOR_HANDLE ds{};
         if (bound_depth) ds = dsv_heap.at(bound_depth->view);
         cl->OMSetRenderTargets(n, n ? rt : nullptr, FALSE, bound_depth ? &ds : nullptr);
@@ -1614,38 +1598,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
         if (waiting) { st_waiting++; if (drawlog_now()) gowc::log("[skip] %s\n", "compiling"); return; }
         const FpProgram& fpm = fp_meta[fph];
-        bool mv = bound_depth && ups::mv_draw(bound_depth->addr);
-        if (mv) {
-            auto variant = [&](bool vertex, uint64_t prog, uint64_t& text) -> const ShaderBlob* {
-                auto& map = vertex ? vp_var : fp_var;
-                auto& cache = vertex ? vs_cache : ps_cache;
-                auto it = map.find(prog);
-                if (it != map.end()) {
-                    auto c = it->second ? cache.find(it->second) : cache.end();
-                    if (c != cache.end()) { text = it->second; return &c->second; }
-                    if (!it->second) return nullptr;
-                    if (cj_pending.count(it->second)) return nullptr;
-                }
-                const std::string s = vertex ? ups::vs_variant(translate_vp(vp_ucode, start).hlsl) : ups::ps_variant(translate_fp(mem(fp_addr), key).hlsl);
-                uint64_t h = 0;
-                bool pend = false;
-                const ShaderBlob* b = s.empty() ? nullptr : compile(cache, s, vertex ? "vs_5_1" : "ps_5_1", h, &pend);
-                map[prog] = b || pend ? h : 0;
-                if (b) text = h;
-                return b;
-            };
-            uint64_t vt2 = 0, pt2 = 0;
-            const ShaderBlob* v2 = variant(true, vph, vt2);
-            const ShaderBlob* p2 = variant(false, fph, pt2);
-            const uint64_t h = v2 && p2 ? ups::mv_rtv(cl.Get(), bound_w, bound_h, bound_w, bound_h) : 0;
-            mv = h != 0;
-            if (mv) {
-                vsb = v2; psb = p2; vs_text = vt2; ps_text = pt2;
-                if (!mv_bound || h != mv_rtv) { mv_bound = true; mv_rtv = h; rebind_targets(); }
-            }
-        }
-        if (!mv && mv_bound) { mv_bound = false; rebind_targets(); }
-
         phase_mark(1);
         D3D12_PRIMITIVE_TOPOLOGY topo;
         D3D12_PRIMITIVE_TOPOLOGY_TYPE ttype;
@@ -1782,7 +1734,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         for (int k = 0; k < 4; k++) { cb.vp_scale[k] = regf(M_VIEWPORT_SCALE + 4 * k); cb.vp_offset[k] = regf(M_VIEWPORT_OFFSET + 4 * k); }
         cb.surf[0] = float(bound_w); cb.surf[1] = float(bound_h); cb.surf[2] = 1.0f / bound_lw; cb.surf[3] = 1.0f / bound_lh;
         cb.pc_scale[0] = 1.0f / bound_rs; cb.pc_scale[1] = cb.pc_scale[2] = cb.pc_scale[3] = 0;
-        if (mv) ups::draw_constants(cb.pc_scale, (reg(M_DEPTH_TEST) & 1) != 0, (reg(M_BLEND_ENABLE) & 1) && (reg(M_BLEND_SF) & 0xffff) == 0x302);
         uint32_t win = reg(M_SHADER_WINDOW);
         cb.misc[0] = (origin_bottom() ? 1u : 0u) | ((reg(M_TWO_SIDE_LIGHT) & 1) << 1) | (((win >> 16) & 1) ? 0 : 4) | (((win >> 12) & 1) ? 8 : 0) |
                      ((reg(M_SHADER_PACKER) & 1) && bound_color[0] &&
@@ -1798,7 +1749,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         phase_mark(3);
         uint32_t srcs[NTEX];
         D3D12_SAMPLER_DESC smp[16], smp_cmp[16], smp_v[4];
-        const float mip_bias = mv && (reg(M_DEPTH_TEST) & 1) ? ups::mip_bias() : 0.0f;
         for (uint32_t i = 0; i < 16; i++) {
             uint32_t b = M_TEXTURE + 0x20 * i;
             uint32_t src = null_srv[1];
@@ -1814,11 +1764,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             if ((fpm.tex_used >> i) & 1 && (reg(b + 0xC) >> 31)) {
                 src = texture_srv(i, dim);
                 smp[i] = sampler_desc(i);
-                if (mip_bias != 0.0f && !tex_surf[i]) {
-                    const bool mips = smp[i].MaxLOD > smp[i].MinLOD;
-                    if (mips) smp[i].MipLODBias = std::clamp(smp[i].MipLODBias + mip_bias, -15.99f, 15.99f);
-                    ups::count_mip(mips);
-                }
                 uint32_t f = reg(b + 4), rect = reg(b + 0x18), addr = reg(b + 8);
                 if ((f >> 8) & 0x40) { cb.tex_scale[i][0] = 1.0f / std::max(1u, rect >> 16); cb.tex_scale[i][1] = 1.0f / std::max(1u, rect & 0xffff); }
                 cb.tex_scale[i][0] *= tex_fx[i]; cb.tex_scale[i][1] *= tex_fy[i];
@@ -1860,19 +1805,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 pd.RTVFormats[i] == DXGI_FORMAT_R32G32B32A32_FLOAT || pd.RTVFormats[i] == DXGI_FORMAT_R32_FLOAT)
                 b.BlendEnable = FALSE;
         }
-        if (mv) {
-            for (uint32_t i = nrt; i < 4; i++) { pd.RTVFormats[i] = DXGI_FORMAT_R8G8B8A8_UNORM; pd.BlendState.RenderTarget[i].RenderTargetWriteMask = 0; }
-            auto& b = pd.BlendState.RenderTarget[4];
-            pd.RTVFormats[4] = DXGI_FORMAT_R16G16B16A16_FLOAT;
-            const bool zwrite = bound_depth && (reg(M_DEPTH_TEST) & 1) && (reg(M_DEPTH_MASK) & 1);
-            if (zwrite) b.RenderTargetWriteMask = 0xB;
-            else if (benable) {
-                b.BlendEnable = TRUE; b.SrcBlend = b.DestBlend = b.SrcBlendAlpha = b.DestBlendAlpha = D3D12_BLEND_ONE;
-                b.BlendOp = b.BlendOpAlpha = D3D12_BLEND_OP_MAX; b.LogicOp = D3D12_LOGIC_OP_NOOP;
-                b.RenderTargetWriteMask = 0x4;
-            } else b.RenderTargetWriteMask = 0;
-        }
-        pd.NumRenderTargets = mv ? 5 : nrt;
+        pd.NumRenderTargets = nrt;
         pd.SampleMask = ~0u;
         auto& rs = pd.RasterizerState;
         rs.FillMode = D3D12_FILL_MODE_SOLID;
@@ -1970,15 +1903,10 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             memcpy(last_srcs, srcs, sizeof srcs); last_table = table; last_table_gen = srv_gen;
         }
         phase_mark(7);
-        if (vconst_dirty || (mv && !vconst_kept)) {
-            uint64_t kept = 0;
-            if (mv && ups::snapshot(vconst, sizeof vconst, &kept)) { vconst_gpu = kept; vconst_kept = true; }
-            else {
-                Alloc a = upload_alloc(sizeof vconst);
-                memcpy(a.cpu, vconst, sizeof vconst);
-                vconst_gpu = a.gpu;
-                vconst_kept = false;
-            }
+        if (vconst_dirty) {
+            Alloc a = upload_alloc(sizeof vconst);
+            memcpy(a.cpu, vconst, sizeof vconst);
+            vconst_gpu = a.gpu;
             vconst_dirty = false;
         }
         Alloc cba = upload_alloc(sizeof cb);
@@ -2005,12 +1933,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cl->SetGraphicsRootConstantBufferView(1, cba.gpu);
         cl->SetGraphicsRootConstantBufferView(2, fca.gpu);
         cl->SetGraphicsRootShaderResourceView(3, vba.gpu);
-        if (mv) {
-            uint64_t dk[5] = {vph, fph, idx_gpu ? uint64_t(idx_gpu) : fnv(ranges.data(), ranges.size() * sizeof(DrawRange)), (uint64_t(vmin) << 32) | vmax,
-                              uint64_t(use_index ? (idx_gpu ? idx_count : uint32_t(idx.size())) : vcount)};
-            const bool zwrite = (reg(M_DEPTH_TEST) & 1) && (reg(M_DEPTH_MASK) & 1);
-            cl->SetGraphicsRootConstantBufferView(8, ups::prev_constants(fnv(dk, sizeof dk), vconst_gpu, vconst_kept, zwrite));
-        }
         D3D12_GPU_DESCRIPTOR_HANDLE tabs[4] = {srv_gpu_gpu(table), st_frag, st_vtx, st_cmp};
         for (int k = 0; k < 4; k++)
             if (rec.tab[k] != tabs[k].ptr) { cl->SetGraphicsRootDescriptorTable(4 + k, tabs[k]); rec.tab[k] = tabs[k].ptr; }
@@ -2116,45 +2038,8 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                     reg(0x1830), reg(0x183C));
         }
         for (uint32_t i = 0; i < nrt && i < 4; i++)
-            if (Surface* s = bound_color[i]) { if (bound_large) s->content = bound_rs; s->aa = bound_aa > 1; if (s->aa) s->aa_depth = bound_depth ? bound_depth->addr : 0; }
+            if (Surface* s = bound_color[i]) { if (bound_large) s->content = bound_rs; }
         if (bound_depth && bound_large) bound_depth->content = bound_rs;
-        if (ups::active()) ups_after_draw();
-    }
-
-    void ups_after_draw() {
-        if (!bound_large || bound_aa != 1 || !bound_color[0] || !bound_depth) return;
-        const Surface* src = nullptr;
-        for (const Surface* s : tex_surf)
-            if (s && !s->depth && s->aa && s->last_write > frame_start) { src = s; break; }
-        if (!src) return;
-        const bool scene = ups::scene_phase();
-        ups::resolve_seen(src->aa_depth);
-        if (scene) ups_insert();
-    }
-    void ups_insert() {
-        mv_bound = false;
-        Surface* c = bound_color[0];
-        Surface* d = bound_depth;
-        const uint32_t caddr = c->addr, cpitch = c->pitch, cfmt = c->rsx_fmt, daddr = d->addr, dpitch = d->pitch, dfmt = d->rsx_fmt;
-        const uint8_t stencil = d->stencil_clear;
-        const uint32_t gw = bound_lw, gh = bound_lh;
-        const float out = ups::output_scale();
-        const uint32_t ow = scaled(gw, out), oh = scaled(gh, out);
-        const bool ok = ups::upscale(cl.Get(), {c->res.Get(), &c->state, uint32_t(c->srv_fmt)}, {d->res.Get(), &d->state, uint32_t(d->srv_fmt)}, bound_w, bound_h, ow, oh);
-        set_heaps();
-        if (ok) {
-            Surface* c2 = get_surface(caddr, cpitch, cfmt, false, gw, gh, out);
-            Surface* d2 = get_surface(daddr, dpitch, dfmt, true, gw, gh, out);
-            ups::composite(cl.Get(), {c2->res.Get(), &c2->state, uint32_t(c2->srv_fmt)}, rtv_heap.at(c2->view).ptr, uint32_t(c2->fmt),
-                           {d2->res.Get(), &d2->state, uint32_t(d2->srv_fmt)}, dsv_heap.at(d2->view).ptr, uint32_t(d2->fmt), stencil, ow, oh);
-            c2->content = d2->content = out;
-            c2->last_write = d2->last_write = ++draw_serial;
-            c2->aa = d2->aa = false;
-        }
-        set_heaps();
-        for (auto& b : bound_color) b = nullptr;
-        bound_depth = nullptr;
-        bound_count = 0;
     }
 
     const D3D12_RECT& scissor_rect() {
@@ -2228,7 +2113,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             uint32_t t = srv_table_alloc(1);
             dev->CopyDescriptorsSimple(1, srv_gpu_cpu(t), srv_cpu.at(srv), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             rec_valid = false; cl->SetGraphicsRootSignature(blit_root.Get());
-            const bool fxaa = platform::settings::get(platform::settings::kAntiAliasing) != 0 && !ups::active();
+            const bool fxaa = platform::settings::get(platform::settings::kAntiAliasing) != 0;
             cl->SetPipelineState(fxaa ? fxaa_pso.Get() : blit_pso.Get());
             cl->SetGraphicsRoot32BitConstants(0, 4, rect, 0);
             cl->SetGraphicsRootDescriptorTable(1, srv_gpu_gpu(t));
@@ -2792,7 +2677,7 @@ void D3D12Backend::flip(uint32_t id) {
     }
     static const uint64_t shot_every = [] { const char* e = std::getenv("GOWC_SHOT_EVERY"); return e ? strtoull(e, nullptr, 10) : 0ull; }();
     uint64_t fn = g.flip_count.load() + 1;
-    bool shot = (shot_at && fn >= shot_at && fn < shot_at + shot_n) || (shot_every && fn % shot_every == 0) || (g_drawlog_frame && fn == g_drawlog_frame) || ups::cut_shot(fn - 1);
+    bool shot = (shot_at && fn >= shot_at && fn < shot_at + shot_n) || (shot_every && fn % shot_every == 0) || (g_drawlog_frame && fn == g_drawlog_frame);
     static const uint64_t shot_ms = [] { const char* e = std::getenv("GOWC_SHOT_MS"); return e ? strtoull(e, nullptr, 10) : 0ull; }();
     char shot_tag[32] = "shot";
     if (shot_ms) {
@@ -2826,10 +2711,7 @@ void D3D12Backend::flip(uint32_t id) {
     const bool vsync = platform::settings::get(platform::settings::kVSync) != 0;
     HRESULT hr = vsync ? swap->Present(1, 0) : swap->Present(0, tearing ? DXGI_PRESENT_ALLOW_TEARING : 0);
     if (FAILED(hr)) { gowc::log("[d3d12] Present failed %08lx\n", (unsigned long)hr); die(); }
-    mv_bound = false;
     next_frame();
-    ups::next_frame(frame_serial, win_w, win_h, db.width, db.height, g.display_aspect.load(), g.flip_count.load() + 1);
-    frame_start = draw_serial;
     collect_graveyard();
 }
 

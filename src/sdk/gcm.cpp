@@ -1,5 +1,6 @@
 #include <windows.h>
 
+#include <algorithm>
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -8,7 +9,6 @@
 #include "platform/rsx/gcm_state.h"
 #include "platform/rsx/rsx.h"
 #include "platform/pc_overlay.h"
-#include "platform/rsx/upscale.h"
 #include "platform/time.h"
 #include "sdk/gcm_inline.h"
 
@@ -116,7 +116,6 @@ void write_flip(CellGcmContextData* ctx, u32 id) {
     p[5] = id;
     ctx->current = p + 6;
     gowc::platform::overlay::frame_done();
-    gowc::rsx::ups::flip_written();
 }
 
 const u32 kTiledPitches[] = {0x0000, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600, 0x0700, 0x0800, 0x0a00, 0x0c00, 0x0d00,

@@ -9,6 +9,10 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 - The launcher looks for updates on this project's own releases.
 - The launcher, GOW1 and GOW2 windows are titled "God of War Collection PC".
 
+### Removed
+
+- The launcher, GOW1 and GOW2 no longer offer AMD FSR or NVIDIA DLSS upscaling; the F1 screen drops its upscaler and sharpness rows.
+
 ### Fixed
 
 - GOW1: with an unlocked frame rate, shallow water surfaces no longer throw up a long trail of spikes behind Kratos.

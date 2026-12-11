@@ -7,32 +7,14 @@
 #include <cstring>
 #include <mutex>
 
-#include "platform/rsx/upscale.h"
-#include "platform/settings.h"
-
 namespace gowc::platform::pc_menu {
 namespace {
 
 namespace bd = gowc::platform::bindings;
-namespace st = gowc::platform::settings;
-namespace ups = gowc::rsx::ups;
 
-constexpr int kIconRow = 0, kUpsRow = 1, kUpsModeRow = 2, kSharpRow = 3, kFirstAction = 4, kKeyRow = kFirstAction + bd::kActionCount,
+constexpr int kIconRow = 0, kFirstAction = 1, kKeyRow = kFirstAction + bd::kActionCount,
               kResetRow = kKeyRow + 1, kCloseRow = kResetRow + 1, kRows = kCloseRow + 1;
 constexpr int kVisible = 11;
-
-int ups_shown() { const int u = st::get(st::kUpscaler); return ups::available(u) ? u : 0; }
-void ups_step(int row, int dir) {
-    if (row == kUpsRow) {
-        int u = ups_shown();
-        for (int i = 0; i < 3; ++i) { u = (u + dir + 3) % 3; if (ups::available(u)) break; }
-        st::set(st::kUpscaler, u);
-    } else if (row == kUpsModeRow) {
-        if (ups_shown()) st::set(st::kUpscaleMode, (st::get(st::kUpscaleMode) + dir + 5) % 5);
-    } else if (row == kSharpRow) {
-        st::set(st::kSharpness, (st::get(st::kSharpness) + dir + 11) % 11);
-    }
-}
 
 struct State {
     bool open = false;
@@ -184,8 +166,6 @@ void run(const bd::RawPad* p, bool focused) {
     const bool action_row = g.sel >= kFirstAction && g.sel < kKeyRow;
     if (g.sel == kIconRow && (e.left || e.right)) {
         bd::set_icon_mode((bd::icon_mode() + (e.right ? 1 : 3)) % 4);
-    } else if (g.sel >= kUpsRow && g.sel <= kSharpRow && (e.left || e.right)) {
-        ups_step(g.sel, e.right ? 1 : -1);
     } else if (action_row) {
         if (e.left) g.col = (g.col + 2) % 3;
         if (e.right) g.col = (g.col + 1) % 3;
@@ -200,8 +180,6 @@ void run(const bd::RawPad* p, bool focused) {
     if (e.ok) {
         if (g.sel == kIconRow) {
             bd::set_icon_mode((bd::icon_mode() + 1) % 4);
-        } else if (g.sel >= kUpsRow && g.sel <= kSharpRow) {
-            ups_step(g.sel, 1);
         } else if (action_row) {
             g.capture = g.col < 2 ? 1 : 2;
             g.armed = false;
@@ -273,8 +251,7 @@ uint64_t content_key() {
     uint64_t h = 1469598103934665603ull;
     auto add = [&h](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
     for (const int v : {int(s.open), s.sel, s.col, s.top, s.capture, int(s.reset_ask), bd::icon_set(), bd::icon_mode(),
-                        ups_shown(), st::get(st::kUpscaleMode), st::get(st::kSharpness), int(bd::menu_key()),
-                        int(ups::available(ups::kDLSS)), int(ups::available(ups::kFSR))})
+                        int(bd::menu_key())})
         add(uint64_t(uint32_t(v)));
     for (int a = 0; a < bd::kActionCount; ++a) {
         const bd::Binding b = bd::get(bd::Action(a));
@@ -321,21 +298,6 @@ void draw(ui::Canvas& c) {
             char v[48];
             std::snprintf(v, sizeof v, "<  %s  >", kIconModes[bd::icon_mode()]);
             text(c, c_k2, y, v, 22 * k, selr ? kSelected : kGold, 1);
-        } else if (row >= kUpsRow && row <= kSharpRow) {
-            static const char* const kUps[3] = {"Off", "NVIDIA DLSS", "AMD FSR"};
-            static const char* const kModes[5] = {"", "Quality", "Balanced", "Performance", "Ultra Performance"};
-            const int u = ups_shown(), m = st::get(st::kUpscaleMode);
-            const bool none = !ups::available(ups::kDLSS) && !ups::available(ups::kFSR);
-            const float wn = text(c, c_name, y, row == kUpsRow ? "Upscaler" : row == kUpsModeRow ? "Upscaler mode" : "Sharpness",
-                                  22 * k, row == kUpsRow || u ? ts : kDim, 0);
-            char v[48];
-            if (row == kUpsRow && none) std::snprintf(v, sizeof v, "Not available");
-            else if (row == kUpsRow) std::snprintf(v, sizeof v, "<  %s  >", kUps[u]);
-            else if (!u) std::snprintf(v, sizeof v, "-");
-            else if (row == kUpsModeRow) std::snprintf(v, sizeof v, "<  %s  >", m ? kModes[m] : u == ups::kDLSS ? "DLAA" : "Native AA");
-            else std::snprintf(v, sizeof v, "<  %d  >", st::get(st::kSharpness));
-            text(c, c_k2, y, v, 22 * k, (!u && row != kUpsRow) || none ? kDim : selr ? kSelected : kGold, 1);
-            if (row == kUpsRow && !none) text(c, c_name + wn + 14 * k, y, "applies at once", 14 * k, kDim, 0);
         } else if (row < kKeyRow) {
             const bd::Action a = bd::Action(row - kFirstAction);
             const bd::Binding b = bd::get(a);

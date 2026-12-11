@@ -1,7 +1,2 @@
 CompileFlags:
   CompilationDatabase: build
----
-If:
-  PathMatch: tools/ngx_shim/.*
-Diagnostics:
-  Suppress: '*'
