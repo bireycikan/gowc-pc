@@ -1161,7 +1161,7 @@ u32 first_handle(u8* in) {
 }
 }
 
-void enemy_ai_think_body2(u8* a);
+void enemy_ai_think2(u8* a);
 void enemy_ai_wander_step2(u8* a);
 void enemy_ai_walk_path2(u8* a);
 void enemy_ai_patrol_step2(u8* a);
@@ -1177,12 +1177,6 @@ void enemy_ai_take_pending2(u8* a);
 void enemy_ai_fight_step2(u8* a, u8* foe);
 s32 enemy_ai_act2(u8* a);
 s32 enemy_ai_start_action2(u8* a, u8* tl);
-
-void enemy_ai_think2(u8* a) {
-    static const bool idle = std::getenv("GOWC_ENEMY_IDLE") != nullptr;
-    if (idle) return;
-    enemy_ai_think_body2(a);
-}
 
 void enemy_ai_snap_home2(u8* a);
 // @gow2 000452f8
@@ -1266,14 +1260,6 @@ HfsmState* enemy1_wait_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     };
     switch (u16(msg->type)) {
     case 100: {
-        {   // PC: test aid, GOWC_FOE_HP
-            static const f32 cap = [] { const char* e = std::getenv("GOWC_FOE_HP"); return e ? f32(std::atof(e)) : 0.0f; }();
-            u8* c = p8(w(a, 4));
-            if (cap > 0.0f && f32(f(c, 0x170)) > cap) {
-                if (std::getenv("GOWC_FOE_HP_HURT")) engine::vcall<s32>(c, 10, f32(f(c, 0x170)) - cap);
-                else f(c, 0x170) = cap;
-            }
-        }
         enemy_ai_think2(a);
         u8* r = p8(w(s, 0xc));
         if (!r[9]) return nullptr;
@@ -2497,7 +2483,7 @@ void enemy_ai_sight2(u8* a, u8* foe, s32 mode) {
 }
 
 // @gow2 00051940
-void enemy_ai_think_body2(u8* a) {
+void enemy_ai_think2(u8* a) {
     u8* c = p8(w(a, 4));
     u8* hv = p8(w(c, 0x1c0));
     u8* in = p8(w(c, 4));
@@ -3796,8 +3782,6 @@ HfsmState* enemy1_used_handle2(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
     if (u16(msg->type) != 100) return to_parent(self, 8, h, msg);
     u8& n = reinterpret_cast<u8*>(self)[4];
     n = u8(n + 1);
-    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl)   // PC: test aid
-        std::fprintf(stderr, "[pegdie] used f %u hfsm %08x tick %u\n", u32(render::g_video.frame), addr_of(h), u32(n));
     if (n > 4) game::hfsm_used_up2(h);
     return nullptr;
 }

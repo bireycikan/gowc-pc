@@ -101,8 +101,6 @@ void player_stick_shake(PlayerCtl* p) {
     f32 a = wl * std::sqrt(std::fmaf(dlx, dlx, dly * dly));
     const f32 b = wr * std::sqrt(std::fmaf(drx, drx, dry * dry));
     if (!(a > b)) a = b;
-    static const bool auto_shake = std::getenv("GOWC_AUTOQTE") != nullptr;
-    if (auto_shake && !(a > 0.4f)) a = 0.4f;
     f32 m = a + f32(at<be<f32>>(p, 0x50));
     at<be<f32>>(p, 0x50) = m;
     m = m - f32(svar<be<f32>>(0x4c)) * f32(g_0052b750);

@@ -141,14 +141,6 @@ const ObjClassVt g_frame_start_vt = SYSTEM_VT(system_register, frame_start_updat
 // @gow1 001414b4
 void message_post(ObjClass* sys, void* instance, const void* msg) {
     auto* s = reinterpret_cast<System21*>(sys);
-    {
-        const u16 id = u16(*static_cast<const be<u16>*>(msg));
-        static const bool crate_god = std::getenv("GOWC_CRATEGOD") != nullptr;
-        if (crate_god && instance && (id == 0x3fc || id == 0x40f || id == 0x3f1 || id == 0x40c)) {
-            const u8* def = *reinterpret_cast<const bep<u8>*>(static_cast<const u8*>(instance) + 0x1c);
-            if (def && std::strstr(reinterpret_cast<const char*>(def + 0xc), "pushpull")) return;
-        }
-    }
     game::trophy_watch_message(instance, msg);
     Queued21& q = s->queue[u16(s->queued)];
     q.target = static_cast<Instance*>(instance);

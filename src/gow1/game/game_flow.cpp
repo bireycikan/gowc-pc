@@ -44,8 +44,6 @@ extern gowc::be<gowc::u32> g_00539c64;
 extern gowc::be<gowc::f32> g_0052b750;
 }
 namespace gowc::game { void player_to_start(const char* level); struct LevelScriptObj; }
-namespace gowc::game { const char* handler_level_name(LevelScriptObj* o); void player_place_at(LevelScriptObj* o, const char* volume); }
-namespace gowc::game { struct LevelScriptObj; LevelScriptObj* start_point_find(const char* level); }
 namespace gowc::game { struct Game; void game_choice_open(Game* g, s32 choice); }
 extern "C" {
 
@@ -557,8 +555,6 @@ static u32 game_flow_new_game_wait() {
             hero_spawn();
             word(0x90) = 1;
             std::memcpy(g_00505720, "Athn01A", 8);
-            if (const char* sl = std::getenv("GOWC_START_LEVEL"); sl && *sl && std::strlen(sl) < 8)
-                std::strcpy(g_00505720, sl);
             word(0x94) = 0;
             level_load_with_shell(g_00505720);
         }
@@ -637,40 +633,7 @@ void game_flow_level_in_frame() {
     if (player == 0) return;
     if (u32(word(0x90)) != 0) {
         if (u32(word(0xc4)) == 0) {
-            const char* lv = g_00505720;
-            if (std::getenv("GOWC_START_LEVEL") && (std::getenv("GOWC_START_FROM") || !start_point_find(lv))) {
-                const char* from = std::getenv("GOWC_START_FROM");
-                LevelScriptObj* entry = nullptr;
-                ListHead& list = g_script_entity_lists.list_539518;
-                for (ListHead* n = list.next.get(); n != &list && !entry; n = n->next.get()) {
-                    auto* o = static_cast<LevelScriptObj*>(reinterpret_cast<ValueNode*>(n)->value.get());
-                    if (u16(o->rec_4c) != 2 || sdk::stricmp(handler_level_name(o), lv) != 0) continue;
-                    ScriptParam* p = reinterpret_cast<ScriptParam*>(o + 1);
-                    for (int i = 0; i < 2; ++i)
-                        if (s32(p[i].code) != -1) {
-                            g_script_variables.eval_obj = reinterpret_cast<ScriptObj*>(o);
-                            p[i].value = engine::script_eval(&o->code, u32(o->code) + u32(s32(p[i].code)),
-                                                             engine::kScriptString);
-                        }
-                    const char* f = ptr<const char>(u32(p[0].value));
-                    std::fprintf(stderr, "start: entry point %s of %s from %s, camera %s\n", o->name.get(), lv,
-                                 f ? f : "-", u32(p[1].value) ? ptr<const char>(u32(p[1].value)) : "-");
-                    if (!from || (f && sdk::stricmp(from, f) == 0)) entry = o;
-                }
-                if (entry) {
-                    ScriptEntity* pe = script_entity_of(g_script_entity_lists.player.get());
-                    pe->flags = u32(pe->flags) & ~u32(kEntityFrozen);
-                    player_place_at(entry, ptr<const char>(u32(reinterpret_cast<ScriptParam*>(entry + 1)[1].value)));
-                    word(0x90) = 0;
-                    return;
-                }
-            }
-            if (std::getenv("GOWC_START_LEVEL") && !start_point_find(lv)) {
-                lv = nullptr;
-                std::fprintf(stderr, "start: no start point in %s, %s\n", g_00505720,
-                             start_point_find(nullptr) ? "taking the first loaded one" : "none loaded");
-            }
-            if (lv || start_point_find(nullptr)) player_to_start(lv);
+            player_to_start(g_00505720);
         }
         word(0x90) = 0;
         return;
@@ -736,7 +699,7 @@ void game_flow_new_game_frame() {
         if (n - 1 != 0) return;
         if (u32(g_script_entity_lists._d8) != 0) {
             game_flow_level_start(1, 0);
-            controls_lock_set(0, std::getenv("GOWC_START_LEVEL") ? 0 : 1);
+            controls_lock_set(0, 1);
             level_slot_activate(level_slot_find(g_00505720));
             g_0053b118 = 0;
             return;
@@ -968,15 +931,6 @@ void game_prompt_show_queued() {
     for (s32 i = 7; i >= 0; --i) {
         id = g_prompt_ids[i];
         if (id != -1) break;
-    }
-    // PC: test aid, GOWC_PROMPT_TEST
-    static const char* const test = std::getenv("GOWC_PROMPT_TEST");
-    if (test && id == -1) {
-        static u32 calls = 0;
-        const s32 a = std::atoi(test);
-        const char* dash = std::strchr(test, '-');
-        const s32 b = dash ? std::atoi(dash + 1) : a;
-        id = a + s32((calls++ / 120) % u32(b - a + 1));
     }
     game_set_prompt(g, id);
 }

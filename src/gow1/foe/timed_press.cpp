@@ -129,11 +129,6 @@ void both_play(void* ctl, void* partner, u16 move) {
 void repeat_press_run(C4Obj* o);
 void repeat_press_release(C4Obj* o);
 
-bool auto_qte() {
-    static const bool on = std::getenv("GOWC_AUTOQTE") != nullptr;
-    return on;
-}
-u32 g_auto_qte_frames = 0;
 f32 g_press_hold = 0.0f;   // PC: what is left of the 1/60 s of the last RepeatPress press (see repeat_press_run)
 void timed_press_run(C4Obj* o);
 }
@@ -229,7 +224,6 @@ void repeat_press_run(C4Obj* o) {
     u8* pad = player_pad();
     u32 pressed = pad_pressed(pad);
     if (!partner) return;
-    if (auto_qte() && (g_auto_qte_frames++ % 10) == 0) pressed |= 1u << (u32(u16(reinterpret_cast<const RepeatPress*>(s.repeat.get())->button)) & 31);
     const f32 dt = g_0052b750;
     s.total = f32(s.total) + dt;
     auto* t = reinterpret_cast<const RepeatPress*>(s.repeat.get());
@@ -325,7 +319,6 @@ void scr_timed_press(C4Obj* o) {
     default: break;
     }
     if (s.timed.get()[0x17]) press_sound(s.timed.get(), reinterpret_cast<const char*>(s.timed.get() + 0x17), obj);
-    g_auto_qte_frames = 0;
     o->run = timed_press_run;
 }
 
@@ -345,14 +338,8 @@ void timed_press_run(C4Obj* o) {
     PressStatics& s = ps();
     const u32 b = u16(s.button);
     u8* pad = player_pad();
-    const bool auto_now = auto_qte() && ++g_auto_qte_frames == 6;
-    if (auto_now && b > 0xef) {
-        timed_press_done(o, obj, 0);
-        return;
-    }
     if (b <= 0xef) {
         u32 pressed = pad_pressed(pad);
-        if (auto_now) pressed |= 1u << (b & 31);
         if (pad_bit(pressed, b)) {
             timed_press_done(o, obj, 0);
             return;
@@ -420,7 +407,6 @@ void scr_repeat_press(C4Obj* o) {
     s.progress = 0.0f;
     s.shown = 0.0f;
     s.partner = u32(fld<be<u32>>(ctl, 0x84));
-    g_auto_qte_frames = 0;
     g_press_hold = 0.0f;
     u8* nav = vcall<u8*>(obj, 11);
     s.clip_a = u32(fld<be<u32>>(nav, 0xb4));

@@ -149,21 +149,6 @@ u32 handle_object(u32 hd) {
     return u32(w(e, 0)) == hd ? u32(w(e, 8)) : 0u;
 }
 
-// PC: test aid
-void pegdie_leaf(Hfsm* h, const char* who) {
-    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; !dl) return;
-    const u32 beh = w(reinterpret_cast<u8*>(h), 0x2c), cur = w(reinterpret_cast<u8*>(h), 0x30);
-    std::fprintf(stderr, "[pegdie] 0x412 in %s f %u hfsm %08x leaf +%x\n", who, u32(render::g_video.frame), addr_of(h), cur - beh);
-}
-void pegdie_template(u8* body) {
-    const u32 tm = w(body, 8), blk = addr_of(engine::vcall<u8*>(body, 33));
-    u8* in = p8(u32(w(body, 4)));
-    std::fprintf(stderr, "[pegdie] vt %08x 3ac %08x tmpl %08x blk %08x (+%x) in %08x '%.24s' bytes", u32(w(body, 0)), u32(w(body, 0x3ac)), tm, blk, blk - tm, addr_of(in),
-                 reinterpret_cast<const char*>(p8(u32(w(in, 0x1c))) + 8));
-    for (u32 i = 0x30; i < 0x70 && blk; i += 4) std::fprintf(stderr, "%s%08x", (i & 0xf) ? " " : " | ", u32(w(p8(blk), i)));
-    std::fprintf(stderr, " | +44 %g +48 %g\n", blk ? f32(f(p8(blk), 0x44)) : 0.0f, blk ? f32(f(p8(blk), 0x48)) : 0.0f);
-}
-
 void die_sequence(HfsmState* self, u8* a, u16 type) {
     p8(parent_addr(self))[0x58] = 0;
     w(a + 0x38, 0x16c) = u32(w(a + 0x38, 0x16c)) | 0x8000u;
@@ -174,10 +159,6 @@ void die_sequence(HfsmState* self, u8* a, u16 type) {
 }
 
 void end_sequence(u8* a) {
-    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl) {   // PC: test aid
-        std::fprintf(stderr, "[pegdie] end f %u actor %08x\n", u32(render::g_video.frame), addr_of(a));
-        pegdie_template(a + 0x38);
-    }
     u8* body = a + 0x38;
     w(body, 0x16c) = u32(w(body, 0x16c)) | 0x8000u;
     u8* x = engine::vcall<u8*>(a, 12);
@@ -437,7 +418,6 @@ HfsmState* pegenemy_top_handle_c13(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         return st(parent_addr(self), 0x54);
     }
     if (type == 0x412) {
-        pegdie_leaf(h, "top");
         leave(h, self, msg);
         end_sequence(a);
         return st(parent_addr(self), 0x4c);
@@ -595,10 +575,6 @@ HfsmState* pegenemy_fall_handle_c13(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         engine::vcall<void>(a, 20, 0);
         u8* x = engine::vcall<u8*>(a, 12);
         const u32 fx_done = engine::vcall<u32>(x, 5, a + 0x38);
-        if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl)   // PC: test aid
-            std::fprintf(stderr, "[pegdie] fall f %u actor %08x fx %08x fl %08x clock %.2f start %.2f len %.2f done %u\n",
-                         u32(render::g_video.frame), addr_of(a), addr_of(x), x ? u32(w(x, 0x18)) : 0u, x ? f32(f(x, 0x14)) : 0.0f,
-                         x ? f32(f(x, 0x20)) : 0.0f, x ? f32(f(x, 0x24)) : 0.0f, fx_done);
         if (!fx_done) return to_parent(self, 4, h, msg);
         leave(h, self, msg);
         die_sequence(self, a, 0x405);
@@ -641,7 +617,6 @@ HfsmState* pegenemy_dying_handle_c13(HfsmState* self, Hfsm* h, HfsmMsg* msg) {
         return st(parent_addr(self), 0x54);
     }
     if (type == 0x412) {
-        pegdie_leaf(h, "dying");
         leave(h, self, msg);
         end_sequence(a);
         return st(parent_addr(self), 0x4c);

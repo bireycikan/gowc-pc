@@ -424,19 +424,6 @@ void game_prompt_show_queued2() {
         id = *reinterpret_cast<be<u32>*>(g_00577c30 + 0x7c + 4 * u32(i));
         if (id) break;
     }
-    // PC: test aid, GOWC_PROMPT_TEST
-    static const char* const test = std::getenv("GOWC_PROMPT_TEST");
-    if (test && !id) {
-        static u32 calls = 0;
-        u32 n = 1;
-        for (const char* c = test; *c; ++c) n += *c == ',';
-        u32 k = (calls++ / 120) % n;
-        const char* s = test;
-        while (k--) s = std::strchr(s, ',') + 1;
-        char buf[0x28] = "PB_";
-        std::strncat(buf, s, std::min<size_t>(std::strcspn(s, ","), 0x20));
-        id = engine::name_hash(buf, 0);
-    }
     game_set_prompt2(g, id);
 }
 
@@ -916,14 +903,6 @@ void viewports_set_far2(f32 far_plane) {
     }
 }
 
-// PC: test aid, GOWC_START_LEVEL
-static void start_level_override2(char* start) {
-    const char* sl = std::getenv("GOWC_START_LEVEL");
-    if (!sl || !*sl || std::strlen(sl) >= 16) return;
-    std::fprintf(stderr, "start: level %s instead of %s\n", sl, start);
-    std::strcpy(start, sl);
-}
-
 // @gow2 000b67cc
 void game_flow_shell_frame2() {
     game_set_pause2(3);
@@ -947,7 +926,6 @@ void game_flow_shell_frame2() {
     const u32 off = *ptr<be<u32>>(rel);
     char* start = reinterpret_cast<char*>(g_005436a0 + 0x50);
     std::strcpy(start, ptr<const char>(off ? rel + off : 0));
-    start_level_override2(start);
     level_load_with_shell2(start);
     snd::sound_groups_fade2(0, 0x7fff);
     auto& first = *reinterpret_cast<be<u32>*>(g_005436a0 + 0x64);
@@ -1165,13 +1143,7 @@ void game_flow_level_in_frame2() {
     if (u32(g_00577e98) != 0) {
         g_00577e98 = 0;
         if (u32(g_00577dec) != 0) play_time_clear2();
-        // PC: test option, GOWC_NO_CHECKPOINT
-        static const bool test_no_cp = std::getenv("GOWC_NO_CHECKPOINT") && std::getenv("GOWC_NO_CHECKPOINT")[0] == '1';
-        if (!test_no_cp) {
-            checkpoint_save2();
-            extern bool g_gowc_start_save2;   // PC: test aid
-            g_gowc_start_save2 = true;
-        }
+        checkpoint_save2();
     }
     if (u32(g_00577e1c) != 0) g_00577e1c = 0;
     snd::sound_groups_fade2(0, 0x7fff);
@@ -1279,7 +1251,6 @@ void game_flow_new_game_frame2() {
             const u32 off = *ptr<be<u32>>(rel);
             char* start = reinterpret_cast<char*>(g_005436a0 + 0x50);
             std::strcpy(start, ptr<const char>(off ? rel + off : 0));
-            start_level_override2(start);
             level_load_with_shell2(start);
         }
         if (u32(g_00577e90) == 0) return;
@@ -1332,9 +1303,7 @@ void game_flow_menu_frame2() {
     if (u32(at(g, 0x394)) == 0) return;
     at(g, 0x1d8) = 0;
     g = ptr<u8>(u32(g_005761f4));
-    s32 choice = s32(u32(at(g, 0x390)));
-    // PC: test aid, GOWC_NO_LOAD
-    if (choice == 2 && std::getenv("GOWC_NO_LOAD")) choice = 1;
+    const s32 choice = s32(u32(at(g, 0x390)));
     if (choice == 2) {
         if (u32(g_00576670) == 0) return;
         save_status_reset_for_load2();

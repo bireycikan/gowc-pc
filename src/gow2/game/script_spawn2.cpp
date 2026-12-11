@@ -307,12 +307,6 @@ u32 script_instance_remove2(engine::Instance* in) {
 // @gow2 00020b6c
 u32 hfsm_used_up2(engine::Hfsm* h) {
     auto* in = ptr<engine::Instance>(u32(*reinterpret_cast<const be<u32>*>(reinterpret_cast<const u8*>(h) + 0x1c)));
-    if (static const bool dl = std::getenv("GOWC_PEGDIE") != nullptr; dl) {   // PC: test aid
-        ScriptEntity* e = script_entity_of2(addr_of(in), nullptr);
-        std::fprintf(stderr, "[pegdie] usedup hfsm %08x in %08x cb %d entity %08x level %08x flags %08x\n", addr_of(h), addr_of(in),
-                     engine::instance_get_callback(in, nullptr) == script_instance_callback2 ? 1 : 0, addr_of(e),
-                     e ? addr_of(e->level.get()) : 0u, e ? u32(e->flags) : 0u);
-    }
     if (engine::instance_get_callback(in, nullptr) != script_instance_callback2) return 0;
     if (ScriptEntity* e = script_entity_of2(addr_of(in), nullptr); e && !e->level && !(u32(e->flags) & 0x20)) {
         script_entity_end2(e, 1);
@@ -365,30 +359,6 @@ u8* visited_record_of2(u32 level) {
 ListHead* level_script_groups2(u32 level) {
     if (u8* r = visited_record_of2(level)) return reinterpret_cast<ListHead*>(r + 0x20);
     return reinterpret_cast<ListHead*>(g_00575260);
-}
-
-// PC: test aid, the warp file's entities
-void script_entities_dump2(s32 id) {
-    const u32 lists[3] = {u32(*reinterpret_cast<be<u32>*>(g_0058c6d0 + 0x464)) ? addr_of(g_0058c6d0 + 0x3ec + 0x20) : 0u,
-                          u32(*reinterpret_cast<be<u32>*>(g_0058c6d0 + 0x4e0)) ? addr_of(g_0058c6d0 + 0x468 + 0x20) : 0u,
-                          addr_of(g_00575260)};
-    for (u32 k = 0; k < 3; ++k) {
-        if (!lists[k]) continue;
-        ListHead* groups = ptr<ListHead>(lists[k]);
-        for (ListHead* n = groups->next.get(); n && n != groups; n = n->next.get()) {
-            auto* g = reinterpret_cast<ScriptGroup*>(n);
-            for (ListHead* m = g->entities.next.get(); m && m != &g->entities; m = m->next.get()) {
-                auto* e = reinterpret_cast<ScriptEntity*>(m);
-                if (id >= 0 && s32(u16(e->id)) != id) continue;
-                const u32 in = addr_of(e->instance.get());
-                const u32 d = in ? u32(*ptr<be<u32>>(in + 0x1c)) : 0u;
-                std::fprintf(stderr, "entity list %u group %08x owner %08x active %u: %08x [%s] inst %08x id %d flags %x obj %08x\n", k,
-                             addr_of(g), addr_of(g->owner.get()), u32(g->active), addr_of(e), d ? ptr<const char>(d + 8) : "-", in,
-                             s32(u16(e->id)), u32(e->flags), addr_of(e->obj.get()));
-            }
-        }
-    }
-    std::fprintf(stderr, "entities done\n");
 }
 
 // @gow2 00020694
@@ -759,11 +729,6 @@ void player_entity_thaw2(const char* name) {
     std::strcpy(buf, name);
     if (char* cut = std::strstr(buf, "_clean")) *cut = 0;
     const u32 obj = start_point_find2(buf);
-    if (std::getenv("GOWC_START_LEVEL")) {   // PC: test aid, GOWC_WARP
-        std::fprintf(stderr, "start: point %s of %s\n", obj ? ptr<const char>(u32(*ptr<be<u32>>(obj + 0x58))) : "(none)", buf);
-        extern bool g_warp_rearm2;
-        g_warp_rearm2 = true;
-    }
     hero_stats_start2(ptr<u8>(u32(g_00577968)));
     auto& at = *ptr<be<s32>>(obj + 0xa8);
     if (s32(at) != -1) {

@@ -628,33 +628,3 @@ s32 level_touch_bounds2(f32 radius, u32 level, engine::Vec4 center) {
     return engine::level_touch_bounds2(radius, ptr<engine::CollLevel2>(level), center);
 }
 }
-
-namespace gowc::engine {
-// PC: test aid, the warp file's collobjs
-void coll_dump_near2(f32 x, f32 z, f32 r) {
-    auto* l = ptr<CollLevel2>(u32(g_006b9ce8));
-    if (u32(l->pairs_dirty) != 0) level_rebuild_pairs2(l);
-    auto* objs = reinterpret_cast<bep<CollisionObj2>*>(reinterpret_cast<u8*>(l) + 0x3c);
-    const s32 n = s32(u32(l->_1054));
-    for (s32 i = 0; i < n; ++i) {
-        CollisionObj2* o = objs[i].get();
-        Vec4 sp{};
-        if (!shape_slot<bool(CollShape2*, Vec4*)>(shape_of(o), 0x0c)(shape_of(o), &sp)) continue;
-        if (std::hypot(sp.x - x, sp.z - z) > r + sp.w) continue;
-        const u32 type = shape_slot<u32(CollShape2*)>(shape_of(o), 0x08)(shape_of(o));
-        const u32 own = addr_of(o->owner.get());
-        const u32 odef = own ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
-        std::fprintf(stderr, "collobj %d obj %08x st %04x type %u sphere %.0f %.0f %.0f r %.0f own %08x %s\n", i, addr_of(o),
-                     u32(u16(o->state)), type, f32(sp.x), f32(sp.y), f32(sp.z), f32(sp.w), own, odef ? ptr<const char>(odef + 8) : "-");
-    }
-    std::fprintf(stderr, "collobjs %d in the level\n", n);
-    auto* pre = reinterpret_cast<bep<CollisionObj2>*>(reinterpret_cast<u8*>(l) + 0x83c);
-    for (s32 i = 0; i < s32(u32(l->_1058)); ++i) {
-        CollisionObj2* o = pre[i].get();
-        const u32 own = addr_of(o->owner.get());
-        const u32 odef = own ? u32(*ptr<be<u32>>(own + 0x1c)) : 0u;
-        std::fprintf(stderr, "collpre %d obj %08x st %04x shape %08x own %08x %s\n", i, addr_of(o), u32(u16(o->state)),
-                     addr_of(o->shape.get()), own, odef ? ptr<const char>(odef + 8) : "-");
-    }
-}
-}

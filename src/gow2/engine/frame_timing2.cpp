@@ -53,9 +53,7 @@ void frame_timing_update2() {
     const u32 flags = fr.flags;
     const s32 rate = 60 / s32(fr.divisor);
     f32 frames = f32(rate);
-    // PC: test aid, GOWC_FIXED_STEP
-    static const bool fixed = std::getenv("GOWC_FIXED_STEP") && std::getenv("GOWC_FIXED_STEP")[0] == '1';
-    if ((flags & 1) == 0 || (flags & 2) != 0 || fixed) {
+    if ((flags & 1) == 0 || (flags & 2) != 0) {
         fr.flags = flags & ~2u;
     } else {
         const f32 percent = f32(u32(tm.delta)) / 96.1f;
@@ -66,21 +64,7 @@ void frame_timing_update2() {
     }
     // PC: with an unlocked frame rate every frame steps by its real length, so the game keeps its speed
     g_pc_frames2 = 1.0f;
-    // PC: test aid, GOWC_FPS_FILE
-    if (static const char* ff = std::getenv("GOWC_FPS_FILE"); ff && *ff) {
-        static u32 n = 0;
-        if (n++ % 5 == 0) {
-            if (std::FILE* fp = std::fopen(ff, "rb")) {
-                const int ch = std::fgetc(fp);
-                std::fclose(fp);
-                if ((ch == '0' || ch == '1') && int(platform::settings::fps_unlocked()) != ch - '0') {
-                    platform::settings::set(platform::settings::kUnlockedFps, ch - '0');
-                    std::fprintf(stderr, "fpsfile: unlocked %c\n", ch);
-                }
-            }
-        }
-    }
-    if (platform::settings::fps_unlocked() && rate == 1 && !fixed && (flags & 2) == 0) {
+    if (platform::settings::fps_unlocked() && rate == 1 && (flags & 2) == 0) {
         const f32 percent = f32(u32(tm.delta)) / 96.1f;
         frames = (percent < 10.0f ? 10.0f : percent > 400.0f ? 400.0f : percent) / 100.0f;
         g_pc_frames2 = frames;

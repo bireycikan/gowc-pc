@@ -321,9 +321,7 @@ u32 combat_deal_hit(s32 kind, Instance* attacker, CombatCtl* actl, u16 attacker_
         engine::message_post(sys, victim, &m2);
     }
 
-    static const f32 player_dmg = [] { const char* s = std::getenv("GOWC_PLAYER_DMG"); return s ? f32(std::atof(s)) : 1.0f; }();
-    const f32 dmg = f32(e->damage) * combat_damage_scale(actl) *
-                    (s32(u32(actl->creature->state)) < 0 ? player_dmg : 1.0f);
+    const f32 dmg = f32(e->damage) * combat_damage_scale(actl);
     const f32 total = f32(vctl->_64) + dmg;
     vctl->_64 = total;
     u32 r = 2;

@@ -196,9 +196,7 @@ s32 game_save_to2(u8* image, u32 size) {
 }
 
 // @gow2 000cb2f4
-bool g_gowc_start_save2 = false;   // PC: test aid
 s32 checkpoint_save2() {
-    g_gowc_start_save2 = false;
     if (const u32 pl = u32(g_00577968)) {
         if (u8* cr = ptr<u8>(u32(*ptr<be<u32>>(pl + 4)))) {
             auto* in = ptr<engine::WorldNode>(u32(*reinterpret_cast<be<u32>*>(cr + 4)));
@@ -308,20 +306,7 @@ s32 game_load_from2(u8* image, u32 size, s32 step) {
 }
 
 // @gow2 000cb14c
-s32 checkpoint_load2(const char*, s32 step) {
-    // PC: test aid, GOWC_CP_LOAD
-    static bool cp_file_used = false;
-    if (const char* file = std::getenv("GOWC_CP_LOAD"); file && *file && step == 0 && !cp_file_used) {
-        cp_file_used = true;
-        if (std::FILE* fp = std::fopen(file, "rb")) {
-            const size_t got = std::fread(g_00581920, 1, 0xa000, fp);
-            std::fclose(fp);
-            std::fprintf(stderr, "cpload: %s, %d bytes\n", file, int(got));
-        }
-    }
-    const s32 n = game_load_from2(g_00581920, 0xa000, step);
-    return n;
-}
+s32 checkpoint_load2(const char*, s32 step) { return game_load_from2(g_00581920, 0xa000, step); }
 
 // @gow2 000cb2cc
 void checkpoint_restart2() { level_checkpoint_restart2(nullptr); }

@@ -92,9 +92,7 @@ void frame_timing_update() {
     f32 step = rate_f / 60.0f;
     fr.nominal = step;
     const bool skipped = u32(tm.skip) != 0;
-    // PC: test aid, GOWC_FIXED_STEP
-    static const bool fixed = std::getenv("GOWC_FIXED_STEP") && std::getenv("GOWC_FIXED_STEP")[0] == '1';
-    if (s32(fr.adaptive) == 0 || skipped || fixed) {
+    if (s32(fr.adaptive) == 0 || skipped) {
         tm.skip = 0;
     } else {
         const f32 per = s32(render::g_video._30) == 3 ? 115.2f : 96.1f;
@@ -104,32 +102,11 @@ void frame_timing_update() {
         else frames = 100.0f / 100.0f;
         if (!(rate_f > frames)) step = frames / 60.0f;
     }
-    // PC: test aid, GOWC_FPS_FILE
-    if (static const char* ff = std::getenv("GOWC_FPS_FILE"); ff && *ff) {
-        static u32 n = 0;
-        if (n++ % 5 == 0) {
-            if (std::FILE* fp = std::fopen(ff, "rb")) {
-                const int ch = std::fgetc(fp);
-                std::fclose(fp);
-                if ((ch == '0' || ch == '1') && int(platform::settings::fps_unlocked()) != ch - '0') {
-                    platform::settings::set(platform::settings::kUnlockedFps, ch - '0');
-                    gowc::log("fpsfile: unlocked %c\n", ch);
-                }
-            }
-        }
-    }
     // PC: with an unlocked frame rate every frame steps by its real length, so the game keeps its speed
     g_pc_frames = 1.0f;
-    if (platform::settings::fps_unlocked() && rate == 1 && !skipped && !fixed) {
+    if (platform::settings::fps_unlocked() && rate == 1 && !skipped) {
         const f32 percent = f32(u32(tm.delta)) / (s32(render::g_video._30) == 3 ? 115.2f : 96.1f);
         step = (percent < 10.0f ? 10.0f : percent > 400.0f ? 400.0f : percent) / 6000.0f;
-        // PC: test aid, GOWC_STEP_JITTER
-        if (static const char* j = std::getenv("GOWC_STEP_JITTER"); j && *j) {
-            static u32 seed = 12345;
-            seed = seed * 1103515245u + 12345u;
-            const f32 r = f32((seed >> 8) & 0xffff) / 65535.0f * 2.0f - 1.0f;
-            step *= 1.0f + r * f32(std::atof(j)) / 100.0f;
-        }
         g_pc_frames = step * 60.0f;
     }
     fr.step = step;

@@ -351,12 +351,6 @@ u32 combat_deal_hit2(s32 mkind, u8* attacker, u8* A, u16, u8* victim, u8* vactor
     be<f32> limit_back = 0.0f;
     if (u8* o = p8(w(vc, 0x1c8)))
         dmg = engine::vcall<f32>(o, 3, dmg, addr_of(attacker), hv_move_no(A), at<Vec4>(attacker, 0x50), &limit_back);
-    // PC: test aid, GOWC_PLAYER_DMG
-    if (static const f32 pd = [] { const char* s = std::getenv("GOWC_PLAYER_DMG"); return s ? f32(std::atof(s)) : 1.0f; }();
-        pd != 1.0f && is_player_set(A))
-        dmg = dmg * pd;
-    if (static const bool fh = std::getenv("GOWC_FOEHIT") != nullptr; fh && is_player_set(A))
-        std::fprintf(stderr, "[foehit] dmg %.1f base %.1f hp %.1f\n", dmg, f32(half(at<be<u16>>(e, 0x16))), f32(health));
     if (u32(g_00576778) != 0 && is_player_set(A) && dmg != 0.0f && dmg < health)
         creature_stun2(f(p8(u32(g_00576790)), 0xcc), vactor, victim, 0, 0);
     if (hit && (e[0x19] & 2) && material)
@@ -494,9 +488,6 @@ s32 combat_contact2(u8* victim, u32 material, u16 joint, u8* attacker, s32 kind,
         }
     }
     if (!e) return 0;
-    // PC: test aid, GOWC_FOEHIT
-    static const bool foe_hit = std::getenv("GOWC_FOEHIT") != nullptr;
-    const bool fh = foe_hit && u32(g_00577968) && addr_of(aactor) == u32(w(p8(u32(g_00577968)), 4));
     if (!(u32(w(creature_of(V), 0x168)) & 0x2000)) {
         const u32 frame = u32(render::g_video.frame);
         each_move(V, [&](u8* vm) {
@@ -506,10 +497,7 @@ s32 combat_contact2(u8* victim, u32 material, u16 joint, u8* attacker, s32 kind,
             }
         });
     }
-    if ((moves_or(V, 0x5c, 0x2b0, 0x01000000) || u32(g_00576758) != 0) && !(e[0x19] & 0x40)) {
-        if (fh) std::fprintf(stderr, "[foehit] v %08x hp %.1f: no-hit move\n", addr_of(vactor), f32(f(vactor, 0x170)));
-        return 0;
-    }
+    if ((moves_or(V, 0x5c, 0x2b0, 0x01000000) || u32(g_00576758) != 0) && !(e[0x19] & 0x40)) return 0;
 
     const be<f32>* vm4 = inst_matrix(p8(w(vactor, 4)));
     const f32 vx = vm4[12], vy = vm4[13], vz = vm4[14], vw = vm4[15];
@@ -546,7 +534,6 @@ s32 combat_contact2(u8* victim, u32 material, u16 joint, u8* attacker, s32 kind,
         fl = e[0x19];
         if (ok) guard = moves_or(V, 0x10, 0x10, (fl & 0x80) ? 2u : 1u);
     }
-    if (fh) std::fprintf(stderr, "[foehit] v %08x hp %.1f: guard %u fl %02x\n", addr_of(vactor), f32(f(vactor, 0x170)), guard, fl);
     if (!(fl & 0x10) && guard) {
         combat_push_apply2(V, line, reinterpret_cast<const be<u16>*>(e + 0x10));
         hv_move_event2(V, 0x12, addr_of(aactor), hv_move_no(A), obj_def_class2(aactor), to_int(f(aactor, 0x170)), 0);
@@ -556,7 +543,6 @@ s32 combat_contact2(u8* victim, u32 material, u16 joint, u8* attacker, s32 kind,
     }
 
     const u32 r = combat_deal_hit2(mkind, attacker, A, attacker_joint, victim, vactor, V, material, joint, hit, e);
-    if (fh) std::fprintf(stderr, "[foehit] v %08x hp %.1f: dealt r %x\n", addr_of(vactor), f32(f(vactor, 0x170)), r);
     if (r & 2) {
         if (u8* held = handle_obj(w(vactor, 0x1b4))) {
             combat_react2(p8(w(held, 0x1c0)), r | 8, aactor, hv_move_no(A), obj_def_class2(aactor),
@@ -626,11 +612,6 @@ f32 hv_take_hit2(f32 dmg, u8* hv, u32 r4, u32 attacker, s32 move, s32 cls, u32 w
         if (u32(g_00576758) != 0) return 0.0f;
     }
     u8* c = creature_of(hv);
-    // PC: test aid, GOWC_FOEHIT
-    static const bool foe_take = std::getenv("GOWC_FOEHIT") != nullptr;
-    const bool ft = foe_take && u32(g_00577968) && addr_of(c) != u32(w(p8(u32(g_00577968)), 4));
-    if (ft) std::fprintf(stderr, "[foehit] take c %08x hp %.1f dmg %.1f flags %x slot28 %d m100 %u\n", addr_of(c),
-                         f32(f(c, 0x170)), dmg, flags, engine::vcall<s32>(c, 28), moves_or(hv, 0x5c, 0x2b0, 0x100));
     if (f32(f(c, 0x170)) <= 0.0f) return 0.0f;
     if (engine::vcall<s32>(c, 28)) return 0.0f;
     if (!(flags & 4) && moves_or(hv, 0x5c, 0x2b0, 0x100)) dmg = 0.0f;

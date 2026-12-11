@@ -299,8 +299,7 @@ void countdowns_frame() {
     for (u32 i = 0; i < 4; ++i) {
         const u8 flags = v.countdown_flags[i];
         if (flags == 0) continue;
-        static const bool hold = std::getenv("GOWC_CD_HOLD") != nullptr;
-        if (!(flags & kCountdownPaused) && !hold) v.countdown[i] = f32(v.countdown[i]) - f32(g_0052b750);
+        if (!(flags & kCountdownPaused)) v.countdown[i] = f32(v.countdown[i]) - f32(g_0052b750);
         const f32 left = v.countdown[i];
         if (left <= 0.0f) {
             v.countdown[i] = 0.0f;

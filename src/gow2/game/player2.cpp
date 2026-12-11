@@ -35,7 +35,6 @@
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00576838;
-extern gowc::be<gowc::f32> g_00575268;
 extern gowc::be<gowc::u32> g_006b9ce8;
 extern gowc::u8 g_0058ccc0[];
 extern gowc::u8 g_0058ba78[];
@@ -83,10 +82,6 @@ extern const BehaviourVt k_behaviour_base_vt2;
 }
 namespace gowc::game { gowc::f32 player_damage_rate2(gowc::u8* self, gowc::u32 plain); }
 namespace gowc::game { gowc::u32 script_instance_end2(gowc::engine::Instance* in); }
-namespace gowc::game { void script_test_command2(const char* cmd); }   // PC: test aid
-namespace gowc::game { bool g_warp_rearm2 = false; }   // PC: test aid, GOWC_START_LEVEL
-namespace gowc::game { extern char g_b196_sethp_name[32]; extern gowc::f32 g_b196_sethp; }   // PC: test aid
-namespace gowc::game { bool g_god2 = std::getenv("GOWC_GOD") != nullptr; }   // PC: test aid, GOWC_GOD
 namespace gowc::game {
 void player_context2(u8* p);
 void group_link_set2(u8* l, u8* g);
@@ -128,8 +123,6 @@ s32 hfsm2_timer_start(Hfsm* h, u32 ms);
 void instance_deactivate_class(Instance* in, u32 cls);
 void c26_def_init_empty2(void* p);
 Instance* instance_from_name2(const char* name);
-void* instance_cache_find_named2(const char* name);
-std::vector<std::pair<u32, u32>>& instance_log2();    // PC: test aid
 void instance_set_time_group2(Instance* in, s16 group);
 void* find_named2(const char* name, u8* level);
 void c26_def_init2(void* p, f32 a, f32 b, u8 kind);
@@ -451,7 +444,6 @@ void player_magic_select2(PlayerCtl2* pc) {
 }
 
 // @gow2 00096c00
-s32 game_msg_lookup2(s32 id, be<u32>* first, be<u32>* kind);
 void player_frame2(PlayerCtl2* pc, s32 how) {
     u8* p = reinterpret_cast<u8*>(pc);
     const u32 vols = u32(g_follow_vols2.state);
@@ -508,164 +500,6 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
     }
     if (u32(at<be<u32>>(c, 0x16c)) & 0x20000) step = false;
     if (step && !(u32(hflags) & 8)) engine::vcall<void>(c, 2, how == 0 ? 1u : 4u);
-    {   // PC: test aid, GOWC_WARP
-        static const char* warp = std::getenv("GOWC_WARP");
-        static u32 n = 0;
-        static const u32 every = [] { const char* e = std::getenv("GOWC_WARP_EVERY"); const int v = e ? std::atoi(e) : 0; return u32(v > 0 ? v : 60); }();
-        if (warp && (n++ % every) == 0) {
-            static char last[1024] = {};
-            if (g_warp_rearm2) {
-                last[0] = 0;
-                g_warp_rearm2 = false;
-            }
-            char buf[1024] = {};
-            if (FILE* fp = std::fopen(warp, "rb")) {
-                std::fread(buf, 1, sizeof buf - 1, fp);
-                std::fclose(fp);
-                float x, y, z;
-                unsigned at_n = 0;
-                const bool timed = std::sscanf(buf, "@%u %f %f %f", &at_n, &x, &y, &z) == 4;
-                float fx = 0.0f, fz = 0.0f;
-                const int got = timed ? 4 : std::sscanf(buf, "%f %f %f %f %f", &x, &y, &z, &fx, &fz);
-                if (std::strncmp(buf, "god ", 4) == 0 && std::strcmp(buf, last) != 0) {
-                    std::strcpy(last, buf);
-                    g_god2 = std::atoi(buf + 4) != 0;
-                    std::fprintf(stderr, "warp: god %d\n", int(g_god2));
-                } else if (std::strncmp(buf, "hero", 4) == 0 && std::strcmp(buf, last) != 0) {
-                    std::strcpy(last, buf);
-                    unsigned items = 0;
-                    float rage = -1.0f, magic = -1.0f;
-                    if (std::sscanf(buf + 4, "%x %f %f", &items, &rage, &magic) >= 1)
-                        at<be<u32>>(g_005775b8, 0x54) = u32(at<be<u32>>(g_005775b8, 0x54)) | items;
-                    if (rage >= 0.0f) at<be<f32>>(g_005775b8, 0x68) = rage;
-                    if (magic >= 0.0f) at<be<f32>>(g_005775b8, 0x60) = magic;
-                    std::fprintf(stderr, "warp: hero items %08x rage %.1f flags %08x\n", u32(at<be<u32>>(g_005775b8, 0x54)),
-                                 f32(at<be<f32>>(g_005775b8, 0x68)), u32(at<be<u32>>(g_005775b8, 0xa0)));
-                } else if (std::strncmp(buf, "sethp ", 6) == 0 && std::strcmp(buf, last) != 0) {
-                    std::strcpy(last, buf);
-                    char nm[32] = {};
-                    float hp = -1.0f;
-                    if (std::sscanf(buf + 6, "%31s %f", nm, &hp) == 2 && hp >= 0.0f) {
-                        std::strcpy(gowc::game::g_b196_sethp_name, nm);
-                        gowc::game::g_b196_sethp = hp;
-                    }
-                    std::fprintf(stderr, "warp: sethp %s %.0f\n", nm, hp);
-                } else if ((std::strncmp(buf, "scripts ", 8) == 0 || std::strncmp(buf, "fire ", 5) == 0 ||
-                     std::strncmp(buf, "trigat ", 7) == 0 || std::strncmp(buf, "trigrid ", 8) == 0 || std::strncmp(buf, "trigall ", 8) == 0 ||
-                     std::strncmp(buf, "climbscan ", 10) == 0 || std::strncmp(buf, "floorgrid ", 10) == 0 || std::strncmp(buf, "ceilgrid ", 9) == 0 || std::strncmp(buf, "collobjs ", 9) == 0 || std::strncmp(buf, "entities ", 9) == 0 ||
-                     std::strncmp(buf, "grapples", 8) == 0 || std::strncmp(buf, "var ", 4) == 0 ||
-                     std::strncmp(buf, "varr ", 5) == 0) &&
-                    std::strcmp(buf, last) != 0) {
-                    std::strcpy(last, buf);
-                    script_test_command2(buf);
-                } else if (std::strncmp(buf, "find ", 5) == 0 && std::strcmp(buf, last) != 0) {
-                    std::strcpy(last, buf);
-                    for (char* tok = std::strtok(buf + 5, " \r\n"); tok; tok = std::strtok(nullptr, " \r\n")) {
-                        auto* o = static_cast<u8*>(engine::find_named2(tok, nullptr));
-                        void* def = engine::find_named(tok);
-                        auto* ce = static_cast<const engine::CacheEntry*>(engine::instance_cache_find_named2(tok));
-                        engine::ObjClass* wc = engine::world_class();
-                        u8* wl = wc ? ptr<u8>(wc->vt->slot_48(wc)) : nullptr;
-                        const u32 lv = wl ? engine::level_find_hash(wl, engine::name_hash("_DC", engine::name_hash(tok, 0))) : 0u;
-                        const u32 lp = wl ? engine::level_find_hash(wl, engine::name_hash(tok, 0)) : 0u;
-                        std::fprintf(stderr, "find: %s registry %p world-level dc %08x plain %08x def %p cache %d/%d\n", tok,
-                                     static_cast<void*>(o), lv, lp, def, ce ? s32(ce->created) : -1,
-                                     ce ? s32(ce->free_count) : -1);
-                        for (const auto& [ia, da] : engine::instance_log2()) {
-                            u8* in = ptr<u8>(ia);
-                            if (u32(*reinterpret_cast<be<u32>*>(in + 0x1c)) != da || !da) continue;
-                            const char* nm = ptr<const char>(da + 8);
-                            if (tok[0] == '~') {
-                                std::string a(nm), b(tok + 1);
-                                for (auto& ch : a) ch = char(std::tolower(u8(ch)));
-                                for (auto& ch : b) ch = char(std::tolower(u8(ch)));
-                                if (a.find(b) == std::string::npos) continue;
-                            } else if (strcasecmp(nm, tok) != 0) continue;
-                            const be<f32>* m = reinterpret_cast<const be<f32>*>(in + 0x70);
-                            std::fprintf(stderr, "find: %s instance %08x pos %.1f %.1f %.1f (local %.1f %.1f %.1f)\n", nm, ia,
-                                         f32(m[12]), f32(m[13]), f32(m[14]), f32(at<be<f32>>(in, 0x50)),
-                                         f32(at<be<f32>>(in, 0x54)), f32(at<be<f32>>(in, 0x58)));
-                        }
-                    }
-                } else if (std::strncmp(buf, "joints ", 7) == 0 && std::strcmp(buf, last) != 0) {
-                    // PC: test aid, the warp command joints
-                    std::strcpy(last, buf);
-                    char nm[64] = {};
-                    int j0 = 0, jn = 64;
-                    std::sscanf(buf + 7, "%63s %d %d", nm, &j0, &jn);
-                    for (const auto& [ia, da] : engine::instance_log2()) {
-                        u8* in = ptr<u8>(ia);
-                        if (u32(*reinterpret_cast<be<u32>*>(in + 0x1c)) != da || !da || strcasecmp(ptr<const char>(da + 8), nm) != 0) continue;
-                        auto* m = ptr<engine::Model>(u32(at<be<u32>>(in, 0xfc)));
-                        if (!addr_of(m)) continue;
-                        std::fprintf(stderr, "joints %s %08x at %.3f f%u n %u:", nm, ia, f32(g_00575268), u32(render::g_video.frame), u32(u16(m->num_joints)));
-                        for (int j = j0; j < s32(u16(m->num_joints)) && j < j0 + jn; ++j) {
-                            engine::Mat4 jw;
-                            engine::model_joint_world(&jw, m, j);
-                            std::fprintf(stderr, " %d:%.0f,%.0f,%.0f", j, f32(jw.m[12]), f32(jw.m[13]), f32(jw.m[14]));
-                        }
-                        std::fprintf(stderr, "\n");
-                    }
-                } else if (std::strncmp(buf, "msg ", 4) == 0 && std::strcmp(buf, last) != 0) {
-                    // PC: test aid, the warp command msg
-                    std::strcpy(last, buf);
-                    int id = 0, cnt = 1;
-                    std::sscanf(buf + 4, "%d %d", &id, &cnt);
-                    for (int k = id; k < id + cnt; ++k) {
-                        be<u32> first = 0, kind = 0;
-                        const s32 n = game_msg_lookup2(k, &first, &kind);
-                        for (s32 i = 0; i < n; ++i) {
-                            const char* t = ptr<const char>(u32(*ptr<be<u32>>(u32(first) + u32(i) * 4)));
-                            std::fprintf(stderr, "msg %d.%d kind %u: %.200s\n", k, i, u32(kind), t);
-                        }
-                    }
-                } else if (std::strncmp(buf, "post ", 5) == 0 && std::strcmp(buf, last) != 0) {
-                    std::strcpy(last, buf);
-                    char nm[128] = {};
-                    unsigned type = 0;
-                    int a = 0, b = 0;
-                    if (std::sscanf(buf + 5, "%127s %x %d %d", nm, &type, &a, &b) >= 2) {
-                        for (const auto& [ia, da] : engine::instance_log2()) {
-                            u8* in = ptr<u8>(ia);
-                            if (u32(*reinterpret_cast<be<u32>*>(in + 0x1c)) != da || !da) continue;
-                            if (strcasecmp(ptr<const char>(da + 8), nm) != 0) continue;
-                            struct {
-                                be<u16> type;
-                                u8 _02[2];
-                                be<u32> a, b, from, from_record;
-                            } msg{};
-                            msg.type = u16(type);
-                            msg.a = u32(a);
-                            msg.b = u32(b);
-                            engine::message_post2(engine::obj_class_by_index(0x13), in, &msg);
-                            std::fprintf(stderr, "post: %s %08x type %x a %d b %d\n", nm, ia, type, a, b);
-                        }
-                    }
-                } else if (std::strcmp(buf, last) != 0 && (timed ? n >= at_n : got >= 3)) {
-                    std::strcpy(last, buf);
-                    engine::Mat4 place;
-                    std::memcpy(&place, c + 0x50, sizeof place);
-                    if (got == 5 && (fx != 0.0f || fz != 0.0f)) {
-                        const f32 cl = std::sqrt(f32(place.m[8]) * f32(place.m[8]) + f32(place.m[10]) * f32(place.m[10]));
-                        const f32 wl = std::sqrt(fx * fx + fz * fz);
-                        const f32 cx = f32(place.m[8]) / cl, cz = f32(place.m[10]) / cl, wx = -fx / wl, wz = -fz / wl;
-                        const f32 co = cx * wx + cz * wz, si = cx * wz - cz * wx;
-                        for (int r : {0, 8}) {
-                            const f32 rx = place.m[r], rz = place.m[r + 2];
-                            place.m[r] = co * rx - si * rz;
-                            place.m[r + 2] = si * rx + co * rz;
-                        }
-                    }
-                    place.m[12] = x;
-                    place.m[13] = y;
-                    place.m[14] = z;
-                    engine::vcall<void>(c, 5, &place);
-                    for (u32 i = 0; i < 4; i++) at<be<f32>>(c, 0xe0 + 4 * i) = 0.0f;
-                    std::fprintf(stderr, "warp: hero to %.1f %.1f %.1f\n", x, y, z);
-                }
-            }
-        }
-    }
     if (s32(g_00577de8) == 0xb && u32(g_00576758) == 0 && !(u32(hflags) & 8)) {
         f32 t = f32(at<be<f32>>(g_005775b8, 0x6c)) * engine::obj_time_rate2(ptr<engine::ObjHdr>(u32(at<be<u32>>(c, 4))), 0);
         if (t != 0.0f) {
@@ -679,24 +513,6 @@ void player_frame2(PlayerCtl2* pc, s32 how) {
             if (!(t < cap)) t = cap;
             at<be<f32>>(g_005775b8, 0x60) = t;
         }
-        // PC: test aid, GOWC_KILLHERO
-        static const s32 kill_at = [] { const char* e = std::getenv("GOWC_KILLHERO"); return e ? std::atoi(e) : -1; }();
-        static u32 kill_n = 0;
-        if (kill_at >= 0 && kill_n++ == u32(kill_at)) {
-            at<be<f32>>(c, 0x170) = 0.0f;
-            std::fprintf(stderr, "killhero: health 0 at player frame %d\n", kill_at);
-        }
-        // PC: test aid, GOWC_GOD
-        {   // PC: test aid, GOWC_HITLOG
-            static const bool hl = std::getenv("GOWC_HITLOG") != nullptr;
-            static f32 last_hp = 0.0f;
-            const f32 hp = at<be<f32>>(c, 0x170);
-            if (hl && hp < last_hp)
-                std::fprintf(stderr, "[hp] %.1f -> %.1f st168 %08x f16c %08x\n", last_hp, hp,
-                             u32(at<be<u32>>(c, 0x168)), u32(at<be<u32>>(c, 0x16c)));
-            last_hp = hp;
-        }
-        if (g_god2 && f32(at<be<f32>>(c, 0x170)) > 0.0f && f32(at<be<f32>>(c, 0x170)) < 50.0f) at<be<f32>>(c, 0x170) = 100.0f;
         if (f32(at<be<f32>>(c, 0x170)) <= 0.0f) {
             const f32 wait = at<be<f32>>(p, 0xc);
             if (f32(at<be<f32>>(ptr<u8>(u32(g_00576790)), 0x18)) < wait || (u32(at<be<u32>>(c, 0x16c)) & 0x10000)) {

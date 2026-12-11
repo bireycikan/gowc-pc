@@ -746,11 +746,7 @@ void script_entities_frame2() {
             script_time_set2(g_0057526c);
             save_snapshot_restore2();
             const u32 pe = addr_of(script_entity_of2(g_005752a8, nullptr));
-            // PC: test aid, a GOWC_START_LEVEL start save keeps the hero's zones unheld
-            static const bool direct = std::getenv("GOWC_START_LEVEL") != nullptr;
-            extern bool g_gowc_start_save2;
-            const u32 held = (direct && g_gowc_start_save2) ? 0u : 1u;
-            word_at(pe, 0x28) = (u32(word_at(pe, 0x28)) & ~0x10u) | held;
+            word_at(pe, 0x28) = (u32(word_at(pe, 0x28)) & ~0x10u) | 1u;
         }
         if (s32(g_0054ed04) != 0) g_00577e94 = 0;
         for (Link* n = gone_levels->next.get(); n != gone_levels;) {

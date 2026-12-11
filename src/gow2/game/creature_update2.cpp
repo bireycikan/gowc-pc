@@ -143,29 +143,7 @@ void actor_minigame_tick2(u8* a) {
 }
 
 // @gow2 000a33e0
-char g_b196_sethp_name[32];   // PC: test aid
-f32 g_b196_sethp = -1.0f;
 s32 creature_update2(u8* c, u32 arg) {
-    // PC: test aid, the warp command sethp
-    if (g_b196_sethp >= 0.0f && u32(w(c, 0x3c8)) &&
-        std::strcmp(reinterpret_cast<const char*>(p8(w(p8(w(c, 4)), 0x1c) + 8)), g_b196_sethp_name) == 0) {
-        std::fprintf(stderr, "[sethp] %s hp %.0f -> %.0f marks", g_b196_sethp_name, f32(f(c, 0x170)), g_b196_sethp);
-        if (u8* rec = p8(w(c, 8))) {
-            const u32 r8 = w(rec, 8);
-            u8* lst = (r8 ? rec + 8 + r8 : nullptr);
-            const s32 n = lst ? s32(w(lst + 0x2c, 0) & 0xfff) : 0;
-            for (s32 i = 0; i < n && i < 16; ++i) {
-                const s32 lv = s32(w(lst + 0x2c, 0));
-                u8* list = lv ? lst + 0x2c + u32(lv >> 12) : nullptr;
-                const u32 m = list ? u32(w(list + u32(i) * 4, 0)) : 0u;
-                u8* mk = m ? list + u32(i) * 4 + m : nullptr;
-                if (mk) std::fprintf(stderr, " %.0f/%d", f32(f(mk, 0)), s32(s8(mk[4])));
-            }
-        }
-        std::fprintf(stderr, "\n");
-        f(c, 0x170) = g_b196_sethp;
-        g_b196_sethp = -1.0f;
-    }
     const u8* cf = reinterpret_cast<const u8*>(&g_combat_files);
     for (u8 i = 0; i < cf[0]; ++i) actor_grid_mark2(c, u32(*reinterpret_cast<const be<u32>*>(cf + 4 + 4 * i)));
     actor_minigame_tick2(c);

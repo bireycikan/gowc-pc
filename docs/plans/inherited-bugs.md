@@ -18,11 +18,8 @@ Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on
 
 ## Steps
 
-1. Debug hooks in decompiled code: 55 `getenv("GOWC_...")` checks left in 24 files:
-   - test aids that change the game: start level and warp (with the warp file's commands), god mode, magic,
-     killing the hero, damage and enemy health, idle enemies, crates, auto QTE, prompts, checkpoints, loads, movie
-     skip, forced triggers, the Pegasus death aid, countdown hold, fixed step, step jitter, the frame rate file;
-   - hooks that pick between two versions: the GOW2 hit volume blend, audio denormals, GOW2 view culling.
+1. Debug hooks in decompiled code: three hooks that pick between two versions of the code are left, the GOW2 hit
+   volume blend, audio denormals and GOW2 view culling.
 2. Reported problems, each first checked on this build (in-game checks in the TODO):
    - Gameplay: hit and grapple detection; enemies spawning out of walls and falling.
    - Graphics: texture flicker; impact effects; the water snake trail at high frame rates; GOW1 shadows, far
