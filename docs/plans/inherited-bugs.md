@@ -1,6 +1,7 @@
 # M3 Inherited bugs
 
-**Status:** in progress.
+**Status:** in progress, paused while [M2](controls.md) runs (user, 2026-12-11). The code audits are done. Next:
+step 1, on the local branch `fix/inherited-bugs`.
 
 Goal: every bug the port had at v0.1.4 is either fixed or shown not to happen on this build.
 
