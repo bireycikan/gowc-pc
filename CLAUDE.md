@@ -26,6 +26,7 @@ Folders:
 - `tools/`: the decompilation tools (Python) and the comment remover. `tools/tests/`: the tools' tests.
 - `work/`: decompilation inputs and outputs (decrypted ELFs, function tables), made from the user's own copy. Not in git.
 - `build/`: the build. The exes run from here and write `gowc.ini`, their logs (`launcher.log`, `gamesel.log`, `gow1.log`, `gow2.log`), `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
+- `play/`: the release build installed for playing (Commands). It keeps its own `gowc.ini`, logs, `settings.ini`, `userdata/` and `cache/`, which an install leaves as they are. Not in git.
 - `game-iso/`: the game copy, the user's own BCUS98229 disc as a decrypted `.iso`. Not in git.
 
 ## Critical rules
@@ -33,7 +34,7 @@ Folders:
 1. Game data never goes into git or a release: nothing from the game copy or `work/`, and no file extracted from or made out of game files (ELF bytes, assets, textures, audio, video, game text). The generated stubs under `gen/` are the one exception, and only as the tools write them.
 2. Never write into the game copy. The port and the tools only read it.
 3. Decompiled code does what the PS3 code does, odd cases included, as its disassembly shows ([decompilation guide](docs/DECOMP_GUIDE.md)). A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
-4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. The user runs the in-game checks only once all milestones are done; until then every change is checked in code (Testing). Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `build/`.
+4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. The user runs the in-game checks only once all milestones are done; until then every change is checked in code (Testing). Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `play/`, or in `build/` after a development build.
 
 ## Docs
 
@@ -67,7 +68,7 @@ Docs stay this way through every change, so they never need a separate clean-up:
 - Tools' tests: `python -m unittest discover -s tools/tests`.
 - Comment remover: `python tools/strip_comments.py` lists what it would remove (`--report <file>` writes it per line), `--apply` removes it, and `--check-against <ref>` proves that only comments changed since `<ref>` (needs the toolchain on the path).
 - Release zip: `cmake -S . -B build-release -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_RELEASE=ON`, then `cmake --build build-release --target package` writes `build-release/GOWC-PC-<version>.zip`.
-- Play: `build/launcher.exe`, `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
+- Play: `cmake --build build-release --target play` (after the release zip's configure step) builds the release exes and installs them into `play/`; then start `play/launcher.exe`. A development build plays from `build/launcher.exe`, `build/gamesel.exe`, `build/gow1.exe` or `build/gow2.exe`.
 
 ## Testing
 

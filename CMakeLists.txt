@@ -124,6 +124,12 @@ if(GOWC_RELEASE)
     install(FILES "${GOWC_TOOLCHAIN_LICENSES}/${L_FROM}" DESTINATION licenses RENAME ${L_TO})
   endforeach()
 
+  add_custom_target(play
+    COMMAND ${CMAKE_COMMAND} --install ${CMAKE_BINARY_DIR} --prefix ${CMAKE_SOURCE_DIR}/play
+    DEPENDS gow1 gow2 gamesel launcher
+    COMMENT "Installing the release build into play/"
+    VERBATIM)
+
   set(CPACK_GENERATOR ZIP)
   set(CPACK_PACKAGE_NAME "GOWC-PC")
   set(CPACK_PACKAGE_VERSION "${GOWC_VERSION}")
