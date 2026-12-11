@@ -232,6 +232,10 @@ void set_window_size(uint32_t width, uint32_t height) {
     if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_SIZE, WPARAM(width), LPARAM(height));
 }
 
+void close() {
+    if (HWND h = g_hwnd.load()) PostMessageW(h, WM_CLOSE, 0, 0);
+}
+
 bool has_focus() { return g_focus.load(); }
 
 void set_status(const wchar_t* status) {

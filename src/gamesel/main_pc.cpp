@@ -77,7 +77,6 @@ struct Input {
     float ly = 0, lx = 0;
     bool up = false, down = false, left = false, right = false;
     bool cross = false, circle = false;
-    bool controls = false;
     bool copy = false;
     bool update = false;
 };
@@ -102,9 +101,7 @@ void update(Menu& m, const Input& in) {
         if (edge(in.left, m.dpad_left)) dir = -1;
         if (edge(in.right, m.dpad_right)) dir = 1;
         if (dir) m.index = (m.index + dir + 4) % 4;
-        if (in.controls) {
-            gowc::platform::pc_menu::open();
-        } else if (in.copy) {
+        if (in.copy) {
             m.change_copy = true;
         } else if (in.update) {
             m.do_update = true;
@@ -233,7 +230,7 @@ void add_hints(float alpha, float bonus) {
     const std::string newer = gowc::updater::newer_version();
     const std::string update = newer.empty() ? std::string() : "= Update to " + newer;
     if (set == 3) {
-        ov::add_text("Triangle = Controls    Square = Game Copy", 345.0f / kW, cy / kH, cap / kH, alpha);
+        ov::add_text("Square = Game Copy", 345.0f / kW, cy / kH, cap / kH, alpha);
         if (!update.empty()) ov::add_text(("Select " + update).c_str(), 345.0f / kW, (cy + 28.0f) / kH, cap / kH, alpha);
         return;
     }
@@ -247,7 +244,6 @@ void add_hints(float alpha, float bonus) {
         x += gowc::platform::ui::text_width(text, cap) + 34.0f;
     };
     item(bd::kCross, "= Select");
-    item(bd::kTriangle, "= Controls");
     item(bd::kSquare, "= Game Copy");
     if (!update.empty()) item(bd::kSelect, update.c_str());
 }
@@ -255,7 +251,7 @@ void add_hints(float alpha, float bonus) {
 bool g_input_resync = false;
 
 Input read_input(Menu& m) {
-    static bool was_cross = false, was_circle = false, was_triangle = false, was_square = false, was_select = false;
+    static bool was_cross = false, was_circle = false, was_square = false, was_select = false;
     Input in;
     CellPadData pad{};
     if (cellPadGetData(0, &pad) == 0 && pad.len > 0) {
@@ -268,7 +264,6 @@ Input read_input(Menu& m) {
         in.ly = (int(pad.button[7]) * 2 - 255) / 255.0f;
         in.cross = edge((d2 & 0x40) || (d1 & 0x08), was_cross);
         in.circle = edge(d2 & 0x20, was_circle);
-        in.controls = edge(d2 & 0x10, was_triangle);
         in.copy = edge(d2 & 0x80, was_square);
         in.update = edge(d1 & 0x01, was_select);
     }
@@ -369,6 +364,7 @@ void flip(Display& d) {
 
 int main(int, char**) {
     gowc::log_stdio();
+    gowc::platform::pc_menu::disable();
     gowc::arena::init();
     gowc::log("[gamesel] version %s\n", gowc::updater::version());
     gowc::updater::clean_old();

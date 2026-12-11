@@ -63,5 +63,5 @@ up in place. To read the original assets unchanged and keep struct layouts ident
   - `GOWC_DRAWLOG_FILE=<file>`: writing a number k logs every draw of the frame k frames later (textures, blend,
     attributes, constants) into the exe's log, with a screenshot of that frame.
   - `GOWC_CAPTURE=0:<first>:<last>:<step>`: in the draw log's frame, saves the render target after those draws.
-  - `GOWC_PCMENU_AT=<frame>` opens the F1 screen at that frame; `GOWC_FRAMETIME=<file>` writes each frame's length
+  - `GOWC_PCMENU_AT=<frame>` opens the F1 panel at that frame; `GOWC_FRAMETIME=<file>` writes each frame's length
     and the overlay's share of it.

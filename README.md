@@ -54,7 +54,8 @@ Both games and the launcher are played with a controller. On an Xbox pad the PS3
 | L3 / R3 | Left / right stick click |
 | Start / Select | Menu / View |
 
-The game shows Xbox button icons. On the keyboard, **Alt+Enter** or **F11** switches fullscreen.
+The game shows Xbox button icons. On the keyboard, **F1** in a game opens a panel whose one choice, Quit (A), closes
+the game, and **Alt+Enter** or **F11** switches fullscreen.
 
 ## Settings
 

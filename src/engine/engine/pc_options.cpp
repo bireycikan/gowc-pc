@@ -1,9 +1,7 @@
 #include "gow1/engine/flash_player.h"
-#include "platform/pc_menu.h"
 #include "platform/settings.h"
 
 #include <cmath>
-#include <cstring>
 #include <unordered_map>
 
 namespace gowc::engine {
@@ -41,10 +39,6 @@ bool pc_option_get(const char* name, u32* type, const void** val) {
 }
 
 bool pc_option_set(const char* name, u32 type, const void* val) {
-    if (std::strcmp(name, "PC_Controls") == 0) {
-        platform::pc_menu::open();
-        return true;
-    }
     const int k = platform::settings::menu_var(name);
     if (k < 0) return false;
     const auto key = platform::settings::Key(k);

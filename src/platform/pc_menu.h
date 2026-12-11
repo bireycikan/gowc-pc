@@ -9,6 +9,7 @@ namespace gowc::platform::pc_menu {
 bool poll(const bindings::RawPad* pad, bool focused);
 
 void open();
+void disable();
 bool is_open();
 uint64_t content_key();
 

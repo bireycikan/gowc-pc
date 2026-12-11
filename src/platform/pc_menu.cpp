@@ -2,7 +2,10 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <mutex>
+
+#include "platform/window.h"
 
 namespace gowc::platform::pc_menu {
 namespace {
@@ -15,6 +18,7 @@ struct State {
 };
 std::mutex g_lock;
 State g;
+std::atomic<bool> g_enabled{true};
 
 bool menu_key_down(bool focused) { return focused && (GetAsyncKeyState(VK_F1) & 0x8000) != 0; }
 
@@ -56,17 +60,28 @@ void close_menu() {
 
 void run(const bd::RawPad* p, bool focused) {
     const Nav e = g_edges.step(read_nav(p, focused));
-    if (e.ok || e.back || e.menu) close_menu();
+    if (e.ok) {
+        close_menu();
+        window::close();
+    } else if (e.back || e.menu) {
+        close_menu();
+    }
 }
 
 }
 
 void open() {
     std::lock_guard lk(g_lock);
-    if (g.open) return;
+    if (g.open || !g_enabled.load()) return;
     g.open = true;
     g_edges = Edges{};
     g_edges.was.ok = g_edges.was.back = g_edges.was.menu = true;
+}
+
+void disable() {
+    std::lock_guard lk(g_lock);
+    g_enabled = false;
+    g.open = false;
 }
 
 bool is_open() {
@@ -108,23 +123,22 @@ void draw(ui::Canvas& c) {
     const float k = float(c.h) / 720.0f;
     const float cx = float(c.w) * 0.5f;
     fill(c, 0, 0, float(c.w), float(c.h), Rgba{0, 0, 0, 0.55f});
-    const float x0 = cx - 300 * k, x1 = cx + 300 * k, y0 = 250 * k, y1 = 470 * k;
+    const float x0 = cx - 260 * k, x1 = cx + 260 * k, y0 = 280 * k, y1 = 440 * k;
     panel(c, x0, y0, x1, y1);
-    text(c, cx, 294 * k, "Controls", 34 * k, kTitle, 1);
-    rule(c, x0 + 60 * k, x1 - 60 * k, 324 * k);
-    const float row_h = 41 * k, y = 368 * k;
+    const float row_h = 41 * k, y = 330 * k;
     fill(c, x0 + 30 * k, y - row_h * 0.46f, x1 - 30 * k, y + row_h * 0.46f, Rgba{0.86f, 0.68f, 0.34f, 0.10f});
-    text(c, cx, y, "Close", 22 * k, kSelected, 1);
-    rule(c, x0 + 60 * k, x1 - 60 * k, 412 * k);
-    const float hy = 440 * k, ih = 26 * k;
+    text(c, cx, y, "Quit", 26 * k, kSelected, 1);
+    rule(c, x0 + 60 * k, x1 - 60 * k, 374 * k);
+    const float hy = 404 * k, ih = 26 * k;
     float x = x0 + 70 * k;
     auto hint = [&](uint8_t padin, const char* what) {
         pad_icon(c, x + ih * 0.5f, hy, ih, padin);
         x += ih + 8 * k;
         x += text(c, x, hy, what, 16 * k, kTitle, 0) + 28 * k;
     };
-    hint(bd::kPadA, "Close");
+    hint(bd::kPadA, "Quit");
     hint(bd::kPadB, "Back");
+    text(c, x1 - 70 * k, hy, "F1 closes", 16 * k, kDim, 2);
 }
 
 }
