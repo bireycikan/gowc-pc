@@ -4,4 +4,5 @@ Work happens on `develop`; everything left to do is in the [TODO](TODO.md).
 
 - **M0 Setup** (done): toolchain, branches, a build from source of all three exes, both games playing from the user's own copy.
 - **M1 Comments** (done): only the comments the code rules allow are left, with proof that the code did not change.
+- **M2 Inherited bugs** (planned, next): every bug from v0.1.4 fixed or shown not to happen. [Plan](docs/plans/inherited-bugs.md)
 - **Launcher** (planned, last): a small launcher that manages everything from one place. [Plan](docs/plans/launcher.md)

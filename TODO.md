@@ -3,6 +3,7 @@
 ## Open
 
 - [ ] Before the first release: settle how the release zip is made. The launcher's update check takes the first `GOWC-PC*.zip` asset of this repo's latest GitHub release and checks it against the size and SHA-256 digest GitHub gives for it.
+- [ ] Feature requests from before v0.1.4, for a milestone after [M2](docs/plans/inherited-bugs.md): the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
 
 ## In-game checks
 
@@ -17,7 +18,6 @@
 
 ## User decisions
 
-- [ ] The next milestone: the improvements you want in the port come before the launcher. Open since 2026-12-11.
 - [ ] The docs from v0.1.4 (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
 - [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.
 - [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.
@@ -27,15 +27,3 @@
 
 None open.
 
-## Supermedo's open issues (not a priority)
-
-Reported on Supermedo/gowc-pc up to 2026-12-11; each still needs checking against this fork.
-
-- Gameplay: hit and grapple detection (#35), enemies spawning out of walls and falling (#20).
-- Graphics: texture flicker (#42), impact effects (#41), the water snake trail at high frame rates (#39); GOW1 shadows, far scenery and red orbs (README, known problems).
-- Audio: ambient sound bleeding into the Oracle cutscene (#40), general audio problems (#26).
-- Performance and display: 1–2 FPS in the settings menu (#28), ultrawide (#31), fullscreen on an 8K desktop stops at start (#36).
-- Controllers: vibration (#25), DualSense (#22, #23), wrong Xbox button names in the moves list (#37).
-- Languages: language selection and translations (#12, #14, #18).
-- Other discs: the EU disc BCES00791 (#30, #32, #34).
-- Other platforms and features: Linux (#7, #10), texture replacement (#19), cheats (#13), auto QTE (#11), mouse (#8).
