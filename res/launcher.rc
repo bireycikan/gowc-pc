@@ -1,7 +1,7 @@
 #include <windows.h>
 #include "launcher/ids.h"
 
-1 ICON "gamesel.ico"
+1 ICON "collection.ico"
 
 1 24 "launcher.manifest"
 

@@ -14,6 +14,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ### Changed
 
+- The launcher, the game-select menu, GOW1 and GOW2 have new icons.
 - The launcher looks for updates on this project's own releases and installs them; the game-select menu no longer
   does.
 - The game-select menu, GOW1 and GOW2 windows are titled "God of War Collection PC".

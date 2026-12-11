@@ -63,6 +63,7 @@ Docs stay this way through every change, so they never need a separate clean-up:
 - Build all four exes: `cmake --build build --target gow1 gow2 gamesel launcher`. A plain `cmake --build build` builds `gow1` only.
 - Check one file without the full build: the `clang++ -fsyntax-only` loop in the [decompilation guide](docs/DECOMP_GUIDE.md) (Done means), with `-DGOWC_GAME=2` for GOW2.
 - The decompilation tools (`python tools/ppudis.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.
+- Icons: `python tools/make_icons.py` draws the exes' icons into `res/` from shapes alone, no image goes in; `--check` reports any that differ.
 - Tools' tests: `python -m unittest discover -s tools/tests`.
 - Comment remover: `python tools/strip_comments.py` lists what it would remove (`--report <file>` writes it per line), `--apply` removes it, and `--check-against <ref>` proves that only comments changed since `<ref>` (needs the toolchain on the path).
 - Play: `build/launcher.exe`, `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
