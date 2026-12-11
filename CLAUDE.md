@@ -22,9 +22,9 @@ Folders:
 
 - `src/engine/`: code both games share, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code. `src/sdk/`: PC versions of the PS3 libraries. `src/platform/`: the Windows side (D3D12 renderer, window, input, settings, PC menus). `src/gamesel/`: the launcher. `include/gowc/`: core types and the memory arena.
 - `src/gow1/gen/`, `src/gow2/gen/`: link stubs written by the decompilation tools.
-- `tools/`: the decompilation tools (Python, Ghidra scripts), the comment remover and the DLSS shim. `tools/tests/`: the tools' tests.
+- `tools/`: the decompilation tools (Python), the comment remover and the DLSS shim. `tools/tests/`: the tools' tests.
 - `third_party/`: upscaler SDK headers; their DLLs are added by hand.
-- `work/`: decompilation inputs and outputs (decrypted ELFs, Ghidra exports, function tables), made from the user's own copy. Not in git.
+- `work/`: decompilation inputs and outputs (decrypted ELFs, function tables), made from the user's own copy. Not in git.
 - `build/`: the build. The exes run from here and write `gowc.ini`, their logs (`gamesel.log`, `gow1.log`, `gow2.log`), `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
 - `game-iso/`: the game copy, the user's own BCUS98229 disc as a decrypted `.iso`. Not in git.
 
@@ -32,7 +32,7 @@ Folders:
 
 1. Game data never goes into git or a release: nothing from the game copy or `work/`, and no file extracted from or made out of game files (ELF bytes, assets, textures, audio, video, game text). The generated stubs under `gen/` are the one exception, and only as the tools write them.
 2. Never write into the game copy. The port and the tools only read it.
-3. Decompiled code does what the PS3 code does, odd cases included ([decompilation guide](docs/DECOMP_GUIDE.md)). When Ghidra's pseudo-C and the disassembly disagree, the disassembly wins. A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
+3. Decompiled code does what the PS3 code does, odd cases included, as its disassembly shows ([decompilation guide](docs/DECOMP_GUIDE.md)). A deliberate PC difference (frame rate, input, display, a bug the port brought in) is marked as one (Code rules, Comments).
 4. Claude cannot play the game. Anything that must be seen, heard or felt in game is an in-game check in the TODO for the user and is not done until the user confirms it. Each check names the game, where to go (level, menu, moment), the settings that matter (frame rate cap, resolution, controller) and what should happen, so the user can answer in words. After a run Claude reads the logs in `build/`.
 5. Licensed SDK files (NVIDIA DLSS, AMD FidelityFX DLLs) never go into git; [third_party](third_party/README.md) says what is added by hand.
 
@@ -63,7 +63,7 @@ Docs stay this way through every change, so they never need a separate clean-up:
 - Configure a development build: `cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_DEV_COPY=<game copy folder>`. A development build never looks for an update. It finds a folder copy (one with `PS3_GAME` in it) without asking, but not an `.iso`: the `.iso` in `game-iso/` is picked once and kept in `gowc.ini` in `build/`.
 - Build all three exes: `cmake --build build --target gow1 gow2 gamesel`. A plain `cmake --build build` builds `gow1` only.
 - Check one file without the full build: the `clang++ -fsyntax-only` loop in the [decompilation guide](docs/DECOMP_GUIDE.md) (Done means), with `-DGOWC_GAME=2` for GOW2.
-- The decompilation tools (`python tools/ppudis.py`, `python tools/ghidra_fix.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.
+- The decompilation tools (`python tools/ppudis.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.
 - Tools' tests: `python -m unittest discover -s tools/tests`.
 - Comment remover: `python tools/strip_comments.py` lists what it would remove (`--report <file>` writes it per line), `--apply` removes it, and `--check-against <ref>` proves that only comments changed since `<ref>` (needs the toolchain on the path).
 - Play: `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
@@ -89,4 +89,4 @@ PC code follows the current official docs: Microsoft's docs for Direct3D 12, DXG
 - `GOWC_PICK` and `GOWC_GAME` never appear in `src/sdk/` or `src/platform/`: both are built once for the two games.
 - The `@gow2` and `@gow2-open` tags and the files under `gen/` are written by the tools, never by hand.
 - Style: 4-space indents, lines up to 120 characters, `snake_case` functions, `g_` globals, `gowc::<subsystem>` namespaces.
-- **Comments:** none, in every file kind; names say what code does. Allowed in C++: the address tags the tools read, alone (`// @gow1 0016670c`); the PS3 offset after a struct field or vtable slot, alone (`// 0x1c`, `// 0xa8 / 0xa0` for GOW1 / GOW2); and one `// PC: <reason>` line on each deliberate PC difference in decompiled code, the only code that has them. Allowed elsewhere: the `//@` settings lines of the Ghidra scripts. Before every commit, `python tools/strip_comments.py` must report nothing removed or shortened; `--report <file>` lists what breaks the rule.
+- **Comments:** none, in every file kind; names say what code does. Allowed in C++: the address tags the tools read, alone (`// @gow1 0016670c`); the PS3 offset after a struct field or vtable slot, alone (`// 0x1c`, `// 0xa8 / 0xa0` for GOW1 / GOW2); and one `// PC: <reason>` line on each deliberate PC difference in decompiled code, the only code that has them. Before every commit, `python tools/strip_comments.py` must report nothing removed or shortened; `--report <file>` lists what breaks the rule.

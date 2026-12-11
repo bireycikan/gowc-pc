@@ -23,7 +23,6 @@ GONE = '\x00'
 
 KINDS = {
     '.cpp': 'cpp', '.h': 'cpp', '.inc': 'cpp',
-    '.java': 'java',
     '.rc': 'rc',
     '.py': 'py',
     '.cmake': 'cmake',
@@ -227,8 +226,6 @@ def comments_c(src, kind):
     for cm in comments:
         if kind == 'cpp':
             cm.replacement = decide_cpp(src, cm)
-        elif kind == 'java' and cm.text.startswith('//@'):
-            cm.replacement = cm.text
     return comments
 
 
@@ -344,7 +341,7 @@ def comments_xml(src):
 
 
 def find_comments(src, kind):
-    if kind in ('cpp', 'java', 'rc'):
+    if kind in ('cpp', 'rc'):
         return comments_c(src, kind)
     if kind == 'py':
         return comments_py(src)

@@ -182,10 +182,6 @@ class OtherKinds(unittest.TestCase):
         src = 'def f():\n    """One.\n\n    Two.\n    """\n    return 1\n'
         self.assertEqual(strip_text(src, 'py')[0], 'def f():\n    return 1\n')
 
-    def test_java_ghidra_directive_stays(self):
-        src = '// header\n//@category SuperMedo\nimport java.io.*;   // io\n'
-        self.assertEqual(strip_text(src, 'java')[0], '//@category SuperMedo\nimport java.io.*;\n')
-
     def test_rc_comments_go(self):
         src = '// icon\n1 ICON "gow1.ico"   // the icon\n'
         self.assertEqual(strip_text(src, 'rc')[0], '1 ICON "gow1.ico"\n')
@@ -213,8 +209,8 @@ class OtherKinds(unittest.TestCase):
     def test_file_kinds(self):
         self.assertEqual([kind_of(p) for p in ('src/a.cpp', 'b.h', 'c.inc', 'CMakeLists.txt', '.gitignore',
                                                'res/g.rc', 'res/gowc.manifest', 't.py', 'r.ps1', 'b.bat',
-                                               'G.java', 'README.md')],
-                         ['cpp', 'cpp', 'cpp', 'cmake', 'gitignore', 'rc', 'xml', 'py', 'ps1', 'bat', 'java', None])
+                                               'README.md')],
+                         ['cpp', 'cpp', 'cpp', 'cmake', 'gitignore', 'rc', 'xml', 'py', 'ps1', 'bat', None])
 
 
 class Proof(unittest.TestCase):

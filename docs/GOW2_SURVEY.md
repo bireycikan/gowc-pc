@@ -39,9 +39,9 @@ coll_record 14%, collision 19%, anim_pose 0%. 62 of the 283 fully shared files s
 (331 lines) that need names before they can be shared.
 
 ## Tool support
-- Works for gow2 already: gen_stubs, progress, srcnames, ppudis, who, data, calltree, ghidra_fix, xref, vtables,
+- Works for gow2 already: gen_stubs, progress, srcnames, ppudis, who, data, calltree, xref, vtables,
   dupes (within one game), match.py, psarc, tumap (fixed).
-- GOW1-only (fix): genvars.py, regs.py, levelset.py, spudis/spuemu/survey.
+- GOW1-only (fix): `python tools/regs.py`, spudis/spuemu/survey.
 - Missing: work/gow2/vtables.tsv; dual tags (`@gow1 X @gow2 Y` on one function) in gen_stubs/progress.
 
 ## Plan
@@ -57,8 +57,8 @@ coll_record 14%, collision 19%, anim_pose 0%. 62 of the 283 fully shared files s
 4. Build: target gow2 already exists (`foreach(G 1 2)`); src/gow2/main_pc.cpp is a fatal placeholder.
 5. Boot order: crt init, then the 168 .ctors from the last (0x25c280 heaps) down, then main 0x25c444
    (decompile main fresh from GOW1's main_pc). Renderer SPU 004d7d00 needs its own diff against GOW1's.
-6. First work: dual-tag support in gen_stubs/progress, vtables.tsv for gow2, fix genvars/regs/levelset for
-   gow2, then move scream+xml+xpath (closed, exact, few placeholders) and get gow2 linking with them.
+6. First work: dual-tag support in gen_stubs/progress, vtables.tsv for gow2, fix regs for gow2,
+   then move scream+xml+xpath (closed, exact, few placeholders) and get gow2 linking with them.
 
 ## Update: verified pairs replace the "exact" class
 `tools/gow2_pair.py` re-checks every "exact" pair field by field (the survey's normalization also hid li/lis/ori

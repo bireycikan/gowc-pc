@@ -4,11 +4,11 @@ This is a **source port by hand decompilation**: every PS3 PPU function of `GOW1
 rewritten as readable C++ that does exactly what the original does, and built natively for Windows x64.
 Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
 
-- **No machine-translated code ships.** Ghidra's pseudo-C and our disassembler are reading aids. Write the
+- **No machine-translated code ships.** The disassembler is a reading aid. Write the
   C++ yourself: real control flow (no gotos unless the original logic needs one), real types, real names.
 - **Behaviour must match the PS3 code exactly**, including odd cases (signed/unsigned compares, byte vs
-  word reads, float vs double precision, the order of side effects, values left in globals). When the
-  pseudo-C and the disassembly disagree, the disassembly wins. Comment genuine quirks instead of "fixing" them.
+  word reads, float vs double precision, the order of side effects, values left in globals). The
+  disassembly is the reference. Keep genuine quirks instead of "fixing" them.
 - Never write into the game dump `<your game copy>`; work on
   `work/bin/*.elf` only. Never touch running RPCS3 processes.
 
@@ -16,7 +16,6 @@ Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
 
 | Command | What it shows |
 |---|---|
-| `python tools/ghidra_fix.py gow1 0016670c [...]` | Ghidra pseudo-C with TOC loads resolved to globals/strings/float constants and our names applied |
 | `python tools/ppudis.py gow1 0016670c [n]` | annotated disassembly (TOC slots, strings, call names); `n` = instruction count |
 | `python tools/who.py gow1 <addr> [...]` | callers of a function, data words holding its descriptor (vtables, callback tables), functions that load a global's TOC slot |
 | `python tools/data.py gow1 <addr> [n]` | initialized data words (hex, float, what they point to); `--vt <addr>` lists a vtable's functions; `--str <addr>` |
@@ -25,7 +24,7 @@ Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
 | `python tools/progress.py [--missing gow1 N]` | progress; largest functions not done yet |
 
 Calling convention reminders (PPC64 ELF, 32-bit pointers): args in r3..r10, floats in f1..f13, result in
-r3/f1; r2 = TOC (Ghidra's `PTR_PTR_...` noise); a call through a function pointer loads an OPD
+r3/f1; r2 = TOC; a call through a function pointer loads an OPD
 descriptor `{u32 code, u32 toc}`. `clrldi rX, rX, 32` is a 32-bit pointer zero-extension, not logic.
 `lwz/stw` are 32-bit, `ld/std` 64-bit (`be<u64>`), `lfs` float, `lfd` double, `lha` signed 16, `lhz`
 unsigned 16, `lbz` unsigned 8 (`extsb` makes it signed). `fdiv/fmul/fadd` (no `s`) work in double precision.

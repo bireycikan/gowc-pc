@@ -2,8 +2,8 @@
 
 Boot chain on the PS3: `EBOOT.BIN` → `GAMESEL.self` → `GOW1.self` / `GOW2.self` (each step is a
 `sys_game_process_exitspawn2`). Inputs: `work/bin/GAMESEL.elf` (21 MB), `work/bin/EBOOT.elf` (4.3 MB).
-Survey tables: `work/gamesel/` (functions.tsv, imports.tsv, strings.tsv, match_gow1/2.tsv, dups.tsv, Ghidra C in
-`c/`), `work/eboot/`.
+Survey tables: `work/gamesel/` (functions.tsv, imports.tsv, strings.tsv, match_gow1/2.tsv, dups.tsv),
+`work/eboot/`.
 
 I went the fast route here: no full decompile. `gamesel.exe` (src/gamesel/main_pc.cpp) is a PC launcher that
 draws the same screen from the same disc files and follows GAMESEL's menu logic.

@@ -16,11 +16,6 @@ def load(game):
     for l in open(os.path.join(ROOT, 'work', game, 'refs.tsv'), encoding='utf-8').readlines()[1:]:
         r = l.rstrip('\n').split('\t')
         calls.setdefault(int(r[0], 16), set()).update(int(x, 16) for x in r[1].split(',') if x)
-    idx = os.path.join(ROOT, 'work', game, 'ghidra_c', 'index.tsv')
-    for l in open(idx, encoding='utf-8').readlines()[1:]:
-        r = l.rstrip('\n').split('\t')
-        if len(r) > 3:
-            calls.setdefault(int(r[0], 16), set()).update(int(x, 16) for x in r[3].split(',') if x)
     for nm in ('names.tsv', 'names_src.tsv'):
         p = os.path.join(ROOT, 'work', game, nm)
         if os.path.exists(p):

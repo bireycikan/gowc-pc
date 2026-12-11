@@ -11,14 +11,12 @@ GAME = sys.argv[1] if len(sys.argv) > 1 else 'gow1'
 e = Elf(os.path.join(ROOT, 'work', 'bin', {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf'}[GAME]))
 
 
+SIZES = {int(r[0], 16): int(r[2]) for r in (l.rstrip('\n').split('\t') for l in
+         open(os.path.join(ROOT, 'work', GAME, 'functions.tsv')).readlines()[1:])}
+
+
 def size_of(addr):
-    try:
-        with open(os.path.join(ROOT, 'work', GAME, 'ghidra_c', '%08x.c' % addr), encoding='utf-8',
-                  errors='replace') as f:
-            m = re.search(r'size (\d+)', f.readline())
-            return int(m.group(1)) if m else None
-    except OSError:
-        return None
+    return SIZES.get(addr)
 
 
 def shape(addr):

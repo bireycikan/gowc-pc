@@ -46,7 +46,7 @@ fields are fixed up in place. To read the original assets unchanged and keep str
   backend instead; the RSX shaders (`.cfx`) are converted to HLSL by an offline tool.
 
 ## Verification
-- Reading aids: our annotated disassembler (`tools/ppudis.py`) and Ghidra pseudo-C (`work/<game>/ghidra_c/`).
+- Reading aid: the annotated disassembler (`python tools/ppudis.py`).
 - Leaf/pure functions: differential tests that run the original PPU code in our PPU interpreter (test tool
   only) against the C++ version on generated inputs.
 - Whole-program: boot and play, compare against the PS3 behaviour.
