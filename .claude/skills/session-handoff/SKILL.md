@@ -20,7 +20,7 @@ Run this at the end of a session, before I switch to a new one. The goal: a new 
    - `README.md` and the other docs: setup, playing, settings, building and how the port works; lines touched are brought to the CLAUDE.md doc rules.
    - Code written in the session follows the CLAUDE.md code rules; run its comment check and the file-name check from the Docs rules.
 
-4. **Run the checks** from CLAUDE.md and report failures as they are; do not hide them. If code changed, build all three exes and name every warning the session's lines added. If decompiled code changed and `work/bin/` has no ELFs, say that the change was not checked against the disassembly. Add an in-game check to TODO.md for what the new build should show, in both games when shared code changed.
+4. **Run the checks** from CLAUDE.md and report failures as they are; do not hide them. If code changed, build all four exes and name every warning the session's lines added. If decompiled code changed and `work/bin/` has no ELFs, say that the change was not checked against the disassembly. Add an in-game check to TODO.md for what the new build should show, in both games when shared code changed.
 
 5. **Prepare the next session.** Make sure the active plan states the next step and what it depends on: in-game checks I have to run, user decisions, hypotheses still to confirm. Every open item goes to `TODO.md`, never to a plan.
 

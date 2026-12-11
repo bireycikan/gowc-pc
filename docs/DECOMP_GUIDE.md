@@ -234,4 +234,4 @@ vector is `bep<T> first, last, end` - check the offsets in the code).
 2. Your files compile. To check them without the full build (bash):
    `export PATH="/c/msys64/clang64/bin:$PATH"; for f in src/gow1/<yours>/*.cpp; do clang++ -std=c++20 -fsyntax-only -Wall -Wno-unused-variable -Wno-unused-function -fno-strict-aliasing -Isrc -DGOWC_GAME=1 "$f" || echo "FAIL $f"; done`
 3. `python tools/srcnames.py` was run.
-4. All three exes build (CLAUDE.md, Testing).
+4. All four exes build (CLAUDE.md, Testing).

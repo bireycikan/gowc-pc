@@ -5,7 +5,7 @@ Boot chain on the PS3: `EBOOT.BIN` → `GAMESEL.self` → `GOW1.self` / `GOW2.se
 Survey tables: `work/gamesel/` (functions.tsv, imports.tsv, strings.tsv, match_gow1/2.tsv, dups.tsv),
 `work/eboot/`.
 
-There is no full decompile: `gamesel.exe` is a PC launcher that draws the same screen from the same disc files and
+There is no full decompile: `gamesel.exe` is a PC menu that draws the same screen from the same disc files and
 follows GAMESEL's menu logic.
 
 ## GAMESEL.elf
@@ -65,13 +65,13 @@ checks, HDD game dir, NP/network init, pad init, reads `demo.pack` (KROTOS_HIDDE
 `defaultSettings.cxml`, a logo sound bank, then exitspawns GAMESEL.self. Nothing the PC needs: gamesel.exe is
 the PC entry.
 
-## The PC launcher (target `gamesel`)
+## The PC game-select menu (target `gamesel`)
 
 - Pictures and music read from the disc dump through the SDK's cellFs (`/dev_bdvd` = GOWC_DISC / gowc.ini
   `disc=`), read only. Drawn on the CPU into two 1280x720 ARGB8 display buffers in RSX local memory and shown
   with GCM flips, so the window, Alt+Enter and the GOWC_SHOT_* aids are the games' own.
 - Same menu logic and fade speeds as onUpdate/onRender (fixed 60 Hz steps). Controls, controller only: d-pad /
   left stick up-down (left-right too), cross picks, circle closes the bonus note, circle on the menu quits.
-- A pick starts `gow1.exe` / `gow2.exe` from the launcher's folder, same working directory and environment,
+- A pick starts `gow1.exe` / `gow2.exe` from the menu's folder, same working directory and environment,
   then exits.
 - Not done: the credits movie (the pick fades out and back as if it had ended), the menu blips (GENERAL.bnk).

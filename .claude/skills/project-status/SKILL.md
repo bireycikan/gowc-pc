@@ -8,14 +8,14 @@ Read CLAUDE.md in the project root in full and adopt its rules: the critical rul
 
 Check the git state: the current branch (work branches off `develop`, never `main`), uncommitted changes, `develop` against `origin/develop`, and the recent commits on `develop` compared to `main`. Make sure no game data is tracked or staged: nothing from `work/`, `build/` or the game copy, no decrypted ELF, extracted asset or licensed SDK file.
 
-Check the build state: whether MSYS2's CLANG64 toolchain is installed (`clang++`, `cmake` and `ninja` under `/c/msys64/clang64/bin`), whether `build/` is configured, and whether its exes are older than the sources changed since. If a run left logs in `build/` (`gamesel.log`, `gow1.log`, `gow2.log`), read them and name their errors. Note whether `work/bin/` holds the decrypted ELFs the decompilation tools need.
+Check the build state: whether MSYS2's CLANG64 toolchain is installed (`clang++`, `cmake` and `ninja` under `/c/msys64/clang64/bin`), whether `build/` is configured, and whether its exes are older than the sources changed since. If a run left logs in `build/` (`launcher.log`, `gamesel.log`, `gow1.log`, `gow2.log`), read them and name their errors. Note whether `work/bin/` holds the decrypted ELFs the decompilation tools need.
 
 Determine the current project state: which milestone or plan step we are in, the last completed step and the next one.
 
 Before writing any code, briefly report the work ahead and the open gaps:
 
 - incomplete acceptance criteria;
-- unrun checks from CLAUDE.md: the build of all three exes, new warnings in changed lines, both games for shared code, the disassembly check for changed decompiled code;
+- unrun checks from CLAUDE.md: the build of all four exes, new warnings in changed lines, both games for shared code, the disassembly check for changed decompiled code;
 - docs out of sync with the code, and hypotheses the current step relies on;
 - code that breaks the CLAUDE.md code rules: a missing address tag, a PC difference without its `PC:` line, comments the rules do not allow, `GOWC_PICK` or `GOWC_GAME` in `src/sdk/` or `src/platform/`, hand edits under `gen/`;
 - in-game checks waiting for me;

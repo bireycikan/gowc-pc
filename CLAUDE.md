@@ -17,15 +17,15 @@
 
 ## Project
 
-God of War Collection PC: a native Windows port of God of War and God of War II from the PS3 God of War Collection (US disc BCUS98229). The PS3 executables are decompiled by hand into C++ that runs on a Direct3D 12 renderer, with a PC launcher in place of the disc's game-select menu. The project continues on its own from v0.1.4 (2026-12-10), with its own rules.
+God of War Collection PC: a native Windows port of God of War and God of War II from the PS3 God of War Collection (US disc BCUS98229). The PS3 executables are decompiled by hand into C++ that runs on a Direct3D 12 renderer, with the disc's game-select menu redrawn on the PC and a Windows launcher in front of it. The project continues on its own from v0.1.4 (2026-12-10), with its own rules.
 
 Folders:
 
-- `src/shared/`: decompiled code moved out of GOW1 for both games, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code, the game's own PS3-side system code in each one's `system/`. `src/sdk/`: PC versions of the PS3 libraries, one folder per library. `src/platform/`: the Windows side (`window/`, `render/` for D3D12, `input/`, `ui/` for the PC menus, settings, the game copy). `src/gamesel/`: the launcher. `src/gowc/`: core types and the memory arena.
+- `src/shared/`: decompiled code moved out of GOW1 for both games, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code, the game's own PS3-side system code in each one's `system/`. `src/sdk/`: PC versions of the PS3 libraries, one folder per library. `src/platform/`: the Windows side (`window/`, `render/` for D3D12, `input/`, `ui/` for the PC menus, settings, the game copy). `src/gamesel/`: the game-select menu. `src/launcher/`: the launcher. `src/gowc/`: core types and the memory arena.
 - `src/gow1/gen/`, `src/gow2/gen/`: link stubs written by the decompilation tools.
 - `tools/`: the decompilation tools (Python) and the comment remover. `tools/tests/`: the tools' tests.
 - `work/`: decompilation inputs and outputs (decrypted ELFs, function tables), made from the user's own copy. Not in git.
-- `build/`: the build. The exes run from here and write `gowc.ini`, their logs (`gamesel.log`, `gow1.log`, `gow2.log`), `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
+- `build/`: the build. The exes run from here and write `gowc.ini`, their logs (`launcher.log`, `gamesel.log`, `gow1.log`, `gow2.log`), `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
 - `game-iso/`: the game copy, the user's own BCUS98229 disc as a decrypted `.iso`. Not in git.
 
 ## Critical rules
@@ -60,18 +60,18 @@ Docs stay this way through every change, so they never need a separate clean-up:
 
 - Toolchain: MSYS2 (`C:\msys64`) with the CLANG64 packages the [README](README.md#building) names (clang, CMake, Ninja, zlib). From Git Bash, put it first on the path: `export PATH="/c/msys64/clang64/bin:$PATH"`.
 - Configure a development build: `cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_DEV_COPY=<game copy folder>`. A development build never looks for an update. It finds a folder copy (one with `PS3_GAME` in it) without asking, but not an `.iso`: the `.iso` in `game-iso/` is picked once and kept in `gowc.ini` in `build/`.
-- Build all three exes: `cmake --build build --target gow1 gow2 gamesel`. A plain `cmake --build build` builds `gow1` only.
+- Build all four exes: `cmake --build build --target gow1 gow2 gamesel launcher`. A plain `cmake --build build` builds `gow1` only.
 - Check one file without the full build: the `clang++ -fsyntax-only` loop in the [decompilation guide](docs/DECOMP_GUIDE.md) (Done means), with `-DGOWC_GAME=2` for GOW2.
 - The decompilation tools (`python tools/ppudis.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.
 - Tools' tests: `python -m unittest discover -s tools/tests`.
 - Comment remover: `python tools/strip_comments.py` lists what it would remove (`--report <file>` writes it per line), `--apply` removes it, and `--check-against <ref>` proves that only comments changed since `<ref>` (needs the toolchain on the path).
-- Play: `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
+- Play: `build/launcher.exe`, `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
 
 ## Testing
 
 The game code has no automated tests yet (TODO, User decisions); the tools' tests use Python's `unittest`, so they need no package. Every step passes these gates:
 
-- All three exes build, and the lines the change touches add no compiler warnings.
+- All four exes build, and the lines the change touches add no compiler warnings.
 - A change to a tool ships with its tests in the same step, and the tools' tests pass.
 - A change to code both games run (`src/shared/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked for both games.
 - Changed decompiled code is read against the PS3 disassembly of each game it runs in when `work/bin/` has the ELFs; without them, the TODO says the change was not checked against it.

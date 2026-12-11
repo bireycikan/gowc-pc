@@ -19,7 +19,8 @@ emulator, no JIT, no machine-translated code in the shipped program.
 | `src/sdk/` | PC versions of the PS3 libraries the games link statically, one folder per library (libc and the PS3-layout STL, file system and FIOS, codecs, GCM, SPURS, sysutil, sync): re-implemented, not decompiled. |
 | `src/platform/` | the Windows side: window, D3D12 renderer, input (XInput, and the DualSense through the HID API), the PC menus, settings, the game copy, timers. With `src/sdk/` it replaces the 149 system imports (cellGcm, cellAudio, cellPad, sys_fs, ...). |
 | `src/gowc/` | core types (`be<T>`, `bep<T>`), the memory arena, asserts. |
-| `src/gamesel/` | the launcher. |
+| `src/gamesel/` | the game-select menu. |
+| `src/launcher/` | the launcher: a Windows dialog that manages the port. |
 
 Every decompiled function carries its PS3 address in a tag, so progress can be measured and the original code found:
 
