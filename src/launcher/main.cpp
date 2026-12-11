@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <objbase.h>
+#include <shellapi.h>
 
 #include <filesystem>
 #include <string>
@@ -56,11 +57,13 @@ std::string utf8(const std::wstring& w) {
     return s;
 }
 
-std::filesystem::path sibling(const wchar_t* name) {
+std::filesystem::path exe_folder() {
     std::wstring exe(32768, L'\0');
     exe.resize(GetModuleFileNameW(nullptr, exe.data(), DWORD(exe.size())));
-    return std::filesystem::path(exe).parent_path() / name;
+    return std::filesystem::path(exe).parent_path();
 }
+
+std::filesystem::path sibling(const wchar_t* name) { return exe_folder() / name; }
 
 bool start_game(HWND dialog, const wchar_t* exe_name) {
     const std::filesystem::path exe = sibling(exe_name);
@@ -80,6 +83,34 @@ bool start_game(HWND dialog, const wchar_t* exe_name) {
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     return true;
+}
+
+std::filesystem::path saves_folder() {
+    const std::filesystem::path userdata = sibling(L"userdata");
+    const std::filesystem::path savedata = userdata / L"dev_hdd0" / L"home" / L"00000001" / L"savedata";
+    std::error_code error;
+    if (std::filesystem::is_directory(savedata, error)) return savedata;
+    if (std::filesystem::is_directory(userdata, error)) return userdata;
+    return {};
+}
+
+void open_folder(HWND dialog, const std::filesystem::path& folder) {
+    const HINSTANCE result = ShellExecuteW(dialog, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (INT_PTR(result) > 32) return;
+    gowc::log("[launcher] could not open %s (error %lld)\n", utf8(folder.wstring()).c_str(),
+              static_cast<long long>(INT_PTR(result)));
+    const std::wstring text = L"Could not open " + folder.wstring() + L".";
+    MessageBoxW(dialog, text.c_str(), L"God of War Collection PC", MB_OK | MB_ICONERROR);
+}
+
+void open_saves(HWND dialog) {
+    const std::filesystem::path folder = saves_folder();
+    if (folder.empty()) {
+        MessageBoxW(dialog, L"There are no saves yet: the games make the folder the first time they save.",
+                    L"God of War Collection PC", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    open_folder(dialog, folder);
 }
 
 void show_copy(HWND dialog) {
@@ -151,6 +182,12 @@ INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM) {
         case GOWC_PLAY_GOW2:
             if (g_copy.ok && start_game(dialog, LOWORD(wparam) == GOWC_PLAY_GOW1 ? L"gow1.exe" : L"gow2.exe"))
                 EndDialog(dialog, 0);
+            return TRUE;
+        case GOWC_OPEN_SAVES:
+            open_saves(dialog);
+            return TRUE;
+        case GOWC_OPEN_LOGS:
+            open_folder(dialog, exe_folder());
             return TRUE;
         case GOWC_UPDATE:
             updater::install(dialog);

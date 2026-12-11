@@ -1,6 +1,6 @@
 # Launcher
 
-**Status:** in progress. Done: the window, the game copy, Play, updates. Next: folders.
+**Status:** in progress. Done: the window, the game copy, Play, updates, folders. Next: graphics settings.
 
 Goal: a small launcher from which the user manages everything the port needs.
 
@@ -20,6 +20,5 @@ Goal: a small launcher from which the user manages everything the port needs.
 
 ## Steps
 
-1. Folders: buttons that open the saves (`userdata/`), and the folder with the logs and `settings.ini`.
-2. Graphics settings: the settings of the games' Options menus (resolution, V-Sync, anti-aliasing, unlocked frame
+1. Graphics settings: the settings of the games' Options menus (resolution, V-Sync, anti-aliasing, unlocked frame
    rate), read from and written to `settings.ini` with the same names, ranges and defaults as the games.

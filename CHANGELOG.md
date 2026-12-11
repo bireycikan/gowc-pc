@@ -8,6 +8,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 - A launcher, `launcher.exe`, starts God of War or God of War II, shows the game copy in use and whether it can be
   used, and picks another one.
+- The launcher opens the saves folder and the folder with the logs and settings.
 - The game-select menu, GOW1 and GOW2 read a DualSense directly over USB or Bluetooth, without DS4Windows, and show the game's PlayStation icons while it is used.
 
 ### Changed
