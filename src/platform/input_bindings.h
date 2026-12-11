@@ -34,6 +34,7 @@ struct Ps3Pad {
 };
 Ps3Pad map(const RawPad* pad);
 
+void set_playstation(bool on);
 int icon_set();
 
 }

@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <xinput.h>
 
+#include <atomic>
+
 namespace gowc::platform::bindings {
 namespace {
 
@@ -12,6 +14,8 @@ const uint8_t kPadOf[kActionCount] = {
     kPadLsUp, kPadLsDown, kPadLsLeft, kPadLsRight,
     kPadRsUp, kPadRsDown, kPadRsLeft, kPadRsRight,
 };
+
+std::atomic<bool> g_playstation{false};
 
 }
 
@@ -94,6 +98,7 @@ Ps3Pad map(const RawPad* pad) {
     return o;
 }
 
-int icon_set() { return 1; }
+void set_playstation(bool on) { g_playstation = on; }
+int icon_set() { return g_playstation.load() ? 3 : 1; }
 
 }

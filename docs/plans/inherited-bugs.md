@@ -8,7 +8,7 @@ Goal: every bug the port had at v0.1.4 is traced in code and fixed where the por
 
 ## Decisions
 
-- Paused so that [M2](controls.md) and then [M4](shader-cache.md) come first (user, 2026-12-11).
+- Paused so that M2 and then [M4](shader-cache.md) come first (user, 2026-12-11).
 - They are too many for the TODO, so they are tracked here; the TODO keeps the in-game checks and hypotheses each
   step opens (user, 2026-12-11).
 - Each reported problem is traced in code, not by playing: the code behind it is read against the PS3

@@ -1,5 +1,6 @@
 #include "sdk/ps3_api.h"
 #include "platform/rsx/gcm_state.h"
+#include "platform/dualsense.h"
 #include "platform/input_bindings.h"
 #include "platform/pc_menu.h"
 #include "platform/settings.h"
@@ -17,6 +18,7 @@ using namespace gowc;
 using namespace gowc::ps3;
 namespace bindings = gowc::platform::bindings;
 namespace pc_menu = gowc::platform::pc_menu;
+namespace dualsense = gowc::platform::dualsense;
 
 namespace {
 
@@ -235,6 +237,24 @@ bindings::Ps3Pad script_ps3(const XINPUT_GAMEPAD& g) {
 
 u32 g_reads = 0;
 
+bool in_use(const bindings::RawPad& p) {
+    for (uint8_t i = 1; i < bindings::kPadInputCount; ++i)
+        if (bindings::pad_value(p, i) > 0.35f) return true;
+    return false;
+}
+
+bool pick_dualsense(bool have_xi, const bindings::RawPad& xi, bool have_ds, const bindings::RawPad& ds) {
+    static bool use_ds = false, xi_was = false, ds_was = false;
+    const bool xi_now = have_xi && in_use(xi), ds_now = have_ds && in_use(ds);
+    if (ds_now && !ds_was) use_ds = true;
+    else if (xi_now && !xi_was) use_ds = false;
+    xi_was = xi_now;
+    ds_was = ds_now;
+    if (!have_ds) use_ds = false;
+    else if (!have_xi) use_ds = true;
+    return use_ds;
+}
+
 }
 
 // @sdk cellPadGetData
@@ -268,16 +288,21 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
             if (s.ry) sg.sThumbRY = s.ry, set_ry = true;
         }
     const bindings::Ps3Pad sp = script_ps3(sg);
-    bindings::RawPad raw{};
+    bindings::RawPad xi{};
     if (have_pad) {
-        raw.buttons = st.Gamepad.wButtons;
-        raw.lt = st.Gamepad.bLeftTrigger;
-        raw.rt = st.Gamepad.bRightTrigger;
-        raw.lx = st.Gamepad.sThumbLX;
-        raw.ly = st.Gamepad.sThumbLY;
-        raw.rx = st.Gamepad.sThumbRX;
-        raw.ry = st.Gamepad.sThumbRY;
+        xi.buttons = st.Gamepad.wButtons;
+        xi.lt = st.Gamepad.bLeftTrigger;
+        xi.rt = st.Gamepad.bRightTrigger;
+        xi.lx = st.Gamepad.sThumbLX;
+        xi.ly = st.Gamepad.sThumbLY;
+        xi.rx = st.Gamepad.sThumbRX;
+        xi.ry = st.Gamepad.sThumbRY;
     }
+    bindings::RawPad ds{};
+    const bool have_ds = !script_only && dualsense::read(ds);
+    const bool use_ds = pick_dualsense(have_pad, xi, have_ds, ds);
+    bindings::set_playstation(use_ds);
+    bindings::RawPad raw = use_ds ? ds : xi;
     for (const ScriptStep& s : raw_pad_script()) {
         const u32 t = s.flips ? u32(rsx::g.flip_count.load()) : read;
         if (t < s.from || t - s.from >= s.count) continue;
@@ -289,7 +314,7 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
         if (s.rx) raw.rx = s.rx;
         if (s.ry) raw.ry = s.ry;
     }
-    const bool raw_on = have_pad || !raw_pad_script().empty();
+    const bool raw_on = have_pad || have_ds || !raw_pad_script().empty();
     const bool focused = !script_only && own_window_focused();
     bindings::Ps3Pad mp{};
     mp.lx = mp.ly = mp.rx = mp.ry = 0x80;

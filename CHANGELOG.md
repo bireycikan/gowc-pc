@@ -4,6 +4,10 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Added
+
+- The launcher, GOW1 and GOW2 read a DualSense directly over USB or Bluetooth, without DS4Windows, and show the game's PlayStation icons while it is used.
+
 ### Changed
 
 - The launcher looks for updates on this project's own releases.

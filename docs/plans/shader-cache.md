@@ -1,6 +1,6 @@
 # M4 Shader cache
 
-**Status:** planned, after [M2](controls.md). Its steps are written when it starts.
+**Status:** planned, next. Its steps are written when it starts.
 
 Goal: the shaders and pipelines a game needs are ready before play, so no draw is skipped while they compile.
 

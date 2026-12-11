@@ -12,7 +12,8 @@ You need your own copy of the game. Nothing from the disc is in this repo or in 
 
 - Windows 10 or 11, 64-bit
 - A GPU with Direct3D 12
-- A controller: anything XInput, so Xbox pads, or a DualShock or DualSense through Steam or DS4Windows
+- A controller: a DualSense over USB or Bluetooth, or anything XInput (Xbox pads, or a DualShock 4 through Steam or
+  DS4Windows)
 - **Your own God of War Collection, the US PS3 disc (BCUS98229)**, dumped from your console. Either:
   - the folder with `PS3_GAME` in it (the same kind of dump RPCS3 uses), or
   - a decrypted `.iso` of the disc.
@@ -54,7 +55,11 @@ Both games and the launcher are played with a controller. On an Xbox pad the PS3
 | L3 / R3 | Left / right stick click |
 | Start / Select | Menu / View |
 
-The game shows Xbox button icons. On the keyboard, **F1** in a game opens a panel whose one choice, Quit (A), closes
+A DualSense needs no extra program; its buttons are the PS3 ones. The game shows PlayStation icons with a DualSense
+and Xbox icons with an Xbox pad, following the controller used last. Over Bluetooth, Steam or DS4Windows can switch
+the DualSense to a mode the port can't read: close them and turn the controller off and on (hold PS for 10 seconds).
+
+On the keyboard, **F1** in a game opens a panel whose one choice, Quit (A), closes
 the game, and **Alt+Enter** or **F11** switches fullscreen.
 
 ## Settings

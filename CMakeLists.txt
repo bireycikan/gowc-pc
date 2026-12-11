@@ -61,7 +61,7 @@ endif()
 
 add_library(gowc_platform STATIC ${PLATFORM_SRC} ${SDK_SRC})
 target_include_directories(gowc_platform PUBLIC include src)
-target_link_libraries(gowc_platform PUBLIC d3d12 dxgi d3dcompiler xinput1_4 ole32 uuid shell32 synchronization winmm z)
+target_link_libraries(gowc_platform PUBLIC d3d12 dxgi d3dcompiler xinput1_4 hid setupapi ole32 uuid shell32 synchronization winmm z)
 set(GOWC_DEV_COPY "" CACHE STRING "folder of a game copy built into development exes (empty for releases)")
 if(GOWC_DEV_COPY)
   target_compile_definitions(gowc_platform PRIVATE "GOWC_DEV_COPY=\"${GOWC_DEV_COPY}\"")

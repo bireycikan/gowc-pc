@@ -17,7 +17,7 @@ emulator, no JIT, no machine-translated code in the shipped program.
 | `src/engine/` | code both games share, compiled once per game. |
 | `src/gow1/`, `src/gow2/` | per-game code. GOW1 files whose code GOW2 has unchanged are compiled into gow2 as well ([decompilation guide](DECOMP_GUIDE.md), Code both games share). |
 | `src/sdk/` | PC versions of the PS3 libraries the games link statically (libc, FIOS, Edge zlib, SPURS, GCM helpers): re-implemented, not decompiled. |
-| `src/platform/` | the Windows side: window, D3D12 renderer, audio, input, files, threads, timers. It replaces the 149 system imports (cellGcm, cellAudio, cellPad, sys_fs, ...). |
+| `src/platform/` | the Windows side: window, D3D12 renderer, audio, input (XInput, and the DualSense through the HID API), files, threads, timers. It replaces the 149 system imports (cellGcm, cellAudio, cellPad, sys_fs, ...). |
 | `include/gowc/` | core types (`be<T>`, `bep<T>`), the memory arena, asserts. |
 
 Every decompiled function carries its PS3 address in a tag, so progress can be measured and the original code found:

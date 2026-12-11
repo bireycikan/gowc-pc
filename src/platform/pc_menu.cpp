@@ -136,8 +136,12 @@ void draw(ui::Canvas& c) {
         x += ih + 8 * k;
         x += text(c, x, hy, what, 16 * k, kTitle, 0) + 28 * k;
     };
-    hint(bd::kPadA, "Quit");
-    hint(bd::kPadB, "Back");
+    if (bd::icon_set() == 3) {
+        text(c, x, hy, "Cross = Quit    Circle = Back", 16 * k, kTitle, 0);
+    } else {
+        hint(bd::kPadA, "Quit");
+        hint(bd::kPadB, "Back");
+    }
     text(c, x1 - 70 * k, hy, "F1 closes", 16 * k, kDim, 2);
 }
 
