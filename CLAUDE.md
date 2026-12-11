@@ -21,7 +21,7 @@ Folders:
 
 - `src/engine/`: code both games share, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code. `src/sdk/`: PC versions of the PS3 libraries. `src/platform/`: the Windows side (D3D12 renderer, window, input, settings, PC menus). `src/gamesel/`: the launcher. `include/gowc/`: core types and the memory arena.
 - `src/gow1/gen/`, `src/gow2/gen/`: link stubs written by the decompilation tools.
-- `tools/`: the decompilation tools (Python, Ghidra scripts) and the DLSS shim.
+- `tools/`: the decompilation tools (Python, Ghidra scripts), the comment remover and the DLSS shim. `tools/tests/`: the tools' tests.
 - `third_party/`: upscaler SDK headers; their DLLs are added by hand.
 - `work/`: decompilation inputs and outputs (decrypted ELFs, Ghidra exports, function tables), made from the user's own copy. Not in git.
 - `build/`: the build. The exes run from here and write `gowc.ini`, `gowc.log`, `settings.ini`, `userdata/` and `cache/` next to themselves. Not in git.
@@ -63,13 +63,16 @@ Docs stay this way through every change, so they never need a separate clean-up:
 - Build all three exes: `cmake --build build --target gow1 gow2 gamesel`. A plain `cmake --build build` builds `gow1` only.
 - Check one file without the full build: the `clang++ -fsyntax-only` loop in the [decompilation guide](docs/DECOMP_GUIDE.md) (Done means), with `-DGOWC_GAME=2` for GOW2.
 - The decompilation tools (`python tools/ppudis.py`, `python tools/ghidra_fix.py`, `python tools/who.py`, `python tools/progress.py`, ...) run from the repo root with plain `python` and need the decrypted ELFs in `work/bin/`; the [decompilation guide](docs/DECOMP_GUIDE.md) lists them.
+- Tools' tests: `python -m unittest discover -s tools/tests`.
+- Comment remover: `python tools/strip_comments.py` lists what it would remove (`--report <file>` writes it per line), `--apply` removes it, and `--check-against <ref>` proves that only comments changed since `<ref>` (needs the toolchain on the path).
 - Play: `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
 
 ## Testing
 
-The project has no automated tests yet (TODO, User decisions). Every step passes these gates:
+The game code has no automated tests yet (TODO, User decisions); the tools' tests use Python's `unittest`, so they need no package. Every step passes these gates:
 
 - All three exes build, and the lines the change touches add no compiler warnings.
+- A change to a tool ships with its tests in the same step, and the tools' tests pass.
 - A change to code both games run (`src/engine/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked in both games.
 - Changed decompiled code is read against the PS3 disassembly when `work/bin/` has the ELFs; without them, the TODO says the change was not checked against it.
 - What the change does in game is an in-game check in the TODO (critical rule 4), with the frame rate cap it needs: many port bugs show only with an unlocked frame rate.
