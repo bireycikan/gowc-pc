@@ -412,7 +412,7 @@ void save(const Location& loc) {
     ok = ok && MoveFileExW(tmp.c_str(), ini.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
     if (!ok) DeleteFileW(tmp.c_str());
     gowc::log("[disc] %s gowc.ini: %s\n", ok ? "kept in" : "could not write", line.c_str());
-    std::fprintf(stderr, "[disc] %s gowc.ini: %s\n", ok ? "kept in" : "could not write", line.c_str());
+    if (!gowc::stdio_in_log()) std::fprintf(stderr, "[disc] %s gowc.ini: %s\n", ok ? "kept in" : "could not write", line.c_str());
 }
 
 void dpi_aware() {
@@ -582,7 +582,8 @@ bool g_set = false;
 void log_location(const Location& l) {
     const std::string p = utf8(l.root.wstring());
     gowc::log("[disc] game copy: %s (%s)\n", p.c_str(), l.iso ? "disc image" : l.flat ? "folder, flat" : "folder");
-    std::fprintf(stderr, "[disc] game copy: %s (%s)\n", p.c_str(), l.iso ? "disc image" : l.flat ? "folder, flat" : "folder");
+    if (!gowc::stdio_in_log())
+        std::fprintf(stderr, "[disc] game copy: %s (%s)\n", p.c_str(), l.iso ? "disc image" : l.flat ? "folder, flat" : "folder");
 }
 
 }

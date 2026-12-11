@@ -1,6 +1,7 @@
 #include "gowc/arena.h"
 #include "platform/exit_trace.h"
 
+#include <io.h>
 #include <windows.h>
 
 #include <cstdarg>
@@ -30,7 +31,26 @@ FILE* log_file() {
     return file;
 }
 
+bool g_stdio_in_log = false;
+
 }
+
+void log_stdio() {
+    FILE* const file = log_file();
+    if (!file) return;
+    bool moved = false;
+    for (FILE* stream : {stdout, stderr}) {
+        if (_fileno(stream) >= 0) continue;
+        FILE* reopened = nullptr;
+        if (freopen_s(&reopened, "NUL", "w", stream) != 0) continue;
+        if (_dup2(_fileno(file), _fileno(stream)) != 0) continue;
+        std::setvbuf(stream, nullptr, _IONBF, 0);
+        moved = moved || stream == stderr;
+    }
+    g_stdio_in_log = moved;
+}
+
+bool stdio_in_log() { return g_stdio_in_log; }
 
 const char* log_name() {
     static const std::string name = [] {
@@ -61,7 +81,7 @@ void fatal(const char* fmt, ...) {
     std::vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
     log("FATAL: %s\n", buf);
-    std::fprintf(stderr, "FATAL: %s\n", buf);
+    if (!stdio_in_log()) std::fprintf(stderr, "FATAL: %s\n", buf);
     if (!std::getenv("GOWC_HEADLESS")) MessageBoxA(nullptr, buf, "God of War Collection - fatal error", MB_ICONERROR);
     ExitProcess(1);
 }

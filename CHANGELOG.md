@@ -8,6 +8,7 @@ Changes a player notices since v0.1.4. Format: [Keep a Changelog](https://keepac
 
 - The launcher looks for updates on this project's own releases.
 - The launcher, GOW1 and GOW2 windows are titled "God of War Collection PC".
+- The launcher, GOW1 and GOW2 no longer open a console window; what they printed there goes to their log.
 
 ### Removed
 

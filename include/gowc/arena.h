@@ -18,4 +18,6 @@ namespace gowc {
 [[noreturn]] void not_implemented(const char* ps3_function);
 void log(const char* fmt, ...);
 const char* log_name();
+void log_stdio();
+bool stdio_in_log();
 }

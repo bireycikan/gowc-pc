@@ -374,6 +374,7 @@ void flip(Display& d) {
 }
 
 int main(int, char**) {
+    gowc::log_stdio();
     gowc::arena::init();
     gowc::log("[gamesel] version %s\n", gowc::updater::version());
     gowc::updater::clean_old();

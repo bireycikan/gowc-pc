@@ -1,6 +1,6 @@
 # M2 Controls and window
 
-**Status:** in progress: step 1.
+**Status:** in progress: step 1, keyboard out of play. Done: no console window.
 
 Goal: the games and the launcher are played with a controller only, a DualSense works without any extra program,
 the keyboard keeps only management keys, and no console window opens.
@@ -23,15 +23,7 @@ the keyboard keeps only management keys, and no console window opens.
 
 ## Steps
 
-1. No console window. The three exes are console programs (`int main`, no `WIN32` in `CMakeLists.txt`), so Windows
-   opens a console for each start, and the launcher passes it on to the game it starts.
-   - Build them for the GUI subsystem as CMake's docs give it (the `WIN32` executable property) and check that
-     the MinGW runtime still enters through `main`.
-   - Keep every line that reaches the logs today: the game's own `printf` output goes to stdout, which has no
-     console in a GUI program.
-   - In-game check: start `gamesel.exe` from Explorer and a game from it; no console window appears at any point,
-     and the logs hold what they hold today.
-2. Keyboard out of play.
+1. Keyboard out of play.
    - Remove the keyboard bindings, keyboard device tracking and the keyboard icon set from input and from the
      icon sheet; button remapping goes too, so each PS3 button has one fixed controller input.
    - The launcher menu reads the controller only; its management actions (game copy: Square, update: Select)
@@ -39,12 +31,12 @@ the keyboard keeps only management keys, and no console window opens.
    - `settings.ini` no longer reads or writes the `Bind.*` and icon entries.
    - In-game check: in both games and the launcher, keys other than F1, F11 and Alt+Enter do nothing; Xbox icons
      show with an Xbox pad.
-3. F1 management panel.
+2. F1 management panel.
    - F1 opens a panel with one item, "Quit"; choosing it ends the process as closing the window does today.
      F1 again closes the panel.
    - In-game check: at 60 FPS and with an unlocked frame rate, in fullscreen, F1 then Quit closes each game at
      once, in the menu and in play; F11 still switches fullscreen.
-4. DualSense.
+3. DualSense.
    - Read the Microsoft docs for HID clients first: finding devices (SetupAPI or the configuration manager),
      reading input reports, parsing them with the `HidP_*` functions, and arrival and removal notifications.
    - Map the HID usages to the PS3 pad; a pad plugged in or out while playing is picked up.
@@ -53,5 +45,5 @@ the keyboard keeps only management keys, and no console window opens.
    - In-game check, with DS4Windows closed: a DualSense over USB and over Bluetooth plays both games and the
      launcher, every button, stick, trigger and the d-pad do what the PS3 pad does, and the game shows PlayStation
      icons; at 60 FPS and with an unlocked frame rate.
-5. Docs: the README's Controls, Settings and What you need sections, the CHANGELOG, and the input lines of the
+4. Docs: the README's Controls, Settings and What you need sections, the CHANGELOG, and the input lines of the
    [architecture](../ARCHITECTURE.md).

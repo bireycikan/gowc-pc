@@ -12,6 +12,7 @@ namespace {
 
 void line(const char* text) {
     gowc::log("%s", text);
+    if (gowc::stdio_in_log()) return;
     std::fputs(text, stderr);
     std::fflush(stderr);
 }

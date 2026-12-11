@@ -4,6 +4,7 @@
 #include "sdk/libc.h"
 
 int main(int, char**) {
+    gowc::log_stdio();
     gowc::arena::init();
     if (!gowc::game_copy::ensure()) return 0;
     gowc::sdk::libc_init();
