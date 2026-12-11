@@ -13,7 +13,7 @@
 - `main` holds releases, `develop` is the integration branch. Each piece of work gets a new branch off `develop` (`<type>/<topic>`) and is committed there.
 - A branch stays local and is never pushed. Once its work is committed, `develop` fast-forwards to it and the branch is deleted.
 - Local `develop` and `origin/develop` are always in sync: each fast-forward of `develop` is followed by its push.
-- A release moves the CHANGELOG's `[Unreleased]` entries under `[X.Y.Z] — <date>`, raises `GOWC_VERSION` in `CMakeLists.txt`, fast-forwards `main` to `develop` and tags it with an annotated `vX.Y.Z`.
+- A release moves the CHANGELOG's `[Unreleased]` entries under `[X.Y.Z] — <date>`, raises `GOWC_VERSION` in `CMakeLists.txt`, fast-forwards `main` to `develop` and tags it with an annotated `vX.Y.Z`, then builds the release zip from that tag (Commands) and uploads it to the tag's GitHub release, marked a pre-release unless the user says otherwise.
 
 ## Project
 
@@ -66,6 +66,7 @@ Docs stay this way through every change, so they never need a separate clean-up:
 - Icons: `python tools/make_icons.py` draws the exes' icons into `res/` from shapes alone, no image goes in; `--check` reports any that differ.
 - Tools' tests: `python -m unittest discover -s tools/tests`.
 - Comment remover: `python tools/strip_comments.py` lists what it would remove (`--report <file>` writes it per line), `--apply` removes it, and `--check-against <ref>` proves that only comments changed since `<ref>` (needs the toolchain on the path).
+- Release zip: `cmake -S . -B build-release -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DGOWC_RELEASE=ON`, then `cmake --build build-release --target package` writes `build-release/GOWC-PC-<version>.zip`.
 - Play: `build/launcher.exe`, `build/gamesel.exe`, or `build/gow1.exe` and `build/gow2.exe` directly.
 
 ## Testing

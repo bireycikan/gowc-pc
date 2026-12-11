@@ -67,3 +67,14 @@ up in place. To read the original assets unchanged and keep struct layouts ident
   - `GOWC_CAPTURE=0:<first>:<last>:<step>`: in the draw log's frame, saves the render target after those draws.
   - `GOWC_PCMENU_AT=<frame>` opens the F1 panel at that frame; `GOWC_FRAMETIME=<file>` writes each frame's length
     and the overlay's share of it.
+
+## Releases and updates
+
+- `GOWC_RELEASE` builds the four exes without debug information and packs them with CPack into
+  `GOWC-PC-<version>.zip`, all in one `GOWC-PC-<version>` folder: the exes, `README.md`, `CHANGELOG.md`, `LICENSE` when there is one, and the
+  licences of the toolchain libraries linked into the exes in `licenses/`. Nothing from the game copy goes in.
+- The exes need only DLLs Windows 10 and 11 ship with; zlib and the C++ runtime are linked in.
+- The launcher's update check reads this repo's latest GitHub release, which never is a pre-release or a draft. It
+  takes the release's first `GOWC-PC*.zip`, drops the first folder of each path in it, checks its size and the SHA-256 digest GitHub gives for it, refuses a zip
+  without `launcher.exe`, and puts each file in place next to the exes, keeping the old one as `.old` until the next
+  start. Development builds skip the check unless `GOWC_UPDATE_URL` names a release description to read instead.

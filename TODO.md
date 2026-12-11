@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] Before the first release: settle how the release zip is made. The launcher's update check takes the first `GOWC-PC*.zip` asset of this repo's latest GitHub release, checks it against the size and SHA-256 digest GitHub gives for it, and refuses a zip without `launcher.exe`.
 - [ ] Feature requests from before v0.1.4, for a later milestone: the EU disc BCES00791, Linux, texture replacement, cheats, auto QTE, mouse.
 - [ ] Source file names that say nothing about their code: the `_b` suffix (98 files), a trailing `2` on GOW2 files (199), `cNN_` prefixes (30) and `_bNNN` / `_cNN` suffixes. Rename each after what its code does, in a step of its own.
 - [ ] Upscaling: AMD FSR and NVIDIA DLSS were removed (user, 2026-12-11) and may be added again in a later milestone.
