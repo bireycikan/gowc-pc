@@ -4,7 +4,7 @@
 #include "gow1/engine/level_set.h"
 #include "gow1/game/statics.h"
 #include "gow1/vfs/tweak_template.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::engine {
 struct C26Obj;

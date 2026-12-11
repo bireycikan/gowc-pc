@@ -1,4 +1,4 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//render/effect_file.h"
 #include "gow1/render/effect_vectors.h"
 
@@ -8,8 +8,8 @@
 #include "gow1/core/stream.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/font.h"
-#include "sdk/libc.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/ps3std/exception.h"
 
 extern "C" {
 }

@@ -4,7 +4,7 @@
 #include <new>
 
 #include "gow1/assets/c_ctype.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 
 namespace gowc::assets {
 

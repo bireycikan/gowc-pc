@@ -1,7 +1,7 @@
 #pragma once
 #include "gowc/types.h"
 #include "gow1/render/shader.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 namespace gowc::render {
 

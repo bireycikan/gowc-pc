@@ -17,7 +17,7 @@
 #include "gow1/game/saved_level_obj.h"
 #include "gow1/core/quat.h"
 #include "gow1/vfs/tweak_template.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::game { void script_entity_drop(gowc::game::ScriptEntity* e); }
 extern "C" {

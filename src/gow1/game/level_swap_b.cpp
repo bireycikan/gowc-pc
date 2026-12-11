@@ -2,7 +2,7 @@
 #include "gow1/engine/script_vm.h"
 #include "gow1/game/level_system.h"
 #include "gow1/game/script_entities.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::game {
 

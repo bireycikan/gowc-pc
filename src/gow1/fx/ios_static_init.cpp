@@ -1,6 +1,6 @@
 #include "gow1/fx/fx_tail.h"
 #include "gowc/types.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 
 namespace gowc::fx {

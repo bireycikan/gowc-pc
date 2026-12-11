@@ -5,12 +5,12 @@
 #include "gow1/assets/regex_compiler.h"
 #include "gow1/core/log.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/sysutil_manager.h"
+#include "gow1/system/sysutil_manager.h"
 #include "gow1/render/shared_count.h"
 #include "gow1/render/dinkum_vector.h"
-#include "sdk/cxxrt.h"
-#include "sdk/ps3std/alloc.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/ps3std/alloc.h"
+#include "sdk/libc/ps3std/exception.h"
 
 namespace gowc::assets {
 namespace {

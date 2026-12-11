@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "engine/engine/coll_fields.h"
+#include "shared/engine/coll_fields.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/name_hash.h"
@@ -10,11 +10,11 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/engine/ring_buffer.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/scream/plugin.h"
 #include "gow2/engine/level_file.h"
 #include "gow2/game/level_system2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_005761f8[0x638];

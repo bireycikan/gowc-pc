@@ -1,7 +1,7 @@
 #include "gow1/boot/boot.h"
 #include "gowc/arena.h"
 #include "platform/game_copy.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 int main(int, char**) {
     gowc::log_stdio();

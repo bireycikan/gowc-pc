@@ -5,7 +5,7 @@
 #include "gow1/render/compiled_shader.h"
 #include "gow1/render/gfx.h"
 #include "gow1/render/shader.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 
 namespace gowc::render {
 

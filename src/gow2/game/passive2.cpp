@@ -13,12 +13,12 @@
 #include "gow2/engine/dyna_desc.h"
 #include "gow2/game/effect_handle2.h"
 #include "gow1/engine/level_set.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include "gow2/game/creature_slots2.h"
-#include "engine/game/watched_xform.h"
+#include "shared/game/watched_xform.h"
 #include "gow1/engine/model_obj.h"
 #include "gow2/engine/coll2.h"
 #include "gow2/game/vtables2.h"

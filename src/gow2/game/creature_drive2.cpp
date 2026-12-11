@@ -1,5 +1,5 @@
 #include "gow2/engine/pc_frames2.h"   // PC: per-frame shares at an unlocked frame rate
-#include "engine/game/foot_ik.h"
+#include "shared/game/foot_ik.h"
 #include <cstdio>
 #include <cstdlib>
 #include <bit>

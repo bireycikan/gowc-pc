@@ -6,7 +6,7 @@
 #include "gow1/engine/flash_movie.h"
 #include "gow1/engine/flash_player.h"
 
-#include "engine/engine/flp_io.h"
+#include "shared/engine/flp_io.h"
 
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/level_file.h"

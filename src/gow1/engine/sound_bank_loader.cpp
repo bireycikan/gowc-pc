@@ -6,7 +6,7 @@
 #include "gow1/engine/object.h"
 
 #include "gow1/engine/record_types.h"
-#include "engine/engine/sound_bank_load.h"
+#include "shared/engine/sound_bank_load.h"
 #include "gow1/mem/heap.h"
 #include "gow1/scream/plugin.h"
 #include "gow1/sound/sound_init.h"

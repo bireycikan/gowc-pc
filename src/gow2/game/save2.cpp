@@ -12,7 +12,7 @@
 #include "gow2/game/level_system2.h"
 #include "gowc/types.h"
 #include "sdk/ps3_api.h"
-#include "sdk/savedata.h"
+#include "sdk/sysutil/savedata.h"
 
 extern "C" {
 extern gowc::u8 g_00577ea8[0x7d8];

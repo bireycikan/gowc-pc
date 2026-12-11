@@ -8,7 +8,7 @@
 #include "gow1/engine/object.h"
 #include "gow1/engine/world_level.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" gowc::u8 g_006d0a2c[];
 

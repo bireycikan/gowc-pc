@@ -3,7 +3,7 @@
 #include "gow1/assets/regex_support.h"
 #include "gow1/assets/std_error.h"
 #include "gow1/render/shared_count.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::assets {
 

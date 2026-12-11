@@ -5,7 +5,7 @@
 #include <initializer_list>
 
 #include "gowc/arena.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1/engine/touch_slots.h"
 #include "gow1/core/behavior_types.h"
 #include "gow1/engine/c13_part.h"
@@ -21,8 +21,8 @@
 #include "gow1/foe/actor_util.h"
 #include "gow1/game/actor.h"
 #include "gow1/game/c4_handle.h"
-#include "engine/game/watched_xform.h"
-#include "engine/game/hero_water_fx.h"
+#include "shared/game/watched_xform.h"
+#include "shared/game/hero_water_fx.h"
 #include "gow1/game/player.h"
 #include "gow1/game/combat_ctl.h"
 #include "gow1/game/creature_aura.h"

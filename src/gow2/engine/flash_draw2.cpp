@@ -2,7 +2,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include "gow1/engine/model_obj.h"
 #include "gow1/mem/frame_arena.h"
 #include "gow1/render/draw_context.h"
@@ -12,7 +12,7 @@
 #include "gow1/render/shader.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::render {
 extern u8 g_renderer_state[];

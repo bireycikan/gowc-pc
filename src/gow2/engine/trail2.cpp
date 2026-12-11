@@ -2,7 +2,7 @@
 
 #include "gow1/engine/object.h"
 #include "gow1/engine/camera.h"
-#include "engine/engine/c30_objects.h"
+#include "shared/engine/c30_objects.h"
 #include "gow1/engine/c30_factory.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/heap_array.h"

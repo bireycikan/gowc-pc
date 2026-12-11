@@ -11,7 +11,7 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/engine/collision.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {

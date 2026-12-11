@@ -1,6 +1,6 @@
 #include "gow1/core/stream.h"
 
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 namespace gowc::assets {
 

@@ -2,7 +2,7 @@
 #include "gow1/engine/script_vm.h"
 #include "gow1/game/script_entities.h"
 #include "gow2/game/level_system2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 #include <cstdio>
 #include <cstdlib>

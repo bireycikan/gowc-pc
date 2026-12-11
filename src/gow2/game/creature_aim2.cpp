@@ -1,7 +1,7 @@
 #include <cmath>
 
 #include "gow2/engine/pc_frames2.h"   // PC: per-frame shares at an unlocked frame rate
-#include "engine/game/aim_joint.h"
+#include "shared/game/aim_joint.h"
 #include "gow1/core/quat.h"
 #include "gow1/core/trig.h"
 #include "gow1/engine/instance.h"

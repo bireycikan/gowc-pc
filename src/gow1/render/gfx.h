@@ -2,7 +2,7 @@
 #include "gow1/assets/asset_handle.h"
 #include "gow1/assets/asset_manager.h"
 #include "gow1/render/gcm_heap.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 
 namespace gowc::render {
 

@@ -4,7 +4,7 @@
 #include "gow1/render/dinkum_vector.h"
 #include "gow1/render/mesh.h"
 #include "gow1/render/model_file.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::assets {
 void bounds_write(const be<f32>* box, void* stream);

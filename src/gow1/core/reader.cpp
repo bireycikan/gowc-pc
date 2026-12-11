@@ -1,4 +1,4 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//core/reader.h"
 
 #include <cstring>

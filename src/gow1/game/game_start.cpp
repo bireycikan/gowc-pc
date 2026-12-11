@@ -9,7 +9,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/game/script_entities.h"
 #include "gow1/game/level_system.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include <cstring>
 
 namespace gowc::engine { struct C4Obj; }

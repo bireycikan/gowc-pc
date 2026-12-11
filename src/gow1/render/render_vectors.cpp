@@ -1,7 +1,7 @@
 #include "gow1/assets/std_error.h"
 #include "gow1/render/debug_labels.h"
 #include "gow1/render/dinkum_vector.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::render {
 

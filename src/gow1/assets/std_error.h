@@ -1,7 +1,7 @@
 #pragma once
 #include "gowc/types.h"
-#include "sdk/ps3std/exception.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/exception.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::assets {
 

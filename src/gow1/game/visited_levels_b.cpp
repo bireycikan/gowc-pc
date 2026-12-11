@@ -1,7 +1,7 @@
 #include <cstring>
 
 #include "gow1/game/script_entities.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" gowc::u8 g_005615d0[0x784];
 

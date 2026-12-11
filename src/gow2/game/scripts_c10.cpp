@@ -5,8 +5,8 @@
 #include "gow1/engine/model.h"
 #include "gow1/engine/util_rng.h"
 #include "gow1/engine/world_level.h"
-#include "engine/game/obj_handles.h"
-#include "engine/mem/heap.h"
+#include "shared/game/obj_handles.h"
+#include "shared/mem/heap.h"
 #include "gow2/engine/coll2.h"
 
 extern "C" {

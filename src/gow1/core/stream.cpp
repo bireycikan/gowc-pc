@@ -1,10 +1,10 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//core/stream.h"
 
 #include <cstring>
 
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 
 namespace gowc::core {

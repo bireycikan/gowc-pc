@@ -1,8 +1,8 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1/fx/sound_params.h"
 #include "gow1/fx/fx_factories.h"
 #include "gowc/types.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 #include "gow1/render/dinkum_tree.h"
 #include "gow1/mem/heap.h"
 

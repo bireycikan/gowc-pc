@@ -12,7 +12,7 @@
 #include "gow1/core/reader.h"
 #include "gow1/render/compiled_shader.h"
 #include "gow1/render/shader_path.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/gfx.h"
 #include "gow1/render/model_shader.h"

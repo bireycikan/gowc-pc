@@ -1,4 +1,4 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1/engine/model.h"
 #include "gow1/render/view.h"
 #include "gow1/engine/name_hash.h"

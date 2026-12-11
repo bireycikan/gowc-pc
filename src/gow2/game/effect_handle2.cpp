@@ -1,7 +1,7 @@
 #include "gow2/game/effect_handle2.h"
-#include "engine/orb/frame_from_up.h"
+#include "shared/orb/frame_from_up.h"
 
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 #include "gow1/engine/instance.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/mem/heap.h"

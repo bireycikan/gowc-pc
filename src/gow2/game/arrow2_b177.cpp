@@ -2,7 +2,7 @@
 #include <cmath>
 #include "gow1/engine/object.h"
 #include "gow1/engine/c13_part.h"
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 #include "gow2/game/effect_handle2.h"
 #include "gow2/game/vtables2.h"
 

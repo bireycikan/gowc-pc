@@ -1,6 +1,6 @@
 #include <cstring>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//core/behavior_types.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/pooled_server.h"

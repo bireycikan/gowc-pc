@@ -9,7 +9,7 @@
 #include "gow1/render/technique.h"
 #include "gow1/render/view.h"
 #include "sdk/ps3_api.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 extern "C" {
 extern gowc::u8 g_00826d48;

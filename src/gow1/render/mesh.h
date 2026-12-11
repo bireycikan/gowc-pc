@@ -3,7 +3,7 @@
 #include "gow1/assets/asset_handle.h"
 #include "gow1/render/gcm_heap.h"
 #include "gow1/render/shared_count.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::core {
 struct Reader;

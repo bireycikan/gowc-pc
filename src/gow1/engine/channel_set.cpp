@@ -1,6 +1,6 @@
 #include "gow1/engine/channel_set.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 
 #include <cstring>
 

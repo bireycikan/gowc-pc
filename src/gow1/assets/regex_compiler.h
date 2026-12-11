@@ -2,7 +2,7 @@
 #include "gow1/assets/c_ctype.h"
 #include "gow1/assets/regex_engine.h"
 #include "gow1/assets/regex_support.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::assets {
 

@@ -1,6 +1,6 @@
 #include "gow1/engine/lazy_registry.h"
 
-#include "sdk/ps3std/alloc.h"
+#include "sdk/libc/ps3std/alloc.h"
 
 namespace gowc::engine {
 

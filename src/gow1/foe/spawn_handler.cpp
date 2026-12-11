@@ -7,7 +7,7 @@
 #include "gow1/engine/script_vm.h"
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/game/script_entities.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::bep<gowc::vfs::TweakTemplate> g_00535134;

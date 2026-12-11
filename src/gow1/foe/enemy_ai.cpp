@@ -24,7 +24,7 @@
 #include "gow1/rope/creature.h"
 #include "gow1/rope/bmi.h"
 #include "gow1/vfs/tweak_template.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/game/player_aim_b.h"
 
 extern "C" {

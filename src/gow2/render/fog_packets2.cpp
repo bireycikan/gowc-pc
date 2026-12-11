@@ -1,7 +1,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "engine/game/view_packets.h"
+#include "shared/game/view_packets.h"
 #include "gow1/render/vif_packet.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"

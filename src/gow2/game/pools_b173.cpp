@@ -1,5 +1,5 @@
 #include "gowc/types.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include "gowc/arena.h"
 #include <chrono>
 #include <cstdio>

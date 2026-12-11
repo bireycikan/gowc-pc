@@ -2,8 +2,8 @@
 
 #include "gow1/mem/heap.h"
 #include "gow1/render/dinkum_vector.h"
-#include "sdk/ps3std/exception.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/ps3std/exception.h"
+#include "sdk/libc/cxxrt.h"
 
 namespace gowc::component {
 

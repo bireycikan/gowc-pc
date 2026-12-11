@@ -6,7 +6,7 @@
 #include "gow1/render/compiled_shader.h"
 #include "gow1/render/gfx.h"
 #include "gow1/render/shader_hashes.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::render {
 

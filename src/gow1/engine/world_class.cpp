@@ -4,8 +4,8 @@
 #include <cmath>
 #include <cstring>
 #include <utility>
-#include "sdk/cxxrt.h"
-#include "sdk/libc.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/libc.h"
 #include "gow1//engine/frame_registry.h"
 #include "gow1/render/video.h"
 #include "gow1/render/vif_packet.h"
@@ -16,13 +16,13 @@
 #include "gow1/engine/rb_tree.h"
 #include "gow1/engine/system_class.h"
 #include "gow1/engine/world_level.h"
-#include "engine/engine/c30_level.h"
+#include "shared/engine/c30_level.h"
 #include "gow1/engine/collision.h"
 #include "gow1/engine/model.h"
 #include "gow1/game/hfsm.h"
 #include "gow1/engine/anim_swap.h"
 #include "gow1/engine/name_hash.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/render/view.h"
 #include "gow1/render/material.h"
 #include "gow1/core/behavior_types.h"

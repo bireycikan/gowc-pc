@@ -5,14 +5,14 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "engine/engine/flash_values.h"
+#include "shared/engine/flash_values.h"
 #include "gow1/core/ps2clock.h"
 #include "gow1/engine/flash_movie.h"
 #include "gow1/engine/flash_player.h"
 #include "gow1/engine/name_hash.h"
 #include "gow1/engine/util_rng.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_0069e7e8[0x40];

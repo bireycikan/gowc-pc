@@ -1,7 +1,7 @@
 #include "gow2/boot/boot.h"
-#include "engine/mem/heap.h"
-#include "sdk/cxxrt.h"
-#include "sdk/fios/fios.h"
+#include "shared/mem/heap.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/fs/fios/fios.h"
 
 namespace gowc::assets { void bounds_static_init(); }
 namespace gowc::boot { void data_static_init_000ff5e8(); }

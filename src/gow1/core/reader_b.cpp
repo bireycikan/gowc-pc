@@ -5,8 +5,8 @@
 #include "gow1/core/stream.h"
 #include "gow1/mem/heap.h"
 #include "gow1/assets/asset_path.h"
-#include "sdk/ps3std/vector.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/vector.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::core {
 

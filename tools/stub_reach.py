@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAMES = ('gow1', 'gow2')
-SOURCE_DIRS = ('src/gow1/', 'src/gow2/', 'src/engine/')
+SOURCE_DIRS = ('src/gow1/', 'src/gow2/', 'src/shared/')
 STORAGE = re.compile(r'alignas\(16\) unsigned char (g_[0-9a-f]{8})\[0x([0-9a-f]+)\]')
 ALIAS = re.compile(r'\.set (g_[0-9a-f]{8}), (g_[0-9a-f]{8})(?:\+0x([0-9a-f]+))?"')
 EXTERNAL = re.compile(r'^@(g_[0-9a-f]{8}) = external (?:dso_local )?(?:local_unnamed_addr )?(?:global|constant) (.*?)'

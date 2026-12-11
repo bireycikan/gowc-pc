@@ -1,7 +1,7 @@
 #include "gowc/types.h"
 #include "gow2/engine/dyna_desc.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 
 extern "C" {
 extern gowc::u8 g_0058dde4[];

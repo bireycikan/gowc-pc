@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/ps3std/exception.h"
 
 namespace gowc::render {
 

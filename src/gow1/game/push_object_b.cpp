@@ -9,7 +9,7 @@
 #include "gow1/foe/actor_util.h"
 #include "gow1/rope/creature.h"
 #include "gow1/vfs/tweak_template.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 #include <bit>
 #include <cmath>

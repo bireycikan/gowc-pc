@@ -15,7 +15,7 @@
 #include "gow1/engine/util_rng.h"
 #include "gow1/game/level_system.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_player_obj;

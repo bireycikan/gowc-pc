@@ -7,7 +7,7 @@
 #include "gow1/render/mesh.h"
 #include "gow1/render/model_shader.h"
 #include "gow1/render/shader_path.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 
 extern "C" {
 extern gowc::u8 g_006b6490[];

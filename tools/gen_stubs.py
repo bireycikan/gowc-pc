@@ -9,7 +9,7 @@ from ps3elf import Elf
 import progress
 
 ELF = {'gow1': 'GOW1.elf', 'gow2': 'GOW2.elf', 'gamesel': 'GAMESEL.elf', 'eboot': 'EBOOT.elf'}
-DIRS = {'gow1': ('src/gow1', 'src/engine'), 'gow2': ('src/gow2',)}
+DIRS = {'gow1': ('src/gow1', 'src/shared'), 'gow2': ('src/gow2',)}
 FN = re.compile(r'\bfn_([0-9a-f]{8})\b')
 GV = re.compile(r'\bg_([0-9a-f]{8})\b')
 GMAP_CHECKED = {0x006d03ec: 0x008223e4,
@@ -64,7 +64,7 @@ def sdk_names(game):
 
 def gow2_shared():
     out = []
-    for dp, _, files in os.walk(os.path.join(ROOT, 'src', 'engine')):
+    for dp, _, files in os.walk(os.path.join(ROOT, 'src', 'shared')):
         out += [os.path.join(dp, f) for f in files if f.endswith(('.cpp', '.h', '.inc'))]
     p = os.path.join(ROOT, 'src', 'gow2', 'shared_files.txt')
     if os.path.exists(p):

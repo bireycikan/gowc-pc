@@ -5,7 +5,7 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/game/hfsm.h"
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 using gowc::engine::ObjClass;

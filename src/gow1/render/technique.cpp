@@ -7,9 +7,9 @@
 #include "gow1/render/draw_context.h"
 #include "gow1/render/draw_list.h"
 #include "gow1/render/gfx.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 #include "sdk/ps3_api.h"
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 namespace gowc::render {
 

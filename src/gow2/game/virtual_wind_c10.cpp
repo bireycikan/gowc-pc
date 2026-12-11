@@ -4,7 +4,7 @@
 #include "gow1/engine/model.h"
 #include "gow1/engine/model_obj.h"
 #include "gow1/engine/object.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include "gow2/engine/wind2.h"
 
 extern "C" {

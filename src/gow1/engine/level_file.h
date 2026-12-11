@@ -1,6 +1,6 @@
 #pragma once
 #include "gowc/types.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 
 namespace gowc::mem { struct Heap; }
 

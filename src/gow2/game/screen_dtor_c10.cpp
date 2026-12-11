@@ -1,6 +1,6 @@
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00577968;

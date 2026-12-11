@@ -1,4 +1,4 @@
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/ps3std/exception.h"
 #include "gow1/game/std_string.h"
 
 #include <cstring>

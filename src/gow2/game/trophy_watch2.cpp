@@ -1,6 +1,6 @@
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_0058e340[0x10];

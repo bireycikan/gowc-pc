@@ -24,7 +24,7 @@
 #include "gow1/vfs/vfs.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/game/combat_ctl.h"
 #include "gow1/game/player.h"
 #include "gow1/engine/coll_query.h"

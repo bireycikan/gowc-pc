@@ -1,8 +1,8 @@
 #pragma once
 #include "gowc/types.h"
 #include "gow1/game/std_string.h"
-#include "sdk/ps3std/tree.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/tree.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::core {
 

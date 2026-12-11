@@ -21,8 +21,8 @@
 #include "gow1/engine/name_hash.h"
 #include "gow1/game/hfsm.h"
 #include "gow1/game/listener.h"
-#include "engine/game/watched_xform.h"
-#include "engine/game/hero_water_fx.h"
+#include "shared/game/watched_xform.h"
+#include "shared/game/hero_water_fx.h"
 #include "gow1/game/player.h"
 #include "gow1/fx/particle_iter.h"
 #include "gow1/engine/util_rng.h"
@@ -31,7 +31,7 @@
 #include "gow1/mem/heap.h"
 #include "gow2/engine/dyna_desc.h"
 #include "gow2/game/follow_cam2.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00576838;

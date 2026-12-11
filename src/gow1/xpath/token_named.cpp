@@ -4,7 +4,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/shared_count.h"
 #include "gow1/xpath/xpath.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 namespace gowc::ps3std {
 void token_flag_or(void* self);

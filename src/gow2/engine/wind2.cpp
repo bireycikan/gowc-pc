@@ -3,7 +3,7 @@
 #include <cstring>
 
 #include "gow1/render/video.h"
-#include "engine/engine/c13_motion.h"
+#include "shared/engine/c13_motion.h"
 #include "gow1/core/trig.h"
 #include "gow1/engine/object.h"
 #include "gow1/engine/util_rng.h"

@@ -1,6 +1,6 @@
 #include <utility>
 
-#include "engine/engine/c30_level.h"
+#include "shared/engine/c30_level.h"
 
 extern "C" {
 using gowc::engine::ObjClass;

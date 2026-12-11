@@ -1,6 +1,6 @@
 #include "gow1/render/vif_packet.h"
 #include "gow1/render/video.h"
-#include "engine/game/view_packets.h"
+#include "shared/game/view_packets.h"
 
 extern "C" {
 extern gowc::be<gowc::s32> g_0056b900, g_0056b904, g_0056b908;

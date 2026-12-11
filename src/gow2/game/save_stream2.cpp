@@ -5,7 +5,7 @@
 #include "gow1/engine/object.h"
 #include "gow1/game/script_entities.h"
 #include "gow2/game/level_system2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_00578810[];

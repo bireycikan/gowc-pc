@@ -1,6 +1,6 @@
 #include <cstring>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//game/statics.h"
 #include "gow1/game/script_entities.h"
 #include "gow1/game/level_system.h"

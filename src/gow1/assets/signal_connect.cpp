@@ -2,7 +2,7 @@
 
 #include "gow1/assets/std_error.h"
 #include "gow1/mem/heap.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 namespace gowc::assets {
 

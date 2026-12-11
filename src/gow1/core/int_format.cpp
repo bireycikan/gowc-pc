@@ -5,7 +5,7 @@
 #include <new>
 
 #include "gowc/types.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 extern "C" char g_00562738[];
 extern "C" char g_00563738[];

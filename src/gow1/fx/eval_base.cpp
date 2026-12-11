@@ -1,6 +1,6 @@
 #include "gow1/fx/eval.h"
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 namespace gowc::fx {
 

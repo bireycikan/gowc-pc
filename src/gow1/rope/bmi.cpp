@@ -16,7 +16,7 @@
 #include "gow1/game/bmi.h"
 #include "gow1/game/game_object.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/game/combat_ctl.h"
 #include "gow1/game/camera_target.h"
 #include "gow1/game/script_entities.h"

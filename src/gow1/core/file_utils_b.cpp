@@ -3,7 +3,7 @@
 #include "gow1/core/log.h"
 #include "gow1/game/std_string.h"
 #include "sdk/ps3_api.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 extern "C" {
 void* fn_0031b530(const char* name, const char* mode);

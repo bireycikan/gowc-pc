@@ -7,8 +7,8 @@
 #include "gow1/game/listener.h"
 #include "gow1/mem/heap.h"
 #include "gow2/engine/dyna_desc.h"
-#include "sdk/cxxrt.h"
-#include "sdk/libc.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/libc.h"
 #include <cstdio>
 #include "gow2/game/creature_slots2.h"
 #include "gow2/game/saved_objs2.h"

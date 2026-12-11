@@ -1,6 +1,6 @@
 #pragma once
 #include "gow1/render/dinkum_tree.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 namespace gowc::render {
 

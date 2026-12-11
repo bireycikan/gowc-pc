@@ -9,7 +9,7 @@
 #include "gow1/render/view.h"
 #include "gow1/game/actor.h"
 #include "gow1/render/video.h"
-#include "engine/game/watched_xform.h"
+#include "shared/game/watched_xform.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00577518;

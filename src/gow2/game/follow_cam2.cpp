@@ -17,7 +17,7 @@
 #include "gow1/game/hero_camera.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow2/game/follow_cam2.h"
 #include "gow2/engine/coll2.h"
 #include "gow2/render/effects.h"

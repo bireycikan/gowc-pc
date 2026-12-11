@@ -1,13 +1,13 @@
 #include <cstring>
 #include <utility>
 
-#include "engine/engine/sound_ref.h"
+#include "shared/engine/sound_ref.h"
 #include "gow1/engine/camera.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/name_hash.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::engine {
 

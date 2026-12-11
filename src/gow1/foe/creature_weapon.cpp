@@ -3,7 +3,7 @@
 #include <cstring>
 #include <initializer_list>
 
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/foe/actor_util.h"
 #include "gow1/foe/combat_ctl.h"
 #include "gow1/foe/enemy_ai_util.h"

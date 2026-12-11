@@ -1,8 +1,8 @@
 #include <cstring>
 
-#include "engine/mem/heap.h"
-#include "sdk/libc.h"
-#include "sdk/mspace.h"
+#include "shared/mem/heap.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/mspace.h"
 
 namespace gowc::mem {
 

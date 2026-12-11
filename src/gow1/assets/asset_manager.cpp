@@ -7,8 +7,8 @@
 
 #include "gow1/mem/heap.h"
 #include "gowc/arena.h"
-#include "gow1/platform/media.h"
-#include "sdk/libc.h"
+#include "gow1/system/media.h"
+#include "sdk/libc/libc.h"
 #include "sdk/ps3_api.h"
 
 

@@ -8,7 +8,7 @@
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/render/view.h"
 
 namespace gowc::math {

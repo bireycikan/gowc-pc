@@ -1,9 +1,9 @@
-#include "engine/render/draw_passes_shared.h"
+#include "shared/render/draw_passes_shared.h"
 #include <bit>
 #include <cmath>
 #include <cstring>
 
-#include "engine/engine/c13_motion.h"
+#include "shared/engine/c13_motion.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/camera.h"
 #include "gow1/engine/object.h"

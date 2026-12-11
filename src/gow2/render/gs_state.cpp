@@ -1,6 +1,6 @@
 #include "gow1/engine/object.h"
 #include "gow1/engine/material_pages.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include <cstring>
 #include <initializer_list>
 

@@ -5,7 +5,7 @@
 #include "gow1/game/level_system.h"
 #include "gow1/game/player.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/sound/sound_init.h"
 
 extern "C" {

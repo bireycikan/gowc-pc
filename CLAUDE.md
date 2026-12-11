@@ -21,7 +21,7 @@ God of War Collection PC: a native Windows port of God of War and God of War II 
 
 Folders:
 
-- `src/engine/`: code both games share, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code. `src/sdk/`: PC versions of the PS3 libraries. `src/platform/`: the Windows side (D3D12 renderer, window, input, settings, PC menus). `src/gamesel/`: the launcher. `include/gowc/`: core types and the memory arena.
+- `src/shared/`: decompiled code moved out of GOW1 for both games, compiled once per game. `src/gow1/`, `src/gow2/`: per-game code, the game's own PS3-side system code in each one's `system/`. `src/sdk/`: PC versions of the PS3 libraries, one folder per library. `src/platform/`: the Windows side (`window/`, `render/` for D3D12, `input/`, `ui/` for the PC menus, settings, the game copy). `src/gamesel/`: the launcher. `src/gowc/`: core types and the memory arena.
 - `src/gow1/gen/`, `src/gow2/gen/`: link stubs written by the decompilation tools.
 - `tools/`: the decompilation tools (Python) and the comment remover. `tools/tests/`: the tools' tests.
 - `work/`: decompilation inputs and outputs (decrypted ELFs, function tables), made from the user's own copy. Not in git.
@@ -39,7 +39,7 @@ Folders:
 
 Each fact lives in one place; other docs link to it instead of repeating it:
 
-- binding rules → this file · playing, settings and building → [README](README.md) · how the port works → [architecture](docs/ARCHITECTURE.md) · how code is decompiled → [decompilation guide](docs/DECOMP_GUIDE.md) · the game copy → [game copy](docs/GAME_COPY.md) · milestones → [ROADMAP](ROADMAP.md) · goals, steps, decisions and reasons per milestone → [plans](docs/plans/) · everything left to do, in-game checks, user decisions and hypotheses to confirm → [TODO](TODO.md) · what the PS3 code does → the code itself (names, address tags, offset checks) · changes a player notices → [CHANGELOG](CHANGELOG.md)
+- binding rules → this file · playing, settings and building → [README](README.md) · how the port works → [architecture](docs/ARCHITECTURE.md) · how code is decompiled → [decompilation guide](docs/DECOMP_GUIDE.md) · the game copy → [game copy](docs/GAME_COPY.md) · what a PS3 executable holds before it is decompiled (layout, sharing between the games) → [surveys](docs/surveys/) · milestones → [ROADMAP](ROADMAP.md) · goals, steps, decisions and reasons per milestone → [plans](docs/plans/) · everything left to do, in-game checks, user decisions and hypotheses to confirm → [TODO](TODO.md) · what the PS3 code does → the code itself (names, address tags, offset checks) · changes a player notices → [CHANGELOG](CHANGELOG.md)
 
 How docs are written:
 
@@ -73,7 +73,7 @@ The game code has no automated tests yet (TODO, User decisions); the tools' test
 
 - All three exes build, and the lines the change touches add no compiler warnings.
 - A change to a tool ships with its tests in the same step, and the tools' tests pass.
-- A change to code both games run (`src/engine/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked for both games.
+- A change to code both games run (`src/shared/`, `src/sdk/`, `src/platform/` and the GOW1 files the gow2 target compiles too) is built and checked for both games.
 - Changed decompiled code is read against the PS3 disassembly of each game it runs in when `work/bin/` has the ELFs; without them, the TODO says the change was not checked against it.
 - Changed PC code is read against the official docs it relies on (Following the docs).
 - What the change does in game is an in-game check in the TODO (critical rule 4), with the frame rate cap it needs: many port bugs show only with an unlocked frame rate. A step and a milestone are done once their code is checked; their in-game checks wait in the TODO.

@@ -34,8 +34,10 @@ unsigned 16, `lbz` unsigned 8 (`extsb` makes it signed). `fdiv/fmul/fadd` (no `s
 
 ## Where code goes
 
-- `src/gow1/<subsystem>/<file>.{h,cpp}`; GOW2-only code in `src/gow2/<subsystem>/`. Code both games share
-  stays where it is for now (see "Code both games share"); `src/engine/` is for later moves.
+- GOW1 code in `src/gow1/<subsystem>/`, GOW2-only code in `src/gow2/<subsystem>/`, code moved out of GOW1 for
+  both games in `src/shared/<subsystem>/`. Shared GOW1 code stays where it is (see "Code both games share").
+- The game's own PS3-side system code (media, pads, trophies, sysutil) goes in a `system/` subsystem, apart from
+  the Windows side in `src/platform/`.
 - Namespace `gowc::<subsystem>` (e.g. `gowc::xml`, `gowc::fios`, `gowc::snd`).
 - One subsystem per directory.
 
@@ -89,7 +91,7 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
   name (`--target gow2`).
 - **Per-game globals.** Code names PS3 globals; each game's executable has its own instance, so a named
   global in a shared file needs nothing. Its GOW2 address goes on its tag line (`@gow1 X @gow2 Y`, Y from
-  gmap.tsv) when known. Placeholders keep GOW1 addresses in shared GOW1 files and in `src/engine`
+  gmap.tsv) when known. Placeholders keep GOW1 addresses in shared GOW1 files and in `src/shared`
   (`g_<gow1 address>`): gen_stubs gow2 fills their storage with the bytes of the GOW2 counterpart (gmap.tsv;
   inside a mapped constant pool the same offset when the bytes agree). In `src/gow2` placeholders use GOW2
   addresses. A name used in both domains is an error.
@@ -130,7 +132,7 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
 
 ## Types and memory layout
 
-`include/gowc/types.h`: `u8..u64 s8..s64 f32 f64`, `be<T>` (big-endian field), `bep<T>` (big-endian
+The core types header in `src/gowc/`: `u8..u64 s8..s64 f32 f64`, `be<T>` (big-endian field), `bep<T>` (big-endian
 32-bit pointer field, behaves like `T*`), `ptr<T>(u32)`, `addr_of(p)`, `GOWC_OFFSET`, `GOWC_SIZE`.
 
 **Every game struct keeps its exact PS3 layout**: `be<>` for scalars, `bep<>` for pointers, `u8`/`char`
@@ -203,16 +205,16 @@ GOW2 stubs of shared GOW1 files hold the bytes of the GOW2 global that matches e
 matches from `work/gow2/gmap.tsv`, or without it from the notes the GOW2 stubs already carry.
 
 PS3 system functions (cellFs*, sys_lwmutex_*, cellSpurs*, ...): call them by their SDK name, declared in
-`src/sdk/ps3_api.h` (add a declaration there if it is missing - one line, the SDK signature). They are
-implemented natively in `src/sdk/` (tagged `// @sdk name`); gen_stubs stubs the ones not implemented yet.
+the import header at the top of `src/sdk/` (add a declaration there if it is missing - one line, the SDK
+signature). They are implemented natively in `src/sdk/`, one folder per library, (tagged `// @sdk name`); gen_stubs stubs the ones not implemented yet.
 Inline system calls (`sc` with r11 = number) also map to their SDK function (e.g. 0x93 =
 `sys_time_get_timebase_frequency`).
 
 ## SPURS and SPU programs
 
-SPURS is re-implemented natively in `src/sdk/spurs.{h,cpp}` (SDK names, PS3 object sizes; the port keeps its
+SPURS is re-implemented natively in `src/sdk/` (SDK names, PS3 object sizes; the port keeps its
 state in a side table). Every SPU program is decompiled to C++ and described by a `const gowc::ps3::SpuProgram`
-(`spu_<name>`, declared in spurs.h); where the PS3 code passed the address of an embedded SPU ELF to
+(`spu_<name>`, declared with SPURS); where the PS3 code passed the address of an embedded SPU ELF to
 `cellSpursCreateTask`, pass `&spu_<name>`. A task runs on its own host thread; its code calls
 `gowc::ps3::spurs_task::*` (task id, argument, exit, LFQueue pop/push) and the same event-flag functions as
 the PPU. DMA between local store and main memory becomes `memcpy` (PS3 addresses are host addresses).
@@ -222,14 +224,14 @@ the PPU. DMA between local store and main memory becomes `memcpy` (PS3 addresses
 The games link Dinkumware's libc/libstdc++. String/memory functions (`strlen`, `memcpy`, `strncmp`, ...)
 become the host C runtime calls. `malloc`/`free` family → `gowc::sdk::malloc` etc. `printf`-style debug
 output → `gowc::log`. Template instantiations of std containers inside game code operate on PS3-layout
-containers; until `src/sdk/ps3std/` exists, write the container struct out explicitly (e.g. a vector is
-`bep<T> first, last, end` - check the offsets in the code).
+containers: use the PS3-layout containers under `src/sdk/`, and write out one that is not there yet (e.g. a
+vector is `bep<T> first, last, end` - check the offsets in the code).
 
 ## Done means
 
 1. Every function in your range is tagged in `src/` (`python tools/progress.py`), including tiny ones,
    dead ones, thunks and static-init wrappers.
 2. Your files compile. To check them without the full build (bash):
-   `export PATH="/c/msys64/clang64/bin:$PATH"; for f in src/gow1/<yours>/*.cpp; do clang++ -std=c++20 -fsyntax-only -Wall -Wno-unused-variable -Wno-unused-function -fno-strict-aliasing -Iinclude -Isrc -DGOWC_GAME=1 "$f" || echo "FAIL $f"; done`
+   `export PATH="/c/msys64/clang64/bin:$PATH"; for f in src/gow1/<yours>/*.cpp; do clang++ -std=c++20 -fsyntax-only -Wall -Wno-unused-variable -Wno-unused-function -fno-strict-aliasing -Isrc -DGOWC_GAME=1 "$f" || echo "FAIL $f"; done`
 3. `python tools/srcnames.py` was run.
 4. All three exes build (CLAUDE.md, Testing).

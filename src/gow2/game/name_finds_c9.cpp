@@ -1,6 +1,6 @@
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_0058d7cc[0x14];

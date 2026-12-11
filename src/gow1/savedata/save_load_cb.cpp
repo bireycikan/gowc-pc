@@ -1,10 +1,10 @@
 #include <cstring>
 
 #include "gow1/core/log.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 #include "gow1/savedata/save_data.h"
 #include "sdk/ps3_api.h"
-#include "sdk/savedata.h"
+#include "sdk/sysutil/savedata.h"
 
 namespace gowc::game {
 

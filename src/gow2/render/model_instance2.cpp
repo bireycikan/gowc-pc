@@ -5,7 +5,7 @@
 #include "gow1/render/mesh.h"
 #include "gow1/render/model_instance.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_006b8a08[];

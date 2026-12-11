@@ -1,7 +1,7 @@
 #include "gowc/types.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "sdk/ps3_api.h"
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 extern "C" gowc::bep<void> g_00810340;
 

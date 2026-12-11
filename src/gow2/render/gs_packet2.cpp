@@ -4,7 +4,7 @@
 #include "gow1/render/shader_path.h"
 #include "gow1/render/draw_context.h"
 #include "gow1/render/model_shader.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 
 namespace gowc::render {
 

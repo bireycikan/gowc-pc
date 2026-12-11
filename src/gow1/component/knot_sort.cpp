@@ -1,7 +1,7 @@
 #include "gow1/component/knot_sort.h"
 
 #include "gow1/render/dinkum_sort.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/ps3std/exception.h"
 
 namespace gowc::component {
 

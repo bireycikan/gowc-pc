@@ -9,7 +9,7 @@
 #include "gow1/render/effect_file.h"
 #include "gow1/render/effect_vectors.h"
 #include "gow1/component/component_type_base.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 
 namespace gowc::core {

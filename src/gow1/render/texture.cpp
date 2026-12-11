@@ -2,7 +2,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//assets/embedded_asset.h"
 #include "gow1/core/log.h"
 #include "gow1/mem/heap.h"

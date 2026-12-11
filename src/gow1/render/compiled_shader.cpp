@@ -11,8 +11,8 @@
 #include "gow1/render/gfx.h"
 #include "gow1/render/shader_vectors.h"
 #include "gowc/arena.h"
-#include "sdk/gcm_inline.h"
-#include "sdk/libc.h"
+#include "sdk/gcm/gcm_inline.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::render {
 

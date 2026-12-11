@@ -1,6 +1,6 @@
 #include <cstring>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//vfs/tweak_template.h"
 #include "gowc/arena.h"
 #include "gow1/vfs/variables.h"

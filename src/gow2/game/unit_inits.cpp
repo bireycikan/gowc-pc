@@ -1,6 +1,6 @@
-#include "engine/game/watched_xform.h"
+#include "shared/game/watched_xform.h"
 #include "gowc/types.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include "gow1/assets/asset_handle.h"
 #include "gow1/core/behavior_types.h"
 #include "gow1/core/trig.h"

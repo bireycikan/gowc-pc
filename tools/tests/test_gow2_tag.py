@@ -95,23 +95,23 @@ class Retag(unittest.TestCase):
 
     def test_promotes_open_tag_when_pair_closes(self):
         line = '// @gow1 00001000 @gow2-open 00002000'
-        out, tot, diffs = run({'src/engine/a.cpp': line}, {0x1000: [0x2000]}, {0x2000: 'closed'}, {0x1000}, {0x2000})
-        self.assertEqual(out['src/engine/a.cpp'], '// @gow1 00001000 @gow2 00002000')
+        out, tot, diffs = run({'src/shared/a.cpp': line}, {0x1000: [0x2000]}, {0x2000: 'closed'}, {0x1000}, {0x2000})
+        self.assertEqual(out['src/shared/a.cpp'], '// @gow1 00001000 @gow2 00002000')
         self.assertEqual((tot['sync'], len(diffs)), (1, 1))
 
     def test_reports_added_global_tags_in_the_same_run(self):
         line = 'int g;   // @gow1 00500000'
-        out, tot, diffs = run({'src/engine/a.cpp': line}, gdata={0x500000: 0x600000})
-        self.assertEqual(out['src/engine/a.cpp'], 'int g;   // @gow1 00500000 @gow2 00600000')
+        out, tot, diffs = run({'src/shared/a.cpp': line}, gdata={0x500000: 0x600000})
+        self.assertEqual(out['src/shared/a.cpp'], 'int g;   // @gow1 00500000 @gow2 00600000')
         self.assertEqual((tot['add'], len(diffs)), (1, 1))
 
     def test_adds_no_gow2_tag_inside_gow1_only_block(self):
         text = '#if GOWC_GAME == 1\nint g;   // @gow1 00500000\n#else\nint g;   // @gow2 00700000\n#endif'
-        out, tot, _ = run({'src/engine/a.cpp': text}, gdata={0x500000: 0x600000})
-        self.assertEqual(out['src/engine/a.cpp'], text)
+        out, tot, _ = run({'src/shared/a.cpp': text}, gdata={0x500000: 0x600000})
+        self.assertEqual(out['src/shared/a.cpp'], text)
 
     def test_adds_no_global_tag_already_written_elsewhere(self):
-        texts = {'src/engine/a.cpp': 'int g;   // @gow1 00500000', 'src/gow2/b.cpp': 'int h;   // @gow2 00600000'}
+        texts = {'src/shared/a.cpp': 'int g;   // @gow1 00500000', 'src/gow2/b.cpp': 'int h;   // @gow2 00600000'}
         out, tot, _ = run(texts, gdata={0x500000: 0x600000})
         self.assertEqual(out, texts)
 

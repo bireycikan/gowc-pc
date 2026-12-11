@@ -1,4 +1,4 @@
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 #include <new>
 

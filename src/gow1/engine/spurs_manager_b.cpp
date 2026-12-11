@@ -4,7 +4,7 @@
 #include "gowc/types.h"
 #include "platform/time.h"
 #include "sdk/ps3_api.h"
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 #include <atomic>
 

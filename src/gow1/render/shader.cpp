@@ -1,4 +1,4 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//render/shader.h"
 
 #include <cstring>
@@ -14,8 +14,8 @@
 #include "gow1/render/mesh.h"
 #include "gow1/render/shader_hashes.h"
 #include "gow1/render/shader_path.h"
-#include "sdk/gcm_inline.h"
-#include "sdk/libc.h"
+#include "sdk/gcm/gcm_inline.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 

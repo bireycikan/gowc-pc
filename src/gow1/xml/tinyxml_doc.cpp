@@ -3,7 +3,7 @@
 #include <cstring>
 
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1/xml/iostream.h"
 #include "gow1/xml/tinyxml.h"
 

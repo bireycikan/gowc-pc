@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include "engine/engine/particle_forces.h"
+#include "shared/engine/particle_forces.h"
 #include "gow1/engine/object.h"
 
 namespace gowc::engine {

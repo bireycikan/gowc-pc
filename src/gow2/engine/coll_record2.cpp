@@ -4,13 +4,13 @@
 #include <initializer_list>
 #include <utility>
 
-#include "engine/engine/coll_fields.h"
+#include "shared/engine/coll_fields.h"
 #include "gowc/arena.h"
 #include "gow1/engine/collision.h"
 #include "gow1/engine/coll_sheet.h"
 #include "gow2/engine/coll_shape2.h"
 #include "gow2/engine/coll2.h"
-#include "engine/engine/sheet_cache.h"
+#include "shared/engine/sheet_cache.h"
 #include "gow1/engine/level_file.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"
@@ -18,8 +18,8 @@
 #include "gow1/render/view.h"
 #include "gow1/render/video.h"
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
-#include "sdk/libc.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern const gowc::u8 g_004bd228[];

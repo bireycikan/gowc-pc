@@ -23,7 +23,7 @@
 #include "gow1/game/script_entities.h"
 #include "gow1/foe/actor_util.h"
 #include "gow1/foe/fight_grid.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 #include "gow1/rope/creature.h"
 #include "gow1/vfs/tweak_template.h"
 

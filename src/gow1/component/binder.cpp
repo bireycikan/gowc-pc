@@ -6,8 +6,8 @@
 #include <cstring>
 
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/ps3std/exception.h"
 
 extern "C" {
 extern char g_00491d70[];

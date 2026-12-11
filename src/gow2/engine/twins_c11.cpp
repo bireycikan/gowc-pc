@@ -5,7 +5,7 @@
 #include "gow1/engine/object.h"
 #include "gow1/engine/world_level.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 #include "gow1/render/draw_context.h"
 #include "gow1/sound/sound_init.h"
 #include "platform/exit_trace.h"

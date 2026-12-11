@@ -13,8 +13,8 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/game/script_handlers.h"
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
-#include "sdk/libc.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::bep<void> g_0053a6b4;

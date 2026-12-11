@@ -2,8 +2,8 @@
 
 #include <cstring>
 
-#include "sdk/libc.h"
-#include "sdk/mspace.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/mspace.h"
 
 namespace gowc::mem {
 

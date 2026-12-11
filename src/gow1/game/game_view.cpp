@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//engine/camera.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/c4_object.h"

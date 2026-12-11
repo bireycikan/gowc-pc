@@ -5,7 +5,7 @@
 #include "gow1/assets/asset_handle.h"
 #include "gow1/render/draw_context.h"
 #include "gow1/render/mesh.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/mem/heap.h"
 
 extern "C" {

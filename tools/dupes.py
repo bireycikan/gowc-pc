@@ -41,7 +41,7 @@ def shape(addr):
 def main():
     done = progress.tags()[GAME]
     used = set()
-    for dp, _, fs in [w for d in ('src/' + GAME, 'src/engine') for w in os.walk(os.path.join(ROOT, d))]:
+    for dp, _, fs in [w for d in ('src/' + GAME, 'src/shared') for w in os.walk(os.path.join(ROOT, d))]:
         if os.sep + 'gen' in dp:
             continue
         for f in fs:

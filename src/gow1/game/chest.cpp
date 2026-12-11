@@ -13,7 +13,7 @@
 #include "gow1/game/script_entities.h"
 #include "gow1/mem/heap.h"
 #include "gow1/orb/health_orb.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/foe/combat_ctl.h"
 

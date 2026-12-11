@@ -9,7 +9,7 @@
 #include "gow2/game/level_system2.h"
 #include "gow2/render/effects.h"
 #include "gowc/types.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc {
 void not_decompiled(u32 ps3_addr);

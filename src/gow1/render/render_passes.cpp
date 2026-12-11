@@ -8,7 +8,7 @@
 #include "gow1/render/gfx.h"
 #include "gow1/render/shader_path.h"
 #include "gow1/render/view.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 #include "gow1/render/compiled_shader.h"
 #include "gow1/render/shader.h"
 #include "gow1/render/mesh.h"

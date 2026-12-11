@@ -1,8 +1,8 @@
 #include <cstring>
 
 #include "gow1/engine/object.h"
-#include "gow1/platform/trophy.h"
-#include "sdk/libc.h"
+#include "gow1/system/trophy.h"
+#include "sdk/libc/libc.h"
 
 extern "C" gowc::u8 g_0053aaa4[0x294];
 

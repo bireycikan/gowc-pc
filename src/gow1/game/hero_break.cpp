@@ -1,4 +1,4 @@
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//core/behavior_types.h"
 #include "gow1/game/hfsm.h"
 #include "gow1/mem/heap.h"

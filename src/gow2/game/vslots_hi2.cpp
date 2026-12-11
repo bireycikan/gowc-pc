@@ -2,7 +2,7 @@
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/object.h"
 #include "gow1/game/hfsm.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 
 using namespace gowc;
 using engine::Behaviour;

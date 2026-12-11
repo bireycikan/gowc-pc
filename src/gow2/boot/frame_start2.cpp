@@ -1,4 +1,4 @@
-#include "engine/render/frame_tables.h"
+#include "shared/render/frame_tables.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"

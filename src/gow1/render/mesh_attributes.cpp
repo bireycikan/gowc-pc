@@ -4,7 +4,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/mesh.h"
 #include "gow1/render/model_file.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::render {
 

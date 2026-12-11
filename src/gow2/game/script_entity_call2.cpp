@@ -8,11 +8,11 @@
 #include "gow1/engine/script_vm.h"
 #include "gow1/engine/util_rng.h"
 #include "gow1/engine/world_level.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow2/engine/pc_frames2.h"
 #include "gow2/game/level_system2.h"
-#include "engine/mem/heap.h"
-#include "sdk/libc.h"
+#include "shared/mem/heap.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_00570588[0x364];

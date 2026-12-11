@@ -7,7 +7,7 @@
 #include "gow1/game/hfsm.h"
 #include "gow1/mem/heap.h"
 #include "gow1/game/listener.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow2/engine/dyna_desc.h"
 #include <cmath>
 #include <cstring>

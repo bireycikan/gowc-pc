@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::render {
 

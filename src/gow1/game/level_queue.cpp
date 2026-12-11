@@ -20,7 +20,7 @@
 #include "gow1/engine/anim_swap.h"
 #include "gow1/engine/record_types.h"
 #include "gow1/render/view.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 

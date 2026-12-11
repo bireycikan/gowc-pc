@@ -3,8 +3,8 @@
 #include <cstring>
 
 #include "gow1/mem/heap.h"
-#include "sdk/ps3std/exception.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/exception.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::assets {
 

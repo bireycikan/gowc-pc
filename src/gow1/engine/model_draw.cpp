@@ -10,7 +10,7 @@
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/world_level.h"
-#include "engine/engine/mesh_vif_read.h"
+#include "shared/engine/mesh_vif_read.h"
 #include "gow1/engine/view_camera.h"
 #include "gow1/engine/light.h"
 #include "gow1/mem/frame_arena.h"

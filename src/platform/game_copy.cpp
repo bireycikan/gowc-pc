@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "gowc/arena.h"
-#include "sdk/iso_image.h"
+#include "sdk/fs/iso_image.h"
 
 namespace fs = std::filesystem;
 

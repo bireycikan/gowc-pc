@@ -16,9 +16,9 @@
 #include "gow1/render/shader_path.h"
 #include "gow1/render/technique.h"
 #include "gow1/render/view.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 #include "sdk/ps3_api.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 extern "C" {
 extern gowc::be<gowc::f32> g_0052b750;

@@ -7,7 +7,7 @@
 #include "gow1/core/trig.h"
 #include "gow1/game/combat_ctl.h"
 #include "gow1/engine/coll_query.h"
-#include "engine/game/frame_rows.h"
+#include "shared/game/frame_rows.h"
 
 extern "C" {
 extern gowc::u8 g_0052bbc0[0x2c];

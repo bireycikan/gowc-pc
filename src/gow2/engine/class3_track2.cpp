@@ -9,7 +9,7 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/video.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 

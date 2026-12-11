@@ -1,6 +1,6 @@
 #include "gow1/game/player.h"
 #include "gow1/game/player_aim_b.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 
 namespace gowc::game {
 

@@ -1,6 +1,6 @@
 #pragma once
 #include "gow1/assets/asset_handle.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::assets {
 

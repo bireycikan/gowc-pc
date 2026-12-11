@@ -8,9 +8,9 @@
 #include "gow1/component/type_reader.h"
 #include "gow1/render/dinkum_vector.h"
 #include "gow1/render/shared_count.h"
-#include "sdk/ps3std/alloc.h"
-#include "sdk/ps3std/exception.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/ps3std/alloc.h"
+#include "sdk/libc/ps3std/exception.h"
+#include "sdk/libc/cxxrt.h"
 
 namespace gowc::component {
 void component_lwmutex_create(ps3::sys_lwmutex_t* m);

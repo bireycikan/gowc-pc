@@ -5,7 +5,7 @@
 
 #include "gow1/core/log.h"
 #include "sdk/ps3_api.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::xpath {
 struct XPathStreamFlags;

@@ -17,10 +17,10 @@
 #include "gow1/render/draw_list.h"
 #include "gow1/render/gfx.h"
 #include "gow1/render/mesh.h"
-#include "sdk/gcm_inline.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/gcm/gcm_inline.h"
+#include "sdk/libc/ps3std/vector.h"
 #include "gow1/render/vif_packet.h"
-#include "engine/render/frame_tables.h"
+#include "shared/render/frame_tables.h"
 #include "gow2/engine/script_types.h"
 #include "gow2/render/effects.h"
 

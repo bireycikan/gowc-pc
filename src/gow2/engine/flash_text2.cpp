@@ -3,11 +3,11 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "engine/engine/flash_values.h"
+#include "shared/engine/flash_values.h"
 #include "gow1/engine/object.h"
 #include "gow1/render/view.h"
 #include "gow2/engine/flash_player2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_0056b918[0x30];

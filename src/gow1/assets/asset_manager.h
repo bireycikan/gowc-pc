@@ -1,9 +1,9 @@
 #pragma once
 #include "gow1/assets/asset_handle.h"
 #include "gow1/render/shared_count.h"
-#include "sdk/ps3std/string.h"
-#include "sdk/ps3std/tree.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/string.h"
+#include "sdk/libc/ps3std/tree.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::assets {
 

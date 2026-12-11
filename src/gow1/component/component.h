@@ -1,8 +1,8 @@
 #pragma once
 #include "gowc/types.h"
 #include "gow1/render/shared_count.h"
-#include "sdk/ps3std/string.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/string.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::xml {
 struct TiXmlElement;

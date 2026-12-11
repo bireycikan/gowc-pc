@@ -1,7 +1,7 @@
 #include "gowc/types.h"
 #include "gow1/render/gs_layout.h"
 #include "gow1/render/gs_texture.h"
-#include "engine/render/draw_passes_shared.h"
+#include "shared/render/draw_passes_shared.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00823d3c;

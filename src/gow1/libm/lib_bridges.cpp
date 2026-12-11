@@ -1,6 +1,6 @@
 #include "gow1/libm/libm.h"
 #include "gowc/types.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/ps3std/exception.h"
 #include "gow1/assets/std_error.h"
 #include "gow1/component/type_reader.h"
 #include "gow1/assets/asset_handle.h"

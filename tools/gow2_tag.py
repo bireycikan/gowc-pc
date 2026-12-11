@@ -182,7 +182,7 @@ def retag(texts, to2, cls, funcs1, funcs2, gdata, built):
             if 'gow' not in text:
                 continue
             own = p.startswith('src/gow2/')
-            add = phase == 'add' and (p.startswith(('src/gow2/', 'src/engine/', 'src/sdk/', 'src/platform/'))
+            add = phase == 'add' and (p.startswith(('src/gow2/', 'src/shared/', 'src/sdk/', 'src/platform/'))
                                       or p in built)
             lines = text.split('\n')
             own2 = set() if own else gow2_only_lines(lines)

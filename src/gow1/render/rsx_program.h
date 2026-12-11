@@ -1,6 +1,6 @@
 #pragma once
 #include "gowc/types.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::render {
 

@@ -2,7 +2,7 @@
 #include "gowc/types.h"
 #include "gow1/engine/level_file.h"
 #include "gow1/engine/record_types.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 
 namespace gowc::mem { struct Heap; }
 

@@ -4,7 +4,7 @@
 
 #include "gow1/engine/object.h"
 #include "gow2/engine/coll2.h"
-#include "engine/game/frame_rows.h"
+#include "shared/game/frame_rows.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_006b9ce8;

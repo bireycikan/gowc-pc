@@ -5,9 +5,9 @@
 
 #include "gow1/assets/c_ctype.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
-#include "sdk/ps3std/ios_base.h"
-#include "sdk/ps3std/locale.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/ps3std/ios_base.h"
+#include "sdk/libc/ps3std/locale.h"
 
 namespace gowc::ps3std {
 void* mbstate_tls();

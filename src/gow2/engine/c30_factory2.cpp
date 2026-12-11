@@ -1,7 +1,7 @@
 #include <cstring>
 #include <utility>
 
-#include "engine/engine/c30_objects.h"
+#include "shared/engine/c30_objects.h"
 #include "gow1/engine/c30_factory.h"
 #include "gow1/mem/heap.h"
 #include "gow2/particle/emitter2.h"

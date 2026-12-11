@@ -1,6 +1,6 @@
 #include "gow1/core/log.h"
 #include "gow1/game/std_string.h"
-#include "gow1/platform/sysutil_manager.h"
+#include "gow1/system/sysutil_manager.h"
 #include "gow1/render/draw_context.h"
 #include "gow1/savedata/save_data.h"
 #include "sdk/ps3_api.h"

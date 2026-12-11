@@ -2,7 +2,7 @@
 #include <cstring>
 
 #include "gow1/engine/record_types.h"
-#include "engine/engine/sound_bank_load.h"
+#include "shared/engine/sound_bank_load.h"
 
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/level_file.h"

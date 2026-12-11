@@ -2,8 +2,8 @@
 #include <new>
 
 #include "gowc/types.h"
-#include "sdk/libc.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/ps3std/string.h"
 
 extern "C" gowc::u8 g_005626dc[0x1c];
 

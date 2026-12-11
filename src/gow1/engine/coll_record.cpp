@@ -1,6 +1,6 @@
 #include "gow1/engine/collision.h"
 #include "gow1/engine/coll_sheet.h"
-#include "engine/engine/sheet_cache.h"
+#include "shared/engine/sheet_cache.h"
 
 #include <cmath>
 #include <cstdio>
@@ -9,15 +9,15 @@
 #include <initializer_list>
 #include <utility>
 
-#include "engine/engine/coll_fields.h"
+#include "shared/engine/coll_fields.h"
 #include "gow1/engine/level_file.h"
 #include "gow1/engine/object.h"
 #include "gow1/render/video.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
-#include "sdk/ps3std/exception.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/ps3std/exception.h"
+#include "sdk/libc/ps3std/vector.h"
 
 extern "C" {
 extern gowc::bep<void> g_00563984;

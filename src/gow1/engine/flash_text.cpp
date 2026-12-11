@@ -8,7 +8,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_0069e7e8[0x40];

@@ -13,7 +13,7 @@
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
 #include "gow1/render/vif_packet.h"
-#include "engine/render/draw_passes_shared.h"
+#include "shared/render/draw_passes_shared.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_006a2498;

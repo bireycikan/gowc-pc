@@ -2,7 +2,7 @@
 
 #include "gowc/types.h"
 #include "gow1/assets/c_ctype.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::core {
 

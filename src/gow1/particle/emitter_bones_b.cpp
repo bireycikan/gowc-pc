@@ -2,7 +2,7 @@
 
 #include "gow1/particle/emitter.h"
 #include "gow1/engine/model.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::particle {
 

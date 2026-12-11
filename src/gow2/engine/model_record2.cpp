@@ -11,7 +11,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/model_file.h"
 #include "gow1/render/video.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::engine {
 

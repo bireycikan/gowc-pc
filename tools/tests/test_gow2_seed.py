@@ -12,10 +12,10 @@ class Gow2Seed(unittest.TestCase):
     def test_scan_dual_tags_collects_functions_and_globals_and_skips_gow2_dir(self):
         with tempfile.TemporaryDirectory() as d:
             src = os.path.join(d, 'src')
-            os.makedirs(os.path.join(src, 'engine'))
+            os.makedirs(os.path.join(src, 'shared'))
             os.makedirs(os.path.join(src, 'gow2'))
             os.makedirs(os.path.join(src, 'gow1', 'gen'))
-            with open(os.path.join(src, 'engine', 'a.cpp'), 'w', encoding='utf-8') as f:
+            with open(os.path.join(src, 'shared', 'a.cpp'), 'w', encoding='utf-8') as f:
                 f.write(
                     'int g_x; // @gow1 00500010 @gow2 00540010\n'
                     '// @gow1 00010000 @gow2 00020000\n'
@@ -29,8 +29,8 @@ class Gow2Seed(unittest.TestCase):
                 f.write('// @gow1 000100c0 @gow2 000200c0\nvoid s() {}\n')
             fp, gp = scan_dual_tags(src, {0x10000, 0x10040, 0x10080, 0x100c0}, {0x20000, 0x20040, 0x20080, 0x200c0})
             self.assertEqual(fp, {
-                0x20000: (0x10000, '', 'src/engine/a.cpp'),
-                0x20040: (0x10040, '-open', 'src/engine/a.cpp'),
+                0x20000: (0x10000, '', 'src/shared/a.cpp'),
+                0x20040: (0x10040, '-open', 'src/shared/a.cpp'),
             })
             self.assertEqual(gp, {0x500010: 0x540010})
 
@@ -42,7 +42,7 @@ class Gow2Seed(unittest.TestCase):
         self.assertEqual(rows, [(0x20000, 0x10000, 'seeded from src/gow1/x.cpp', 'none')])
 
     def test_build_manual_rows_marks_trusted_per_game_helper_callees(self):
-        fp = {0x20000: (0x10000, '', 'src/engine/f.cpp')}
+        fp = {0x20000: (0x10000, '', 'src/shared/f.cpp')}
         auto = {0x20000: ('open', 0x10000)}
         rows = build_manual_rows(
             fp, auto,
@@ -53,7 +53,7 @@ class Gow2Seed(unittest.TestCase):
             set(),
             {0x21000: 0x11000},
         )
-        self.assertEqual(rows, [(0x20000, 0x10000, 'seeded from src/engine/f.cpp', '00021000=00011000,00022000=00012000!')])
+        self.assertEqual(rows, [(0x20000, 0x10000, 'seeded from src/shared/f.cpp', '00021000=00011000,00022000=00012000!')])
 
     def test_build_gmap_rows_skips_already_matched_globals(self):
         rows = build_gmap_rows({0x500010: 0x540010, 0x500020: 0x540020}, {0x500010: 0x540010})

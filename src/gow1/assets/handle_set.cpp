@@ -5,8 +5,8 @@
 #include "gow1/assets/asset_manager.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/dinkum_vector.h"
-#include "sdk/libc.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/libc.h"
+#include "sdk/libc/ps3std/exception.h"
 
 namespace gowc::assets {
 

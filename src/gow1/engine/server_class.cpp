@@ -7,7 +7,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/gs_layout.h"
 #include "gow1/render/view.h"
-#include "engine/engine/server.h"
+#include "shared/engine/server.h"
 
 namespace gowc::engine {
 

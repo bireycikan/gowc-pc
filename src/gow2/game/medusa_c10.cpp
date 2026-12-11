@@ -6,7 +6,7 @@
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 #include "gow2/engine/coll2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/render/video.h"
 
 extern "C" {

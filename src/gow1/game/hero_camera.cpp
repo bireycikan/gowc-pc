@@ -8,7 +8,7 @@
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/collision.h"
 #include "gow1/engine/level_set.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/engine/camera.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/instance.h"

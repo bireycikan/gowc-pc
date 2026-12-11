@@ -14,7 +14,7 @@
 #include "gow1/scream/system.h"
 #include "gow1/sound/sound_init.h"
 #include "gowc/arena.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::sound {
 

@@ -3,7 +3,7 @@
 #include <cstring>
 
 #include "gow1/mem/heap.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/scream/bank.h"
 #include "gow1/scream/effects.h"
 #include "gow1/scream/lr1_reverb.h"

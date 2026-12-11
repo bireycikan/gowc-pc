@@ -6,7 +6,7 @@
 #include "gow1/engine/object.h"
 #include "gow1/engine/world_level.h"
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 #define C3P(a) void fn_##a();

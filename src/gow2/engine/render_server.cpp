@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "engine/engine/server.h"
+#include "shared/engine/server.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"

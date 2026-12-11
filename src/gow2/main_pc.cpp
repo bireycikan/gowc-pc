@@ -1,7 +1,7 @@
 #include "gow2/boot/boot.h"
 #include "gowc/arena.h"
 #include "platform/game_copy.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::boot { int game_main2(int argc, char** argv); }
 

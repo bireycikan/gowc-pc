@@ -8,8 +8,8 @@
 #include "gow1/game/saved_level_obj.h"
 #include "gow1/game/script_handlers.h"
 #include "gow1/mem/heap.h"
-#include "sdk/cxxrt.h"
-#include "sdk/libc.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/libc.h"
 
 #include <bit>
 #include <strings.h>

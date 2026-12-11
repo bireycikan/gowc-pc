@@ -4,7 +4,7 @@
 #include <cstring>
 
 #include "gowc/arena.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 namespace gowc::behavior {
 

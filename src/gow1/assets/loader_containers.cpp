@@ -3,7 +3,7 @@
 
 #include "gow1/render/dinkum_tree.h"
 #include "gow1/render/dinkum_vector.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/ps3std/exception.h"
 
 namespace gowc::assets {
 

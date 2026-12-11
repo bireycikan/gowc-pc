@@ -1,5 +1,5 @@
 #include "gowc/types.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 extern gowc::u8 g_008106a8, g_008106a9;

@@ -1,6 +1,6 @@
 #include "gow1/assets/asset_path.h"
 #include "gow1/core/log.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "sdk/ps3_api.h"
 
 namespace gowc::assets {

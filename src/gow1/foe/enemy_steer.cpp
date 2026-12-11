@@ -5,7 +5,7 @@
 #include "gow1/engine/collision.h"
 #include "gow1/engine/util_rng.h"
 #include "gow1/rope/rope.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::be<gowc::f32> g_0052b74c;

@@ -2,7 +2,7 @@
 #include <initializer_list>
 #include <string>
 
-#include "engine/engine/flp_io.h"
+#include "shared/engine/flp_io.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/level_file.h"
 #include "gow1/engine/object.h"

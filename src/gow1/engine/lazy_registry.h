@@ -1,6 +1,6 @@
 #pragma once
 #include "gowc/types.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 namespace gowc::engine {
 

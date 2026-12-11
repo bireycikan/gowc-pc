@@ -22,8 +22,8 @@
 #include "gow1/render/video.h"
 #include "gow1/render/vif_packet.h"
 #include "gow1/render/view.h"
-#include "engine/render/frame_tables.h"
-#include "sdk/gcm_inline.h"
+#include "shared/render/frame_tables.h"
+#include "sdk/gcm/gcm_inline.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_006a24bc;

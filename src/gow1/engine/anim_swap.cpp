@@ -3,7 +3,7 @@
 #include "gow1/vfs/variables.h"
 
 #include <utility>
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_00563758[];

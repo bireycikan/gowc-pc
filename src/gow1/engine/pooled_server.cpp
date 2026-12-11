@@ -16,7 +16,7 @@
 #include "gow1/engine/record_types.h"
 #include "gow1/engine/level_file.h"
 #include "gow1/engine/world_level.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/render/material.h"
 #include "gow1/render/gfx.h"
 #include "gow1/assets/embedded_asset.h"

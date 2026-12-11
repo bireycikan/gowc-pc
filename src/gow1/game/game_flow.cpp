@@ -2,13 +2,13 @@
 #include <cstring>
 #include <cstdio>
 
-#include "engine/platform/movie.h"
+#include "shared/system/movie.h"
 #include "gow1/render/video.h"
 #include "gow1/render/screen_fade.h"
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/game/game_object.h"
 #include "gow1/game/player.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/sound/sound_init.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/frame_registry.h"
@@ -19,11 +19,11 @@
 #include "gow1/game/game_object.h"
 #include "gow1/game/level_system.h"
 #include "gow1/game/script_entities.h"
-#include "gow1/platform/sysutil_manager.h"
+#include "gow1/system/sysutil_manager.h"
 #include "gow1/render/view.h"
 #include "gow1/mem/heap.h"
-#include "sdk/libc.h"
-#include "gow1/platform/trophy.h"
+#include "sdk/libc/libc.h"
+#include "gow1/system/trophy.h"
 
 extern "C" {
 extern gowc::be<gowc::f32> g_00505718;

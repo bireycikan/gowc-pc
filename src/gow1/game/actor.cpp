@@ -1,7 +1,7 @@
 #include "gow1/render/video.h"
 #include "gow1/foe/actor_util.h"
 #include "gow1/game/game_object.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1/core/behavior_types.h"
 #include "gow1//game/actor.h"
 #include "gow1/game/script_entities.h"
@@ -25,7 +25,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "gow1/game/fog.h"
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 
 namespace gowc::engine { void actor_root_destruct(void* a); }
 namespace gowc::engine { void actor_root_destroy(void* a); }

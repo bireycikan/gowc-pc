@@ -16,11 +16,11 @@
 #include "gow1/render/model_shader.h"
 #include "gow1/render/shader_maps.h"
 #include "gow1/render/view.h"
-#include "sdk/gcm_inline.h"
-#include "sdk/libc.h"
+#include "sdk/gcm/gcm_inline.h"
+#include "sdk/libc/libc.h"
 #include "sdk/ps3_api.h"
-#include "sdk/cxxrt.h"
-#include "sdk/spurs.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/spurs/spurs.h"
 
 extern "C" {
 extern gowc::u8 g_00562688[];

@@ -1,6 +1,6 @@
 #include "gow1/render/gfx.h"
 
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 #include "gow1/game/std_string.h"
 #include "gow1/render/shared_count.h"
 

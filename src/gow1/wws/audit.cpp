@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 #include "gow1/wws/job_queue.h"
 

@@ -1,7 +1,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1/vfs/variables.h"
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/mem/heap.h"

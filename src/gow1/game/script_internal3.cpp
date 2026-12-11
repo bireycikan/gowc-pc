@@ -11,7 +11,7 @@
 #include "gow1/game/player.h"
 #include "gow1/game/script_handlers.h"
 #include "gow1/scream/plugin.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::game { void prompt_queue_choice(gowc::s32 n); }
 extern "C" {

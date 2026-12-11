@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "sdk/ps3_api.h"
 
 extern "C" {

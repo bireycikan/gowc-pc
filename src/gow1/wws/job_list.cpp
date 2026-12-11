@@ -4,7 +4,7 @@
 #include <cstring>
 
 #include "gow1/wws/job_queue.h"
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 
 namespace gowc::wws {

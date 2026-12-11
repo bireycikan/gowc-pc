@@ -5,7 +5,7 @@
 #include "gow1/engine/lazy_registry.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/default_shader.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 extern gowc::engine::LazyRegistry g_007fd4d0;

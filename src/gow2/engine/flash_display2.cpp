@@ -1,7 +1,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/frame_arena.h"
 #include "gow1/render/video.h"

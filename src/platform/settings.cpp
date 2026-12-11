@@ -9,7 +9,7 @@
 #include <mutex>
 #include <string>
 
-#include "platform/window.h"
+#include "platform/window/window.h"
 
 namespace gowc::platform::settings {
 namespace {

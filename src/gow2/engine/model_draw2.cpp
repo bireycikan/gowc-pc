@@ -22,8 +22,8 @@
 #include "gow1/render/model_file.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
-#include "engine/mem/heap.h"
-#include "engine/engine/mesh_vif_read.h"
+#include "shared/mem/heap.h"
+#include "shared/engine/mesh_vif_read.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_007f2e4c;

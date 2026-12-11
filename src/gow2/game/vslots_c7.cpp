@@ -2,7 +2,7 @@
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/object.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 
 using namespace gowc;
 

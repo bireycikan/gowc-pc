@@ -5,7 +5,7 @@
 #include "gow1/assets/asset_handle.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/gfx.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_00810638[];

@@ -11,8 +11,8 @@
 
 #include <zlib.h>
 
-#include "gow1/platform/sysutil_manager.h"
-#include "sdk/libc.h"
+#include "gow1/system/sysutil_manager.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::assets {
 

@@ -2,8 +2,8 @@
 #include "gow1/assets/asset_manager.h"
 #include "gow1/assets/embedded_asset.h"
 
-#include "gow1/platform/sysutil_manager.h"
-#include "sdk/libc.h"
+#include "gow1/system/sysutil_manager.h"
+#include "sdk/libc/libc.h"
 #include "sdk/ps3_api.h"
 
 namespace gowc::assets {

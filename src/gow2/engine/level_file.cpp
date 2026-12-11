@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "engine/engine/sound_bank_load.h"
+#include "shared/engine/sound_bank_load.h"
 #include "gow1/core/ps2clock.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"

@@ -3,7 +3,7 @@
 #include "gow1/game/std_string.h"
 #include "gow1/render/effect_file.h"
 #include "gow1/render/rsx_program.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::render {
 

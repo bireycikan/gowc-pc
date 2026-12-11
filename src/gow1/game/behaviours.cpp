@@ -12,12 +12,12 @@
 #include "gow1/game/statics.h"
 #include "gow1/game/script_entities.h"
 #include "gow1/game/player.h"
-#include "engine/game/watched_xform.h"
+#include "shared/game/watched_xform.h"
 #include "gow1/game/sub_track.h"
 #include "gow1/game/weapon_attachment.h"
 #include "gow1/magic/lightning.h"
 #include "gow1/game/actor.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 namespace gowc::game {
 void visited_levels_keep_last_two();
 void game_instance_destruct(gowc::vfs::TemplateInstance* i);

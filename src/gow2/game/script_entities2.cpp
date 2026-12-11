@@ -1,12 +1,12 @@
 #include "gow1/engine/name_hash.h"
-#include "engine/platform/movie.h"
+#include "shared/system/movie.h"
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
 
 #include "gowc/arena.h"
-#include "gow1/platform/media.h"
-#include "sdk/libc.h"
+#include "gow1/system/media.h"
+#include "sdk/libc/libc.h"
 #include "gow1/mem/heap.h"
 #include "gow2/game/c4_handle2.h"
 #include "gow2/game/level_system2.h"

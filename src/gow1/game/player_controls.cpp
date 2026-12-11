@@ -5,7 +5,7 @@
 #include "gow1/engine/channel_set.h"
 #include "gow1/engine/object.h"
 #include "gow1/game/player.h"
-#include "gow1/platform/pad_state.h"
+#include "gow1/system/pad_state.h"
 #include "gow1/render/view.h"
 
 extern "C" {

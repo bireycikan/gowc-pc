@@ -1,7 +1,7 @@
 #pragma once
 #include "gow1/render/dinkum_vector.h"
 #include "gow1/render/effect_file.h"
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 namespace gowc::render {
 

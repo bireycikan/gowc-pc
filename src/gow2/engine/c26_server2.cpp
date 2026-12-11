@@ -1,4 +1,4 @@
-#include "engine/engine/sound_ref.h"
+#include "shared/engine/sound_ref.h"
 #include "gow1/engine/camera.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/level_set.h"

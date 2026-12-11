@@ -7,7 +7,7 @@
 #include "gow1/core/trig.h"
 #include "gow1/particle/particle_writer.h"
 #include "gow1/render/view.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::be<gowc::f32> g_0052b750;

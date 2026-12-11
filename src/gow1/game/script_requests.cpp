@@ -1,12 +1,12 @@
 #include <cstring>
 
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/game/script_entities.h"
 #include "gow1/game/actor.h"
 #include "gow1/game/game_object.h"
 #include "gow1/game/level_system.h"
 #include "gow1/engine/name_hash.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::game { void level_swap_request_run(); }
 extern "C" {

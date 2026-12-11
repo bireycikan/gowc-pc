@@ -1,6 +1,6 @@
 #include <cstring>
 
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 #include "gow1/engine/object.h"
 #include "gow2/game/follow_cam2.h"
 #include "gow2/game/level_system2.h"

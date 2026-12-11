@@ -77,7 +77,7 @@ def main():
     bd = os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else 'build')
     srcs = [l.strip() for l in open(os.path.join(ROOT, 'src', 'gow2', 'shared_files.txt'), encoding='utf-8')
             if l.strip().startswith('src/')]
-    for d in ('src/gow2', 'src/engine'):
+    for d in ('src/gow2', 'src/shared'):
         for dp, _, fs in os.walk(os.path.join(ROOT, d)):
             srcs += [os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/') for f in fs if f.endswith('.cpp')]
     g2 = [p for p in (os.path.join(bd, 'CMakeFiles', 'gow2.dir', *(s + '.obj').split('/')) for s in srcs

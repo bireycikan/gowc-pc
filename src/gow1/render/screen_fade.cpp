@@ -3,7 +3,7 @@
 #include "gow1/render/video.h"
 #include "gow1/render/vif_packet.h"
 #include "gow1/core/log.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 #include "gow1/render/draw_context.h"
 #include "gow1/sound/sound_init.h"
 #include "sdk/ps3_api.h"

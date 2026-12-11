@@ -2,7 +2,7 @@
 
 #include "gowc/game.h"
 
-#include "engine/game/view_packets.h"
+#include "shared/game/view_packets.h"
 #include "gow1/mem/frame_arena.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/video.h"

@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstring>
 
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 namespace gowc::wws {
 

@@ -14,7 +14,7 @@
 #include "gow1/game/script_entities.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00572178;

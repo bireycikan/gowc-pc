@@ -7,9 +7,9 @@
 #include "gow1/engine/world_level.h"
 #include "gow1/game/script_entities.h"
 #include "gow1/mem/heap.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include "gow2/game/saved_objs2.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 extern gowc::u8 g_00578810[];

@@ -5,13 +5,13 @@
 #include "gow1/particle/emitter.h"
 #include "gow1/particle/emitter_motion.h"
 #include "gow1/particle/particle_writer.h"
-#include "engine/engine/c30_objects.h"
+#include "shared/engine/c30_objects.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/instance.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_00821fc8[];

@@ -2,7 +2,7 @@
 #include "gow1/core/reader.h"
 #include "gow1/fx/eval.h"
 #include "gow1/fx/fx_vtables.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 #include <cmath>
 #include <cstring>

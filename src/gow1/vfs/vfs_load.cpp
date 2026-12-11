@@ -4,12 +4,12 @@
 
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/rb_tree.h"
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/vfs/variables.h"
 #include "gow1/vfs/vfs.h"
 #include "gowc/arena.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_006a2508;

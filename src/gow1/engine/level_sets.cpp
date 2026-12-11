@@ -21,7 +21,7 @@
 #include "gow1/engine/pooled_server.h"
 #include "gow1/engine/sphere_table.h"
 #include "gow1/engine/sound_voice.h"
-#include "engine/engine/sound_ref.h"
+#include "shared/engine/sound_ref.h"
 #include "gow1/engine/script_registry.h"
 #include "gow1/mem/heap.h"
 #include "gow1/engine/world_level.h"

@@ -7,14 +7,14 @@
 #include "gow1/game/listener.h"
 #include "gow1/mem/heap.h"
 #include "gow2/engine/dyna_desc.h"
-#include "sdk/cxxrt.h"
-#include "sdk/libc.h"
+#include "sdk/libc/cxxrt.h"
+#include "sdk/libc/libc.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include "gow2/game/creature_slots2.h"
 #include "gow2/engine/coll2.h"
-#include "engine/game/watched_xform.h"
+#include "shared/game/watched_xform.h"
 #include "gow2/game/vtables2.h"
 #include <bit>
 

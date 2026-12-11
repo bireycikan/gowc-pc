@@ -1,7 +1,7 @@
 #include "gow1/wws/job_queue.h"
 
 #include "sdk/ps3_api.h"
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 
 namespace gowc::wws {
 

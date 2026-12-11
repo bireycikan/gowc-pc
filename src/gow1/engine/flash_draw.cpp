@@ -12,7 +12,7 @@
 #include "gow1/render/shader.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 #include "gow1/render/draw_list.h"
 

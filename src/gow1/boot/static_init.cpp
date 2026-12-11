@@ -1,11 +1,11 @@
 #include "gow1/boot/boot.h"
-#include "sdk/fios/fios.h"
+#include "sdk/fs/fios/fios.h"
 #include "gow1/engine/camera.h"
 #include "gow1/engine/util_rng.h"
 #include "gow1/core/ps2clock.h"
 #include "gow1/mem/heap.h"
 #include "gow1/sound/param_names.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 namespace gowc::xpath { void unit140_static_init(); }
 namespace gowc::xpath { void unit139_static_init(); }

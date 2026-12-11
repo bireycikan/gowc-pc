@@ -1,6 +1,6 @@
 #include "gowc/types.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/sysutil_manager.h"
+#include "gow1/system/sysutil_manager.h"
 
 namespace gowc::render { extern u8 g_renderer_state[]; }
 namespace gowc::assets {

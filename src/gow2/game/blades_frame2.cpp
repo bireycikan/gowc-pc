@@ -3,7 +3,7 @@
 #include <cstring>
 #include <initializer_list>
 
-#include "engine/game/blade_chain.h"
+#include "shared/game/blade_chain.h"
 #include "gow1/core/quat.h"
 #include "gow1/engine/light.h"
 #include "gow1/engine/model.h"

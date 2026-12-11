@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "sdk/ps3std/string.h"
+#include "sdk/libc/ps3std/string.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00479c78[];

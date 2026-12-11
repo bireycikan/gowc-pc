@@ -11,7 +11,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/video.h"
 #include "gow1/engine/object.h"
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 #include "gow1/game/actor.h"
 
 extern "C" {

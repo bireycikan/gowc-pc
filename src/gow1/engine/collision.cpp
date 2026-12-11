@@ -9,7 +9,7 @@
 #include "gow1/engine/model.h"
 #include "gow1/mem/heap.h"
 #include "gowc/arena.h"
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 
 extern "C" {
 extern gowc::bep<void> g_00563984;

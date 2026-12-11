@@ -1,7 +1,7 @@
 #include <bit>
 #include <cmath>
 
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 #include "gow1/core/trig.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/instance.h"
@@ -15,7 +15,7 @@
 #include "gow1/render/view.h"
 #include "gow2/engine/dyna_desc.h"
 #include "gow2/game/effect_handle2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_00577518;

@@ -9,7 +9,7 @@
 #include "gow1/engine/record_types.h"
 #include "gow1/engine/level_set.h"
 #include "gow1/mem/heap.h"
-#include "sdk/mspace.h"
+#include "sdk/libc/mspace.h"
 #include "gow1/vfs/vfs.h"
 
 extern "C" {

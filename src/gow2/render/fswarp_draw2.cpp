@@ -13,7 +13,7 @@
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
 #include "gow2/render/effects.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 
 extern "C" {
 extern gowc::be<gowc::u32> g_007f43f8;

@@ -2,7 +2,7 @@
 #include "gow1/game/std_string.h"
 #include "gow1/render/shared_count.h"
 #include "sdk/ps3_api.h"
-#include "sdk/ps3std/vector.h"
+#include "sdk/libc/ps3std/vector.h"
 
 namespace gowc::assets {
 

@@ -5,11 +5,11 @@
 #include <cstring>
 
 #include "gow1/mem/heap.h"
-#include "sdk/ps3std/exception.h"
+#include "sdk/libc/ps3std/exception.h"
 #include "gow1/render/effect_vectors.h"
 
 #include "gow1/render/dinkum_tree.h"
-#include "sdk/ps3std/tree.h"
+#include "sdk/libc/ps3std/tree.h"
 
 extern "C" {
 extern gowc::be<gowc::u64> g_008102f0;

@@ -10,12 +10,12 @@
 #include "gow1/mem/heap.h"
 #include "gow1/engine/object.h"
 #include "gow1/game/game_object.h"
-#include "gow1/platform/media.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/media.h"
+#include "gow1/system/trophy.h"
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
 #include "gow2/engine/flash_player2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/engine/util_rng.h"
 
 extern "C" {

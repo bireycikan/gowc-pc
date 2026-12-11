@@ -6,9 +6,9 @@
 #include "gowc/arena.h"
 #include "gow1/render/compiled_shader.h"
 #include "gow1/render/rsx_program.h"
-#include "sdk/gcm_inline.h"
+#include "sdk/gcm/gcm_inline.h"
 #include "gowc/game.h"
-#include "sdk/spurs.h"
+#include "sdk/spurs/spurs.h"
 #include "gow1/spu/renderer_particles.h"
 
 namespace gowc::spu {

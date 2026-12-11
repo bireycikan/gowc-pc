@@ -1,14 +1,14 @@
-#include "gow1/platform/media.h"
+#include "gow1/system/media.h"
 #include "gow1/game/actor.h"
 #include "gow1/game/game_object.h"
 #include "gow1/game/player.h"
 #include "gow1/mem/heap.h"
-#include "gow1/platform/trophy.h"
+#include "gow1/system/trophy.h"
 #include "gow1/render/video.h"
 #include "gow1/engine/flash_player.h"
 #include "gow1/engine/frame_registry.h"
 #include "gow1/game/script_entities.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 #include <cstdlib>
 #include <cstring>

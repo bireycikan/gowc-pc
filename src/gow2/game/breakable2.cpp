@@ -8,7 +8,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"
 #include "gow2/engine/coll2.h"
-#include "engine/game/obj_handles.h"
+#include "shared/game/obj_handles.h"
 #include "gow2/engine/dyna_desc.h"
 #include <cstring>
 #include "gow2/game/saved_objs2.h"

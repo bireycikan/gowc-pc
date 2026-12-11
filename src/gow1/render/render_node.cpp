@@ -1,14 +1,14 @@
 #include <cstdio>
 #include <cstring>
 
-#include "sdk/cxxrt.h"
+#include "sdk/libc/cxxrt.h"
 #include "gow1//assets/asset_handle.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/draw_context.h"
 #include "gow1/render/gfx.h"
 #include "gow1/render/mesh.h"
-#include "sdk/gcm_inline.h"
-#include "sdk/libc.h"
+#include "sdk/gcm/gcm_inline.h"
+#include "sdk/libc/libc.h"
 
 extern "C" {
 extern gowc::u8 g_006d3158[];

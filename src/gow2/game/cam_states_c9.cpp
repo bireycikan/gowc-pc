@@ -3,7 +3,7 @@
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
-#include "engine/mem/heap.h"
+#include "shared/mem/heap.h"
 #include <cmath>
 #include <cstdio>
 

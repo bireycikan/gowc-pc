@@ -1,4 +1,4 @@
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 #include "gow1/game/game_object.h"
 #include "gow1/foe/actor_util.h"
 #include "gow1/game/player.h"

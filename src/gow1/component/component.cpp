@@ -7,7 +7,7 @@
 #include "gow1/mem/heap.h"
 #include "gow1/render/dinkum_vector.h"
 #include "gow1/xml/tinyxml.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::xml {
 void element_construct(TiXmlElement* self, const char* value);

@@ -1,6 +1,6 @@
 #pragma once
 #include "gowc/types.h"
-#include "sdk/savedata.h"
+#include "sdk/sysutil/savedata.h"
 
 namespace gowc::game {
 

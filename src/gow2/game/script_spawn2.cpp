@@ -16,7 +16,7 @@
 #include "gow1/render/view.h"
 #include "gow2/engine/coll2.h"
 #include "gow2/game/level_system2.h"
-#include "sdk/libc.h"
+#include "sdk/libc/libc.h"
 
 namespace gowc::engine { void instance_def_release2(Instance* in); }
 namespace gowc::game { void entity_release2(gowc::u32 e); }
