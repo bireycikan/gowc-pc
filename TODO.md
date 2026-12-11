@@ -2,6 +2,7 @@
 
 ## Open
 
+- [ ] Run `python tools/gow2_tag.py --apply` once ready to drop the 4 duplicate `@gow2` tags (`0041f1b0`, `0041cc64`, `0041fcd8`, `00423c74`) and promote the 10 `@gow2-open` tags on `@gow1 00360ac0` that now close through `@gow2 003a6000`.
 - [ ] Before the first release: the launcher's update check reads Supermedo's latest release, so a release of this fork would be offered Supermedo's builds over it. Point it and the README's Updates section at this repo's releases, and settle how the release zip the updater reads is made.
 
 ## In-game checks
@@ -12,6 +13,7 @@
 - [ ] GOW2 — Earth rain and rock attack: trigger an earth rain or rock attack sequence at 60 FPS and with an unlocked frame rate. Falling rocks and earth effects spawn, animate and finish without crashes or visual glitches.
 - [ ] GOW2 — Concussion: trigger a concussion camera shake (such as a heavy Colossus impact in Rhodes) at 60 FPS and with an unlocked frame rate. The shake starts, decays and settles cleanly.
 - [ ] GOW1 and GOW2 — Model and asset loading: start a new game and load into the first playable area of each game at 60 FPS and with an unlocked frame rate. Characters, weapons and world models load cleanly with no missing placeholders or crashes on exit.
+- [ ] GOW1 and GOW2 — Enemy combat moves and magic triggers: fight enemies in the opening ship battle (GOW1) and in Rhodes (GOW2), using combos and magic triggers at 60 FPS and with an unlocked frame rate. Enemy move selection behaves normally for the chosen difficulty, magic triggers activate and release cleanly, and GOW2 hits no missing link stub or crash.
 
 ## User decisions
 
