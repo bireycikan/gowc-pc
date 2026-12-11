@@ -37,10 +37,8 @@ Run once all milestones are done (CLAUDE.md, critical rule 4).
 
 ## User decisions
 
-- [ ] DualSense over Bluetooth after Steam or DS4Windows: those programs switch the controller to a long input report (0x31) whose layout Sony does not document, so the port reads it over Bluetooth only until such a program runs, and again after the controller is turned off and on. Decide whether to make an exception and read that report too. Open since 2026-12-11.
 - [ ] DualSense vibration: it needs an output report Sony does not document, which CLAUDE.md does not allow; the port reads the DualSense without it. Decide whether to make an exception. Open since 2026-12-11.
 - [ ] The docs from v0.1.4 (README, architecture, decompilation guide, game copy, the surveys): rewrite them to the CLAUDE.md doc rules in one milestone, or only as their lines are touched (the default). Open since 2026-12-11.
 - [ ] Automated tests for PC code with no PS3 counterpart (settings, the updater's version compare and download checks, finding the game copy); the project has none. Open since 2026-12-11.
 - [ ] A C++ formatter and linter (clang-format, clang-tidy) and warnings as errors, as the counterpart of usagebar's `cargo clippy -- -D warnings`. Open since 2026-12-11.
 - [ ] Licence: the repo has none, nor had the code at v0.1.4, so the code is not under an open licence. Decide before the first release whether to publish builds and under what terms. Open since 2026-12-11.
-

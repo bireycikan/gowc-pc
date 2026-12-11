@@ -39,7 +39,7 @@ Folders:
 
 Each fact lives in one place; other docs link to it instead of repeating it:
 
-- binding rules → this file · playing, settings and building → [README](README.md) · how the port works → [architecture](docs/ARCHITECTURE.md) · how code is decompiled → [decompilation guide](docs/DECOMP_GUIDE.md) · the game copy → [game copy](docs/GAME_COPY.md) · milestones → [ROADMAP](ROADMAP.md) · goals, steps, decisions and reasons per milestone → [plans](docs/plans/) · everything left to do, in-game checks, user decisions and hypotheses to confirm → [TODO](TODO.md) · what the PS3 code does → the code itself (names, address tags, offset checks) · changes a player notices → [CHANGELOG](CHANGELOG.md) · notes that explain the tools and ideas the project uses, for the user to learn from → `docs/knowledge/` (created with its first note)
+- binding rules → this file · playing, settings and building → [README](README.md) · how the port works → [architecture](docs/ARCHITECTURE.md) · how code is decompiled → [decompilation guide](docs/DECOMP_GUIDE.md) · the game copy → [game copy](docs/GAME_COPY.md) · milestones → [ROADMAP](ROADMAP.md) · goals, steps, decisions and reasons per milestone → [plans](docs/plans/) · everything left to do, in-game checks, user decisions and hypotheses to confirm → [TODO](TODO.md) · what the PS3 code does → the code itself (names, address tags, offset checks) · changes a player notices → [CHANGELOG](CHANGELOG.md)
 
 How docs are written:
 
