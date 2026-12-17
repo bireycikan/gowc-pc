@@ -927,6 +927,17 @@ def _cmd_launch(args: argparse.Namespace) -> dict[str, Any]:
             launch_kwargs["ini"] = runner.check_ini(ini_map)
         except ValueError as exc:
             raise _UsageError(f"--ini: {exc}") from exc
+    settings_map: dict[str, str] = {}
+    for pair in getattr(args, "setting", None) or []:
+        if "=" not in pair:
+            raise _UsageError(f"--setting expects KEY=VALUE, got: {pair!r}")
+        k, v = pair.split("=", 1)
+        settings_map[k] = v
+    if settings_map:
+        try:
+            launch_kwargs["settings"] = runner.check_settings(settings_map)
+        except ValueError as exc:
+            raise _UsageError(f"--setting: {exc}") from exc
     info = runner.launch(
         game=args.game,
         port=port,
@@ -1463,6 +1474,14 @@ def _add_launch(sub: argparse.ArgumentParser) -> None:
         metavar="KEY=VAL",
         help="extra gowc.ini line, the launcher's settings: language=0..19, enter_button=0|1, "
         "userdata=<folder in the run dir> (repeatable)",
+    )
+    sub.add_argument(
+        "--setting",
+        action="append",
+        default=[],
+        metavar="KEY=VAL",
+        help="settings.ini line written into the run dir before the game starts, for settings read at start-up, "
+        "e.g. RenderHeight=1080 (repeatable; the run dir keeps it for later launches)",
     )
     sub.add_argument("--no-wait", action="store_true", help="do not wait for harness TCP ready")
     sub.add_argument(

@@ -101,7 +101,8 @@ Scenario files are **JSON with extensions (JSONC)**:
   "wait": true,
   "timeout": 180,
   "size": "3440x1440",
-  "ini": { "language": 4 }
+  "ini": { "language": 4 },
+  "settings": { "RenderHeight": 1080 }
 }
 ```
 
@@ -109,6 +110,7 @@ Scenario files are **JSON with extensions (JSONC)**:
 - When `restart` is `true`, or no responding instance of the requested `game` is running on the port, the runner calls `runner.stop(port=...)` followed by `runner.launch(...)`.
 - When `restart` is `false` (default) and a responding instance of the same `game` is already running on the port, the existing instance is reused.
 - `size` (`"WxH"`, default `1280x720`) sets the off-screen gamescope output and the game's `WindowWidth`/`WindowHeight`, so screenshots come out at that size.
+- `settings` writes `settings.ini` lines into the run directory before the game starts (e.g. `{"RenderHeight": 1080}`), for settings the game reads at start-up. The run directory keeps them, so restore the old values in `finally`.
 - `ini` adds the launcher's `gowc.ini` lines to the run directory: `language` (0..19), `enter_button` (0 Circle, 1 Cross) and `userdata` (a relative folder inside the run directory). Other keys are refused.
 - Every field in `launch` (e.g. `"size": "$size"`, `"level": "$level"`, `"fps": "$fps"`, `"env": {"KEY": "$val"}`), as well as top-level `name` and `out_dir`, supports `$var` and `${var}` substitution from `vars` and `--set KEY=VALUE` CLI overrides.
 - When `paused` is `true` (`GOWC_HARNESS_PAUSED=1`), the game thread parks at tick 1. Use `step` (not `wait`) while paused.
@@ -215,6 +217,7 @@ Compiles a sequence of presses into a single `pad` script (`0+4:down;10+4:down;2
   "expect_brightness": { ">": 15 },
   "pixel": { "x": 640, "y": 360, "rgb": [180, 120, 60], "tol": 20 },
   "region": { "x": 20, "y": 20, "w": 200, "h": 40, "to": "refs/hud.png", "tol": 0.02 },
+  "edges": 12,
   "compare": {
     "to": "refs/title_screen.png",
     "max_diff": 0.02,
@@ -232,6 +235,7 @@ Compiles a sequence of presses into a single `pad` script (`0+4:down;10+4:down;2
   - `size`: `[w, h]` or `"WxH"` string (e.g. `"$size"`) asserting the decoded PNG dimensions.
   - `pixel`: single `{"x", "y", "rgb": [r, g, b], "tol": N}` probe or list of probes; each channel must be within `tol` (default `0`).
   - `region`: single `{"x", "y", "w", "h", "to", "tol"|"max_diff", "update"?}` (or `"rect": [x, y, w, h]`) or list of regions compared against either a pre-cropped `(w, h)` reference PNG or a full-frame reference PNG.
+  - `edges`: `true` (tolerance 12) or a number in `0..255`. Each edge line of the frame (top and bottom rows, left and right columns) is compared with the line just inside it by mean absolute per-channel difference; a larger difference fails. Catches a border left in a clear color or drawn by a misplaced pass.
 - When `compare` is provided:
   - `to` is resolved relative to the scenario file's directory (unless absolute).
   - Both PNGs are decoded in pure Python (8-bit non-interlaced RGB/RGBA/Grayscale, all five PNG filter types) and compared by **mean absolute per-channel difference** as a fraction in `[0.0, 1.0]`.
@@ -412,5 +416,6 @@ An expectation entry is either direct equality `{"path": value}` or an operator 
 - [gow1_step_walk.json](gow1_step_walk.json) - Attach to a running GOW1 game in play, pause, save `hero_pos`, step 60 ticks holding `ls_up`, verify `hero_pos` changed, and resume in `finally`.
 - [ultrawide_gow1.json](ultrawide_gow1.json) - Parameterized GOW1 ultrawide scenario (`--set size=3440x1440` or `5120x1440`, `--set all_chapters=true|false`) with `size` and `not_black` shot assertions.
 - [ultrawide_gow2.json](ultrawide_gow2.json) - Parameterized GOW2 ultrawide scenario (`--set size=3440x1440` or `5120x1440`) with `size` and `not_black` shot assertions.
+- [render_scale_edges_gow1.json](render_scale_edges_gow1.json) - GOW1 started at a render size above the window (`--set render_height=1080`, or `render_height=0 render_scale=2`) with `launch.settings`; `edges` checks at the title and in athn01b that no clear-color line is left on the frame's edges.
 - [gamesel_settings.json](gamesel_settings.json) - Launch gamesel, check its menu picture, move to SETTINGS with injected controller input (`xpad`) and check picking it ends the menu (`log` for `[gamesel] SETTINGS chosen`).
 - [windows_offscreen.json](windows_offscreen.json) - Windows hosts only: a default launch keeps the window off every screen and never focused (`GOWC_OFFSCREEN`) through a 3440x1440 resize, fullscreen and back, with a non-black screenshot at each size.

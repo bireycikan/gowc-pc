@@ -513,6 +513,21 @@ MCP: `gowc_launch` with `ini: {"language": 4}`. Scenarios: `"launch": {"ini": {.
 [scenarios/launcher_gowc_ini.json](../tools/harness/scenarios/launcher_gowc_ini.json) checks all three in GOW1.
 The window keys go through `settings.ini` (`--size`, or the `settings` command).
 
+### Settings read at start-up (`--setting`)
+
+Some `settings.ini` keys only take full effect when the game starts: a render size changed while the game runs
+rescales the frames already drawn instead of starting from a clear one. To start with them, write them into the run
+directory's `settings.ini` before launch:
+
+```sh
+tools/harness/gowc-harness launch gow1 --setting RenderHeight=1080 --setting RenderScale=1
+```
+
+Keys are setting names (letters, digits, `_`), values one line. The run directory keeps them for later launches, so
+put the old value back (`settings RenderHeight 0`) when done. MCP: `gowc_launch` with
+`settings: {"RenderHeight": 1080}`. Scenarios: `"launch": {"settings": {...}}`.
+[scenarios/render_scale_edges_gow1.json](../tools/harness/scenarios/render_scale_edges_gow1.json) uses it.
+
 ### Driving gamesel with a controller (`xpad`)
 
 Use `xpad` with `input-mode --script-only` so a real controller stays blocked:
@@ -797,7 +812,7 @@ Exit codes: `0` success, `1` runtime or protocol failure, `2` usage or missing-m
 | `window` | `[--width W] [--height H] [--fullscreen 0\|1]` | Query or change window size and fullscreen state |
 | `quit` | `[--code N]` | Ask the game to exit cleanly (default `0`) |
 | `build` | `[TARGET ...] [-j JOBS] [-v]` | Build CMake targets via `runner.build` (default `gow1`) |
-| `launch` | `[gow1\|gow2\|gamesel] [--level L] [--env K=V] [--headless] [--visible] [--paused] [--fixed-step] [--fps N=30] [--audio] [--size WxH] [--ini K=V] [--no-wait] [--launch-timeout S]` | Deploy and launch a game via `runner.launch` (`--fps 0`: the game's own 60 FPS; headless runs are never limited; `--size 3440x1440` sets the off-screen output and the game window, default 1280x720, so shots come out at that size; `--ini` adds the launcher's `gowc.ini` lines, see [The launcher's settings](#the-launchers-settings-ini)) |
+| `launch` | `[gow1\|gow2\|gamesel] [--level L] [--env K=V] [--headless] [--visible] [--paused] [--fixed-step] [--fps N=30] [--audio] [--size WxH] [--ini K=V] [--setting K=V] [--no-wait] [--launch-timeout S]` | Deploy and launch a game via `runner.launch` (`--fps 0`: the game's own 60 FPS; headless runs are never limited; `--size 3440x1440` sets the off-screen output and the game window, default 1280x720, so shots come out at that size; `--ini` adds the launcher's `gowc.ini` lines, see [The launcher's settings](#the-launchers-settings-ini); `--setting` writes `settings.ini` lines before start, see [Settings read at start-up](#settings-read-at-start-up---setting)) |
 | `stop` | `[--force]` | Stop the instance tracked on `--port` via `runner.stop` |
 | `running` | | Show runner state (`alive`, `responding`, paths) for `--port`; a crashed instance: `crashed`, `crash`, `crash_report` |
 | `crash` | `[REPORT.json] [--game G] [--exe PATH] [--text] [--log-lines N] [--no-lines]` | Symbolized summary of the latest crash report of `--port` (see [Debugging a crash](#debugging-a-crash)) |
@@ -816,7 +831,7 @@ The MCP server connects to `--host` (default `127.0.0.1`) and `--port` (default 
 | Tool | Arguments | What it does |
 |---|---|---|
 | `gowc_build` | `targets?` (`["gow1"]`), `jobs?`, `verbose?` | Build target(s) (`gow1`, `gow2`, `gamesel`) |
-| `gowc_launch` | `game?` (`"gow1"`), `level?`, `env?`, `headless?`, `visible?`, `paused?`, `fixed_step?`, `fps?` (`30`; `0`: 60 FPS), `audio?` (`false`: muted), `size?` (`"WxH"`, default `1280x720`), `timeout?` (`180`) | Deploy, launch, and wait for harness ready |
+| `gowc_launch` | `game?` (`"gow1"`), `level?`, `env?`, `headless?`, `visible?`, `paused?`, `fixed_step?`, `fps?` (`30`; `0`: 60 FPS), `audio?` (`false`: muted), `size?` (`"WxH"`, default `1280x720`), `ini?`, `settings?` (`settings.ini` lines written before start), `timeout?` (`180`) | Deploy, launch, and wait for harness ready |
 | `gowc_stop` | `force?` (`false`) | Stop the launched instance on this port |
 | `gowc_running` | | Query runner state for this port (a crashed instance: `crashed`, `crash`, `crash_report`) |
 | `gowc_crash` | `report?`, `game?`, `exe?`, `log_lines?` (`20`), `text_only?` | Symbolized latest crash report of this port (frames with function, PS3 tag, source line; commands; log tail; `text` summary) |

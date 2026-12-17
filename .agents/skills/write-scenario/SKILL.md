@@ -17,7 +17,7 @@ copying the closest existing scenario in `tools/harness/scenarios/`.
   expecting `playable: true`. Don't use fixed sleeps for loads.
 - **Checks:** `expect` on any command's reply (`==`, `>`, `<`, `!=`, ...), and `save` values into variables for later
   steps.
-- **Pictures:** `shot` steps with `not_black` and `retry`, plus `size`, `expect_brightness`, `pixel` or `region` checks.
+- **Pictures:** `shot` steps with `not_black` and `retry`, plus `size`, `expect_brightness`, `pixel`, `region` or `edges` checks.
   A test that only takes pictures, without checks, proves nothing to the next person.
 - **Input:** `press`, `tap` and `pad` for PS3 buttons; `xpad` for raw controller input before the port maps it to the
   PS3 pad.

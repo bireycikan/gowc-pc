@@ -100,6 +100,7 @@ class TestScenarioParams(unittest.TestCase):
                 "fps": 60,
                 "fixed": True,
                 "extra_flag": "1",
+                "render_height": 1080,
             },
             "launch": {
                 "game": "$game",
@@ -108,6 +109,7 @@ class TestScenarioParams(unittest.TestCase):
                 "fps": "$fps",
                 "fixed_step": "$fixed",
                 "env": {"GOWC_TEST": "$extra_flag"},
+                "settings": {"RenderHeight": "$render_height"},
             },
             "steps": [{"cmd": "ping", "expect": {"pong": True}}],
             "stop": True,
@@ -133,6 +135,7 @@ class TestScenarioParams(unittest.TestCase):
             self.assertEqual(launched["fps"], 60)
             self.assertIs(launched["fixed_step"], True)
             self.assertEqual(launched["env"], {"GOWC_TEST": "1"})
+            self.assertEqual(launched["settings"], {"RenderHeight": 1080})
             report_path = Path(tmp) / "param_launch_5120x1440" / "report.json"
             self.assertTrue(report_path.is_file())
             report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -351,6 +354,51 @@ class TestShotAssertions(unittest.TestCase):
             self.assertEqual(png_all_black.calls, 3)
             step_calls = [args for cmd, args in client2.calls if cmd == "step"]
             self.assertEqual(step_calls, [{"ticks": 3}, {"ticks": 3}])
+
+    def test_edges_assertion(self) -> None:
+        w, h = 16, 12
+        plain = _make_png(w, h, (20, 16, 12))
+        buf = bytearray([20, 16, 12] * (w * h))
+        for x in range(w):
+            buf[x * 3 : x * 3 + 3] = bytes([96, 0, 96])
+        for y in range(h):
+            off = y * w * 3
+            buf[off : off + 3] = bytes([96, 0, 96])
+        purple = _make_png(w, h, (0, 0, 0), pixels=bytes(buf))
+
+        diffs = scenario.image_edge_diffs(w, h, 3, bytes(buf))
+        self.assertGreater(diffs["top"], 50)
+        self.assertGreater(diffs["left"], 50)
+        self.assertLess(diffs["bottom"], 6)
+        self.assertLess(diffs["right"], 6)
+
+        bad = [
+            {"name": "edges bad", "steps": [{"shot": "s", "edges": "x"}]},
+            {"name": "edges big", "steps": [{"shot": "s", "edges": 300}]},
+        ]
+        for scen in bad:
+            self.assertTrue(scenario.validate(scen))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            scen_ok = {"name": "edges ok", "steps": [{"shot": "s", "edges": True}]}
+            self.assertEqual(scenario.validate(scen_ok), [])
+            self.assertTrue(
+                scenario.run(scen_ok, self._make_shot_client(), log=lambda _m: None, png=_SequencePng([plain]), out_dir=tmp)
+            )
+            rep = json.loads((Path(tmp) / "edges_ok" / "report.json").read_text())
+            self.assertEqual(rep["shots"][0]["edges"]["diffs"], {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0})
+
+            scen_bad = {"name": "edges purple", "vars": {"tol": 12}, "steps": [{"shot": "s", "edges": "$tol"}]}
+            self.assertEqual(scenario.validate(scen_bad), [])
+            self.assertFalse(
+                scenario.run(scen_bad, self._make_shot_client(), log=lambda _m: None, png=_SequencePng([purple]), out_dir=tmp)
+            )
+            rep = json.loads((Path(tmp) / "edges_purple" / "report.json").read_text())
+            errors = " ".join(f["error"] for f in rep["failures"])
+            self.assertIn("top edge", errors)
+            self.assertIn("left edge", errors)
+            self.assertNotIn("bottom edge", errors)
+            self.assertNotIn("right edge", errors)
 
     def test_size_pixel_and_region_assertions(self) -> None:
         w, h = 16, 12

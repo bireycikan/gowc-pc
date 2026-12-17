@@ -457,6 +457,16 @@ class HarnessMCPServer:
                 raise _ToolError(f"Parameter 'ini': {exc}") from exc
             if ini:
                 extra["ini"] = ini
+        raw_settings = args.get("settings")
+        if raw_settings is not None:
+            if not isinstance(raw_settings, dict):
+                raise _ToolError("Parameter 'settings' must be an object mapping settings.ini keys to values.")
+            try:
+                settings_lines = runner.check_settings(raw_settings)
+            except ValueError as exc:
+                raise _ToolError(f"Parameter 'settings': {exc}") from exc
+            if settings_lines:
+                extra["settings"] = settings_lines
         timeout = _opt_number(args, "timeout", default=180.0)
         assert timeout is not None
         if timeout <= 0:
@@ -1885,6 +1895,14 @@ TOOLS: tuple[ToolSpec, ...] = (
                         "Extra gowc.ini lines, the launcher's settings (platform/gowc_ini.h): language (PS3 "
                         "CELL_SYSUTIL_LANG 0..19, default 1 English), enter_button (0 circle, 1 cross, default 1), "
                         "userdata (a relative folder inside the run dir for the saves). E.g. {\"language\": 4}."
+                    ),
+                },
+                "settings": {
+                    "type": "object",
+                    "additionalProperties": {"type": ["string", "integer"]},
+                    "description": (
+                        "settings.ini lines written into the run dir before the game starts, for settings the game "
+                        "reads at start-up, e.g. {\"RenderHeight\": 1080}. The run dir keeps them for later launches."
                     ),
                 },
                 "timeout": {

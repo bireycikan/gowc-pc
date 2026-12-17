@@ -535,6 +535,35 @@ class TestLaunchIni(_IsolatedHarnessTestCase):
         self.assertNotIn("language=", (rdir / "gowc.ini").read_text(encoding="utf-8"))
 
 
+class TestLaunchSettings(_IsolatedHarnessTestCase):
+    def test_check_settings(self) -> None:
+        self.assertEqual(
+            runner.check_settings({"RenderHeight": 1080, " RenderScale ": "2"}),
+            {"RenderHeight": "1080", "RenderScale": "2"},
+        )
+        self.assertEqual(runner.check_settings(None), {})
+        for bad in (
+            {"Render Height": 1},
+            {"1080": 1},
+            {"a=b": 1},
+            {"RenderHeight": True},
+            {"RenderHeight": 1.5},
+            {"RenderHeight": ""},
+            {"RenderHeight": "1\nVSync=1"},
+        ):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                runner.check_settings(bad)
+
+    def test_settings_lines_go_into_settings_ini(self) -> None:
+        settings_path = self.tmp / "settings.ini"
+        settings_path.write_bytes(b"Fullscreen=0\r\nrenderheight=0\r\nVSync=0\r\nRenderHeight=720\r\n")
+        runner._set_settings_lines(settings_path, {"RenderHeight": "1080", "RenderScale": "2"})
+        self.assertEqual(
+            settings_path.read_bytes().decode("utf-8").split("\r\n"),
+            ["Fullscreen=0", "RenderHeight=1080", "VSync=0", "RenderScale=2", ""],
+        )
+
+
 class TestLaunchSize(_IsolatedHarnessTestCase):
     def test_parse_size(self) -> None:
         self.assertEqual(runner.parse_size("3440x1440"), (3440, 1440))

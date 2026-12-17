@@ -49,6 +49,7 @@ _DEFAULT_OUT_DIR = _REPO_ROOT / "build" / "harness" / "scenarios"
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 DEFAULT_NOT_BLACK_LUMA = 2.0
+DEFAULT_EDGE_TOL = 12.0
 _SIZE_STR_RE = re.compile(r"^(\d+)[xX](\d+)$")
 _TEMPLATE_VAR_RE = re.compile(r"(\$\$?)\{([A-Za-z_][A-Za-z0-9_.\[\]-]*)\}")
 
@@ -106,6 +107,7 @@ _LAUNCH_KEYS = frozenset(
         "wait",
         "size",
         "ini",
+        "settings",
     }
 )
 
@@ -703,6 +705,30 @@ def image_pixel_rgb(
         return (v, v, v)
     off = (y * width + x) * channels
     return (pixels[off], pixels[off + 1], pixels[off + 2])
+
+
+def image_edge_diffs(width: int, height: int, channels: int, pixels: bytes) -> dict[str, float]:
+    if width < 2 or height < 2:
+        raise ScenarioError(f"edges check needs an image of at least 2x2, got {width}x{height}")
+    used = min(channels, 3)
+
+    def at(x: int, y: int) -> int:
+        return (y * width + x) * channels
+
+    def line_diff(coords: list[tuple[int, int, int, int]]) -> float:
+        total = 0
+        for ax, ay, bx, by in coords:
+            a, b = at(ax, ay), at(bx, by)
+            for c in range(used):
+                total += abs(pixels[a + c] - pixels[b + c])
+        return total / float(len(coords) * used)
+
+    return {
+        "top": line_diff([(x, 0, x, 1) for x in range(width)]),
+        "bottom": line_diff([(x, height - 1, x, height - 2) for x in range(width)]),
+        "left": line_diff([(0, y, 1, y) for y in range(height)]),
+        "right": line_diff([(width - 1, y, width - 2, y) for y in range(height)]),
+    }
 
 
 def png_pixel(path: str | os.PathLike[str], x: int, y: int) -> tuple[int, int, int]:
@@ -1332,6 +1358,10 @@ def _val_shot_assertions(container: dict[str, Any], loc: str) -> list[str]:
                 errs.extend(_val_shot_pixel_one(item, f"{loc}.pixel[{i}]"))
         else:
             errs.extend(_val_shot_pixel_one(px, f"{loc}.pixel"))
+    if "edges" in container:
+        ed = container["edges"]
+        if not (isinstance(ed, bool) or _is_var_ref(ed) or (_is_number(ed) and 0 <= ed <= 255)):
+            errs.append(f"{loc}.edges: must be a boolean, a number in 0..255, or $var")
     if "region" in container:
         rg = container["region"]
         if isinstance(rg, list):
@@ -1345,7 +1375,7 @@ def _val_shot_assertions(container: dict[str, Any], loc: str) -> list[str]:
 
 
 _SHOT_ASSERTION_KEYS = frozenset(
-    {"expect_brightness", "not_black", "retry", "size", "pixel", "region"}
+    {"expect_brightness", "not_black", "retry", "size", "pixel", "region", "edges"}
 )
 
 
@@ -1876,6 +1906,13 @@ def validate(scenario: dict[str, Any]) -> list[str]:
                             errors.append(f"launch.ini: key {ik!r} is not allowed (language, enter_button, userdata)")
                         if not isinstance(iv, (str, int)) or isinstance(iv, bool):
                             errors.append(f"launch.ini.{ik}: value must be a string or integer")
+            if "settings" in lc and lc["settings"] is not None and not _is_var_ref(lc["settings"]):
+                if not isinstance(lc["settings"], dict):
+                    errors.append("launch.settings: must be an object or $var")
+                else:
+                    for sk, sv in lc["settings"].items():
+                        if not isinstance(sv, (str, int)) or isinstance(sv, bool):
+                            errors.append(f"launch.settings.{sk}: value must be a string or integer")
             if "env" in lc and lc["env"] is not None and not _is_var_ref(lc["env"]):
                 if not isinstance(lc["env"], dict):
                     errors.append("launch.env: must be an object or $var")
@@ -2379,11 +2416,12 @@ def _evaluate_shot_assertions(
     expected_size: Any,
     pixel_cfg: Any,
     region_cfg: Any,
+    edges_cfg: Any = None,
 ) -> tuple[list[str], float | None]:
     failures: list[str] = []
     need_decode = any(
         x is not None
-        for x in (expect_brightness, not_black, expected_size, pixel_cfg, region_cfg)
+        for x in (expect_brightness, not_black, expected_size, pixel_cfg, region_cfg, edges_cfg)
     )
     decoded: tuple[int, int, int, bytes] | None = None
     brightness: float | None = None
@@ -2492,6 +2530,28 @@ def _evaluate_shot_assertions(
                         f"expected rgb{exp_rgb} within tol={tol_f:g}"
                     )
             shot_record["pixels"] = pixel_results
+
+        if edges_cfg is not None:
+            ed_val = substitute_vars(edges_cfg, ctx.vars)
+            if isinstance(ed_val, bool):
+                edge_tol = DEFAULT_EDGE_TOL if ed_val else None
+            elif _is_number(ed_val) and 0 <= ed_val <= 255:
+                edge_tol = float(ed_val)
+            else:
+                raise ScenarioError(f"shot.edges must resolve to bool or a number in 0..255, got {ed_val!r}")
+            if edge_tol is not None:
+                diffs = image_edge_diffs(img_w, img_h, img_ch, img_px)
+                bad = [side for side, d in diffs.items() if d > edge_tol]
+                shot_record["edges"] = {
+                    "tol": edge_tol,
+                    "diffs": {side: round(d, 3) for side, d in diffs.items()},
+                    "ok": not bad,
+                }
+                for side in bad:
+                    failures.append(
+                        f"shot {stem!r}: {side} edge differs from the line inside it by {diffs[side]:.3f} "
+                        f"(mean per channel) > tol={edge_tol:g}"
+                    )
 
         if region_cfg is not None:
             regions = region_cfg if isinstance(region_cfg, list) else [region_cfg]
@@ -2658,6 +2718,7 @@ def _step_shot(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, A
     expected_size = _opt("size")
     pixel_cfg = _opt("pixel")
     region_cfg = _opt("region")
+    edges_cfg = _opt("edges")
 
     max_retries = 0
     wait_frames = 5
@@ -2727,6 +2788,7 @@ def _step_shot(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, A
             expected_size=expected_size,
             pixel_cfg=pixel_cfg,
             region_cfg=region_cfg,
+            edges_cfg=edges_cfg,
         )
         if not failures:
             break
@@ -3293,6 +3355,9 @@ def _resolve_launch_config(ctx: _RunContext, raw_launch: dict[str, Any]) -> dict
     if "ini" in lc and lc["ini"] is not None and not isinstance(lc["ini"], dict):
         raise ScenarioError(f"launch.ini must resolve to an object, got {lc['ini']!r}")
 
+    if "settings" in lc and lc["settings"] is not None and not isinstance(lc["settings"], dict):
+        raise ScenarioError(f"launch.settings must resolve to an object, got {lc['settings']!r}")
+
     if "env" in lc and lc["env"] is not None:
         if not isinstance(lc["env"], dict):
             raise ScenarioError(f"launch.env must resolve to an object, got {lc['env']!r}")
@@ -3364,6 +3429,8 @@ def _handle_launch_or_attach(ctx: _RunContext) -> None:
                 launch_kwargs["size"] = launch_cfg["size"].strip()
             if launch_cfg.get("ini"):
                 launch_kwargs["ini"] = dict(launch_cfg["ini"])
+            if launch_cfg.get("settings"):
+                launch_kwargs["settings"] = dict(launch_cfg["settings"])
             if launch_cfg.get("env") is not None:
                 launch_kwargs["env"] = {
                     str(k): str(v) for k, v in launch_cfg["env"].items()

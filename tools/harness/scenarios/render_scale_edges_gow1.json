@@ -1,0 +1,74 @@
+{
+  "name": "render scale edges gow1 ${render_height} x${render_scale}",
+  "description": "GOW1 started with a render size above the 1280x720 window (default RenderHeight=1080; --set render_height=0 render_scale=2 for 2x): the frame's edges must match the lines inside them, at the title and in athn01b. The game clears to purple and draws its full-screen passes with a half-pixel offset, which once left a purple line on the top and left edges at render sizes above 720p.",
+  "game": "gow1",
+  "vars": {
+    "render_height": 1080,
+    "render_scale": 1,
+    "edge_tol": 12
+  },
+  "launch": {
+    "game": "gow1",
+    "fixed_step": true,
+    "restart": true,
+    "size": "1280x720",
+    "settings": {
+      "RenderHeight": "$render_height",
+      "RenderScale": "$render_scale"
+    },
+    "timeout": 180
+  },
+  "defaults": {
+    "timeout_ms": 30000
+  },
+  "steps": [
+    {
+      "cmd": "input_mode",
+      "args": { "script_only": true },
+      "expect": { "script_only": true }
+    },
+    {
+      "until": { "cmd": "status", "expect": { "can_shoot": true } },
+      "timeout_ms": 60000,
+      "every_ms": 250
+    },
+    {
+      "label": "started at the render size",
+      "cmd": "settings_get",
+      "expect": { "settings.RenderHeight": "$render_height", "settings.RenderScale": "$render_scale" }
+    },
+    {
+      "label": "title menu",
+      "until": { "cmd": "game_state", "expect": { "flow_state_name": "menu" }, "allow_error": true },
+      "timeout_ms": 90000,
+      "every_ms": 200
+    },
+    { "wait": { "frames": 120 } },
+    {
+      "shot": "title",
+      "not_black": true,
+      "edges": "$edge_tol",
+      "retry": { "times": 3, "wait_frames": 10 }
+    },
+    { "label": "load athn01b", "cmd": "level_load", "args": { "name": "athn01b" } },
+    {
+      "until": { "cmd": "game_state", "expect": { "playable": true, "level": "athn01b" }, "allow_error": true },
+      "timeout_ms": 120000,
+      "every_ms": 100,
+      "label": "athn01b playable"
+    },
+    { "wait": { "frames": 30 } },
+    {
+      "shot": "athn01b",
+      "not_black": true,
+      "edges": "$edge_tol",
+      "retry": { "times": 3, "wait_frames": 10 }
+    }
+  ],
+  "finally": [
+    { "set": { "RenderHeight": 0 }, "allow_error": true },
+    { "set": { "RenderScale": 1 }, "allow_error": true },
+    { "cmd": "input_mode", "args": { "script_only": false }, "allow_error": true }
+  ],
+  "stop": true
+}

@@ -20,6 +20,7 @@ if _HARNESS_DIR not in sys.path:
     sys.path.insert(0, _HARNESS_DIR)
 
 from gowc_harness import paths
+from gowc_harness import runner as real_runner
 from gowc_harness.mcp_server import HarnessMCPServer, SUPPORTED_PROTOCOL_VERSIONS
 
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -363,6 +364,7 @@ def _make_fake_runner_module() -> tuple[Any, list[tuple[str, dict[str, Any]]]]:
     mod.launch = _launch
     mod.stop = _stop
     mod.running = _running
+    mod.check_settings = real_runner.check_settings
     return mod, calls
 
 
@@ -708,7 +710,11 @@ class TestMCPServer(unittest.TestCase):
             server,
             [
                 _call_tool_msg(1, "gowc_build", {"targets": ["gow1", "gow2"]}),
-                _call_tool_msg(2, "gowc_launch", {"game": "gow1", "paused": True, "fixed_step": True, "size": "3440x1440"}),
+                _call_tool_msg(
+                    2,
+                    "gowc_launch",
+                    {"game": "gow1", "paused": True, "fixed_step": True, "size": "3440x1440", "settings": {"RenderHeight": 1080}},
+                ),
                 _call_tool_msg(3, "gowc_running"),
                 _call_tool_msg(4, "gowc_scenario", {"path": scenario_path}),
                 _call_tool_msg(5, "gowc_env_catalog", {"grep": "fixed"}),
@@ -722,6 +728,7 @@ class TestMCPServer(unittest.TestCase):
 
         launch_kwargs = [kw for name, kw in self.runner_calls if name == "launch"][-1]
         self.assertEqual(launch_kwargs["size"], "3440x1440")
+        self.assertEqual(launch_kwargs["settings"], {"RenderHeight": "1080"})
 
         scen_data = json.loads(replies[3]["result"]["content"][0]["text"])
         self.assertTrue(scen_data["passed"])

@@ -367,6 +367,8 @@ VpProgram translate_vp(const uint32_t* ucode, uint32_t start) {
     float3 win = (abs(w) > 1e-30 ? p.xyz / w : p.xyz) * vp_scale.xyz + vp_offset.xyz;
     float ny = (misc.x & 1) ? (win.y * surf.w * 2.0 - 1.0) : (1.0 - win.y * surf.w * 2.0);
     r.pos = float4((win.x * surf.z * 2.0 - 1.0) * w, ny * w, win.z * w, w);
+    float scale_shift = 0.5 / pc_scale.x - 0.5;
+    r.pos.xy += float2(-2.0 * scale_shift / surf.x, 2.0 * scale_shift / surf.y) * w;
     r.col0 = o1; r.col1 = o2; r.bcol0 = o3; r.bcol1 = o4;
     r.fog = o5.xxxx;
     r.tc0 = o7; r.tc1 = o8; r.tc2 = o9; r.tc3 = o10; r.tc4 = o11; r.tc5 = o12; r.tc6 = o13; r.tc7 = o14; r.tc8 = o15; r.tc9 = o6;

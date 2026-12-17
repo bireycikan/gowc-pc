@@ -31,8 +31,11 @@ description: Capture and compare what God of War Collection PC draws, such as sc
 
 - Put the shots in a scenario (the `write-scenario` skill). Make the size a variable, so one file covers every
   resolution: `gowc-harness run file.json --set size=5120x1440`.
-- Add picture checks to the shot steps: `not_black` with `retry`, `expect_brightness`, `size`, `pixel` probes, or a
-  `region` compared with a reference image.
+- Add picture checks to the shot steps: `not_black` with `retry`, `expect_brightness`, `size`, `pixel` probes, a
+  `region` compared with a reference image, or `edges` for a line left on the frame's border.
+- **Render sizes:** settings the game reads at start-up, such as `RenderHeight` and `RenderScale`, go in at launch
+  (`launch --setting RenderHeight=1080`, or `"launch": {"settings": {...}}`). Changed while the game runs, they rescale
+  what was already drawn and can hide a bug.
 
 ## For a pull request
 

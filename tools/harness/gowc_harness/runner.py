@@ -530,19 +530,42 @@ def window_size_for(size: tuple[int, int] | None, visible: bool) -> tuple[int, i
     return None if visible else DEFAULT_SIZE
 
 
-def _set_window_size(settings_ini: Path, size: tuple[int, int]) -> None:
-    w, h = size
-    want = {"windowwidth": f"WindowWidth={w}", "windowheight": f"WindowHeight={h}"}
+def _set_settings_lines(settings_ini: Path, values: Mapping[str, str]) -> None:
+    want = {k.lower(): f"{k}={v}" for k, v in values.items()}
+    replaced = set(want)
     lines = settings_ini.read_text(encoding="utf-8").splitlines() if settings_ini.exists() else []
     out: list[str] = []
     for line in lines:
         key = line.split("=", 1)[0].strip().lower() if "=" in line else ""
         if key in want:
             out.append(want.pop(key))
-        elif key not in ("windowwidth", "windowheight"):
+        elif key not in replaced:
             out.append(line)
     out.extend(want.values())
     settings_ini.write_bytes(("\r\n".join(out) + "\r\n").encode("utf-8"))
+
+
+def _set_window_size(settings_ini: Path, size: tuple[int, int]) -> None:
+    w, h = size
+    _set_settings_lines(settings_ini, {"WindowWidth": str(w), "WindowHeight": str(h)})
+
+
+_SETTING_KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+
+
+def check_settings(settings: Mapping[str, Any] | None) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for key, value in (settings or {}).items():
+        k = str(key).strip()
+        if not _SETTING_KEY_RE.match(k):
+            raise ValueError(f"settings.ini key {key!r} must be a setting name such as RenderHeight")
+        if isinstance(value, bool) or not isinstance(value, (str, int)):
+            raise ValueError(f"settings.ini {k}= must be a string or an integer")
+        v = str(value).strip()
+        if not v or "\n" in v or "\r" in v:
+            raise ValueError(f"settings.ini {k}= must be one non-empty line")
+        out[k] = v
+    return out
 
 
 INI_KEYS = ("language", "enter_button", "userdata")
@@ -573,6 +596,7 @@ def _prepare_run_dir(
     port: int = DEFAULT_PORT,
     size: tuple[int, int] | None = None,
     ini: Mapping[str, str] | None = None,
+    settings: Mapping[str, str] | None = None,
 ) -> tuple[Path, Path]:
     exe_name = f"{game}.exe"
     built_exe = CMAKE_DIR / exe_name
@@ -604,6 +628,8 @@ def _prepare_run_dir(
         settings_ini.write_bytes(DEFAULT_SETTINGS_INI.encode("utf-8"))
     if size is not None:
         _set_window_size(settings_ini, size)
+    if settings:
+        _set_settings_lines(settings_ini, check_settings(settings))
 
     return rdir, run_exe
 
@@ -1645,10 +1671,12 @@ def launch(
     audio: bool = False,
     size: tuple[int, int] | str | None = None,
     ini: Mapping[str, Any] | None = None,
+    settings: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     port = int(port)
     size = parse_size(size) if size is not None else None
     ini_lines = check_ini(ini)
+    settings_lines = check_settings(settings)
 
     runner_env = dict(os.environ)
     if env:
@@ -1680,7 +1708,9 @@ def launch(
             raise RuntimeError(f"Configured game copy path does not exist: {disc_host}")
 
         window_size = window_size_for(size, visible)
-        run_dir, run_exe = _prepare_run_dir(game, disc_raw, port=port, size=window_size, ini=ini_lines)
+        run_dir, run_exe = _prepare_run_dir(
+            game, disc_raw, port=port, size=window_size, ini=ini_lines, settings=settings_lines
+        )
 
         game_env = compose_game_env(
             port=port,
@@ -1780,6 +1810,8 @@ def launch(
         result["size"] = f"{size[0]}x{size[1]}"
     if ini_lines:
         result["ini"] = dict(ini_lines)
+    if settings_lines:
+        result["settings"] = dict(settings_lines)
     if "warning" in state:
         result["warning"] = state["warning"]
     return result
@@ -1932,6 +1964,9 @@ def _cli_main(argv: list[str] | None = None) -> int:
     p_launch.add_argument(
         "--ini", action="append", default=[], metavar="KEY=VAL", help="Extra gowc.ini line (language, enter_button, userdata)"
     )
+    p_launch.add_argument(
+        "--setting", action="append", default=[], metavar="KEY=VAL", help="settings.ini line written before launch"
+    )
     p_launch.add_argument("--no-wait", action="store_true", help="Do not wait for harness TCP ping")
     p_launch.add_argument("--timeout", type=float, default=180.0, help="Wait timeout in seconds")
     p_launch.add_argument("--env", action="append", default=[], metavar="KEY=VAL", help="Extra environment variable")
@@ -1967,6 +2002,7 @@ def _cli_main(argv: list[str] | None = None) -> int:
             audio=args.audio,
             size=args.size,
             ini=_parse_env_pairs(args.ini) or None,
+            settings=_parse_env_pairs(args.setting) or None,
         )
         print(json.dumps(info))
         return 0
