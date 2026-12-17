@@ -137,6 +137,10 @@ cargo clippy --all-targets
 The launcher reads and writes its files, and looks for `gamesel.exe`, in the folder it runs from, so try it from
 the folder with the other exes.
 
+`python tools/release.py build` makes a release the way it is published: a clean Release build of everything,
+the zip in `build/release/`, a check for local paths and non-Windows DLLs, and a smoke test of the packaged exes.
+`python tools/release.py --help` lists the rest (the version number, publishing on GitHub).
+
 FSR and DLSS are optional. Put the DLLs where [third_party/README.md](third_party/README.md) says and CMake copies
 them next to the exes.
 
