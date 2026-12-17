@@ -857,8 +857,6 @@ void part_tree_draw2(ObjClass*, ModelObj* o, u32 i, u8* part, const Mat4* mv, u3
     }
 }
 
-// PC: true when the part is a circle marker's, shown as the PC's circle icon instead
-bool pc_marker_part(const void* owner, f32 x, f32 y, f32 z, f32 r, render::View* v);
 
 // @gow2 0028aa14
 void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
@@ -913,7 +911,6 @@ void model_obj_draw2(ObjClass* c, ModelObj* o, u32 inside) {
         g_model_pass.sphere[1] = w.y;
         g_model_pass.sphere[2] = w.z;
         g_model_pass.sphere[3] = f32(sph->r) * f32(g_model_pass.scale);
-        if (pc_marker_part(o->owner.get(), w.x, w.y, w.z, f32(sph->r) * f32(g_model_pass.scale), view)) continue;   // PC: feature
         const bool animates = (u16(at<be<u16>>(part, 0xc)) & 2) || u32(at<be<u32>>(o->def.get(), 0x88));
         g_model_pass.stream = animates && u32(g_008223e4) == 0 ? u32(g_008226d0) : 0u;
         HeapArray* mats = o->class8.get();

@@ -20,9 +20,6 @@ namespace gowc::engine {
 
 void pc_flash_start(const void* player);
 s32 pc_flash_ticks(const void* player, s32 ticks);
-// PC: a named PlayStation button sprite drawn as the PC's icon; true: its own shapes are not drawn
-bool pc_button_sprite(FlashPlayer* p, const FlashSpriteDef* def, const Mat4* world, const be<u16>* cx);
-void pc_button_sprite_done(FlashPlayer* p, const FlashSpriteDef* def);
 
 namespace {
 
@@ -468,9 +465,7 @@ void flash_sprite_update(const FlashSpriteDef* def, FlashSprite* s, u32 depth, c
         const f32 a = alpha * f32(s32(s16(u16(cx[3]))));
         c[3] = u16(s32(a));
     }
-    if (pc_button_sprite(p, def, &world, c)) return;   // PC: the PC's button icon
     timeline_update(def, s, s->slots.get(), p, depth, &world, c, u16(u32(s->frame)));
-    pc_button_sprite_done(p, def);   // PC: a HUD button prompt's sprite ends
 }
 
 namespace {

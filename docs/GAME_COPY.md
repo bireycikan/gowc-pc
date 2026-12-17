@@ -23,11 +23,8 @@ A copy placed next to the exe (in the exe's folder or one folder below) is found
 
 ## Changing it later
 
-In the game-select menu, press **Square** (keyboard **J**), shown as "= Game Copy". Pick another copy and the menu
-starts again with it.
-
-The launcher (`gowc-launcher.exe`) picks a disc image on its Game page and writes the same `disc=` line. It takes
-`.iso` files only; a folder copy is still set up from the game-select menu or in `gowc.ini`.
+Pick another disc image on the launcher's (`gowc-launcher.exe`) Game page; it writes the same `disc=` line. The
+launcher takes `.iso` files only; for a folder copy, change `disc=` in `gowc.ini`.
 
 ## Other versions
 

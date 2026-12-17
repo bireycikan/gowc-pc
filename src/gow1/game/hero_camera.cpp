@@ -596,29 +596,6 @@ CamMode* cur_mode(u8* cam) { return ptr<CamMode>(u32(at<be<u32>>(cam, 0x174))); 
 
 }
 
-// PC: photo mode's camera (platform/pc_camera.h), from the playing frame while the world is held
-void pc_photo_camera_frame() {
-    auto* vp = static_cast<render::View*>(engine::find_named("The_Viewport"));
-    engine::Camera* c = nullptr;
-    if (vp) {
-        auto* head = reinterpret_cast<render::ViewLink*>(&vp->cameras);
-        render::ViewLink* first = vp->cameras.next.get();
-        if (first && first != head) c = first->camera.get();
-    }
-    if (!c || s16(c->joint) != -1) {
-        platform::pc_camera::photo_abort();
-        return;
-    }
-    float m[16], f = f32(c->fov);
-    for (int i = 0; i < 16; ++i) m[i] = f32(c->local.m[i]);
-    if (!platform::pc_camera::photo_frame(m, &f)) return;
-    engine::Mat4 pc;
-    for (int i = 0; i < 16; ++i) pc.m[i] = m[i];
-    cam_local_set(c, pc);
-    c->fov = f;
-    c->dirty = 1u;
-}
-
 // @gow1 00051158
 void cam_water_sound(u8* cam) {
     const f32 dur = g_cam_water_time;
@@ -787,7 +764,7 @@ void cam_follow_frame(u8* cam) {
     at<be<f32>>(cam, 0x754) = 0.0f;
     engine::Camera* gc = game_cam(cam);
     {
-        // PC: the camera options - field of view, distance, nudge, the debug free camera (platform/pc_camera.h
+        // PC: the camera options - field of view and distance (platform/pc_camera.h)
         float m[16], f = f32(fov);
         for (int i = 0; i < 16; ++i) m[i] = f32(out.m[i]);
         const float focus[3] = {f32(cur->look.point[0]), f32(cur->look.point[1]), f32(cur->look.point[2])};

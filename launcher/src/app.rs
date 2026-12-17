@@ -1,30 +1,61 @@
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
 
-use iced::widget::{Space, button, column, container, image, pick_list, row, stack, text};
+use iced::widget::{Space, button, column, container, image, pick_list, row, scrollable, stack, text};
 use iced::{Alignment, ContentFit, Element, Length, Task, window};
 
 use crate::disc::{self, Disc, DiscError};
 use crate::launch;
-use crate::settings::{Display, EnterButton, Language, Settings, WindowSize};
+use crate::settings::{Display, EnterButton, Key, Language, Settings, WindowSize};
 use crate::theme;
+use crate::trophies::{self, Grade};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Home,
     Game,
     Display,
+    Graphics,
+    Gameplay,
+    Trophies,
     System,
 }
 
 impl Page {
-    const ALL: [Page; 4] = [Page::Home, Page::Game, Page::Display, Page::System];
+    const ALL: [Page; 7] =
+        [Page::Home, Page::Game, Page::Display, Page::Graphics, Page::Gameplay, Page::Trophies, Page::System];
 
     fn label(self) -> &'static str {
         match self {
             Page::Home => "Home",
             Page::Game => "Game",
             Page::Display => "Display",
+            Page::Graphics => "Graphics",
+            Page::Gameplay => "Gameplay",
+            Page::Trophies => "Trophies",
             Page::System => "System",
+        }
+    }
+
+    fn keys(self) -> &'static [Key] {
+        match self {
+            Page::Graphics => &[
+                Key::RenderHeight,
+                Key::RenderScale,
+                Key::Upscaler,
+                Key::UpscaleMode,
+                Key::Sharpness,
+                Key::AntiAliasing,
+                Key::TextureFilter,
+                Key::VSync,
+                Key::UnlockedFps,
+                Key::MaxFps,
+            ],
+            Page::Gameplay => {
+                &[Key::CameraFov, Key::CameraDistance, Key::Vibration, Key::VibrationStrength, Key::BackgroundAudio]
+            }
+            _ => &[],
         }
     }
 }
@@ -41,8 +72,39 @@ pub enum Message {
     Size(WindowSize),
     Language(Language),
     EnterButton(EnterButton),
+    Set(Key, i32),
+    Resolution(i32),
+    Vibration(i32),
+    Reset(Page),
     Play,
     GameEnded(Option<String>),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Choice {
+    value: i32,
+    label: String,
+}
+
+impl fmt::Display for Choice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.label)
+    }
+}
+
+fn choice(value: i32, label: impl Into<String>) -> Choice {
+    Choice { value, label: label.into() }
+}
+
+const RESOLUTIONS: [(i32, &str); 4] = [(720, "720p"), (1080, "1080p"), (1440, "1440p"), (2160, "4K")];
+const MAX_FPS: [i32; 6] = [60, 90, 120, 144, 165, 240];
+const VIBRATION: [&str; 5] = ["Off", "Light", "Original", "Strong", "Max"];
+
+struct TrophySet {
+    set: trophies::Set,
+    icon: Option<image::Handle>,
+    icons: Vec<Option<image::Handle>>,
+    unlocked: HashMap<u32, i64>,
 }
 
 pub struct Launcher {
@@ -53,6 +115,8 @@ pub struct Launcher {
     disc: Option<Result<Disc, DiscError>>,
     background: Option<image::Handle>,
     icon: Option<image::Handle>,
+    trophies: Vec<TrophySet>,
+    upscalers: [bool; 3],
     running: bool,
     problem: Option<String>,
 }
@@ -73,11 +137,59 @@ where
         .into()
 }
 
+fn choices<'a>(
+    mut options: Vec<Choice>,
+    current: i32,
+    custom: impl Into<String>,
+    on_select: impl Fn(i32) -> Message + 'a,
+) -> Element<'a, Message> {
+    if !options.iter().any(|option| option.value == current) {
+        options.push(choice(current, custom));
+    }
+    let selected = options.iter().find(|option| option.value == current).cloned();
+    pick_list(options, selected, move |picked: Choice| on_select(picked.value))
+        .padding([8, 12])
+        .width(220)
+        .style(theme::picker)
+        .menu_style(theme::picker_menu)
+        .into()
+}
+
+fn on_off(on: &str, off: &str) -> Vec<Choice> {
+    vec![choice(1, on), choice(0, off)]
+}
+
+fn percent_steps(low: i32, high: i32) -> Vec<Choice> {
+    (low..=high)
+        .step_by(5)
+        .map(|value| choice(value, if value == 100 { "100% (game)".to_string() } else { format!("{value}%") }))
+        .collect()
+}
+
+fn upscalers_in(folder: &Path) -> [bool; 3] {
+    let all = |names: &[&str]| names.iter().all(|name| folder.join(name).is_file());
+    [
+        true,
+        all(&["gowc_ngx.dll", "nvngx_dlss.dll"]),
+        all(&["amd_fidelityfx_loader_dx12.dll", "amd_fidelityfx_upscaler_dx12.dll"]),
+    ]
+}
+
+fn grade_color(grade: Grade) -> iced::Color {
+    match grade {
+        Grade::Platinum => theme::PLATINUM,
+        Grade::Gold => theme::GOLD,
+        Grade::Silver => theme::SILVER,
+        Grade::Bronze => theme::BRONZE_GRADE,
+    }
+}
+
 impl Launcher {
     pub fn new() -> Launcher {
         let folder = launch::launcher_folder();
         let settings = Settings::load(&folder);
         let mut launcher = Launcher {
+            upscalers: upscalers_in(&folder),
             folder,
             saved: settings.clone(),
             settings,
@@ -85,11 +197,20 @@ impl Launcher {
             disc: None,
             background: None,
             icon: None,
+            trophies: Vec::new(),
             running: false,
             problem: None,
         };
         launcher.read_disc();
         launcher
+    }
+
+    fn userdata_folder(&self) -> PathBuf {
+        match &self.settings.userdata {
+            Some(folder) if folder.is_relative() => self.folder.join(folder),
+            Some(folder) => folder.clone(),
+            None => self.folder.join("userdata"),
+        }
     }
 
     fn read_disc(&mut self) {
@@ -98,6 +219,27 @@ impl Launcher {
         let found = self.disc.as_ref().and_then(|disc| disc.as_ref().ok());
         self.background = found.and_then(|disc| art(&disc.background));
         self.icon = found.and_then(|disc| art(&disc.icon));
+        self.trophies = found
+            .map(|disc| {
+                disc.trophies
+                    .iter()
+                    .map(|set| TrophySet {
+                        icon: art(&set.icon),
+                        icons: set.trophies.iter().map(|trophy| art(&trophy.icon)).collect(),
+                        unlocked: HashMap::new(),
+                        set: set.clone(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.read_unlocked();
+    }
+
+    fn read_unlocked(&mut self) {
+        let userdata = self.userdata_folder();
+        for set in &mut self.trophies {
+            set.unlocked = trophies::read_unlocked(&userdata, &set.set.comm);
+        }
     }
 
     fn save(&mut self) {
@@ -112,7 +254,12 @@ impl Launcher {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Open(page) => self.page = page,
+            Message::Open(page) => {
+                if page == Page::Trophies {
+                    self.read_unlocked();
+                }
+                self.page = page;
+            }
             Message::ChooseDisc => {
                 let dialog = rfd::AsyncFileDialog::new()
                     .set_title("Choose the God of War Collection disc image")
@@ -136,11 +283,13 @@ impl Launcher {
             }
             Message::UserdataChosen(Some(folder)) => {
                 self.settings.userdata = Some(folder);
+                self.read_unlocked();
                 self.save();
             }
             Message::DiscChosen(None) | Message::UserdataChosen(None) => {}
             Message::DefaultUserdata => {
                 self.settings.userdata = None;
+                self.read_unlocked();
                 self.save();
             }
             Message::Display(display) => {
@@ -159,10 +308,39 @@ impl Launcher {
                 self.settings.enter_button = button;
                 self.save();
             }
+            Message::Set(key, value) => {
+                self.settings.set(key, value);
+                self.save();
+            }
+            Message::Resolution(lines) => {
+                if lines == 1080 {
+                    self.settings.set(Key::RenderHeight, 1080);
+                } else if RESOLUTIONS.iter().any(|(known, _)| *known == lines) {
+                    self.settings.set(Key::RenderHeight, 0);
+                    self.settings.set(Key::RenderScale, lines / 720);
+                }
+                self.save();
+            }
+            Message::Vibration(level) => {
+                self.settings.set(Key::Vibration, i32::from(level > 0));
+                if level > 0 {
+                    self.settings.set(Key::VibrationStrength, level - 1);
+                }
+                self.save();
+            }
+            Message::Reset(page) => {
+                for key in page.keys() {
+                    self.settings.set(*key, key.default_value());
+                }
+                self.save();
+            }
             Message::Play => return self.play(),
             Message::GameEnded(problem) => {
                 self.running = false;
                 self.problem = problem;
+                self.settings = Settings::load(&self.folder);
+                self.saved = self.settings.clone();
+                self.read_unlocked();
                 return window::oldest().and_then(window::gain_focus);
             }
         }
@@ -213,6 +391,9 @@ impl Launcher {
             Page::Home => self.home(),
             Page::Game => self.game_page(),
             Page::Display => self.display_page(),
+            Page::Graphics => self.graphics_page(),
+            Page::Gameplay => self.gameplay_page(),
+            Page::Trophies => self.trophies_page(),
             Page::System => self.system_page(),
         };
         let mut layers = stack![fill(theme::ink)];
@@ -313,7 +494,13 @@ impl Launcher {
         container(block).width(Length::Fill).height(Length::Fill).align_bottom(Length::Fill).padding([44, 48]).into()
     }
 
-    fn page_frame<'a>(&self, title: &'a str, about: &'a str, rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
+    fn page_frame<'a>(
+        &self,
+        title: &'a str,
+        about: &'a str,
+        rows: Vec<Element<'a, Message>>,
+        reset: Option<Page>,
+    ) -> Element<'a, Message> {
         let mut list = column![];
         let count = rows.len();
         for (index, setting) in rows.into_iter().enumerate() {
@@ -322,9 +509,17 @@ impl Launcher {
                 list = list.push(container(Space::new()).width(Length::Fill).height(1).style(theme::divider));
             }
         }
+        let mut heading = row![
+            column![text(title).font(theme::HEAVY).size(30), text(about).size(13).color(theme::MUTED)]
+                .spacing(6)
+                .width(Length::Fill)
+        ]
+        .align_y(Alignment::End);
+        if let Some(page) = reset {
+            heading = heading.push(Self::outline_button("Reset to defaults", Message::Reset(page)));
+        }
         let mut content = column![
-            text(title).font(theme::HEAVY).size(30),
-            text(about).size(13).color(theme::MUTED),
+            container(heading).max_width(760),
             Space::new().height(12),
             container(list).width(Length::Fill).max_width(760).style(theme::card),
         ]
@@ -332,7 +527,7 @@ impl Launcher {
         if let Some(problem) = &self.problem {
             content = content.push(text(problem.clone()).size(12).color(theme::ERROR));
         }
-        container(content).width(Length::Fill).height(Length::Fill).padding([44, 48]).into()
+        scrollable(container(content).width(Length::Fill).padding([44, 48])).height(Length::Fill).into()
     }
 
     fn setting<'a>(
@@ -382,13 +577,15 @@ impl Launcher {
                     .spacing(8),
                 ),
             ],
+            None,
         )
     }
 
     fn display_page(&self) -> Element<'_, Message> {
         self.page_frame(
             "Display",
-            "How the game's window opens. Alt+Enter switches between a window and full screen while it runs.",
+            "How the game's window opens. While the game runs, Alt+Enter or F11 switches between a window and full \
+             screen, and F3 shows or hides the frame rate counter.",
             vec![
                 Self::setting(
                     "Mode",
@@ -402,8 +599,281 @@ impl Launcher {
                     theme::MUTED,
                     picker(&WindowSize::ALL, self.settings.size, Message::Size),
                 ),
+                Self::setting(
+                    "Frame rate counter",
+                    "A small counter in the top-left corner (F3 in the game)",
+                    theme::MUTED,
+                    choices(on_off("Shown", "Hidden"), self.settings.get(Key::ShowFps), "", |v| {
+                        Message::Set(Key::ShowFps, v)
+                    }),
+                ),
             ],
+            None,
         )
+    }
+
+    fn graphics_page(&self) -> Element<'_, Message> {
+        let s = &self.settings;
+        let upscaler = s.get(Key::Upscaler);
+        let height = s.get(Key::RenderHeight);
+        let lines = if height > 0 { height } else { 720 * s.get(Key::RenderScale) };
+        let resolutions = RESOLUTIONS.iter().map(|(value, label)| choice(*value, *label)).collect();
+        let names = ["Off", "NVIDIA DLSS", "AMD FSR"];
+        let upscalers = (0..3)
+            .filter(|&which| self.upscalers[which as usize] || which == upscaler)
+            .map(|which| {
+                let label = if self.upscalers[which as usize] {
+                    names[which as usize].to_string()
+                } else {
+                    format!("{} (not installed)", names[which as usize])
+                };
+                choice(which, label)
+            })
+            .collect();
+        let native = if upscaler == 1 { "DLAA" } else { "Native AA" };
+        let modes = vec![
+            choice(0, native),
+            choice(1, "Quality"),
+            choice(2, "Balanced"),
+            choice(3, "Performance"),
+            choice(4, "Ultra Performance"),
+        ];
+        let sharpness = (0..=10).map(|value| choice(value, value.to_string())).collect();
+        let mut max_fps = vec![choice(0, "Refresh rate")];
+        max_fps.extend(MAX_FPS.iter().map(|&value| choice(value, format!("{value} FPS"))));
+        let installed = if self.upscalers[1] || self.upscalers[2] {
+            "Renders below the window size and upscales to it"
+        } else {
+            "Needs the DLSS or FSR files next to the launcher (third_party/README.md)"
+        };
+        let upscaler_on = if upscaler > 0 { "" } else { "; used when an upscaler is on" };
+        self.page_frame(
+            "Graphics",
+            "How the game draws. Changes apply the next time the game starts.",
+            vec![
+                Self::setting(
+                    "Resolution",
+                    if upscaler > 0 { "The upscaler sets it while it is on" } else { "The size the game draws at" },
+                    theme::MUTED,
+                    choices(resolutions, lines, format!("{lines}p"), Message::Resolution),
+                ),
+                Self::setting(
+                    "Upscaler",
+                    installed,
+                    theme::MUTED,
+                    choices(upscalers, upscaler, "", |v| Message::Set(Key::Upscaler, v)),
+                ),
+                Self::setting(
+                    "Upscaler mode",
+                    format!("Quality against speed{upscaler_on}"),
+                    theme::MUTED,
+                    choices(modes, s.get(Key::UpscaleMode), "", |v| Message::Set(Key::UpscaleMode, v)),
+                ),
+                Self::setting(
+                    "Sharpness",
+                    format!("Sharpening after the upscaler{upscaler_on}"),
+                    theme::MUTED,
+                    choices(sharpness, s.get(Key::Sharpness), "", |v| Message::Set(Key::Sharpness, v)),
+                ),
+                Self::setting(
+                    "Anti-aliasing",
+                    "Smooths jagged edges; the upscaler does its own while it is on",
+                    theme::MUTED,
+                    choices(vec![choice(0, "Game's own"), choice(1, "FXAA")], s.get(Key::AntiAliasing), "", |v| {
+                        Message::Set(Key::AntiAliasing, v)
+                    }),
+                ),
+                Self::setting(
+                    "Texture filtering",
+                    "Anisotropic filtering of surfaces seen at an angle",
+                    theme::MUTED,
+                    choices(
+                        vec![choice(0, "Game's own"), choice(1, "8x"), choice(2, "16x")],
+                        s.get(Key::TextureFilter),
+                        "",
+                        |v| Message::Set(Key::TextureFilter, v),
+                    ),
+                ),
+                Self::setting(
+                    "VSync",
+                    "Waits for the display, so the picture never tears",
+                    theme::MUTED,
+                    choices(on_off("On", "Off"), s.get(Key::VSync), "", |v| Message::Set(Key::VSync, v)),
+                ),
+                Self::setting(
+                    "Frame rate",
+                    "The PS3's 60 frames a second, or as many as the PC can show",
+                    theme::MUTED,
+                    choices(vec![choice(0, "60 FPS"), choice(1, "Unlocked")], s.get(Key::UnlockedFps), "", |v| {
+                        Message::Set(Key::UnlockedFps, v)
+                    }),
+                ),
+                Self::setting(
+                    "Max FPS",
+                    "The limit of an unlocked frame rate",
+                    theme::MUTED,
+                    choices(max_fps, s.get(Key::MaxFps), format!("{} FPS", s.get(Key::MaxFps)), |v| {
+                        Message::Set(Key::MaxFps, v)
+                    }),
+                ),
+            ],
+            Some(Page::Graphics),
+        )
+    }
+
+    fn gameplay_page(&self) -> Element<'_, Message> {
+        let s = &self.settings;
+        let vibration = if s.get(Key::Vibration) == 0 { 0 } else { s.get(Key::VibrationStrength) + 1 };
+        let levels = VIBRATION.iter().enumerate().map(|(level, label)| choice(level as i32, *label)).collect();
+        self.page_frame(
+            "Gameplay",
+            "The camera, the controller's vibration and the sound.",
+            vec![
+                Self::setting(
+                    "Field of view",
+                    "How wide the gameplay camera sees",
+                    theme::MUTED,
+                    choices(
+                        percent_steps(75, 150),
+                        s.get(Key::CameraFov),
+                        format!("{}%", s.get(Key::CameraFov)),
+                        |v| Message::Set(Key::CameraFov, v),
+                    ),
+                ),
+                Self::setting(
+                    "Camera distance",
+                    "How far the gameplay camera stays from Kratos",
+                    theme::MUTED,
+                    choices(
+                        percent_steps(80, 130),
+                        s.get(Key::CameraDistance),
+                        format!("{}%", s.get(Key::CameraDistance)),
+                        |v| Message::Set(Key::CameraDistance, v),
+                    ),
+                ),
+                Self::setting(
+                    "Vibration",
+                    "The controller's rumble; Original is the PS3's",
+                    theme::MUTED,
+                    choices(levels, vibration, "", Message::Vibration),
+                ),
+                Self::setting(
+                    "Background audio",
+                    "Whether the game keeps playing sound while its window is not in front",
+                    theme::MUTED,
+                    choices(on_off("On", "Muted"), s.get(Key::BackgroundAudio), "", |v| {
+                        Message::Set(Key::BackgroundAudio, v)
+                    }),
+                ),
+            ],
+            Some(Page::Gameplay),
+        )
+    }
+
+    fn trophy_set(set: &TrophySet) -> Element<'_, Message> {
+        let total = set.set.trophies.len();
+        let got = set.set.trophies.iter().filter(|trophy| set.unlocked.contains_key(&trophy.id)).count();
+        let percent = (got * 100).checked_div(total).unwrap_or(0);
+        let bar: Element<'_, Message> = if got == 0 || got == total {
+            container(Space::new())
+                .width(Length::Fill)
+                .height(4)
+                .style(if got == 0 { theme::bar_track } else { theme::bar_fill })
+                .into()
+        } else {
+            row![
+                container(Space::new()).width(Length::FillPortion(got as u16)).height(4).style(theme::bar_fill),
+                container(Space::new())
+                    .width(Length::FillPortion((total - got) as u16))
+                    .height(4)
+                    .style(theme::bar_track),
+            ]
+            .into()
+        };
+        let mut heading = row![].spacing(16).align_y(Alignment::Center);
+        if let Some(icon) = &set.icon {
+            heading = heading.push(image(icon.clone()).height(56));
+        }
+        heading = heading.push(
+            column![
+                text(set.set.title.clone()).font(theme::HEAVY).size(20),
+                text(format!("{got} of {total} unlocked \u{00b7} {percent}%")).size(12).color(theme::MUTED),
+            ]
+            .spacing(4),
+        );
+        let mut list = column![];
+        for (index, trophy) in set.set.trophies.iter().enumerate() {
+            let unlocked = set.unlocked.get(&trophy.id);
+            let secret = trophy.hidden && unlocked.is_none();
+            let tile: Element<'_, Message> = match (&set.icons[index], secret) {
+                (Some(icon), false) => image(icon.clone())
+                    .width(48)
+                    .height(48)
+                    .opacity(if unlocked.is_some() { 1.0_f32 } else { 0.35_f32 })
+                    .into(),
+                _ => container(text(if secret { "?" } else { "" }).size(20))
+                    .width(48)
+                    .height(48)
+                    .center_x(48)
+                    .center_y(48)
+                    .style(theme::tile)
+                    .into(),
+            };
+            let (name, detail) = if secret {
+                ("Hidden trophy".to_string(), "Unlock it to see what it is".to_string())
+            } else {
+                (trophy.name.clone(), trophy.detail.clone())
+            };
+            let when = match unlocked {
+                Some(&time) => trophies::local_date(time).unwrap_or_else(|| "Unlocked".to_string()),
+                None => "Locked".to_string(),
+            };
+            let about = column![
+                text(name).font(theme::BOLD).size(15).color(if unlocked.is_some() {
+                    theme::TEXT
+                } else {
+                    theme::MUTED
+                }),
+                text(detail).size(12).color(theme::MUTED),
+            ]
+            .spacing(4)
+            .width(Length::Fill);
+            let grade = column![
+                text(trophy.grade.to_string()).font(theme::BOLD).size(13).color(grade_color(trophy.grade)),
+                text(when).size(12).color(theme::MUTED),
+            ]
+            .spacing(4)
+            .align_x(Alignment::End)
+            .width(110);
+            if index > 0 {
+                list = list.push(container(Space::new()).width(Length::Fill).height(1).style(theme::divider));
+            }
+            list =
+                list.push(container(row![tile, about, grade].spacing(16).align_y(Alignment::Center)).padding([12, 22]));
+        }
+        column![heading, bar, container(list).width(Length::Fill).style(theme::card)].spacing(12).max_width(760).into()
+    }
+
+    fn trophies_page(&self) -> Element<'_, Message> {
+        let mut content = column![
+            text("Trophies").font(theme::HEAVY).size(30),
+            text("The games' own PS3 trophies, kept in the trophies folder of your saved data.")
+                .size(13)
+                .color(theme::MUTED),
+            Space::new().height(12),
+        ]
+        .spacing(6);
+        if self.trophies.is_empty() {
+            let note = match &self.disc {
+                Some(Ok(_)) => "The disc image has no trophy packs",
+                _ => "Choose your disc image on the Game page to see the trophies",
+            };
+            content = content.push(text(note).size(13).color(theme::MUTED));
+        }
+        for set in &self.trophies {
+            content = content.push(Self::trophy_set(set)).push(Space::new().height(24));
+        }
+        scrollable(container(content).width(Length::Fill).padding([44, 48])).height(Length::Fill).into()
     }
 
     fn system_page(&self) -> Element<'_, Message> {
@@ -424,6 +894,7 @@ impl Launcher {
                     picker(&EnterButton::ALL, self.settings.enter_button, Message::EnterButton),
                 ),
             ],
+            None,
         )
     }
 }

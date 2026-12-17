@@ -285,12 +285,6 @@ class HarnessClient:
     def pad_clear(self) -> dict[str, Any]:
         return self.request("pad_clear")
 
-    def key(self, **args: Any) -> dict[str, Any]:
-        return self.request("key", **args)
-
-    def key_clear(self) -> dict[str, Any]:
-        return self.request("key_clear")
-
     def xpad(self, **args: Any) -> dict[str, Any]:
         return self.request("xpad", **args)
 

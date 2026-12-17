@@ -717,69 +717,6 @@ class HarnessMCPServer:
         script_only = _require_bool(args, "script_only")
         return _strip_envelope(self._request("input_mode", script_only=script_only))
 
-    def _tool_key(self, args: dict[str, Any]) -> dict[str, Any]:
-        script = _opt_str(args, "script")
-        action = _opt_str(args, "action")
-        raw_keys = args.get("keys")
-        ticks = _opt_int(args, "ticks", default=None, minimum=1)
-        frames = _opt_int(args, "frames", default=None, minimum=1)
-        delay = _opt_int(args, "delay", default=0, minimum=0)
-        assert delay is not None
-        if ticks is not None and frames is not None:
-            raise _ToolError("Specify either 'ticks' or 'frames', not both.")
-
-        if script is not None:
-            if action is not None and action.lower() != "script":
-                raise _ToolError(f"Cannot combine 'script' with action '{action}'.")
-            try:
-                _input_inject.parse_raw_script(script, "key")
-            except ValueError as exc:
-                raise _ToolError(str(exc)) from exc
-            append = _opt_bool(args, "append", default=False)
-            return _strip_envelope(self._request("key", script=script, append=append))
-
-        keys: list[str] | None = None
-        if raw_keys is not None:
-            if not isinstance(raw_keys, list) or not raw_keys or not all(
-                isinstance(k, str) and k.strip() for k in raw_keys
-            ):
-                raise _ToolError("Parameter 'keys' must be a non-empty list of key names or VK codes.")
-            keys = [k.strip() for k in raw_keys]
-            for k in keys:
-                try:
-                    _input_inject.parse_key_token(k)
-                except ValueError as exc:
-                    raise _ToolError(str(exc)) from exc
-
-        eff_action = (action.lower() if action else ("press" if keys is not None else "state"))
-        if eff_action not in ("press", "hold", "release", "clear", "state"):
-            raise _ToolError(f"Unknown key action '{action}'.")
-
-        req: dict[str, Any] = {"action": eff_action}
-        if keys is not None:
-            req["keys"] = keys
-        if eff_action in ("press", "hold") and not keys:
-            raise _ToolError(f"Action '{eff_action}' requires non-empty 'keys'.")
-
-        if eff_action == "press":
-            use_frames = frames is not None
-            dur = frames if use_frames else (ticks if ticks is not None else 6)
-            assert dur is not None
-            req["frames" if use_frames else "ticks"] = dur
-            if delay:
-                req["delay"] = delay
-            req["append"] = _opt_bool(args, "append", default=True)
-            reply = _strip_envelope(self._request("key", **req))
-            if _opt_bool(args, "wait", default=True):
-                if use_frames:
-                    adv = _strip_envelope(self._request("wait", frames=delay + dur + 2))
-                else:
-                    adv = _strip_envelope(self._advance(delay + dur + 2))
-                reply.update(adv)
-            return reply
-
-        return _strip_envelope(self._request("key", **req))
-
     def _tool_xpad(self, args: dict[str, Any]) -> dict[str, Any]:
         script = _opt_str(args, "script")
         action = _opt_str(args, "action")
@@ -2237,7 +2174,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         name="gowc_input_mode",
         description=(
-            "Toggle whether physical keyboard and controller input is ignored. "
+            "Toggle whether a physical controller is ignored. "
             "When script_only=true, physical devices are blocked while harness-injected pad, key, and xpad inputs are still delivered."
         ),
         input_schema={
@@ -2245,7 +2182,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "properties": {
                 "script_only": {
                     "type": "boolean",
-                    "description": "True to ignore real keyboard/controller input; false to allow normal host input.",
+                    "description": "True to ignore a real controller; false to allow normal host input.",
                 },
             },
             "required": ["script_only"],
@@ -2254,67 +2191,10 @@ TOOLS: tuple[ToolSpec, ...] = (
         handler=HarnessMCPServer._tool_input_mode,
     ),
     ToolSpec(
-        name="gowc_key",
-        description=(
-            "Inject raw Windows keyboard input before PC bindings, button-icon device tracking, the F1 controls screen, "
-            "and gamesel's Esc handler (works even unfocused or in script_only mode). Supports action='press' (timed "
-            "by ticks or frames; wait=true by default), 'hold', 'release' (specific keys, or omit keys to release all "
-            "and clear key scripts), 'clear', 'state', or a timed 'script' ('[f|t]N[+M]:key[,key...];...'). "
-            "Keys may be names ('F1', 'Enter', 'Space', 'Up', 'W', 'LShift', 'Esc') or VK codes ('#112', '0x70')."
-        ),
-        input_schema={
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string",
-                    "enum": ["press", "hold", "release", "clear", "script", "state"],
-                    "description": "Keyboard action (defaults to 'script' if script set, 'press' if keys set, else 'state').",
-                },
-                "keys": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "minItems": 1,
-                    "description": "Key names or VK codes (e.g. ['F1'], ['W', 'LShift'], ['0x70']).",
-                },
-                "script": {
-                    "type": "string",
-                    "description": "Timed key script '[f|t]N[+M]:key[,key...];...' (prefix 'f' for frames, 't' for ms).",
-                },
-                "ticks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Hold duration in ticks for press (default 6 unless frames is set).",
-                },
-                "frames": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Hold duration in shown frames for press (mutually exclusive with ticks).",
-                },
-                "delay": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "default": 0,
-                    "description": "Delay before press starts, in ticks or frames (default 0).",
-                },
-                "append": {
-                    "type": "boolean",
-                    "description": "Append to active key script steps (default true for press, false for script).",
-                },
-                "wait": {
-                    "type": "boolean",
-                    "default": True,
-                    "description": "For press: wait duration+2 ticks/frames for completion (default true).",
-                },
-            },
-            "additionalProperties": False,
-        },
-        handler=HarnessMCPServer._tool_key,
-    ),
-    ToolSpec(
         name="gowc_xpad",
         description=(
-            "Inject raw Xbox/XInput controller state before PC bindings, button-icon device tracking, and the F1 "
-            "controls screen (works even unfocused or in script_only mode). Supports action='press' (timed by ticks "
+            "Inject raw Xbox/XInput controller state before the port maps it to the PS3 pad "
+            "(works even unfocused or in script_only mode). Supports action='press' (timed by ticks "
             "or frames; wait=true by default), 'hold' (merge), 'set' (replace held state), 'release' (specific inputs "
             "or omit to clear all), 'clear', 'state', or a timed 'script' ('[f|t]N[+M]:item[,item...];...'). "
             "Buttons: a, b, x, y, lb, rb, ls, rs, menu, view, up, down, left, right, lt, rt, ls_up/down/left/right, rs_*."

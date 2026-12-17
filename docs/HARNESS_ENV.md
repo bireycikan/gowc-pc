@@ -1,6 +1,6 @@
 # Environment variables
 
-The port has 174 `GOWC_*` environment variables: the agent harness switches, the game copy override, and the
+The port has 169 `GOWC_*` environment variables: the agent harness switches, the game copy override, and the
 debug and test aids left in the source while decompiling both games. The machine-readable copy of this catalog
 is [tools/harness/env_catalog.json](../tools/harness/env_catalog.json).
 
@@ -108,11 +108,10 @@ Where output goes:
 
 | Name | Games | Value | What it does |
 |---|---|---|---|
-| `GOWC_ICON_MODE` | gow1, gow2, gamesel | `auto` \| `xbox` \| `keyboard` \| `ps` | Overrides the displayed button-icon set without changing `settings.ini`. |
 | `GOWC_PADFILE` | gow1, gow2, gamesel | path to script file | Live pad script re-read whenever the file changes (checked every 50 ms), echoing reloads to stderr; disables default 60 FPS cap. |
 | `GOWC_PADSCRIPT` | gow1, gow2, gamesel | `[f\|t]N[+M]:input[,...];...` | Startup pad script using fixed PS3 button names (bypassing remappings); disables default 60 FPS cap. |
-| `GOWC_RAWPADSCRIPT` | gow1, gow2, gamesel | `[f]N[+M]:input[,...];...` | Startup raw XInput pad script fed before PC bindings and the F1 menu (works even with `GOWC_SCRIPT_ONLY`). |
-| `GOWC_SCRIPT_ONLY` | gow1, gow2, gamesel | `1` (non-empty, first char != `'0'`) | Ignores real keyboard and XInput controller input on port 0 so only scripts drive the game. Also toggleable in either direction via harness `input_mode`. |
+| `GOWC_RAWPADSCRIPT` | gow1, gow2, gamesel | `[f]N[+M]:input[,...];...` | Startup raw XInput pad script fed before the port maps the pad to the PS3's (works even with `GOWC_SCRIPT_ONLY`). |
+| `GOWC_SCRIPT_ONLY` | gow1, gow2, gamesel | `1` (non-empty, first char != `'0'`) | Ignores real controller input on port 0 so only scripts drive the game. Also toggleable in either direction via harness `input_mode`. |
 
 ## Timing
 
@@ -122,7 +121,7 @@ Where output goes:
 | `GOWC_FPS_LIMIT` | gow1, gow2, gamesel | frames a second (`0` off) | Shows at most this many frames a second on top of the port's own pacing, lifted while the game is loading. The harness runner sets `30` for rendered runs. Also backs harness var `fps_limit`. |
 | `GOWC_FPS_CAP` | gow1, gow2, gamesel | `0` \| `1` | Overrides the default 60 FPS cap on HSYNC flips (default on unless `GOWC_PADSCRIPT`, `GOWC_PADFILE`, or `GOWC_HEADLESS` is set). |
 | `GOWC_FPS_FILE` | gow1, gow2 | path to file (`0` or `1`) | Polled every 5 game frames; sets `UnlockedFps` to `0` or `1` from the file's first character (logs to the exe's log in GOW1, stderr in GOW2). |
-| `GOWC_FRAMETIME` | gow1, gow2, gamesel | path to output file | Writes `<frame> <dt_ms> <overlay_ms> <icons> <max_icon_px>` for every shown frame, flushed every 30 frames. |
+| `GOWC_FRAMETIME` | gow1, gow2, gamesel | path to output file | Writes `<frame> <dt_ms> <overlay_ms>` for every shown frame, flushed every 30 frames. |
 | `GOWC_NO_VSYNC` | gow1, gow2, gamesel | any | Disables waiting for vertical blank on RSX VSYNC flips. |
 | `GOWC_OLD_HVBLEND` | gow2 | any | Uses the unscaled PS3 `0.1` hit-volume blend factor instead of frame-rate-scaled `pc_ease2(0.1)`. |
 | `GOWC_STEP_JITTER` | gow1 | float percent | Randomizes each unlocked-FPS step by `+-percent%` to simulate uneven PC frame times. |
@@ -159,7 +158,6 @@ Where output goes:
 | `GOWC_FP_DEBUG_ONLY` | gow1, gow2 | 16-char hex FP hash(es) | Limits `GOWC_FP_DEBUG` to fragment programs whose 64-bit hash appears in this string. |
 | `GOWC_FXC_OPT` | gow1, gow2 | `skip` \| `0`..`3` (default `2`) | Selects the FXC `D3DCompile` optimization level. |
 | `GOWC_HEADLESS` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | No window, null RSX backend (no GPU/screenshots), silent null audio device, auto-accepted dialogs, no fatal MessageBox, no default 60 FPS cap. |
-| `GOWC_ICONS_CPU` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Draws PC button icons on the CPU overlay canvas instead of GPU atlas quads. |
 | `GOWC_NOACTIVATE` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Creates the window with `WS_EX_NOACTIVATE` so automated runs do not steal focus. |
 | `GOWC_NOVIEWCULL` | gow2 | any | Disables view frustum culling in GOW2's model server and model drawing. |
 | `GOWC_NO_CULL` | gow1, gow2 | any | Forces D3D12 face culling off (`D3D12_CULL_MODE_NONE`) on all RSX draws. |
@@ -169,7 +167,6 @@ Where output goes:
 | `GOWC_NULL_TEX` | gow1, gow2 | comma-separated 8-digit hex addresses | Samples a zero/null texture for RSX textures at the listed addresses. |
 | `GOWC_NULL_TEXFMT` | gow1, gow2 | hex format byte | Samples a zero/null texture for every RSX texture with this format byte. |
 | `GOWC_OTHER_MONITOR` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Opens the window on the first non-primary monitor's work area. |
-| `GOWC_PCMENU_AT` | gow1, gow2, gamesel | shown frame (`>= 0`) | Auto-opens the F1 PC controls/options overlay menu at that shown frame. |
 | `GOWC_PROMPT_TEST` | gow1, gow2 | `a[-b]` (gow1) \| `name[,name...]` without `PB_` (gow2) | Force-displays HUD button prompts when none are active, cycling every 120 calls. |
 | `GOWC_SKIP_FP` | gow1, gow2 | 16-char hex FP hash(es) | Drops all RSX draws whose fragment program hash appears in this string. |
 | `GOWC_SYNC_SHADERS` | gow1, gow2 | any | Compiles shaders and PSOs synchronously on the RSX thread (no background workers, no skipped frames waiting on shaders). |
@@ -216,7 +213,6 @@ Where output goes:
 |---|---|---|---|
 | `GOWC_ACTLOG` | gow2 | definition name substring | Logs `[act]` + 12-frame backtrace to stderr whenever a matching instance activates. |
 | `GOWC_ARROWLOG` | gow2 | `1` \| `drop` | Logs `[arrow]` `odbArrow` reservations and alloc/free counts to stderr; `drop` (starting with `d`) forces null allocations. |
-| `GOWC_BTNLOG` | gow1, gow2 | any | Logs `[btn]` / `[k3]` HUD button-prompt icon replacement diagnostics to stderr. |
 | `GOWC_CALLLOG` | gow2 | any | Logs `[call]` queued script calls and reached flow triggers to stderr on each change. |
 | `GOWC_CAMLOG` | gow1, gow2 | any (gow1) \| N frames (gow2) | *(TEMP)* Logs hero/Ares camera state every 60 frames to stderr in GOW1 (`s81cam`/`s81ares`), or follow camera every N frames to stdout (`[cam]`) in GOW2. |
 | `GOWC_CAMVOLLOG` | gow2 | any | Logs `[camvol]` camera volumes overlapping the hero to stderr whenever the set changes. |
@@ -296,7 +292,6 @@ Where output goes:
 | Name | Games | Value | What it does |
 |---|---|---|---|
 | `GOWC_NO_UPDATE` | gamesel | any non-empty string | Turns off the launcher's startup GitHub release check. |
-| `GOWC_UPDATE_URL` | gamesel | HTTP(S) URL | Overrides the GitHub release JSON URL queried by the launcher (and enables update checks in dev builds). |
 
 ---
 
@@ -395,18 +390,17 @@ All three share the same script syntax: a list of steps separated by `;` or newl
 
 Differences between the three variables:
 
-- **`GOWC_PADSCRIPT`**: parsed once at startup, mapped through the port's fixed PS3 button map (player key
-  bindings never apply). Disables the default 60 FPS HSYNC cap unless `GOWC_FPS_CAP=1`.
-- **`GOWC_RAWPADSCRIPT`**: parsed once at startup, injected as a raw XInput controller **before** PC bindings
-  and the F1 controls screen (works even when `GOWC_SCRIPT_ONLY=1`).
+- **`GOWC_PADSCRIPT`**: parsed once at startup, fed as PS3 buttons. Disables the default 60 FPS HSYNC cap unless `GOWC_FPS_CAP=1`.
+- **`GOWC_RAWPADSCRIPT`**: parsed once at startup, injected as a raw XInput controller **before** the port maps
+  it to the PS3 pad (works even when `GOWC_SCRIPT_ONLY=1`).
 - **`GOWC_PADFILE`**: points to a file polled every 50 ms. Whenever the file's text changes, all previous file
   steps are replaced and every step's `N` is offset from the **current shown frame** (`flips` is forced on for
   all steps). To keep a writer's truncate-before-write from dropping a held button, an empty file only clears
   active steps if it is still empty on the next check 50 ms later. Each reload is echoed to `stderr` as
   `padfile at flip <n>: ...`. Disables the default 60 FPS HSYNC cap unless `GOWC_FPS_CAP=1`.
 
-Tip: set `GOWC_SCRIPT_ONLY=1` and `GOWC_NOACTIVATE=1` on automated runs so desktop focus and real keyboard/pad
-input cannot interfere.
+Tip: set `GOWC_SCRIPT_ONLY=1` and `GOWC_NOACTIVATE=1` on automated runs so desktop focus and a real controller
+cannot interfere.
 
 ### `GOWC_SHOT*` and `GOWC_DRAWLOG_FILE`
 

@@ -1,5 +1,4 @@
 #include "gow1/engine/flash_player.h"
-#include "platform/pc_menu.h"
 #include "platform/settings.h"
 
 #include <cmath>
@@ -51,7 +50,7 @@ s32 g_res_of[3] = {};
 u32 g_res_gen = 0;
 
 void res_sync() {
-    const s32 c = platform::pc_menu::resolution_step();
+    const s32 c = platform::settings::resolution_step();
     if (g_res_frame < 0) {
         static const s32 kFrame[4] = {0, 1, 1, 2};
         g_res_frame = kFrame[c];
@@ -73,7 +72,7 @@ void res_set(s32 v) {
     g_res_of[3 - v - g_res_frame] = (c + step) % 4;
     g_res_frame = v;
     ++g_res_gen;
-    platform::pc_menu::set_resolution_step(c);
+    platform::settings::set_resolution_step(c);
 }
 }
 
@@ -104,11 +103,6 @@ bool pc_option_get(const char* name, u32* type, const void** val) {
 }
 
 bool pc_option_set(const char* name, u32 type, const void* val) {
-    // PC: the Options lists' "PC Settings" row (GOW1 flash_movie.cpp, GOW2 flp_load2.cpp) sets PS2_PC_Controls
-    if (std::strcmp(name, "PC_Controls") == 0) {
-        platform::pc_menu::open(platform::pc_menu::kSettings);
-        return true;
-    }
     const int k = platform::settings::menu_var(name);
     if (k < 0) return false;
     const auto key = platform::settings::Key(k);

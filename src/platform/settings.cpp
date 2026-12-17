@@ -13,7 +13,6 @@
 #include <mutex>
 #include <string>
 
-#include "platform/input_bindings.h"
 #include "platform/window.h"
 
 namespace gowc::platform::settings {
@@ -42,21 +41,15 @@ constexpr Def kDefs[kKeyCount] = {
     {"RenderHeight", 0, 0, 4320},
     {"CameraFov", 100, 75, 150},
     {"CameraDistance", 100, 80, 130},
-    {"PhotoMode", 0, 0, 1},
-    {"ControlPreset", 0, 0, 4},
-    {"CustomButtons", 0x1ac688, 0, 0x1fffff},
-    {"CustomFlags", 0, 0, 0xff},
     {"VibrationStrength", 3, 0, 3},
 };
 
 const char* const kUpscalerNames[] = {"Off", "DLSS", "FSR"};
 const char* const kUpscaleModeNames[] = {"Native", "Quality", "Balanced", "Performance", "UltraPerformance"};
-const char* const kControlPresetNames[] = {"Classic", "ClassicPlus", "Modern", "Southpaw", "Custom"};
 const char* const kVibrationStrengthNames[] = {"Light", "Original", "Strong", "Max"};
 int value_count(Key k, const char* const** names) {
     if (k == kUpscaler) { *names = kUpscalerNames; return 3; }
     if (k == kUpscaleMode) { *names = kUpscaleModeNames; return 5; }
-    if (k == kControlPreset) { *names = kControlPresetNames; return 5; }
     if (k == kVibrationStrength) { *names = kVibrationStrengthNames; return 4; }
     return 0;
 }
@@ -105,10 +98,8 @@ void load() {
         char* eq = std::strchr(line, '=');
         if (!eq) continue;
         *eq = 0;
-        bool known = false;
         for (int k = 0; k < kKeyCount; ++k)
-            if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), parse_value(Key(k), eq + 1)), known = true;
-        if (!known) bindings::load_line(line, eq + 1);
+            if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), parse_value(Key(k), eq + 1));
     }
     std::fclose(f);
 }
@@ -128,7 +119,6 @@ void save() {
         if (const char* n = value_name(Key(k), g_val[k].load())) std::fprintf(f, "%s=%s\r\n", kDefs[k].name, n);
         else std::fprintf(f, "%s=%d\r\n", kDefs[k].name, g_val[k].load());
     }
-    bindings::save_lines(f);
     std::fclose(f);
 }
 
@@ -159,6 +149,30 @@ int menu_var(const char* name) {
 void save_now() {
     ensure();
     save();
+}
+
+namespace {
+constexpr int kResLines[] = {720, 1080, 1440, 2160};
+constexpr int kResCount = int(sizeof kResLines / sizeof kResLines[0]);
+}
+
+int resolution_step() {
+    const int h = get(kRenderHeight), lines = h ? h : 720 * get(kRenderScale);
+    int best = 0;
+    for (int i = 1; i < kResCount; ++i)
+        if (std::abs(kResLines[i] - lines) < std::abs(kResLines[best] - lines)) best = i;
+    return best;
+}
+
+void set_resolution_step(int step) {
+    if (step < 0 || step >= kResCount) return;
+    if (kResLines[step] == 1080) {
+        set(kRenderHeight, 1080);
+        window::set_window_size(1920, 1080);
+    } else {
+        set(kRenderHeight, 0);
+        set(kRenderScale, kResLines[step] / 720);
+    }
 }
 
 int get(Key k) {

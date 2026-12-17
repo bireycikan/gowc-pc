@@ -10,7 +10,6 @@
 #include "gow1/sound/sound_init.h"
 #include "gow2/game/follow_cam2.h"
 #include "gow2/game/level_system2.h"
-#include "platform/pc_camera.h"
 #include "gow2/harness/harness_gow2.h"
 #include "platform/harness/harness.h"
 #include "sdk/libc.h"
@@ -144,8 +143,6 @@ void music_player_set_mix2(f32 fade, void* player, u32 mix);   // 0xcb810
 }
 namespace gowc::engine {
 void c26_obj_stop2(u8* o);   // 0x2a4280
-// PC: a level movie's button sprite by its name
-void pc_button_named_sprite2(u32 def, const char* name);
 }
 namespace gowc::snd {
 void sound_groups_fade2(s32 in, u32 mask);   // 0x2a7b90
@@ -278,7 +275,6 @@ void game_movie_sprites_register2(u32, u32 inst) {
             const u32 def = word(movie, 0x1c) + 0x18 * u32(h16(ch + 2));
             if (engine::frame_has(engine::current_frame(), buf)) engine::frame_set(engine::current_frame(), buf, def);
             else engine::frame_register(engine::current_frame(), buf, def);
-            engine::pc_button_named_sprite2(def, ptr<const char>(name));   // PC: button icons
         }
     }
 }
@@ -583,13 +579,6 @@ void game_flow_play_frame2() {
         game_flow_restart_start2();
         return;
     }
-    // PC: photo mode (platform/pc_camera.h) holds the world as the pause menu does, without the menu
-    if (platform::pc_camera::photo_active()) {
-        game_set_pause2(1);
-        pc_photo_camera_frame2();
-        return;
-    }
-    platform::pc_camera::note_play_frame();
     if (flow_game_mode_bit2()) game_set_pause2(0);
     game_play_mode2();
     gowc::render::g_video.mode = u32(gowc::render::g_video.mode) & ~0x40u;
@@ -1576,8 +1565,6 @@ void game_flow_frame2() {
             if ((pad | disc_removed_frame2()) != 0) return;
         }
     }
-    // PC: in play or a menu over it (paused 0xc, 0xd): the controller presets' Start / Select swap applies there
-    platform::pc_camera::note_flow(s32(g_00577de8) >= 0xb && s32(g_00577de8) <= 0xd);
     if (s32(g_00577de8) == 0xc) {
         game_flow_paused_frame2();
         return;

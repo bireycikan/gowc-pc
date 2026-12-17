@@ -22,7 +22,6 @@ extern gowc::be<gowc::u32> g_006a0fdc;
 
 namespace gowc::engine {
 
-void pc_stick_label_drawn(const u8* entry, FlpMovie* flp);   // PC: feature
 void pc_res_label_drawn(const u8* entry, FlpMovie* flp);
 
 void part_shader_hook(u32);   // 0x19fac8
@@ -343,14 +342,10 @@ void flash_edit_release(FlashEdit* o) {
 }
 
 // @gow1 001781a4
-// PC: the PlayStation button art drawn as the PC's icons
-bool pc_button_shape(FlashPlayer* p, const u8* shape, const Mat4* m, const be<u16>* cx);
-void pc_button_queued(be<u32>* flag);
 void flash_shape_draw(const u8* shape, FlashPlayer* p, u32 depth, const Mat4* m, const be<u16>* cx, u32 flag) {
     (void)depth;
     const u16 idx = *reinterpret_cast<const be<u16>*>(shape);
     if (idx == 0xffff || s16(u16(cx[3])) == 0) return;
-    if (pc_button_shape(p, shape, m, cx)) return;   // PC: drawn as the PC's button icon
     if (u16(p->_d28[0]) != u16(cx[0]) || u16(p->_d28[1]) != u16(cx[1]) || u16(p->_d28[2]) != u16(cx[2]) ||
         u16(p->_d28[3]) != u16(cx[3])) {
         auto* e = reinterpret_cast<SlotColor*>(slot_alloc(sizeof(SlotColor)));
@@ -372,7 +367,6 @@ void flash_shape_draw(const u8* shape, FlashPlayer* p, u32 depth, const Mat4* m,
     e->player = p;
     e->shape = shape;
     slot_append(e);
-    pc_button_queued(&e->flag);   // PC: a disc taken back when its button symbol follows
 
     auto shape_count = [&]() {
         const u8* base = ptr<u8>(u32(*ptr<be<u32>>(u32(*reinterpret_cast<const be<u32>*>(
@@ -396,7 +390,6 @@ void flash_text_update(const u8* text, FlashObj* o, u32 depth, const Mat4* m, co
     FlashSprite* s = sprite_of(o);
     FlashPlayer* p = s->player.get();
     FlpMovie* mv = p->movie.get();
-    pc_stick_label_drawn(text, mv);   // PC: the Controller Display's right-stick labels (flash_movie.cpp)
     pc_res_label_drawn(text, mv);
     f32 x = 0.0f, y = 0.0f, scale = 1.0f;
     Mat4 sm{};

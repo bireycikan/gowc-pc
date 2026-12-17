@@ -162,3 +162,25 @@ pub fn floor_fade(_: &Theme) -> container::Style {
         .add_stop(0.4, Color { a: 0.0, ..INK });
     container::Style { background: Some(Background::Gradient(fade.into())), ..container::Style::default() }
 }
+
+pub const PLATINUM: Color = color!(0xc9dcff);
+pub const GOLD: Color = color!(0xffcc4d);
+pub const SILVER: Color = color!(0xd2d6de);
+pub const BRONZE_GRADE: Color = color!(0xd18547);
+
+pub fn bar_fill(_: &Theme) -> container::Style {
+    container::Style { background: Some(BRONZE.into()), ..container::Style::default() }
+}
+
+pub fn bar_track(_: &Theme) -> container::Style {
+    container::Style { background: Some(LINE.into()), ..container::Style::default() }
+}
+
+pub fn tile(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(INK.into()),
+        border: border(LINE, 1.0),
+        text_color: Some(MUTED),
+        ..container::Style::default()
+    }
+}

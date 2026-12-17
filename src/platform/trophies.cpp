@@ -406,32 +406,6 @@ int unlock(int id) {
 }
 
 bool loaded() { return g_loaded.load(std::memory_order_acquire); }
-const char* set_title() { return loaded() ? g_set.title.c_str() : ""; }
-int count() { return loaded() ? int(g_set.list.size()) : 0; }
-int unlocked_count() {
-    if (!loaded()) return 0;
-    std::lock_guard lk(g_lock);
-    int n = 0;
-    for (const Entry& e : g_set.list) n += e.unlocked;
-    return n;
-}
-
-bool info(int index, Info& out) {
-    if (!loaded() || index < 0 || index >= int(g_set.list.size())) return false;
-    const Entry& e = g_set.list[size_t(index)];
-    out.id = e.id;
-    out.grade = e.grade;
-    out.hidden = e.hidden;
-    out.name = e.name.c_str();
-    out.detail = e.detail.c_str();
-    out.icon = e.icon.empty() ? nullptr : e.icon.data();
-    out.icon_w = e.iw;
-    out.icon_h = e.ih;
-    std::lock_guard lk(g_lock);
-    out.unlocked = e.unlocked;
-    out.time = e.time;
-    return true;
-}
 
 const char* grade_name(char grade) {
     switch (grade) {

@@ -63,7 +63,7 @@ with `the game thread is not ticking`. Commands marked **any** answer at once fr
 | `screenshot` | any | `path` (as the game sees it; default `harness_shot_<frame>.bmp` beside the exe, using the captured frame number), `timeout_ms` = 5000 | a 32-bit BMP of the next shown frame, PC overlay included: `path` (absolute), `width`, `height`, `frame` (the number of the frame captured). Keeps the game unparked until that frame is captured even if `pause` arrives concurrently, then parks again if paused. Fails with the null backend (`screenshots are not available (headless / null backend)`) |
 | `pad` | any | `script` (string, section 5), `append` = false | queues pad steps; they start at the next tick: `ok` |
 | `pad_clear` | any | | stops every harness pad step |
-| `input_mode` | any | `script_only` (bool; left out: just asks) | when true the keyboard and a real controller are not read; `script_only: false` re-enables real input even if `GOWC_SCRIPT_ONLY=1` was set at launch: `script_only` |
+| `input_mode` | any | `script_only` (bool; left out: just asks) | when true a real controller is not read; `script_only: false` re-enables real input even if `GOWC_SCRIPT_ONLY=1` was set at launch: `script_only` |
 | `settings_get` | any | `name` (optional) | `settings: {Fullscreen: 0, ..., Upscaler: "Off"}` (the names of settings.ini; all of them, or the one). Values are numbers, except `Upscaler` and `UpscaleMode`, which come back by name as in the file |
 | `settings_set` | any | `name`, `value` (number, bool, or a value's name such as `"FSR"`) | applied at once and saved, like the Options menu: `name`, `value` |
 | `var_list` | any | | `vars: [{name, value, env, help}]` (section 6) |
@@ -114,7 +114,7 @@ the way `ls_up ls_down ls_left ls_right rs_up rs_down rs_left rs_right`, or an a
 (`lx ly rx ry`, -32768..32767, y up).
 
 `{"cmd":"pad","script":"0+6:cross;30+120:ls_up,r1"}` presses Cross for 6 ticks now, then walks forward
-holding R1 for 120 ticks from tick 30. Scripts name PS3 buttons; the player's key bindings do not apply.
+holding R1 for 120 ticks from tick 30. Scripts name PS3 buttons.
 
 ## 6. Variables
 

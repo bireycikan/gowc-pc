@@ -28,7 +28,7 @@ pub fn launcher_folder() -> PathBuf {
 
 pub fn game_command(folder: &Path, disc: &Path) -> Command {
     let mut command = Command::new(folder.join(GAME));
-    command.env("GOWC_DISC", disc).current_dir(folder).creation_flags(CREATE_NO_WINDOW);
+    command.env("GOWC_DISC", disc).env("GOWC_LAUNCHER", "1").current_dir(folder).creation_flags(CREATE_NO_WINDOW);
     command
 }
 
@@ -152,6 +152,8 @@ mod tests {
         assert_eq!(command.get_args().count(), 0);
         let disc = command.get_envs().find(|(name, _)| *name == "GOWC_DISC").and_then(|(_, value)| value);
         assert_eq!(disc, Some(Path::new("D:\\G\u{00fc}n.iso").as_os_str()));
+        let launcher = command.get_envs().find(|(name, _)| *name == "GOWC_LAUNCHER").and_then(|(_, value)| value);
+        assert_eq!(launcher, Some(std::ffi::OsStr::new("1")));
         assert_eq!(command.get_current_dir(), Some(folder));
     }
 

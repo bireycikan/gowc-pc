@@ -4,6 +4,8 @@ use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
+use crate::trophies;
+
 pub const TITLE_ID: &str = "BCUS98229";
 
 const SECTOR: u64 = 2048;
@@ -28,11 +30,13 @@ fn le16(bytes: &[u8], at: usize) -> u16 {
     u16::from_le_bytes([bytes[at], bytes[at + 1]])
 }
 
-fn same_name(record: &[u8], wanted: &str) -> bool {
+fn plain_name(record: &[u8]) -> String {
+    if record == [0] || record == [1] {
+        return String::new();
+    }
     let name = String::from_utf8_lossy(record);
     let name = name.split(';').next().unwrap_or_default();
-    let name = name.strip_suffix('.').unwrap_or(name);
-    name.eq_ignore_ascii_case(wanted)
+    name.strip_suffix('.').unwrap_or(name).to_string()
 }
 
 pub struct Image<R: Read + Seek> {
@@ -62,8 +66,9 @@ impl<R: Read + Seek> Image<R> {
         Ok(bytes)
     }
 
-    fn find_in(&mut self, directory: Entry, name: &str) -> io::Result<Option<Entry>> {
+    fn records(&mut self, directory: Entry) -> io::Result<Vec<(String, Entry)>> {
         let bytes = self.read_extent(directory)?;
+        let mut found = Vec::new();
         let mut at = 0usize;
         while at < bytes.len() {
             let length = bytes[at] as usize;
@@ -79,19 +84,18 @@ impl<R: Read + Seek> Image<R> {
             if 33 + name_length > length {
                 return Err(invalid("a broken directory on the disc image"));
             }
-            if same_name(&record[33..33 + name_length], name) {
-                return Ok(Some(Entry {
-                    extent: le32(record, 2),
-                    size: le32(record, 10),
-                    directory: record[25] & 2 != 0,
-                }));
-            }
+            let entry = Entry { extent: le32(record, 2), size: le32(record, 10), directory: record[25] & 2 != 0 };
+            found.push((plain_name(&record[33..33 + name_length]), entry));
             at += length;
         }
-        Ok(None)
+        Ok(found)
     }
 
-    pub fn read_file(&mut self, path: &str) -> io::Result<Option<Vec<u8>>> {
+    fn find_in(&mut self, directory: Entry, name: &str) -> io::Result<Option<Entry>> {
+        Ok(self.records(directory)?.into_iter().find(|(found, _)| found.eq_ignore_ascii_case(name)).map(|(_, e)| e))
+    }
+
+    fn find(&mut self, path: &str) -> io::Result<Option<Entry>> {
         let mut entry = self.root;
         for part in path.split('/') {
             if !entry.directory {
@@ -102,7 +106,26 @@ impl<R: Read + Seek> Image<R> {
                 None => return Ok(None),
             }
         }
-        if entry.directory { Ok(None) } else { self.read_extent(entry).map(Some) }
+        Ok(Some(entry))
+    }
+
+    pub fn list_dir(&mut self, path: &str) -> io::Result<Vec<String>> {
+        match self.find(path)? {
+            Some(entry) if entry.directory => Ok(self
+                .records(entry)?
+                .into_iter()
+                .filter(|(name, entry)| entry.directory && !name.is_empty())
+                .map(|(name, _)| name)
+                .collect()),
+            _ => Ok(Vec::new()),
+        }
+    }
+
+    pub fn read_file(&mut self, path: &str) -> io::Result<Option<Vec<u8>>> {
+        match self.find(path)? {
+            Some(entry) if !entry.directory => self.read_extent(entry).map(Some),
+            _ => Ok(None),
+        }
     }
 }
 
@@ -147,6 +170,7 @@ pub struct Disc {
     pub version: String,
     pub background: Option<Vec<u8>>,
     pub icon: Option<Vec<u8>>,
+    pub trophies: Vec<trophies::Set>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,7 +202,16 @@ pub fn read_disc<R: Read + Seek>(reader: R) -> Result<Disc, DiscError> {
     let version = values.get("APP_VER").or_else(|| values.get("VERSION")).cloned().unwrap_or_default();
     let background = image.read_file("PS3_GAME/PIC1.PNG").ok().flatten();
     let icon = image.read_file("PS3_GAME/ICON0.PNG").ok().flatten();
-    Ok(Disc { title_id, version, background, icon })
+    let mut sets = Vec::new();
+    for comm in image.list_dir("PS3_GAME/TROPDIR").unwrap_or_default() {
+        if let Ok(Some(pack)) = image.read_file(&format!("PS3_GAME/TROPDIR/{comm}/TROPHY.TRP"))
+            && let Ok(set) = trophies::parse_trp(&comm, &pack)
+        {
+            sets.push(set);
+        }
+    }
+    sets.sort_by(|a, b| a.comm.cmp(&b.comm));
+    Ok(Disc { title_id, version, background, icon, trophies: sets })
 }
 
 pub fn open_disc(path: &Path) -> Result<Disc, DiscError> {
@@ -318,11 +351,12 @@ mod tests {
     }
 
     #[test]
-    fn names_match_without_version_or_case() {
-        assert!(same_name(b"PARAM.SFO;1", "PARAM.SFO"));
-        assert!(same_name(b"ps3_game", "PS3_GAME"));
-        assert!(same_name(b"USRDIR.;1", "USRDIR"));
-        assert!(!same_name(b"PARAM.SFX;1", "PARAM.SFO"));
+    fn names_drop_the_version_and_the_dot() {
+        assert_eq!(plain_name(b"PARAM.SFO;1"), "PARAM.SFO");
+        assert_eq!(plain_name(b"USRDIR.;1"), "USRDIR");
+        assert_eq!(plain_name(b"ps3_game"), "ps3_game");
+        assert_eq!(plain_name(&[0]), "");
+        assert_eq!(plain_name(&[1]), "");
     }
 
     #[test]

@@ -1,7 +1,6 @@
 #include <cmath>
 #include <cstring>
 
-#include "platform/pc_camera.h"
 #include "gowc/game.h"
 #include "gow1/core/crc32.h"
 #include "gow1/core/trig.h"
@@ -855,7 +854,7 @@ void frame_draw(DrawSystem* sys) {
     draw_kind(runs, 1, 3);
     if (viewports != 0)
         if (RenderCmd* c = cmd(g_006a24cc); u32(c->flags) & 1) c->vt->apply(c, viewport);
-    if (!platform::pc_camera::hud_hidden()) draw_kind(runs, 1, 4);   // PC: photo mode hides the HUD
+    draw_kind(runs, 1, 4);
     fade_frame();
     if (RenderCmd* c = cmd(g_006a24d0); u32(c->flags) & 1) c->vt->apply(c, nullptr);
     draw_context_end_view(g_draw_context.get(), &sw);

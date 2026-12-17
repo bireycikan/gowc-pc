@@ -5,6 +5,7 @@ mod disc;
 mod launch;
 mod settings;
 mod theme;
+mod trophies;
 
 use iced::{Size, window};
 

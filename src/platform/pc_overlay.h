@@ -3,12 +3,7 @@
 
 namespace gowc::platform::overlay {
 
-void add_icon(int action, float x0, float y0, float x1, float y1, float alpha, bool solid = false, float r = 1.0f,
-              float g = 1.0f, float b = 1.0f);
-void add_text(const char* s, float x, float y, float cap, float alpha);
 void frame_done();
-unsigned frame_serial();
-void darken_added(float k);
 
 constexpr int kAtlasPage = 2048, kAtlasPages = 6;
 using UploadFn = void (*)(void* ctx, int page, int x, int y, int w, int h, const uint32_t* px);

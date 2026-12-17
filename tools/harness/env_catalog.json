@@ -110,25 +110,6 @@
     ]
   },
   {
-    "name": "GOWC_BTNLOG",
-    "games": [
-      "gow1",
-      "gow2"
-    ],
-    "category": "logging",
-    "value": "any (presence switches it on)",
-    "description": "Logs PC button-prompt icon replacement diagnostics ([btn] and [k3] lines) to stderr when HUD button prompts are detected, replaced, or unrecognized.",
-    "where": [
-      "src/engine/engine/pc_button_icons.cpp"
-    ],
-    "read": "once",
-    "related": [
-      "GOWC_PROMPT_TEST",
-      "GOWC_ICON_MODE",
-      "GOWC_ICONS_CPU"
-    ]
-  },
-  {
     "name": "GOWC_CALLLOG",
     "games": [
       "gow2"
@@ -1004,13 +985,12 @@
     ],
     "category": "timing",
     "value": "path to output text file",
-    "description": "Writes one line per shown frame to the given file: '<frame> <dt_ms> <overlay_ms> <icon_count> <max_icon_px>', flushed every 30 frames.",
+    "description": "Writes one line per shown frame to the given file: '<frame> <dt_ms> <overlay_ms>', flushed every 30 frames.",
     "where": [
       "src/platform/pc_overlay.cpp"
     ],
     "read": "once",
     "related": [
-      "GOWC_ICONS_CPU",
       "GOWC_TICKLOG"
     ]
   },
@@ -1320,46 +1300,6 @@
       "GOWC_S79_HEADKEY"
     ],
     "notes": "Several GOW1 sites (s67/s68/s69/s70/s71/s77/s78/s79/s80) are marked TEMP in source. src/gow1/foe/combat_moves.cpp is also in src/gow2/shared_files.txt."
-  },
-  {
-    "name": "GOWC_ICONS_CPU",
-    "games": [
-      "gow1",
-      "gow2",
-      "gamesel"
-    ],
-    "category": "render",
-    "value": "1 (or non-zero; 0 off)",
-    "description": "Forces PC button-prompt icons to be rendered on the CPU overlay canvas instead of GPU atlas quads, for visual and frame-time comparisons.",
-    "where": [
-      "src/platform/pc_overlay.cpp"
-    ],
-    "read": "once",
-    "related": [
-      "GOWC_FRAMETIME",
-      "GOWC_BTNLOG",
-      "GOWC_ICON_MODE"
-    ]
-  },
-  {
-    "name": "GOWC_ICON_MODE",
-    "games": [
-      "gow1",
-      "gow2",
-      "gamesel"
-    ],
-    "category": "input",
-    "value": "auto | xbox | keyboard | ps",
-    "description": "Overrides the saved button-icon display mode (auto, xbox, keyboard, or ps, case-insensitive) without modifying settings.ini.",
-    "where": [
-      "src/platform/input_bindings.cpp"
-    ],
-    "read": "once",
-    "related": [
-      "GOWC_BTNLOG",
-      "GOWC_PROMPT_TEST",
-      "GOWC_ICONS_CPU"
-    ]
   },
   {
     "name": "GOWC_IODOT",
@@ -1926,9 +1866,7 @@
       "src/gamesel/updater.cpp"
     ],
     "read": "once",
-    "related": [
-      "GOWC_UPDATE_URL"
-    ]
+    "related": []
   },
   {
     "name": "GOWC_NO_VSYNC",
@@ -2146,25 +2084,6 @@
     ]
   },
   {
-    "name": "GOWC_PCMENU_AT",
-    "games": [
-      "gow1",
-      "gow2",
-      "gamesel"
-    ],
-    "category": "render",
-    "value": "shown frame number (integer >= 0)",
-    "description": "Automatically opens the PC controls/options overlay menu (normally F1) at the specified shown frame, for scripted menu testing and screenshots.",
-    "where": [
-      "src/platform/pc_overlay.cpp"
-    ],
-    "read": "once",
-    "related": [
-      "GOWC_RAWPADSCRIPT",
-      "GOWC_SHOT"
-    ]
-  },
-  {
     "name": "GOWC_PEGDIE",
     "games": [
       "gow2"
@@ -2254,17 +2173,13 @@
     ],
     "category": "render",
     "value": "a[-b] integer id(s) (gow1) | comma-separated prompt names without 'PB_' (gow2)",
-    "description": "Forces HUD button prompts to display when the game is showing none, cycling to the next id/name every 120 calls to test PC button-icon rendering.",
+    "description": "Forces HUD button prompts to display when the game is showing none, cycling to the next id/name every 120 calls to test how they are drawn.",
     "where": [
       "src/gow1/game/game_flow.cpp",
       "src/gow2/game/game_flow2.cpp"
     ],
     "read": "once",
-    "related": [
-      "GOWC_BTNLOG",
-      "GOWC_ICON_MODE",
-      "GOWC_ICONS_CPU"
-    ]
+    "related": []
   },
   {
     "name": "GOWC_RAILLOG",
@@ -2293,7 +2208,7 @@
     ],
     "category": "input",
     "value": "semicolon/newline-separated [f]N[+M]:input[,input...]",
-    "description": "Injects scripted inputs as a raw XInput controller before PC key/button remappings and the F1 controls menu (even when GOWC_SCRIPT_ONLY is set), allowing tests of custom bindings and the controls screen.",
+    "description": "Injects scripted inputs as a raw XInput controller before the port maps the pad to the PS3's (even when GOWC_SCRIPT_ONLY is set), allowing tests of custom bindings and the controls screen.",
     "where": [
       "src/sdk/pad.cpp"
     ],
@@ -2301,8 +2216,7 @@
     "related": [
       "GOWC_PADSCRIPT",
       "GOWC_PADFILE",
-      "GOWC_SCRIPT_ONLY",
-      "GOWC_PCMENU_AT"
+      "GOWC_SCRIPT_ONLY"
     ],
     "notes": "Accepts XInput names (a, b, x, y, lb, rb, menu, view) as well as PS3 names. Unlike GOWC_PADSCRIPT, 't' millisecond steps are not evaluated for GOWC_RAWPADSCRIPT (only reads and 'f' flips)."
   },
@@ -2602,7 +2516,7 @@
     ],
     "category": "input",
     "value": "1 (or non-zero; 0 off)",
-    "description": "Prevents real keyboard and XInput controller input from being read on port 0 so only pad scripts (GOWC_PADSCRIPT, GOWC_PADFILE, harness pad) and GOWC_RAWPADSCRIPT drive the game.",
+    "description": "Prevents real controller input from being read on port 0 so only pad scripts (GOWC_PADSCRIPT, GOWC_PADFILE, harness pad) and GOWC_RAWPADSCRIPT drive the game.",
     "where": [
       "src/platform/harness/harness.cpp",
       "src/sdk/pad.cpp"
@@ -2989,22 +2903,6 @@
     "related": [
       "GOWC_TRIGLOG",
       "GOWC_WARP"
-    ]
-  },
-  {
-    "name": "GOWC_UPDATE_URL",
-    "games": [
-      "gamesel"
-    ],
-    "category": "other",
-    "value": "HTTP(S) URL to release JSON",
-    "description": "Overrides the GitHub releases API URL queried by the launcher's updater (and enables the update check in GOWC_DEV_BUILD development builds, which otherwise skip it).",
-    "where": [
-      "src/gamesel/updater.cpp"
-    ],
-    "read": "once",
-    "related": [
-      "GOWC_NO_UPDATE"
     ]
   },
   {

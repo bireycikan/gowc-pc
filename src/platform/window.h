@@ -20,7 +20,6 @@ using MessageHook = bool (*)(void* hwnd, uint32_t msg, uintptr_t wparam, intptr_
 void add_message_hook(MessageHook hook);
 
 void set_close_handler(void (*handler)());
-void request_close();
 
 #ifndef _WIN32
 bool vulkan_instance_extensions(const char* const*& out_exts, uint32_t& out_count);

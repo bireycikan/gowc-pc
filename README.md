@@ -19,13 +19,13 @@ You need your own copy of the game. Nothing from the disc is in this repo or in 
 
 - Windows 10 or 11, 64-bit
 - A GPU with Direct3D 12
-- A controller or a keyboard: Xbox / XInput pads, a DualShock 4 or DualSense (read directly, no Steam or
+- A controller: Xbox / XInput pads, a DualShock 4 or DualSense (read directly, no Steam or
   DS4Windows needed), and DirectInput pads such as 8BitDo pads in D-input mode or a Switch Pro controller. A
   DirectInput pad with the wrong button layout can be fixed by putting a `gamecontrollerdb.txt` (the community SDL
   controller list) next to the exe
 - **Your own God of War Collection, the US PS3 disc (BCUS98229)**, dumped from your console. Either:
   - a decrypted `.iso` of the disc (what the launcher takes), or
-  - the folder with `PS3_GAME` in it (the same kind of dump RPCS3 uses; set up from the game-select menu, see
+  - the folder with `PS3_GAME` in it (the same kind of dump RPCS3 uses; see
     [docs/GAME_COPY.md](docs/GAME_COPY.md)).
 
 A folder dump made to a FAT32 drive splits the two big game archives into `.66600`, `.66601`... pieces. That's
@@ -49,68 +49,44 @@ your copy, it asks for it, and it takes a folder dump as well as an `.iso`.
 
 ## The launcher
 
-The launcher has four pages:
+The launcher's pages:
 
 - **Home**: the cover art from your disc, a summary of your settings and **PLAY**.
 - **Game**: the disc image, and the folder your saves go in (**Browse…**, or **Default** for `userdata` next to
   the exes).
-- **Display**: whether the game opens in a window or full screen without borders, and the window's size (1280×720
-  up to 3840×2160). **Alt+Enter** switches between the two while the game runs.
+- **Display**: whether the game opens in a window or full screen without borders, the window's size (1280×720
+  up to 3840×2160) and the frame rate counter.
+- **Graphics**: resolution, upscaler (NVIDIA DLSS or AMD FSR) with its mode and sharpness, anti-aliasing, texture
+  filtering, VSync, an unlocked frame rate and its limit.
+- **Gameplay**: the gameplay camera's field of view and distance, the controller's vibration and whether the game
+  keeps its sound in the background.
+- **Trophies**: each game's PS3 trophies from your disc, with the ones you have unlocked and when.
 - **System**: the PS3 system settings the games read: the system language (the games pick their text and voices
   from the languages on your disc) and the button that confirms in menus (Cross or Circle).
 
-Every change is saved at once, into the same files the games read, next to the exes:
+Every change is saved at once, into the same files the games read, next to the exes, and the games use it the next
+time they start. The launcher writes only the line you changed and leaves every other line alone. When a game ends,
+the launcher reads the files again, so a change made in a game's own Options menu shows there too.
 
-- `gowc.ini`: `disc=`, `userdata=`, `language=`, `enter_button=`
-- `settings.ini`: `Fullscreen`, `WindowWidth`, `WindowHeight`
+The game-select menu's **SETTINGS** item closes the menu and brings the launcher back.
 
-The launcher writes only the line you changed and leaves every other line alone, so the games' own settings and
-your key bindings stay as they are.
+AMD FSR and NVIDIA DLSS are offered when their DLLs are next to the exes; see
+[third_party/README.md](third_party/README.md).
 
 ## The files next to the exes
 
-- `gowc.ini`: where your game copy is, the saves folder, the system language and enter button, and `updates=off`
-  if you want no update check
-- `settings.ini`: the PC settings (display, graphics, camera, controls), shared by both games
+- `gowc.ini`: where your game copy is, the saves folder, the system language and the enter button
+- `settings.ini`: the PC settings, shared by both games
 - `userdata/`: saves and trophies, unless you picked another folder in the launcher
 - `gamesel.log`, `gow1.log`, `gow2.log`: one log per exe, written fresh each time it starts
 
 ## Controls
 
-Controllers just work. Keyboard defaults:
+The games are played with a controller, laid out as the PS3's: Cross, Circle, Square and Triangle are A, B, X and
+Y on an Xbox pad, and Start and Select are Menu and View.
 
-| PS3 | Key |
-|---|---|
-| Left stick | W A S D |
-| Cross | Space or K |
-| Square | J |
-| Triangle | I |
-| Circle | L |
-| L1 / R1 | Q / E |
-| L2 / R2 | 1 / 3 |
-| D-pad | Arrow keys |
-| Start / Select | Enter / Backspace |
-
-Press **F1** in game (or Triangle in the game-select menu) to remap anything. The button icons follow whatever you
-used last, Xbox, PlayStation or keyboard, or you can pin one in the same screen. **Alt+Enter** or **F11** switches
-fullscreen. **F3** shows or hides a frame rate counter.
-
-## Settings
-
-The launcher covers the window and the PS3 system settings. Everything else is in each game's own Options menu
-(V-Sync, anti-aliasing, unlocked frame rate, resolution) and in the F1 screen (upscaler, sharpness, camera). It's
-all saved to `settings.ini` if you'd rather edit by hand. For a render resolution between the menu's 720p / 1440p /
-4K, put `RenderHeight=1080` (or any height) in `settings.ini`; `RenderHeight=0` goes back to the menu's choice.
-
-AMD FSR and NVIDIA DLSS are supported when their DLLs are next to the exes; see
-[third_party/README.md](third_party/README.md). Without them the upscaler option just isn't there.
-
-## Updates
-
-The game-select menu checks the releases page for a newer version when it starts. When there is one it shows
-"Update to ..." at the bottom: press Select (View on an Xbox pad, Backspace on the keyboard) and it downloads,
-checks and installs it, then starts again. Only the port's own files are replaced; your saves, settings and game
-copy stay. To turn the check off, add the line `updates=off` to `gowc.ini`.
+While a game runs, **Alt+Enter** or **F11** switches between a window and full screen, and **F3** shows or hides
+the frame rate counter. **Esc** closes the game-select menu.
 
 ## Linux
 

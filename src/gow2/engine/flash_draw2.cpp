@@ -13,7 +13,6 @@
 #include "gow1/render/video.h"
 #include "gow1/render/view.h"
 #include "sdk/ps3std/vector.h"
-#include "platform/pc_camera.h"
 
 namespace gowc::render {
 extern u8 g_renderer_state[];
@@ -80,7 +79,6 @@ void model_draw_slot_set_one2(u8* s, const render::ModelDrawLayer* layer, u32 w0
 
 // @gow2 002496b4
 void flash_slot_draw2(u8* entry, s32 list) {
-    if (platform::pc_camera::hud_hidden()) return;   // PC: photo mode hides the HUD (platform/pc_camera.h)
     const u32 e = addr_of(entry);
     if (w32(e + 4) != 0) {
         const auto* c = ptr<be<u16>>(e + 8);
@@ -91,7 +89,6 @@ void flash_slot_draw2(u8* entry, s32 list) {
         tint_white2() = (u16(c[0]) == 0x100 && u16(c[1]) == 0x100 && u16(c[2]) == 0x100) ? (u16(c[3]) == 0x100) : 0;
         return;
     }
-    if (w32(e + 0x14) & 0x80000000u) return;   // PC: a PS button icon shown by the PC (pc_button_icons.cpp)
     const u32 shape = entry_shape(e);
     auto* model = ptr<ModelObj>(w32(w32(e + 8) + 0xc64));
     const u32 h = mesh_handle2(model, 0, s32(u32(*ptr<be<u16>>(shape + 4))), 0, 0);

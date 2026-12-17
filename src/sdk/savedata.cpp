@@ -1,5 +1,4 @@
 #include "sdk/savedata.h"
-#include "platform/game_exit.h"
 #include "platform/gowc_ini.h"
 
 #ifdef _WIN32
@@ -14,7 +13,6 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <optional>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -87,8 +85,6 @@ bool file_op(const fs::path& dir, const CellSaveDataFileSet& set, u32* moved) {
 s32 auto_load_save(bool save, const char* dir_name, CellSaveDataSetBuf* set_buf, CellSaveDataStatCallback func_stat,
                    CellSaveDataFileCallback func_file, void* userdata) {
     if (!dir_name || !set_buf || !func_stat || !func_file) return s32(kCellSaveDataErrorParam);
-    std::optional<gowc::platform::game_exit::SaveWrite> writing;
-    if (save) writing.emplace();
     const fs::path dir = savedata_root() / dir_name;
     std::error_code ec;
     const bool exists = fs::is_directory(dir, ec);

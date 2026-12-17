@@ -134,8 +134,7 @@ The game then:
   `--size 3440x1440` run on a 1080p desktop gets a real 3440x1440 window.
 - gives it **no taskbar button and no Alt+Tab entry** (`WS_EX_TOOLWINDOW`). It is **never activated**
   (`WS_EX_NOACTIVATE`, `SWP_NOACTIVATE` on every move, `MA_NOACTIVATE` on clicks), so it never takes the focus. The
-  game reads the keyboard only while its window has the focus, so your typing never reaches it. Injected `key` and
-  `xpad` input works as usual.
+  game never has the focus, so your typing never reaches it. Injected `xpad` input works as usual.
 - shows **no message boxes**: the PS3 dialogs answer yes/OK and a fatal error ends the process, as with
   `GOWC_HEADLESS`. It also opens **no console**: the exe starts with `CREATE_NO_WINDOW` and its output goes to
   `build\harness\logs\<game>-<port>.log`.
@@ -246,23 +245,28 @@ Then jump straight into any chapter with `tools/harness/gowc-harness goto --snap
 
 ### Pad scripts and PS3 button names
 
-Pad scripts (`pad`, `press`, `hold`, `tap`) feed the fixed PS3 button map in `src/sdk/pad.cpp`. Player keyboard/controller remappings do not apply.
+Pad scripts (`pad`, `press`, `hold`, `tap`) feed the fixed PS3 button map in `src/sdk/pad.cpp`.
 
 Syntax: semicolon-separated steps `N+M:input[,input...]` (hold inputs for `M` ticks starting `N` ticks from now; `+M` defaults to `1`). Prefix `N` with `f` to count shown frames or `t` for milliseconds.
 
 - Buttons: `cross`, `circle`, `square`, `triangle`, `l1`, `r1`, `l2`, `r2`, `l3`, `r3`, `start`, `select`, `up`, `down`, `left`, `right` (Xbox aliases `a`, `b`, `x`, `y`, `lb`, `rb`, `menu`, `view` are also accepted).
 - Sticks: full deflection `ls_up`, `ls_down`, `ls_left`, `ls_right`, `rs_up`, `rs_down`, `rs_left`, `rs_right`, or signed axis values `lx=-12000` (`lx`, `ly`, `rx`, `ry` in `-32768..32767`, positive Y is up).
-- `input-mode --script-only` ignores physical keyboard and XInput controller input so stray desktop input cannot interfere. Harness-injected `pad`, `key`, and `xpad` inputs are still delivered. `input-mode --all` (`script_only: false`) re-enables real input even when `GOWC_SCRIPT_ONLY=1` was set at launch.
+- `input-mode --script-only` ignores a physical controller so stray desktop input cannot interfere. Harness-injected `pad` and `xpad` inputs are still delivered. `input-mode --all` (`script_only: false`) re-enables real input even when `GOWC_SCRIPT_ONLY=1` was set at launch.
 
-### Raw PC device input (`key` and `xpad`)
+### Raw controller input (`xpad`)
 
-Unlike `pad` / `press` (which feed PS3 buttons after the PC binding layer), `key` and `xpad` inject raw Windows keyboard keys and XInput controller state **before** `src/platform/input_bindings.cpp`, `src/platform/pc_menu.cpp`, and `src/gamesel/main_pc.cpp`:
+Unlike `pad` / `press` (which feed PS3 buttons), `xpad` injects raw XInput controller state **before** the port maps
+the controller to the PS3 pad (`src/platform/input_bindings.cpp`), so it also reaches `gamesel`'s menu.
 
-- **Flows through the full PC input stack**: player rebindings (`Bind.*` in `settings.ini`), the F1 Controls screen (navigation, key/pad capture, reset to defaults), button-icon auto-switching (`last_device()`), and `gamesel`'s menus (including Esc).
-- **Works unfocused and in `script_only` mode**: physical devices remain gated by `!script_only` (and window focus for the real keyboard), while harness-injected `key` and `xpad` inputs are always delivered — including in off-screen `gamescope`. When the harness is off (`GOWC_HARNESS` unset), every hook is a no-op.
-- **Keys**: accept key names (`F1`, `Enter`, `Space`, `Esc`, `Up`, `W`, `LShift`, `comma`, `semicolon`, …) or virtual-key codes (`#112`, `0x70`, `vk112`, or 2+ digit decimal `"112"`; single digits `"0"`..`"9"` are the digit keys `0x30`..`0x39`). Injecting `LShift` / `RShift` (or `LCtrl` / `LAlt`) also reports the generic `VK_SHIFT` / `VK_CONTROL` / `VK_MENU`, matching Windows `GetAsyncKeyState`.
-- **XInput (`xpad`)**: accepts Xbox buttons (`a`, `b`, `x`, `y`, `lb`, `rb`, `ls`, `rs`, `menu`, `view`, `up`, `down`, `left`, `right`), triggers (`lt`, `rt`, `lt=0..255`, `rt=0..255`), and sticks (`ls_up/down/left/right`, `rs_*`, `lx=-32768..32767`, `ly`, `rx`, `ry`).
-- **Timing**: both support persistent `hold` / `release` / `clear` (`set` for `xpad`), timed single `press` (`--ticks` or `--frames`), friendly `tap` sequences, and raw `[f|t]N[+M]:item[,item...];...` scripts (prefix `f` for shown frames, `t` for milliseconds).
+- **Works unfocused and in `script_only` mode**: a real controller is gated by `!script_only`, while harness-injected
+  `xpad` input is always delivered, including in off-screen `gamescope`. When the harness is off (`GOWC_HARNESS`
+  unset), every hook is a no-op.
+- **Inputs**: Xbox buttons (`a`, `b`, `x`, `y`, `lb`, `rb`, `ls`, `rs`, `menu`, `view`, `up`, `down`, `left`,
+  `right`), triggers (`lt`, `rt`, `lt=0..255`, `rt=0..255`), and sticks (`ls_up/down/left/right`, `rs_*`,
+  `lx=-32768..32767`, `ly`, `rx`, `ry`).
+- **Timing**: persistent `hold` / `set` / `release` / `clear`, timed single `press` (`--ticks` or `--frames`), friendly
+  `tap` sequences, and raw `[f|t]N[+M]:item[,item...];...` scripts (prefix `f` for shown frames, `t` for
+  milliseconds).
 
 ### Big-endian memory and 32-bit pointers
 
@@ -357,7 +361,6 @@ tools/harness/gowc-harness goto                                            # sta
 tools/harness/gowc-harness raw movie_play name=d01mp01                     # GOW1 cutscene (menu or play)
 tools/harness/gowc-harness raw movie_play name=colossuseye                 # GOW2 cutscene (menu or play)
 tools/harness/gowc-harness pad "f2+4:cross"                                # skip FMV (see below)
-tools/harness/gowc-harness raw button_icons mode=ps                        # PlayStation button prompts
 ```
 
 MCP: `gowc_goto {level, pos?, until?, settle_frames?, screenshot?, save_path?}` does the same and returns the
@@ -510,40 +513,23 @@ MCP: `gowc_launch` with `ini: {"language": 4}`. Scenarios: `"launch": {"ini": {.
 [scenarios/launcher_gowc_ini.json](../tools/harness/scenarios/launcher_gowc_ini.json) checks all three in GOW1.
 The window keys go through `settings.ini` (`--size`, or the `settings` command).
 
-### Testing PC controls, rebinding, button icons, and the launcher (`key` / `xpad`)
+### Driving gamesel with a controller (`xpad`)
 
-Use `key` and `xpad` (with `input-mode --script-only` so physical devices stay blocked) to exercise the F1 controls screen, `settings.ini` rebinding, keyboard/Xbox button-icon auto-switching, and `gamesel`:
+Use `xpad` with `input-mode --script-only` so a real controller stays blocked:
 
 ```sh
-# Isolate from physical keyboard/controller (injected key/xpad still delivered)
-tools/harness/gowc-harness input-mode --script-only
-
-# Open the F1 controls screen and rebind Cross (Key 1) from Space to G
-tools/harness/gowc-harness key press F1 --ticks 6 --wait
-tools/harness/gowc-harness shot -o /tmp/controls.png
-tools/harness/gowc-harness key press Enter --ticks 4 --wait   # start key capture & release Enter
-tools/harness/gowc-harness key press G --ticks 4 --wait       # binds Cross Key 1 -> G (saved in settings.ini)
-
-# Reset to defaults via the F1 screen (6x Up wraps from Cross to Reset, 2x Enter confirms, Esc closes)
-tools/harness/gowc-harness key tap "Up:3 wait:3 Up:3 wait:3 Up:3 wait:3 Up:3 wait:3 Up:3 wait:3 Up:3 wait:4 Enter:3 wait:4 Enter:3 wait:4 Esc:3" --wait
-
-# Verify button-icon auto-switching between keyboard and Xbox
-tools/harness/gowc-harness raw button_icons mode=auto
-tools/harness/gowc-harness key press Enter --ticks 6 --wait   # keyboard input -> shown: "keyboard"
-tools/harness/gowc-harness raw button_icons
-tools/harness/gowc-harness xpad press down --ticks 6 --wait   # Xbox input -> shown: "xbox"
-tools/harness/gowc-harness raw button_icons
-
-# Navigate the gamesel launcher with frame-timed keyboard and Xbox inputs
 tools/harness/gowc-harness launch gamesel
 tools/harness/gowc-harness input-mode --script-only
 tools/harness/gowc-harness wait --frames 45
-tools/harness/gowc-harness key press Down --frames 3 --wait   # GOD OF WAR II + keyboard hints
-tools/harness/gowc-harness xpad press down --frames 3 --wait  # Bonus Content + Xbox hints
-tools/harness/gowc-harness xpad press a --frames 3 --wait     # open Bonus Content overlay
+tools/harness/gowc-harness xpad press down --frames 3 --wait  # GOD OF WAR II
+tools/harness/gowc-harness xpad press down --frames 3 --wait  # Bonus Content
+tools/harness/gowc-harness xpad press a --frames 3 --wait     # open the Bonus Content overlay
 ```
 
-In scenarios, use `{"key": "F1", "ticks": 6, "wait": true}`, `{"key": {"script": "0+6:F1;f10+4:Down"}}`, `{"xpad": "a", "frames": 3, "wait": true}`, or `{"xpad": {"action": "hold", "buttons": ["a"], "lt": 200, "lx": 16000}}`.
+Picking SETTINGS closes gamesel; in a harness run it does not start the launcher.
+
+In scenarios, use `{"xpad": "a", "frames": 3, "wait": true}` or
+`{"xpad": {"action": "hold", "buttons": ["a"], "lt": 200, "lx": 16000}}`.
 
 ### Reading and changing hero state
 
@@ -792,9 +778,8 @@ Exit codes: `0` success, `1` runtime or protocol failure, `2` usage or missing-m
 | `release` | | Clear all active harness pad inputs (`pad_clear`) |
 | `pad` | `SCRIPT [--append]` | Send a raw `GOWC_PADSCRIPT` string |
 | `tap` | `ITEM [ITEM ...] [--default-ticks N] [--append] [--wait]` | Compile friendly sequence (`cross wait:30 ls_up:120`) into a pad script; `--wait` advances `total_ticks+2` ticks (`step` or `wait`) |
-| `input-mode` | `--script-only \| --all` | Ignore or allow real keyboard and controller input (injected `pad`/`key`/`xpad` still delivered) |
-| `key` | `(press\|hold\|release\|clear\|script\|tap\|state) [KEY\|SCRIPT ...] [--ticks N \| --frames N] [--delay N] [--default-ticks N \| --default-frames N] [--append] [--wait]` | Inject raw Windows keyboard input before PC bindings and the F1 menu |
-| `xpad` | `(press\|hold\|set\|release\|clear\|script\|tap\|state) [INPUT\|SCRIPT ...] [--lt N] [--rt N] [--lx N] [--ly N] [--rx N] [--ry N] [--ticks N \| --frames N] [--delay N] [--default-ticks N \| --default-frames N] [--append] [--wait]` | Inject raw XInput controller state before PC bindings and the F1 menu |
+| `input-mode` | `--script-only \| --all` | Ignore or allow a real controller (injected `pad`/`xpad` still delivered) |
+| `xpad` | `(press\|hold\|set\|release\|clear\|script\|tap\|state) [INPUT\|SCRIPT ...] [--lt N] [--rt N] [--lx N] [--ly N] [--rx N] [--ry N] [--ticks N \| --frames N] [--delay N] [--default-ticks N \| --default-frames N] [--append] [--wait]` | Inject raw XInput controller state before the port maps it to the PS3 pad |
 | `settings` | `[NAME [VALUE]]` | Read all settings, read one setting, or update and save one setting |
 | `var` | `[NAME [VALUE]]` | List all variables, read one variable, or set an integer variable |
 | `mem-read` | `ADDR LEN [--out FILE] [--exe PATH]` | Read raw bytes (`0..65536`) as hex, or save binary to `--out` (`ADDR` accepts `symbol[+/-offset]`) |
@@ -844,9 +829,8 @@ The MCP server connects to `--host` (default `127.0.0.1`) and `--port` (default 
 | `gowc_press` | `buttons` (array, required), `ticks?` (`6`), `wait?` (`true`), `append?` (`true`) | Queue `0+<ticks>:<buttons>` (`append: true` by default); when `wait: true`, advance `ticks + 2` ticks (`step` when paused, `wait` when running) |
 | `gowc_pad` | `script` (required), `append?` (`false`) | Queue a raw pad script |
 | `gowc_pad_clear` | | Clear all active harness pad steps |
-| `gowc_input_mode` | `script_only` (bool, required) | Toggle ignoring real keyboard/controller input (injected `pad`/`key`/`xpad` still delivered) |
-| `gowc_key` | `action?` (`press`/`hold`/`release`/`clear`/`script`/`state`), `keys?` (array), `script?`, `ticks?`, `frames?`, `delay?`, `append?`, `wait?` (`true` for `press`) | Inject raw Windows keyboard input before PC bindings and the F1 controls screen |
-| `gowc_xpad` | `action?` (`press`/`hold`/`set`/`release`/`clear`/`script`/`state`), `buttons?` (array), `lt?`, `rt?`, `lx?`, `ly?`, `rx?`, `ry?`, `script?`, `ticks?`, `frames?`, `delay?`, `append?`, `wait?` (`true` for `press`) | Inject raw XInput controller state before PC bindings and the F1 controls screen |
+| `gowc_input_mode` | `script_only` (bool, required) | Toggle ignoring a real controller (injected `pad`/`xpad` still delivered) |
+| `gowc_xpad` | `action?` (`press`/`hold`/`set`/`release`/`clear`/`script`/`state`), `buttons?` (array), `lt?`, `rt?`, `lx?`, `ly?`, `rx?`, `ry?`, `script?`, `ticks?`, `frames?`, `delay?`, `append?`, `wait?` (`true` for `press`) | Inject raw XInput controller state before the port maps it to the PS3 pad |
 | `gowc_settings` | `name?`, `value?` (string in schema) | Read all settings, read one, or set and save one |
 | `gowc_var` | `name?`, `value?` (int) | List all variables, read one, or set one |
 | `gowc_game_state` | `timeout_ms?` | Query `game_state` |
@@ -889,14 +873,11 @@ Implemented in `src/platform/harness/commands.cpp`. Core commands validate argum
 | `screenshot` | any | `path?` (default `harness_shot_<frame>.bmp`), `timeout_ms=5000` | `path`, `width`, `height`, `frame` (captured frame number) |
 | `pad` | any | `script`, `append=false` | *(ok only)* |
 | `pad_clear` | any | | *(ok only)* |
-| `key` | any | `script`, `append=false` **or** `action` (`press`/`hold`/`release`/`clear`/`state`), `keys?`, `ticks?`/`frames?`, `delay=0`, `append=true` | `held`, `steps`, `queued_steps?` |
-| `key_clear` | any | | `held: []`, `steps: 0` |
 | `xpad` | any | `script`, `append=false` **or** `action` (`press`/`hold`/`set`/`release`/`clear`/`state`), `buttons?`, `lt?`, `rt?`, `lx?`, `ly?`, `rx?`, `ry?`, `ticks?`/`frames?`, `delay=0`, `append=true` | `held` (`{active, buttons, lt, rt, lx, ly, rx, ry}`), `steps`, `queued_steps?` |
 | `xpad_clear` | any | | `held` (inactive), `steps: 0` |
 | `input_mode` | any | `script_only?` (`false` overrides startup `GOWC_SCRIPT_ONLY=1`; injected inputs still delivered) | `script_only` |
 | `settings_get` | any | `name?` | `settings: {<Key>: <int or enum name>}` |
 | `settings_set` | any | `name`, `value` | `name`, `value` (int or enum name) |
-| `button_icons` | any | `mode?` (`auto`/`xbox`/`keyboard`/`ps`; saved like a setting) | `mode`, `shown` (the set drawn now), `env_override` (`GOWC_ICON_MODE` set: it wins) |
 | `var_list` | any | | `vars: [{name, value, env, help}]` |
 | `var_get` | any | `name` | `name`, `value` |
 | `var_set` | any | `name`, `value` (int/bool) | `name`, `value` |

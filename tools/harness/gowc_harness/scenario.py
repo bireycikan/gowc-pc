@@ -1716,10 +1716,6 @@ def _val_comment(step: dict[str, Any], loc: str) -> list[str]:
     return errors
 
 
-def _val_key(step: dict[str, Any], loc: str) -> list[str]:
-    return input_inject.val_key_step(step, loc, _validate_common_step_fields)
-
-
 def _val_xpad(step: dict[str, Any], loc: str) -> list[str]:
     return input_inject.val_xpad_step(step, loc, _validate_common_step_fields)
 
@@ -1768,7 +1764,6 @@ _STEP_VALIDATORS: dict[str, StepValidator] = {
     "press": _val_press,
     "tap": _val_tap,
     "pad": _val_pad,
-    "key": _val_key,
     "xpad": _val_xpad,
     "shot": _val_shot,
     "record": _val_record,
@@ -1791,7 +1786,7 @@ STEP_KINDS = frozenset(_STEP_VALIDATORS.keys())
 
 def _identify_step_kind(step: dict[str, Any]) -> tuple[str | None, list[str]]:
     found = [k for k in step if k in STEP_KINDS]
-    if "wait" in found and any(k in found for k in ("press", "tap", "key", "xpad")):
+    if "wait" in found and any(k in found for k in ("press", "tap", "xpad")):
         found.remove("wait")
     if len(found) == 1:
         return found[0], []
@@ -3101,10 +3096,6 @@ def _step_comment(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str
     return f"comment: {step['comment']}", None
 
 
-def _step_key(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
-    return input_inject.step_key(ctx, step, substitute_vars, ScenarioError)
-
-
 def _step_xpad(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
     return input_inject.step_xpad(ctx, step, substitute_vars, ScenarioError)
 
@@ -3147,7 +3138,6 @@ _STEP_HANDLERS: dict[str, StepHandler] = {
     "press": _step_press,
     "tap": _step_tap,
     "pad": _step_pad,
-    "key": _step_key,
     "xpad": _step_xpad,
     "shot": _step_shot,
     "record": _step_record,

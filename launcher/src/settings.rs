@@ -134,6 +134,131 @@ impl fmt::Display for EnterButton {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    RenderHeight,
+    RenderScale,
+    Upscaler,
+    UpscaleMode,
+    Sharpness,
+    AntiAliasing,
+    TextureFilter,
+    VSync,
+    UnlockedFps,
+    MaxFps,
+    ShowFps,
+    CameraFov,
+    CameraDistance,
+    Vibration,
+    VibrationStrength,
+    BackgroundAudio,
+}
+
+pub const UPSCALERS: [&str; 3] = ["Off", "DLSS", "FSR"];
+pub const UPSCALE_MODES: [&str; 5] = ["Native", "Quality", "Balanced", "Performance", "UltraPerformance"];
+pub const VIBRATION_STRENGTHS: [&str; 4] = ["Light", "Original", "Strong", "Max"];
+
+impl Key {
+    pub const ALL: [Key; 16] = [
+        Key::RenderHeight,
+        Key::RenderScale,
+        Key::Upscaler,
+        Key::UpscaleMode,
+        Key::Sharpness,
+        Key::AntiAliasing,
+        Key::TextureFilter,
+        Key::VSync,
+        Key::UnlockedFps,
+        Key::MaxFps,
+        Key::ShowFps,
+        Key::CameraFov,
+        Key::CameraDistance,
+        Key::Vibration,
+        Key::VibrationStrength,
+        Key::BackgroundAudio,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Key::RenderHeight => "RenderHeight",
+            Key::RenderScale => "RenderScale",
+            Key::Upscaler => "Upscaler",
+            Key::UpscaleMode => "UpscaleMode",
+            Key::Sharpness => "Sharpness",
+            Key::AntiAliasing => "AntiAliasing",
+            Key::TextureFilter => "TextureFilter",
+            Key::VSync => "VSync",
+            Key::UnlockedFps => "UnlockedFPS",
+            Key::MaxFps => "MaxFPS",
+            Key::ShowFps => "ShowFPS",
+            Key::CameraFov => "CameraFov",
+            Key::CameraDistance => "CameraDistance",
+            Key::Vibration => "Vibration",
+            Key::VibrationStrength => "VibrationStrength",
+            Key::BackgroundAudio => "BackgroundAudio",
+        }
+    }
+
+    pub fn default_value(self) -> i32 {
+        match self {
+            Key::RenderHeight | Key::Upscaler | Key::AntiAliasing | Key::UnlockedFps | Key::MaxFps | Key::ShowFps => 0,
+            Key::RenderScale | Key::UpscaleMode | Key::VSync | Key::Vibration | Key::BackgroundAudio => 1,
+            Key::Sharpness | Key::VibrationStrength => 3,
+            Key::TextureFilter => 2,
+            Key::CameraFov | Key::CameraDistance => 100,
+        }
+    }
+
+    fn range(self) -> (i32, i32) {
+        match self {
+            Key::RenderHeight => (0, 4320),
+            Key::RenderScale => (1, 3),
+            Key::Upscaler | Key::TextureFilter => (0, 2),
+            Key::UpscaleMode => (0, 4),
+            Key::Sharpness => (0, 10),
+            Key::AntiAliasing
+            | Key::VSync
+            | Key::UnlockedFps
+            | Key::ShowFps
+            | Key::Vibration
+            | Key::BackgroundAudio => (0, 1),
+            Key::MaxFps => (0, 1000),
+            Key::CameraFov => (75, 150),
+            Key::CameraDistance => (80, 130),
+            Key::VibrationStrength => (0, 3),
+        }
+    }
+
+    fn names(self) -> &'static [&'static str] {
+        match self {
+            Key::Upscaler => &UPSCALERS,
+            Key::UpscaleMode => &UPSCALE_MODES,
+            Key::VibrationStrength => &VIBRATION_STRENGTHS,
+            _ => &[],
+        }
+    }
+
+    pub fn clamp(self, value: i32) -> i32 {
+        let (low, high) = self.range();
+        value.clamp(low, high)
+    }
+
+    fn parse(self, text: &str) -> Option<i32> {
+        let word = text.split([' ', ';']).next().unwrap_or_default();
+        if let Some(index) = self.names().iter().position(|name| name.eq_ignore_ascii_case(word)) {
+            return Some(index as i32);
+        }
+        if self == Key::UpscaleMode && (word.eq_ignore_ascii_case("DLAA") || word.eq_ignore_ascii_case("NativeAA")) {
+            return Some(0);
+        }
+        word.parse::<i32>().ok().map(|value| self.clamp(value))
+    }
+
+    fn format(self, value: i32) -> String {
+        self.names().get(value as usize).map_or_else(|| value.to_string(), |name| name.to_string())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub disc: Option<PathBuf>,
@@ -142,6 +267,7 @@ pub struct Settings {
     pub language: Language,
     pub enter_button: EnterButton,
     pub userdata: Option<PathBuf>,
+    pub game: [i32; Key::ALL.len()],
 }
 
 impl Default for Settings {
@@ -153,6 +279,7 @@ impl Default for Settings {
             language: Language::English,
             enter_button: EnterButton::Cross,
             userdata: None,
+            game: Key::ALL.map(Key::default_value),
         }
     }
 }
@@ -201,6 +328,14 @@ pub fn merge(text: &str, changes: &[(&str, String)]) -> String {
 }
 
 impl Settings {
+    pub fn get(&self, key: Key) -> i32 {
+        self.game[key as usize]
+    }
+
+    pub fn set(&mut self, key: Key, value: i32) {
+        self.game[key as usize] = key.clamp(value);
+    }
+
     pub fn parse(game: &str, settings: &str) -> Settings {
         let mut parsed = Settings::default();
         for (key, value) in lines(game) {
@@ -235,7 +370,13 @@ impl Settings {
                 }
                 "windowwidth" => width = value.parse::<u32>().ok(),
                 "windowheight" => height = value.parse::<u32>().ok(),
-                _ => {}
+                name => {
+                    if let Some(key) = Key::ALL.into_iter().find(|key| key.name().eq_ignore_ascii_case(name))
+                        && let Some(value) = key.parse(value)
+                    {
+                        parsed.game[key as usize] = value;
+                    }
+                }
             }
         }
         if let Some(size) =
@@ -246,9 +387,9 @@ impl Settings {
         parsed
     }
 
-    fn entries(&self) -> [(File, &'static str, String); 7] {
+    fn entries(&self) -> Vec<(File, &'static str, String)> {
         let path = |path: &Option<PathBuf>| path.as_ref().map(|path| path.display().to_string()).unwrap_or_default();
-        [
+        let mut entries = vec![
             (File::Game, "disc", path(&self.disc)),
             (File::Game, "userdata", path(&self.userdata)),
             (File::Game, "language", self.language.system_value().to_string()),
@@ -256,7 +397,11 @@ impl Settings {
             (File::Settings, "Fullscreen", self.display.fullscreen().to_string()),
             (File::Settings, "WindowWidth", self.size.width.to_string()),
             (File::Settings, "WindowHeight", self.size.height.to_string()),
-        ]
+        ];
+        for key in Key::ALL {
+            entries.push((File::Settings, key.name(), key.format(self.get(key))));
+        }
+        entries
     }
 
     fn changes(&self, previous: &Settings, file: File) -> Vec<(&'static str, String)> {
@@ -318,7 +463,40 @@ mod tests {
                 language: Language::German,
                 enter_button: EnterButton::Circle,
                 userdata: Some(PathBuf::from("D:\\saves")),
+                game: Key::ALL.map(Key::default_value),
             }
+        );
+    }
+
+    #[test]
+    fn reads_the_game_settings_by_name_or_number() {
+        let settings = Settings::parse(
+            "",
+            "Upscaler=FSR\r\nUpscaleMode=DLAA\r\nVibrationStrength=Strong\r\nCameraFov=200\r\nMAXFPS=144\r\nVSync=0\r\n",
+        );
+        assert_eq!(settings.get(Key::Upscaler), 2);
+        assert_eq!(settings.get(Key::UpscaleMode), 0);
+        assert_eq!(settings.get(Key::VibrationStrength), 2);
+        assert_eq!(settings.get(Key::CameraFov), 150);
+        assert_eq!(settings.get(Key::MaxFps), 144);
+        assert_eq!(settings.get(Key::VSync), 0);
+        assert_eq!(settings.get(Key::TextureFilter), 2);
+    }
+
+    #[test]
+    fn writes_the_game_settings_as_the_game_does() {
+        let before = Settings::default();
+        let mut after = before.clone();
+        after.set(Key::Upscaler, 1);
+        after.set(Key::VibrationStrength, 0);
+        after.set(Key::Sharpness, 99);
+        assert_eq!(
+            after.changes(&before, File::Settings),
+            [
+                ("Upscaler", "DLSS".to_string()),
+                ("Sharpness", "10".to_string()),
+                ("VibrationStrength", "Light".to_string())
+            ]
         );
     }
 
@@ -359,7 +537,7 @@ mod tests {
         fs::write(folder.join(SETTINGS_FILE), "VSync=0\r\n").unwrap();
         let before = Settings::load(&folder);
         let settings =
-            Settings { display: Display::FullScreen, disc: Some(PathBuf::from("E:\\gowc.iso")), ..Settings::default() };
+            Settings { display: Display::FullScreen, disc: Some(PathBuf::from("E:\\gowc.iso")), ..before.clone() };
         settings.save(&folder, &before).unwrap();
         assert_eq!(Settings::load(&folder), settings);
         assert_eq!(fs::read_to_string(folder.join(SETTINGS_FILE)).unwrap(), "VSync=0\r\nFullscreen=1\r\n");

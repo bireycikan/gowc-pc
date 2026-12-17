@@ -24,7 +24,6 @@ static inline int _stricmp(const char* a, const char* b) { return ::strcasecmp(a
 #include "platform/harness/harness.h"
 #include "platform/harness/internal.h"
 #include "platform/harness/json.h"
-#include "platform/input_bindings.h"
 #include "platform/rsx/gcm_state.h"
 #include "platform/settings.h"
 #include "platform/window.h"
@@ -460,27 +459,6 @@ void cmd_input_mode(const Args& in, Reply& out) {
         set_script_only(on);
     }
     out.set_bool("script_only", script_only());
-}
-
-const char* const kIconModes[] = {"auto", "xbox", "keyboard", "ps"};
-void cmd_button_icons(const Args& in, Reply& out) {
-    namespace bindings = gowc::platform::bindings;
-    if (in.has("mode")) {
-        const std::string m = in.str("mode");
-        int idx = -1;
-        for (int i = 0; i < 4; ++i)
-            if (_stricmp(m.c_str(), kIconModes[i]) == 0) idx = i;
-        if (idx < 0) {
-            out.fail("mode must be auto, xbox, keyboard or ps");
-            return;
-        }
-        bindings::set_icon_mode(idx);
-    }
-    const int mode = bindings::icon_mode();
-    out.set_str("mode", kIconModes[mode >= 0 && mode < 4 ? mode : 0]);
-    const int shown = bindings::icon_set();
-    out.set_str("shown", kIconModes[shown >= 0 && shown < 4 ? shown : 0]);
-    out.set_bool("env_override", std::getenv("GOWC_ICON_MODE") != nullptr);
 }
 
 void cmd_settings_get(const Args& in, Reply& out) {
@@ -1038,8 +1016,6 @@ void register_core_commands() {
     add_command("input_mode", kAnyThread, cmd_input_mode, "toggle script_only pad input mode");
     add_command("settings_get", kAnyThread, cmd_settings_get, "read one or all PC settings");
     add_command("settings_set", kAnyThread, cmd_settings_set, "change and save a PC setting");
-    add_command("button_icons", kAnyThread, cmd_button_icons,
-                "read or set the button prompts shown (mode=auto|xbox|keyboard|ps; saved like a setting)");
     add_command("var_list", kAnyThread, cmd_var_list, "list all runtime debug variables");
     add_command("var_get", kAnyThread, cmd_var_get, "read a runtime debug variable");
     add_command("var_set", kAnyThread, cmd_var_set, "set a runtime debug variable");

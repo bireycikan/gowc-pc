@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 iced = { version = "0.14", default-features = false, features = ["tiny-skia", "image", "thread-pool"] }
 rfd = "0.18"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_IO", "Win32_System_JobObjects"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Time"] }
 
 [lints.rust]
 warnings = "deny"

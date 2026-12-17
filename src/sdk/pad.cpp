@@ -1,8 +1,7 @@
 #include "sdk/ps3_api.h"
 #include "platform/rsx/gcm_state.h"
 #include "platform/input_bindings.h"
-#include "platform/pc_camera.h"
-#include "platform/pc_menu.h"
+#include "platform/input_bindings.h"
 #include "platform/ps_pad.h"
 #include "platform/sdl_pad.h"
 #include "platform/settings.h"
@@ -65,7 +64,6 @@ static inline uint32_t XInputSetState(uint32_t idx, XINPUT_VIBRATION* v) {
 using namespace gowc;
 using namespace gowc::ps3;
 namespace bindings = gowc::platform::bindings;
-namespace pc_menu = gowc::platform::pc_menu;
 
 namespace {
 
@@ -261,18 +259,6 @@ const std::vector<ScriptStep>& harness_pad_script(u32 read, u32 flip, u32 now_ms
     }
     return steps;
 }
-bool own_window_focused() {
-#ifdef _WIN32
-    DWORD pid = 0;
-    HWND w = GetForegroundWindow();
-    if (!w) return false;
-    GetWindowThreadProcessId(w, &pid);
-    return pid == GetCurrentProcessId();
-#else
-    return gowc::platform::window::has_focus();
-#endif
-}
-
 bindings::Ps3Pad script_ps3(const XINPUT_GAMEPAD& g) {
     bindings::Ps3Pad o{};
     const WORD b = g.wButtons;
@@ -420,15 +406,9 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
     const bool injected_xpad = gowc::harness::sample_injected_xpad(
         raw.buttons, raw.lt, raw.rt, raw.lx, raw.ly, raw.rx, raw.ry);
     const bool raw_on = have_pad || !raw_pad_script().empty() || injected_xpad;
-    const bool focused = !script_only && own_window_focused();
     bindings::Ps3Pad mp{};
     mp.lx = mp.ly = mp.rx = mp.ry = 0x80;
-    if (!script_only || raw_on || gowc::harness::enabled()) {
-        if (pc_menu::poll(raw_on ? &raw : nullptr, focused)) {
-        } else {
-            mp = bindings::map(raw_on ? &raw : nullptr, focused);
-        }
-    }
+    if (!script_only || raw_on || gowc::harness::enabled()) mp = bindings::map(raw_on ? &raw : nullptr);
     bindings::Ps3Pad all{};
     all.d1 = mp.d1 | sp.d1;
     all.d2 = mp.d2 | sp.d2;
@@ -437,7 +417,6 @@ s32 cellPadGetData(u32 port, CellPadData* data) {
     all.lx = set_lx ? sp.lx : mp.lx;
     all.ly = set_ly ? sp.ly : mp.ly;
     for (int i = 0; i < 12; ++i) all.press[i] = mp.press[i] > sp.press[i] ? mp.press[i] : sp.press[i];
-    gowc::platform::pc_camera::filter_pad(all, focused);
     data->button[2] = u16(all.d1);
     data->button[3] = u16(all.d2);
     data->button[4] = all.rx;

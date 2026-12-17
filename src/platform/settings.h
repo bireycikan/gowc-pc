@@ -21,10 +21,6 @@ enum Key {
     kRenderHeight,
     kCameraFov,
     kCameraDistance,
-    kPhotoMode,
-    kControlPreset,
-    kCustomButtons,
-    kCustomFlags,
     kVibrationStrength,
     kKeyCount
 };
@@ -40,6 +36,9 @@ inline int menu_value(Key k, int v) { return k == kRenderScale ? v - 1 : v; }
 inline int from_menu(Key k, int v) { return k == kRenderScale ? v + 1 : v; }
 
 int menu_var(const char* name);
+
+int resolution_step();
+void set_resolution_step(int step);
 
 const char* value_name(Key k, int v);
 const char* key_name(Key k);

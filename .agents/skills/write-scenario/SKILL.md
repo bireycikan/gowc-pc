@@ -19,8 +19,8 @@ copying the closest existing scenario in `tools/harness/scenarios/`.
   steps.
 - **Pictures:** `shot` steps with `not_black` and `retry`, plus `size`, `expect_brightness`, `pixel` or `region` checks.
   A test that only takes pictures, without checks, proves nothing to the next person.
-- **Input:** `press`, `tap` and `pad` for PS3 buttons; `key` and `xpad` for real keyboard and controller input through
-  the PC bindings.
+- **Input:** `press`, `tap` and `pad` for PS3 buttons; `xpad` for raw controller input before the port maps it to the
+  PS3 pad.
 - **Variables:** use `vars` plus `$name`, so one file covers several sizes or levels. Override them with
   `--set name=value`.
 - **Cleanup:** put anything that must always happen (restoring a variable, resuming) in `finally`.

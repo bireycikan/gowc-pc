@@ -487,7 +487,6 @@ class TestMCPServer(unittest.TestCase):
             "gowc_pad",
             "gowc_pad_clear",
             "gowc_input_mode",
-            "gowc_key",
             "gowc_xpad",
             "gowc_settings",
             "gowc_var",

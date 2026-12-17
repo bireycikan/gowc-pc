@@ -482,96 +482,6 @@ def _split_csv_items(items: list[str]) -> list[str]:
     return out
 
 
-def _cmd_key(args: argparse.Namespace) -> dict[str, Any]:
-    mode: str = args.mode
-    if args.ticks is not None and args.frames is not None:
-        raise _UsageError("specify either --ticks or --frames, not both")
-    if args.default_ticks is not None and args.default_frames is not None:
-        raise _UsageError("specify either --default-ticks or --default-frames, not both")
-
-    if mode == "script":
-        if len(args.items) != 1:
-            raise _UsageError("key script expects exactly one SCRIPT argument")
-        script = args.items[0]
-        try:
-            _input_inject.parse_raw_script(script, "key")
-        except ValueError as exc:
-            raise _UsageError(str(exc)) from exc
-        with _make_client(args) as client:
-            return client.request("key", script=script, append=args.append)
-
-    if mode == "tap":
-        use_frames = args.default_frames is not None
-        default_dur = args.default_frames if use_frames else (args.default_ticks if args.default_ticks is not None else 6)
-        try:
-            script, total = _input_inject.compile_raw_sequence(
-                args.items, "key", default_duration=default_dur, use_frames=use_frames
-            )
-        except ValueError as exc:
-            raise _UsageError(str(exc)) from exc
-        with _make_client(args) as client:
-            reply = client.request("key", script=script, append=args.append)
-            if args.wait:
-                if use_frames:
-                    reply = client.wait(frames=total + 2)
-                else:
-                    reply = client.advance(total + 2)
-        out = dict(reply)
-        out["script"] = script
-        out["total_frames" if use_frames else "total_ticks"] = total
-        return out
-
-    if mode in ("clear", "state"):
-        if args.items:
-            raise _UsageError(f"key {mode} takes no key arguments")
-        with _make_client(args) as client:
-            return client.request("key", action=mode)
-
-    keys = _split_csv_items(args.items)
-    for k in keys:
-        try:
-            _input_inject.parse_key_token(k)
-        except ValueError as exc:
-            raise _UsageError(str(exc)) from exc
-
-    if mode == "release":
-        req: dict[str, Any] = {"action": "release"}
-        if keys:
-            req["keys"] = keys
-        with _make_client(args) as client:
-            return client.request("key", **req)
-
-    if mode == "hold":
-        if not keys:
-            raise _UsageError("key hold requires at least one key")
-        with _make_client(args) as client:
-            return client.request("key", action="hold", keys=keys)
-
-    if not keys:
-        raise _UsageError("key press requires at least one key")
-    if args.delay < 0:
-        raise _UsageError("--delay must be >= 0")
-    use_frames = args.frames is not None
-    dur = args.frames if use_frames else (args.ticks if args.ticks is not None else 6)
-    if dur < 1:
-        raise _UsageError(f"{'--frames' if use_frames else '--ticks'} must be >= 1")
-    req = {"action": "press", "keys": keys, "append": True}
-    if use_frames:
-        req["frames"] = dur
-    else:
-        req["ticks"] = dur
-    if args.delay:
-        req["delay"] = args.delay
-    with _make_client(args) as client:
-        reply = client.request("key", **req)
-        if args.wait:
-            if use_frames:
-                reply = client.wait(frames=args.delay + dur + 2)
-            else:
-                reply = client.advance(args.delay + dur + 2)
-    return dict(reply)
-
-
 def _cmd_xpad(args: argparse.Namespace) -> dict[str, Any]:
     mode: str = args.mode
     if args.ticks is not None and args.frames is not None:
@@ -1314,35 +1224,14 @@ def _add_input_mode(sub: argparse.ArgumentParser) -> None:
         "--script-only",
         dest="script_only",
         action="store_true",
-        help="ignore real keyboard/controller input (harness pad/key/xpad still delivered)",
+        help="ignore a real controller (harness pad/xpad still delivered)",
     )
     grp.add_argument(
         "--all",
         dest="script_only",
         action="store_false",
-        help="allow real keyboard/controller input alongside scripts",
+        help="allow a real controller alongside scripts",
     )
-
-
-def _add_key(sub: argparse.ArgumentParser) -> None:
-    sub.add_argument(
-        "mode",
-        choices=("press", "hold", "release", "clear", "script", "tap", "state"),
-        help="raw keyboard action (press, hold, release, clear, script, tap, state)",
-    )
-    sub.add_argument(
-        "items",
-        nargs="*",
-        metavar="KEY|SCRIPT",
-        help="key name(s)/VK code(s), raw script string, or tap sequence items",
-    )
-    sub.add_argument("--ticks", type=int, default=None, help="hold duration in ticks for press (default 6)")
-    sub.add_argument("--frames", type=int, default=None, help="hold duration in shown frames for press")
-    sub.add_argument("--delay", type=int, default=0, help="delay before press in ticks/frames (default 0)")
-    sub.add_argument("--default-ticks", type=int, default=None, help="default duration in ticks for tap (default 6)")
-    sub.add_argument("--default-frames", type=int, default=None, help="default duration in frames for tap (f-steps)")
-    sub.add_argument("--append", action="store_true", help="append to active key script steps")
-    sub.add_argument("--wait", action="store_true", help="wait for press/tap completion")
 
 
 def _add_xpad(sub: argparse.ArgumentParser) -> None:
@@ -1726,8 +1615,7 @@ _SUBCOMMANDS: list[
     ("pad", "send a raw pad script", None, _add_pad, _cmd_pad),
     ("tap", "compile and send a friendly input sequence", _TAP_HELP, _add_tap, _cmd_tap),
     ("input-mode", "toggle script-only vs all input", None, _add_input_mode, _cmd_input_mode),
-    ("key", "inject raw keyboard input (flows through bindings and F1 menu)", None, _add_key, _cmd_key),
-    ("xpad", "inject raw XInput controller input (flows through bindings and F1 menu)", None, _add_xpad, _cmd_xpad),
+    ("xpad", "inject raw XInput controller input", None, _add_xpad, _cmd_xpad),
     ("settings", "read or modify PC settings", None, _add_settings, _cmd_settings),
     ("var", "list, read, or set debug variables", None, _add_var, _cmd_var),
     ("mem-read", "read raw memory bytes (hex or file)", None, _add_mem_read, _cmd_mem_read),

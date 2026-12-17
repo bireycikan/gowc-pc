@@ -70,5 +70,4 @@ extern "C" gowc::game::CamCurveState2 g_cam_curve2;  // 0x5773a4
 
 namespace gowc::game {
 void follow_cam_handle_run2(u8* o);   // 0x39f628
-void pc_photo_camera_frame2();        // PC: photo mode's camera (platform/pc_camera.h)
 }

@@ -221,11 +221,6 @@ void slot_append2(u32 list, u32 e) {
     wr(head + 4) = e;
 }
 
-// PC: a face-button symbol taken off (and its disc), icon on the overlay
-void pc_button_shape2(u32 p, u32 shape, u32 parts, const Mat4* mm, const be<u16>* cx, u32 e);
-void pc_button_sprite2(u32 def, u32 p, const Mat4* world, const be<u16>* cx);
-void pc_button_sprite2_done(u32 def);
-
 // @gow2 0026cb8c
 void flash_shape_draw2(u32 shape, u32 parent, u32 depth, const Mat4* m, const be<u16>* cx, s32 list, u32 extra) {
     (void)depth;
@@ -256,7 +251,6 @@ void flash_shape_draw2(u32 shape, u32 parent, u32 depth, const Mat4* m, const be
     const u32 rec = base + w32(base + 0x18 + u32(hr(shape + 4)) * 4);
     const u32 n = hr(rec + w32(rec + 4) + 4);
     wr(g_007f437c + 0x30) = w32(g_007f437c + 0x30) + n;
-    pc_button_shape2(p, shape, n, mm, cx, e);   // PC: PS button icons shown as the PC's (pc_button_icons.cpp)
 }
 
 // @gow2 00269538
@@ -580,9 +574,7 @@ void flash_sprite_update2(u32 def, u32 s, u32 depth, const Mat4* m, const be<u16
     const f32 alpha = fr(s + 0x54);
     if (alpha != 100.0f) c[3] = u16(s32((alpha / 100.0f) * f32(s32(s16(u16(cx[3]))))));
     if (auto hook = *ptr<bfn<void(u32, u32, Mat4*)>>(s + 0x5c)) hook(s, 0, &local);
-    pc_button_sprite2(def, p, &local, c);   // PC: a level movie's button sprite starts
     timeline_update2(def, s, w32(s + 0x28), p, u16(depth), &local, c, flag, hr(s + 0x12));
-    pc_button_sprite2_done(def);            // PC: feature
 }
 
 namespace {

@@ -307,14 +307,6 @@ void add_message_hook(MessageHook hook) {
 
 void set_close_handler(void (*handler)()) { g_close = handler; }
 
-void request_close() {
-    if (HWND h = g_hwnd.load()) {
-        PostMessageW(h, WM_CLOSE, 0, 0);
-        return;
-    }
-    exit_trace::note("closed from PC Settings (no window), exit code 0");
-    ExitProcess(0);
-}
 #else
 #include <atomic>
 #include <chrono>
@@ -602,14 +594,6 @@ void set_status(const wchar_t* status) {
 void add_message_hook(MessageHook) {}
 void set_close_handler(void (*handler)()) { g_close = handler; }
 
-void request_close() {
-    if (auto c = g_close.load()) {
-        c();
-        return;
-    }
-    exit_trace::note("closed from PC Settings, exit code 0");
-    std::_Exit(0);
-}
 
 bool vulkan_instance_extensions(const char* const*& out_exts, uint32_t& out_count) {
     const sdl3::Api& s = sdl3::api();

@@ -209,9 +209,6 @@ class MockGame:
         self._script_only: bool = False
         self.pad_scripts: list[dict[str, Any]] = []
         self._active_pad_scripts: list[str] = []
-        self.key_events: list[dict[str, Any]] = []
-        self._held_keys: set[int] = set()
-        self._key_steps: int = 0
         self.xpad_events: list[dict[str, Any]] = []
         self._held_xpad: dict[str, Any] = {
             "active": False, "buttons": set(),
@@ -340,8 +337,6 @@ class MockGame:
             "screenshot": ("any", "capture a 32-bit BMP screenshot", self._cmd_screenshot),
             "pad": ("any", "queue a pad input script", self._cmd_pad),
             "pad_clear": ("any", "clear queued pad scripts", self._cmd_pad_clear),
-            "key": ("any", "inject raw keyboard input", self._cmd_key),
-            "key_clear": ("any", "clear injected keyboard input", self._cmd_key_clear),
             "xpad": ("any", "inject raw XInput controller state", self._cmd_xpad),
             "xpad_clear": ("any", "clear injected XInput state", self._cmd_xpad_clear),
             "input_mode": ("any", "toggle script-only input mode", self._cmd_input_mode),
@@ -1064,15 +1059,6 @@ class MockGame:
             self._active_pad_scripts.clear()
         return {}
 
-    def _key_reply_unlocked(self, queued: int | None = None) -> dict[str, Any]:
-        out: dict[str, Any] = {
-            "held": [_input_inject.vk_name(vk) for vk in sorted(self._held_keys)],
-            "steps": self._key_steps,
-        }
-        if queued is not None:
-            out["queued_steps"] = queued
-        return out
-
     def _xpad_reply_unlocked(self, queued: int | None = None) -> dict[str, Any]:
         h = self._held_xpad
         btns = [name for name, _ in _input_inject.XPAD_CANON_ORDER if name in h["buttons"]]
@@ -1092,88 +1078,6 @@ class MockGame:
         if queued is not None:
             out["queued_steps"] = queued
         return out
-
-    def _cmd_key(self, req: dict[str, Any]) -> dict[str, Any]:
-        has_script = "script" in req and req["script"] is not None
-        action = req.get("action")
-        if action is not None and not isinstance(action, str):
-            raise _CommandError("action must be a string")
-
-        if has_script:
-            if action and action.lower() != "script":
-                raise _CommandError(f"cannot combine 'script' with action '{action}'")
-            script = req["script"]
-            try:
-                steps = _input_inject.parse_raw_script(script, "key")
-            except ValueError as exc:
-                raise _CommandError(str(exc)) from exc
-            append = _parse_bool(req.get("append", False), "append")
-            with self._lock:
-                self.key_events.append({"script": script, "append": append})
-                self._key_steps = (self._key_steps + len(steps)) if append else len(steps)
-                return self._key_reply_unlocked(queued=len(steps))
-
-        raw_keys = req.get("keys", req.get("key"))
-        has_keys = raw_keys is not None
-        vks: list[int] = []
-        if has_keys:
-            items = raw_keys if isinstance(raw_keys, list) else [raw_keys]
-            for item in items:
-                if isinstance(item, str) and "," in item and item != ",":
-                    for part in item.split(","):
-                        try:
-                            vks.append(_input_inject.parse_key_token(part))
-                        except ValueError as exc:
-                            raise _CommandError(str(exc)) from exc
-                else:
-                    try:
-                        vks.append(_input_inject.parse_key_token(item))
-                    except ValueError as exc:
-                        raise _CommandError(str(exc)) from exc
-
-        eff_action = (action.lower() if action else ("press" if has_keys else "state"))
-        with self._lock:
-            self.key_events.append(dict(req))
-            if eff_action == "state":
-                return self._key_reply_unlocked()
-            if eff_action == "clear":
-                self._held_keys.clear()
-                self._key_steps = 0
-                return self._key_reply_unlocked()
-            if eff_action == "release":
-                if has_keys:
-                    self._held_keys.difference_update(vks)
-                else:
-                    self._held_keys.clear()
-                    self._key_steps = 0
-                return self._key_reply_unlocked()
-            if eff_action == "hold":
-                if not vks:
-                    raise _CommandError("key hold requires non-empty 'keys'")
-                self._held_keys.update(vks)
-                return self._key_reply_unlocked()
-            if eff_action == "press":
-                if not vks:
-                    raise _CommandError("key press requires non-empty 'keys'")
-                if "ticks" in req and "frames" in req:
-                    raise _CommandError("specify either 'ticks' or 'frames', not both")
-                dur_key = "frames" if "frames" in req else "ticks"
-                dur = _parse_int(req.get(dur_key, 6), dur_key)
-                if dur < 1:
-                    raise _CommandError(f"{dur_key} must be >= 1")
-                delay = _parse_int(req.get("delay", 0), "delay")
-                if delay < 0:
-                    raise _CommandError("delay must be >= 0")
-                append = _parse_bool(req.get("append", True), "append")
-                self._key_steps = (self._key_steps + 1) if append else 1
-                return self._key_reply_unlocked(queued=1)
-        raise _CommandError(f"unknown key action: {action}")
-
-    def _cmd_key_clear(self, _req: dict[str, Any]) -> dict[str, Any]:
-        with self._lock:
-            self._held_keys.clear()
-            self._key_steps = 0
-            return self._key_reply_unlocked()
 
     def _cmd_xpad(self, req: dict[str, Any]) -> dict[str, Any]:
         has_script = "script" in req and req["script"] is not None

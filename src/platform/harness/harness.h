@@ -75,7 +75,6 @@ bool take_pad_script(std::string& text, bool& append);
 bool script_only();
 
 void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms);
-bool injected_key_down(uint16_t vk);
 bool sample_injected_xpad(uint16_t& buttons, uint8_t& lt, uint8_t& rt,
                           int16_t& lx, int16_t& ly, int16_t& rx, int16_t& ry);
 

@@ -18,16 +18,11 @@
 #include "platform/harness/harness.h"
 #include "platform/harness/internal.h"
 #include "platform/harness/json.h"
-#include "platform/input_bindings.h"
 
 namespace gowc::harness {
 namespace {
 
-namespace bindings = gowc::platform::bindings;
-
 std::atomic<bool> g_any_injected{false};
-std::atomic<bool> g_has_active_keys{false};
-std::atomic<uint64_t> g_active_key_bits[4] = {};
 
 struct XpadSnapshot {
     bool active = false;
@@ -39,24 +34,6 @@ struct XpadSnapshot {
 };
 
 XpadSnapshot g_active_xpad{};
-
-inline void vk_set(uint64_t bits[4], uint8_t vk) { bits[vk >> 6] |= (uint64_t(1) << (vk & 63)); }
-inline void vk_clear(uint64_t bits[4], uint8_t vk) { bits[vk >> 6] &= ~(uint64_t(1) << (vk & 63)); }
-inline bool vk_test(const uint64_t bits[4], uint8_t vk) { return (bits[vk >> 6] & (uint64_t(1) << (vk & 63))) != 0; }
-inline bool vk_any(const uint64_t bits[4]) { return (bits[0] | bits[1] | bits[2] | bits[3]) != 0; }
-
-struct KeyStep {
-    bool flips = false;
-    bool ms = false;
-    uint32_t from = 0;
-    uint32_t count = 1;
-    std::vector<uint8_t> vks;
-};
-
-struct PendingKeyBatch {
-    bool replace = false;
-    std::vector<KeyStep> steps;
-};
 
 struct XpadStep {
     bool flips = false;
@@ -82,10 +59,6 @@ struct PendingXpadBatch {
 struct InjectState {
     std::mutex mx;
 
-    uint64_t held_keys[4] = {};
-    std::vector<KeyStep> active_key_steps;
-    std::vector<PendingKeyBatch> pending_key_batches;
-
     XpadSnapshot held_xpad{};
     std::vector<XpadStep> active_xpad_steps;
     std::vector<PendingXpadBatch> pending_xpad_batches;
@@ -97,8 +70,7 @@ InjectState& inject_state() {
 }
 
 bool has_any_work_locked(const InjectState& s) {
-    return vk_any(s.held_keys) || !s.active_key_steps.empty() || !s.pending_key_batches.empty() ||
-           s.held_xpad.active || !s.active_xpad_steps.empty() || !s.pending_xpad_batches.empty();
+    return s.held_xpad.active || !s.active_xpad_steps.empty() || !s.pending_xpad_batches.empty();
 }
 
 std::string_view trim_sv(std::string_view sv) {
@@ -116,200 +88,6 @@ bool ieq(std::string_view a, const char* b) {
         if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i])))
             return false;
     return true;
-}
-
-bool parse_vk_number(std::string_view s, uint8_t& out) {
-    if (s.empty()) return false;
-    int64_t v = 0;
-    if (!parse_i64_str(s, v)) return false;
-    if (v < 1 || v > 254) return false;
-    out = uint8_t(v);
-    return true;
-}
-
-bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
-    const std::string_view tok = trim_sv(raw);
-    if (tok.empty()) {
-        err = "empty key name";
-        return false;
-    }
-
-    if (tok[0] == '#') {
-        if (parse_vk_number(tok.substr(1), vk_out)) return true;
-        err = "invalid virtual-key code: " + std::string(tok);
-        return false;
-    }
-    if (tok.size() > 2 && tok[0] == '0' && (tok[1] == 'x' || tok[1] == 'X')) {
-        if (parse_vk_number(tok, vk_out)) return true;
-        err = "invalid hex virtual-key code: " + std::string(tok);
-        return false;
-    }
-    if (tok.size() > 2 && (tok[0] == 'v' || tok[0] == 'V') && (tok[1] == 'k' || tok[1] == 'K')) {
-        std::string_view rest = tok.substr(2);
-        if (!rest.empty() && (rest[0] == '_' || rest[0] == ':')) rest.remove_prefix(1);
-        if (parse_vk_number(rest, vk_out)) return true;
-        err = "invalid virtual-key code: " + std::string(tok);
-        return false;
-    }
-
-    if (tok.size() == 1) {
-        const unsigned char c = static_cast<unsigned char>(tok[0]);
-        if (c >= 'a' && c <= 'z') { vk_out = uint8_t(c - 'a' + 'A'); return true; }
-        if (c >= 'A' && c <= 'Z') { vk_out = uint8_t(c); return true; }
-        if (c >= '0' && c <= '9') { vk_out = uint8_t(c); return true; }
-        switch (c) {
-        case ';': vk_out = VK_OEM_1; return true;
-        case '/': vk_out = VK_OEM_2; return true;
-        case '`': vk_out = VK_OEM_3; return true;
-        case '[': vk_out = VK_OEM_4; return true;
-        case '\\': vk_out = VK_OEM_5; return true;
-        case ']': vk_out = VK_OEM_6; return true;
-        case '\'': vk_out = VK_OEM_7; return true;
-        case ',': vk_out = VK_OEM_COMMA; return true;
-        case '.': vk_out = VK_OEM_PERIOD; return true;
-        case '-': vk_out = VK_OEM_MINUS; return true;
-        case '=': vk_out = VK_OEM_PLUS; return true;
-        default: break;
-        }
-    }
-
-    if (tok.size() >= 2) {
-        bool all_digits = true;
-        for (char c : tok) {
-            if (c < '0' || c > '9') { all_digits = false; break; }
-        }
-        if (all_digits) {
-            if (parse_vk_number(tok, vk_out)) return true;
-            err = "virtual-key code out of range (1..254): " + std::string(tok);
-            return false;
-        }
-    }
-
-    if ((tok[0] == 'f' || tok[0] == 'F') && tok.size() >= 2 && tok.size() <= 3) {
-        int64_t fn = 0;
-        if (parse_i64_str(tok.substr(1), fn) && fn >= 1 && fn <= 24) {
-            vk_out = uint8_t(VK_F1 + fn - 1);
-            return true;
-        }
-    }
-
-    static const struct { const char* name; uint8_t vk; } kAliases[] = {
-        {"space", VK_SPACE},
-        {"enter", VK_RETURN}, {"return", VK_RETURN},
-        {"bksp", VK_BACK}, {"backspace", VK_BACK}, {"back", VK_BACK},
-        {"tab", VK_TAB},
-        {"esc", VK_ESCAPE}, {"escape", VK_ESCAPE},
-        {"up", VK_UP}, {"down", VK_DOWN}, {"left", VK_LEFT}, {"right", VK_RIGHT},
-        {"shift", VK_SHIFT},
-        {"lshift", VK_LSHIFT}, {"left_shift", VK_LSHIFT}, {"l_shift", VK_LSHIFT},
-        {"rshift", VK_RSHIFT}, {"right_shift", VK_RSHIFT}, {"r_shift", VK_RSHIFT},
-        {"ctrl", VK_CONTROL}, {"control", VK_CONTROL},
-        {"lctrl", VK_LCONTROL}, {"lcontrol", VK_LCONTROL}, {"left_ctrl", VK_LCONTROL}, {"l_ctrl", VK_LCONTROL},
-        {"rctrl", VK_RCONTROL}, {"rcontrol", VK_RCONTROL}, {"right_ctrl", VK_RCONTROL}, {"r_ctrl", VK_RCONTROL},
-        {"alt", VK_MENU}, {"menu", VK_MENU},
-        {"lalt", VK_LMENU}, {"lmenu", VK_LMENU}, {"left_alt", VK_LMENU}, {"l_alt", VK_LMENU},
-        {"ralt", VK_RMENU}, {"rmenu", VK_RMENU}, {"right_alt", VK_RMENU}, {"r_alt", VK_RMENU},
-        {"caps", VK_CAPITAL}, {"capslock", VK_CAPITAL}, {"caps_lock", VK_CAPITAL},
-        {"ins", VK_INSERT}, {"insert", VK_INSERT},
-        {"del", VK_DELETE}, {"delete", VK_DELETE},
-        {"home", VK_HOME}, {"end", VK_END},
-        {"pgup", VK_PRIOR}, {"pageup", VK_PRIOR}, {"page_up", VK_PRIOR}, {"prior", VK_PRIOR},
-        {"pgdn", VK_NEXT}, {"pagedown", VK_NEXT}, {"page_down", VK_NEXT}, {"next", VK_NEXT},
-        {"comma", VK_OEM_COMMA}, {"period", VK_OEM_PERIOD}, {"dot", VK_OEM_PERIOD},
-        {"semicolon", VK_OEM_1}, {"slash", VK_OEM_2},
-        {"grave", VK_OEM_3}, {"backtick", VK_OEM_3}, {"tilde", VK_OEM_3},
-        {"lbracket", VK_OEM_4}, {"left_bracket", VK_OEM_4},
-        {"backslash", VK_OEM_5},
-        {"rbracket", VK_OEM_6}, {"right_bracket", VK_OEM_6},
-        {"quote", VK_OEM_7}, {"apostrophe", VK_OEM_7},
-        {"minus", VK_OEM_MINUS}, {"dash", VK_OEM_MINUS},
-        {"equals", VK_OEM_PLUS}, {"equal", VK_OEM_PLUS}, {"plus", VK_OEM_PLUS},
-        {"mouse1", VK_LBUTTON}, {"lbutton", VK_LBUTTON},
-        {"mouse2", VK_RBUTTON}, {"rbutton", VK_RBUTTON},
-        {"mouse3", VK_MBUTTON}, {"mbutton", VK_MBUTTON},
-        {"mouse4", VK_XBUTTON1}, {"xbutton1", VK_XBUTTON1},
-        {"mouse5", VK_XBUTTON2}, {"xbutton2", VK_XBUTTON2},
-        {"num0", VK_NUMPAD0}, {"numpad0", VK_NUMPAD0},
-        {"num1", VK_NUMPAD1}, {"numpad1", VK_NUMPAD1},
-        {"num2", VK_NUMPAD2}, {"numpad2", VK_NUMPAD2},
-        {"num3", VK_NUMPAD3}, {"numpad3", VK_NUMPAD3},
-        {"num4", VK_NUMPAD4}, {"numpad4", VK_NUMPAD4},
-        {"num5", VK_NUMPAD5}, {"numpad5", VK_NUMPAD5},
-        {"num6", VK_NUMPAD6}, {"numpad6", VK_NUMPAD6},
-        {"num7", VK_NUMPAD7}, {"numpad7", VK_NUMPAD7},
-        {"num8", VK_NUMPAD8}, {"numpad8", VK_NUMPAD8},
-        {"num9", VK_NUMPAD9}, {"numpad9", VK_NUMPAD9},
-        {"num+", VK_ADD}, {"numadd", VK_ADD}, {"add", VK_ADD},
-        {"num-", VK_SUBTRACT}, {"numsub", VK_SUBTRACT}, {"subtract", VK_SUBTRACT},
-        {"num*", VK_MULTIPLY}, {"nummul", VK_MULTIPLY}, {"multiply", VK_MULTIPLY},
-        {"num/", VK_DIVIDE}, {"numdiv", VK_DIVIDE}, {"divide", VK_DIVIDE},
-        {"num.", VK_DECIMAL}, {"numdec", VK_DECIMAL}, {"decimal", VK_DECIMAL},
-    };
-    for (const auto& a : kAliases) {
-        if (ieq(tok, a.name)) {
-            vk_out = a.vk;
-            return true;
-        }
-    }
-
-    const std::string copy(tok);
-    const uint16_t k = bindings::key_from_name(copy.c_str());
-    if (k >= 1 && k <= 254) {
-        vk_out = uint8_t(k);
-        return true;
-    }
-
-    err = "unknown key: " + copy;
-    return false;
-}
-
-bool parse_key_json_elem(const JsonValue& v, std::vector<uint8_t>& out, std::string& err) {
-    if (v.is_int() || v.is_uint()) {
-        int64_t iv = 0;
-        if (!json_to_i64(v, iv) || iv < 1 || iv > 254) {
-            err = "virtual-key code must be between 1 and 254";
-            return false;
-        }
-        out.push_back(uint8_t(iv));
-        return true;
-    }
-    if (v.is_string()) {
-        if (v.s == ",") {
-            out.push_back(VK_OEM_COMMA);
-            return true;
-        }
-        std::string_view sv(v.s);
-        size_t pos = 0;
-        while (pos <= sv.size()) {
-            const size_t comma = sv.find(',', pos);
-            const std::string_view part = comma == std::string_view::npos ? sv.substr(pos) : sv.substr(pos, comma - pos);
-            uint8_t vk = 0;
-            if (!parse_key_token(part, vk, err)) return false;
-            out.push_back(vk);
-            if (comma == std::string_view::npos) break;
-            pos = comma + 1;
-        }
-        return true;
-    }
-    err = "key must be a string name or integer virtual-key code";
-    return false;
-}
-
-bool parse_keys_arg(const JsonValue* root, std::vector<uint8_t>& out, bool& present, std::string& err) {
-    out.clear();
-    present = false;
-    if (!root) return true;
-    const JsonValue* kv = root->find("keys");
-    if (!kv || kv->is_null()) kv = root->find("key");
-    if (!kv || kv->is_null()) return true;
-    present = true;
-    if (kv->is_array()) {
-        for (const auto& elem : kv->arr) {
-            if (!parse_key_json_elem(elem, out, err)) return false;
-        }
-        return true;
-    }
-    return parse_key_json_elem(*kv, out, err);
 }
 
 bool parse_step_header(const char*& p, bool& flips, bool& ms, uint32_t& from, uint32_t& count, std::string& err) {
@@ -350,49 +128,6 @@ bool parse_step_header(const char*& p, bool& flips, bool& ms, uint32_t& from, ui
         return false;
     }
     p = e + 1;
-    return true;
-}
-
-bool parse_key_script(const char* p, std::vector<KeyStep>& out, std::string& err) {
-    out.clear();
-    if (!p) return true;
-    while (*p) {
-        while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ';') ++p;
-        if (!*p) break;
-        if (*p == '#') {
-            while (*p && *p != '\r' && *p != '\n' && *p != ';') ++p;
-            continue;
-        }
-        KeyStep st{};
-        if (!parse_step_header(p, st.flips, st.ms, st.from, st.count, err)) return false;
-
-        while (*p && *p != ';' && *p != '\r' && *p != '\n') {
-            while (*p == ' ' || *p == '\t') ++p;
-            if (*p == '#' && !(p[1] >= '0' && p[1] <= '9')) {
-                while (*p && *p != ';' && *p != '\r' && *p != '\n') ++p;
-                break;
-            }
-            if (!*p || *p == ';' || *p == '\r' || *p == '\n') break;
-            const char* b = p;
-            if (*p == '#') ++p;
-            while (*p && *p != ',' && *p != ';' && *p != '\r' && *p != '\n' && *p != ' ' && *p != '\t' && *p != '#') ++p;
-            uint8_t vk = 0;
-            if (!parse_key_token(std::string_view(b, size_t(p - b)), vk, err)) return false;
-            st.vks.push_back(vk);
-            while (*p == ' ' || *p == '\t') ++p;
-            if (*p == '#') {
-                while (*p && *p != ';' && *p != '\r' && *p != '\n') ++p;
-                break;
-            }
-            if (*p == ',') ++p;
-        }
-        if (st.vks.empty()) {
-            err = "key script step has no keys";
-            return false;
-        }
-        out.push_back(std::move(st));
-        if (*p == ';' || *p == '\r' || *p == '\n') ++p;
-    }
     return true;
 }
 
@@ -628,20 +363,6 @@ bool parse_xpad_structured(const Args& in, XpadStep& st, std::string& err) {
     return true;
 }
 
-void fill_key_reply_locked(const InjectState& s, Reply& out) {
-    std::vector<std::string> held;
-    for (int vk = 1; vk < 255; ++vk) {
-        if (vk_test(s.held_keys, uint8_t(vk))) {
-            const char* n = bindings::key_name(uint16_t(vk));
-            held.emplace_back(n && *n ? n : ("#" + std::to_string(vk)));
-        }
-    }
-    size_t pending_steps = 0;
-    for (const auto& b : s.pending_key_batches) pending_steps += b.steps.size();
-    out.set_raw("held", json_array(held))
-       .set_int("steps", int64_t(s.active_key_steps.size() + pending_steps));
-}
-
 void fill_xpad_reply_locked(const InjectState& s, Reply& out) {
     const XpadSnapshot& h = s.held_xpad;
     std::vector<std::string> btns;
@@ -664,157 +385,6 @@ void fill_xpad_reply_locked(const InjectState& s, Reply& out) {
     for (const auto& b : s.pending_xpad_batches) pending_steps += b.steps.size();
     out.set_raw("held", obj)
        .set_int("steps", int64_t(s.active_xpad_steps.size() + pending_steps));
-}
-
-void cmd_key(const Args& in, Reply& out) {
-    const JsonValue* root = args_root(in);
-    const bool has_script = in.has("script");
-    std::string action;
-    if (!opt_str_arg(in, "action", "", action, out)) return;
-
-    if (has_script) {
-        if (!action.empty() && !ieq(action, "script")) {
-            out.fail("cannot combine 'script' with action '" + action + "'");
-            return;
-        }
-        std::string script;
-        if (!opt_str_arg(in, "script", "", script, out)) return;
-        bool append = false;
-        if (!opt_bool_arg(in, "append", false, append, out)) return;
-
-        std::vector<KeyStep> steps;
-        std::string err;
-        if (!parse_key_script(script.c_str(), steps, err)) {
-            out.fail(err);
-            return;
-        }
-        const size_t queued = steps.size();
-        InjectState& s = inject_state();
-        std::lock_guard lk(s.mx);
-        if (!append) s.pending_key_batches.clear();
-        s.pending_key_batches.push_back(PendingKeyBatch{!append, std::move(steps)});
-        g_any_injected.store(true, std::memory_order_release);
-        out.set_int("queued_steps", int64_t(queued));
-        fill_key_reply_locked(s, out);
-        return;
-    }
-
-    std::vector<uint8_t> keys;
-    bool has_keys = false;
-    std::string err;
-    if (!parse_keys_arg(root, keys, has_keys, err)) {
-        out.fail(err);
-        return;
-    }
-
-    if (action.empty()) action = has_keys ? "press" : "state";
-
-    if (ieq(action, "state")) {
-        InjectState& s = inject_state();
-        std::lock_guard lk(s.mx);
-        fill_key_reply_locked(s, out);
-        return;
-    }
-
-    if (ieq(action, "press")) {
-        if (keys.empty()) {
-            out.fail("key press requires non-empty 'keys'");
-            return;
-        }
-        const bool has_ticks = in.has("ticks");
-        const bool has_frames = in.has("frames");
-        if (has_ticks && has_frames) {
-            out.fail("specify either 'ticks' or 'frames', not both");
-            return;
-        }
-        int64_t dur = 6;
-        if (has_frames) {
-            if (!req_i64_arg(in, "frames", dur, out)) return;
-        } else if (has_ticks) {
-            if (!req_i64_arg(in, "ticks", dur, out)) return;
-        }
-        if (dur < 1) {
-            out.fail(has_frames ? "frames must be >= 1" : "ticks must be >= 1");
-            return;
-        }
-        int64_t delay = 0;
-        if (!opt_i64_arg(in, "delay", 0, delay, out)) return;
-        if (delay < 0) {
-            out.fail("delay must be >= 0");
-            return;
-        }
-        bool append = true;
-        if (!opt_bool_arg(in, "append", true, append, out)) return;
-
-        KeyStep st{};
-        st.flips = has_frames;
-        st.from = uint32_t(delay);
-        st.count = uint32_t(dur);
-        st.vks = std::move(keys);
-
-        InjectState& s = inject_state();
-        std::lock_guard lk(s.mx);
-        if (!append) s.pending_key_batches.clear();
-        PendingKeyBatch batch;
-        batch.replace = !append;
-        batch.steps.push_back(std::move(st));
-        s.pending_key_batches.push_back(std::move(batch));
-        g_any_injected.store(true, std::memory_order_release);
-        out.set_int("queued_steps", 1);
-        fill_key_reply_locked(s, out);
-        return;
-    }
-
-    if (ieq(action, "hold")) {
-        if (keys.empty()) {
-            out.fail("key hold requires non-empty 'keys'");
-            return;
-        }
-        InjectState& s = inject_state();
-        std::lock_guard lk(s.mx);
-        for (uint8_t vk : keys) vk_set(s.held_keys, vk);
-        g_any_injected.store(true, std::memory_order_release);
-        fill_key_reply_locked(s, out);
-        return;
-    }
-
-    if (ieq(action, "release")) {
-        InjectState& s = inject_state();
-        std::lock_guard lk(s.mx);
-        if (has_keys) {
-            for (uint8_t vk : keys) vk_clear(s.held_keys, vk);
-        } else {
-            std::memset(s.held_keys, 0, sizeof s.held_keys);
-            s.active_key_steps.clear();
-            s.pending_key_batches.clear();
-        }
-        g_any_injected.store(true, std::memory_order_release);
-        fill_key_reply_locked(s, out);
-        return;
-    }
-
-    if (ieq(action, "clear")) {
-        InjectState& s = inject_state();
-        std::lock_guard lk(s.mx);
-        std::memset(s.held_keys, 0, sizeof s.held_keys);
-        s.active_key_steps.clear();
-        s.pending_key_batches.clear();
-        g_any_injected.store(true, std::memory_order_release);
-        fill_key_reply_locked(s, out);
-        return;
-    }
-
-    out.fail("unknown key action: " + action);
-}
-
-void cmd_key_clear(const Args&, Reply& out) {
-    InjectState& s = inject_state();
-    std::lock_guard lk(s.mx);
-    std::memset(s.held_keys, 0, sizeof s.held_keys);
-    s.active_key_steps.clear();
-    s.pending_key_batches.clear();
-    g_any_injected.store(true, std::memory_order_release);
-    fill_key_reply_locked(s, out);
 }
 
 void cmd_xpad(const Args& in, Reply& out) {
@@ -1035,20 +605,10 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
     }
 
     InjectState& s = inject_state();
-    uint64_t key_bits[4] = {};
     XpadSnapshot xpad{};
 
     {
         std::lock_guard lk(s.mx);
-
-        for (auto& batch : s.pending_key_batches) {
-            if (batch.replace) s.active_key_steps.clear();
-            for (auto& st : batch.steps) {
-                st.from += st.flips ? flip : st.ms ? now_ms : read;
-                s.active_key_steps.push_back(std::move(st));
-            }
-        }
-        s.pending_key_batches.clear();
 
         for (auto& batch : s.pending_xpad_batches) {
             if (batch.replace) s.active_xpad_steps.clear();
@@ -1058,16 +618,6 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
             }
         }
         s.pending_xpad_batches.clear();
-
-        std::memcpy(key_bits, s.held_keys, sizeof key_bits);
-        std::erase_if(s.active_key_steps, [&](const KeyStep& st) {
-            const uint32_t t = st.flips ? flip : st.ms ? now_ms : read;
-            if (t >= st.from && t - st.from >= st.count) return true;
-            if (t >= st.from) {
-                for (uint8_t vk : st.vks) vk_set(key_bits, vk);
-            }
-            return false;
-        });
 
         xpad = s.held_xpad;
         std::erase_if(s.active_xpad_steps, [&](const XpadStep& st) {
@@ -1089,22 +639,7 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
         g_any_injected.store(has_any_work_locked(s), std::memory_order_release);
     }
 
-    for (int i = 0; i < 4; ++i) g_active_key_bits[i].store(key_bits[i], std::memory_order_relaxed);
-    g_has_active_keys.store(vk_any(key_bits), std::memory_order_release);
     g_active_xpad = xpad;
-}
-
-bool injected_key_down(uint16_t vk) {
-    if (!enabled() || vk == 0 || vk >= 256) return false;
-    if (!g_has_active_keys.load(std::memory_order_acquire)) return false;
-    auto bit = [](uint8_t k) -> bool {
-        return (g_active_key_bits[k >> 6].load(std::memory_order_relaxed) & (uint64_t(1) << (k & 63))) != 0;
-    };
-    if (bit(uint8_t(vk))) return true;
-    if (vk == VK_SHIFT) return bit(VK_LSHIFT) || bit(VK_RSHIFT);
-    if (vk == VK_CONTROL) return bit(VK_LCONTROL) || bit(VK_RCONTROL);
-    if (vk == VK_MENU) return bit(VK_LMENU) || bit(VK_RMENU);
-    return false;
 }
 
 bool sample_injected_xpad(uint16_t& buttons, uint8_t& lt, uint8_t& rt,
@@ -1123,12 +658,8 @@ bool sample_injected_xpad(uint16_t& buttons, uint8_t& lt, uint8_t& rt,
 namespace detail {
 
 void register_input_inject_commands() {
-    add_command("key", kAnyThread, cmd_key,
-                "inject raw keyboard keys (press/hold/release/clear/state or timed script) before PC bindings");
-    add_command("key_clear", kAnyThread, cmd_key_clear,
-                "release all injected keyboard keys and clear key scripts");
     add_command("xpad", kAnyThread, cmd_xpad,
-                "inject raw XInput controller state (press/hold/set/release/clear/state or timed script) before PC bindings");
+                "inject raw XInput controller state (press/hold/set/release/clear/state or timed script)");
     add_command("xpad_clear", kAnyThread, cmd_xpad_clear,
                 "clear all injected XInput state and xpad scripts");
 }
@@ -1140,7 +671,6 @@ void register_input_inject_commands() {
 #include "platform/harness/internal.h"
 namespace gowc::harness {
 void raw_input_step(uint32_t, uint32_t, uint32_t) {}
-bool injected_key_down(uint16_t) { return false; }
 bool sample_injected_xpad(uint16_t&, uint8_t&, uint8_t&, int16_t&, int16_t&, int16_t&, int16_t&) { return false; }
 namespace detail {
 void register_input_inject_commands() {}

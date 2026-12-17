@@ -2310,7 +2310,7 @@ void follow_cam_update2(u8* s) {
     render::mat4_mul(&cm, &turn, mat_at(s, 0x50));
     engine::Camera* cam = game_cam(s);
     {
-        // PC: the camera options - field of view, distance, nudge, the debug free camera (platform/pc_camera.h
+        // PC: the camera options - field of view and distance (platform/pc_camera.h)
         float m[16], f = f32(f32at(s, 0x40));
         for (int i = 0; i < 16; ++i) m[i] = f32(cm.m[i]);
         const float focus[3] = {f32(f32at(s, 0x10)), f32(f32at(s, 0x14)), f32(f32at(s, 0x18))};
@@ -2389,24 +2389,6 @@ void follow_cam_update2(u8* s) {
     s[0] = 0;
     s[0xe4] = 0;
     camera_sway_frame2(ptr<render::CameraSwayFx>(u32(g_0058cd98)));
-}
-
-// PC: photo mode's camera (platform/pc_camera.h), from the playing frame while the world is held: the follow camera's
-void pc_photo_camera_frame2() {
-    u8* s = ptr<u8>(u32(g_follow_vols2.state));
-    engine::Camera* c = s ? game_cam(s) : nullptr;
-    if (!c || s16(c->joint) != -1) {
-        platform::pc_camera::photo_abort();
-        return;
-    }
-    float m[16], f = f32(c->fov);
-    for (int i = 0; i < 16; ++i) m[i] = f32(c->local.m[i]);
-    if (!platform::pc_camera::photo_frame(m, &f)) return;
-    engine::Mat4 pc;
-    for (int i = 0; i < 16; ++i) pc.m[i] = m[i];
-    cam_local_set2(c, pc);
-    c->fov = f;
-    c->dirty = u32(c->dirty) | 1;
 }
 
 // @gow2 000596b0

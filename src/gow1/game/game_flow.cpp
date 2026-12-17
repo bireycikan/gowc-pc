@@ -8,7 +8,6 @@
 #include "gow1/vfs/tweak_template.h"
 #include "gow1/game/game_object.h"
 #include "gow1/game/player.h"
-#include "platform/pc_camera.h"
 #include "gow1/platform/media.h"
 #include "gow1/sound/sound_init.h"
 #include "gow1/engine/c13_part.h"
@@ -76,7 +75,6 @@ void game_flow_new_game_frame();
 void game_flow_level_in_frame();
 void game_flow_level_wait_frame();
 void game_flow_playing();
-void pc_photo_camera_frame();    // PC: hero_camera.cpp
 void game_flow_death_frame();
 void game_flow_saved_game_frame();
 }
@@ -821,8 +819,6 @@ void game_flow_frame() {
         if (disc_removed_frame() != 0) return;
     }
     const u32 state = u32(flow_state());
-    // PC: in play or a menu over it (pause 12, the menus over the game 13)
-    platform::pc_camera::note_flow(state >= 11 && state <= 13);
     if (state > 18) return;
     if (void (*f)() = kStateFrame[state]) f();
 }
@@ -1068,13 +1064,6 @@ u32 game_prompt_take_request() {
 
 // @gow1 000a3954
 void game_flow_playing() {
-    // PC: photo mode (platform/pc_camera.h) holds the world as the pause menu does, without the menu
-    if (platform::pc_camera::photo_active()) {
-        game_set_pause(1);
-        pc_photo_camera_frame();
-        return;
-    }
-    platform::pc_camera::note_play_frame();
     game_set_pause(0);
     if (u32(render::g_video._4c) == 0) render::g_video._4c = 1;
     player_stats_timers_tick(u32(s64(f32(g_0052b750) * 1000.0f)));
