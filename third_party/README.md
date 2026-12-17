@@ -36,10 +36,12 @@ SDL2 reads DirectInput controllers. It is linked into the exes, so nothing ships
 
 ```sh
 cmake -S SDL2-2.32.10 -B sdl2-build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release \
-  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_INSTALL_PREFIX=<repo>/third_party/sdl2
+  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_INSTALL_PREFIX=<repo>/third_party/sdl2 \
+  "-DCMAKE_C_FLAGS=-ffile-prefix-map=$(cygpath -m "$PWD")/SDL2-2.32.10/="
 cmake --build sdl2-build
 cmake --install sdl2-build
 ```
 
 CMake finds `third_party/sdl2` on its own. If the build folder was configured before, configure it again with
-`-U 'GOWC_SDL2_*'`. SDL2 is under the zlib licence.
+`-U 'GOWC_SDL2_*'`. The `-ffile-prefix-map` keeps the build folder's path out of the exes. SDL2 is under the zlib
+licence.

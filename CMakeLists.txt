@@ -10,7 +10,8 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
-add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -fno-strict-aliasing)
+add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -fno-strict-aliasing
+                    -ffile-prefix-map=${CMAKE_SOURCE_DIR}/=)
 
 set(GOWC_LINK_LOW -Wl,--image-base,0x10000000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va)
 option(GOWC_ALLOW_UNDEFINED "link with unresolved symbols (work in progress)" OFF)
@@ -91,8 +92,23 @@ set_target_properties(gamesel PROPERTIES EXCLUDE_FROM_ALL ON)
 
 find_program(GOWC_CARGO cargo)
 if(GOWC_CARGO)
+  if(DEFINED ENV{CARGO_HOME})
+    set(GOWC_CARGO_HOME "$ENV{CARGO_HOME}")
+  else()
+    set(GOWC_CARGO_HOME "$ENV{USERPROFILE}/.cargo")
+  endif()
+  if(DEFINED ENV{RUSTUP_HOME})
+    set(GOWC_RUSTUP_HOME "$ENV{RUSTUP_HOME}")
+  else()
+    set(GOWC_RUSTUP_HOME "$ENV{USERPROFILE}/.rustup")
+  endif()
+  file(TO_NATIVE_PATH "${GOWC_CARGO_HOME}" GOWC_CARGO_HOME)
+  file(TO_NATIVE_PATH "${GOWC_RUSTUP_HOME}" GOWC_RUSTUP_HOME)
+  file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}" GOWC_SOURCE_NATIVE)
+  set(GOWC_LAUNCHER_REMAP "target.x86_64-pc-windows-msvc.rustflags=['--remap-path-prefix=${GOWC_CARGO_HOME}=cargo', '--remap-path-prefix=${GOWC_RUSTUP_HOME}=rustup', '--remap-path-prefix=${GOWC_SOURCE_NATIVE}=gowc-pc']")
   add_custom_target(launcher
     COMMAND ${GOWC_CARGO} build --release --target-dir ${CMAKE_BINARY_DIR}/launcher-target
+            --config ${GOWC_LAUNCHER_REMAP}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/launcher-target/release/gowc-launcher.exe
             ${CMAKE_BINARY_DIR}/gowc-launcher.exe
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/launcher
