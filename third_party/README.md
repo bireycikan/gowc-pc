@@ -1,8 +1,8 @@
 # third_party
 
-Upscaler SDK files. Both upscalers are optional: the exes load their DLLs at run time, and if the DLLs aren't next
-to the exes the upscaler option simply doesn't show up. CMake copies whatever DLLs it finds below into the build
-folder.
+Third-party code the build uses: the upscaler SDKs and SDL2. Both upscalers are optional: the exes load their DLLs
+at run time, and if the DLLs aren't next to the exes the upscaler option simply doesn't show up. CMake copies
+whatever DLLs it finds below into the build folder.
 
 ## AMD FSR (FidelityFX SDK)
 
@@ -29,6 +29,17 @@ NVIDIA's licence doesn't let me put the SDK in this repo, so DLSS is a build-it-
 
 Read NVIDIA's licence before you hand out a build that has DLSS in it.
 
-## stb_truetype
+## SDL2
 
-`stb/stb_truetype.h` (v1.28, Sean Barrett, public domain) draws the PC menus' text on Linux, where there is no GDI.
+SDL2 reads DirectInput controllers. It is linked into the exes, so nothing ships next to them. Build it once from
+`SDL2-2.32.10.tar.gz` (from the [SDL releases](https://github.com/libsdl-org/SDL/releases)) in the CLANG64 shell:
+
+```sh
+cmake -S SDL2-2.32.10 -B sdl2-build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release \
+  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_INSTALL_PREFIX=<repo>/third_party/sdl2
+cmake --build sdl2-build
+cmake --install sdl2-build
+```
+
+CMake finds `third_party/sdl2` on its own. If the build folder was configured before, configure it again with
+`-U 'GOWC_SDL2_*'`. SDL2 is under the zlib licence.

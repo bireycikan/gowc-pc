@@ -5,6 +5,7 @@
 
 /third_party/dlss/
 /third_party/fsr/bin/
+/third_party/sdl2/
 /tools/ngx_shim/bin/
 /tools/ngx_shim/obj/
 

@@ -114,6 +114,11 @@ cmake --build build --target gow1 gow2 gamesel
 
 The three exes end up in `build/`. A plain `cmake --build build` builds `gow1` only.
 
+DirectInput controllers are read through SDL2, linked in statically. MSYS2 no longer ships SDL2 itself, so build
+it once from the [SDL2 source](https://github.com/libsdl-org/SDL/releases) (2.32.10 is used here) into
+`third_party/sdl2`, before configuring; see [third_party/README.md](third_party/README.md). Without it the games
+still build, but DirectInput controllers are not read.
+
 The launcher is Rust (`launcher/`, using [iced](https://iced.rs/)). It needs [Rust](https://rustup.rs/) with the
 MSVC toolchain, which uses the Visual Studio C++ build tools to link. With `cargo` on the PATH when CMake
 configures, this builds it and puts `gowc-launcher.exe` next to the other exes:
