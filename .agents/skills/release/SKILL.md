@@ -72,6 +72,15 @@ they asked for a release earlier.
    new. Then it tags `v<version>` at HEAD, uploads the zip and checks GitHub's SHA-256 against the build's.
 3. Give the user the release URL it prints.
 
+## The launcher's updater depends on the release
+
+`gowc-launcher.exe` updates itself from GitHub's `releases/latest`: it takes the asset named
+`gowc-pc-<version>-windows-x64.zip`, refuses it without GitHub's SHA-256 `digest`, and installs only plain files
+from the zip's top level, never `gowc.ini` or `settings.ini`. A prerelease is not `latest`, so players are not
+offered it. Keep the zip's name and flat layout, and never publish a release without its zip, or every launcher
+reports that version as broken. After a change to the updater, run `tools/tests/test_launcher_update.py`
+(README, Building).
+
 ## Changing the release script
 
 `tools/release.py` has its tests in `tools/tests/`: `python -m unittest discover -s tools/tests`. Run them, and one

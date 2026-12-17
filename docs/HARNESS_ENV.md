@@ -1,6 +1,6 @@
 # Environment variables
 
-The port has 174 `GOWC_*` environment variables: the agent harness switches, the game copy override, and the
+The port has 175 `GOWC_*` environment variables: the agent harness switches, the game copy override, and the
 debug and test aids left in the source while decompiling both games. The machine-readable copy of this catalog
 is [tools/harness/env_catalog.json](../tools/harness/env_catalog.json).
 
@@ -296,6 +296,7 @@ Where output goes:
 | Name | Games | Value | What it does |
 |---|---|---|---|
 | `GOWC_LAUNCHER` | gamesel | any | Set by `gowc-launcher.exe` on the `gamesel.exe` it starts: the launcher is already running, so the menu's SETTINGS item does not start another one. |
+| `GOWC_UPDATE_URL` | launcher | http(s) address | Where `gowc-launcher.exe` asks for the latest release, in place of GitHub's `releases/latest` API (a GitHub release JSON). `tools/tests/test_launcher_update.py` points it at a local fake. |
 
 ---
 

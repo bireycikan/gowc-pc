@@ -10,6 +10,7 @@ use crate::launch;
 use crate::settings::{Display, EnterButton, Key, Language, Settings, WindowSize};
 use crate::theme;
 use crate::trophies::{self, Grade};
+use crate::update::{self, Progress, Release};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -20,11 +21,20 @@ pub enum Page {
     Gameplay,
     Trophies,
     System,
+    Updates,
 }
 
 impl Page {
-    const ALL: [Page; 7] =
-        [Page::Home, Page::Game, Page::Display, Page::Graphics, Page::Gameplay, Page::Trophies, Page::System];
+    const ALL: [Page; 8] = [
+        Page::Home,
+        Page::Game,
+        Page::Display,
+        Page::Graphics,
+        Page::Gameplay,
+        Page::Trophies,
+        Page::System,
+        Page::Updates,
+    ];
 
     fn label(self) -> &'static str {
         match self {
@@ -35,6 +45,7 @@ impl Page {
             Page::Gameplay => "Gameplay",
             Page::Trophies => "Trophies",
             Page::System => "System",
+            Page::Updates => "Updates",
         }
     }
 
@@ -78,6 +89,23 @@ pub enum Message {
     Reset(Page),
     Play,
     GameEnded(Option<String>),
+    CheckForUpdates,
+    Checked(Result<Release, String>),
+    InstallUpdate,
+    UpdateProgress(Progress),
+    CheckAtStartup(i32),
+    ReleaseNotes,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+    Available(Release),
+    Downloading { release: Release, done: u64, total: Option<u64> },
+    Installing(Release),
+    Failed(String),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -98,6 +126,7 @@ fn choice(value: i32, label: impl Into<String>) -> Choice {
 
 const RESOLUTIONS: [(i32, &str); 4] = [(720, "720p"), (1080, "1080p"), (1440, "1440p"), (2160, "4K")];
 const MAX_FPS: [i32; 6] = [60, 90, 120, 144, 165, 240];
+const COVER: &[u8] = include_bytes!("../../res/gowc-launcher_background.jpg");
 const VIBRATION: [&str; 5] = ["Off", "Light", "Original", "Strong", "Max"];
 
 struct TrophySet {
@@ -114,11 +143,13 @@ pub struct Launcher {
     page: Page,
     disc: Option<Result<Disc, DiscError>>,
     background: Option<image::Handle>,
+    cover: image::Handle,
     icon: Option<image::Handle>,
     trophies: Vec<TrophySet>,
     upscalers: [bool; 3],
     running: bool,
     problem: Option<String>,
+    update: UpdateState,
 }
 
 fn fill<'a>(style: impl Fn(&iced::Theme) -> container::Style + 'a) -> Element<'a, Message> {
@@ -185,8 +216,9 @@ fn grade_color(grade: Grade) -> iced::Color {
 }
 
 impl Launcher {
-    pub fn new() -> Launcher {
+    pub fn new() -> (Launcher, Task<Message>) {
         let folder = launch::launcher_folder();
+        update::clean(&folder);
         let settings = Settings::load(&folder);
         let mut launcher = Launcher {
             upscalers: upscalers_in(&folder),
@@ -196,13 +228,83 @@ impl Launcher {
             page: Page::Home,
             disc: None,
             background: None,
+            cover: image::Handle::from_bytes(COVER),
             icon: None,
             trophies: Vec::new(),
             running: false,
             problem: None,
+            update: UpdateState::Idle,
         };
         launcher.read_disc();
-        launcher
+        let check = if launcher.settings.updates { launcher.check_for_updates() } else { Task::none() };
+        (launcher, check)
+    }
+
+    fn check_for_updates(&mut self) -> Task<Message> {
+        if self.updating() || self.update == UpdateState::Checking {
+            return Task::none();
+        }
+        self.update = UpdateState::Checking;
+        Task::perform(async { update::latest() }, Message::Checked)
+    }
+
+    fn updating(&self) -> bool {
+        matches!(self.update, UpdateState::Downloading { .. } | UpdateState::Installing(_))
+    }
+
+    fn available(&self) -> Option<&Release> {
+        match &self.update {
+            UpdateState::Available(release) => Some(release),
+            _ => None,
+        }
+    }
+
+    fn install_update(&mut self) -> Task<Message> {
+        let Some(release) = self.available().cloned() else { return Task::none() };
+        if self.running {
+            self.update = UpdateState::Failed("Close the game before updating".to_string());
+            return Task::none();
+        }
+        let folder = self.folder.clone();
+        let (sender, receiver) = iced::futures::channel::mpsc::unbounded();
+        let job = release.clone();
+        std::thread::spawn(move || {
+            let report = |progress| {
+                let _ = sender.unbounded_send(progress);
+            };
+            let ending = match update::download_and_install(&folder, &job, report) {
+                Ok(()) => Progress::Installed(job.version),
+                Err(error) => Progress::Failed(error),
+            };
+            report(ending);
+        });
+        self.update = UpdateState::Downloading { release, done: 0, total: None };
+        Task::run(receiver, Message::UpdateProgress)
+    }
+
+    fn update_progress(&mut self, progress: Progress) -> Task<Message> {
+        match progress {
+            Progress::Downloading { done, total } => {
+                if let UpdateState::Downloading { release, .. } = &self.update {
+                    self.update = UpdateState::Downloading { release: release.clone(), done, total };
+                }
+            }
+            Progress::Installing => {
+                if let UpdateState::Downloading { release, .. } = &self.update {
+                    self.update = UpdateState::Installing(release.clone());
+                }
+            }
+            Progress::Installed(version) => match update::restart(&self.folder) {
+                Ok(()) => return iced::exit(),
+                Err(error) => {
+                    self.update = UpdateState::Failed(format!(
+                        "Version {version} is installed, but the launcher cannot start again ({error}); start it yourself"
+                    ));
+                }
+            },
+            Progress::Failed(error) => self.update = UpdateState::Failed(error),
+        }
+        Task::none()
     }
 
     fn userdata_folder(&self) -> PathBuf {
@@ -335,6 +437,27 @@ impl Launcher {
                 self.save();
             }
             Message::Play => return self.play(),
+            Message::CheckForUpdates => return self.check_for_updates(),
+            Message::Checked(result) => {
+                self.update = match result {
+                    Ok(release) if release.is_newer() => UpdateState::Available(release),
+                    Ok(_) => UpdateState::UpToDate,
+                    Err(error) => UpdateState::Failed(error),
+                };
+            }
+            Message::InstallUpdate => return self.install_update(),
+            Message::UpdateProgress(progress) => return self.update_progress(progress),
+            Message::CheckAtStartup(on) => {
+                self.settings.updates = on != 0;
+                self.save();
+            }
+            Message::ReleaseNotes => {
+                if let Some(release) = self.available()
+                    && release.page.starts_with("https://")
+                {
+                    let _ = std::process::Command::new("explorer.exe").arg(&release.page).spawn();
+                }
+            }
             Message::GameEnded(problem) => {
                 self.running = false;
                 self.problem = problem;
@@ -348,7 +471,7 @@ impl Launcher {
     }
 
     fn play(&mut self) -> Task<Message> {
-        if self.running {
+        if self.running || self.updating() {
             return Task::none();
         }
         let Some(disc) = self.ready_disc() else {
@@ -395,13 +518,11 @@ impl Launcher {
             Page::Gameplay => self.gameplay_page(),
             Page::Trophies => self.trophies_page(),
             Page::System => self.system_page(),
+            Page::Updates => self.updates_page(),
         };
         let mut layers = stack![fill(theme::ink)];
-        if let Some(background) = &self.background {
-            layers = layers.push(
-                image(background.clone()).width(Length::Fill).height(Length::Fill).content_fit(ContentFit::Cover),
-            );
-        }
+        let backdrop = self.background.clone().unwrap_or_else(|| self.cover.clone());
+        layers = layers.push(image(backdrop).width(Length::Fill).height(Length::Fill).content_fit(ContentFit::Cover));
         if self.page == Page::Home {
             layers = layers.push(fill(theme::side_fade)).push(fill(theme::floor_fade));
         } else {
@@ -439,11 +560,19 @@ impl Launcher {
         } else {
             ("No disc", theme::ERROR)
         };
-        let footer = column![
+        let mut footer = column![
             text(state.0).size(12).color(state.1),
             text(format!("v{}", env!("CARGO_PKG_VERSION"))).size(12).color(theme::MUTED),
         ]
         .spacing(4);
+        if let Some(release) = self.available() {
+            footer = footer.push(
+                button(text(format!("v{} is available", release.version)).size(12).color(theme::BRONZE_HIGH))
+                    .padding(0)
+                    .style(theme::nav(false))
+                    .on_press(Message::Open(Page::Updates)),
+            );
+        }
         container(column![brand, Space::new().height(36), pages, Space::new().height(Length::Fill), footer])
             .width(theme::SIDEBAR_WIDTH)
             .height(Length::Fill)
@@ -469,11 +598,12 @@ impl Launcher {
         let (status, ready) = self.disc_status();
         let label = if self.running { "RUNNING" } else { "PLAY" };
         let mut play = button(text(label).font(theme::HEAVY).size(20)).padding([16, 64]).style(theme::play);
-        if ready && !self.running {
+        if ready && !self.running && !self.updating() {
             play = play.on_press(Message::Play);
         }
         let title: Element<'_, Message> = match &self.icon {
             Some(icon) => image(icon.clone()).height(130).into(),
+            None if self.background.is_none() => Space::new().into(),
             None => column![
                 text("GOD OF WAR").font(theme::HEAVY).size(52),
                 text("COLLECTION").font(theme::BOLD).size(18).color(theme::BRONZE),
@@ -490,6 +620,16 @@ impl Launcher {
         .spacing(18);
         if let Some(problem) = &self.problem {
             block = block.push(text(problem).size(12).color(theme::ERROR));
+        }
+        if let Some(release) = self.available() {
+            block = block.push(
+                row![
+                    text(format!("Version {} is available", release.version)).size(13).color(theme::BRONZE_HIGH),
+                    Self::outline_button("Update\u{2026}", Message::Open(Page::Updates)),
+                ]
+                .spacing(14)
+                .align_y(Alignment::Center),
+            );
         }
         container(block).width(Length::Fill).height(Length::Fill).align_bottom(Length::Fill).padding([44, 48]).into()
     }
@@ -874,6 +1014,75 @@ impl Launcher {
             content = content.push(Self::trophy_set(set)).push(Space::new().height(24));
         }
         scrollable(container(content).width(Length::Fill).padding([44, 48])).height(Length::Fill).into()
+    }
+
+    fn update_status(&self) -> (String, iced::Color) {
+        match &self.update {
+            UpdateState::Idle => ("Not checked yet".to_string(), theme::MUTED),
+            UpdateState::Checking => ("Checking GitHub for a new version\u{2026}".to_string(), theme::MUTED),
+            UpdateState::UpToDate => ("This is the latest version".to_string(), theme::MUTED),
+            UpdateState::Available(release) => {
+                (format!("Version {} is available", release.version), theme::BRONZE_HIGH)
+            }
+            UpdateState::Downloading { release, done, total } => {
+                let amount = match total {
+                    Some(total) if *total > 0 => format!("{}%", done * 100 / total),
+                    _ => format!("{:.1} MB", *done as f64 / 1_048_576.0),
+                };
+                (format!("Downloading version {} \u{00b7} {amount}", release.version), theme::BRONZE_HIGH)
+            }
+            UpdateState::Installing(release) => {
+                (format!("Installing version {}\u{2026}", release.version), theme::BRONZE_HIGH)
+            }
+            UpdateState::Failed(error) => (error.clone(), theme::ERROR),
+        }
+    }
+
+    fn updates_page(&self) -> Element<'_, Message> {
+        let (status, color) = self.update_status();
+        let control: Element<'_, Message> = match &self.update {
+            UpdateState::Available(release) => row![
+                Self::outline_button("Release notes", Message::ReleaseNotes),
+                button(text(format!("Update to {}", release.version)).font(theme::BOLD).size(14))
+                    .padding([8, 18])
+                    .style(theme::play)
+                    .on_press_maybe((!self.running).then_some(Message::InstallUpdate)),
+            ]
+            .spacing(8)
+            .into(),
+            UpdateState::Checking | UpdateState::Downloading { .. } | UpdateState::Installing(_) => {
+                button(text("Check for updates").size(14)).padding([8, 18]).style(theme::outline).into()
+            }
+            _ => Self::outline_button("Check for updates", Message::CheckForUpdates),
+        };
+        let mut rows = vec![
+            Self::setting("Version", format!("v{} \u{00b7} {status}", env!("CARGO_PKG_VERSION")), color, control),
+            Self::setting(
+                "Check at startup",
+                "Looks for a new version each time the launcher opens",
+                theme::MUTED,
+                choices(on_off("On", "Off"), i32::from(self.settings.updates), "", Message::CheckAtStartup),
+            ),
+        ];
+        if let Some(release) = self.available() {
+            let notes = release.notes.trim();
+            let notes = if notes.is_empty() { "No notes for this version." } else { notes };
+            rows.push(
+                column![
+                    text(format!("What's new in {}", release.version)).font(theme::BOLD).size(15),
+                    text(notes.to_string()).size(12).color(theme::MUTED),
+                ]
+                .spacing(8)
+                .into(),
+            );
+        }
+        self.page_frame(
+            "Updates",
+            "New versions come from the port's GitHub releases. Updating replaces the port's programs and keeps \
+             your disc image, saved data and settings; the launcher starts again when it is done.",
+            rows,
+            None,
+        )
     }
 
     fn system_page(&self) -> Element<'_, Message> {

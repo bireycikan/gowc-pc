@@ -1408,6 +1408,22 @@
     ]
   },
   {
+    "name": "GOWC_UPDATE_URL",
+    "games": [
+      "launcher"
+    ],
+    "category": "other",
+    "value": "http(s) address",
+    "description": "The address gowc-launcher.exe asks for the latest release instead of GitHub's releases/latest API (a GitHub release JSON); tools/tests/test_launcher_update.py points it at a local fake.",
+    "where": [
+      "launcher/src/update.rs"
+    ],
+    "read": "each check",
+    "related": [
+      "GOWC_LAUNCHER"
+    ]
+  },
+  {
     "name": "GOWC_LIFTLOG",
     "games": [
       "gow2"

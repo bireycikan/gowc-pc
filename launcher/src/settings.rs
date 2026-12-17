@@ -272,6 +272,7 @@ pub struct Settings {
     pub language: Language,
     pub enter_button: EnterButton,
     pub userdata: Option<PathBuf>,
+    pub updates: bool,
     pub game: [i32; Key::ALL.len()],
 }
 
@@ -284,6 +285,7 @@ impl Default for Settings {
             language: Language::English,
             enter_button: EnterButton::Cross,
             userdata: None,
+            updates: true,
             game: Key::ALL.map(Key::default_value),
         }
     }
@@ -300,6 +302,14 @@ enum File {
 
 fn path_value(value: &str) -> Option<PathBuf> {
     if value.is_empty() { None } else { Some(PathBuf::from(value)) }
+}
+
+fn on_off(value: &str) -> Option<bool> {
+    match value.to_ascii_lowercase().as_str() {
+        "on" | "1" | "true" => Some(true),
+        "off" | "0" | "false" => Some(false),
+        _ => None,
+    }
 }
 
 fn lines(text: &str) -> impl Iterator<Item = (String, &str)> {
@@ -347,6 +357,11 @@ impl Settings {
             match key.as_str() {
                 "disc" => parsed.disc = path_value(value),
                 "userdata" => parsed.userdata = path_value(value),
+                "updates" => {
+                    if let Some(on) = on_off(value) {
+                        parsed.updates = on;
+                    }
+                }
                 "language" => {
                     if let Some(language) = value.parse().ok().and_then(Language::from_system_value) {
                         parsed.language = language;
@@ -397,6 +412,7 @@ impl Settings {
         let mut entries = vec![
             (File::Game, "disc", path(&self.disc)),
             (File::Game, "userdata", path(&self.userdata)),
+            (File::Game, "updates", (if self.updates { "on" } else { "off" }).to_string()),
             (File::Game, "language", self.language.system_value().to_string()),
             (File::Game, "enter_button", self.enter_button.system_value().to_string()),
             (File::Settings, "Fullscreen", self.display.fullscreen().to_string()),
@@ -468,6 +484,7 @@ mod tests {
                 language: Language::German,
                 enter_button: EnterButton::Circle,
                 userdata: Some(PathBuf::from("D:\\saves")),
+                updates: false,
                 game: Key::ALL.map(Key::default_value),
             }
         );
@@ -518,6 +535,10 @@ mod tests {
             "; God of War Collection PC settings\r\nFullscreen=1\r\nWindowWidth=1366\r\nBind.Cross=K\r\n"
         );
         assert_eq!(merge("disc=D:\\gowc.iso\n", &[("language", "0".to_string())]), "disc=D:\\gowc.iso\nlanguage=0\n");
+        let quiet = Settings { updates: false, ..Settings::default() };
+        assert_eq!(quiet.changes(&before, File::Game), [("updates", "off".to_string())]);
+        assert!(Settings::parse("updates=ON\r\n", "").updates);
+        assert!(Settings::parse("updates=maybe\r\n", "").updates);
     }
 
     #[test]
