@@ -273,6 +273,31 @@ class TestWindowsLaunch(_IsolatedHarnessTestCase):
         self.assertEqual(flags & 0x00000200, 0x00000200)
         self.assertEqual(flags & 0x08000000, 0x08000000)
 
+    def test_launch_runs_the_exe_from_the_exe_dir_variable(self) -> None:
+        _touch(self.cmake_dir / "gow1.exe")
+        release = self.tmp / "release"
+        release.mkdir()
+        (release / "gow1.exe").write_bytes(b"MZrelease")
+        disc = self.tmp / "BCUS98229"
+        disc.mkdir()
+        port = _free_port()
+
+        class FakeProc:
+            pid = 4243
+
+            def poll(self):
+                return None
+
+        caller_env = {"GOWC_HARNESS_DISC": str(disc), runner.EXE_DIR_VAR: str(release)}
+        with mock.patch.dict(os.environ, caller_env), mock.patch.object(
+            runner.subprocess, "Popen", side_effect=lambda cmd, **kw: FakeProc()
+        ), mock.patch.object(runner, "_get_proc_starttime", return_value=1234567), mock.patch.object(
+            runner, "_port_lock", side_effect=lambda port: _nullcontext()
+        ):
+            runner.launch("gow1", port=port, wait=False)
+        runner._SPAWNED_PROCS.pop(4243, None)
+        self.assertEqual((runner._run_dir("gow1", port) / "gow1.exe").read_bytes(), b"MZrelease")
+
     def test_launch_on_windows_runs_exe_directly_off_screen(self) -> None:
         _touch(self.cmake_dir / "gow1.exe")
         disc = self.tmp / "BCUS98229"

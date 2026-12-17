@@ -308,6 +308,15 @@ def check_ini(ini: Mapping[str, Any] | None) -> dict[str, str]:
     return out
 
 
+EXE_DIR_VAR = "GOWC_HARNESS_EXE_DIR"
+
+
+def exe_dir(env: Mapping[str, str] | None = None) -> Path:
+    env_map = os.environ if env is None else env
+    raw = env_map.get(EXE_DIR_VAR, "").strip()
+    return Path(raw) if raw else CMAKE_DIR
+
+
 def _prepare_run_dir(
     game: str,
     disc_raw: str,
@@ -315,10 +324,14 @@ def _prepare_run_dir(
     size: tuple[int, int] | None = None,
     ini: Mapping[str, str] | None = None,
     settings: Mapping[str, str] | None = None,
+    exes: Path | None = None,
 ) -> tuple[Path, Path]:
     exe_name = f"{game}.exe"
-    built_exe = CMAKE_DIR / exe_name
+    src_dir = CMAKE_DIR if exes is None else exes
+    built_exe = src_dir / exe_name
     if not built_exe.is_file():
+        if src_dir != CMAKE_DIR:
+            raise FileNotFoundError(f"{exe_name} not found in {EXE_DIR_VAR}={src_dir}.")
         raise FileNotFoundError(
             f"Built executable not found: {built_exe}. "
             f"Run build(targets=('{game}',)) first."
@@ -332,7 +345,7 @@ def _prepare_run_dir(
     run_exe = rdir / exe_name
     _sync_file(built_exe, run_exe)
 
-    for dll in CMAKE_DIR.glob("*.dll"):
+    for dll in src_dir.glob("*.dll"):
         if dll.is_file():
             _sync_file(dll, rdir / dll.name)
 
@@ -1061,7 +1074,13 @@ def launch(
 
         window_size = window_size_for(size, visible)
         run_dir, run_exe = _prepare_run_dir(
-            game, disc_raw, port=port, size=window_size, ini=ini_lines, settings=settings_lines
+            game,
+            disc_raw,
+            port=port,
+            size=window_size,
+            ini=ini_lines,
+            settings=settings_lines,
+            exes=exe_dir(runner_env),
         )
 
         game_env = compose_game_env(

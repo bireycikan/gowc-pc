@@ -66,6 +66,10 @@ Requirements:
   4. `%LOCALAPPDATA%\gowc-pc\game\gowc.ini`, then `%APPDATA%\gowc-pc\game\gowc.ini`
 
   A relative `disc=` path is relative to the folder its `gowc.ini` is in, as the game reads it. Paths are used as they are.
+- **The exes it runs** come from `build\harness\cmake`, where `build` puts them. To run other exes, such as a
+  release package, set `GOWC_HARNESS_EXE_DIR` to their folder: `launch`, `run` and `suite` copy `<game>.exe` and any
+  DLLs from there into the run folder. Through MCP pass it in `gowc_launch(env={"GOWC_HARNESS_EXE_DIR": "..."})`.
+  The exes are never written to, and `build` still builds into `build\harness\cmake`.
 
 Setup and use, from the repository root in `cmd` or PowerShell (`gowc-harness.cmd` runs `python`):
 

@@ -471,6 +471,28 @@ class TestPrepareRunDir(_IsolatedHarnessTestCase):
         runner._prepare_run_dir("gow1", "/run/media/test/GOWC")
         self.assertIn("WindowWidth=800", settings_path.read_text(encoding="utf-8"))
 
+    def test_exe_dir_defaults_to_the_harness_build(self) -> None:
+        self.assertEqual(runner.exe_dir({}), self.cmake_dir)
+        self.assertEqual(runner.exe_dir({runner.EXE_DIR_VAR: "  "}), self.cmake_dir)
+        other = self.tmp / "release"
+        self.assertEqual(runner.exe_dir({runner.EXE_DIR_VAR: str(other)}), other)
+
+    def test_stages_exe_and_dlls_from_another_folder(self) -> None:
+        self.cmake_dir.mkdir(parents=True)
+        (self.cmake_dir / "gow1.exe").write_bytes(b"MZharness")
+        release = self.tmp / "release"
+        release.mkdir()
+        (release / "gow1.exe").write_bytes(b"MZrelease")
+        (release / "extra.dll").write_bytes(b"MZdll")
+
+        rdir, exe = runner._prepare_run_dir("gow1", "/tmp/disc", exes=release)
+        self.assertEqual(exe.read_bytes(), b"MZrelease")
+        self.assertTrue((rdir / "extra.dll").is_file())
+
+        with self.assertRaises(FileNotFoundError) as ctx:
+            runner._prepare_run_dir("gow2", "/tmp/disc", exes=release)
+        self.assertIn(runner.EXE_DIR_VAR, str(ctx.exception))
+
 
 class TestLaunchIni(_IsolatedHarnessTestCase):
     def test_check_ini_accepts_the_launcher_keys(self) -> None:
