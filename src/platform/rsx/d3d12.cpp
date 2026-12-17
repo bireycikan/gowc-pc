@@ -2820,9 +2820,6 @@ void D3D12Backend::flip(uint32_t id) {
         if (now - t_prev >= 2000) {
             double fps = double(n - f_prev) * 1000.0 / double(now - t_prev);
             uint64_t dpf = n > f_prev ? draws_sum / (n - f_prev) : 0;
-            wchar_t status[96];
-            std::swprintf(status, 96, L"%.1f fps | %llu draws", fps, (unsigned long long)dpf);
-            platform::window::set_status(status);
             LARGE_INTEGER qf; QueryPerformanceFrequency(&qf);
             double per = 1000.0 / double(qf.QuadPart) / double(std::max<uint64_t>(1, n - f_prev));
             gowc::log("[perf] frame %llu: %.1f fps, %llu draws/frame, longest frame %.1f ms | rsx ms/frame: draw %.1f, sem wait %.1f, hole wait %.1f, flip %.1f\n",

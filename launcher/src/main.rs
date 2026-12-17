@@ -8,6 +8,7 @@ mod settings;
 mod theme;
 mod trophies;
 mod update;
+mod wheel;
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -56,6 +57,7 @@ fn main() -> ExitCode {
     let result = iced::application(app::Launcher::new, app::Launcher::update, app::Launcher::view)
         .title("God of War Collection")
         .theme(|_: &app::Launcher| theme::theme())
+        .subscription(app::Launcher::subscription)
         .window(window::Settings {
             size: Size::new(1280.0, 800.0),
             min_size: Some(Size::new(960.0, 600.0)),

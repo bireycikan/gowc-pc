@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
+use iced::widget::operation;
 use iced::widget::{Space, button, column, container, image, pick_list, row, scrollable, stack, text};
-use iced::{Alignment, ContentFit, Element, Length, Task, window};
+use iced::{Alignment, ContentFit, Element, Length, Subscription, Task, window};
 
 use crate::disc::{self, Disc, DiscError};
 use crate::launch;
@@ -11,6 +13,7 @@ use crate::settings::{Display, EnterButton, Key, Language, Settings, WindowSize}
 use crate::theme;
 use crate::trophies::{self, Grade};
 use crate::update::{self, Progress, Release};
+use crate::wheel::{Glide, wheel};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -95,6 +98,9 @@ pub enum Message {
     UpdateProgress(Progress),
     CheckAtStartup(i32),
     ReleaseNotes,
+    Wheel(f32),
+    Scrolled(scrollable::Viewport),
+    Frame(Instant),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -126,6 +132,7 @@ fn choice(value: i32, label: impl Into<String>) -> Choice {
 
 const RESOLUTIONS: [(i32, &str); 4] = [(720, "720p"), (1080, "1080p"), (1440, "1440p"), (2160, "4K")];
 const MAX_FPS: [i32; 6] = [60, 90, 120, 144, 165, 240];
+const PAGE_SCROLL: &str = "page";
 const COVER: &[u8] = include_bytes!("../../res/gowc-launcher_background.jpg");
 const VIBRATION: [&str; 5] = ["Off", "Light", "Original", "Strong", "Max"];
 
@@ -142,14 +149,14 @@ pub struct Launcher {
     saved: Settings,
     page: Page,
     disc: Option<Result<Disc, DiscError>>,
-    background: Option<image::Handle>,
     cover: image::Handle,
-    icon: Option<image::Handle>,
     trophies: Vec<TrophySet>,
     upscalers: [bool; 3],
     running: bool,
     problem: Option<String>,
     update: UpdateState,
+    glide: Glide,
+    last_frame: Option<Instant>,
 }
 
 fn fill<'a>(style: impl Fn(&iced::Theme) -> container::Style + 'a) -> Element<'a, Message> {
@@ -227,13 +234,13 @@ impl Launcher {
             settings,
             page: Page::Home,
             disc: None,
-            background: None,
             cover: image::Handle::from_bytes(COVER),
-            icon: None,
             trophies: Vec::new(),
             running: false,
             problem: None,
             update: UpdateState::Idle,
+            glide: Glide::default(),
+            last_frame: None,
         };
         launcher.read_disc();
         let check = if launcher.settings.updates { launcher.check_for_updates() } else { Task::none() };
@@ -319,8 +326,6 @@ impl Launcher {
         self.disc = self.settings.disc.as_deref().map(disc::open_disc);
         let art = |bytes: &Option<Vec<u8>>| bytes.clone().map(image::Handle::from_bytes);
         let found = self.disc.as_ref().and_then(|disc| disc.as_ref().ok());
-        self.background = found.and_then(|disc| art(&disc.background));
-        self.icon = found.and_then(|disc| art(&disc.icon));
         self.trophies = found
             .map(|disc| {
                 disc.trophies
@@ -361,6 +366,20 @@ impl Launcher {
                     self.read_unlocked();
                 }
                 self.page = page;
+                self.glide = Glide::default();
+                self.last_frame = None;
+                return operation::scroll_to(PAGE_SCROLL, operation::AbsoluteOffset { x: 0.0, y: 0.0 });
+            }
+            Message::Wheel(distance) => self.glide.push(distance),
+            Message::Scrolled(viewport) => {
+                let limit = viewport.content_bounds().height - viewport.bounds().height;
+                self.glide.seen(viewport.absolute_offset().y, limit);
+            }
+            Message::Frame(now) => {
+                let elapsed = self.last_frame.map_or(Duration::from_millis(16), |last| now - last);
+                let offset = self.glide.step(elapsed);
+                self.last_frame = self.glide.moving.then_some(now);
+                return operation::scroll_to(PAGE_SCROLL, offset);
             }
             Message::ChooseDisc => {
                 let dialog = rfd::AsyncFileDialog::new()
@@ -509,6 +528,15 @@ impl Launcher {
         }
     }
 
+    pub fn subscription(&self) -> Subscription<Message> {
+        if self.glide.moving { window::frames().map(Message::Frame) } else { Subscription::none() }
+    }
+
+    fn page_scroll<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+        wheel(scrollable(content).id(PAGE_SCROLL).on_scroll(Message::Scrolled).height(Length::Fill), Message::Wheel)
+            .into()
+    }
+
     pub fn view(&self) -> Element<'_, Message> {
         let page = match self.page {
             Page::Home => self.home(),
@@ -521,8 +549,8 @@ impl Launcher {
             Page::Updates => self.updates_page(),
         };
         let mut layers = stack![fill(theme::ink)];
-        let backdrop = self.background.clone().unwrap_or_else(|| self.cover.clone());
-        layers = layers.push(image(backdrop).width(Length::Fill).height(Length::Fill).content_fit(ContentFit::Cover));
+        layers = layers
+            .push(image(self.cover.clone()).width(Length::Fill).height(Length::Fill).content_fit(ContentFit::Cover));
         if self.page == Page::Home {
             layers = layers.push(fill(theme::side_fade)).push(fill(theme::floor_fade));
         } else {
@@ -601,23 +629,9 @@ impl Launcher {
         if ready && !self.running && !self.updating() {
             play = play.on_press(Message::Play);
         }
-        let title: Element<'_, Message> = match &self.icon {
-            Some(icon) => image(icon.clone()).height(130).into(),
-            None if self.background.is_none() => Space::new().into(),
-            None => column![
-                text("GOD OF WAR").font(theme::HEAVY).size(52),
-                text("COLLECTION").font(theme::BOLD).size(18).color(theme::BRONZE),
-            ]
-            .spacing(2)
-            .into(),
-        };
-        let mut block = column![
-            title,
-            self.chips(),
-            play,
-            text(status).size(12).color(if ready { theme::MUTED } else { theme::ERROR }),
-        ]
-        .spacing(18);
+        let mut block =
+            column![self.chips(), play, text(status).size(12).color(if ready { theme::MUTED } else { theme::ERROR }),]
+                .spacing(18);
         if let Some(problem) = &self.problem {
             block = block.push(text(problem).size(12).color(theme::ERROR));
         }
@@ -667,7 +681,7 @@ impl Launcher {
         if let Some(problem) = &self.problem {
             content = content.push(text(problem.clone()).size(12).color(theme::ERROR));
         }
-        scrollable(container(content).width(Length::Fill).padding([44, 48])).height(Length::Fill).into()
+        Self::page_scroll(container(content).width(Length::Fill).padding([44, 48]))
     }
 
     fn setting<'a>(
@@ -1013,7 +1027,7 @@ impl Launcher {
         for set in &self.trophies {
             content = content.push(Self::trophy_set(set)).push(Space::new().height(24));
         }
-        scrollable(container(content).width(Length::Fill).padding([44, 48])).height(Length::Fill).into()
+        Self::page_scroll(container(content).width(Length::Fill).padding([44, 48]))
     }
 
     fn update_status(&self) -> (String, iced::Color) {

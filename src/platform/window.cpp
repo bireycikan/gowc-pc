@@ -15,15 +15,14 @@
 namespace gowc::platform::window {
 namespace {
 
-constexpr wchar_t kTitle[] = L"God of War — SuperMedo";
-constexpr UINT WM_GOWC_TITLE = WM_APP + 1;
+constexpr wchar_t kDefaultTitle[] = L"God of War Collection";
+constexpr UINT kTitleString = 1;
 constexpr UINT WM_GOWC_FULLSCREEN = WM_APP + 2;
 constexpr UINT WM_GOWC_SIZE = WM_APP + 3;
 
 std::atomic<HWND> g_hwnd{nullptr};
 std::atomic<bool> g_failed{false}, g_fullscreen{false}, g_focus{false};
-std::mutex g_create_lock, g_title_lock;
-wchar_t g_status[160] = L"";
+std::mutex g_create_lock;
 RECT g_saved_rect{};
 LONG_PTR g_saved_style = 0;
 std::atomic<MessageHook> g_hooks[8];
@@ -35,14 +34,11 @@ POINT offscreen_origin() {
                  GetSystemMetrics(SM_YVIRTUALSCREEN)};
 }
 
-void apply_title(HWND h) {
-    wchar_t t[256];
-    {
-        std::lock_guard lk(g_title_lock);
-        if (g_status[0]) std::swprintf(t, 256, L"%ls | %ls", kTitle, g_status);
-        else std::swprintf(t, 256, L"%ls", kTitle);
-    }
-    SetWindowTextW(h, t);
+const wchar_t* title() {
+    static wchar_t text[128] = L"";
+    if (!text[0] && LoadStringW(GetModuleHandleW(nullptr), kTitleString, text, 128) <= 0)
+        std::swprintf(text, 128, L"%ls", kDefaultTitle);
+    return text;
 }
 
 void apply_fullscreen(HWND h, bool on) {
@@ -131,9 +127,6 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
             ExitProcess(0);
         }
         return 0;
-    case WM_GOWC_TITLE:
-        apply_title(h);
-        return 0;
     case WM_GOWC_FULLSCREEN:
         apply_fullscreen(h, w != 0);
         return 0;
@@ -186,7 +179,7 @@ void window_thread(uint32_t width, uint32_t height) {
     wc.hCursor = LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_ARROW));
     wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1));
     wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-    wc.lpszClassName = L"SuperMedoGoWC";
+    wc.lpszClassName = L"GodOfWarCollection";
     RegisterClassExW(&wc);
     RECT r{0, 0, LONG(width), LONG(height)};
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
@@ -219,7 +212,7 @@ void window_thread(uint32_t width, uint32_t height) {
         ex_style = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
     }
     const DWORD style = (no_activate || g_offscreen) ? WS_OVERLAPPEDWINDOW : (WS_OVERLAPPEDWINDOW | WS_VISIBLE);
-    HWND h = CreateWindowExW(ex_style, wc.lpszClassName, kTitle, style, wx, wy, r.right - r.left, r.bottom - r.top,
+    HWND h = CreateWindowExW(ex_style, wc.lpszClassName, title(), style, wx, wy, r.right - r.left, r.bottom - r.top,
                              nullptr, nullptr, wc.hInstance, nullptr);
     if (!h) {
         gowc::log("[window] CreateWindowEx failed (%lu)\n", GetLastError());
@@ -287,14 +280,6 @@ void set_window_size(uint32_t width, uint32_t height) {
 }
 
 bool has_focus() { return g_focus.load(); }
-
-void set_status(const wchar_t* status) {
-    {
-        std::lock_guard lk(g_title_lock);
-        std::swprintf(g_status, 160, L"%ls", status ? status : L"");
-    }
-    if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_TITLE, 0, 0);
-}
 
 void add_message_hook(MessageHook hook) {
     for (auto& slot : g_hooks) {

@@ -39,7 +39,7 @@ Put the port's files in one folder: `gowc-launcher.exe`, `gamesel.exe`, `gow1.ex
 
 1. Run `gowc-launcher.exe`.
 2. On the **Game** page, press **Browse…** next to *Disc image* and pick your `.iso`. The launcher checks that it
-   is God of War Collection (BCUS98229) and shows its cover art and version.
+   is God of War Collection (BCUS98229) and shows its version.
 3. Press **PLAY** on the **Home** page. The game-select menu opens; pick God of War or God of War II.
 
 While a game runs, the launcher says so and keeps **PLAY** off. It comes back to the front when the game ends,
@@ -52,8 +52,7 @@ your copy, it asks for it, and it takes a folder dump as well as an `.iso`.
 
 Every setting of the port is in the launcher. Its pages:
 
-- **Home**: the cover art from your disc (the collection's box art until you pick it), a summary of your
-  settings and **PLAY**.
+- **Home**: the collection's box art, a summary of your settings and **PLAY**.
 - **Game**: the disc image, and the folder your saves go in (**Browse…**, or **Default** for `userdata` next to
   the exes).
 - **Display**: whether the game opens in a window or full screen without borders, the window's size (1280×720
@@ -192,8 +191,12 @@ Every decompiled function has a tag with its PS3 address, like `// @gow1 0016670
 find the original. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECOMP_GUIDE.md](docs/DECOMP_GUIDE.md)
 have the details.
 
+## Thanks
+
+Thanks to SuperMedo for this project.
+
 ## Legal
 
 This is a fan project. It isn't made by or connected to Sony, Santa Monica Studio or Bluepoint Games. God of War
-is a trademark of Sony Interactive Entertainment. No game files, art, audio or video are included. You have to
-own the game to play it.
+is a trademark of Sony Interactive Entertainment. No game files, audio or video are included; the launcher shows
+the collection's box art. You have to own the game to play it.

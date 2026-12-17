@@ -1,3 +1,8 @@
 1 ICON "gamesel.ico"
 
 1 24 "gowc.manifest"
+
+STRINGTABLE
+BEGIN
+  1 "God of War Collection"
+END

@@ -1,4 +1,4 @@
-# How to decompile a function (SuperMedo God of War Collection PC)
+# How to decompile a function (God of War Collection PC)
 
 This is a **source port by hand decompilation**: every PS3 PPU function of `GOW1.self` / `GOW2.self` is
 rewritten as readable C++ that does exactly what the original does, and built natively for Windows x64.

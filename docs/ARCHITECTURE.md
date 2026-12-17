@@ -1,4 +1,4 @@
-# SuperMedo God of War Collection PC: architecture
+# God of War Collection PC: architecture
 
 A **source port by decompilation**: every function of the PS3 executables `GOW1.self` and `GOW2.self`
 (Bluepoint's 2009 remaster, BCUS98229) is reverse-engineered into hand-written, readable C++ and built as

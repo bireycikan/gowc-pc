@@ -168,8 +168,6 @@ pub fn parse_sfo(bytes: &[u8]) -> io::Result<HashMap<String, String>> {
 pub struct Disc {
     pub title_id: String,
     pub version: String,
-    pub background: Option<Vec<u8>>,
-    pub icon: Option<Vec<u8>>,
     pub trophies: Vec<trophies::Set>,
 }
 
@@ -200,8 +198,6 @@ pub fn read_disc<R: Read + Seek>(reader: R) -> Result<Disc, DiscError> {
         return Err(DiscError::OtherGame(title_id));
     }
     let version = values.get("APP_VER").or_else(|| values.get("VERSION")).cloned().unwrap_or_default();
-    let background = image.read_file("PS3_GAME/PIC1.PNG").ok().flatten();
-    let icon = image.read_file("PS3_GAME/ICON0.PNG").ok().flatten();
     let mut sets = Vec::new();
     for comm in image.list_dir("PS3_GAME/TROPDIR").unwrap_or_default() {
         if let Ok(Some(pack)) = image.read_file(&format!("PS3_GAME/TROPDIR/{comm}/TROPHY.TRP"))
@@ -211,7 +207,7 @@ pub fn read_disc<R: Read + Seek>(reader: R) -> Result<Disc, DiscError> {
         }
     }
     sets.sort_by(|a, b| a.comm.cmp(&b.comm));
-    Ok(Disc { title_id, version, background, icon, trophies: sets })
+    Ok(Disc { title_id, version, trophies: sets })
 }
 
 pub fn open_disc(path: &Path) -> Result<Disc, DiscError> {
@@ -318,14 +314,11 @@ mod tests {
         let disc = read_disc(Cursor::new(disc_image(TITLE_ID, true))).unwrap();
         assert_eq!(disc.title_id, TITLE_ID);
         assert_eq!(disc.version, "02.00");
-        assert_eq!(disc.icon.as_deref(), Some(&b"icon"[..]));
-        assert_eq!(disc.background.as_deref(), Some(&b"cover"[..]));
     }
 
     #[test]
     fn art_is_optional() {
-        let disc = read_disc(Cursor::new(disc_image(TITLE_ID, false))).unwrap();
-        assert!(disc.icon.is_none() && disc.background.is_none());
+        assert!(read_disc(Cursor::new(disc_image(TITLE_ID, false))).is_ok());
     }
 
     #[test]
