@@ -62,8 +62,8 @@ Every setting of the port is in the launcher. Its pages:
 - **Gameplay**: the gameplay camera's field of view and distance, the controller's vibration and whether the game
   keeps its sound in the background.
 - **Trophies**: each game's PS3 trophies from your disc, with the ones you have unlocked and when.
-- **System**: the PS3 system settings the games read: the system language (the games pick their text and voices
-  from the languages on your disc) and the button that confirms in menus (Cross or Circle).
+- **System**: the PS3 system setting the games read: the button that confirms in menus (Cross or Circle). The US
+  disc has only English, so there is no language setting.
 - **Updates**: the installed version, **Check for updates**, and whether the launcher checks each time it opens.
 
 Every change is saved at once, into the same files the games read, next to the exes, and the games use it the next
@@ -87,7 +87,7 @@ AMD FSR and NVIDIA DLSS are offered when their DLLs are next to the exes; see
 
 ## The files next to the exes
 
-- `gowc.ini`: where your game copy is, the saves folder, the system language and the enter button
+- `gowc.ini`: where your game copy is, the saves folder, the enter button and the update check
 - `settings.ini`: the PC settings, shared by both games
 - `userdata/`: saves and trophies, unless you picked another folder in the launcher
 - `gamesel.log`, `gow1.log`, `gow2.log`: one log per exe, written fresh each time it starts

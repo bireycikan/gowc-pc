@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use windows_sys::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
+use windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 
 use crate::net;
 use crate::settings::{GAME_FILE, SETTINGS_FILE};
@@ -12,6 +13,7 @@ use crate::settings::{GAME_FILE, SETTINGS_FILE};
 pub const RELEASES: &str = "https://api.github.com/repos/bireycikan/gowc-pc/releases/latest";
 pub const URL_VARIABLE: &str = "GOWC_UPDATE_URL";
 pub const LAUNCHER: &str = "gowc-launcher.exe";
+pub const UPDATED: &str = "--updated";
 const STAGING: &str = "update";
 const OLD_SUFFIX: &str = ".update-old";
 const REQUIRED: [&str; 2] = [LAUNCHER, "gamesel.exe"];
@@ -236,7 +238,11 @@ pub fn download_and_install(folder: &Path, release: &Release, mut report: impl F
 }
 
 pub fn restart(folder: &Path) -> io::Result<()> {
-    Command::new(folder.join(LAUNCHER)).current_dir(folder).spawn().map(|_| ())
+    let launcher = Command::new(folder.join(LAUNCHER)).arg(UPDATED).current_dir(folder).spawn()?;
+    unsafe {
+        AllowSetForegroundWindow(launcher.id());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

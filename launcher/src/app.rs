@@ -9,7 +9,7 @@ use iced::{Alignment, ContentFit, Element, Length, Subscription, Task, window};
 
 use crate::disc::{self, Disc, DiscError};
 use crate::launch;
-use crate::settings::{Display, EnterButton, Key, Language, Settings, WindowSize};
+use crate::settings::{Display, EnterButton, Key, Settings, WindowSize};
 use crate::theme;
 use crate::trophies::{self, Grade};
 use crate::update::{self, Progress, Release};
@@ -84,7 +84,6 @@ pub enum Message {
     DefaultUserdata,
     Display(Display),
     Size(WindowSize),
-    Language(Language),
     EnterButton(EnterButton),
     Set(Key, i32),
     Resolution(i32),
@@ -98,6 +97,7 @@ pub enum Message {
     UpdateProgress(Progress),
     CheckAtStartup(i32),
     ReleaseNotes,
+    Opened(window::Id),
     Wheel(f32),
     Scrolled(scrollable::Viewport),
     Frame(Instant),
@@ -108,6 +108,7 @@ enum UpdateState {
     Idle,
     Checking,
     UpToDate,
+    Updated,
     Available(Release),
     Downloading { release: Release, done: u64, total: Option<u64> },
     Installing(Release),
@@ -157,6 +158,7 @@ pub struct Launcher {
     update: UpdateState,
     glide: Glide,
     last_frame: Option<Instant>,
+    come_forward: bool,
 }
 
 fn fill<'a>(style: impl Fn(&iced::Theme) -> container::Style + 'a) -> Element<'a, Message> {
@@ -241,9 +243,18 @@ impl Launcher {
             update: UpdateState::Idle,
             glide: Glide::default(),
             last_frame: None,
+            come_forward: false,
         };
         launcher.read_disc();
-        let check = if launcher.settings.updates { launcher.check_for_updates() } else { Task::none() };
+        let check = if std::env::args().any(|arg| arg == update::UPDATED) {
+            launcher.update = UpdateState::Updated;
+            launcher.come_forward = true;
+            Task::none()
+        } else if launcher.settings.updates {
+            launcher.check_for_updates()
+        } else {
+            Task::none()
+        };
         (launcher, check)
     }
 
@@ -370,6 +381,13 @@ impl Launcher {
                 self.last_frame = None;
                 return operation::scroll_to(PAGE_SCROLL, operation::AbsoluteOffset { x: 0.0, y: 0.0 });
             }
+            Message::Opened(id) => {
+                self.come_forward = false;
+                return Task::batch([
+                    window::gain_focus(id),
+                    window::request_user_attention(id, Some(window::UserAttention::Informational)),
+                ]);
+            }
             Message::Wheel(distance) => self.glide.push(distance),
             Message::Scrolled(viewport) => {
                 let limit = viewport.content_bounds().height - viewport.bounds().height;
@@ -419,10 +437,6 @@ impl Launcher {
             }
             Message::Size(size) => {
                 self.settings.size = size;
-                self.save();
-            }
-            Message::Language(language) => {
-                self.settings.language = language;
                 self.save();
             }
             Message::EnterButton(button) => {
@@ -529,7 +543,9 @@ impl Launcher {
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
-        if self.glide.moving { window::frames().map(Message::Frame) } else { Subscription::none() }
+        let frames = if self.glide.moving { window::frames().map(Message::Frame) } else { Subscription::none() };
+        let opened = if self.come_forward { window::open_events().map(Message::Opened) } else { Subscription::none() };
+        Subscription::batch([frames, opened])
     }
 
     fn page_scroll<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
@@ -614,7 +630,7 @@ impl Launcher {
             Display::Window => format!("Window {}", self.settings.size),
             Display::FullScreen => "Full screen".to_string(),
         };
-        let labels = [display, self.settings.language.to_string(), format!("{} confirms", self.settings.enter_button)];
+        let labels = [display, format!("{} confirms", self.settings.enter_button)];
         let mut chips = row![].spacing(8);
         for label in labels {
             chips = chips.push(container(text(label).size(12)).padding([5, 12]).style(theme::chip));
@@ -1035,6 +1051,7 @@ impl Launcher {
             UpdateState::Idle => ("Not checked yet".to_string(), theme::MUTED),
             UpdateState::Checking => ("Checking GitHub for a new version\u{2026}".to_string(), theme::MUTED),
             UpdateState::UpToDate => ("This is the latest version".to_string(), theme::MUTED),
+            UpdateState::Updated => ("Updated to this version".to_string(), theme::BRONZE_HIGH),
             UpdateState::Available(release) => {
                 (format!("Version {} is available", release.version), theme::BRONZE_HIGH)
             }
@@ -1103,20 +1120,12 @@ impl Launcher {
         self.page_frame(
             "System",
             "The PS3 system settings the game reads.",
-            vec![
-                Self::setting(
-                    "System language",
-                    "The game picks its text and voices from it",
-                    theme::MUTED,
-                    picker(&Language::ALL, self.settings.language, Message::Language),
-                ),
-                Self::setting(
-                    "Enter button",
-                    "The button that confirms in menus",
-                    theme::MUTED,
-                    picker(&EnterButton::ALL, self.settings.enter_button, Message::EnterButton),
-                ),
-            ],
+            vec![Self::setting(
+                "Enter button",
+                "The button that confirms in menus",
+                theme::MUTED,
+                picker(&EnterButton::ALL, self.settings.enter_button, Message::EnterButton),
+            )],
             None,
         )
     }

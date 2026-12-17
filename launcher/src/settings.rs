@@ -52,63 +52,6 @@ impl fmt::Display for WindowSize {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Language {
-    Japanese,
-    English,
-    French,
-    Spanish,
-    German,
-    Italian,
-    Dutch,
-    Portuguese,
-}
-
-impl Language {
-    pub const ALL: [Language; 8] = [
-        Language::English,
-        Language::French,
-        Language::Spanish,
-        Language::German,
-        Language::Italian,
-        Language::Dutch,
-        Language::Portuguese,
-        Language::Japanese,
-    ];
-
-    pub fn system_value(self) -> i32 {
-        match self {
-            Language::Japanese => 0,
-            Language::English => 1,
-            Language::French => 2,
-            Language::Spanish => 3,
-            Language::German => 4,
-            Language::Italian => 5,
-            Language::Dutch => 6,
-            Language::Portuguese => 7,
-        }
-    }
-
-    fn from_system_value(value: i32) -> Option<Language> {
-        Language::ALL.into_iter().find(|language| language.system_value() == value)
-    }
-}
-
-impl fmt::Display for Language {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Language::Japanese => "Japanese",
-            Language::English => "English",
-            Language::French => "French",
-            Language::Spanish => "Spanish",
-            Language::German => "German",
-            Language::Italian => "Italian",
-            Language::Dutch => "Dutch",
-            Language::Portuguese => "Portuguese",
-        })
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnterButton {
     Cross,
     Circle,
@@ -269,7 +212,6 @@ pub struct Settings {
     pub disc: Option<PathBuf>,
     pub display: Display,
     pub size: WindowSize,
-    pub language: Language,
     pub enter_button: EnterButton,
     pub userdata: Option<PathBuf>,
     pub updates: bool,
@@ -282,7 +224,6 @@ impl Default for Settings {
             disc: None,
             display: Display::Window,
             size: WindowSize::ALL[0],
-            language: Language::English,
             enter_button: EnterButton::Cross,
             userdata: None,
             updates: true,
@@ -362,11 +303,6 @@ impl Settings {
                         parsed.updates = on;
                     }
                 }
-                "language" => {
-                    if let Some(language) = value.parse().ok().and_then(Language::from_system_value) {
-                        parsed.language = language;
-                    }
-                }
                 "enter_button" => {
                     if let Some(button) =
                         EnterButton::ALL.into_iter().find(|button| Ok(button.system_value()) == value.parse())
@@ -413,7 +349,6 @@ impl Settings {
             (File::Game, "disc", path(&self.disc)),
             (File::Game, "userdata", path(&self.userdata)),
             (File::Game, "updates", (if self.updates { "on" } else { "off" }).to_string()),
-            (File::Game, "language", self.language.system_value().to_string()),
             (File::Game, "enter_button", self.enter_button.system_value().to_string()),
             (File::Settings, "Fullscreen", self.display.fullscreen().to_string()),
             (File::Settings, "WindowWidth", self.size.width.to_string()),
@@ -466,7 +401,6 @@ mod tests {
         let settings = Settings::parse("", "");
         assert_eq!(settings, Settings::default());
         assert_eq!(settings.size, WindowSize { width: 1280, height: 720 });
-        assert_eq!(settings.language.system_value(), 1);
         assert_eq!(settings.enter_button.system_value(), 1);
     }
 
@@ -481,7 +415,6 @@ mod tests {
                 disc: Some(PathBuf::from("C:\\Games\\G\u{00fc}n w\u{00e4}r.iso")),
                 display: Display::FullScreen,
                 size: WindowSize { width: 2560, height: 1440 },
-                language: Language::German,
                 enter_button: EnterButton::Circle,
                 userdata: Some(PathBuf::from("D:\\saves")),
                 updates: false,
@@ -525,8 +458,8 @@ mod tests {
     #[test]
     fn writes_only_what_changed_and_keeps_the_rest() {
         let before = Settings::default();
-        let after = Settings { language: Language::Japanese, display: Display::FullScreen, ..Settings::default() };
-        assert_eq!(after.changes(&before, File::Game), [("language", "0".to_string())]);
+        let after = Settings { enter_button: EnterButton::Circle, display: Display::FullScreen, ..Settings::default() };
+        assert_eq!(after.changes(&before, File::Game), [("enter_button", "0".to_string())]);
         assert_eq!(after.changes(&before, File::Settings), [("Fullscreen", "1".to_string())]);
         assert!(before.changes(&before, File::Game).is_empty());
         let text = "; God of War Collection PC settings\r\nFULLSCREEN=0\r\nWindowWidth=1366\r\nBind.Cross=K\r\n";
@@ -548,12 +481,6 @@ mod tests {
             "Fullscreen=2\r\nWindowWidth=1000\r\nWindowHeight=720\r\n",
         );
         assert_eq!(settings, Settings::default());
-    }
-
-    #[test]
-    fn language_values_match_the_ps3_system_language() {
-        let values: Vec<i32> = Language::ALL.into_iter().map(Language::system_value).collect();
-        assert_eq!(values, [1, 2, 3, 4, 5, 6, 7, 0]);
     }
 
     #[test]
