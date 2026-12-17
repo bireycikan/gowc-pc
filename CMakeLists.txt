@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(gowc_pc CXX)
-set(GOWC_VERSION "0.1.10")
+set(GOWC_VERSION "0.1.11")
 enable_language(RC)
 set(CMAKE_RC_FLAGS "${CMAKE_RC_FLAGS} -I${CMAKE_SOURCE_DIR}/res")
 
