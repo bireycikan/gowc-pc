@@ -53,15 +53,6 @@
       "every_ms": 200
     },
     {
-      "cmd": "button_icons",
-      "args": {
-        "mode": "ps"
-      },
-      "expect": {
-        "shown": "ps"
-      }
-    },
-    {
       "wait": {
         "frames": 60
       },

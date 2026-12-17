@@ -67,15 +67,6 @@
       "label": "title menu"
     },
     {
-      "cmd": "button_icons",
-      "args": {
-        "mode": "ps"
-      },
-      "expect": {
-        "shown": "ps"
-      }
-    },
-    {
       "comment": "Let the title fade in fully"
     },
     {

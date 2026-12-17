@@ -1,0 +1,29 @@
+{
+  "name": "gamesel settings",
+  "description": "gamesel shows the PS3 menu pictures; the controller moves down to SETTINGS and picking it ends the menu (a harness run does not start the launcher).",
+  "game": "gamesel",
+  "launch": {
+    "game": "gamesel",
+    "restart": true,
+    "timeout": 120
+  },
+  "defaults": {
+    "timeout_ms": 30000
+  },
+  "steps": [
+    {
+      "until": { "cmd": "status", "expect": { "can_shoot": true } },
+      "timeout_ms": 60000,
+      "every_ms": 250
+    },
+    { "wait": { "frames": 60 } },
+    { "shot": "menu", "not_black": true, "retry": { "times": 3, "wait_frames": 10 } },
+    { "xpad": { "tap": ["down", "wait:12", "down", "wait:12", "down"], "frames": 3, "wait": true } },
+    { "wait": { "frames": 20 } },
+    { "shot": "settings_selected", "not_black": true },
+    { "log": "mark" },
+    { "xpad": "a", "frames": 3, "wait": true },
+    { "log": "contains", "text": "[gamesel] SETTINGS chosen", "since_last": true }
+  ],
+  "stop": true
+}

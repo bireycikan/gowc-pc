@@ -101,6 +101,7 @@ void update(Menu& m, const Input& in) {
         if (in.cross) {
             if (m.index == 2) m.overlay = kTiny;
             else m.leave = kTiny;
+            if (m.index == 3) gowc::log("[gamesel] SETTINGS chosen\n");   // PC: back to the launcher
         } else if (in.circle || in.quit_key) {
             m.quit = true;          // PC: circle / Esc on the menu quits; the PS3 menu had no way out
         }
@@ -239,7 +240,7 @@ bool start_game(int which) {
 bool start_launcher() {
     if (std::getenv("GOWC_LAUNCHER")) return true;
     if (gowc::harness::enabled()) {
-        gowc::log("[gamesel] SETTINGS chosen: harness run, the launcher is not started\n");
+        gowc::log("[gamesel] harness run: the launcher is not started\n");
         return true;
     }
     wchar_t exe[MAX_PATH];
