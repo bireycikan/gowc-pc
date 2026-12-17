@@ -13,7 +13,7 @@ Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
 - Never write into the game dump `<your game copy>`; work on
   `work/bin/*.elf` only. Never touch running RPCS3 processes.
 
-## Reading tools (run from `F:\gowc_pc` with plain `python`, not `python -I`)
+## Reading tools (run from the repository root with plain `python`, not `python -I`)
 
 | Command | What it shows |
 |---|---|
@@ -75,9 +75,12 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
 - `python tools/gow2_tag.py [--apply]` syncs the `@gow2` / `@gow2-open` tags with pairs.tsv (re-run after
   gow2_pair.py; dry run without --apply).
 - `python tools/gow2_files.py` -> `src/gow2/shared_files.txt`: GOW1 .cpp files whose every function is
-  `closed`. CMake adds them to gow2. `work/gow2_build.sh` builds gow2 (gen_stubs gow2, compile, then
-  `tools/gow2_link_stubs.py` stubs what the gow2 objects call in not-shared GOW1 files: functions stop with
-  the GOW2 address, globals are zeroed storage, then link again). gow2 is EXCLUDE_FROM_ALL.
+  `closed`. CMake adds them to gow2, and gow2 builds like the other targets (`cmake --build build --target
+  gow2`; it is EXCLUDE_FROM_ALL) from the checked-in `src/gow2/gen/stubs.cpp` and `src/gow2/gen/link_stubs.cpp`.
+  After the shared files change, regenerate both: `python tools/gen_stubs.py gow2` writes `stubs.cpp`; build
+  gow1 and gow2 into one build folder, then `python tools/gow2_link_stubs.py <build folder>` writes
+  `link_stubs.cpp`, which stubs what the gow2 objects call in not-shared GOW1 files (functions stop with the
+  GOW2 address, globals are zeroed storage); build gow2 again.
 - **Per-game globals.** Code names PS3 globals; each game's executable has its own instance, so a named
   global in a shared file needs nothing. Its GOW2 address goes on its tag line (`@gow1 X @gow2 Y`, Y from
   gmap.tsv) when known. Placeholders keep GOW1 addresses in shared GOW1 files and in `src/engine`
@@ -103,8 +106,9 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
   - render/shader.h ShaderVt: GOW2 adds the vtable slot `can_batch` at 0x1c. Every vtable definition
     names it with `GOWC_SHADER_CAN_BATCH(fn)`, which is empty in GOW1.
 
-  Evidence comes from the same field read at two displacements: `work/b68_imm.py <gow1> <gow2>` (the
-  immediate map) and `b68_sem.py` (`lwz 2c` against `lwz 30`). A function whose GOW2 code differs in more
+  Evidence comes from the same field read at two displacements: `python tools/gow2_diff.py <gow1> <gow2> [n]`
+  lists the instructions where a GOW1 function and its GOW2 copy differ, with `n` lines of context
+  (`lwz r9,0x2c(r3)` against `lwz r9,0x30(r3)`). A function whose GOW2 code differs in more
   than the layout gets its own GOW2 version in src/gow2.
 - **Hand-made inputs live in src/gow2, not in work/** (work/ is not in git): `pairs_manual.tsv`, `pairs_reject.tsv`
   and `gmap_manual.tsv`. The chain gives the checked-in `shared_files.txt` and `gen/stubs.cpp` only with them.
