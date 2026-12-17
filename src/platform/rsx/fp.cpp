@@ -270,7 +270,6 @@ float4 srgb2lin_(float4 c) { float3 x = c.rgb; x = x <= 0.04045 ? x / 12.92 : po
 float4 lin2srgb_(float4 c) { float3 x = saturate(c.rgb); x = x <= 0.0031308 ? x * 12.92 : 1.055 * pow(x, 1.0 / 2.4) - 0.055; return float4(x, c.a); }
 float srgb1_(float x) { return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4); }
 float3 srgb_out_(float3 c) { c = saturate(c); return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1.0 / 2.4) - 0.055; }
-// RSX texture output: gamma (per channel), then the ARGB crossbar remap
 float4 texfix(float4 v, uint t) {
     uint g = tex_info[t].y;
     if (g & 1) v.r = srgb1_(v.r);
@@ -284,7 +283,7 @@ float4 texfix(float4 v, uint t) {
         uint sel = (rm >> (2 * k)) & 3, opk = (rm >> (8 + 2 * k)) & 3;
         o[k] = opk == 0 ? 0.0 : opk == 1 ? 1.0 : argb[sel];
     }
-    return float4(o.y, o.z, o.w, o.x);   // back to rgba
+    return float4(o.y, o.z, o.w, o.x);
 }
 )";
 
@@ -408,21 +407,21 @@ FpProgram translate_fp(const uint8_t* p, const FpKey& key) {
         s += std::string("    o.c0 = ") + dbg_out[std::clamp(atoi(dbg), 1, 9) - 1] + "; o.c1 = o.c0;\n";
     }
     if (depth_out) s += std::string("    o.depth = ") + (g.rregs.count(1) ? "r1.z" : "i.pos.z") + ";\n";
-    s += R"(    uint af = misc.y;   // alpha test (GL compare enums; 0 = off)
+    s += R"(    uint af = misc.y;
     if (af != 0) {
         float a = o.c0.a, ref = misc_f.x;
         bool keep_ = af == 0x200 ? false : af == 0x201 ? a < ref : af == 0x202 ? a == ref : af == 0x203 ? a <= ref
                   : af == 0x204 ? a > ref : af == 0x205 ? a != ref : af == 0x206 ? a >= ref : true;
         if (!keep_) discard;
     }
-    if (misc.x & 32) {   // PC (issue #41): half a level of noise on a blend into an 8-bit target (d3d12.cpp, cb.misc[0])
+    if (misc.x & 32) {
         uint n_ = uint(i.pos.x) * 0x8da6b343u ^ uint(i.pos.y) * 0xd8163841u ^ prim_ * 0xcb1ab31fu ^ (misc.x >> 8) * 0x165667b1u;
         n_ ^= n_ >> 15; n_ *= 0x2c1b3c6du; n_ ^= n_ >> 12; n_ *= 0x297a2d39u; n_ ^= n_ >> 15;
         float d_ = (float(n_ >> 8) * (1.0 / 16777216.0) - 0.5) / 255.0;
-        if (misc.x & 64) d_ /= max(saturate(o.c0.a), 1.0 / 16.0);   // (the source factor is its alpha)
+        if (misc.x & 64) d_ /= max(saturate(o.c0.a), 1.0 / 16.0);
         o.c0.rgb += d_;
     }
-    if (misc.x & 16) {   // SHADER_PACKER sRGB output: colors are encoded as they leave the shader (before blending)
+    if (misc.x & 16) {
         o.c0.rgb = srgb_out_(o.c0.rgb); o.c1.rgb = srgb_out_(o.c1.rgb); o.c2.rgb = srgb_out_(o.c2.rgb); o.c3.rgb = srgb_out_(o.c3.rgb);
     }
     return o;

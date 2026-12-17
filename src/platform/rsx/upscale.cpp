@@ -222,14 +222,11 @@ Texture2D<float4> t0 : register(t0);
 Texture2D<float4> t1 : register(t1);
 Texture2D<float4> t2 : register(t2);
 float4 vs(uint id : SV_VertexID) : SV_Position { float2 u = float2((id << 1) & 2, id & 2); return float4(u * float2(2, -2) + float2(-1, 1), 0, 1); }
-// the resolved picture, its depth and the motion vectors (scene draws' fifth target, at the antialiased size: the
-// first sample that holds a vector) as the upscaler's inputs. k0.xy: the motion target's drawn size, k0.z: 1 when it
-// holds this frame's vectors; k1.xy: the render size
 struct Prep { float4 c : SV_Target0; float d : SV_Target1; float2 mv : SV_Target2; float r : SV_Target3; };
 Prep ps_prep(float4 p : SV_Position) {
     int2 c = int2(p.xy);
     Prep o;
-    o.c = t0.Load(int3(c, 0));   // (k6: with its alpha, for the composite)
+    o.c = t0.Load(int3(c, 0));
     o.d = t1.Load(int3(c, 0)).r;
     o.mv = float2(0, 0);
     o.r = 0;
@@ -240,14 +237,11 @@ Prep ps_prep(float4 p : SV_Position) {
         int2 m1 = min(max(m0, int2(float2(c + 1) * s) - 1), lim);
         float4 a = t2.Load(int3(m0, 0)), b = t2.Load(int3(m1.x, m0.y, 0));
         float4 v = a.w > 0.5 ? a : b;
-        if (v.w > 0.5) o.mv = v.xy * float2(0.5 * k1.x, -0.5 * k1.y);   // clip-space delta -> pixels (y down)
+        if (v.w > 0.5) o.mv = v.xy * float2(0.5 * k1.x, -0.5 * k1.y);
         o.r = saturate(max(a.z, b.z));
     }
     return o;
 }
-// (PC) the picture's alpha: the upscalers give colors only, but the games keep masks there (GOW2's character
-// shadows darken the target by 1 - its alpha, after the resolve): from the render-size picture (t2), bilinear, where
-// the jittered scene had this pixel. k0.xy: the scene's offset (render pixels, right / down), k0.zw: the render size
 float alpha_at(float2 p) {
     float2 q = p * k2.zw + k0.xy - 0.5;
     float2 f = q - floor(q);
@@ -257,11 +251,6 @@ float alpha_at(float2 p) {
     float a1 = lerp(t2.Load(int3(a.x, b.y, 0)).a, t2.Load(int3(b.x, b.y, 0)).a, f.x);
     return lerp(a0, a1, f.y);
 }
-// the upscaled picture into the game's target; k1.x: sharpening 0..1 (on DLSS's picture), k2.xy: the picture's last
-// pixel. The sharpening (k6): the pixel moves away from its 4 neighbours' mean by g x the difference, g contrast
-// adaptive (less next to strong contrast); differences of up to k1.z (one grey level) are left alone and the result
-// stays within the 5 pixels' range, so DLSS's frame-to-frame noise is not amplified (k5's pass, k1.y = 0, made still
-// parts flicker 2.8 x as much as without sharpening)
 float4 ps_comp(float4 p : SV_Position) : SV_Target {
     int2 c = int2(p.xy);
     float3 m = t0.Load(int3(c, 0)).rgb;
@@ -273,13 +262,12 @@ float4 ps_comp(float4 p : SV_Position) : SV_Target {
     float3 mn = min(m, min(min(n, s), min(w, e))), mx = max(m, max(max(n, s), max(w, e)));
     float3 amp = sqrt(saturate(min(mn, 1.0 - mx) / max(mx, 1e-4)));
     float3 wt = -amp / lerp(8.0, 5.0, k1.x);
-    if (k1.y < 0.5) return float4(saturate((m + (n + s + w + e) * wt) / (1.0 + 4.0 * wt)), al);   // (k5)
+    if (k1.y < 0.5) return float4(saturate((m + (n + s + w + e) * wt) / (1.0 + 4.0 * wt)), al);
     float3 hp = m - (n + s + w + e) * 0.25;
     float3 g = -4.0 * wt / (1.0 + 4.0 * wt) * k1.w;
     float3 hc = sign(hp) * max(abs(hp) - k1.z, 0.0);
     return float4(clamp(m + hc * g, mn, mx), al);
 }
-// the render-size depth, nearest, into the game's depth target at the output size; k2.zw: render / output size
 float ps_depth(float4 p : SV_Position) : SV_Depth { return t1.Load(int3(int2(p.xy * k2.zw), 0)).r; }
 )";
 
@@ -743,7 +731,7 @@ std::string vs_variant(const std::string& hlsl) {
                       "      float3 qn = (abs(qw) > 1e-30 ? q.xyz / qw : q.xyz) * vp_scale.xyz + vp_offset.xyz;\n"
                       "      float qy = (misc.x & 1) ? (qn.y * surf.w * 2.0 - 1.0) : (1.0 - qn.y * surf.w * 2.0);\n"
                       "      r.mv_prev = float4((qn.x * surf.z * 2.0 - 1.0) * qw, qy * qw, 0, qw); }\n"
-                      "    r.pos.xy += pc_scale.yz * r.pos.w;   // (PC upscaling: the sub-pixel jitter)\n"))
+                      "    r.pos.xy += pc_scale.yz * r.pos.w;\n"))
         return {};
     return s;
 }
@@ -753,7 +741,7 @@ std::string ps_variant(const std::string& hlsl) {
     if (!insert_before(s, kV2PAnchor, kV2PExtra)) return {};
     if (!insert_after(s, "float4 c3 : SV_Target3;", " float4 mv_ : SV_Target4;")) return {};
     if (!insert_before(s, "PSOut main(",
-                       "float4 mv_out_(V2P i, float4 c) {   // (PC upscaling) the motion vector: clip-space delta to last frame, reactive, 1\n"
+                       "float4 mv_out_(V2P i, float4 c) {\n"
                        "    float2 d = i.mv_prev.w > 1e-6 && i.mv_cur.w > 1e-6 ? i.mv_prev.xy / i.mv_prev.w - i.mv_cur.xy / i.mv_cur.w : float2(0, 0);\n"
                        "    float re = min(0.9, saturate(max(c.r, max(c.g, c.b)) * (pc_scale.w > 0.5 ? saturate(c.a) : 1.0)));\n"
                        "    return float4(d, re, 1);\n}\n"))

@@ -578,14 +578,12 @@ private:
     void make_blit() {
         static const char* src = R"(
 Texture2D t0 : register(t0); SamplerState s0 : register(s0);
-cbuffer C : register(b0) { float4 rect; };   // dest x, y, w, h in NDC
+cbuffer C : register(b0) { float4 rect; };
 struct V { float4 p : SV_Position; float2 uv : TEXCOORD0; };
 V vs(uint id : SV_VertexID) { V v; float2 u = float2((id << 1) & 2, id & 2); v.uv = u;
     v.p = float4(rect.x + u.x * rect.z, rect.y - u.y * rect.w, 0, 1); return v; }
 float4 ps(V v) : SV_Target { return float4(t0.Sample(s0, v.uv).rgb, 1); }
-float4 ps_ov(V v) : SV_Target { return t0.Sample(s0, v.uv); }   // PC overlay (premultiplied alpha)
-// PC anti-aliasing: an FXAA pass over the display buffer as it is scaled to the window. The edges are found in
-// the buffer's own pixels: where the luma's contrast around a pixel is high, it is blended along the edge.
+float4 ps_ov(V v) : SV_Target { return t0.Sample(s0, v.uv); }
 float luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 float3 at(float2 uv) { return t0.SampleLevel(s0, uv, 0).rgb; }
 float4 ps_fxaa(V v) : SV_Target {
@@ -653,7 +651,7 @@ float4 vs(uint id : SV_VertexID) : SV_Position { float2 u = float2((id << 1) & 2
 float4 ps(float4 p : SV_Position) : SV_Target {
     int3 c = int3(p.xy, 0);
     uint d = (uint)(saturate(z.Load(c)) * 16777215.0 + 0.5);
-    return float4((d >> 8) & 255, d & 255, st.Load(c).g, d >> 16) / 255.0;   // B8G8R8A8 target: A R G B = word bytes
+    return float4((d >> 8) & 255, d & 255, st.Load(c).g, d >> 16) / 255.0;
 }
 )";
         ComPtr<ID3DBlob> vsb, psb, err;
@@ -686,7 +684,7 @@ float4 ps(float4 p : SV_Position) : SV_Target {
 Texture2D<float4> t : register(t0);
 float4 vs(uint id : SV_VertexID) : SV_Position { float2 u = float2((id << 1) & 2, id & 2); return float4(u * float2(2, -2) + float2(-1, 1), 0, 1); }
 uint word(float4 p) {
-    uint4 b = (uint4)round(saturate(t.Load(int3(p.xy, 0))) * 255.0);   // the RSX word: A R G B
+    uint4 b = (uint4)round(saturate(t.Load(int3(p.xy, 0))) * 255.0);
     return b.a << 24 | b.r << 16 | b.g << 8 | b.b;
 }
 float4 ps_y16x16f(float4 p : SV_Position) : SV_Target { uint w = word(p); return float4(f16tof32(w), f16tof32(w >> 16), 0, 0); }
@@ -2566,7 +2564,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
     void make_icon_pso() {
         static const char* src = R"(
 Texture2D t0 : register(t0); SamplerState s0 : register(s0);
-cbuffer Q : register(b0) { float4 dst; float4 src; float4 col; float4 misc; };   // dst NDC x0 y0 x1 y1, src texels, tint + alpha, x texels a pixel, y solid
+cbuffer Q : register(b0) { float4 dst; float4 src; float4 col; float4 misc; };
 struct V { float4 p : SV_Position; float2 uv : TEXCOORD0; };
 V vs(uint id : SV_VertexID) { V v; float2 u = float2(id & 1, id >> 1); v.p = float4(lerp(dst.x, dst.z, u.x), lerp(dst.y, dst.w, u.y), 0, 1); v.uv = lerp(src.xy, src.zw, u); return v; }
 float4 ps(V v) : SV_Target {

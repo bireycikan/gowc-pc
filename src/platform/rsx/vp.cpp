@@ -19,16 +19,16 @@ struct V2P {
     float3 clip1 : SV_ClipDistance1;
 };
 cbuffer DrawCB : register(b1) {
-    uint4 attr[16];           // x: byte offset of element 0 in vbuf (int), y: stride, z: type | size << 4 | enabled << 8, w: frequency | modulo << 16
+    uint4 attr[16];
     float4 attr_default[16];
     float4 vp_scale;
     float4 vp_offset;
-    float4 surf;              // targets width, height (samples), 1/width, 1/height of the clip (pixels)
-    uint4 misc;               // x: flags (1 origin bottom, 2 two-sided color, 4 pixel center half, 8 fragment position counts up, 16 sRGB output), y: alpha func, z: branch bits, w: user clip modes (4 bits per plane)
-    float4 misc_f;            // x: alpha ref, y: fog p0, z: fog p1, w: fog mode
+    float4 surf;
+    uint4 misc;
+    float4 misc_f;
     float4 tex_scale[16];
-    uint4 tex_info[16];       // x: remap, y: signed/gamma bits, z: compare func, w: flags (1 unnormalized)
-    float4 pc_scale;          // PC render resolution: x 1 / the targets' scale (the fragment position in game pixels)
+    uint4 tex_info[16];
+    float4 pc_scale;
 };
 )";
 
@@ -52,20 +52,19 @@ float4 fetch(uint i, uint vid) {
     uint idx = vid;
     if (freq > 1) idx = (a.w >> 16) ? (vid % freq) : (vid / freq);
     int base = int(a.x) + int(idx * a.y);
-    // (a real loop over an array, not an unrolled one: FXC compiles big vertex programs ~2.4x faster this way)
     float c4[4] = {0, 0, 0, 1};
     [loop] for (uint k = 0; k < size && k < 4; k++) {
         float v = 0;
-        [branch] if (type == 1) v = (s16f(ld16(base + 2 * k)) * 2.0 + 1.0) / 65535.0;          // S1: signed normalized 16
-        else if (type == 2) v = asfloat(ld32(base + 4 * k));                         // F
-        else if (type == 3) v = f16tof32(ld16(base + 2 * k));                        // SF
-        else if (type == 4) v = ld8(base + k) / 255.0;                               // UB
-        else if (type == 5) v = s16f(ld16(base + 2 * k));                            // S32K
-        else if (type == 7) v = ld8(base + k);                                       // UB256
+        [branch] if (type == 1) v = (s16f(ld16(base + 2 * k)) * 2.0 + 1.0) / 65535.0;
+        else if (type == 2) v = asfloat(ld32(base + 4 * k));
+        else if (type == 3) v = f16tof32(ld16(base + 2 * k));
+        else if (type == 4) v = ld8(base + k) / 255.0;
+        else if (type == 5) v = s16f(ld16(base + 2 * k));
+        else if (type == 7) v = ld8(base + k);
         c4[k] = v;
     }
     float4 r = float4(c4[0], c4[1], c4[2], c4[3]);
-    if (type == 6) {   // CMP: 11/11/10 signed normalized
+    if (type == 6) {
         uint p = ld32(base);
         r = float4(float(int(p << 21) >> 21) / 1023.0, float(int(p << 10) >> 21) / 1023.0, float(int(p) >> 22) / 511.0, 1.0);
     }
@@ -363,7 +362,6 @@ VpProgram translate_vp(const uint32_t* ucode, uint32_t start) {
     s += ";\n    float4 cc0 = float4(0, 0, 0, 0), cc1 = float4(0, 0, 0, 0);\n    int4 a0 = int4(0, 0, 0, 0), a1 = int4(0, 0, 0, 0);\n";
     s += body;
     s += R"(    V2P r;
-    // RSX viewport transform: window = pos / w * scale + offset; then to D3D clip space keeping w for perspective
     float4 p = o0;
     float w = p.w;
     float3 win = (abs(w) > 1e-30 ? p.xyz / w : p.xyz) * vp_scale.xyz + vp_offset.xyz;
@@ -375,7 +373,7 @@ VpProgram translate_vp(const uint32_t* ucode, uint32_t start) {
     float uc[6] = { o5.y, o5.z, o5.w, o6.y, o6.z, o6.w };
     float d[6];
     [unroll] for (int k = 0; k < 6; k++) {
-        uint m = (misc.w >> (4 * k)) & 15;   // 0 off, 1 keep >= 0, 2 keep < 0
+        uint m = (misc.w >> (4 * k)) & 15;
         d[k] = m == 1 ? uc[k] : m == 2 ? -uc[k] : 1.0;
     }
     r.clip0 = float3(d[0], d[1], d[2]);
