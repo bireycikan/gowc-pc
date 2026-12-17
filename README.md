@@ -1,6 +1,7 @@
 # God of War Collection PC
 
 A native Windows port of **God of War** and **God of War II**, the versions from the PS3 God of War Collection.
+It is made for Windows only, and it stays that way.
 
 There's no emulator here. Both games were decompiled from the PS3 executables, one function at a time, into
 plain C++, and they run on a new Direct3D 12 renderer. A small launcher sets things up, then you start in the same
@@ -8,12 +9,12 @@ game-select menu the PS3 version had.
 
 You need your own copy of the game. Nothing from the disc is in this repo or in the release.
 
-![Game-select menu](docs/screenshots/launcher.jpg)
+![Game-select menu](docs/screenshots/gamesel.jpg)
 
 | | |
 |---|---|
-| ![God of War, the ship](docs/screenshots/gow1_ship.jpg) | ![God of War, the cliffs](docs/screenshots/gow1_rain.jpg) |
-| ![God of War II, Rhodes](docs/screenshots/gow2_rhodes.jpg) | ![God of War II, the Colossus](docs/screenshots/gow2_colossus.jpg) |
+| ![God of War, the ship](docs/screenshots/gow1_ship.jpg) | ![God of War, Pandora's Temple](docs/screenshots/gow1_pandora.jpg) |
+| ![God of War II, Rhodes](docs/screenshots/gow2_rhodes.jpg) | ![God of War II, Rhodes burning](docs/screenshots/gow2_rhodes_fire.jpg) |
 
 ## What you need
 
@@ -49,7 +50,7 @@ your copy, it asks for it, and it takes a folder dump as well as an `.iso`.
 
 ## The launcher
 
-The launcher's pages:
+Every setting of the port is in the launcher. Its pages:
 
 - **Home**: the cover art from your disc, a summary of your settings and **PLAY**.
 - **Game**: the disc image, and the folder your saves go in (**Browse…**, or **Default** for `userdata` next to
@@ -83,7 +84,8 @@ AMD FSR and NVIDIA DLSS are offered when their DLLs are next to the exes; see
 ## Controls
 
 The games are played with a controller, laid out as the PS3's: Cross, Circle, Square and Triangle are A, B, X and
-Y on an Xbox pad, and Start and Select are Menu and View.
+Y on an Xbox pad, and Start and Select are Menu and View. The games show the PS3's own button icons, whatever
+controller you use; the port adds no icons of its own.
 
 While a game runs, **Alt+Enter** or **F11** switches between a window and full screen, and **F3** shows or hides
 the frame rate counter. **Esc** closes the game-select menu.
@@ -93,11 +95,6 @@ the frame rate counter. **Esc** closes the game-select menu.
 Both games boot, play and save. GOW1 has been played from the start up to Pandora's Temple, and GOW2 through
 Rhodes, the Colossus, the Pegasus flights and into the Island of Creation. Neither has been played start to finish
 on this port yet, so expect bugs, especially later on.
-
-Known issues:
-
-- GOW1: some shadows are wrong, far-away scenery can look off, and the red orbs don't look quite like the PS3.
-- A couple of GOW1 close-up menus in Pandora's Temple show Kratos with a low-detail model.
 
 If something breaks, open an issue and attach the log of the exe that failed (`gamesel.log`, `gow1.log` or
 `gow2.log`). A save from right before the problem helps a lot.
@@ -165,7 +162,8 @@ settings can be given to a test run with `launch --ini` (for example `--ini lang
 - `src/engine`: code both games share (most of the engine is the same between GOW1 and GOW2)
 - `src/gow1`, `src/gow2`: the per-game code
 - `src/sdk`: PC versions of the PS3 libraries the games linked in (file system, pads, audio, SPU jobs, GCM)
-- `src/platform`: the Windows side, D3D12 renderer, window, input, settings, the PC menus
+- `src/platform`: the Windows side, D3D12 renderer, window, input, settings, the frame rate counter and trophy
+  pop-ups
 - `tools`: the scripts used while decompiling (they need the decrypted ELFs, which aren't here) and the agent
   harness
 
