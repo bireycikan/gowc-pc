@@ -1,9 +1,7 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath unary-minus on the expression stack.
 #include "gow1/xpath/xpath.h"
 
 namespace gowc::xpath {
 
-// Unary minus: replace the top-of-stack value with its negation.
 // @gow1 00309df4 @gow2 0035acac
 void processor_op_unary_minus(XPathProcessor* self) {
     ExpressionStack* st = &self->stack;
@@ -25,4 +23,4 @@ void processor_op_unary_minus(XPathProcessor* self) {
     expression_stack_push_int(st, 0, "unary -");
 }
 
-}  // namespace gowc::xpath
+}

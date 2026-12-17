@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: membership of a value in a 12-byte
-// {next, prev, value} ring (moved from src/gow1/render/material.cpp).
 #include "gow1/engine/instance.h"
 #include "gow1/render/material.h"
 
@@ -14,4 +12,4 @@ void* dlist_find(void* head, const void* value) {
     return nullptr;
 }
 
-}  // namespace gowc::render
+}

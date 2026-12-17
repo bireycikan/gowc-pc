@@ -1,4 +1,3 @@
-"""Unit tests for raw keyboard and Xbox (XInput) input injection."""
 from __future__ import annotations
 
 import contextlib
@@ -43,10 +42,8 @@ class TestKeyAndXpadParsing(unittest.TestCase):
         self.assertEqual(input_inject.parse_key_token("semicolon"), 0xBA)
         self.assertEqual(input_inject.parse_key_token("w"), ord("W"))
         self.assertEqual(input_inject.parse_key_token("W"), ord("W"))
-        # Single digit maps to ASCII digit key ('1' = 0x31), NOT VK 1 (Mouse1).
         self.assertEqual(input_inject.parse_key_token("1"), ord("1"))
         self.assertEqual(input_inject.parse_key_token("3"), ord("3"))
-        # Explicit VK codes.
         self.assertEqual(input_inject.parse_key_token("#112"), 112)
         self.assertEqual(input_inject.parse_key_token("#0x70"), 0x70)
         self.assertEqual(input_inject.parse_key_token("0x70"), 0x70)
@@ -60,7 +57,7 @@ class TestKeyAndXpadParsing(unittest.TestCase):
     def test_key_invalid_tokens(self) -> None:
         for bad in ("", "   ", "not_a_key", "#0", "#255", "0x0", "0x100", "999", 0, 255, True):
             with self.assertRaises(ValueError, msg=f"expected ValueError for {bad!r}"):
-                input_inject.parse_key_token(bad)  # type: ignore[arg-type]
+                input_inject.parse_key_token(bad)
 
     def test_xpad_tokens(self) -> None:
         p = input_inject.parse_xpad_token("a")
@@ -96,7 +93,6 @@ class TestKeyAndXpadParsing(unittest.TestCase):
         self.assertEqual(steps[1], {"unit": "frames", "from": 10, "count": 4, "vks": [112, 0x0D]})
         self.assertEqual(steps[2], {"unit": "ms", "from": 100, "count": 50, "vks": [0x47, 0xA0]})
 
-        # Empty script is allowed (clears active script steps).
         self.assertEqual(input_inject.parse_raw_script("", "key"), [])
 
         for bad in ("0+0:F1", "abc:F1", "0+6:", "0+6:bogus", "f10"):
@@ -176,7 +172,6 @@ class TestCLIRawInput(unittest.TestCase):
         self.assertEqual(out["script"], "f0+2:F1;f4+2:Enter")
         self.assertEqual(out["total_frames"], 6)
 
-        # Invalid key fails with usage error exit code 2.
         rc, out = _run_cli(self.port_args + ["key", "press", "bogus_key"])
         self.assertEqual(rc, 2)
         self.assertFalse(out["ok"])
@@ -261,7 +256,6 @@ class TestMCPRawInput(unittest.TestCase):
         res = self.server.call_tool("gowc_xpad", {"action": "clear"})
         self.assertFalse(res["isError"], res)
 
-        # Validation error returns isError=True.
         res = self.server.call_tool("gowc_key", {"keys": ["F1"], "ticks": 4, "frames": 2})
         self.assertTrue(res["isError"])
 

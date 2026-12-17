@@ -1,16 +1,13 @@
-# build folders
 /build*/
 /launcher/target/
 /out/
 /dist/
 
-# SDK files you add yourself (see third_party/README.md)
 /third_party/dlss/
 /third_party/fsr/bin/
 /tools/ngx_shim/bin/
 /tools/ngx_shim/obj/
 
-# what the games write next to the exes
 gowc.ini
 gamesel.log
 gow1.log
@@ -24,3 +21,5 @@ harness_shot_*.bmp
 
 __pycache__/
 *.pyc
+
+/work/

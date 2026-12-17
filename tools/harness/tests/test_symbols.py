@@ -1,4 +1,3 @@
-"""Unit tests for tools/harness/gowc_harness/symbols.py."""
 from __future__ import annotations
 
 import io
@@ -15,24 +14,18 @@ import unittest
 from contextlib import redirect_stdout
 from typing import Dict, List, Optional, Sequence, Tuple
 
-# Ensure tools/harness is importable regardless of cwd
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 _HARNESS_DIR = os.path.dirname(_TESTS_DIR)
 _REPO_ROOT = os.path.dirname(os.path.dirname(_HARNESS_DIR))
 if _HARNESS_DIR not in sys.path:
     sys.path.insert(0, _HARNESS_DIR)
 
-from gowc_harness import symbols  # noqa: E402
+from gowc_harness import symbols
 
 
-# a real gow1.exe to check the parser against (read only): $GOWC_TEST_GOW1_EXE, else the installed copy
 REAL_GOW1_EXE = os.environ.get("GOWC_TEST_GOW1_EXE") or os.path.expanduser("~/.local/share/gowc-pc/game/gow1.exe")
 SRC_ROOT = os.path.join(_REPO_ROOT, "src")
 
-
-# ---------------------------------------------------------------------------
-# Synthetic PE builder helper
-# ---------------------------------------------------------------------------
 
 def _build_synthetic_pe(
     *,
@@ -44,11 +37,8 @@ def _build_synthetic_pe(
         (".rdata", 0x2000, 0x800, 0x800),
         (".data", 0x3000, 0x2000, 0x1000),
     ),
-    # Each raw symbol: (name_or_bytes, value, sec_num, sym_type, storage_class, aux_records_list)
     raw_symbols: Sequence[Tuple[str, int, int, int, int, Sequence[bytes]]] = (),
 ) -> bytes:
-    """Build a minimal valid PE32 or PE32+ executable with COFF symbol & string tables."""
-    # Build COFF string table (starts with 4-byte total size placeholder)
     str_chunks: List[bytes] = []
     str_offset = 4
     str_offsets: Dict[str, int] = {}
@@ -62,7 +52,6 @@ def _build_synthetic_pe(
             str_offset += len(encoded)
         return str_offsets[s]
 
-    # Prepare section headers (long names > 8 bytes use /<offset> in COFF string table)
     sec_hdrs = bytearray()
     for name, vaddr, vsize, rsize in sections:
         nb = name.encode("utf-8")
@@ -77,15 +66,14 @@ def _build_synthetic_pe(
             vsize,
             vaddr,
             rsize,
-            0,  # PointerToRawData
-            0,  # PointerToRelocations
-            0,  # PointerToLinenumbers
-            0,  # NumberOfRelocations
-            0,  # NumberOfLinenumbers
+            0,
+            0,
+            0,
+            0,
+            0,
             0x60000020 if name == ".text" else 0xC0000040,
         )
 
-    # Prepare COFF symbol table
     sym_table = bytearray()
     total_sym_records = 0
     for name, value, sec_num, sym_type, storage_class, aux_records in raw_symbols:
@@ -106,13 +94,11 @@ def _build_synthetic_pe(
 
     str_table = struct.pack("<I", str_offset) + b"".join(str_chunks)
 
-    # DOS header (64 bytes), PE header at 0x40
     pe_off = 0x40
     dos_hdr = bytearray(pe_off)
     dos_hdr[0:2] = b"MZ"
     struct.pack_into("<I", dos_hdr, 0x3C, pe_off)
 
-    # Optional header
     if pe32_plus:
         opt_size = 240
         opt_hdr = bytearray(opt_size)
@@ -137,15 +123,11 @@ def _build_synthetic_pe(
         sym_table_off if total_sym_records else 0,
         total_sym_records,
         opt_size,
-        0x0002,  # IMAGE_FILE_EXECUTABLE_IMAGE
+        0x0002,
     )
 
     return bytes(dos_hdr) + b"PE\x00\x00" + coff_hdr + bytes(opt_hdr) + bytes(sec_hdrs) + bytes(sym_table) + str_table
 
-
-# ---------------------------------------------------------------------------
-# 1. Synthetic PE tests
-# ---------------------------------------------------------------------------
 
 class TestSyntheticPE(unittest.TestCase):
     def _write_temp(self, data: bytes) -> str:
@@ -169,28 +151,17 @@ class TestSyntheticPE(unittest.TestCase):
                 (".long_section_name", 0x5000, 0x400, 0x400),
             ),
             raw_symbols=(
-                # Should be skipped: file symbol with 2 aux records
                 (".file", 0, -2, 0, 103, [aux_file, aux_zero]),
-                # Should be skipped: section symbol with 1 aux record
                 (".text", 0, 1, 0, 3, [aux_zero]),
-                # Should be skipped: undefined symbol
                 ("undef_ext", 0, 0, 0x20, 2, []),
-                # Should be skipped: debug symbol
                 ("dbg_sym", 0x12, -2, 0, 2, []),
-                # Absolute symbol: kept with address == value, not in nearest()
                 ("__abs_flag", 0x100, -1, 0, 2, []),
-                # Short-name function in .text
                 ("foo", 0x20, 1, 0x20, 2, []),
-                # Long string-table mangled function in .text
                 ("_ZN4gowc6engine14classes_updateEv", 0x100, 1, 0x20, 2, []),
-                # Two distinct functions sharing the same last component ("dup_fn")
                 ("_ZN4gowc3foo6dup_fnEv", 0x200, 1, 0x20, 2, []),
                 ("_ZN4gowc3bar6dup_fnEv", 0x280, 1, 0x20, 2, []),
-                # Short-name global in .data
                 ("g_count", 0x40, 2, 0, 2, []),
-                # Long-name global in .data
                 ("g_0053aaa4", 0x120, 2, 0, 2, []),
-                # Symbol inside long-named section
                 ("g_extra", 0x10, 3, 0, 3, []),
             ),
         )
@@ -206,14 +177,12 @@ class TestSyntheticPE(unittest.TestCase):
 
                 syms = tbl.symbols()
                 sym_by_raw = {s.name: s for s in syms}
-                # Skipped symbols must not appear
                 self.assertNotIn(".file", sym_by_raw)
                 self.assertNotIn(".text", sym_by_raw)
                 self.assertNotIn("undef_ext", sym_by_raw)
                 self.assertNotIn("dbg_sym", sym_by_raw)
                 self.assertEqual(len(syms), 8)
 
-                # Check addresses & metadata
                 self.assertEqual(sym_by_raw["__abs_flag"].address, 0x100)
                 self.assertEqual(sym_by_raw["__abs_flag"].section, "ABS")
                 self.assertEqual(sym_by_raw["foo"].address, 0x10001020)
@@ -225,7 +194,6 @@ class TestSyntheticPE(unittest.TestCase):
                 self.assertEqual(sym_by_raw["g_extra"].section, ".long_section_name")
                 self.assertEqual(sym_by_raw["g_extra"].storage_class, 3)
 
-                # lookup(): exact raw, exact demangled, unique last component, ambiguous, missing
                 self.assertEqual(tbl.lookup("_ZN4gowc6engine14classes_updateEv"), 0x10001100)
                 self.assertEqual(tbl.lookup("gowc::engine::classes_update"), 0x10001100)
                 self.assertEqual(tbl.lookup("gowc::engine::classes_update()"), 0x10001100)
@@ -233,10 +201,9 @@ class TestSyntheticPE(unittest.TestCase):
                 self.assertEqual(tbl.lookup("g_0053aaa4"), 0x10003120)
                 self.assertEqual(tbl.lookup("gowc::foo::dup_fn"), 0x10001200)
                 self.assertEqual(tbl.lookup("gowc::bar::dup_fn"), 0x10001280)
-                self.assertIsNone(tbl.lookup("dup_fn"))  # ambiguous last component
+                self.assertIsNone(tbl.lookup("dup_fn"))
                 self.assertIsNone(tbl.lookup("does_not_exist"))
 
-                # find(): case-insensitive, sorted by demangled name, respects limit
                 found = tbl.find("DUP_FN")
                 self.assertEqual(
                     found,
@@ -244,16 +211,12 @@ class TestSyntheticPE(unittest.TestCase):
                 )
                 self.assertEqual(tbl.find("dup_fn", limit=1), [("gowc::bar::dup_fn", 0x10001280)])
 
-                # nearest(): exact, positive offset, module-relative offset, section boundaries
                 self.assertEqual(tbl.nearest(0x10001100), ("gowc::engine::classes_update", 0))
                 self.assertEqual(tbl.nearest(0x10001135), ("gowc::engine::classes_update", 0x35))
                 self.assertEqual(tbl.nearest(0x1135), ("gowc::engine::classes_update", 0x35))
-                # Before first symbol in .text -> None
                 self.assertIsNone(tbl.nearest(0x10001010))
-                # Before first symbol in .data -> None (must not cross from .text)
                 self.assertIsNone(tbl.nearest(0x10003010))
                 self.assertEqual(tbl.nearest(0x10003044), ("g_count", 4))
-                # Outside all sections (including ABS value 0x100) -> None
                 self.assertIsNone(tbl.nearest(0x100))
                 self.assertIsNone(tbl.nearest(0x20000000))
                 self.assertIsNone(tbl.nearest(-1))
@@ -308,7 +271,6 @@ class TestSyntheticPE(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(buf.getvalue())["count"], 1)
 
-        # Finding #22: numeric base+offset must add both instead of discarding base.
         buf = io.StringIO()
         with redirect_stdout(buf):
             rc = symbols.main([path, "--addr", "0x10001100+0x20"])
@@ -318,27 +280,23 @@ class TestSyntheticPE(unittest.TestCase):
         self.assertEqual(payload2["offset"], 0x20)
 
     def test_parse_and_resolve_address_spec(self) -> None:
-        # Numeric forms
         self.assertEqual(symbols.parse_address_spec(0x10A4F000), (0x10A4F000, 0))
         self.assertEqual(symbols.parse_address_spec("0x10a4f000"), (0x10A4F000, 0))
         self.assertEqual(symbols.parse_address_spec("1234"), (1234, 0))
         self.assertEqual(symbols.parse_address_spec("0x10a4f000+0x10"), (0x10A4F000, 0x10))
         self.assertEqual(symbols.parse_address_spec("0x10a4f000 - 4"), (0x10A4F000, -4))
 
-        # Symbolic forms
         self.assertEqual(symbols.parse_address_spec("g_0053aaa4"), ("g_0053aaa4", 0))
         self.assertEqual(symbols.parse_address_spec("g_0053aaa4+0x5c"), ("g_0053aaa4", 0x5C))
         self.assertEqual(symbols.parse_address_spec("symbol-4"), ("symbol", -4))
         self.assertEqual(symbols.parse_address_spec("ns::symbol+8"), ("ns::symbol", 8))
         self.assertEqual(symbols.parse_address_spec("$base+0x10"), ("$base", 0x10))
 
-        # Malformed or negative specs raise ValueError
         for bad in (True, False, -1, "", "   ", "-4", "-0x10", "0x10-0x20", "0xZZZ", "123abc", None):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
-                    symbols.parse_address_spec(bad)  # type: ignore[arg-type]
+                    symbols.parse_address_spec(bad)
 
-        # resolve_address lazily invokes get_table only for symbolic specs
         table_calls = 0
 
         class _StubTable:
@@ -369,12 +327,10 @@ class TestSyntheticPE(unittest.TestCase):
             symbols.resolve_address("no_such_sym+0x10", _get_table)
         self.assertEqual(str(ctx.exception), "unknown symbol: no_such_sym")
 
-        # Unicode superscript '²' must not crash with uncaught int() error
         with self.assertRaises(LookupError) as ctx_uni:
             symbols.resolve_address("²", _get_table)
         self.assertEqual(str(ctx_uni.exception), "unknown symbol: ²")
 
-        # Negative resolved symbol+offset raises ValueError
         with self.assertRaises(ValueError):
             symbols.resolve_address("low_sym-0x20", _get_table)
 
@@ -386,10 +342,6 @@ class TestSyntheticPE(unittest.TestCase):
         with self.assertRaises(ValueError):
             symbols._parse_addr_arg("0x10-0x20")
 
-
-# ---------------------------------------------------------------------------
-# 2. Demangler cases (40 real mangled names from gow1.exe)
-# ---------------------------------------------------------------------------
 
 REAL_DEMANGLE_CASES: List[Tuple[str, str]] = [
     ("_ZN4gowc6engine14classes_updateEv", "gowc::engine::classes_update"),
@@ -497,11 +449,9 @@ class TestDemangler(unittest.TestCase):
         mangled_list = [m for m, _ in REAL_DEMANGLE_CASES]
         expected_list = [e for _, e in REAL_DEMANGLE_CASES]
 
-        # Pure-Python batch path
         py_out = symbols.demangle_batch(mangled_list, use_external=False)
         self.assertEqual(py_out, expected_list)
 
-        # External cxxfilt batch path (or fallback if no cxxfilt on PATH)
         ext_out = symbols.demangle_batch(mangled_list, use_external=True)
         self.assertEqual(ext_out, expected_list)
 
@@ -523,7 +473,7 @@ class TestDemangler(unittest.TestCase):
             "_ZN4gowc6engineE",
             "_Z0",
             "_ZN-1fooE",
-            "__Z3fooi",  # double underscore prefix (valid PE32 Itanium)
+            "__Z3fooi",
         ]
         for s in bad_inputs:
             res = symbols.demangle_itanium(s)
@@ -531,10 +481,6 @@ class TestDemangler(unittest.TestCase):
         self.assertEqual(symbols.demangle_itanium("__Z3fooi"), "foo")
         self.assertEqual(symbols.demangle_itanium("plain_c_symbol"), "plain_c_symbol")
 
-
-# ---------------------------------------------------------------------------
-# 3. Real gow1.exe tests
-# ---------------------------------------------------------------------------
 
 def _parse_nm_output(text: str) -> Dict[str, List[int]]:
     out: Dict[str, List[int]] = {}
@@ -587,9 +533,7 @@ class TestRealExe(unittest.TestCase):
         addr = self.table.lookup("gowc::engine::classes_update")
         self.assertIsNotNone(addr)
         assert addr is not None
-        # Exact address
         self.assertEqual(self.table.nearest(addr), ("gowc::engine::classes_update", 0))
-        # Small positive offset, absolute and module-relative
         self.assertEqual(self.table.nearest(addr + 7), ("gowc::engine::classes_update", 7))
         rel = (addr - self.table.image_base) + 7
         self.assertEqual(self.table.nearest(rel), ("gowc::engine::classes_update", 7))
@@ -651,10 +595,6 @@ class TestRealExe(unittest.TestCase):
         self._cross_check_against_nm_map(_parse_nm_output(proc.stdout))
 
 
-# ---------------------------------------------------------------------------
-# 4. Real src/ tag scanning tests
-# ---------------------------------------------------------------------------
-
 @unittest.skipUnless(os.path.isdir(SRC_ROOT), f"{SRC_ROOT} not present")
 class TestScanTags(unittest.TestCase):
     @classmethod
@@ -697,9 +637,7 @@ class TestScanTags(unittest.TestCase):
         native = symbols.ps3_to_native(self.tags, tbl, "gow1", 0x001BD760)
         self.assertIsNotNone(native)
         self.assertEqual(native, tbl.lookup("gowc::engine::classes_update"))
-        # Placeholder global fallback
         self.assertEqual(symbols.ps3_to_native(self.tags, tbl, "gow1", 0x0053AAA4), tbl.lookup("g_0053aaa4"))
-        # Unknown address returns None
         self.assertIsNone(symbols.ps3_to_native(self.tags, tbl, "gow1", 0xDEADBEEF))
 
 

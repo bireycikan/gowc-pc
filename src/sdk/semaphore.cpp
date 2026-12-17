@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - lv2 semaphores (syscalls 0x5a-0x5e, 0x72).
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -29,11 +28,10 @@ Semaphore* find(u32 id) {
     return it == g_sems.end() ? nullptr : it->second;
 }
 
-}  // namespace
+}
 
 extern "C" {
 
-// syscall 0x5a
 s32 sys_semaphore_create(be<u32>* id, const sys_semaphore_attribute_t*, s32 initial, s32 max) {
     if (max <= 0 || initial < 0 || initial > max) return CELL_EINVAL;
     std::lock_guard<std::mutex> g(g_lock);
@@ -43,7 +41,6 @@ s32 sys_semaphore_create(be<u32>* id, const sys_semaphore_attribute_t*, s32 init
     return 0;
 }
 
-// syscall 0x5b
 s32 sys_semaphore_destroy(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     auto it = g_sems.find(id);
@@ -53,14 +50,13 @@ s32 sys_semaphore_destroy(u32 id) {
     return 0;
 }
 
-// syscall 0x5c: timeout in microseconds, 0 waits forever
 s32 sys_semaphore_wait(u32 id, u64 timeout_us) {
     std::unique_lock<std::mutex> g(g_lock);
     Semaphore* s = find(id);
     if (!s) return CELL_ESRCH;
     auto ready = [s] { return s->value > 0; };
     if (!ready()) {
-        const bool track = gowc::harness::enabled();   // PC harness: exclude flip/sync wait from game_ms
+        const bool track = gowc::harness::enabled();
         const auto t0 = track ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         bool ok = true;
         if (timeout_us) {
@@ -78,7 +74,6 @@ s32 sys_semaphore_wait(u32 id, u64 timeout_us) {
     return 0;
 }
 
-// syscall 0x5d
 s32 sys_semaphore_trywait(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     Semaphore* s = find(id);
@@ -88,7 +83,6 @@ s32 sys_semaphore_trywait(u32 id) {
     return 0;
 }
 
-// syscall 0x5e
 s32 sys_semaphore_post(u32 id, s32 count) {
     std::lock_guard<std::mutex> g(g_lock);
     Semaphore* s = find(id);
@@ -99,7 +93,6 @@ s32 sys_semaphore_post(u32 id, s32 count) {
     return 0;
 }
 
-// syscall 0x72
 s32 sys_semaphore_get_value(u32 id, be<s32>* value) {
     std::lock_guard<std::mutex> g(g_lock);
     Semaphore* s = find(id);
@@ -108,4 +101,4 @@ s32 sys_semaphore_get_value(u32 id, be<s32>* value) {
     return 0;
 }
 
-}  // extern "C"
+}

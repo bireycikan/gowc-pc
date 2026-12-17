@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - sprintf / snprintf helpers + strtoul thunk.
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -9,7 +8,6 @@
 
 namespace gowc::ps3std {
 
-// Bounded copy used by printf %s path: {char* ptr; u32 left}.
 struct BufCursor {
     bep<char> ptr;
     be<u32> left;
@@ -27,15 +25,13 @@ BufCursor* buf_write(BufCursor* self, const void* src, u32 n) {
     return self;
 }
 
-// _Getptables(): this thread's 0x40-byte table scratch (TLS +0x94)
 // @gow1 0031f288 @gow2 0036e040
 void* ctype_tls() { return tls_block() + kTlsCtype; }
 
-// _Getpctype(): the "C" locale's _Ctype table (0x47a79a, past its EOF entry), read from 0x534a24
 // @gow1 0031f298 @gow2 0036e050
 void* ctype_table() { return const_cast<be<s16>*>(&g_c_tables.ctype[1]); }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 gowc::u32 fn_0031ee4c(const char* s, char** end, gowc::s32 base, gowc::u32* err);

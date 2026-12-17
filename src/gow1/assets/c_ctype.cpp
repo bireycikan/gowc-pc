@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - the C library's "C" locale character table (see c_ctype.h).
 #include "gow1/assets/c_ctype.h"
 
 namespace gowc::assets {
@@ -27,10 +26,10 @@ struct Table {
 };
 constexpr Table k_table;
 
-}  // namespace
+}
 
 u16 c_ctype(u8 c) {
     return k_table.bits[c];
 }
 
-}  // namespace gowc::assets
+}

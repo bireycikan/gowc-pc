@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the launcher's lines in gowc.ini, see gowc_ini.h.
 #include "platform/gowc_ini.h"
 
 #ifdef _WIN32
@@ -71,7 +70,7 @@ fs::path from_utf8(const std::string& s) {
 #endif
 }
 
-}  // namespace
+}
 
 std::optional<std::string> value(const char* key) {
     const std::string& t = text();
@@ -104,4 +103,4 @@ fs::path userdata_folder() {
     return p.is_relative() ? exe_dir() / p : p;
 }
 
-}  // namespace gowc::platform::gowc_ini
+}

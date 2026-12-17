@@ -1,14 +1,4 @@
-// SuperMedo God of War Collection PC - PC feature (no PS3 counterpart): CREDITS becomes SETTINGS on the launcher's
-// menu pictures (see settings_item.h).
-//
-// Each of the disc's four pictures is the whole menu over its own art, with one item lit. So every unlit letter
-// is seen over three different backgrounds: where the three agree, the pixel is the letter (or its dark outline),
-// opaque; where they differ, it is the art behind. That gives each letter's colour and coverage exactly, without
-// the art. SETTINGS is built from S T I of CREDITS and E N G of the bonus line (GOD OF WAR II BONUS CONTENT, the
-// same letters), set with the lines' own spacing. CREDITS is first filled in from the art around it.
-// The lit item is drawn in another style (a clean gradient with a bright rim and a yellow glow): its letters are
-// taken from the lit pictures (3 for CREDITS' letters, 2 for the bonus line's) inside each letter's shape, and the
-// dark rim and the glow around them are drawn here.
+// PC: CREDITS becomes SETTINGS on the launcher's menu pictures (see settings_item.h)
 #include "gamesel/settings_item.h"
 
 #include <algorithm>
@@ -22,16 +12,15 @@ namespace gowc::gamesel {
 namespace {
 
 constexpr int kW = 1280, kH = 720;
-constexpr int kCredTop = 498, kBonTop = 422;               // the first row of the lines' letter fill
+constexpr int kCredTop = 498, kBonTop = 422;
 constexpr int kCredUnlit[3] = {0, 1, 2}, kBonUnlit[3] = {0, 1, 3};
 constexpr int kCredLit = 3, kBonLit = 2;
-constexpr int kMx = 4, kUp = 5, kDown = 31;                // a letter's box: columns each side of its fill, rows
-constexpr int kGap = 3;                                    // between two letters' fills
-constexpr int kStartX = 129;                               // CREDITS' first fill column
-// the working box (the word, its glow, the old word filled in)
+constexpr int kMx = 4, kUp = 5, kDown = 31;
+constexpr int kGap = 3;
+constexpr int kStartX = 129;
 constexpr int kBx0 = 90, kBx1 = 380, kBy0 = 455, kBy1 = 565, kBw = kBx1 - kBx0, kBh = kBy1 - kBy0;
 
-struct Letter { char ch; bool cred; int fx0, fx1; };       // fx0..fx1: the letter's fill columns on its line
+struct Letter { char ch; bool cred; int fx0, fx1; };
 constexpr Letter kLetters[] = {
     {'S', true, 272, 291}, {'T', true, 248, 270}, {'I', true, 233, 245},
     {'E', false, 712, 733}, {'N', false, 515, 541}, {'G', false, 129, 153},
@@ -47,7 +36,6 @@ struct Pics {
     }
 };
 
-// mean and spread (per channel, then averaged) of a pixel over three pictures
 void stats(const Pics& P, const int (&pics)[3], int x, int y, float mean[3], float& sd) {
     sd = 0;
     for (int c = 0; c < 3; ++c) {
@@ -59,7 +47,6 @@ void stats(const Pics& P, const int (&pics)[3], int x, int y, float mean[3], flo
     sd /= 3;
 }
 
-// a w x h mask grown by a disc of radius r
 std::vector<uint8_t> dilate(const std::vector<uint8_t>& m, int w, int h, int r) {
     std::vector<uint8_t> out(m.size(), 0);
     for (int y = 0; y < h; ++y)
@@ -75,8 +62,6 @@ std::vector<uint8_t> dilate(const std::vector<uint8_t>& m, int w, int h, int r) 
     return out;
 }
 
-// one letter: coverage and colour unlit, the lit picture's colour and the lit coverage (its shape less one pixel,
-// half on the edge)
 struct Glyph {
     int w = 0, h = 0, fill_w = 0, fill_px = 0;
     std::vector<float> a, la, col, lit;
@@ -128,7 +113,6 @@ Glyph glyph(const Pics& P, const Letter& L) {
     return g;
 }
 
-// separable Gaussian blur of a kBw x kBh plane (zero outside)
 std::vector<float> blur(const std::vector<float>& src, float s) {
     const int r = int(3 * s);
     std::vector<float> k(size_t(2 * r + 1));
@@ -153,8 +137,6 @@ std::vector<float> blur(const std::vector<float>& src, float s) {
     return out;
 }
 
-// fill the masked pixels of the box (a picture's channels, kBw x kBh x 3) from the art around them: down each
-// column between the nearest clear rows, then smoothed (900 rounds of the four neighbours' mean), with a little grain
 void fill_in(std::vector<float>& img, const std::vector<uint8_t>& mask, uint32_t seed) {
     for (int x = 0; x < kBw; ++x)
         for (int y = 0; y < kBh; ++y) {
@@ -188,12 +170,11 @@ void fill_in(std::vector<float>& img, const std::vector<uint8_t>& mask, uint32_t
     }
 }
 
-}  // namespace
+}
 
 bool credits_to_settings(uint8_t* pics[4], uint32_t pitch) {
     const Pics P{{pics[0], pics[1], pics[2], pics[3]}, pitch};
 
-    // the letters, each checked to be where the US disc has it
     Glyph g[sizeof kLetters / sizeof kLetters[0]];
     for (size_t i = 0; i < sizeof kLetters / sizeof kLetters[0]; ++i) {
         g[i] = glyph(P, kLetters[i]);
@@ -203,7 +184,6 @@ bool credits_to_settings(uint8_t* pics[4], uint32_t pitch) {
         }
     }
 
-    // the word, set in the box: unlit coverage / colour, lit coverage / colour
     const size_t bn = size_t(kBw) * kBh;
     std::vector<float> A(bn, 0), LA(bn, 0), C(bn * 3, 0), Lc(bn * 3, 0);
     int cx = kStartX;
@@ -226,7 +206,6 @@ bool credits_to_settings(uint8_t* pics[4], uint32_t pitch) {
         cx += gl->fill_w + kGap;
     }
 
-    // CREDITS' own letters (with their outline), from the three pictures where it is unlit
     std::vector<uint8_t> fill(bn, 0);
     std::vector<float> cov(bn, 0);
     for (int y = kCredTop - kUp; y < kCredTop + kDown; ++y)
@@ -250,7 +229,6 @@ bool credits_to_settings(uint8_t* pics[4], uint32_t pitch) {
                 for (int c = 0; c < 3; ++c) img[(size_t(y) * kBw + x) * 3 + c] = P.at(p, kBx0 + x, kBy0 + y, c);
         fill_in(img, dilate(old, kBw, kBh, lit ? 9 : 1), 12345u + uint32_t(p));
         if (lit) {
-            // a dark rim hugging the letters, then the yellow glow over it, then the lit letters
             if (rim.empty()) {
                 rim = blur(LA, 1.3f);
                 const std::vector<float> g1 = blur(LA, 2.5f), g2 = blur(LA, 7.0f);
@@ -279,4 +257,4 @@ bool credits_to_settings(uint8_t* pics[4], uint32_t pitch) {
     return true;
 }
 
-}  // namespace gowc::gamesel
+}

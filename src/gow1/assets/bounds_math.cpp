@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: AABB helpers in the assets address range used by
-// the debug-line drawer. A box is {min xyz, max xyz} as big-endian floats.
-//
-// 0x2d2eb0-0x2d3614 (closest point, distance, contains, transform, face plane, overlap, split) were
-// rewritten from the disassembly (none of them is called); 0x2d39b0 / 0x2d3c60 and 0x2d3780 are
-// render/mesh.cpp's.
-// 0x2d2ce4 / 0x2d2cf0 (the empty / infinite box) are render/mesh.cpp's, 0x2d2d50 (a copy of 0x2d2da4) is
-// render/model_file.cpp's.
 #include "gow1/component/quat_lib.h"
 #include "gow1/core/reader.h"
 #include "gowc/types.h"
@@ -13,13 +5,11 @@
 #include <cmath>
 
 extern "C" {
-extern gowc::u8 g_00810638[];   // the unit's bounds record: +0x18 the empty box, +0x30 the infinite one
+extern gowc::u8 g_00810638[];
 }
 
 namespace gowc::assets {
 
-// Grow the box to hold point p. The compares are not all the same way round, so a NaN coordinate is taken
-// into min y / min z / max z but not into min x / max x / max y.
 // @gow1 002d2b68 @gow2 001f5608
 void bounds_add_point(be<f32>* box, const be<f32>* p) {
     box[0] = (f32(p[0]) < f32(box[0])) ? p[0] : box[0];
@@ -30,7 +20,6 @@ void bounds_add_point(be<f32>* box, const be<f32>* p) {
     box[5] = (f32(box[5]) >= f32(p[2])) ? box[5] : p[2];
 }
 
-// Corner `mask` of the box: bit 2 picks min x (else max x), bit 1 min y, bit 0 min z.
 // @gow1 002d2c64 @gow2 001f5704
 void bounds_corner(be<f32>* out, const be<f32>* box, u32 mask) {
     const be<f32> x = (mask & 4) ? box[0] : box[3];
@@ -41,26 +30,23 @@ void bounds_corner(be<f32>* out, const be<f32>* box, u32 mask) {
     out[2] = z;
 }
 
-// @gow1 002d2cdc @gow2 001f577c  the bounds record itself
+// @gow1 002d2cdc @gow2 001f577c
 u8* bounds_record() {
     return g_00810638;
 }
 
-// The box's min and max written as two vec3s.
 // @gow1 002d2cfc @gow2 001f579c
 void bounds_write(const be<f32>* box, void* stream) {
     component::vec3_write(box, static_cast<core::Stream*>(stream));
     component::vec3_write(box + 3, static_cast<core::Stream*>(stream));
 }
 
-// The box's min and max read as two vec3s.
 // @gow1 002d2da4 @gow2 001f5844
 void bounds_read(be<f32>* box, core::Reader* r) {
     core::read_vec3(box, r);
     core::read_vec3(box + 3, r);
 }
 
-// {count = 24, u16 index[24]}: the 12 edges of a box as corner-index pairs.
 // @gow1 002d2df8 @gow2 001f5898
 void* bounds_box_line_indices(void* out) {
     static const u16 kEdges[24] = {0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 2, 6, 3, 7, 1, 5};
@@ -70,15 +56,11 @@ void* bounds_box_line_indices(void* out) {
     return out;
 }
 
-// ---- (none of these is called in GOW1). PPC fsel(a, b, c) = a >= 0 ? b : c (NaN: c);
-// fmadds / fmsubs are fused (one rounding): std::fmaf.
-
 namespace {
 inline f32 fsel(f32 a, f32 b, f32 c) { return a >= 0.0f ? b : c; }
-}  // namespace
+}
 
-// @gow1 002d2eb0 @gow2 001f5950  the point of the box nearest p: each coordinate min(p, max), then max(that, min) (as the
-// compares go: a NaN p gives max, a NaN max or min gives min)
+// @gow1 002d2eb0 @gow2 001f5950
 void bounds_closest_point(be<f32>* out, const be<f32>* box, const be<f32>* p) {
     for (u32 i = 0; i < 3; ++i) {
         const f32 v = p[i], lo = box[i], hi = box[i + 3];
@@ -87,7 +69,7 @@ void bounds_closest_point(be<f32>* out, const be<f32>* box, const be<f32>* p) {
     }
 }
 
-// @gow1 002d2fa4 @gow2 001f5a44  squared distance from p to the box (0 inside): per axis the gap below min, else above max
+// @gow1 002d2fa4 @gow2 001f5a44
 f32 bounds_distance_sq(const be<f32>* box, const be<f32>* p) {
     f32 below[3], above[3];
     for (u32 i = 0; i < 3; ++i) {
@@ -102,8 +84,7 @@ f32 bounds_distance_sq(const be<f32>* box, const be<f32>* p) {
     return s;
 }
 
-// @gow1 002d30c4 @gow2 001f5b64  p inside the box (or on it): every (p - min) * (max - p) >= 0, the first negative one
-// carried through fsel
+// @gow1 002d30c4 @gow2 001f5b64
 bool bounds_contains(const be<f32>* box, const be<f32>* p) {
     const f32 x = (f32(p[0]) - f32(box[0])) * (f32(box[3]) - f32(p[0]));
     const f32 y = (f32(p[1]) - f32(box[1])) * (f32(box[4]) - f32(p[1]));
@@ -113,9 +94,7 @@ bool bounds_contains(const be<f32>* box, const be<f32>* p) {
     return r >= 0.0f;
 }
 
-// @gow1 002d31b8 @gow2 001f5c58  the box through a 3x4 matrix (rows: x, y, z axes, then the translation) as a new
-// axis-aligned box: per output axis, translation + the smaller / larger of each axis' two products, summed
-// in row order; every value is read before out is written (out may be box)
+// @gow1 002d31b8 @gow2 001f5c58
 be<f32>* bounds_transform(be<f32>* out, const be<f32>* box, const be<f32>* m) {
     f32 lo[3], hi[3];
     for (u32 j = 0; j < 3; ++j) {
@@ -141,9 +120,7 @@ be<f32>* bounds_transform(be<f32>* out, const be<f32>* box, const be<f32>* m) {
     return out;
 }
 
-// @gow1 002d3364 @gow2 001f5e04  the plane {n, d} of face `face` (0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z; d = n . corner, the
-// zero terms multiplied in as the PS3 does); any other face gives all zero. The stores and loads keep the
-// PS3 order (out may overlap the box).
+// @gow1 002d3364 @gow2 001f5e04
 be<f32>* bounds_face_plane(be<f32>* out, const be<f32>* box, u32 face) {
     const f32 zero = 0.0f;
     switch (face) {
@@ -209,8 +186,7 @@ be<f32>* bounds_face_plane(be<f32>* out, const be<f32>* box, u32 face) {
     return out;
 }
 
-// @gow1 002d34c8 @gow2 001f5f68  two boxes overlap (or touch): per axis |centre a - centre b| - (extent a + extent b) / 2,
-// the first positive one carried through fsel; true when the result is <= 0
+// @gow1 002d34c8 @gow2 001f5f68
 bool bounds_overlap(const be<f32>* a, const be<f32>* b) {
     constexpr f32 half = 0.5f;
     f32 r[3];
@@ -225,9 +201,7 @@ bool bounds_overlap(const be<f32>* a, const be<f32>* b) {
     return v <= 0.0f;
 }
 
-// @gow1 002d3614 @gow2 001f60b4  the box split in two at its centre along `axis`: lo = {min, max with that coordinate the
-// centre}, hi = {min with it the centre, max}. lo is written before box's max is read again for hi (as on
-// the PS3), so splitting a box into itself keeps the PS3 result.
+// @gow1 002d3614 @gow2 001f60b4
 void bounds_split(const be<f32>* box, u32 axis, be<f32>* lo, be<f32>* hi) {
     f32 centre[3];
     for (u32 i = 0; i < 3; ++i) centre[i] = (f32(box[i + 3]) + f32(box[i])) * 0.5f;
@@ -251,4 +225,4 @@ void bounds_split(const be<f32>* box, u32 axis, be<f32>* lo, be<f32>* hi) {
     hi[4] = hi_max[1];
 }
 
-}  // namespace gowc::assets
+}

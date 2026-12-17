@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - the effects DSP SPU program (see lr1_spu.h), decompiled from the SPU
-// code with tools/spudis.py and checked against it with tools/spuemu.py.
-//
-// Local store is the host's memory (DMA is the identity) except where the program keeps its own copies: the
-// parameter block and the panner come in per job and are never written back, so the job works on copies.
-// The state block (0x1900) is the program's own: +0x04 the reset serial it took, +0x08 nonzero once it is set
-// up (the PPU waits for it), +0x10 the reverb (0x1790), +0x17a0 the send gain ramp, +0x17e0 the placement gain
-// ramp and channel assignment, +0x1840 the output filter (a 4-lane biquad).
 #include "gow1/spu/lr1_spu.h"
 
 #include <bit>
@@ -17,8 +9,7 @@
 
 namespace gowc::spu::lr1 {
 
-// @spu lr1 095a8  dst[i] += the sum of frame i's 4 lanes (((l0 + l1) + l2) + l3) * the gain, the gain kept per
-// frame of 4 (g, g + dg, g + 2dg, g + 3dg, added up in turn) and stepped by 4 dg; returns the gain after
+// @spu lr1 095a8
 f32 mix_sum4(const f32* src, f32* dst, u32 frames, f32 g0, f32 dg) {
     f32 g[4];
     g[0] = g0;
@@ -37,8 +28,7 @@ f32 mix_sum4(const f32* src, f32* dst, u32 frames, f32 g0, f32 dg) {
     return g[0];
 }
 
-// @spu lr1 09768  dst[i] += lane `ch` of frame i * the gain (g, g + dg, g + 2dg, 3dg + g per frame of 4, stepped
-// by 4 dg); returns the gain after
+// @spu lr1 09768
 f32 mix_lane4(const f32* src, f32* dst, u32 frames, s32 ch, f32 g0, f32 dg) {
     f32 g[4];
     g[0] = g0;
@@ -56,8 +46,7 @@ f32 mix_lane4(const f32* src, f32* dst, u32 frames, s32 ch, f32 g0, f32 dg) {
     return g[0];
 }
 
-// @spu lr1 088a0  the sends: the reverb's output into the fx buses by the send gains (the 4-lane output summed,
-// a quarter of the gain each lane)
+// @spu lr1 088a0
 void mix_sends(GainRamp& r, const Info& info, f32* const* buses, u32 count, u32 frames) {
     for (u32 i = 0; i < count; ++i) {
         if (r.gain[i] == 0.0f && r.step[i] == 0.0f) continue;
@@ -69,8 +58,7 @@ void mix_sends(GainRamp& r, const Info& info, f32* const* buses, u32 count, u32 
     }
 }
 
-// @spu lr1 09910  the reverb's output into the speakers by the placement gains: each speaker of the layout
-// gets its assigned lane; the LFE the lane of the loudest speaker (when it has one)
+// @spu lr1 09910
 void mix_speakers(PlaceRamp& r, const Info& info, f32* const* out, u32 mask, u32 frames) {
     if (info.lanes <= 3) {
         for (u32 i = 0; i < 8; ++i) {
@@ -99,8 +87,7 @@ void mix_speakers(PlaceRamp& r, const Info& info, f32* const* out, u32 mask, u32
     r.gain[7] = mix_lane4(info.out, out[7], frames, lfe_ch, r.gain[7], r.step[7]);
 }
 
-// @spu lr1 09c08  48000 frames rounded to the block, then the 16 delay lines (in frames + 6, rodata 0xee50), each
-// 128-byte aligned; in bytes
+// @spu lr1 09c08
 u32 delay_memory_size(u32 block_frames) {
     static constexpr f32 kDelayLines[16] = {601, 691, 773, 839, 919, 997, 1061, 1093,
                                             1129, 1151, 1171, 1187, 1237, 1289, 1361, 1447};
@@ -109,7 +96,7 @@ u32 delay_memory_size(u32 block_frames) {
     return size;
 }
 
-// @spu lr1 087e8  the send gains: on the first block the targets, else the step that reaches them over the block
+// @spu lr1 087e8
 void send_setup(const be<f32>* levels, GainRamp& r, const Info& info, const Ctx& ctx) {
     if (ctx.first) {
         for (u32 i = 0; i < 8; ++i) {
@@ -121,9 +108,7 @@ void send_setup(const be<f32>* levels, GainRamp& r, const Info& info, const Ctx&
     for (u32 i = 0; i < 8; ++i) r.step[i] = (f32(levels[i]) - f32(r.gain[i])) * info.inv_frames;
 }
 
-// @spu lr1 08ac0  the placement's speaker gains: a placement not computed yet (marker 0xe4969569 at +0x18) is
-// turned into them in place (the job's copy of the parameters): the speakers' lanes from pan::assign (4-lane
-// output), the panner's gains times level_a, the LFE level_a * level_b; then ramped as the sends
+// @spu lr1 08ac0
 void place_setup(snd::EffectPlacement& pl, PlaceRamp& r, const Info& info, const Ctx& ctx) {
     if (f32(pl.marker) == std::bit_cast<f32>(0xe4969569u)) {
         if (info.lanes > 3) pan::assign(*ctx.panner, pl, 4, r.channel);
@@ -137,18 +122,13 @@ void place_setup(snd::EffectPlacement& pl, PlaceRamp& r, const Info& info, const
 
 namespace {
 
-// the job's local store: its copies of the parameter block and the panner, and its heap (the SPU's free
-// local store; the reverb takes about 30 KB of it a block)
 alignas(128) u8 g_params_copy[sizeof(snd::Lr1SpuParams)];
 alignas(128) u8 g_heap_memory[0x30000];
 snd::nsynth::Panner g_panner_copy;
 
-}  // namespace
+}
 
-// @spu lr1 0bcd8 (main: the buffers, the heap, the copies) -> 0c310 (the driver)  one bus effect's block: on a
-// reset (the PPU bumped reset_serial) the reverb starts over (first block: gains jump, oscillators set up);
-// the reverb into a 4-lane buffer, out into the fx buses by the send gains, through the effect's filter and
-// into the speakers by the placement
+// @spu lr1 0bcd8
 void job(const Job& j) {
     std::memcpy(g_params_copy, j.params, sizeof(g_params_copy));
     g_panner_copy = *j.panner;
@@ -170,7 +150,7 @@ void job(const Job& j) {
     info.channels = 4;
     info.lanes = 4;
     info.rate = 48000;
-    info.inv_rate = fbits(0x37aec33e);   // 1 / 48000
+    info.inv_rate = fbits(0x37aec33e);
     info.inv_frames = div(1.0f, f32(kBlockFrames));
     info.block_time = f32(kBlockFrames) * info.inv_rate;
     info.bytes = kBlockFrames * 4;
@@ -189,4 +169,4 @@ void job(const Job& j) {
     free_high(heap, 0x1000);
 }
 
-}  // namespace gowc::spu::lr1
+}

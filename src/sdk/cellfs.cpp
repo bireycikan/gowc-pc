@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - the PS3 file system (cellFs) on Windows.
-//
-// PS3 paths map to the player's game copy and host folders:
-//   /dev_bdvd/...   the disc: the player's copy (platform/game_copy.h), a folder or a decrypted .iso (read through
-//                   sdk/iso_image.h); read-only
-//   /app_home/...   the disc's PS3_GAME/USRDIR (where the executables live)
-//   /dev_hdd0/...   userdata/dev_hdd0 next to the exe (saves, caches: the only writable place)
-// Opening anything on the disc for writing fails with CELL_EROFS: the port never modifies the copy.
-// A copy dumped to a FAT32 drive has its big files split into .66600, .66601, ... pieces; they read as one file.
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -23,7 +14,7 @@ constexpr int kHostOCreat  = O_CREAT;
 constexpr int kHostOExcl   = O_EXCL;
 constexpr int kHostOTrunc  = O_TRUNC;
 constexpr int kHostOAppend = O_APPEND;
-}  // namespace
+}
 #undef O_RDONLY
 #undef O_WRONLY
 #undef O_RDWR
@@ -66,7 +57,6 @@ constexpr s32 O_WRONLY = 1, O_RDWR = 2, O_ACCMODE = 3, O_CREAT = 0x40, O_EXCL = 
 
 namespace {
 
-// the disc image, when the copy is an .iso (its file tree read on first use)
 const iso::Image* disc_image() {
     static const iso::Image* img = []() -> const iso::Image* {
         const game_copy::Location& l = game_copy::location();
@@ -83,7 +73,6 @@ const iso::Image* disc_image() {
     return img;
 }
 
-// (PC feature) the folder the launcher set in gowc.ini ("userdata="), else userdata beside the exe
 fs::path user_root() {
     static fs::path root = gowc::platform::gowc_ini::userdata_folder();
     return root;
@@ -91,15 +80,13 @@ fs::path user_root() {
 
 fs::path from_utf8(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 
-// where a PS3 path is: a host file or folder, or a file or folder in the disc image
 struct Target {
-    fs::path host;                       // (not in the image)
-    bool in_image = false;               // on the disc image: `entry` is it, null when it isn't there
+    fs::path host;
+    bool in_image = false;
     const iso::Entry* entry = nullptr;
-    bool ro = false;                     // on the disc
+    bool ro = false;
 };
 
-// a disc path made plain: '/'-separated, no empty or "." parts, ".." taken back (never above the disc)
 std::string clean(const std::string& rel) {
     std::vector<std::string> parts;
     size_t s = 0;
@@ -140,7 +127,6 @@ bool map_path(const char* ps3, Target& t) {
             t.entry = disc_image() ? disc_image()->find(rel) : nullptr;
             return true;
         }
-        // (a flat copy holds PS3_GAME's contents itself)
         if (l.flat && rel.size() >= 8 && _strnicmp(rel.c_str(), "PS3_GAME", 8) == 0 && (rel.size() == 8 || rel[8] == '/'))
             rel.erase(0, rel.size() == 8 ? 8 : 9);
 #ifdef _WIN32
@@ -163,8 +149,6 @@ bool map_path(const char* ps3, Target& t) {
     return false;
 }
 
-// A PS3 dump made to a FAT32 drive splits every file over 4 GB into pieces named <file>.66600, <file>.66601, ...
-// (both games' .psarc archives are). Whether `name` is such a piece (*first: the .66600 one).
 bool is_split_piece(const std::string& name, bool* first) {
     const size_t n = name.size();
     if (n < 7 || name.compare(n - 6, 4, ".666") != 0 || !isdigit(u8(name[n - 2])) || !isdigit(u8(name[n - 1])))
@@ -173,7 +157,6 @@ bool is_split_piece(const std::string& name, bool* first) {
     return true;
 }
 
-// the pieces of `p` in order, empty when there are none
 std::vector<fs::path> split_pieces(const fs::path& p) {
     std::vector<fs::path> out;
     for (int i = 0; i < 100; ++i) {
@@ -190,7 +173,7 @@ std::vector<fs::path> split_pieces(const fs::path& p) {
 
 #ifdef _WIN32
 using HostFd = HANDLE;
-static const HostFd kInvalidFd = INVALID_HANDLE_VALUE;   // (not constexpr: INVALID_HANDLE_VALUE is a cast)
+static const HostFd kInvalidFd = INVALID_HANDLE_VALUE;
 inline void close_host_fd(HostFd h) { CloseHandle(h); }
 inline HostFd iso_handle_to_fd(void* h) { return HANDLE(h); }
 inline void* fd_to_iso_handle(HostFd h) { return h; }
@@ -210,21 +193,21 @@ struct Piece {
 struct File {
     HostFd h = kInvalidFd;
     bool dir = false;
-    const iso::Entry* entry = nullptr;          // a file in the disc image (h is a handle on the image)
-    std::vector<Piece> pieces;                  // a file split into pieces (h unused)
+    const iso::Entry* entry = nullptr;
+    std::vector<Piece> pieces;
     u64 split_size = 0;
-    u64 pos = 0;                                // the read position of an image file or a split one
+    u64 pos = 0;
     struct Name {
-        std::string name;                       // UTF-8
+        std::string name;
         bool dir;
     };
-    std::vector<Name> entries;                  // directories: listing taken at open
+    std::vector<Name> entries;
     size_t next = 0;
     bool dot_done = false, dotdot_done = false;
 };
 
 std::mutex g_lock;
-std::vector<File*> g_files(256, nullptr);   // fd 0..2 are reserved like on the PS3
+std::vector<File*> g_files(256, nullptr);
 
 s32 new_fd(File* f) {
     std::lock_guard lk(g_lock);
@@ -242,7 +225,6 @@ File* get(s32 fd) {
     return fd >= 0 && size_t(fd) < g_files.size() ? g_files[fd] : nullptr;
 }
 
-// opens the pieces of a split file; false (nothing left open) if one can't be opened
 bool open_split(File* f, const std::vector<fs::path>& parts) {
     for (const fs::path& q : parts) {
 #ifdef _WIN32
@@ -275,7 +257,6 @@ bool open_split(File* f, const std::vector<fs::path>& parts) {
     return true;
 }
 
-// reads n bytes at off across the pieces; the bytes read, or -1 on an error
 int64_t read_split(const File* f, u64 off, void* buf, u64 n) {
     auto* out = static_cast<u8*>(buf);
     u64 total = 0;
@@ -335,12 +316,11 @@ u64 unix_time(const FILETIME& ft) {
 }
 #endif
 
-}  // namespace
+}
 
-// (PC feature: platform/trophies.cpp keeps the trophies there too)
 std::filesystem::path user_data_root() { return user_root(); }
 
-}  // namespace gowc::ps3
+}
 
 using namespace gowc;
 using namespace gowc::ps3;
@@ -503,7 +483,7 @@ s32 cellFsWrite(s32 fd, const void* buf, u64 nbytes, be<u64>* nwrite) {
 s32 cellFsLseek(s32 fd, s64 offset, s32 whence, be<u64>* pos) {
     File* f = get(fd);
     if (!f || f->dir) return CELL_EBADF;
-    if (whence < 0 || whence > 2) return CELL_EINVAL;   // SEEK_SET, SEEK_CUR, SEEK_END
+    if (whence < 0 || whence > 2) return CELL_EINVAL;
     if (f->entry || !f->pieces.empty()) {
         const u64 size = f->entry ? f->entry->size : f->split_size;
         const s64 base = whence == 0 ? 0 : whence == 1 ? s64(f->pos) : s64(size);
@@ -645,7 +625,7 @@ s32 cellFsOpendir(const char* path, be<s32>* fd) {
             std::error_code e2;
             const bool is_dir = e.is_directory(e2);
             bool first = false;
-            if (!is_dir && is_split_piece(name, &first)) {   // a split file is listed once, by its own name
+            if (!is_dir && is_split_piece(name, &first)) {
                 if (!first) continue;
                 name.resize(name.size() - 6);
             }
@@ -738,7 +718,7 @@ s32 cellFsGetFreeSize(const char* path, be<u32>* block_size, be<u64>* block_coun
     Target t;
     if (!map_path(path, t)) return CELL_ENOENT;
     *block_size = 4096;
-    if (t.ro) {   // the disc: nothing free
+    if (t.ro) {
         *block_count = 0;
         return CELL_OK;
     }
@@ -749,7 +729,6 @@ s32 cellFsGetFreeSize(const char* path, be<u32>* block_size, be<u64>* block_coun
     return CELL_OK;
 }
 
-// Asynchronous reads: one worker thread per request is plenty for a game that keeps a few in flight.
 // @sdk cellFsAioInit
 s32 cellFsAioInit(const char*) { return CELL_OK; }
 
@@ -802,6 +781,6 @@ s32 cellFsAioRead(CellFsAio* aio, be<s32>* id, void (*func)(CellFsAio* aio, s32 
 }
 
 // @sdk cellFsAioCancel
-s32 cellFsAioCancel(s32) { return CELL_EINVAL; }   // requests run to completion immediately
+s32 cellFsAioCancel(s32) { return CELL_EINVAL; }
 
-}  // extern "C"
+}

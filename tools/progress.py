@@ -1,13 +1,3 @@
-"""SuperMedo GoW Collection decomp: progress report.
-
-Scans src/ for address tags "// @gow1 XXXXXXXX" / "@gow2 XXXXXXXX" (decompiled) and "@lib gow1 XXXXXXXX"
-(SDK library functions replaced by a PC implementation) and compares with work/<game>/functions.tsv. One line
-may carry tags of both games (`// @gow1 001f3a20 @gow2 00148c10`: GOW1 code that is also GOW2 code).
-"@gow2-open Y" / "@lib gow2-open Y" (tools/gow2_tag.py) mark GOW2 functions whose code equals the tagged GOW1
-function but whose callees differ: shown apart, not counted as done.
-usage: progress.py [gow1|gow2|gamesel] [--missing gow1 N]   (list the N largest functions not done yet)
-"@gamesel X" / "@lib gamesel X": GAMESEL.self, the PS3 game-select menu (work/gamesel/functions.tsv).
-"""
 import os
 import re
 import sys
@@ -24,9 +14,6 @@ def load(game):
 
 
 class Quarantine:
-    """work/quarantine.txt: files not integrated yet (left out of the build and the stubs).
-    'dir/' covers a folder, '!file' keeps one file in."""
-
     def __init__(self):
         self.dirs, self.files, self.keep = [], set(), set()
         try:

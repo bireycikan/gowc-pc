@@ -1,4 +1,3 @@
-# CMake cross-compilation toolchain for gowc-pc using llvm-mingw (x86_64-w64-mingw32, UCRT).
 set(CMAKE_SYSTEM_NAME Windows)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
 
@@ -19,9 +18,4 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-# Match MSYS2 CLANG64's Windows 10 target macros (llvm-mingw defaults _WIN32_WINNT lower,
-# which hides Win8+ APIs like GetCurrentThreadStackLimits used in src/sdk/ps3_sync.cpp).
 add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00)
-
-
-

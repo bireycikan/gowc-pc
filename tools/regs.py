@@ -1,14 +1,10 @@
-"""SuperMedo GoW Collection decomp: list the frame_register (0x1b6db0) calls of a function: name and the
-native function its OPD value points to (or the data word, when the value is loaded through one).
-
-usage: regs.py gow1 0xADDR"""
 import re
 import subprocess
 import sys
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 game, addr = sys.argv[1], int(sys.argv[2], 16)
 e = Elf(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'work/bin/GOW1.elf'))

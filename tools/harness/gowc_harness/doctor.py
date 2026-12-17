@@ -1,15 +1,3 @@
-"""Cross-platform host setup check (``gowc-harness doctor`` / MCP ``gowc_doctor``).
-
-Inspects everything a contributor needs before building, launching, and testing
-God of War Collection PC on Windows or Linux, reporting each check as ``ok``,
-``warning``, or ``missing`` with a concrete one-line fix.
-
-Read-only with respect to the player's install, saves, PS3 game copy, and
-container images (``--live`` launches and stops ``gow1`` headless inside the
-repo's own ``build/harness/`` directory on a spare port).
-
-Python 3.9+, standard library only.
-"""
 from __future__ import annotations
 
 import argparse
@@ -64,11 +52,6 @@ _WINDOWS_TOOL_PACKAGES = {
     "ninja": "mingw-w64-clang-x86_64-ninja",
     "zlib": "mingw-w64-clang-x86_64-zlib",
 }
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 
 
 def _normalize_platform(platform_str: str) -> str:
@@ -184,13 +167,7 @@ def _parse_version_tuple(ver: str) -> tuple[int, ...]:
     return tuple(int(p) for p in re.findall(r"\d+", ver))
 
 
-# ---------------------------------------------------------------------------
-# Read-only PS3 game copy inspection (mirrors src/platform/game_copy.cpp)
-# ---------------------------------------------------------------------------
-
-
 def _parse_param_sfo(data: bytes) -> tuple[str, str]:
-    """Parse TITLE_ID and TITLE from a PS3 PARAM.SFO blob."""
     if len(data) < 20 or data[:4] != b"\x00PSF":
         return "", ""
     keys_off, data_off, count = struct.unpack_from("<III", data, 8)
@@ -222,7 +199,6 @@ def _parse_param_sfo(data: bytes) -> tuple[str, str]:
 
 
 def _gtf_header_decrypted(header: bytes) -> bool:
-    """Check the decrypted 1280x720 A8R8G8B8 GTF header (game_copy.cpp:gtf_ok)."""
     if len(header) < 0x2C:
         return False
     width = struct.unpack_from(">H", header, 0x20)[0]
@@ -232,7 +208,6 @@ def _gtf_header_decrypted(header: bytes) -> bool:
 
 
 def _ci_child(parent: Path, name: str) -> Path | None:
-    """Look up ``name`` inside ``parent`` (exact first, then case-insensitive)."""
     exact = parent / name
     if exact.exists():
         return exact
@@ -259,8 +234,6 @@ def _ci_resolve(base: Path, rel: str) -> Path | None:
 
 
 class _IsoReader:
-    """Minimal read-only ISO 9660 / Joliet inspector (mirrors src/sdk/iso_image.cpp)."""
-
     _SECTOR = 2048
 
     def __init__(self, path: Path) -> None:
@@ -397,7 +370,6 @@ class _IsoReader:
 
 
 def _inspect_disc_copy(host_path: Path) -> dict[str, Any]:
-    """Validate a PS3 God of War Collection folder or .iso (strictly read-only)."""
     if host_path.is_file() and host_path.suffix.lower() == ".iso":
         try:
             with _IsoReader(host_path) as iso:
@@ -459,7 +431,6 @@ def _inspect_disc_copy(host_path: Path) -> dict[str, Any]:
             "problem": "path is neither a directory nor an .iso file",
         }
 
-    # Resolve PS3_GAME folder like src/platform/game_copy.cpp:copy_root()
     ps3_game = _ci_child(host_path, "PS3_GAME")
     if ps3_game is not None and ps3_game.is_dir():
         root_dir = ps3_game
@@ -554,14 +525,6 @@ def _inspect_disc_copy(host_path: Path) -> dict[str, Any]:
     return result
 
 
-# ---------------------------------------------------------------------------
-# Windows toolchain detection. find_windows_toolchain() below explains what is
-# missing in detail (shell, packages, CMake version, static zlib); on a real
-# Windows host _windows_checks() then takes the tools the build itself will use
-# from runner.find_windows_toolchain(), so the doctor and `build` never disagree.
-# ---------------------------------------------------------------------------
-
-
 def _find_tool_in_dir(bin_dir: Path | None, tool: str) -> Path | None:
     if bin_dir is None or not bin_dir.is_dir():
         return None
@@ -578,11 +541,6 @@ def find_windows_toolchain(
     which: Callable[[str], str | None] = shutil.which,
     candidate_roots: Sequence[Path] | None = None,
 ) -> dict[str, Any]:
-    """Detect MSYS2 CLANG64, clang++, cmake, ninja, and mingw zlib on Windows.
-
-    Kept behind this single helper so it can be swapped over to
-    ``runner.find_windows_toolchain()`` once Windows runner support lands.
-    """
     env_map = os.environ if env is None else env
     msystem = env_map.get("MSYSTEM", "").strip()
     in_clang64_shell = msystem.upper() == "CLANG64"
@@ -624,7 +582,6 @@ def find_windows_toolchain(
             if base:
                 _add_root(Path(base) / "msys64")
 
-    # Also infer MSYS2 root from clang++ or pacman on PATH.
     for probe_bin in ("clang++", "pacman"):
         found = which(probe_bin)
         if found:
@@ -655,7 +612,6 @@ def find_windows_toolchain(
             clang64_dir = c64
             break
 
-    # Direct MINGW_PREFIX=/clang64 fallback when running inside MSYS2 Python.
     if clang64_dir is None:
         mingw_prefix = env_map.get("MINGW_PREFIX", "").strip()
         if mingw_prefix and mingw_prefix.rstrip("/\\").lower().endswith("clang64"):
@@ -715,7 +671,6 @@ def find_windows_toolchain(
 
 
 def _probe_d3d12_windows() -> dict[str, Any] | None:
-    """Cheaply probe D3D12 hardware support via D3D12CreateDevice(..., ppDevice=NULL)."""
     if sys.platform != "win32" or not hasattr(ctypes, "WinDLL"):
         return None
 
@@ -727,7 +682,6 @@ def _probe_d3d12_windows() -> dict[str, Any] | None:
             ("Data4", ctypes.c_ubyte * 8),
         ]
 
-    # IID_ID3D12Device = {189819f1-1db6-4b57-be54-1821339b85f7}
     iid_d3d12_device = _GUID(
         0x189819F1,
         0x1DB6,
@@ -756,16 +710,10 @@ def _probe_d3d12_windows() -> dict[str, Any] | None:
     for fl_name, fl_val in (("12_0", 0xC000), ("11_0", 0xB000)):
         hr = int(create_fn(None, fl_val, ctypes.byref(iid_d3d12_device), None))
         last_hr = hr
-        # With ppDevice=NULL, D3D12CreateDevice returns S_FALSE (1) when supported.
         if hr >= 0:
             return {"available": True, "dll": True, "feature_level": fl_name, "hresult": hr}
 
     return {"available": False, "dll": True, "hresult": last_hr}
-
-
-# ---------------------------------------------------------------------------
-# Individual checks
-# ---------------------------------------------------------------------------
 
 
 def _check_python(python_version: tuple[int, int, int]) -> dict[str, Any]:
@@ -830,7 +778,6 @@ def _discover_disc_with_source(
     home: Path,
     runner_mod: Any,
 ) -> tuple[str | None, str | None, str | None]:
-    """Return (raw_disc, source_label, error_message) using runner.discover_disc."""
     local_cfg = repo_root / "tools" / "harness" / "harness.local.json"
     launcher_ini = _launcher_gowc_ini_path(env, is_windows=is_windows, home=home)
 
@@ -1252,11 +1199,6 @@ def _check_mcp_config(repo_root: Path) -> dict[str, Any]:
     )
 
 
-# ---------------------------------------------------------------------------
-# Windows-only checks
-# ---------------------------------------------------------------------------
-
-
 def _windows_checks(
     *,
     env: Mapping[str, str],
@@ -1267,7 +1209,6 @@ def _windows_checks(
 ) -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
     tc = find_windows_toolchain(env=env, which=which, candidate_roots=windows_msys2_roots)
-    # On a real Windows host (no test-injected roots), report the exact clang++ / cmake / ninja that `build` will run.
     if windows_msys2_roots is None and os.name == "nt":
         try:
             from . import runner as _runner
@@ -1280,7 +1221,6 @@ def _windows_checks(
                 if (build_tc.get("tools") or {}).get(tool):
                     tc["tools"][tool] = build_tc["tools"][tool]
 
-    # 1. MSYS2 + CLANG64 environment
     msys2_root = tc["msys2_root"]
     clang64_dir = tc["clang64_dir"]
     msystem = tc["msystem"]
@@ -1337,7 +1277,6 @@ def _windows_checks(
             )
         )
 
-    # 2. clang++, cmake, ninja, mingw zlib
     tools = tc["tools"]
     zlib = tc["zlib"]
     missing_items: list[str] = []
@@ -1410,7 +1349,6 @@ def _windows_checks(
             )
         )
 
-    # 3. Direct3D 12 GPU/driver (cheap probe; skip if unavailable)
     if probe_d3d12 is not None:
         try:
             d3d = probe_d3d12()
@@ -1457,11 +1395,6 @@ def _windows_checks(
                 )
 
     return checks
-
-
-# ---------------------------------------------------------------------------
-# Linux-only checks
-# ---------------------------------------------------------------------------
 
 
 def _detect_umu_for_doctor(
@@ -1515,7 +1448,6 @@ def _linux_checks(
 ) -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
 
-    # 1. podman + build container image (read-only; never deletes, builds, or retags)
     podman = which("podman")
     image_name = env.get("GOWC_HARNESS_IMAGE", "").strip() or _DEFAULT_IMAGE_NAME
     if not podman:
@@ -1581,7 +1513,6 @@ def _linux_checks(
                 )
             )
 
-    # 2. gamescope (or xvfb-run)
     gamescope = which("gamescope")
     xvfb_run = which("xvfb-run")
     if gamescope:
@@ -1621,7 +1552,6 @@ def _linux_checks(
             )
         )
 
-    # 3. umu-run & Proton (matching runner.py discovery)
     umu_path = _detect_umu_for_doctor(
         env=env,
         home=home,
@@ -1682,7 +1612,6 @@ def _linux_checks(
             )
         )
 
-    # 4. Harness Wine prefix state (read-only)
     override_pfx = env.get("GOWC_HARNESS_PREFIX", "").strip()
     prefix_path = (
         Path(override_pfx).expanduser().resolve()
@@ -1731,11 +1660,6 @@ def _linux_checks(
             )
 
     return checks
-
-
-# ---------------------------------------------------------------------------
-# Optional --live smoke check
-# ---------------------------------------------------------------------------
 
 
 def _check_live_launch(
@@ -1816,11 +1740,6 @@ def _check_live_launch(
     )
 
 
-# ---------------------------------------------------------------------------
-# Public API
-# ---------------------------------------------------------------------------
-
-
 def run_doctor(
     *,
     live: bool = False,
@@ -1839,7 +1758,6 @@ def run_doctor(
     runner_mod: Any | None = None,
     windows_msys2_roots: Sequence[Path] | None = None,
 ) -> dict[str, Any]:
-    """Run host setup checks and return a structured report dictionary."""
     raw_platform = sys.platform if platform is None else platform
     plat = _normalize_platform(raw_platform)
     is_windows = plat == "windows"
@@ -1945,7 +1863,6 @@ def run_doctor(
 
 
 def format_report(report: Mapping[str, Any]) -> str:
-    """Format a doctor report dict as a readable plain-text summary."""
     plat = report.get("platform", "unknown")
     checks = report.get("checks", [])
     summary = report.get("summary", {})
@@ -1970,11 +1887,6 @@ def format_report(report: Mapping[str, Any]) -> str:
     verdict = "ready" if report.get("ok") else "action required"
     lines.append(f"Summary: {ok_n} ok, {warn_n} warning, {miss_n} missing ({verdict})")
     return "\n".join(lines)
-
-
-# ---------------------------------------------------------------------------
-# CLI integration (gowc-harness doctor)
-# ---------------------------------------------------------------------------
 
 
 def add_cli_arguments(sub: argparse.ArgumentParser) -> None:

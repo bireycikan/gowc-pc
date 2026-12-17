@@ -1,13 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: boost::signals connections and the connection
-// lists event slots keep (see signal.h).
 #include "gow1/assets/signal.h"
 
 #include "gow1/mem/heap.h"
 
 namespace gowc::assets {
 
-// @gow1 002c868c @gow2 0032bf9c  connection::disconnect(): the signal's disconnect callback (once), then every bound
-// object's, the body kept alive meanwhile
+// @gow1 002c868c @gow2 0032bf9c
 void signal_connection_disconnect(SharedHandle* c) {
     auto* body = static_cast<ConnectionBody*>(c->px.get());
     if (!body || !body->signal_disconnect) return;
@@ -21,14 +18,13 @@ void signal_connection_disconnect(SharedHandle* c) {
     if (pn) render::shared_release(pn);
 }
 
-// @gow1 002c8858 @gow2 0032c168 @gow1 002c895c @gow2 0032c26c  ~connection: a controlling connection disconnects, then the body is let go
+// @gow1 002c8858 @gow2 0032c168 @gow1 002c895c @gow2 0032c26c
 void signal_connection_destruct(SharedHandle* c) {
     if (c->flag0) signal_connection_disconnect(c);
     if (render::SharedCount* pn = c->pn.get()) render::shared_release(pn);
 }
 
-// @gow1 002cdd58 @gow2 00331668 @gow1 002cdeb0 @gow2 003317c0  destroy every connection of the list (flagged as clearing first), then
-// its sentinel
+// @gow1 002cdd58 @gow2 00331668 @gow1 002cdeb0 @gow2 003317c0
 void signal_connection_list_clear(ConnectionList* list) {
     list->clearing = 1;
     list->size = 0;
@@ -46,8 +42,6 @@ void signal_connection_list_clear(ConnectionList* list) {
     list->head = nullptr;
 }
 
-// ---- sp_counted_impl_p<basic_connection> (vtable 0x4d99d8): the count block of a connection's body
-
 namespace {
 
 // @gow1 0041e59c @gow2 0046d4d4
@@ -57,7 +51,7 @@ void connection_count_destroy_self(render::SharedCount* self) {
     self->vt = &render::g_shared_count_base_vt;
     mem::free_checked(self);
 }
-// @gow1 0041ec88 @gow2 0046dbc0  dispose: delete the body (its bound-object list freed first)
+// @gow1 0041ec88 @gow2 0046dbc0
 void connection_count_dispose(render::SharedCount* self) {
     auto* body = static_cast<ConnectionBody*>(static_cast<render::SharedCountPtr*>(self)->px.get());
     if (!body) return;
@@ -71,11 +65,10 @@ void connection_count_dispose(render::SharedCount* self) {
         mem::free_checked(n);
         n = next;
     }
-    mem::free_checked(n);   // the sentinel
+    mem::free_checked(n);
     body->bound_head = nullptr;
     mem::free_checked(body);
 }
-// (0x3ae190, shared_count.cpp) destroy: delete this
 void connection_count_destroy(render::SharedCount* self) {
     if (self) self->vt->destroy_self(self);
 }
@@ -87,10 +80,9 @@ const render::SharedCountVt g_connection_count_vt = {   // @gow1 004d99d8 @gow2 
     connection_count_get_deleter,
 };
 
-}  // namespace
+}
 
-// @gow1 002c91b8 @gow2 0032cac8  shared_ptr<basic_connection>::reset(body): a new count block (use 1, weak 1), the old
-// one let go
+// @gow1 002c91b8 @gow2 0032cac8
 void connection_ptr_reset(render::SharedPtr<ConnectionBody>* p, ConnectionBody* body) {
     auto* pn = static_cast<render::SharedCountPtr*>(mem::alloc(0x10));
     pn->vt = &render::g_shared_count_base_vt;
@@ -104,10 +96,7 @@ void connection_ptr_reset(render::SharedPtr<ConnectionBody>* p, ConnectionBody* 
     if (old) render::shared_release(old);
 }
 
-// ---- the assignments: copy-and-swap through a temporary, which is then destroyed with
-// what this connection held. None of them is called.
-
-// @gow1 002c8a60 @gow2 0032c370  connection::operator=(other): px, pn and the controlling flag swapped in
+// @gow1 002c8a60 @gow2 0032c370
 SharedHandle* connection_assign(SharedHandle* self, const SharedHandle* other) {
     SharedHandle tmp;
     shared_handle_copy(&tmp, other);
@@ -124,7 +113,7 @@ SharedHandle* connection_assign(SharedHandle* self, const SharedHandle* other) {
     return self;
 }
 
-// @gow1 002c8e30 @gow2 0032c740  scoped_connection::operator=(other): both flags (controlling, released) swapped in too
+// @gow1 002c8e30 @gow2 0032c740
 SharedHandle* scoped_connection_assign(SharedHandle* self, const SharedHandle* other) {
     SharedHandle tmp;
     shared_handle_copy_flags(&tmp, other);
@@ -133,7 +122,7 @@ SharedHandle* scoped_connection_assign(SharedHandle* self, const SharedHandle* o
     return self;
 }
 
-// @gow1 002c8ff8 @gow2 0032c908  scoped_connection::operator=(const connection&): as above, the new one not released
+// @gow1 002c8ff8 @gow2 0032c908
 SharedHandle* scoped_connection_assign_connection(SharedHandle* self, const SharedHandle* other) {
     SharedHandle tmp;
     shared_handle_copy_clear_flag1(&tmp, other);
@@ -142,11 +131,11 @@ SharedHandle* scoped_connection_assign_connection(SharedHandle* self, const Shar
     return self;
 }
 
-// @gow1 002c92f4 @gow2 0032cc04  connection::add_bound_object(b): appended to the body's bound-object list
+// @gow1 002c92f4 @gow2 0032cc04
 void connection_add_bound_object(SharedHandle* self, const BoundValue* b) {
     auto* body = static_cast<ConnectionBody*>(self->px.get());
     auto* list = reinterpret_cast<ConnectionList*>(body->bound_alloc);
     bound_list_insert_at(list, reinterpret_cast<ConnectionNode*>(body->bound_head.get()), b);
 }
 
-}  // namespace gowc::assets
+}

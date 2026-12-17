@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - the PC settings, see settings.h.
 #include "platform/settings.h"
 
 #ifdef _WIN32
@@ -45,12 +44,11 @@ constexpr Def kDefs[kKeyCount] = {
     {"CameraDistance", 100, 80, 130},
     {"PhotoMode", 0, 0, 1},
     {"ControlPreset", 0, 0, 4},
-    {"CustomButtons", 0x1ac688, 0, 0x1fffff},   // (each action on its own button: 0 1 2 3 4 5 6)
+    {"CustomButtons", 0x1ac688, 0, 0x1fffff},
     {"CustomFlags", 0, 0, 0xff},
-    {"VibrationStrength", 3, 0, 3},   // (PC feature) Max: the games' hits are short pulses, only felt on today's pads at Max
+    {"VibrationStrength", 3, 0, 3},
 };
 
-// values written by name
 const char* const kUpscalerNames[] = {"Off", "DLSS", "FSR"};
 const char* const kUpscaleModeNames[] = {"Native", "Quality", "Balanced", "Performance", "UltraPerformance"};
 const char* const kControlPresetNames[] = {"Classic", "ClassicPlus", "Modern", "Southpaw", "Custom"};
@@ -62,7 +60,6 @@ int value_count(Key k, const char* const** names) {
     if (k == kVibrationStrength) { *names = kVibrationStrengthNames; return 4; }
     return 0;
 }
-// a value as written: a name (any case; DLAA / NativeAA also stand for Native) or a number
 int parse_value(Key k, const char* text) {
     while (*text == ' ' || *text == '\t') ++text;
     char v[32];
@@ -111,7 +108,7 @@ void load() {
         bool known = false;
         for (int k = 0; k < kKeyCount; ++k)
             if (_stricmp(line, kDefs[k].name) == 0) g_val[k] = clamp(Key(k), parse_value(Key(k), eq + 1)), known = true;
-        if (!known) bindings::load_line(line, eq + 1);   // PC controls lines
+        if (!known) bindings::load_line(line, eq + 1);
     }
     std::fclose(f);
 }
@@ -131,11 +128,11 @@ void save() {
         if (const char* n = value_name(Key(k), g_val[k].load())) std::fprintf(f, "%s=%s\r\n", kDefs[k].name, n);
         else std::fprintf(f, "%s=%d\r\n", kDefs[k].name, g_val[k].load());
     }
-    bindings::save_lines(f);   // PC controls (platform/input_bindings.cpp)
+    bindings::save_lines(f);
     std::fclose(f);
 }
 
-}  // namespace
+}
 
 const char* key_name(Key k) { return k >= 0 && k < kKeyCount ? kDefs[k].name : nullptr; }
 int default_value(Key k) { return k >= 0 && k < kKeyCount ? kDefs[k].def : 0; }
@@ -174,8 +171,8 @@ void set(Key k, int v) {
     v = clamp(k, v);
     if (g_val[k].exchange(v) == v) return;
     if (k == kFullscreen && window::fullscreen() != (v != 0)) window::set_fullscreen(v != 0);
-    if (k == kRenderScale) window::set_window_size(uint32_t(1280 * v), uint32_t(720 * v));   // fitted to the screen
+    if (k == kRenderScale) window::set_window_size(uint32_t(1280 * v), uint32_t(720 * v));
     save();
 }
 
-}  // namespace gowc::platform::settings
+}

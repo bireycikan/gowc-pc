@@ -1,4 +1,3 @@
-"""Unit tests for tools/harness/gowc_harness/paths.py."""
 from __future__ import annotations
 
 import os
@@ -12,7 +11,7 @@ HARNESS_ROOT = Path(__file__).resolve().parents[1]
 if str(HARNESS_ROOT) not in sys.path:
     sys.path.insert(0, str(HARNESS_ROOT))
 
-from gowc_harness import paths  # noqa: E402
+from gowc_harness import paths
 
 
 class TestPathsLinux(unittest.TestCase):
@@ -46,7 +45,6 @@ class TestPathsLinux(unittest.TestCase):
 
     @unittest.skipIf(sys.platform == "win32", "POSIX symlinks test")
     def test_x_drive_via_proton_pfx_dosdevices(self) -> None:
-        # Direct Proton puts dosdevices under <prefix>/pfx/dosdevices/.
         pfx = self.tmp / "prefix"
         dos = pfx / "pfx" / "dosdevices"
         dos.mkdir(parents=True)

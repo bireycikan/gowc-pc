@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: asset-name normalisation and the "$/..." data-root
-// path the asset loaders open.
 #include "gow1/assets/asset_path.h"
 
 #include <cstring>
@@ -10,16 +8,15 @@
 
 namespace gowc::assets {
 
-// @gow1 001101f8 @gow2 00206638  a copy of name with every run of '/' and '\\' made one '/', and lower-cased (the "C"
-// locale table)
+// @gow1 001101f8 @gow2 00206638
 string* asset_name_normalize(string* out, const string* name) {
     new (out) string(*name);
     u32 i = 0;
-    s64 prev_sep = -2;   // index of the last separator written
+    s64 prev_sep = -2;
     while (i < out->size()) {
         char* p = out->myptr() + i;
         if (*p == '/' || *p == '\\') {
-            if (s64(i) - 1 == prev_sep) {   // a second separator in a row: dropped
+            if (s64(i) - 1 == prev_sep) {
                 out->erase(i, 1);
                 continue;
             }
@@ -32,9 +29,7 @@ string* asset_name_normalize(string* out, const string* name) {
     return out;
 }
 
-// @gow1 00108de4 @gow2 001e9bfc  (no callers) the other way: a host path as a "$" data path. The normalised path, unless it
-// already starts with '$' (then the name as it was) or is no longer than the data root: with a drive
-// letter ("x:...") "$" + what follows the data root's length, otherwise "$/" + the path
+// @gow1 00108de4 @gow2 001e9bfc
 string* asset_data_path(string* out, const string* name) {
     asset_name_normalize(out, name);
     if (out->size() != 0 && out->data()[0] == '$') {
@@ -56,9 +51,7 @@ string* asset_data_path(string* out, const string* name) {
     return out;
 }
 
-// @gow1 00109c98 @gow2 001eaab0  the path an asset name is opened by: the normalised name, and when that starts with '$'
-// the data root (media::data_root, "/app_home/bp" until set) + '/' + the name from its third character
-// ("$/x" -> "<root>/x")
+// @gow1 00109c98 @gow2 001eaab0
 string* asset_platform_path(string* out, const string* name) {
     asset_name_normalize(out, name);
     if (out->size() == 0 || out->data()[0] != '$') return out;
@@ -71,4 +64,4 @@ string* asset_platform_path(string* out, const string* name) {
     return out;
 }
 
-}  // namespace gowc::assets
+}

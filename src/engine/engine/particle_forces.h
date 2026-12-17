@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the particle force handlers' common
-// code (src/engine/engine/particle_forces.cpp; GOW2's own row: src/gow2/engine/particle_forces2.cpp).
 #pragma once
 #include <cmath>
 
@@ -9,10 +7,8 @@ namespace gowc::engine::forces {
 
 inline be<f32>* f4(u8* p) { return reinterpret_cast<be<f32>*>(p); }
 
-// frsqrte (an estimate on the PS3; exact here)
 inline f32 rsqrt_est(f32 v) { return f32(1.0 / std::sqrt(f64(v))); }
 
-// the sphere grows (half way) to take in (x, y, z)
 inline void sphere_grow(Vec4* s, f32 x, f32 y, f32 z) {
     const f32 cx = s->x, cy = s->y, cz = s->z, r = s->w;
     const f32 dy = y - cy, dx = x - cx, dz = z - cz;
@@ -32,8 +28,6 @@ inline void sphere_grow(Vec4* s, f32 x, f32 y, f32 z) {
     s->y = ny;
 }
 
-// moves n particles (as force_accel_old / force_accel_new) with the acceleration accel(velocity, scratch
-// qword or null); `aged` takes each particle's time from its birth (position w) to t, else the step t
 template <class Accel>
 inline void force_move(bool aged, f32 t, Vec4* out, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst, u8* scratch,
                 s32 pos_qw, s32 vel_qw, s32 n, Accel accel) {
@@ -75,4 +69,4 @@ inline void force_move(bool aged, f32 t, Vec4* out, u8* pos_src, u8* vel_src, u8
     }
 }
 
-}  // namespace gowc::engine::forces
+}

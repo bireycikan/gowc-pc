@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the shadow-volume pass's constants and the GS
-// projection it reads. GOW1's versions are render/render_passes.cpp
-// shadow_volume_constants (0x15046c) and render/view.cpp gs_draw_projection (0x1a20d0); the GOW2 code differs:
-// the projection comes from the packet the view keeps (+0x3b8) with the view's own aspect, the hashes sit at
-// other renderer-state offsets, the camera's dirty flag is or-ed, and a debug switch can turn the camera
-// matrix into a shadow camera first.
 #include <cmath>
 
 #include "gow1/core/crc32.h"
@@ -16,10 +10,10 @@
 #include "gow1/render/view.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_007f0790;   // shadow camera switch (0 in the data: not decoded where it is set)
-extern gowc::be<gowc::u32> g_008226cc;   // its direction sign: 0 -> -1, else 1
-extern gowc::be<gowc::f32> g_0056b8f8;   // its distance along the camera's z row (80.0)
-extern gowc::be<gowc::f32> g_0056b8f4;   // its offset along the camera's x row (0.07)
+extern gowc::be<gowc::u32> g_007f0790;
+extern gowc::be<gowc::u32> g_008226cc;
+extern gowc::be<gowc::f32> g_0056b8f8;
+extern gowc::be<gowc::f32> g_0056b8f4;
 }
 
 namespace gowc::render {
@@ -27,10 +21,9 @@ namespace gowc::render {
 extern u8 g_renderer_state[];
 
 namespace {
-f32 fmadd(f32 a, f32 c, f32 b) { return std::fma(a, c, b); }    // fmadds a*c + b
-f32 fmsub(f32 a, f32 c, f32 b) { return std::fma(a, c, -b); }   // fmsubs a*c - b
+f32 fmadd(f32 a, f32 c, f32 b) { return std::fma(a, c, b); }
+f32 fmsub(f32 a, f32 c, f32 b) { return std::fma(a, c, -b); }
 
-// a parameter's name hash, made on first use (flag at R+0x30000+off, hash at +8)
 u32 name_hash2(u32 off, const char* name) {
     u8* flag = g_renderer_state + 0x30000 + off;
     auto* h = reinterpret_cast<be<u32>*>(flag + 8);
@@ -41,10 +34,8 @@ u32 name_hash2(u32 off, const char* name) {
     return *h;
 }
 
-}  // namespace
+}
 
-// the 0x241488 block (view_update 0x299678 has it too): the camera matrix becomes a camera at Q (the translation moved -/+ 16 B along row 0)
-// looking at P (16 A along row 2): row 2 the unit direction Q -> P, row 0 row 1 x row 2, row 3 Q
 void shadow_camera(engine::Mat4* M) {
     be<f32>* m = M->m;
     const f32 a = f32(g_0056b8f8) * 16.0f;
@@ -76,11 +67,10 @@ void shadow_camera(engine::Mat4* M) {
     m[1] = fmsub(m6, dx, m4 * dz);
 }
 
-// @gow2 002b70d4  the device's aspect
+// @gow2 002b70d4
 f32 gfx_aspect_now() { return gfx_aspect(g_gfx.get()); }
 
-// @gow2 00299040  GS perspective from the packet's camera blob (after +0x30: x, unused, near, far); the aspect
-// is the packet's view's (+0xe8 -> +0x3b0) when above 0, else the device's (GOW1 0x1a20d0 takes a 4:3 flag)
+// @gow2 00299040
 void gs_draw_projection(const u8* cam, u32, engine::Mat4* out) {
     const u8* view = ptr<u8>(*reinterpret_cast<const be<u32>*>(cam + 0xe8));
     const u8* c = cam + 0x30;
@@ -103,11 +93,7 @@ void gs_draw_projection(const u8* cam, u32, engine::Mat4* out) {
     out->m[14] = (near_n * z) / denom;
 }
 
-// @gow2 002411c0  the shadow volume pass's constants (init_passes_7's on_constants, R+0x30748): the projection
-// from the viewport's packet and its first camera's world -> camera matrix: the camera's cached inverse (+0xb0)
-// is rebuilt when its matrix is newer (+0x68 against +0xf0; dirty |= 1). The matrix is the world one when the
-// camera follows a joint (brought up to date first), else its local one; with the switch at 0x7f0790 set it
-// is turned into the shadow camera first. An empty camera ring reads a null camera, as the PS3 code does.
+// @gow2 002411c0
 void shadow_volume_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     auto* viewport = static_cast<View*>(engine::find_named("The_Viewport"));
     engine::Mat4 projection;
@@ -135,4 +121,4 @@ void shadow_volume_constants(u32, const DrawEntry*, u32, u32, ConstWriter* w) {
     const_writer_put64(w, xform_hash, &cam->projection);
 }
 
-}  // namespace gowc::render
+}

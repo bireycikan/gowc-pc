@@ -1,6 +1,4 @@
 {
-  // Launch GOW1 with rendering enabled (not headless), wait for frames to present,
-  // and capture a PNG screenshot of the title screen.
   "name": "screenshot title gow1",
   "description": "Launch gow1 in rendering mode, wait for rendered frames, and capture a screenshot.",
   "game": "gow1",

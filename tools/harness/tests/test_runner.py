@@ -1,4 +1,3 @@
-"""Unit tests for tools/harness/gowc_harness/runner.py (no game binaries required)."""
 from __future__ import annotations
 
 import json
@@ -17,7 +16,7 @@ HARNESS_ROOT = Path(__file__).resolve().parents[1]
 if str(HARNESS_ROOT) not in sys.path:
     sys.path.insert(0, str(HARNESS_ROOT))
 
-from gowc_harness import runner  # noqa: E402
+from gowc_harness import runner
 
 
 def _free_port() -> int:
@@ -27,8 +26,6 @@ def _free_port() -> int:
 
 
 class _FakeHarnessServer:
-    """Tiny TCP JSON-lines server implementing ping and quit."""
-
     def __init__(self, port: int, *, start_delay: float = 0.0, reply_pong: bool = True) -> None:
         self.port = port
         self.start_delay = start_delay
@@ -94,8 +91,6 @@ class _FakeHarnessServer:
 
 
 class _IsolatedHarnessTestCase(unittest.TestCase):
-    """Redirect all runner paths to a temporary directory for complete isolation."""
-
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="gowc_harness_test_")
         self.tmp = Path(self._tmp.name)
@@ -184,7 +179,6 @@ class TestDiscDiscovery(_IsolatedHarnessTestCase):
         )
         self.local_cfg.write_text(json.dumps({"disc": "/from/local/json"}), encoding="utf-8")
 
-        # 1. Env var wins over local json and launcher ini.
         got = runner.discover_disc(
             env={"GOWC_HARNESS_DISC": "/from/env"},
             local_config=self.local_cfg,
@@ -192,7 +186,6 @@ class TestDiscDiscovery(_IsolatedHarnessTestCase):
         )
         self.assertEqual(got, "/from/env")
 
-        # 2. Local json wins over launcher ini when env var absent.
         got = runner.discover_disc(
             env={},
             local_config=self.local_cfg,
@@ -200,7 +193,6 @@ class TestDiscDiscovery(_IsolatedHarnessTestCase):
         )
         self.assertEqual(got, "/from/local/json")
 
-        # 3. Launcher gowc.ini used when neither env nor local json present.
         self.local_cfg.unlink()
         got = runner.discover_disc(
             env={},
@@ -209,7 +201,6 @@ class TestDiscDiscovery(_IsolatedHarnessTestCase):
         )
         self.assertEqual(got, r"Z:\from\launcher\ini")
 
-        # 4. Raises clear error when none exist.
         ini_path.unlink()
         with self.assertRaises(RuntimeError) as ctx:
             runner.discover_disc(
@@ -261,9 +252,7 @@ class TestEnvComposition(unittest.TestCase):
         self.assertEqual(runner.compose_game_env(port=28771, fps=45, base_env={})["GOWC_FPS_LIMIT"], "45")
         for off in (0, None):
             self.assertNotIn("GOWC_FPS_LIMIT", runner.compose_game_env(port=28771, fps=off, base_env={}))
-        # the null renderer draws nothing: headless runs stay unpaced
         self.assertNotIn("GOWC_FPS_LIMIT", runner.compose_game_env(port=28771, headless=True, base_env={}))
-        # an inherited value never leaks; an explicit extra_env one wins
         self.assertEqual(
             runner.compose_game_env(port=28771, fps=0, base_env={"GOWC_FPS_LIMIT": "5"}).get("GOWC_FPS_LIMIT"), None
         )
@@ -276,7 +265,6 @@ class TestEnvComposition(unittest.TestCase):
         self.assertEqual(runner.compose_game_env(port=28771, base_env={})["GOWC_MUTE"], "1")
         self.assertEqual(runner.compose_game_env(port=28771, headless=True, base_env={})["GOWC_MUTE"], "1")
         self.assertNotIn("GOWC_MUTE", runner.compose_game_env(port=28771, audio=True, base_env={}))
-        # an inherited shell value never leaks in; an explicit extra_env one wins
         self.assertNotIn("GOWC_MUTE", runner.compose_game_env(port=28771, audio=True, base_env={"GOWC_MUTE": "1"}))
         self.assertEqual(
             runner.compose_game_env(port=28771, extra_env={"GOWC_MUTE": "0"}, base_env={})["GOWC_MUTE"], "0"
@@ -298,7 +286,6 @@ class TestEnvComposition(unittest.TestCase):
         self.assertEqual(env["GOWC_FIXED_STEP"], "1")
         self.assertEqual(env["GOWC_SHOT"], "60")
         self.assertEqual(env["CUSTOM_VAR"], "abc")
-        # Caller extra_env overrides default flag.
         self.assertEqual(env["GOWC_HARNESS_PAUSED"], "0")
 
 
@@ -307,7 +294,6 @@ class TestStateAndRunning(_IsolatedHarnessTestCase):
         port = _free_port()
         self.assertIsNone(runner.running(port))
 
-        # Write state for a process that has already exited.
         proc = self._spawn_sleeper("pass")
         proc.wait(timeout=5.0)
         runner._write_state(
@@ -339,7 +325,6 @@ class TestStateAndRunning(_IsolatedHarnessTestCase):
         srv = _FakeHarnessServer(port)
         srv.start()
         try:
-            # Give server thread a brief moment to bind.
             deadline = time.monotonic() + 2.0
             while time.monotonic() < deadline:
                 st2 = runner.running(port)
@@ -435,7 +420,6 @@ class TestStop(_IsolatedHarnessTestCase):
 
     def test_stop_graceful_tcp_quit(self) -> None:
         port = _free_port()
-        # Dummy child runs a TCP server and exits 0 upon receiving {"cmd":"quit"}.
         child_code = f"""
 import json, socket, sys
 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -456,7 +440,6 @@ s.close()
 sys.exit(0)
 """
         proc = self._spawn_sleeper(child_code)
-        # Wait until child's server answers ping.
         deadline = time.monotonic() + 5.0
         while time.monotonic() < deadline and not runner._ping_harness(port, timeout=0.2):
             time.sleep(0.05)
@@ -514,15 +497,12 @@ class TestPrepareRunDir(_IsolatedHarnessTestCase):
         self.assertIn("WindowHeight=720", settings_text)
         self.assertIn("VSync=0", settings_text)
 
-        # User edits to settings.ini must not be overwritten on subsequent launches.
         settings_path.write_text("Fullscreen=0\nWindowWidth=800\n", encoding="utf-8")
         runner._prepare_run_dir("gow1", "/run/media/test/GOWC")
         self.assertIn("WindowWidth=800", settings_path.read_text(encoding="utf-8"))
 
 
 class TestLaunchIni(_IsolatedHarnessTestCase):
-    """launch(ini={...}) adds the launcher's gowc.ini lines (platform/gowc_ini.h) to the run directory's gowc.ini."""
-
     def test_check_ini_accepts_the_launcher_keys(self) -> None:
         self.assertEqual(
             runner.check_ini({"Language": 4, "enter_button": "0", "userdata": "saves/a"}),
@@ -551,14 +531,11 @@ class TestLaunchIni(_IsolatedHarnessTestCase):
         rdir, _ = runner._prepare_run_dir("gow1", "/tmp/disc", ini={"language": "4", "enter_button": "0"})
         text = (rdir / "gowc.ini").read_bytes().decode("utf-8")
         self.assertTrue(text.endswith("updates=off\r\nlanguage=4\r\nenter_button=0\r\n"), text)
-        # the next launch without ini goes back to the defaults
         runner._prepare_run_dir("gow1", "/tmp/disc")
         self.assertNotIn("language=", (rdir / "gowc.ini").read_text(encoding="utf-8"))
 
 
 class TestLaunchSize(_IsolatedHarnessTestCase):
-    """launch(size="WxH") sets the off-screen gamescope output and the seeded window size."""
-
     def test_parse_size(self) -> None:
         self.assertEqual(runner.parse_size("3440x1440"), (3440, 1440))
         self.assertEqual(runner.parse_size(" 5120X1440 "), (5120, 1440))
@@ -570,7 +547,6 @@ class TestLaunchSize(_IsolatedHarnessTestCase):
     def test_window_size_for_launch(self) -> None:
         self.assertEqual(runner.window_size_for((3440, 1440), visible=False), (3440, 1440))
         self.assertEqual(runner.window_size_for((3440, 1440), visible=True), (3440, 1440))
-        # a plain off-screen launch resets a size left by an earlier --size launch
         self.assertEqual(runner.window_size_for(None, visible=False), runner.DEFAULT_SIZE)
         self.assertIsNone(runner.window_size_for(None, visible=True))
 
@@ -579,13 +555,12 @@ class TestLaunchSize(_IsolatedHarnessTestCase):
         (self.cmake_dir / "gow1.exe").write_bytes(b"MZfakeexe")
         rdir, _ = runner._prepare_run_dir("gow1", "/tmp/disc", size=(3440, 1440))
         settings_path = rdir / "settings.ini"
-        text = settings_path.read_bytes().decode("utf-8")  # keep the CRLFs the game writes
+        text = settings_path.read_bytes().decode("utf-8")
         self.assertIn("WindowWidth=3440\r\n", text)
         self.assertIn("WindowHeight=1440\r\n", text)
         self.assertNotIn("WindowWidth=1280", text)
         self.assertIn("VSync=0", text)
 
-        # A later sized launch replaces only the window keys (once each); the game's other settings stay.
         settings_path.write_text(
             "Fullscreen=0\r\nWindowWidth=3440\r\nAspectRatio=21:9\r\nWindowWidth=99\r\nBind.Cross=Space\r\n",
             encoding="utf-8",
@@ -597,7 +572,6 @@ class TestLaunchSize(_IsolatedHarnessTestCase):
             ["Fullscreen=0", "WindowWidth=5120", "AspectRatio=21:9", "Bind.Cross=Space", "WindowHeight=1440", ""],
         )
 
-        # Without size the file is left alone.
         runner._prepare_run_dir("gow1", "/tmp/disc")
         self.assertIn("WindowWidth=5120", settings_path.read_text(encoding="utf-8"))
 
@@ -641,11 +615,8 @@ class TestLaunchSize(_IsolatedHarnessTestCase):
 
 
 class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
-    """Findings #1 and #2: never signal unrelated processes, protect shared prefixes & ancestors."""
-
     @unittest.skipIf(sys.platform == "win32", "Linux /proc identity test")
     def test_missing_proc_starttime_not_trusted_or_signaled(self) -> None:
-        # Exact reproduction from report #2: state file without proc_starttime pointing at a live process.
         port = _free_port()
         unrelated = self._spawn_sleeper()
         runner._write_state(
@@ -661,7 +632,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         self.assertFalse(runner._state_path(port).is_file())
         self.assertIsNone(unrelated.poll())
 
-        # Rewrite and verify stop() also refuses to signal it.
         runner._write_state(
             port,
             {
@@ -729,7 +699,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         pfx = self.prefix_dir
         (pfx / "drive_c").mkdir(parents=True)
 
-        # Fake Proton with a wineserver script that logs calls instead of killing anything.
         proton_dir = self.tmp / "FakeProton"
         ws_path = proton_dir / "files" / "bin" / "wineserver"
         ws_path.parent.mkdir(parents=True)
@@ -740,7 +709,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         )
         ws_path.chmod(0o755)
 
-        # Dummy harness-like process in the shared prefix (named umu-run so _looks_like_harness_process matches).
         fake_umu = self.tmp / "umu-run"
         fake_umu.write_text(
             f"#!{sys.executable}\nimport time\ntime.sleep(60)\n",
@@ -766,14 +734,12 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         runner._write_state(port1, self._make_state(proc1, port1, prefix=str(pfx), proton=str(proton_dir)))
         runner._write_state(port2, self._make_state(proc2, port2, prefix=str(pfx), proton=str(proton_dir)))
 
-        # Stop instance 1 while instance 2 is still alive on the same prefix.
         self.assertTrue(runner.stop(port1))
         proc1.wait(timeout=3.0)
         self.assertFalse(ws_log.exists(), "wineserver -k must NOT run while port2 is still alive on prefix")
         self.assertIsNone(proc2.poll(), "instance 2 must stay alive")
         self.assertIsNone(leftover.poll(), "shared prefix processes must stay alive while port2 runs")
 
-        # Now stop instance 2 (the last instance on the prefix): wineserver -k and sweep SHOULD run.
         self.assertTrue(runner.stop(port2))
         proc2.wait(timeout=3.0)
         self.assertTrue(ws_log.is_file(), "wineserver -k should run once no other instance shares prefix")
@@ -788,7 +754,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         env = dict(os.environ)
         env["WINEPREFIX"] = str(pfx)
 
-        # 1. Arbitrary python and sh processes with WINEPREFIX must NOT match.
         unrelated_py = self._spawn_sleeper("import time; time.sleep(60)", env=env)
         unrelated_sh = subprocess.Popen(
             ["/bin/sh", "-c", "sleep 60"],
@@ -800,7 +765,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         )
         self._children.append(unrelated_sh)
 
-        # 2. A harness-looking process (executable named umu-run) SHOULD match.
         fake_umu = self.tmp / "umu-run"
         fake_umu.write_text(f"#!{sys.executable}\nimport time\ntime.sleep(60)\n", encoding="utf-8")
         fake_umu.chmod(0o755)
@@ -820,8 +784,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         self.assertNotIn(unrelated_py.pid, pids)
         self.assertNotIn(unrelated_sh.pid, pids)
 
-        # 3. Ancestor exclusion: even if _looks_like_harness_process returned True for everything,
-        # a child spawned under a parent with WINEPREFIX must never return its parent or itself.
         probe_code = (
             f"import json, sys; sys.path.insert(0, {str(HARNESS_ROOT)!r})\n"
             "from unittest import mock\n"
@@ -829,13 +791,11 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
             "with mock.patch.object(runner, '_looks_like_harness_process', return_value=True):\n"
             f"    print(json.dumps({{'pids': runner._pids_for_prefix({str(pfx)!r}), 'anc': sorted(runner._ancestor_pids())}}))\n"
         )
-        # Spawn parent shell with WINEPREFIX=<pfx> that runs our probe child.
         out = subprocess.check_output(
             ["/bin/sh", "-c", f"exec {sys.executable} -c \"$1\"", "_", probe_code],
             env=env,
             text=True,
         )
-        # Better: do NOT exec so /bin/sh stays as the direct parent with WINEPREFIX=<pfx>!
         out2 = subprocess.check_output(
             ["/bin/sh", "-c", f"echo $$; {sys.executable} -c \"$1\"", "_", probe_code],
             env=env,
@@ -858,21 +818,17 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
         ws_path.write_text(f"#!/bin/sh\necho \"$@ $WINEPREFIX\" >> {str(ws_log)!r}\n", encoding="utf-8")
         ws_path.chmod(0o755)
 
-        # 1. Prefix outside build/harness without GOWC_HARNESS_PREFIX -> refused.
         outside_pfx = self.tmp / "outside_prefix"
         (outside_pfx / "drive_c").mkdir(parents=True)
         with mock.patch.dict(os.environ, {"GOWC_HARNESS_PREFIX": ""}):
             runner._stop_wine_prefix(str(outside_pfx), str(proton_dir), force=False)
         self.assertFalse(ws_log.exists())
 
-        # 2. Same outside prefix when explicitly set via GOWC_HARNESS_PREFIX -> allowed.
         with mock.patch.dict(os.environ, {"GOWC_HARNESS_PREFIX": str(outside_pfx)}):
             runner._stop_wine_prefix(str(outside_pfx), str(proton_dir), force=False)
         self.assertTrue(ws_log.is_file())
         ws_log.unlink()
 
-        # 3. Player's prefix (~/.local/share/gowc-pc/prefix or $XDG_DATA_HOME/gowc-pc/prefix)
-        # MUST NEVER be touched even if GOWC_HARNESS_PREFIX is set to it.
         fake_xdg = self.tmp / "xdg_data"
         player_pfx = fake_xdg / "gowc-pc" / "prefix"
         (player_pfx / "drive_c").mkdir(parents=True)
@@ -887,8 +843,6 @@ class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
 
 
 class TestBuildOutputRedirection(_IsolatedHarnessTestCase):
-    """Finding #3: build() subprocess output must go to stderr, never stdout."""
-
     @unittest.skipIf(sys.platform == "win32", "POSIX build.sh test")
     def test_build_redirects_subprocess_stdout_to_stderr(self) -> None:
         fake_script = self.tmp / "fake_build.sh"
@@ -901,7 +855,6 @@ class TestBuildOutputRedirection(_IsolatedHarnessTestCase):
         )
         fake_script.chmod(0o755)
 
-        # Invoke runner._cli_main(['build', 'gow1']) in a subprocess so real OS fd 1 and fd 2 are captured.
         driver = (
             f"import sys; sys.path.insert(0, {str(HARNESS_ROOT)!r})\n"
             "from pathlib import Path\n"
@@ -916,24 +869,19 @@ class TestBuildOutputRedirection(_IsolatedHarnessTestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0)
-        # fd 1 (stdout) must contain ONLY the JSON result - zero compiler output.
         parsed = json.loads(proc.stdout.strip())
         self.assertEqual(parsed, {"rc": 0, "ok": True, "targets": ["gow1"]})
         self.assertNotIn("Building CXX object", proc.stdout)
-        # fd 2 (stderr) must contain the build script's stdout AND stderr.
         self.assertIn("[1/10] Building CXX object foo.cpp.obj", proc.stderr)
         self.assertIn("compiler warning", proc.stderr)
 
 
 class TestRunnerPathsIntegration(_IsolatedHarnessTestCase):
-    """Finding #8: runner.py delegates host<->game translation to paths.py."""
-
     @unittest.skipIf(sys.platform == "win32", "POSIX symlink dosdevices test")
     def test_to_host_disc_path_uses_dosdevices_and_pfx_dosdevices(self) -> None:
         host_games = self.tmp / "host_home"
         host_games.mkdir()
 
-        # Direct <prefix>/dosdevices/x:
         pfx1 = self.tmp / "pfx_umu"
         (pfx1 / "dosdevices").mkdir(parents=True)
         os.symlink(str(host_games), pfx1 / "dosdevices" / "x:")
@@ -944,7 +892,6 @@ class TestRunnerPathsIntegration(_IsolatedHarnessTestCase):
             )
             self.assertIsNone(runner.to_host_disc_path(r"Q:\Unmapped\BCUS98229", windows_host=False))
 
-        # Proton <prefix>/pfx/dosdevices/x:
         pfx2 = self.tmp / "pfx_proton"
         (pfx2 / "pfx" / "dosdevices").mkdir(parents=True)
         os.symlink(str(host_games), pfx2 / "pfx" / "dosdevices" / "x:")
@@ -956,8 +903,6 @@ class TestRunnerPathsIntegration(_IsolatedHarnessTestCase):
 
 
 class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
-    """Finding #11: per-port run dirs, occupied-port check, and launch lock."""
-
     def test_run_dir_is_keyed_by_port_when_non_default(self) -> None:
         self.assertEqual(runner._run_dir("gow1", runner.DEFAULT_PORT), self.run_root / "gow1")
         self.assertEqual(runner._run_dir("gow1", 28772), self.run_root / "gow1-28772")
@@ -972,7 +917,6 @@ class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
         self.assertTrue(exe1.is_file() and exe2.is_file())
 
     def test_launch_refuses_when_untracked_server_listens_on_port(self) -> None:
-        # Exact reproduction from report #11: server answers on port with NO state file.
         port = _free_port()
         srv = _FakeHarnessServer(port)
         srv.start()
@@ -1008,7 +952,6 @@ class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
         with mock.patch.dict(os.environ, {"GOWC_HARNESS_DISC": str(disc_dir)}), mock.patch.object(
             runner, "_build_linux_launch_cmd", side_effect=_fake_linux_cmd
         ):
-            # 1. Two different ports succeed with distinct run_dir and log.
             info1 = runner.launch(game="gow1", port=p1, headless=True, wait=False)
             info2 = runner.launch(game="gow1", port=p2, headless=True, wait=False)
             try:
@@ -1023,8 +966,6 @@ class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
                 runner.stop(p1, force=True)
                 runner.stop(p2, force=True)
 
-            # 2. Concurrent launches on the SAME port are serialized by _port_lock:
-            #    exactly one succeeds and one raises RuntimeError("already running").
             p3 = _free_port()
             barrier = threading.Barrier(2)
             results: list[dict] = []
@@ -1034,7 +975,7 @@ class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
                 barrier.wait()
                 try:
                     results.append(runner.launch(game="gow1", port=p3, headless=True, wait=False))
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     errors.append(exc)
 
             t1 = threading.Thread(target=_worker)
@@ -1052,10 +993,7 @@ class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
 
 
 class TestEnvLeakPrevention(_IsolatedHarnessTestCase):
-    """Finding #12: strip caller's ambient GOWC_* vars while preserving runner config vars."""
-
     def test_compose_game_env_strips_all_ambient_gowc_vars(self) -> None:
-        # Exact reproduction from report #12.
         base = {
             "PATH": "/usr/bin",
             "GOWC_GOD": "1",
@@ -1072,7 +1010,6 @@ class TestEnvLeakPrevention(_IsolatedHarnessTestCase):
         for leaked in ("GOWC_GOD", "GOWC_PADSCRIPT", "GOWC_KILLHERO", "GOWC_DISC", "GOWC_SHOT", "GOWC_HARNESS_PORT"):
             self.assertNotIn(leaked, env)
 
-        # Explicit extra_env still passes through.
         env2 = runner.compose_game_env(port=28771, base_env=base, extra_env={"GOWC_GOD": "1"})
         self.assertEqual(env2["GOWC_GOD"], "1")
         self.assertNotIn("GOWC_KILLHERO", env2)
@@ -1129,15 +1066,12 @@ class TestEnvLeakPrevention(_IsolatedHarnessTestCase):
             self.assertNotIn("GOWC_GOD", captured_env)
             self.assertNotIn("GOWC_KILLHERO", captured_env)
             self.assertNotIn("GOWC_PADSCRIPT", captured_env)
-            # Finding #21: headless without gamescope/xvfb-run reports a warning.
             self.assertIn("warning", info)
         finally:
             runner.stop(port, force=True)
 
 
 class TestWindowsPathsAndMcpConfig(_IsolatedHarnessTestCase):
-    """Finding #13: Windows platform detection, gowc.ini path, tmp cleanup, .mcp.json & .cmd wrapper."""
-
     def test_is_windows_matches_paths_platforms(self) -> None:
         for plat in ("win32", "cygwin", "msys"):
             with mock.patch.object(sys, "platform", plat):
@@ -1183,8 +1117,6 @@ class TestWindowsPathsAndMcpConfig(_IsolatedHarnessTestCase):
 
 
 class TestHeadlessWarningAndCompatMounts(_IsolatedHarnessTestCase):
-    """Finding #21: headless missing-display warning and STEAM_COMPAT_MOUNTS on BUILD_ROOT."""
-
     @unittest.skipIf(sys.platform == "win32", "Linux launch command test")
     def test_headless_warning_and_build_root_compat_mount(self) -> None:
         fake_umu = self.tmp / "umu-run"
@@ -1209,14 +1141,11 @@ class TestHeadlessWarningAndCompatMounts(_IsolatedHarnessTestCase):
         self.assertEqual(meta["display"], "none")
         self.assertIn("warning", meta)
         self.assertIn("gamescope", meta["warning"])
-        # BUILD_ROOT is under /tmp (outside _COMPAT_VISIBLE_ROOTS), so it must be mounted.
         mounts = env.get("STEAM_COMPAT_MOUNTS", "").split(":")
         self.assertIn(self.build_root.resolve().as_posix(), mounts)
 
 
 class TestRunnerCliEntry(_IsolatedHarnessTestCase):
-    """Verify runner.py works when executed directly as a script."""
-
     def test_direct_script_running_command(self) -> None:
         script = runner.HARNESS_DIR / "gowc_harness" / "runner.py"
         port = _free_port()

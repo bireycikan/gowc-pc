@@ -1,18 +1,10 @@
-"""SuperMedo GoW Collection decomp: finds fn_ placeholders whose code is a byte-for-byte copy (branch
-targets compared as absolute addresses) of a function already decompiled, so the native one can be reused.
-
-usage: dupes.py [gow1|gow2]
-Prints "fn_XXXXXXXX == @<game> YYYYYYYY" for each match. For gow2 the placeholders of src/gow2 and src/engine
-are checked against every GOW2 address tagged anywhere (dual tags on GOW1 functions included); cross-game
-copies are tools/gow2_pair.py's job.
-"""
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
-import progress  # noqa: E402
+from ps3elf import Elf
+import progress
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = sys.argv[1] if len(sys.argv) > 1 else 'gow1'
@@ -37,12 +29,12 @@ def shape(addr):
     for k in range(0, n, 4):
         w = e.u32(addr + k)
         op = w >> 26
-        if op == 18 and not (w & 2):   # b / bl: compare the absolute target
+        if op == 18 and not (w & 2):
             li = w & 0x03fffffc
             if li & 0x02000000:
                 li -= 0x04000000
             w = ('b', (addr + k + li) & 0xffffffff, w & 1)
-        elif op == 16 and not (w & 2):   # bc: relative inside the function, same in a copy
+        elif op == 16 and not (w & 2):
             pass
         out.append(w)
     return tuple(out)

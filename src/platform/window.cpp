@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - the game window (Win32), see window.h.
 #include "platform/window.h"
 
 #ifdef _WIN32
@@ -18,9 +17,9 @@ namespace gowc::platform::window {
 namespace {
 
 constexpr wchar_t kTitle[] = L"God of War — SuperMedo";
-constexpr UINT WM_GOWC_TITLE = WM_APP + 1;      // set_status: update the title on the window thread
-constexpr UINT WM_GOWC_FULLSCREEN = WM_APP + 2; // set_fullscreen: wparam = on
-constexpr UINT WM_GOWC_SIZE = WM_APP + 3;       // set_window_size: wparam = width, lparam = height
+constexpr UINT WM_GOWC_TITLE = WM_APP + 1;
+constexpr UINT WM_GOWC_FULLSCREEN = WM_APP + 2;
+constexpr UINT WM_GOWC_SIZE = WM_APP + 3;
 
 std::atomic<HWND> g_hwnd{nullptr};
 std::atomic<bool> g_failed{false}, g_fullscreen{false}, g_focus{false};
@@ -30,10 +29,8 @@ RECT g_saved_rect{};
 LONG_PTR g_saved_style = 0;
 std::atomic<MessageHook> g_hooks[8];
 std::atomic<void (*)()> g_close{nullptr};
-bool g_offscreen = false;   // PC harness: set once by window_thread before the window exists (see offscreen())
+bool g_offscreen = false;
 
-// PC harness (no PS3 counterpart): where an off-screen window goes, just right of every monitor, so no part of it
-// is ever on a screen. Asked again on every move, in case monitors came or went.
 POINT offscreen_origin() {
     return POINT{GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) + 64,
                  GetSystemMetrics(SM_YVIRTUALSCREEN)};
@@ -68,7 +65,6 @@ void apply_fullscreen(HWND h, bool on) {
     g_fullscreen = on;
 }
 
-// the windowed client size w x h, fitted into the monitor's work area (same shape), centred on it
 void apply_size(HWND h, uint32_t w, uint32_t h_) {
     MONITORINFO mi{sizeof mi};
     GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
@@ -79,7 +75,7 @@ void apply_size(HWND h, uint32_t w, uint32_t h_) {
     const double max_w = double((work.right - work.left) - (frame.right - frame.left));
     const double max_h = double((work.bottom - work.top) - (frame.bottom - frame.top));
     double k = 1.0;
-    if (double(w) > max_w && !g_offscreen) k = max_w / double(w);   // (off-screen: the exact size, no screen to fit)
+    if (double(w) > max_w && !g_offscreen) k = max_w / double(w);
     if (double(h_) * k > max_h && !g_offscreen) k = max_h / double(h_);
     const LONG cw = LONG(double(w) * k), ch = LONG(double(h_) * k);
     RECT r{0, 0, cw, ch};
@@ -92,10 +88,6 @@ void apply_size(HWND h, uint32_t w, uint32_t h_) {
     settings::set(settings::kWindowHeight, int(ch));
 }
 
-// PC harness (no PS3 counterpart): keeps an off-screen window off every screen and never active. Every move
-// (fullscreen, a new size, Windows moving lost windows back after a monitor change) is pinned to offscreen_origin()
-// and made without activating, and any size up to 16384 is allowed (Windows limits windows to about the desktop).
-// true: the message is answered (*result); false: the default handling follows (a move goes on, pinned).
 bool offscreen_message(UINT m, LPARAM l, LRESULT& result) {
     switch (m) {
     case WM_WINDOWPOSCHANGING: {
@@ -150,14 +142,14 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
         apply_size(h, uint32_t(w), uint32_t(l));
         return 0;
     case WM_SYSKEYDOWN:
-        if (w == VK_RETURN && (l & (1 << 29)) && !(l & (1 << 30))) {   // Alt+Enter, not auto-repeat
+        if (w == VK_RETURN && (l & (1 << 29)) && !(l & (1 << 30))) {
             apply_fullscreen(h, !g_fullscreen.load());
             settings::set(settings::kFullscreen, g_fullscreen.load() ? 1 : 0);
             return 0;
         }
         break;
     case WM_SYSCHAR:
-        if (w == VK_RETURN) return 0;   // no beep for Alt+Enter
+        if (w == VK_RETURN) return 0;
         break;
     case WM_KEYDOWN:
         if (w == VK_F11 && !(l & (1 << 30))) {
@@ -165,7 +157,7 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
             settings::set(settings::kFullscreen, g_fullscreen.load() ? 1 : 0);
             return 0;
         }
-        if (w == VK_F3 && !(l & (1 << 30))) {   // (issue #59) the frame rate counter on / off
+        if (w == VK_F3 && !(l & (1 << 30))) {
             settings::set(settings::kShowFps, settings::get(settings::kShowFps) ? 0 : 1);
             return 0;
         }
@@ -177,20 +169,17 @@ LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
         g_focus = false;
         break;
     case WM_ERASEBKGND:
-        return 1;   // the renderer paints everything
+        return 1;
     }
     return DefWindowProcW(h, m, w, l);
 }
 
 void window_thread(uint32_t width, uint32_t height) {
     SetThreadDescription(GetCurrentThread(), L"gowc window");
-    // (PC) per-monitor DPI aware: otherwise Windows hands a scaled display a smaller desktop (2560x1440 at
-    // 125 % is 2048x1152 to the game) and stretches the picture, so fullscreen and DLSS / FSR ran below the screen's
-    // resolution and came out blurred. Window sizes are real pixels now.
     using SetDpiCtx = BOOL(WINAPI*)(HANDLE);
     if (auto set_ctx = reinterpret_cast<SetDpiCtx>(reinterpret_cast<void*>(
             GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"))))
-        set_ctx(reinterpret_cast<HANDLE>(LONG_PTR(-4)));   // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+        set_ctx(reinterpret_cast<HANDLE>(LONG_PTR(-4)));
     WNDCLASSEXW wc{sizeof wc};
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = wndproc;
@@ -202,11 +191,8 @@ void window_thread(uint32_t width, uint32_t height) {
     RegisterClassExW(&wc);
     RECT r{0, 0, LONG(width), LONG(height)};
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-    // (PC test aid GOWC_NOACTIVATE=1: the window is shown without taking the focus, for scripted runs)
     const char* na = std::getenv("GOWC_NOACTIVATE");
     const bool no_activate = na && *na && *na != '0';
-    // (PC test aid GOWC_OTHER_MONITOR=1: the window opens on the first monitor that is not the primary one, at the
-    // top left of its work area; with one monitor it opens where Windows puts it)
     int wx = CW_USEDEFAULT, wy = CW_USEDEFAULT;
     if (const char* om = std::getenv("GOWC_OTHER_MONITOR"); om && *om && *om != '0') {
         RECT work{};
@@ -225,9 +211,6 @@ void window_thread(uint32_t width, uint32_t height) {
             wy = work.top + 16;
         }
     }
-    // (PC harness GOWC_OFFSCREEN=1, only with GOWC_HARNESS: the window is shown, so Direct3D 12 presents and
-    // screenshots work as usual, but right of every monitor, without a taskbar button or Alt+Tab entry
-    // (WS_EX_TOOLWINDOW), and never active (WS_EX_NOACTIVATE), so it takes no keyboard input: see offscreen())
     g_offscreen = offscreen();
     DWORD ex_style = no_activate ? WS_EX_NOACTIVATE : 0;
     if (g_offscreen) {
@@ -245,7 +228,7 @@ void window_thread(uint32_t width, uint32_t height) {
         return;
     }
     if (no_activate || g_offscreen) ShowWindow(h, SW_SHOWNOACTIVATE);
-    if (settings::get(settings::kFullscreen)) apply_fullscreen(h, true);   // the PC setting (settings.ini)
+    if (settings::get(settings::kFullscreen)) apply_fullscreen(h, true);
     g_focus = GetForegroundWindow() == h;
     g_hwnd = h;
     gowc::log("[window] created %ux%u%s\n", width, height, g_offscreen ? " off-screen (GOWC_OFFSCREEN)" : "");
@@ -261,13 +244,12 @@ bool headless_env() {
     return e && *e && *e != '0';
 }
 
-}  // namespace
+}
 
 bool create(uint32_t width, uint32_t height) {
     std::lock_guard lk(g_create_lock);
     if (g_hwnd.load()) return true;
     if (headless_env() || g_failed.load()) return false;
-    // the window size from settings.ini when the caller asks for the default 1280x720
     if (width == 1280 && height == 720) {
         width = uint32_t(settings::get(settings::kWindowWidth));
         height = uint32_t(settings::get(settings::kWindowHeight));
@@ -281,7 +263,7 @@ bool exists() { return g_hwnd.load() != nullptr; }
 
 bool offscreen() {
     const char* harness = std::getenv("GOWC_HARNESS");
-    if (!harness || !*harness || (harness[0] == '0' && !harness[1])) return false;   // the harness is off
+    if (!harness || !*harness || (harness[0] == '0' && !harness[1])) return false;
     const char* e = std::getenv("GOWC_OFFSCREEN");
     return e && *e && *e != '0';
 }
@@ -312,7 +294,7 @@ void set_status(const wchar_t* status) {
         std::lock_guard lk(g_title_lock);
         std::swprintf(g_status, 160, L"%ls", status ? status : L"");
     }
-    if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_TITLE, 0, 0);   // never block the caller on the window thread
+    if (HWND h = g_hwnd.load()) PostMessageW(h, WM_GOWC_TITLE, 0, 0);
 }
 
 void add_message_hook(MessageHook hook) {
@@ -325,7 +307,6 @@ void add_message_hook(MessageHook hook) {
 
 void set_close_handler(void (*handler)()) { g_close = handler; }
 
-// (issue #74) the window's own WM_CLOSE, handled on its thread like the close button; no window: the end at once
 void request_close() {
     if (HWND h = g_hwnd.load()) {
         PostMessageW(h, WM_CLOSE, 0, 0);
@@ -335,7 +316,6 @@ void request_close() {
     ExitProcess(0);
 }
 #else
-// Linux native SDL3 window, Vulkan surface, keyboard & gamepad input pump (PC feature, no PS3 counterpart).
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -356,10 +336,9 @@ void request_close() {
 
 namespace gowc::platform::window {
 
-// (Linux, PR #67 with #70: the harness's off-screen switch, as on Windows; the SDL3 window does not use it yet)
 bool offscreen() {
     const char* harness = std::getenv("GOWC_HARNESS");
-    if (!harness || !*harness || (harness[0] == '0' && !harness[1])) return false;   // the harness is off
+    if (!harness || !*harness || (harness[0] == '0' && !harness[1])) return false;
     const char* e = std::getenv("GOWC_OFFSCREEN");
     return e && *e && *e != '0';
 }
@@ -379,7 +358,6 @@ bool g_title_dirty = false;
 int g_pending_fs = -1;
 uint32_t g_pending_w = 0, g_pending_h = 0;
 
-// Surface creation marshaled onto the SDL thread (safe on both Wayland and X11)
 bool g_surf_req = false;
 void* g_surf_inst = nullptr;
 uint64_t g_surf_out = 0;
@@ -429,7 +407,6 @@ void poll_sdl_gamepad(const sdl3::Api& s, sdl3::SDL_Gamepad*& gp) {
         btn(sdl3::kBtnDpadLeft, XINPUT_GAMEPAD_DPAD_LEFT);
         btn(sdl3::kBtnDpadRight, XINPUT_GAMEPAD_DPAD_RIGHT);
         st.lx = s.GetGamepadAxis(gp, sdl3::kAxisLeftX);
-        // SDL3 Y axis is down-positive; XInput is up-positive (negate and clamp -32768)
         int ly = -int(s.GetGamepadAxis(gp, sdl3::kAxisLeftY));
         st.ly = int16_t(ly > 32767 ? 32767 : ly < -32768 ? -32768 : ly);
         st.rx = s.GetGamepadAxis(gp, sdl3::kAxisRightX);
@@ -519,7 +496,6 @@ void window_thread(uint32_t width, uint32_t height) {
         int num_keys = 0;
         const bool* ks = s.GetKeyboardState(&num_keys);
         sdl3::update_key_state_from_sdl(ks, num_keys);
-        // Fullscreen toggle on F11 or Alt+Enter
         const bool f11 = sdl3::key_state()[VK_F11];
         const bool alt_enter = sdl3::key_state()[VK_MENU] && sdl3::key_state()[VK_RETURN];
         if ((f11 && !prev_f11) || (alt_enter && !prev_alt_enter)) {
@@ -533,7 +509,6 @@ void window_thread(uint32_t width, uint32_t height) {
 
         poll_sdl_gamepad(s, gp);
 
-        // Apply queued commands from other threads
         {
             std::lock_guard lk(g_cmd_lock);
             if (g_title_dirty) {
@@ -566,7 +541,7 @@ void window_thread(uint32_t width, uint32_t height) {
     }
 }
 
-}  // namespace
+}
 
 bool create(uint32_t width, uint32_t height) {
     std::lock_guard lk(g_create_lock);
@@ -627,7 +602,6 @@ void set_status(const wchar_t* status) {
 void add_message_hook(MessageHook) {}
 void set_close_handler(void (*handler)()) { g_close = handler; }
 
-// (issue #74) as the window's close request
 void request_close() {
     if (auto c = g_close.load()) {
         c();
@@ -672,4 +646,4 @@ void set_gamepad_rumble(uint16_t left, uint16_t right) {
 }
 #endif
 
-}  // namespace gowc::platform::window
+}

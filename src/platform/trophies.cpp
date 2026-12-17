@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the games' own PS3 trophies (see trophies.h).
 #include "platform/trophies.h"
 
 #include <zlib.h>
@@ -24,7 +23,7 @@
 #include "sdk/ps3_api.h"
 
 namespace gowc::ps3 {
-std::filesystem::path user_data_root();   // (sdk/cellfs.cpp) the folder /dev_hdd0 is kept in: userdata next to the exe
+std::filesystem::path user_data_root();
 }
 
 namespace gowc::platform::trophies {
@@ -34,28 +33,27 @@ namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 
 struct Entry {
-    int id = 0, pid = -1;   // pid: the platinum it counts toward (-1 none)
+    int id = 0, pid = -1;
     char grade = 'B';
     bool hidden = false;
     std::string name, detail;
-    std::vector<uint32_t> icon;   // premultiplied BGRA
+    std::vector<uint32_t> icon;
     int iw = 0, ih = 0;
-    bool unlocked = false;   // (g_lock)
-    int64_t time = 0;        // (g_lock)
+    bool unlocked = false;
+    int64_t time = 0;
 };
 struct Set {
-    std::string comm;    // "NPWR00950_00"
+    std::string comm;
     std::string title;
-    std::vector<Entry> list;   // in id order
+    std::vector<Entry> list;
 };
 
 std::mutex g_load_lock;
 std::atomic<bool> g_loaded{false};
-std::mutex g_lock;   // the unlocks and the pop-ups
-Set g_set;           // (whole once g_loaded: only `unlocked` and `time` change, under g_lock)
+std::mutex g_lock;
+Set g_set;
 
-// the pop-ups: indices into g_set.list, shown one after the other
-constexpr float kIn = 0.30f, kHold = 4.5f, kOut = 0.45f, kGap = 0.25f;   // seconds
+constexpr float kIn = 0.30f, kHold = 4.5f, kOut = 0.45f, kGap = 0.25f;
 std::deque<int> g_queue;
 int g_cur = -1;
 Clock::time_point g_start, g_ended;
@@ -64,7 +62,6 @@ float g_alpha = 0.0f, g_slide = 0.0f;
 uint32_t be32(const uint8_t* p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
 uint64_t be64(const uint8_t* p) { return uint64_t(be32(p)) << 32 | be32(p + 4); }
 
-// a file of the game copy, whole (through cellFs: a folder copy or a disc image)
 bool read_disc(const std::string& path, std::vector<uint8_t>& out) {
     be<s32> fd;
     if (::cellFsOpen(path.c_str(), 0, &fd, nullptr, 0) != 0) return false;
@@ -80,7 +77,7 @@ bool read_disc(const std::string& path, std::vector<uint8_t>& out) {
         const uint64_t n = got;
         if (!n) break;
         out.insert(out.end(), buf.data(), buf.data() + n);
-        if (out.size() > (64u << 20)) {   // (no trophy pack is this big)
+        if (out.size() > (64u << 20)) {
             ok = false;
             break;
         }
@@ -89,7 +86,6 @@ bool read_disc(const std::string& path, std::vector<uint8_t>& out) {
     return ok;
 }
 
-// an 8-bit RGBA or RGB PNG (not interlaced: the trophy icons) as premultiplied BGRA
 bool decode_png(const uint8_t* p, size_t n, std::vector<uint32_t>& out, int& w, int& h) {
     static const uint8_t kSig[8] = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
     if (n < 33 || std::memcmp(p, kSig, 8) != 0) return false;
@@ -152,8 +148,6 @@ bool decode_png(const uint8_t* p, size_t n, std::vector<uint32_t>& out, int& w, 
     return true;
 }
 
-// XML text (UTF-8, with entities) as one line of Latin-1, what pc_ui text draws: quotes and dashes outside Latin-1 as
-// their plain ASCII ones
 void put_cp(std::string& out, uint32_t cp) {
     switch (cp) {
     case '\n': case '\r': case '\t': cp = ' '; break;
@@ -164,7 +158,7 @@ void put_cp(std::string& out, uint32_t cp) {
     case 0x2122: case 0x99: out += "(TM)"; return;
     default: break;
     }
-    if (cp == ' ' && (out.empty() || out.back() == ' ')) return;   // (one space between words)
+    if (cp == ' ' && (out.empty() || out.back() == ' ')) return;
     if (cp < 0x80 || (cp >= 0xa0 && cp < 0x100)) out += char(cp);
     else out += '?';
 }
@@ -199,7 +193,7 @@ std::string latin1(const std::string& s) {
         else if (c >= 0xf0 && c < 0xf8) { cp = c & 0x07; len = 4; }
         bool utf8 = len > 1 && i + size_t(len) <= s.size();
         for (int k = 1; utf8 && k < len; ++k) utf8 = (static_cast<unsigned char>(s[i + k]) & 0xc0) == 0x80;
-        if (!utf8) {   // (not UTF-8: the byte as Windows-1252 / Latin-1)
+        if (!utf8) {
             put_cp(out, c);
             ++i;
             continue;
@@ -220,7 +214,6 @@ std::string attr(const std::string& tag, const char* name) {
     const size_t b = tag.find('"', a);
     return b == std::string::npos ? std::string() : tag.substr(a, b - a);
 }
-// the text between <el> and </el> in s[from, to)
 std::string element(const std::string& s, size_t from, size_t to, const char* el) {
     const std::string open = std::string("<") + el + ">", close = std::string("</") + el + ">";
     const size_t a = s.find(open, from);
@@ -229,7 +222,6 @@ std::string element(const std::string& s, size_t from, size_t to, const char* el
     if (b == std::string::npos || b > to) return {};
     return s.substr(a + open.size(), b - a - open.size());
 }
-// each <trophy ...> tag of an SFM: fn(the tag, where the element ends)
 template <class Fn>
 void each_trophy(const std::string& s, Fn fn) {
     for (size_t at = s.find("<trophy "); at != std::string::npos; at = s.find("<trophy ", at + 1)) {
@@ -333,7 +325,6 @@ void load_saved(Set& set) {
     if (n) gowc::log("[trophies] %d unlocked before\n", n);
 }
 
-// (g_lock) the unlocks into the file: written beside it, then put in its place
 void save_locked() {
     const fs::path file = saved_file(g_set.comm), tmp = fs::path(file).concat(".new");
     std::error_code ec;
@@ -350,7 +341,7 @@ void save_locked() {
         if (!f.flush()) return;
     }
     fs::rename(tmp, file, ec);
-    if (ec) {   // (a rename that does not replace)
+    if (ec) {
         fs::remove(file, ec);
         fs::rename(tmp, file, ec);
     }
@@ -364,7 +355,7 @@ int index_of(int id) {
 
 float secs(Clock::duration d) { return std::chrono::duration<float>(d).count(); }
 
-}  // namespace
+}
 
 void open_set(const char* comm_id, int num) {
     if (g_loaded.load(std::memory_order_acquire) || !comm_id) return;
@@ -392,7 +383,6 @@ int unlock(int id) {
     e.time = int64_t(std::time(nullptr));
     g_queue.push_back(i);
     gowc::log("[trophies] unlocked %d \"%s\"\n", id, e.name.c_str());
-    // the platinum: once every trophy under it is unlocked
     int plat = -1;
     for (size_t p = 0; p < g_set.list.size(); ++p) {
         Entry& pe = g_set.list[p];
@@ -463,7 +453,7 @@ ui::Rgba grade_colour(char grade) {
 void grade_gem(ui::Canvas& c, float cx, float cy, float r, char grade, float alpha) {
     const ui::Rgba col = grade_colour(grade);
     const int rows = int(std::ceil(r)) + 1;
-    for (int pass = 0; pass < 2; ++pass) {   // a dark edge, then the gem (lighter at the top)
+    for (int pass = 0; pass < 2; ++pass) {
         const float rr = pass ? r : r + std::max(1.0f, r * 0.2f);
         for (int i = -rows - 1; i <= rows + 1; ++i) {
             const float half = rr - std::fabs(float(i));
@@ -514,7 +504,6 @@ void draw_popup(ui::Canvas& c) {
     const float k = float(c.h) / 720.0f;
     char line1[48];
     std::snprintf(line1, sizeof line1, "%s trophy unlocked", grade_name(e.grade));
-    // the size: the icon, then the two lines; a long name gets smaller letters
     const float icon = 62 * k, tx = 12 * k + icon + 14 * k, l1px = 14 * k;
     float npx = 21 * k;
     const float maxw = 640 * k;
@@ -524,7 +513,6 @@ void draw_popup(ui::Canvas& c) {
     const float W = std::max(330 * k, tx + tw + 22 * k), H = 86 * k;
     const int pad = int(std::ceil(4 * k));
     const int pw = int(std::ceil(W)) + 2 * pad, ph = int(std::ceil(H)) + 2 * pad;
-    // the picture: drawn once for the trophy and the size, then laid over the game at the fade's strength
     static std::vector<uint32_t> pic;
     static int pic_for = -1, pic_w = 0, pic_h = 0;
     if (!c.sig && (pic_for != cur || pic_w != pw || pic_h != ph)) {
@@ -547,4 +535,4 @@ void draw_popup(ui::Canvas& c) {
     ui::image(c, x, y, x + float(pw), y + float(ph), pic.data(), pw, ph, alpha, uint64_t(cur + 1) << 32 | uint32_t(pw) << 16 | uint32_t(ph));
 }
 
-}  // namespace gowc::platform::trophies
+}

@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Package native Linux gow1 & gow2 ELF binaries into an AppDir and runnable .AppImage.
-
-If `appimagetool` is installed on PATH, builds a standard Type-2 FUSE AppImage.
-Otherwise uses `mksquashfs` + a self-contained SquashFS launcher header (compatible
-with `--appimage-extract` and direct execution via `unsquashfs` cache) so the
-resulting `GoWC-x86_64.AppImage` works offline without FUSE or appimagetool.
-"""
 from __future__ import annotations
 
 import os

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: CRC-32 of names.
 #include "gow1/core/crc32.h"
 
 #include "gow1/game/std_string.h"
@@ -18,9 +17,8 @@ struct Table {
 };
 constexpr Table kTable;
 static_assert(kTable.v[1] == 0x77073096 && kTable.v[3] == 0x990951ba, "matches the table at 0x493148");
-}  // namespace
+}
 
-// The PS3 build stores the table as data; it is the standard one, so the port computes it at compile time.
 const u32 g_crc32_table[256] = {   // @gow1 00493148 @gow2 004d58f8
 #define R(i) kTable.v[i], kTable.v[i + 1], kTable.v[i + 2], kTable.v[i + 3]
 #define R16(i) R(i), R(i + 4), R(i + 8), R(i + 12)
@@ -53,8 +51,6 @@ u32 crc32_name(const char* s) {
 }
 
 // @gow1 002bdff8 @gow2 001de848
-// QUIRK: the byte is sign-extended before the xor, so a character >= 0x80 indexes before the table; the
-// names hashed with it are ASCII.
 u32 crc32_name_table(const char* s) {
     if (!*s)
         return 0;
@@ -64,7 +60,6 @@ u32 crc32_name_table(const char* s) {
     return ~crc;
 }
 
-// the same over the upper-cased name (ctype: a lower-case letter loses 0x20)
 // @gow1 002be050 @gow2 001de8a0
 u32 crc32_name_upper(const char* s) {
     if (!*s)
@@ -94,4 +89,4 @@ u32 crc32_std_string(const void* std_string) {
     return crc32_bytes(s->myptr(), s32(u32(s->size)));
 }
 
-}  // namespace gowc::crc
+}

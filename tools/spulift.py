@@ -1,52 +1,40 @@
-"""SuperMedo GoW Collection decomp: SPU function -> pseudo-C reading aid (not a decompiler).
-
-usage: spulift.py <spu.elf> <func addr>
-
-Tracks preferred-slot scalars symbolically inside straight runs of code (labels reset the state):
-  lq + rotqby on the same base   -> W[addr]  (the 4 bytes at addr); & 0xff / & 0xffff become B[]/H[]
-  cwd/chd/cbd + shufb + stq       -> W[addr] = v / H[addr] = v / B[addr] = v
-  il/ilhu/iohl/ila                -> constants; a/ai/sf/and/or/shifts as C
-Every value that is not a constant or base+offset gets a temp (tN) printed once. Branches print as gotos,
-calls as call spu_X(r3, r4, ...). Vector code prints as the raw instruction.
-"""
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from spudis import SpuElf, decode, sx  # noqa: E402
+from spudis import SpuElf, decode, sx
 
 
 KEEP = set(int(x, 16) for x in os.environ.get('KEEP', '').split(',') if x)
-# SKIP=a-b,...: do not lift these ranges (e.g. an early-out epilogue between a branch and its KEEP target)
 SKIP = [tuple(int(y, 16) for y in x.split('-')) for x in os.environ.get('SKIP', '').split(',') if x]
 
 
-class C:  # constant
+class C:
     def __init__(self, v): self.v = v & 0xffffffff
     def __str__(self): return '0x%x' % self.v if self.v > 9 else str(self.v)
 
 
-class L:  # base + offset (base: register name at entry / temp)
+class L:
     def __init__(self, base, off=0): self.base, self.off = base, off
     def __str__(self):
         if not self.off: return self.base
         return '%s%s0x%x' % (self.base, '+' if self.off > 0 else '-', abs(self.off))
 
 
-class Q:  # a quadword loaded from addr
+class Q:
     def __init__(self, addr): self.addr = addr
     def __str__(self): return 'Q[%s]' % self.addr
 
 
-class M:  # insertion mask for a store of size at addr
+class M:
     def __init__(self, size, addr): self.size, self.addr = size, addr
 
 
-class Ins:  # quad with a value inserted
+class Ins:
     def __init__(self, q, size, addr, val): self.q, self.size, self.addr, self.val = q, size, addr, val
 
 
-class T:  # named temp
+class T:
     def __init__(self, name, load=None): self.name, self.load = name, load
     def __str__(self): return self.name
 
@@ -93,7 +81,6 @@ class Lifter:
     def run(self):
         e = self.e
         funcs = set(e.funcs())
-        # pass 1: labels
         labels = set()
         a = self.start
         end = e.code[1]
@@ -269,7 +256,6 @@ class Lifter:
             o.append('    wrch(%s, %s);' % (ops.split(',')[0], R[rt])); return
         if m == 'rdch':
             R[rt] = self.fresh('rdch(%s)' % ops.split(', ')[1]); return
-        # generic
         srcs = []
         if 'rc' in info:
             srcs = [R[info['ra']], R[info['rb']], R[info['rc']]]

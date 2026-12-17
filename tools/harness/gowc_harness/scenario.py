@@ -1,12 +1,3 @@
-"""Scripted, repeatable scenario runner for the God of War Collection PC agent harness.
-
-Implements the host-side scenario contract from ``docs/AGENT_HARNESS_PROTOCOL.md``:
-- ``validate(scenario) -> list[str]``
-- ``run(scenario, client, log=print, ...) -> bool``
-- ``run_file(path, client, log=print, ...) -> bool``
-
-Standard library only; compatible with Python 3.9+ on Linux and Windows.
-"""
 from __future__ import annotations
 
 import argparse
@@ -24,12 +15,11 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-# Allow running directly as ``python3 tools/harness/gowc_harness/scenario.py ...``
 if __package__ in (None, ""):
     _HARNESS_ROOT = str(Path(__file__).resolve().parents[1])
     if _HARNESS_ROOT not in sys.path:
         sys.path.insert(0, _HARNESS_ROOT)
-    from gowc_harness import DEFAULT_PORT, input_inject, paths  # type: ignore[no-redef]
+    from gowc_harness import DEFAULT_PORT, input_inject, paths
 else:
     from . import DEFAULT_PORT, input_inject, paths
 
@@ -54,8 +44,6 @@ __all__ = [
     "main",
 ]
 
-# Repository root is three levels above this file:
-# <repo>/tools/harness/gowc_harness/scenario.py
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DEFAULT_OUT_DIR = _REPO_ROOT / "build" / "harness" / "scenarios"
 
@@ -125,7 +113,6 @@ _DEFAULTS_KEYS = frozenset(
     {"timeout_ms", "every_ms", "max_diff", "continue_on_fail"}
 )
 
-# Protocol commands that explicitly accept a timeout_ms argument.
 _TIMEOUT_COMMANDS = frozenset(
     {
         "pause",
@@ -153,12 +140,7 @@ StepValidator = Callable[[Dict[str, Any], str], List[str]]
 
 
 class ScenarioError(Exception):
-    """Raised when a scenario step, expectation, or support operation fails."""
-
-
-# =============================================================================
-# Helpers: type checks, slugging, JSONC parsing
-# =============================================================================
+    pass
 
 
 def _is_number(val: Any) -> bool:
@@ -178,7 +160,6 @@ def _has_template_var(val: Any) -> bool:
 
 
 def parse_var_assignment(item: str) -> tuple[str, Any]:
-    """Parse a CLI ``KEY=VALUE`` variable override (JSON-typed when valid, else str)."""
     if not isinstance(item, str) or "=" not in item:
         raise ValueError(f"expected KEY=VALUE, got {item!r}")
     key, raw_val = item.split("=", 1)
@@ -192,7 +173,6 @@ def parse_var_assignment(item: str) -> tuple[str, Any]:
 
 
 def parse_set_args(items: list[str] | None) -> dict[str, Any]:
-    """Parse repeatable ``--set KEY=VALUE`` arguments into a variable dictionary."""
     out: dict[str, Any] = {}
     for item in items or []:
         k, v = parse_var_assignment(item)
@@ -211,8 +191,6 @@ def _env_truthy(name: str) -> bool:
 
 
 def strip_jsonc(text: str) -> str:
-    """Strip ``//`` and ``/* ... */`` comments and trailing commas outside strings."""
-    # Pass 1: remove comments while preserving string literals and newlines.
     out: list[str] = []
     i = 0
     n = len(text)
@@ -258,7 +236,6 @@ def strip_jsonc(text: str) -> str:
 
     no_comments = "".join(out)
 
-    # Pass 2: remove trailing commas immediately preceding ']' or '}'.
     final: list[str] = []
     i = 0
     m = len(no_comments)
@@ -297,12 +274,10 @@ def strip_jsonc(text: str) -> str:
 
 
 def parse_jsonc(text: str) -> Any:
-    """Parse JSON with ``//`` / ``/* */`` comments and trailing commas."""
     return json.loads(strip_jsonc(text))
 
 
 def load_scenario(path: str | os.PathLike[str]) -> dict[str, Any]:
-    """Read and parse a JSONC scenario file from disk."""
     p = Path(path)
     text = p.read_text(encoding="utf-8")
     data = parse_jsonc(text)
@@ -311,13 +286,7 @@ def load_scenario(path: str | os.PathLike[str]) -> dict[str, Any]:
     return data
 
 
-# =============================================================================
-# Path parsing, variable substitution, and expectation checking
-# =============================================================================
-
-
 def parse_path(path: str) -> list[str | int]:
-    """Parse a dotted/indexed path like ``vars[0].name`` or ``hero_pos[2]``."""
     if not isinstance(path, str) or not path:
         raise ValueError(f"invalid empty path: {path!r}")
 
@@ -348,10 +317,6 @@ def parse_path(path: str) -> list[str | int]:
 
 
 def resolve_path(obj: Any, path: str) -> tuple[bool, Any]:
-    """Resolve ``path`` against ``obj``.
-
-    Returns ``(True, value)`` on success or ``(False, reason)`` if missing.
-    """
     try:
         tokens = parse_path(path)
     except ValueError as exc:
@@ -375,12 +340,6 @@ def resolve_path(obj: Any, path: str) -> tuple[bool, Any]:
 
 
 def substitute_vars(value: Any, saved_vars: dict[str, Any]) -> Any:
-    """Recursively resolve ``$var`` / ``${var}`` references and ``$$`` escapes.
-
-    A whole-string ``"$var"`` (or ``"$var[0].field"``) preserves the resolved
-    value's JSON type. Strings containing ``"${var}"`` interpolate each match as
-    text; ``"$$foo"`` and ``"$${var}"`` escape a literal dollar sign.
-    """
     if isinstance(value, str):
         if "${" in value:
             def _repl(match: re.Match[str]) -> str:
@@ -410,7 +369,6 @@ def substitute_vars(value: Any, saved_vars: dict[str, Any]) -> Any:
 
 
 def _json_equal(a: Any, b: Any) -> bool:
-    """JSON-aware equality where booleans never equal integers."""
     if isinstance(a, bool) != isinstance(b, bool):
         return False
     if isinstance(a, list) and isinstance(b, list):
@@ -427,7 +385,6 @@ def _check_single_op(
     raw_operand: Any,
     saved_vars: dict[str, Any],
 ) -> str | None:
-    """Evaluate one operator against ``actual``; return failure reason or None."""
     if op == "len":
         if not isinstance(actual, (list, tuple, str, dict)):
             return f"{path}: cannot take len of {type(actual).__name__} ({actual!r})"
@@ -542,7 +499,6 @@ def check_expect(
     data: dict[str, Any],
     saved_vars: dict[str, Any],
 ) -> list[str]:
-    """Evaluate all expectations in ``expect`` against ``data``; return failure messages."""
     failures: list[str] = []
     for path, rule in expect.items():
         ok, actual = resolve_path(data, path)
@@ -561,11 +517,6 @@ def check_expect(
     return failures
 
 
-# =============================================================================
-# Pure-Python PNG decoder & pixel comparison (all 5 PNG filter types)
-# =============================================================================
-
-
 def _paeth_predictor(a: int, b: int, c: int) -> int:
     p = a + b - c
     pa = abs(p - a)
@@ -579,11 +530,6 @@ def _paeth_predictor(a: int, b: int, c: int) -> int:
 
 
 def decode_png(path: str | os.PathLike[str]) -> tuple[int, int, int, bytes]:
-    """Decode a non-interlaced 8-bit PNG file (RGB, RGBA, or Grayscale).
-
-    Supports all five standard PNG scanline filter types (None, Sub, Up,
-    Average, Paeth). Returns ``(width, height, channels, pixel_bytes)``.
-    """
     raw_file = Path(path).read_bytes()
     if len(raw_file) < 8 or raw_file[:8] != _PNG_SIGNATURE:
         raise ScenarioError(f"not a valid PNG file: {path}")
@@ -713,7 +659,6 @@ def compare_pngs(
     actual_path: str | os.PathLike[str],
     ref_path: str | os.PathLike[str],
 ) -> float:
-    """Return mean absolute per-channel difference as a fraction in ``[0.0, 1.0]``."""
     w1, h1, c1, px1 = decode_png(actual_path)
     w2, h2, c2, px2 = decode_png(ref_path)
     if (w1, h1, c1) != (w2, h2, c2):
@@ -725,7 +670,6 @@ def compare_pngs(
 
 
 def image_mean_luma(width: int, height: int, channels: int, pixels: bytes) -> float:
-    """Return mean Rec. 601 luma in ``[0.0, 255.0]`` from decoded 8-bit pixel bytes."""
     count = width * height
     if count <= 0:
         return 0.0
@@ -738,7 +682,6 @@ def image_mean_luma(width: int, height: int, channels: int, pixels: bytes) -> fl
 
 
 def png_mean_luma(path: str | os.PathLike[str]) -> float:
-    """Decode ``path`` and return its mean luma in ``[0.0, 255.0]``."""
     w, h, ch, px = decode_png(path)
     return image_mean_luma(w, h, ch, px)
 
@@ -751,7 +694,6 @@ def image_pixel_rgb(
     x: int,
     y: int,
 ) -> tuple[int, int, int]:
-    """Return ``(r, g, b)`` at ``(x, y)`` from decoded 8-bit pixel bytes."""
     if not (0 <= x < width and 0 <= y < height):
         raise ScenarioError(
             f"pixel ({x}, {y}) out of bounds for {width}x{height} image"
@@ -764,7 +706,6 @@ def image_pixel_rgb(
 
 
 def png_pixel(path: str | os.PathLike[str], x: int, y: int) -> tuple[int, int, int]:
-    """Decode ``path`` and return the ``(r, g, b)`` tuple at ``(x, y)``."""
     w, h, ch, px = decode_png(path)
     return image_pixel_rgb(w, h, ch, px, x, y)
 
@@ -779,7 +720,6 @@ def _crop_pixels(
     w: int,
     h: int,
 ) -> bytes:
-    """Extract a ``w x h`` rectangular region starting at ``(x, y)``."""
     if x < 0 or y < 0 or w < 1 or h < 1 or x + w > width or y + h > height:
         raise ScenarioError(
             f"region ({x}, {y}, {w}x{h}) out of bounds for {width}x{height} image"
@@ -796,7 +736,6 @@ def _crop_pixels(
 
 
 def _encode_png(width: int, height: int, channels: int, pixels: bytes) -> bytes:
-    """Encode decoded 8-bit Gray/RGB/RGBA pixels to PNG bytes (filter 0)."""
     color_type = {1: 0, 3: 2, 4: 6}.get(channels)
     if color_type is None:
         raise ScenarioError(f"unsupported channel count for PNG encode: {channels}")
@@ -824,11 +763,6 @@ def _compare_region_decoded(
     w: int,
     h: int,
 ) -> float:
-    """Compare region ``(x, y, w, h)`` of an already-decoded image against ``ref_path``.
-
-    Accepts either a pre-cropped ``w x h`` reference PNG or a full-frame
-    ``actual_w x actual_h`` reference PNG (cropping the same rectangle from it).
-    """
     w1, h1, c1, px1 = actual
     crop1 = _crop_pixels(w1, h1, c1, px1, x, y, w, h)
     w2, h2, c2, px2 = decode_png(ref_path)
@@ -857,13 +791,7 @@ def compare_png_region(
     w: int,
     h: int,
 ) -> float:
-    """Return mean absolute per-channel difference in ``[0.0, 1.0]`` for region ``(x, y, w, h)``."""
     return _compare_region_decoded(decode_png(actual_path), ref_path, x, y, w, h)
-
-
-# =============================================================================
-# Validation
-# =============================================================================
 
 
 def _validate_expect(expect: Any, loc: str) -> list[str]:
@@ -1862,7 +1790,6 @@ STEP_KINDS = frozenset(_STEP_VALIDATORS.keys())
 
 
 def _identify_step_kind(step: dict[str, Any]) -> tuple[str | None, list[str]]:
-    # Note: 'wait' is a modifier key on 'press'/'tap'/'key'/'xpad', not a second step kind.
     found = [k for k in step if k in STEP_KINDS]
     if "wait" in found and any(k in found for k in ("press", "tap", "key", "xpad")):
         found.remove("wait")
@@ -1883,10 +1810,6 @@ def _validate_step(step: Any, loc: str) -> list[str]:
 
 
 def validate(scenario: dict[str, Any]) -> list[str]:
-    """Validate a scenario dictionary without running it.
-
-    Returns a list of human-readable problem descriptions (empty when valid).
-    """
     if not isinstance(scenario, dict):
         return [f"scenario must be a JSON object, got {type(scenario).__name__}"]
 
@@ -2006,13 +1929,7 @@ def validate(scenario: dict[str, Any]) -> list[str]:
     return errors
 
 
-# =============================================================================
-# Execution context & lazy module loaders
-# =============================================================================
-
-
 def _lazy_import(mod_name: str, feature: str) -> Any:
-    """Lazily import a sibling harness module with a clear error if absent."""
     pkg = __package__ if __package__ else "gowc_harness"
     full_name = f"{pkg}.{mod_name}"
     try:
@@ -2024,8 +1941,6 @@ def _lazy_import(mod_name: str, feature: str) -> Any:
 
 
 class _RunContext:
-    """Mutable state for one scenario execution."""
-
     def __init__(
         self,
         scenario: dict[str, Any],
@@ -2065,8 +1980,6 @@ class _RunContext:
             self.name = str(raw_name)
         self.slug: str = _slugify(slug_override) if slug_override else _slugify(self.name)
 
-        # Resolve output directory precedence:
-        # explicit out_dir kwarg > scenario["out_dir"] > $GOWC_SCENARIO_OUT > default
         if out_dir is not None:
             resolved_out = Path(out_dir)
         elif "out_dir" in scenario:
@@ -2157,7 +2070,6 @@ class _RunContext:
         return symtab
 
     def resolve_addr(self, raw_addr: Any) -> str:
-        """Resolve an integer, hex string, ``$var[+/-offset]``, or ``symbol[+/-offset]`` to a hex address."""
         symbols_mod = self.get_symbols()
         try:
             base, offset = symbols_mod.parse_address_spec(raw_addr)
@@ -2200,7 +2112,6 @@ class _RunContext:
         self.apply_save(step.get("save"), reply)
 
     def advance_ticks(self, ticks: int, timeout_ms: int | float | None = None) -> dict[str, Any]:
-        """Advance ``ticks`` ticks: uses ``step`` if paused, otherwise ``wait``."""
         eff_timeout = self.default_timeout_ms(timeout_ms)
         st = self.request("status")
         if st.get("paused"):
@@ -2215,7 +2126,6 @@ class _RunContext:
         step: dict[str, Any],
         exc: Exception,
     ) -> dict[str, Any]:
-        """Apply ``expect_error`` / ``allow_error`` policy to an already-caught exception."""
         allow_error = bool(step.get("allow_error", False))
         expect_error = step.get("expect_error")
         if expect_error is not None:
@@ -2242,7 +2152,6 @@ class _RunContext:
         cmd: str,
         args: dict[str, Any],
     ) -> dict[str, Any]:
-        """Run ``cmd`` honoring ``allow_error`` and ``expect_error``."""
         expect_error = step.get("expect_error")
         if expect_error is not None:
             expect_error = str(substitute_vars(expect_error, self.vars))
@@ -2260,11 +2169,6 @@ class _RunContext:
         return reply
 
 
-# =============================================================================
-# Step Handlers Table
-# =============================================================================
-
-
 def _check_reserved_cmd_args(args: dict[str, Any]) -> None:
     for rk in _RESERVED_WIRE_KEYS:
         if rk in args:
@@ -2277,7 +2181,6 @@ def _step_cmd(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, An
     args = substitute_vars(raw_args, ctx.vars)
     _check_reserved_cmd_args(args)
     if cmd == "call" and isinstance(args.get("addr"), str):
-        # a function named by its symbol ("gowc::platform::os_language", "sym+0x10"), as the call tool takes it
         args["addr"] = ctx.resolve_addr(args["addr"])
     if "timeout_ms" in step and "timeout_ms" not in args:
         args["timeout_ms"] = step["timeout_ms"]
@@ -2482,7 +2385,6 @@ def _evaluate_shot_assertions(
     pixel_cfg: Any,
     region_cfg: Any,
 ) -> tuple[list[str], float | None]:
-    """Run all picture assertions against ``out_png``; return ``(failures, brightness)``."""
     failures: list[str] = []
     need_decode = any(
         x is not None
@@ -2794,7 +2696,6 @@ def _step_shot(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, A
         try:
             reply = ctx.request("screenshot", path=game_bmp, timeout_ms=timeout_ms)
 
-            # Convert BMP -> PNG via lazily imported/injected png module.
             if not os.path.exists(src_bmp) and isinstance(reply.get("path"), str):
                 candidate = paths.to_host_path(reply["path"])
                 if os.path.exists(candidate):
@@ -3084,11 +2985,9 @@ def _step_log(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, An
             raise ScenarioError(f"log.since must resolve to non-negative int, got {since_val!r}")
         req_args["since"] = since_val
     elif step.get("since_start"):
-        # log_tail without 'since' returns the LAST 'max' lines; pass since=0 to read from start.
         req_args["since"] = 0
         req_args.setdefault("max", 2000)
     else:
-        # Default / since_last: resume from the tracked sequence cursor if available.
         if ctx.log_cursor is not None:
             req_args["since"] = ctx.log_cursor
 
@@ -3267,11 +3166,6 @@ _STEP_HANDLERS: dict[str, StepHandler] = {
 }
 
 
-# =============================================================================
-# Step execution & report writing
-# =============================================================================
-
-
 def _describe_step_fallback(step: dict[str, Any], kind: str) -> str:
     if isinstance(step.get("label"), str) and step["label"]:
         return step["label"]
@@ -3369,7 +3263,6 @@ def _run_substeps(ctx: _RunContext, steps: list[dict[str, Any]], prefix: str) ->
 
 
 def _resolve_launch_config(ctx: _RunContext, raw_launch: dict[str, Any]) -> dict[str, Any]:
-    """Substitute ``$var`` / ``${var}`` references in ``launch`` and validate resolved types."""
     lc = substitute_vars(raw_launch, ctx.vars)
     if not isinstance(lc, dict):
         raise ScenarioError("launch block must resolve to an object")
@@ -3432,8 +3325,6 @@ def _handle_launch_or_attach(ctx: _RunContext) -> None:
         game = launch_cfg["game"]
         restart = bool(launch_cfg.get("restart", False))
 
-        # Ensure ctx.client targets ctx.port (e.g. when launch.port differs from client.port).
-        # Leave fake clients without a 'port' attribute untouched.
         client_closed = False
         if hasattr(ctx.client, "port") and getattr(ctx.client, "port") != ctx.port:
             if hasattr(ctx.client, "close"):
@@ -3494,7 +3385,6 @@ def _handle_launch_or_attach(ctx: _RunContext) -> None:
         else:
             ctx.log(f"[init] ok   reusing running {game} on port {ctx.port}")
     else:
-        # No launch block: attach to an already-running game and fail clearly if none answers.
         try:
             ctx.request("ping")
         except Exception as exc:
@@ -3535,11 +3425,6 @@ def _write_report(
         ctx.log(f"[warn] could not write report {ctx.report_path}: {exc}")
 
 
-# =============================================================================
-# Public entry points: run, run_file, main
-# =============================================================================
-
-
 def run(
     scenario: dict[str, Any],
     client: Any,
@@ -3556,12 +3441,6 @@ def run(
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
 ) -> bool:
-    """Validate and execute a scenario dictionary.
-
-    Returns ``True`` when every step passes, ``False`` on validation or step failure.
-    Always runs ``finally`` steps (after successful launch/attach) and stops the
-    game when ``stop: true``.
-    """
     validation_errors = validate(scenario)
     if validation_errors:
         log(f"FAIL invalid scenario ({len(validation_errors)} error(s)):")
@@ -3672,7 +3551,6 @@ def run_file(
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
 ) -> bool:
-    """Load a JSON/JSONC scenario file and run it."""
     p = Path(path).resolve()
     try:
         scenario = load_scenario(p)
@@ -3703,7 +3581,6 @@ def run_file(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Command-line entry point: validate or run one or more scenario files."""
     parser = argparse.ArgumentParser(
         description="Run or validate God of War Collection PC harness scenarios."
     )

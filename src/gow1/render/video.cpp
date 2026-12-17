@@ -1,16 +1,14 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P23): the video state (see video.h).
 #include "gowc/game.h"
 #include "gow1/render/video.h"
 
 #include "gow1/mem/frame_arena.h"
 
-namespace gowc::engine { void small_arena_end(); }   // level_sets.cpp: the small arena's per-frame callback
+namespace gowc::engine { void small_arena_end(); }
 
 namespace gowc::render {
 
 Video g_video;   // @gow1 006d09a8 @gow2 00822660
 
-// 2 bytes for formats 2, 10, 34 and 42, 4 for the others
 // @gow1 001caffc @gow2 002b6e1c
 u32 video_bytes_per_pixel(u32 fmt) {
     const u64 two_byte = (u64(0x404) << 32) | 0x404;
@@ -42,8 +40,7 @@ static void video_set_formats(u32 a, u32 b) {
 // @gow1 001cb0dc @gow2 002b6efc
 static void video_set_28(u32 v) { g_video._28 = v; }
 
-// takes the mode and lays out the buffers: colour at 0, then the depth buffer, then the display buffer
-// @gow1 001cb0e8 @gow2 002b6f08 @gow1 001cb220 (0x1cb220: a thunk branching here)
+// @gow1 001cb0e8 @gow2 002b6f08 @gow1 001cb220
 void video_set_display_mode(const DisplayMode* m) {
     Video& v = g_video;
     v.mode = u32(m->mode);
@@ -64,14 +61,13 @@ void video_set_display_mode(const DisplayMode* m) {
     const u32 color = (render_px * video_bytes_per_pixel(m->color_fmt)) >> 13;
     const u32 depth = (render_px * video_bytes_per_pixel(m->fmt_18)) >> 13;
     const u32 display = (u32(v.display_w) * u32(v.display_h) * video_bytes_per_pixel(m->fmt_14)) >> 13;
-    const u32 base = GOWC_PICK(0, 8);   // GOW2 keeps the first 64 KB of video memory free
+    const u32 base = GOWC_PICK(0, 8);
     v.offsets[0] = base;
     v.offsets[1] = depth + base;
     v.offsets[2] = color + depth + base;
     v.offsets[3] = display + color + depth + base;
 }
 
-// bit 0 of the display mode set or cleared
 // @gow1 001cb224 @gow2 002b7174
 void video_set_mode_bit0(s32 on) {
     if (on) g_video.mode = u32(g_video.mode) | 1u;
@@ -82,7 +78,7 @@ void video_set_mode_bit0(s32 on) {
 void video_init(const DisplayMode* m) {
     video_set_display_mode(m);
     Video& v = g_video;
-#if GOWC_GAME == 2   // GOW2: the two flags are mode bits 0x30; the frame arenas are made elsewhere
+#if GOWC_GAME == 2
     v._68 = 0;
     v._58 = 0x800;
     v.mode = u32(v.mode) | 0x30;
@@ -106,7 +102,7 @@ void video_init(const DisplayMode* m) {
 }
 
 #if GOWC_GAME == 2
-// @gow2 002b7100  GOW2 makes the two frame arenas after the servers (game_init2), not in video_init
+// @gow2 002b7100
 void video_arenas_init2() {
     Video& v = g_video;
     v.arena = mem::frame_arena_create_stats(0x180000, 1, nullptr, 0);
@@ -115,4 +111,4 @@ void video_arenas_init2() {
 }
 #endif
 
-}  // namespace gowc::render
+}

@@ -1,8 +1,3 @@
-"""TCP JSON-lines client for the God of War Collection PC agent harness.
-
-Implements the host-side wire protocol defined in ``docs/AGENT_HARNESS_PROTOCOL.md``
-(section 2 and section 7). Standard library only; Python 3.9+.
-"""
 from __future__ import annotations
 
 import json
@@ -14,23 +9,18 @@ from typing import Any
 
 from . import DEFAULT_PORT
 
-# Protocol allows lines up to 1 MiB; allow a generous client-side ceiling for
-# multi-MiB replies while still bounding memory on malformed streams.
 _MAX_LINE_BYTES = 16 * 1024 * 1024
 _RECV_CHUNK = 65536
 _TIMEOUT_GRACE_SECONDS = 5.0
 
 
 class HarnessError(Exception):
-    """Raised when the game replies with ``ok: false`` or the link fails."""
-
     def __init__(self, message: str, reply: dict[str, Any] | None = None) -> None:
         super().__init__(message)
         self.reply: dict[str, Any] | None = reply
 
 
 def resolve_port(port: int | None = None) -> int:
-    """Resolve an explicit port, ``$GOWC_HARNESS_PORT``, or ``DEFAULT_PORT``."""
     if port is not None:
         return int(port)
     env_val = os.environ.get("GOWC_HARNESS_PORT", "").strip()
@@ -45,8 +35,6 @@ def resolve_port(port: int | None = None) -> int:
 
 
 class HarnessClient:
-    """Thread-safe, line-buffered TCP client for the agent harness protocol."""
-
     def __init__(
         self,
         host: str = "127.0.0.1",
@@ -62,7 +50,6 @@ class HarnessClient:
         self._lock: threading.RLock = threading.RLock()
 
     def connect(self) -> HarnessClient:
-        """Open the TCP connection if not already connected and return ``self``."""
         with self._lock:
             if self._sock is not None:
                 return self
@@ -80,7 +67,6 @@ class HarnessClient:
             return self
 
     def close(self) -> None:
-        """Close the TCP connection if open."""
         with self._lock:
             sock = self._sock
             self._sock = None
@@ -148,13 +134,6 @@ class HarnessClient:
             self._buf.extend(chunk)
 
     def request(self, cmd: str, **args: Any) -> dict[str, Any]:
-        """Send one command and return the parsed JSON reply object.
-
-        Reserved keyword ``_timeout`` overrides the socket timeout in seconds
-        (and is not sent on the wire). When ``_timeout`` is not given and
-        ``timeout_ms`` is present in ``args``, the socket timeout is extended
-        beyond ``timeout_ms`` so the game's own timeout fires first.
-        """
         override_timeout = args.pop("_timeout", None)
         if override_timeout is not None:
             eff_timeout = float(override_timeout)
@@ -247,8 +226,6 @@ class HarnessClient:
 
         return reply
 
-    # --------------------------------------------------------- convenience helpers
-
     def ping(self) -> dict[str, Any]:
         return self.request("ping")
 
@@ -293,7 +270,6 @@ class HarnessClient:
     def advance(
         self, ticks: int, timeout_ms: int | None = None
     ) -> dict[str, Any]:
-        """Advance ``ticks`` ticks whether the game is paused or running."""
         if self.status().get("paused"):
             return self.step(ticks=ticks, timeout_ms=timeout_ms)
         return self.wait(ticks=ticks, timeout_ms=timeout_ms)

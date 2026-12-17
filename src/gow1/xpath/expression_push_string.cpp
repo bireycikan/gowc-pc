@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: expression_stack::v_push_string (0x3109c4).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -27,7 +26,6 @@ static void expression_scratch_tidy(Expression* e) {
     if (u32(e->string_value.res) > 0xf) mem::free_checked(e->string_value.bx.ptr.get());
 }
 
-// Push a string-typed expression (copies `value`).
 // @gow1 003109c4 @gow2 0036187c
 void expression_stack_push_string(ExpressionStack* self, const StdString* value) {
     Expression tmp;
@@ -37,4 +35,4 @@ void expression_stack_push_string(ExpressionStack* self, const StdString* value)
     expression_scratch_tidy(&tmp);
 }
 
-}  // namespace gowc::xpath
+}

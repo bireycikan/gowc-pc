@@ -1,22 +1,4 @@
 #!/usr/bin/env bash
-# Configure and build gowc-pc Windows x86_64 targets inside the gowc-harness-builder podman container.
-#
-# Usage:
-#   tools/harness/build/build.sh [options] [target ...]
-#
-# Options:
-#   -j, --jobs N          Parallel build jobs (default: nproc)
-#   -v, --verbose         Pass --verbose to cmake --build
-#   --build-type TYPE     CMake build type (default: RelWithDebInfo)
-#   --build-image         Only ensure/build the container image and exit
-#   --rebuild-image       Force rebuilding the container image before building
-#   --reconfigure         Force re-running cmake configure
-#   --clean               Remove build/harness/cmake before configuring
-#   -h, --help            Show this help message
-#
-# Environment overrides:
-#   GOWC_HARNESS_IMAGE       Container image name (default: gowc-harness-builder)
-#   GOWC_HARNESS_BASE_IMAGE  Base image for Containerfile (default: localhost/gowc-cpp-builder if present, else ubuntu:24.04)
 
 set -euo pipefail
 
@@ -143,13 +125,11 @@ fi
 
 mkdir -p "${REPO_ROOT}/${BUILD_DIR_REL}"
 
-# Build the in-container shell command carefully without relying on host env expansion.
 BUILD_ARGS=("--build" "/src/${BUILD_DIR_REL}" "--target" "${TARGETS[@]}" "-j" "${JOBS}")
 if [[ "${VERBOSE}" -eq 1 ]]; then
     BUILD_ARGS+=("--verbose")
 fi
 
-# Quote cmake --build args safely for the container bash invocation.
 QUOTED_BUILD_ARGS=""
 for arg in "${BUILD_ARGS[@]}"; do
     printf -v q "%q" "$arg"

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - TinyXPath token-tree vt dtors at 0x444980+.
 #include "gow1/mem/heap.h"
 #include "gowc/types.h"
 
@@ -6,16 +5,16 @@ namespace gowc::ps3std {
 namespace {
 
 struct TokenTree {
-    be<u32> vt;      // +0
-    be<u32> head;    // +4
-    be<u32> unk8;    // +8
+    be<u32> vt;
+    be<u32> head;
+    be<u32> unk8;
     be<u32> cursor;  // +0xc
 };
 
 struct ListNode {
-    be<u32> data;  // +0
-    be<u32> flag;  // +4  nonzero while live
-    be<u32> prev;  // +8
+    be<u32> data;
+    be<u32> flag;
+    be<u32> prev;
     be<u32> next;  // +0xc
 };
 
@@ -39,9 +38,8 @@ void free_list(TokenTree* self) {
     }
 }
 
-}  // namespace
+}
 
-// Token-tree deleting dtors (vt 0x4da108 / 0x4da0f0 / 0x4da0d8 families).
 // @gow1 00444980 @gow2 00489d18
 void token_tree_dtor_a(void* self) {
     free_list(static_cast<TokenTree*>(self));
@@ -81,7 +79,7 @@ void token_flag_or(void* self) {
 // @gow1 00444fc8
 u64 token_ret0() { return 0; }
 
-}  // namespace gowc::ps3std
+}
 
 extern "C" {
 void fn_00444980(void* self) { gowc::ps3std::token_tree_dtor_a(self); }

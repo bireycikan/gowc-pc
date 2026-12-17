@@ -1,13 +1,3 @@
-"""Parallel scenario suite runner with per-scenario ports and aggregate reports.
-
-Runs one or more scenario files (or directories of scenarios), assigning each
-scenario its own port ``base_port + i`` with at most ``parallel`` game
-instances alive at once. Stops every port when each scenario ends, when the
-suite completes, and on Ctrl-C / SIGTERM. Writes ``report.json`` and
-``report.md`` into the suite output directory.
-
-Standard library only; Python 3.9+ compatible.
-"""
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -35,7 +25,6 @@ def discover_scenarios(
     default_dir: str | os.PathLike[str] | None = None,
     repo_root: str | os.PathLike[str] | None = None,
 ) -> list[Path]:
-    """Expand scenario file and directory arguments into an ordered list of ``Path``s."""
     base_repo = Path(repo_root).resolve() if repo_root is not None else _REPO_ROOT
     raw_items = list(inputs) if inputs else []
     if not raw_items:
@@ -74,7 +63,6 @@ def _default_suite_out_dir() -> Path:
 
 
 def _peek_scenario_slug(path: Path, var_overrides: dict[str, Any] | None) -> tuple[str, str]:
-    """Infer display name and slug before running so duplicate slugs can be disambiguated."""
     name = path.stem
     try:
         data = scenario_mod.load_scenario(path)
@@ -103,7 +91,6 @@ def _format_duration_s(ms: int) -> str:
 
 
 def format_report_md(report: dict[str, Any], out_dir: Path) -> str:
-    """Render a human-readable Markdown summary for a suite run."""
     summary = report["summary"]
     if report.get("interrupted"):
         verdict = "INTERRUPTED"
@@ -212,7 +199,6 @@ def run_suite(
     default_dir: str | os.PathLike[str] | None = None,
     repo_root: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
-    """Run a suite of scenarios with bounded parallelism and write aggregate reports."""
     if isinstance(parallel, bool) or not isinstance(parallel, int) or parallel < 1:
         raise ValueError(f"parallel must be an integer >= 1, got {parallel!r}")
     if isinstance(base_port, bool) or not isinstance(base_port, int) or not (1 <= base_port <= 65535):
@@ -252,7 +238,6 @@ def run_suite(
     suite_out = Path(out_dir).resolve() if out_dir is not None else _default_suite_out_dir()
     suite_out.mkdir(parents=True, exist_ok=True)
 
-    # Pre-assign ports and unique slugs in input order.
     used_slugs: dict[str, int] = {}
     jobs: list[tuple[int, Path, int, str, str]] = []
     for idx, sp in enumerate(scenario_paths):
@@ -426,7 +411,6 @@ def run_suite(
                     for fut in fut_map:
                         fut.cancel()
                     _stop_active(force=False)
-                    # Collect any already-finished results.
                     for fut, job in fut_map.items():
                         if job[0] not in results_by_idx and fut.done() and not fut.cancelled():
                             try:
@@ -438,7 +422,6 @@ def run_suite(
         cancel_event.set()
         _stop_active(force=False)
     finally:
-        # Guarantee nothing is left running on any port we touched.
         with ports_lock:
             sweep_ports = sorted(active_ports | all_touched_ports)
         for p in sweep_ports:

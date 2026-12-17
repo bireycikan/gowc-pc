@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - the effects DSP SPU program's reverb (see lr1_spu.h): its block set-up
-// (0x9c88) and the block (0xa828). Decompiled from the SPU code with tools/spudis.py and checked against it with
-// tools/spuemu.py.
 #include "gow1/spu/lr1_spu.h"
 
 #include <cstring>
@@ -12,22 +9,15 @@ namespace gowc::spu::lr1 {
 
 namespace {
 
-// rodata 0xee50: the 16 feedback lines' lengths (frames), by group of 4
 constexpr f32 kLineLength[16] = {601, 691, 773, 839, 919, 997, 1061, 1093,
                                  1129, 1151, 1171, 1187, 1237, 1289, 1361, 1447};
-// rodata 0xee90: the taps' times as parts of drf_time (0.471, 0.591, 0.919, 0.989, a bit under the nearest floats)
 constexpr u32 kTapTime[4] = {0x3ef126e9, 0x3f174bc6, 0x3f6b4395, 0x3f7d2f1a};
-// the sweep's depth (frames) around each line's length
 constexpr f32 kSweepDepth = 6.0f;
-// the pole of the DC blockers
 constexpr u32 kDcPole = 0x3f7ff972;
-// the taps' mix into the output (lane signs of the 4 taps' 4-lane frame)
-constexpr u32 kTapMix[4] = {0x3f6b851e, 0xbf1eb851, 0xbf1eb851, 0x3f6b851e};   // 0.92, -0.62, -0.62, 0.92
+constexpr u32 kTapMix[4] = {0x3f6b851e, 0xbf1eb851, 0xbf1eb851, 0x3f6b851e};
 
 void splat(f32 v[4], f32 x) { v[0] = v[1] = v[2] = v[3] = x; }
 
-// log2(10) as the program's inline powf works it out for the base 10 (10 = 1.25 * 2^3; s = 0.25 / 2.25,
-// the atanh series in s^2)
 f32 log2_10() {
     const f32 m1 = 0.25f, m2 = 2.25f;
     const f32 hi = fma(m1, fbits(0x3fb8aa3a), 3.0f);
@@ -41,8 +31,6 @@ f32 log2_10() {
     return hi + fma(m1, fbits(0x32a5705f), r * fbits(0x3fb8aa3b));
 }
 
-// 2^t the program's way: n = t rounded up (toward zero for t < 0), 2^n * e^-((n - t) ln 2) (a degree 7
-// polynomial); past 128 the float of 0x7fffffff, below -126 zero
 f32 exp2_spu(f32 t) {
     const f32 bias = std::signbit(t) ? 0.0f : fbits(0x3f7fffff);
     const f32 tb = t + bias;
@@ -59,8 +47,6 @@ f32 exp2_spu(f32 t) {
     return v;
 }
 
-// a feedback group's 4 lines set up for the block and their windows loaded: the lengths swept by the
-// group's oscillators; the lines' delay memory follows the tap line's, each line's after the one before
 void load_group(Work& r, State& s, u32 g, u32& memory, const Info& info, Ctx& ctx) {
     f32 delay[4];
     osc_step(s.osc[g], 1.0f, delay);
@@ -76,12 +62,9 @@ void load_group(Work& r, State& s, u32 g, u32& memory, const Info& info, Ctx& ct
     }
 }
 
-}  // namespace
+}
 
-// @spu lr1 09c88  the block's set-up from the parameters: the taps (pre-delay and early reflections, the two
-// cut so that they add up to at most 1 s) and their filters, the feedback lines' RT60 gains and filters, the
-// oscillators (on the first block), the output filters. Nothing to do while the reverb is silent, except on
-// the first block.
+// @spu lr1 09c88
 void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
     snd::Lr1Params& p = r.params;
     if (ctx.first == 0 && f32(p.wet_level) == 0.0f) return;
@@ -108,7 +91,6 @@ void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
         }
     }
 
-    // the taps
     f32 times[4] = {};
     u32 count = 0;
     const bool taps = pdl > 0.0f || drf > 0.0f;
@@ -127,7 +109,6 @@ void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
         first_order_design(r.tap_dc, s.tap_dc, info);
     }
 
-    // the feedback lines
     if (f32(p.fbk_level) > 0.0f && f32(p.fbk_time60) > 0.0f) {
         const f32 l2 = log2_10();
         for (u32 g = 0; g < 4; ++g) {
@@ -151,7 +132,6 @@ void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
         }
     }
 
-    // the oscillators: 1 Hz + 0.1 Hz per line, the 16 lines' phases a 16th of a turn apart
     if (ctx.first) {
         f32 base = 1.0f;
         for (u32 g = 0; g < 4; ++g) {
@@ -170,7 +150,6 @@ void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
         }
     }
 
-    // the output filters: a low-pass below 0.86 (of the Nyquist frequency), a high-pass from 0.0014 on
     const f32 lp = p.lp_cutoff;
     splat(v, rate * (lp * 0.5f));
     filter_expand(r.out_lp, lp > fbits(0x3f5c28f5) ? 0 : 1, one, v, half);
@@ -181,11 +160,7 @@ void reverb_setup(Work& r, State& s, const Info& info, Ctx& ctx) {
     filter_design4(r.out_hp, s.out_hp, info.inv_rate);
 }
 
-// @spu lr1 0a828  the block: the bus's input (mono) through the taps and the feedback network into the 4-lane
-// output (info.out), then the output filters. Mode 0 feeds the network the filtered taps (+ into group 0,
-// - into group 1; the dry input when there are no taps) and writes the input (and the slap-back, lane 3 of
-// the taps) into the tap line; mode 1 feeds it the input and writes the network's group 2 and the input (and
-// the slap-back) into the tap line. The network runs while it has feedback (or on the first block).
+// @spu lr1 0a828
 // @gow1-inline 004c4538
 void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
     const snd::Lr1Params& p = r.params;
@@ -202,7 +177,6 @@ void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
     const s32 mode = p.mode;
     f32 g[4], zero[4] = {};
 
-    // group 0's windows first (the program starts their DMA before the taps' work)
     u32 memory = u32(r.delay_memory) + u32(s.taps.size);
     u32 loaded = 0;
     if (ctx.first || fbk_on) {
@@ -272,12 +246,10 @@ void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
         f32* const grp_ptr[4] = {fdn, fdn + frames * 4, fdn + frames * 8, fdn + frames * 12};
         hadamard16(grp_ptr, grp_ptr, frames, 1.0f);
 
-        // the network's group 2 out (not in mode 1 with taps, whose group 2 goes into the tap line)
         if (mode == 0 || no_taps) {
             splat(g, fbk_mix);
             mix4(grp_ptr[2], info.out, frames, g, zero);
         }
-        // its input: the filtered taps (mode 0, or another mode than 1 with taps) or the dry input
         if (!no_taps && mode != 1) {
             for (u32 k = 0; k < 2; ++k) {
                 splat(g, k == 0 ? 1.0f : -1.0f);
@@ -289,7 +261,6 @@ void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
                 spread4(in, grp_ptr[k], frames, g, zero);
             }
         }
-        // mode 1: the tap line takes group 2 (half its 4 lanes' sum), the input and the slap-back
         if (mode == 1) {
             mix_sum4(grp_ptr[2], mono, frames, fbk_mix * 0.5f, 0.0f);
             mix::ramp(in, mono, frames, drf_mix, 0.0f);
@@ -305,7 +276,6 @@ void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
             taps_set_block(s.taps, block);
             taps_store(r.taps, s.taps, frames, ctx);
         }
-        // the network back into its lines
         for (u32 grp = 0; grp < 4; ++grp) {
             f32* tmp = reinterpret_cast<f32*>(alloc_low(heap, frames * 16));
             deinterleave4(grp_ptr[grp], tmp, tmp + frames, tmp + 2 * frames, tmp + 3 * frames, frames);
@@ -322,4 +292,4 @@ void reverb(Work& r, State& s, const f32* in, const Info& info, Ctx& ctx) {
     free_high(heap, frames * 16);
 }
 
-}  // namespace gowc::spu::lr1
+}

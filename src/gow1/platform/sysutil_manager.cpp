@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the system-utility manager (see sysutil_manager.h).
 #include "gow1/platform/sysutil_manager.h"
 
 #include <initializer_list>
@@ -13,7 +12,6 @@ namespace gowc::platform {
 bep<SysutilBase> g_sysutil;     // @gow1 005626c8 @gow2 006b8720
 be<u64> g_last_system_event;    // @gow1 0052ae08 @gow2 0056b288
 
-// ---- SysutilBase (vtable 0x4d39b0)
 // @gow1 00102b3c @gow2 001939dc
 static void sysutil_base_dtor(SysutilBase* s);
 // @gow1 00102b0c @gow2 001939ac
@@ -23,7 +21,6 @@ static void sysutil_base_destroy(SysutilBase* s) {
 }
 static const SysutilBaseVt g_sysutil_base_vt = {sysutil_base_dtor, sysutil_base_destroy};   // @gow1 004d39b0 @gow2 005133a0
 static void sysutil_base_dtor(SysutilBase* s) { s->vt = &g_sysutil_base_vt; }
-// a second copy of the base destructor, called by the manager's
 // @gow1 00102b48 @gow2 001939e8
 static void sysutil_base_dtor2(SysutilBase* s) { s->vt = &g_sysutil_base_vt; }
 
@@ -42,9 +39,7 @@ void sysutil_base_construct(SysutilBase* s) {
     s->_10 = 0;
 }
 
-// the system-event callback: remembers the last "menu opened/closed" (0x121/0x122) or "exit game" (0x101)
-// event; exit also sets the base's flag
-// @gow1 00102c7c @gow2 0019494c  once per run-loop pass (the argument is unused: the flag goes to g_sysutil)
+// @gow1 00102c7c @gow2 0019494c
 void sysutil_poll(SysutilBase*) {
     cellSysutilCheckCallback();
     CellPadInfo2 info;
@@ -66,14 +61,12 @@ static void system_event(u64 status, u64, void*) {
     }
 }
 
-// the system modules the game uses, by SDK module id
 // @gow1 00102dc0 @gow2 00194a90
 static void load_modules() {
     for (u16 id : {u16(0x11), u16(0xe), u16(0xa), u16(0x10), u16(0x17), u16(9), u16(0x16), u16(0xf035), u16(0x24)})
         cellSysmoduleLoadModule(id);
 }
 
-// ---- SysutilManager (vtable 0x4d39c0)
 static void sysutil_manager_shutdown(SysutilManager* s) {
     sys_memory_container_destroy(s->container);
     sceNpTerm();
@@ -126,9 +119,7 @@ void sysutil_container_free(SysutilManager* s, void* p) {
     sys_memory_free(addr_of(p));
 }
 
-// ---- small CBaseOsContext / manager members (no callers in the game)
-
-// @gow1 001029b4 @gow2 00193854  the game language set (and marked known)
+// @gow1 001029b4 @gow2 00193854
 void os_set_language(SysutilBase* s, u32 lang) {
     s->_0c = lang;
     s->_08 = 1;
@@ -136,7 +127,7 @@ void os_set_language(SysutilBase* s, u32 lang) {
 // @gow1 001029c4 @gow2 00193864 @gow2 00491bb0 @gow2 004ad3f0
 u32 os_word_10(SysutilBase* s) { return s->_10; }
 
-// @gow1 001029cc @gow2 0019386c  a game language's name (0 English .. 7 Dutch; others English)
+// @gow1 001029cc @gow2 0019386c
 const char* language_name(u32 lang) {
     switch (lang) {
     case 1: return "JAPANESE";
@@ -150,7 +141,7 @@ const char* language_name(u32 lang) {
     }
 }
 
-// @gow1 00102a54 @gow2 001938f4  a region's name (0 USA, 1 Japan, 2 Europe; others "US")
+// @gow1 00102a54 @gow2 001938f4
 const char* region_name(s32 region) {
     if (region == 1) return "JAPAN";
     if (region == 2) return "EUROPE";
@@ -162,12 +153,12 @@ const char* region_name(s32 region) {
 u8 os_byte_07(SysutilBase* s) { return s->_07; }
 // @gow1 00102aa4 @gow2 00193944
 void os_set_byte_07(SysutilBase* s, u8 v) { s->_07 = v; }
-// @gow1 00102aac @gow2 0019394c  release mode: no develop mode
+// @gow1 00102aac @gow2 0019394c
 void os_set_release_mode(SysutilBase* s) {
     s->_15 = 0;
     s->_14 = 1;
 }
-// @gow1 00102ac0 @gow2 00193960  develop mode, unless running in release mode
+// @gow1 00102ac0 @gow2 00193960
 void os_set_develop_mode(SysutilBase* s) {
     if (s->_14) {
         core::game_log("CBaseOsContext: can't switch to develop mode if running in release mode!\n");
@@ -176,7 +167,7 @@ void os_set_develop_mode(SysutilBase* s) {
     s->_15 = 1;
 }
 
-// @gow1 00102b58 @gow2 00194828  the memory container lent (its id; the use count goes up)
+// @gow1 00102b58 @gow2 00194828
 u32 container_lend(SysutilManager* s) {
     const u32 id = s->container;
     s->container_used = u32(s->container_used) + 1;
@@ -187,14 +178,13 @@ void container_return(SysutilManager* s) { s->container_used = u32(s->container_
 // @gow1 00102b80 @gow2 00194850
 u32 container_size(SysutilManager*) { return 0x100000; }
 
-// @gow1 0010306c @gow2 00194d3c  sceNp restarted on its pool
+// @gow1 0010306c @gow2 00194d3c
 void np_restart(SysutilManager* s) {
     sceNpTerm();
     sceNpInit(0x20000, s->np_pool.get());
 }
 
-// @gow1 001030ac @gow2 00194d7c  the game language from the system's (asked once): Japanese 1, French 2, German 3, Italian 4,
-// Portuguese 5, Spanish 6, Dutch 7, anything else (or no answer) 0 English
+// @gow1 001030ac @gow2 00194d7c
 u32 os_language(SysutilBase* s) {
     if (s->_08) return s->_0c;
     s->_08 = 1;
@@ -205,24 +195,24 @@ u32 os_language(SysutilBase* s) {
     }
     u32 lang = 0;
     switch (s32(v)) {
-    case 0: lang = 1; break;   // CELL_SYSUTIL_LANG_JAPANESE
-    case 2: lang = 2; break;   // FRENCH
-    case 4: lang = 3; break;   // GERMAN
-    case 5: lang = 4; break;   // ITALIAN
-    case 7: lang = 5; break;   // PORTUGUESE_PT
-    case 3: lang = 6; break;   // SPANISH
-    case 6: lang = 7; break;   // DUTCH
+    case 0: lang = 1; break;
+    case 2: lang = 2; break;
+    case 4: lang = 3; break;
+    case 5: lang = 4; break;
+    case 7: lang = 5; break;
+    case 3: lang = 6; break;
+    case 6: lang = 7; break;
     default: lang = 0; break;
     }
     s->_0c = lang;
     return s->_0c;
 }
 
-// @gow1 001031bc @gow2 00194e8c  the system's enter button is circle (the answer 0; an unanswered query: false)
+// @gow1 001031bc @gow2 00194e8c
 bool enter_is_circle() {
     be<s32> v = 0;
     if (cellSysutilGetSystemParamInt(0x112, &v) != 0) return false;
     return s32(v) != 1;
 }
 
-}  // namespace gowc::platform
+}

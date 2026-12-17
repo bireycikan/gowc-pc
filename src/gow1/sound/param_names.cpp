@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: names of the sound-effect parameters, as hashes.
-//
-// The effect code looks parameters up by the bitwise NOT of the CRC-32 of their name; the static
-// initializer of this file computes them once.
 #include "gow1/sound/param_names.h"
 
 #include "gow1/core/crc32.h"
@@ -49,4 +45,4 @@ void param_names_static_init() {
     g_hash_rvb_hp_cutoff = h("rvbProps.hpCutoff");
 }
 
-}  // namespace gowc::sound
+}

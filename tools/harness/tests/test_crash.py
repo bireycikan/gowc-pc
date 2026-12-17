@@ -1,4 +1,3 @@
-"""Unit tests for tools/harness/gowc_harness/crash.py and the crash parts of runner/cli/mcp (no game needed)."""
 from __future__ import annotations
 
 import contextlib
@@ -18,15 +17,14 @@ HARNESS_ROOT = Path(__file__).resolve().parents[1]
 if str(HARNESS_ROOT) not in sys.path:
     sys.path.insert(0, str(HARNESS_ROOT))
 
-from gowc_harness import cli, crash, runner, symbols  # noqa: E402
-from gowc_harness.mcp_server import HarnessMCPServer  # noqa: E402
+from gowc_harness import cli, crash, runner, symbols
+from gowc_harness.mcp_server import HarnessMCPServer
 
 REPO_ROOT = HARNESS_ROOT.parents[1]
 BUILT_GOW1 = REPO_ROOT / "build" / "harness" / "cmake" / "gow1.exe"
 
 
 def _report(**over) -> dict:
-    """A report as crash_report.cpp writes it (crash_test read, unwound through game_frame)."""
     r = {
         "schema": "gowc-crash/1",
         "time_utc": "2026-12-13T17:19:37.138Z",
@@ -47,9 +45,9 @@ def _report(**over) -> dict:
             {"addr": "0x7b0116b9", "module": "kernel32.dll", "offset": "0x116b9"},
         ],
         "stack_scan": [
-            {"addr": "0x100d7fd9", "module": "gow1.exe", "offset": "0xd7fd9"},   # in the stack: left out
+            {"addr": "0x100d7fd9", "module": "gow1.exe", "offset": "0xd7fd9"},
             {"addr": "0x101e9716", "module": "gow1.exe", "offset": "0x1e9716"},
-            {"addr": "0x101e9716", "module": "gow1.exe", "offset": "0x1e9716"},  # duplicate: left out
+            {"addr": "0x101e9716", "module": "gow1.exe", "offset": "0x1e9716"},
         ],
         "modules": [{"name": "gow1.exe", "base": "0x10000000", "size": "0x4d3a000"}],
         "log_tail": ["[rsx] flip 256 -> buffer 0", "[crash] crash_test read: crashing the game thread on purpose"],
@@ -138,14 +136,14 @@ class TestSummarize(unittest.TestCase):
         self.assertEqual(st[0]["function_offset"], 0x2c4)
         self.assertEqual(st[1]["function"], "gowc::engine::game_frame")
         self.assertEqual(st[1]["function_offset"], 9)
-        self.assertEqual(st[1]["ps3"], ["@gow1 001bded4", "@gow2-open 002b29e4"])   # this game's tag first
+        self.assertEqual(st[1]["ps3"], ["@gow1 001bded4", "@gow2-open 002b29e4"])
         self.assertEqual(st[1]["defined_at"], "src/gow1/engine/main_loop.cpp:46")
         self.assertEqual(st[2]["where"], "kernel32.dll+0x116b9")
         self.assertNotIn("function", st[2])
         self.assertEqual([f["where"] for f in s["stack_scan"]], ["gow1.exe+0x1e9716"])
         self.assertEqual(s["stack_scan"][0]["function"], "gowc::mem::heap_alloc")
         self.assertEqual(s["crash_at"]["function"], st[0]["function"])
-        self.assertIsNone(s["minidump"])   # no .dmp beside it
+        self.assertIsNone(s["minidump"])
 
     def test_text_summary(self) -> None:
         run = self.tmp / "run"
@@ -187,7 +185,6 @@ class TestSummarize(unittest.TestCase):
         self.assertEqual(lines[0x100d7fd8][1]["source"], "src/gow1/engine/main_loop.cpp:48")
         self.assertNotIn(0x10350004, lines)
 
-        # frame #1 is a return address: its line is looked up at addr - 1; the outer function is the frame's line
         path = _write(self.tmp / crash.CRASH_JSON, _report())
         with mock.patch.object(crash, "source_lines", return_value=lines):
             sym = crash.Symbolizer(Path("/x/gow1.exe"), "gow1", table=_FakeTable(), tags=_fake_tags())
@@ -220,7 +217,7 @@ class TestFilesAndExe(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="gowc_crash_test_")
         self.tmp = Path(self._tmp.name)
-        self._cmake = mock.patch.object(crash, "_CMAKE_DIR", self.tmp / "cmake")   # not the real build
+        self._cmake = mock.patch.object(crash, "_CMAKE_DIR", self.tmp / "cmake")
         self._cmake.start()
 
     def tearDown(self) -> None:
@@ -236,7 +233,7 @@ class TestFilesAndExe(unittest.TestCase):
         report_path = _write(run / crash.CRASH_JSON, _report())
         exe, match = crash.find_exe(_report(), report_path)
         self.assertEqual((exe, match), (run.resolve() / "gow1.exe", True))
-        _fake_pe(run / "gow1.exe", 0x11111111, 0x4d3a000)   # rebuilt since
+        _fake_pe(run / "gow1.exe", 0x11111111, 0x4d3a000)
         self.assertEqual(crash.find_exe(_report(), report_path)[1], False)
         self.assertEqual(crash.find_exe(_report(), report_path, override=str(self.tmp / "nope.exe")), (None, None))
 
@@ -253,9 +250,7 @@ class TestFilesAndExe(unittest.TestCase):
         self.assertTrue((dest / crash.CRASH_DMP).is_file())
         self.assertTrue((dest / "gow1.exe").is_file())
         self.assertTrue(dest.name.endswith("-pid356"))
-        self.assertIsNone(crash.archive_reports(run))   # nothing left to move
-        # the archived exe is the one find_exe picks after a rebuild (runner._sync_file replaces the file: a new
-        # inode, so the hard link keeps the old build)
+        self.assertIsNone(crash.archive_reports(run))
         _fake_pe(run / "new.exe", 0x22222222, 0x4d3a000)
         os.replace(run / "new.exe", run / "gow1.exe")
         self.assertEqual(crash.find_exe(_report(), dest / crash.CRASH_JSON), ((dest / "gow1.exe").resolve(), True))
@@ -284,8 +279,6 @@ class TestFilesAndExe(unittest.TestCase):
 
 
 class TestRunnerCrashState(unittest.TestCase):
-    """runner.running() reports a crashed instance and keeps pointing at its report until stop/launch."""
-
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="gowc_crash_runner_")
         self.tmp = Path(self._tmp.name)
@@ -323,9 +316,7 @@ class TestRunnerCrashState(unittest.TestCase):
             self.assertIn("EXCEPTION_ACCESS_VIOLATION", st["crash"])
             self.assertIn("gow1.exe+0x350004", st["crash"])
             self.assertEqual(st["crash_tick"], 1)
-            # still reported on the next call (the state file is kept, marked crashed)
             self.assertTrue(runner.running(self.port)["crashed"])
-            # stop() of a dead instance forgets it
             self.assertFalse(runner.stop(self.port))
             self.assertIsNone(runner.running(self.port))
 
@@ -361,7 +352,6 @@ class TestRunnerCrashState(unittest.TestCase):
             note = cli._crash_note(cli.build_parser().parse_args(["--port", str(self.port), "status"]))
             self.assertTrue(note["crashed"])
             self.assertEqual(note["crash_report"], str(self.run_dir / crash.CRASH_JSON))
-            # crash finds it through the port
             self.assertEqual(crash.find_report_for_port(self.port), self.run_dir / crash.CRASH_JSON)
 
 
@@ -432,8 +422,6 @@ class TestCliAndMcp(unittest.TestCase):
 
 @unittest.skipUnless(BUILT_GOW1.is_file(), "build/harness/cmake/gow1.exe not built")
 class TestRealExe(unittest.TestCase):
-    """Symbolize a report against the real built gow1.exe (offsets taken from its own symbols)."""
-
     def test_real_symbols_and_tags(self) -> None:
         table = symbols.load(str(BUILT_GOW1), use_external_demangler=False)
         va = table.lookup("gowc::engine::game_frame")

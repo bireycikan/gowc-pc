@@ -1,12 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature (issue #60): DirectInput controllers through SDL2 (see sdl_pad.h).
-//
-// One thread owns SDL (SDL_INIT_GAMECONTROLLER, video never started): it looks for a controller every 1.5 s while
-// none is open (and at once when SDL reports one added), reads the open one every 4 ms and drives its motors. Only
-// DirectInput joysticks are taken (SDL's GUID marks XInput / raw input / HIDAPI / virtual ones in byte 14), and of
-// those not the PlayStation controllers ps_pad.cpp reads itself; SDL's HIDAPI, raw input and Windows.Gaming.Input
-// back ends are off so a controller shows up once. A joystick SDL has no layout for gets the common DirectInput one
-// (1 square, 2 cross, 3 circle, 4 triangle, 5 / 6 L1 / R1, 7 / 8 L2 / R2, 9 select, 10 start, 11 / 12 the stick
-// clicks, the first hat the d-pad, axes 0..3 the sticks).
 #include "platform/sdl_pad.h"
 
 #if GOWC_HAVE_SDL2
@@ -33,10 +24,9 @@ namespace {
 std::mutex g_lock;
 bindings::RawPad g_state{};
 bool g_connected = false;
-std::atomic<uint32_t> g_want{0};   // the motors asked for: large << 8 | small
+std::atomic<uint32_t> g_want{0};
 std::once_flag g_started;
 
-// the PlayStation controllers ps_pad.cpp reads (its kind_of)
 bool ps_pad_reads(Uint16 vid, Uint16 pid) {
     if (vid != 0x054c) return false;
     switch (pid) {
@@ -45,7 +35,6 @@ bool ps_pad_reads(Uint16 vid, Uint16 pid) {
     }
 }
 
-// gamecontrollerdb.txt next to the exe (the community layouts), when there is one
 void load_user_layouts() {
     char path[MAX_PATH];
     DWORD n = GetModuleFileNameA(nullptr, path, sizeof path);
@@ -58,7 +47,6 @@ void load_user_layouts() {
     gowc::log("[pad] gamecontrollerdb.txt: %d controller layouts\n", added);
 }
 
-// the common DirectInput layout for joystick `index`, which SDL has none for
 void add_common_layout(int index) {
     SDL_Joystick* j = SDL_JoystickOpen(index);
     if (!j) return;
@@ -77,14 +65,13 @@ void add_common_layout(int index) {
     SDL_GameControllerAddMapping(m.c_str());
 }
 
-// a controller to read: the first DirectInput joystick that is not one of ps_pad's
 SDL_GameController* find_controller() {
     for (int i = 0, n = SDL_NumJoysticks(); i < n; ++i) {
         const SDL_JoystickGUID g = SDL_JoystickGetDeviceGUID(i);
-#ifdef GOWC_SDL_PAD_TEST   // work/k20/sdlpad_test.cpp: an SDL virtual joystick stands in for the controller
+#ifdef GOWC_SDL_PAD_TEST
         if (g.data[14] != 0 && g.data[14] != 'v') continue;
 #else
-        if (g.data[14] != 0) continue;   // 'x' XInput, 'r' raw input, 'h' HIDAPI, 'w' WGI, 'v' virtual
+        if (g.data[14] != 0) continue;
 #endif
         if (ps_pad_reads(SDL_JoystickGetDeviceVendor(i), SDL_JoystickGetDeviceProduct(i))) continue;
         const bool known = SDL_IsGameController(i);
@@ -117,7 +104,7 @@ bindings::RawPad state_of(SDL_GameController* c) {
         {SDL_CONTROLLER_BUTTON_DPAD_DOWN, XINPUT_GAMEPAD_DPAD_DOWN},
         {SDL_CONTROLLER_BUTTON_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_LEFT},
         {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, XINPUT_GAMEPAD_DPAD_RIGHT},
-        {SDL_CONTROLLER_BUTTON_TOUCHPAD, XINPUT_GAMEPAD_BACK},   // as ps_pad's touchpad click
+        {SDL_CONTROLLER_BUTTON_TOUCHPAD, XINPUT_GAMEPAD_BACK},
     };
     for (const auto& m : kMap)
         if (SDL_GameControllerGetButton(c, m.b)) p.buttons = uint16_t(p.buttons | m.bit);
@@ -125,7 +112,7 @@ bindings::RawPad state_of(SDL_GameController* c) {
         const int v = SDL_GameControllerGetAxis(c, a);
         return uint8_t(v <= 0 ? 0 : v * 255 / 32767);
     };
-    auto up = [](int v) { return int16_t(v <= -32767 ? 32767 : -v); };   // SDL's y is down
+    auto up = [](int v) { return int16_t(v <= -32767 ? 32767 : -v); };
     p.lt = trigger(SDL_CONTROLLER_AXIS_TRIGGERLEFT);
     p.rt = trigger(SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
     p.lx = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX);
@@ -175,7 +162,6 @@ void run() {
                 g_state = s;
                 g_connected = true;
             }
-            // the motors: sent on a change, and again every 0.4 s while on (each send lasts 0.6 s)
             const uint32_t want = g_want;
             if (want != sent || (want && now - last_rumble >= 400)) {
                 SDL_GameControllerRumble(ctrl, Uint16((want >> 8) * 257), Uint16((want & 0xff) * 257), want ? 600 : 0);
@@ -195,7 +181,7 @@ void start() {
     });
 }
 
-}  // namespace
+}
 
 bool read(bindings::RawPad& out) {
     start();
@@ -210,13 +196,13 @@ void rumble(uint8_t large, uint8_t small) {
     g_want = uint32_t(large) << 8 | small;
 }
 
-}  // namespace gowc::platform::sdl_pad
+}
 
-#else   // built without SDL2: no DirectInput controllers
+#else
 
 namespace gowc::platform::sdl_pad {
 bool read(bindings::RawPad&) { return false; }
 void rumble(uint8_t, uint8_t) {}
-}  // namespace gowc::platform::sdl_pad
+}
 
 #endif

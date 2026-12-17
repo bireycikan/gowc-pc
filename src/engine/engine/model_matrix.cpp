@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: the model matrix fix and the view sphere test of class 15's model draw (moved
-// from src/gow1/engine/model_draw.cpp; the same code in both games, g_model_pass.scale at its per-game place).
 #include "gow1/engine/model_obj.h"
 
 #include <cmath>
@@ -12,8 +10,7 @@
 
 namespace gowc::engine {
 
-// @gow1 00192fb0 @gow2 00288f5c  the model matrix's rows replaced: by the joint's scale times identity (kModelMaskScaleOnly),
-// then (kModelMaskBillboard) turned so row 0 is row 1 x the translation, orthonormalized and scaled
+// @gow1 00192fb0 @gow2 00288f5c
 Mat4* model_matrix_fix(Mat4* m, u64 bits) {
     const f32 s0 = g_model_pass.scale;
     if (bits & kModelMaskScaleOnly) {
@@ -31,7 +28,7 @@ Mat4* model_matrix_fix(Mat4* m, u64 bits) {
         m->m[9] = 0.0f;
     }
     if (bits & kModelMaskBillboard) {
-        static const bool scale_log = std::getenv("GOWC_SCALELOG") != nullptr;   // port debug aid
+        static const bool scale_log = std::getenv("GOWC_SCALELOG") != nullptr;
         if (scale_log && !(f32(g_model_pass.scale) < 1e4f))
             std::fprintf(stderr, "scalelog fix: scale %g bits %016llx t %g %g %g\n", f32(g_model_pass.scale),
                          (unsigned long long)bits, f32(m->m[12]), f32(m->m[13]), f32(m->m[14]));
@@ -52,10 +49,7 @@ Mat4* model_matrix_fix(Mat4* m, u64 bits) {
     return m;
 }
 
-// (moved from src/gow1/engine/model_draw.cpp)
-// @gow1 001a21e8 @gow2 00298e44  a view-space sphere against the view: 0x80000000 outside (beyond the near or far plane,
-// or a side plane); else 0x20 when it reaches past the near plane, 2 / 8 when it crosses a side plane of the
-// inner pair, 0 inside
+// @gow1 001a21e8 @gow2 00298e44
 u32 sphere_in_view(f32 x, f32 y, f32 z, f32 r, const render::View* v) {
     const f32 back = z - r;
     const f32 nearp = v->near_plane;
@@ -71,4 +65,4 @@ u32 sphere_in_view(f32 x, f32 y, f32 z, f32 r, const render::View* v) {
     return std::fmaf(z, v->planes[3].z, -r) <= std::fabs(y * f32(v->planes[3].y)) ? 8 : 0;
 }
 
-}  // namespace gowc::engine
+}

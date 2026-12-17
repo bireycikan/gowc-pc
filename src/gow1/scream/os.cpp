@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, the PS3 OS layer (see os.h).
 #include "gow1/scream/os.h"
 
 namespace gowc::snd {
@@ -14,7 +13,7 @@ s32 acquire_tick_lock(s32 wait) {
 
 // @gow1 003dfd10 @gow2 00449fe0
 s32 join_thread(u64 thread_id) {
-    be<u64> exit_value;   // the PS3 passes a scratch slot below its stack pointer
+    be<u64> exit_value;
     return sys_ppu_thread_join(thread_id, &exit_value);
 }
 
@@ -27,7 +26,7 @@ void mutex_lock(s32 i) { sys_lwmutex_lock(lwmutex_of(i), 0); }
 // @gow1 003dfda8 @gow2 0044a078
 s32 mutex_trylock(s32 i) {
     if (sys_lwmutex_trylock(lwmutex_of(i)) == 0) return 0;
-    return s32(0x8001000au);   // CELL_EBUSY, whatever the error was
+    return s32(0x8001000au);
 }
 
 // @gow1 003dfe10 @gow2 0044a0e0
@@ -48,9 +47,9 @@ s32 mutex_create(const char* name) {
     for (s32 i = 0; i < 8; i++) {
         if (g_mutexes[i].used != 0) continue;
         sys_lwmutex_attribute_t attr;
-        attr.protocol = 2;      // SYS_SYNC_PRIORITY
-        attr.recursive = 0x10;  // SYS_SYNC_RECURSIVE
-        attr.name[0] = 0;       // (the PS3 leaves the rest of the name as stack garbage)
+        attr.protocol = 2;
+        attr.recursive = 0x10;
+        attr.name[0] = 0;
         if (sys_lwmutex_create(lwmutex_of(i), &attr) != 0) break;
         g_mutexes[i].used = 1;
         return i;
@@ -69,13 +68,13 @@ u64 current_thread_id() {
 // @gow1 003e0030 @gow2 0044a300
 u64 create_thread(const char* name, sys_ppu_thread_entry entry, s32 priority, u32 stack_size) {
     be<u64> id;
-    if (sys_ppu_thread_create(&id, entry, 0, priority, stack_size, 1, name) != 0) return 0;   // 1 = joinable
+    if (sys_ppu_thread_create(&id, entry, 0, priority, stack_size, 1, name) != 0) return 0;
     return id;
 }
 
 // @gow1 003e0080 @gow2 0044a350
 s32 file_read(s32 fd, void* buf, u32 size) {
-    be<u64> nread = 0;   // left unset on the PS3 when the read fails
+    be<u64> nread = 0;
     s32 err = cellFsRead(fd, buf, size, &nread);
     if (err != 0) print("SCREAM: cellFsRead failed with error code -> %d\n", err);
     return s32(u32(u64(nread)));
@@ -102,4 +101,4 @@ s32 file_open(const char* path, s32 flags) {
     return fd;
 }
 
-}  // namespace gowc::snd
+}

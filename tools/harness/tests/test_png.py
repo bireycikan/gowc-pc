@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.png."""
 from __future__ import annotations
 
 import os
@@ -22,7 +21,6 @@ def make_bmp(
     top_down: bool = False,
     bitfields: bool = False,
 ) -> bytes:
-    """Build an uncompressed 24- or 32-bit BMP from a top-to-bottom 2D list of (R, G, B) tuples."""
     height = len(pixels_rgb)
     width = len(pixels_rgb[0])
     bytes_per_pixel = bpp // 8
@@ -38,9 +36,9 @@ def make_bmp(
             if bpp == 24:
                 row_buf.extend((b, g, r))
             else:
-                row_buf.extend((b, g, r, 0x7F))  # non-255 alpha to ensure alpha is dropped
+                row_buf.extend((b, g, r, 0x7F))
         if pad_len:
-            row_buf.extend(b"\xAA" * pad_len)  # non-zero padding to ensure padding is ignored
+            row_buf.extend(b"\xAA" * pad_len)
         rows.append(bytes(row_buf))
 
     pixel_data = b"".join(rows)
@@ -76,7 +74,6 @@ def make_bmp(
 
 
 def decode_png(data: bytes) -> tuple[int, int, list[list[tuple[int, int, int]]]]:
-    """Decode and strictly verify a PNG produced by png.py using only struct + zlib."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise AssertionError("Bad PNG signature")
 
@@ -133,7 +130,6 @@ def decode_png(data: bytes) -> tuple[int, int, list[list[tuple[int, int, int]]]]
 
 
 def pattern_pixels(width: int, height: int) -> list[list[tuple[int, int, int]]]:
-    """Deterministic RGB pattern where every coordinate has distinct channel values."""
     return [
         [((x * 37 + y * 13) & 0xFF, (x * 11 + y * 53 + 7) & 0xFF, (x * 71 + y * 29 + 19) & 0xFF) for x in range(width)]
         for y in range(height)
@@ -173,7 +169,6 @@ class TestPngConverter(unittest.TestCase):
                 self.assertEqual(actual, expected)
 
     def test_downscale_dimensions_and_pixels(self) -> None:
-        # 8x6 -> max_width=4 => scale=2 => 4x3 sampling even coordinates (0, 2, 4, 6) x (0, 2, 4)
         src = pattern_pixels(8, 6)
         for bpp in (24, 32):
             with self.subTest(bpp=bpp):
@@ -185,7 +180,6 @@ class TestPngConverter(unittest.TestCase):
                 self.assertEqual(actual, expected)
 
     def test_downscale_non_divisible_and_noop(self) -> None:
-        # 5x3 with max_width=2 => scale=ceil(5/2)=3 => out 2x1
         src = pattern_pixels(5, 3)
         bmp = make_bmp(src, bpp=24)
         out = png.bmp_bytes_to_png_bytes(bmp, max_width=2)
@@ -194,7 +188,6 @@ class TestPngConverter(unittest.TestCase):
         self.assertLessEqual(w, 2)
         self.assertEqual(actual, [[src[0][0], src[0][3]]])
 
-        # max_width >= width is a no-op
         out_full = png.bmp_bytes_to_png_bytes(bmp, max_width=5)
         w2, h2, actual2 = decode_png(out_full)
         self.assertEqual((w2, h2), (5, 3))
@@ -235,10 +228,8 @@ class TestPngConverter(unittest.TestCase):
             png.bmp_bytes_to_png_bytes(valid[:-2])
 
     def test_1080p_textured_frame_at_max_width_640_under_1mb_base64(self) -> None:
-        # Finding #16: 1920x1080 textured frame downscaled to max_width=640 stays well under 1 MiB base64.
         width, height = 1920, 1080
         pixel_size = width * height * 4
-        # Build a non-uniform textured 32-bit BMP quickly using byte operations.
         row = bytearray(width * 4)
         for x in range(width):
             off = x * 4

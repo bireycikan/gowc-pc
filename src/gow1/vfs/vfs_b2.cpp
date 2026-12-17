@@ -1,31 +1,26 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: VFS pieces next to vfs.cpp that
-// nothing in GOW1 calls: the global cursor's wrappers, a variable lookup, removing objects by path, the
-// cursor's first / last / next / previous constructed child, a child by name hash, the "VFS/GameArt" name,
-// and the tweak member-link pool's teardown.
 #include <cstring>
 
 #include "gow1/vfs/vfs.h"
 
 extern "C" {
-extern char g_0052b768[12];                            // "VFS/GameArt", written on first use (0xff before)
-extern gowc::bep<gowc::mem::Pool> g_006d09a4;          // the tweak templates' member links (tweak_template.cpp)
+extern char g_0052b768[12];
+extern gowc::bep<gowc::mem::Pool> g_006d09a4;
 }
 
 namespace gowc::vfs {
 
 namespace {
 Cursor* cur() { return g_vfs.cursor.get(); }
-// the remove slot of a directory (slot 0x14)
 void dir_remove_child(Dir* d, Object* child) { d->vt->remove(d, child); }
-}  // namespace
+}
 
-// @gow1 001c77cc  the cursor's current object: its directory's first child (none: null)
+// @gow1 001c77cc
 void cursor_first(Cursor* c) {
     Dir* d = c->dir.get();
     c->current = d->vt->count(d) > 0 ? d->vt->child(d, 0) : nullptr;
 }
 
-// @gow1 001c7874  ... its last child
+// @gow1 001c7874
 void cursor_last(Cursor* c) {
     Dir* d = c->dir.get();
     if (d->vt->count(d) > 0) {
@@ -36,8 +31,7 @@ void cursor_last(Cursor* c) {
     }
 }
 
-// @gow1 001c7c58  the cursor moves to the next constructed child (flags bit 31) after the current one; at
-// the end with `wrap` it goes to the first child (not checked), else it stays
+// @gow1 001c7c58
 void cursor_next(Cursor* c, s32 wrap) {
     const s16 from = s16(dir_index_of(c->dir.get(), c->current.get()) + 1);
     Dir* d = c->dir.get();
@@ -56,7 +50,7 @@ void cursor_next(Cursor* c, s32 wrap) {
     }
 }
 
-// @gow1 001c81fc  ... the previous one; before the first with `wrap` it goes to the last child
+// @gow1 001c81fc
 void cursor_prev(Cursor* c, s32 wrap) {
     const s16 from = s16(dir_index_of(c->dir.get(), c->current.get()) - 1);
     if (from < 0) {
@@ -73,8 +67,7 @@ void cursor_prev(Cursor* c, s32 wrap) {
     }
 }
 
-// @gow1 001c52f8  every non-directory below `d` removed (directories (types 3, 5, 6) are kept, emptied the
-// same way), last child first
+// @gow1 001c52f8
 void dir_remove_leaves(Dir* d) {
     for (s32 i = d->vt->count(d) - 1; i >= 0; i--) {
         Object* o = d->vt->child(d, i);
@@ -86,8 +79,7 @@ void dir_remove_leaves(Dir* d) {
     }
 }
 
-// @gow1 001c5c9c  a child by name hash (the hash of "..": the parent), searched from `start` and wrapping
-// around like dir_find (the hashes compared as they are)
+// @gow1 001c5c9c
 Object* dir_find_hashed(Dir* d, u32 hash, s16 start, be<u16>* index) {
     if (index) *index = 0;
     if (name_hash("..", 0) == hash) return d->parent.get();
@@ -111,7 +103,7 @@ Object* dir_find_hashed(Dir* d, u32 hash, s16 start, be<u16>* index) {
     return nullptr;
 }
 
-// @gow1 001c7da0  the variable (type 4) at `path`, or null
+// @gow1 001c7da0
 Object* cursor_find_var(Cursor* c, const char* path) {
     if (cursor_find_from(c, path, c->dir.get(), 0, nullptr) == nullptr) return nullptr;
     const char* name = cursor_walk(c, path, false);
@@ -120,8 +112,7 @@ Object* cursor_find_var(Cursor* c, const char* path) {
     return nullptr;
 }
 
-// @gow1 001c7e94  the directory at `path` emptied of everything but directories (its parent looked up and
-// not used)
+// @gow1 001c7e94
 void cursor_remove_leaves(Cursor* c, const char* path) {
     cursor_walk(c, path, true);
     Dir* d = c->dir.get();
@@ -129,8 +120,7 @@ void cursor_remove_leaves(Cursor* c, const char* path) {
     dir_remove_leaves(d);
 }
 
-// @gow1 001c7ef4  the directory at `path` removed from its parent; the cursor back at the root's first
-// child
+// @gow1 001c7ef4
 void cursor_remove_dir(Cursor* c, const char* path) {
     const char* name = cursor_walk(c, path, true);
     auto* parent = static_cast<Dir*>(dir_find(c->dir.get(), "..", 0, nullptr));
@@ -140,17 +130,15 @@ void cursor_remove_dir(Cursor* c, const char* path) {
     cursor_first(c);
 }
 
-// @gow1 001c7fb0  the object at `path` removed from its directory
+// @gow1 001c7fb0
 void cursor_remove(Cursor* c, const char* path) {
     const char* name = cursor_walk(c, path, false);
     Object* o = dir_find(c->dir.get(), name, 0, nullptr);
     dir_remove_child(c->dir.get(), o);
 }
 
-// @gow1 001c8024  (GOW2 0x3a0fe4 is a different function: game/reactive2.cpp reactive8_set_byte_3e8_2) an object added to the cursor's directory
+// @gow1 001c8024
 void cursor_add(Cursor* c, Object* o) { dir_add(c->dir.get(), o); }
-
-// ---- the same on the global cursor (0x6d0958)
 
 // @gow1 001c447c
 Object* find_var(const char* path) { return cursor_find_var(cur(), path); }
@@ -160,13 +148,13 @@ void remove_leaves(const char* path) { cursor_remove_leaves(cur(), path); }
 void remove_dir(const char* path) { cursor_remove_dir(cur(), path); }
 // @gow1 001c4510
 void remove(const char* path) { cursor_remove(cur(), path); }
-// @gow1 001c4540  the object at `path` from the cursor's directory
+// @gow1 001c4540
 Object* find_here(const char* path) {
     Cursor* c = cur();
     return cursor_find_from(c, path, c->dir.get(), 0, nullptr);
 }
 
-// @gow1 001c4580  the object `name` in directory `path` ("path/name")
+// @gow1 001c4580
 Object* find_in(const char* path, const char* name) {
     char buf[0x88];
     std::strcpy(buf, path);
@@ -177,17 +165,17 @@ Object* find_in(const char* path, const char* name) {
     return find_here(buf);
 }
 
-// @gow1 001c4808  "VFS/GameArt" (built in its buffer on first use)
+// @gow1 001c4808
 const char* game_art_root() {
     if (g_0052b768[0] != char(-1)) return g_0052b768;
     std::memcpy(g_0052b768, "VFS/GameArt", 12);
     return g_0052b768;
 }
 
-// @gow1 001c85f4  the tweak templates' member-link pool destroyed
+// @gow1 001c85f4
 void tweak_links_pool_destroy() {
     mem::pool_destroy(g_006d09a4.get());
     g_006d09a4 = nullptr;
 }
 
-}  // namespace gowc::vfs
+}

@@ -1,12 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: engine helpers.
 #include "gowc/types.h"
 #include "gow1/engine/rb_tree.h"
 
 namespace gowc::engine {
 
-// @gow2 002ab654  the dyna descriptor tree below `node` (an RB node; its values the descriptors) walked, each
-// descriptor's two trees (+0xc its pools by heap, +0x10 its reservations) emptied: the node's own, then its left
-// subtree, then on to the right
+// @gow2 002ab654
 void dyna_descs_reset_c12(u32 node) {
     RbNode* n = ptr<RbNode>(node);
     for (;;) {
@@ -23,4 +20,4 @@ void dyna_descs_reset_c12(u32 node) {
     }
 }
 
-}  // namespace gowc::engine
+}

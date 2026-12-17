@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath position()/last() helpers
-// (unit 140 start).
 #include "gow1/xpath/xpath.h"
 
 namespace gowc::xpath {
@@ -7,7 +5,6 @@ namespace gowc::xpath {
 using gowc::xml::node_first_child_element;
 using gowc::xml::node_next_sibling_element;
 
-// last(): number of element siblings under the context node's parent.
 // @gow1 00317ed8 @gow2 003683b0
 s32 context_last(TiXmlNode* node) {
     if (!node || !node->parent.get()) return 0;
@@ -19,9 +16,6 @@ s32 context_last(TiXmlNode* node) {
     return n;
 }
 
-// position(): 1-based index among element siblings of the parent.
-// When `is_attrib` is set the binary walks same-named element siblings (node->value as the name),
-// matching TinyXPath's attribute-flagged context path that still uses first/next_child_element.
 // @gow1 00317f30 @gow2 00368408
 s32 context_position(TiXmlNode* node, u8 is_attrib) {
     if (!node) return -1;
@@ -48,4 +42,4 @@ s32 context_position(TiXmlNode* node, u8 is_attrib) {
     return -1;
 }
 
-}  // namespace gowc::xpath
+}

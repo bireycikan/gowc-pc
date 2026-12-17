@@ -1,4 +1,3 @@
-"""Unit tests for parameterized scenarios ($var in launch, --set, --out-dir) and shot picture assertions."""
 from __future__ import annotations
 
 import contextlib
@@ -17,9 +16,9 @@ _HARNESS_DIR = Path(__file__).resolve().parents[1]
 if str(_HARNESS_DIR) not in sys.path:
     sys.path.insert(0, str(_HARNESS_DIR))
 
-from gowc_harness import cli, scenario  # noqa: E402
-from gowc_harness.mcp_server import HarnessMCPServer  # noqa: E402
-from gowc_harness.mock_game import MockGame  # noqa: E402
+from gowc_harness import cli, scenario
+from gowc_harness.mcp_server import HarnessMCPServer
+from gowc_harness.mock_game import MockGame
 
 
 def _make_png(width: int, height: int, rgb: tuple[int, int, int], *, pixels: bytes | None = None) -> bytes:
@@ -134,7 +133,6 @@ class TestScenarioParams(unittest.TestCase):
             self.assertEqual(launched["fps"], 60)
             self.assertIs(launched["fixed_step"], True)
             self.assertEqual(launched["env"], {"GOWC_TEST": "1"})
-            # Slug includes substituted size.
             report_path = Path(tmp) / "param_launch_5120x1440" / "report.json"
             self.assertTrue(report_path.is_file())
             report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -203,7 +201,6 @@ class TestScenarioParams(unittest.TestCase):
                 report = json.loads(rep_path.read_text(encoding="utf-8"))
                 self.assertEqual(report["vars"]["target_hp"], 55)
 
-                # Also verify MCP gowc_scenario accepts vars and out_dir.
                 server = HarnessMCPServer(port=game.port)
                 try:
                     res = server.call_tool(
@@ -264,7 +261,6 @@ class TestShotAssertions(unittest.TestCase):
         bright_png = _make_png(16, 12, (100, 120, 80))
 
         with tempfile.TemporaryDirectory() as tmp:
-            # Pure black fails not_black.
             scen_black = {
                 "name": "black fail",
                 "steps": [{"shot": "s", "not_black": True}],
@@ -281,7 +277,6 @@ class TestShotAssertions(unittest.TestCase):
             rep = json.loads((Path(tmp) / "black_fail" / "report.json").read_text())
             self.assertIn("frame is black", rep["failures"][0]["error"])
 
-            # Bright image passes not_black + expect_brightness.
             scen_bright = {
                 "name": "bright pass",
                 "steps": [
@@ -305,7 +300,6 @@ class TestShotAssertions(unittest.TestCase):
             rep = json.loads((Path(tmp) / "bright_pass" / "report.json").read_text())
             self.assertGreater(rep["vars"]["luma"], 15.0)
 
-            # expect_brightness fails when below threshold.
             scen_dim = {
                 "name": "dim fail",
                 "steps": [{"shot": "s", "expect_brightness": {">": 15}}],
@@ -345,7 +339,6 @@ class TestShotAssertions(unittest.TestCase):
             rep = json.loads((Path(tmp) / "retry_pass" / "report.json").read_text())
             self.assertEqual(rep["shots"][0]["attempts"], 3)
 
-        # Exhausted retries fail.
         client2 = self._make_shot_client(paused=True)
         png_all_black = _SequencePng([black, black, black])
         scen_fail = {
@@ -356,14 +349,12 @@ class TestShotAssertions(unittest.TestCase):
             ok = scenario.run(scen_fail, client2, log=lambda _m: None, png=png_all_black, out_dir=tmp)
             self.assertFalse(ok)
             self.assertEqual(png_all_black.calls, 3)
-            # While paused, retry uses step instead of wait.
             step_calls = [args for cmd, args in client2.calls if cmd == "step"]
             self.assertEqual(step_calls, [{"ticks": 3}, {"ticks": 3}])
 
     def test_size_pixel_and_region_assertions(self) -> None:
         w, h = 16, 12
         buf = bytearray([20, 40, 60] * (w * h))
-        # Paint a distinct 4x4 red square at (x=4, y=3) and a green pixel at (10, 8).
         for y in range(3, 7):
             for x in range(4, 8):
                 off = (y * w + x) * 3
@@ -372,7 +363,6 @@ class TestShotAssertions(unittest.TestCase):
         buf[g_off : g_off + 3] = bytes([10, 200, 50])
         img_png = _make_png(w, h, (0, 0, 0), pixels=bytes(buf))
 
-        # Full-frame reference with different outside pixels, identical inside (4,3,4,4).
         ref_full_buf = bytearray([250, 250, 250] * (w * h))
         for y in range(3, 7):
             for x in range(4, 8):
@@ -380,7 +370,6 @@ class TestShotAssertions(unittest.TestCase):
                 ref_full_buf[off : off + 3] = bytes([212, 30, 20])
         ref_full_png = _make_png(w, h, (0, 0, 0), pixels=bytes(ref_full_buf))
 
-        # Pre-cropped 4x4 reference.
         ref_crop_png = _make_png(4, 4, (210, 30, 20))
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -426,13 +415,11 @@ class TestShotAssertions(unittest.TestCase):
             self.assertTrue(ref_new_path.is_file())
             self.assertEqual(scenario.compare_png_region(base / "out" / "all_pic_checks" / "frame.png", ref_new_path, 4, 3, 4, 4), 0.0)
 
-            # Wrong size fails.
             scen_bad_size = {"name": "bad size", "steps": [{"shot": "f", "size": [32, 24]}]}
             self.assertFalse(
                 scenario.run(scen_bad_size, self._make_shot_client(), log=lambda _m: None, png=_SequencePng([img_png]), out_dir=base / "out")
             )
 
-            # Wrong pixel fails.
             scen_bad_px = {
                 "name": "bad px",
                 "steps": [{"shot": "f", "pixel": {"x": 10, "y": 8, "rgb": [255, 0, 0], "tol": 5}}],
@@ -441,7 +428,6 @@ class TestShotAssertions(unittest.TestCase):
                 scenario.run(scen_bad_px, self._make_shot_client(), log=lambda _m: None, png=_SequencePng([img_png]), out_dir=base / "out")
             )
 
-            # Region diff exceeding tolerance fails.
             wrong_crop = base / "wrong_crop.png"
             wrong_crop.write_bytes(_make_png(4, 4, (0, 0, 0)))
             scen_bad_reg = {

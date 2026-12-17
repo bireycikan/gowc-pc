@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - PC development feature (no PS3 counterpart): minimal JSON parser/writer,
-// Args/Reply implementation, and numeric/hex helpers for the agent harness.
 #include "platform/harness/json.h"
 
 #include <charconv>
@@ -47,7 +45,6 @@ void append_utf8(std::string& out, uint32_t cp) {
     }
 }
 
-// Length in bytes of a valid UTF-8 sequence starting at s[pos], or 0 if invalid.
 size_t valid_utf8_len(const std::string& s, size_t pos) {
     const unsigned char c0 = static_cast<unsigned char>(s[pos]);
     if (c0 < 0x80) return 1;
@@ -171,7 +168,6 @@ private:
                 uint32_t cp = 0;
                 if (!parse_hex4(cp)) return false;
                 if (cp >= 0xD800 && cp <= 0xDBFF) {
-                    // High surrogate: combine with following low surrogate if present.
                     if (p_ + 2 <= s_.size() && s_[p_] == '\\' && s_[p_ + 1] == 'u') {
                         const size_t saved = p_;
                         p_ += 2;
@@ -250,7 +246,6 @@ private:
                 }
             }
         }
-        // Float, or integer outside 64-bit range: parse as double.
         std::string tmp(tok);
         char* end = nullptr;
         const double dv = std::strtod(tmp.c_str(), &end);
@@ -261,7 +256,7 @@ private:
     }
 
     bool parse_array(JsonValue& out, int depth) {
-        ++p_;  // '['
+        ++p_;
         out = JsonValue{};
         out.kind = JsonValue::Kind::Array;
         skip_ws();
@@ -286,7 +281,7 @@ private:
     }
 
     bool parse_object(JsonValue& out, int depth) {
-        ++p_;  // '{'
+        ++p_;
         out = JsonValue{};
         out.kind = JsonValue::Kind::Object;
         skip_ws();
@@ -305,7 +300,6 @@ private:
             skip_ws();
             JsonValue val;
             if (!parse_value(val, depth)) return false;
-            // Last duplicate key wins, matching standard JSON parsers.
             bool replaced = false;
             for (auto& kv : out.obj) {
                 if (kv.first == key) {
@@ -327,7 +321,7 @@ private:
     }
 };
 
-}  // namespace
+}
 
 const JsonValue* JsonValue::find(std::string_view key) const {
     if (kind != Kind::Object) return nullptr;
@@ -367,7 +361,6 @@ std::string json_quote(const std::string& s) {
                 out.push_back(char(c));
                 ++i;
             } else {
-                // Keep valid UTF-8 sequences verbatim; escape stray non-UTF-8 bytes so the wire stays valid UTF-8.
                 const size_t n = valid_utf8_len(s, i);
                 if (n > 0) {
                     out.append(s, i, n);
@@ -388,7 +381,7 @@ std::string json_quote(const std::string& s) {
 
 std::string json_format_double(double v) {
     if (!std::isfinite(v)) return "null";
-    if (v == 0.0) return "0";  // avoid "-0"
+    if (v == 0.0) return "0";
     char buf[64];
     std::snprintf(buf, sizeof buf, "%.17g", v);
     return buf;
@@ -490,7 +483,6 @@ bool parse_i64_str(std::string_view text, int64_t& out) {
         out = (mag == kMaxNeg) ? std::numeric_limits<int64_t>::min() : -int64_t(mag);
         return true;
     }
-    // Non-negative: allow full uint64 hex (e.g. 64-bit addresses) to round-trip through i64().
     uint64_t uv = 0;
     auto res = std::from_chars(text.data(), text.data() + text.size(), uv, base);
     if (res.ec != std::errc{} || res.ptr != text.data() + text.size()) return false;
@@ -555,7 +547,6 @@ bool json_to_f64(const JsonValue& v, double& out) {
 }
 
 const JsonValue* args_root(const Args& args) {
-    // Args only exposes methods publicly; friend-less access via helper in Args below.
     struct Accessor { const Args::Impl* impl; };
     static_assert(sizeof(Args) == sizeof(Accessor));
     const Args::Impl* impl = nullptr;
@@ -630,7 +621,6 @@ bool opt_bool_arg(const Args& in, const char* key, bool def, bool& out, Reply& r
     }
 }
 
-// ---------------------------------------------------------------- Args
 bool Args::has(const char* key) const {
     if (!impl_ || !impl_->root || !key) return false;
     const JsonValue* v = impl_->root->find(key);
@@ -707,7 +697,6 @@ std::vector<double> Args::num_list(const char* key) const {
     return out;
 }
 
-// ---------------------------------------------------------------- Reply
 void Reply::Impl::set_field(std::string_view key, std::string raw_json) {
     for (auto& kv : fields) {
         if (kv.first == key) {
@@ -784,7 +773,6 @@ void Reply::fail(const std::string& message) {
 
 bool Reply::failed() const { return impl_ && impl_->has_error; }
 
-// ---------------------------------------------------------------- Hex
 std::string hex_encode(const uint8_t* data, size_t len) {
     static constexpr char kHex[] = "0123456789abcdef";
     std::string out;
@@ -817,4 +805,4 @@ bool hex_decode(std::string_view hex, std::vector<uint8_t>& out, std::string& er
     return true;
 }
 
-}  // namespace gowc::harness
+}

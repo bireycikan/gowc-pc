@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): GOW1 game commands and variables.
-//
-// Registers GOW1-specific commands (docs/AGENT_HARNESS_PROTOCOL.md section 4) on Where::kGameThread so every
-// read and write runs on the game's main thread inside game_tick(). Every offset and function used below is
-// traced to its decompiled GOW1 source file in comments.
 #include "gow1/harness/harness_gow1.h"
 #include "gow1/harness/snapshot_gow1.h"
 
@@ -38,44 +33,38 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;   // src/gow1/game/player.cpp 0x53ad38 (PlayerCtl*)
-extern gowc::be<gowc::u32> g_hero_cam;     // src/gow1/game/hero_camera.cpp 0x53a1ac (hero camera state*)
-extern gowc::be<gowc::u32> g_006d03ec;     // src/gow1/engine/class_registry.cpp (nonzero: world paused)
-extern gowc::u8 g_0053b060[0x118];         // src/gow1/game/game_flow.cpp (+0x20 state, +0x90, +0xc4, +0xcc)
-extern gowc::u8 g_00505050[0x10];          // src/gow1/game/globgame_vars.cpp (+0 s16 difficulty)
-extern char g_00505720[];                  // src/gow1/game/game_flow.cpp (start level name; 0x10 bytes in stubs.cpp)
-extern unsigned char g_00505040[];         // src/gow1/game/level_queue.cpp (level name waited for)
-extern gowc::u8 g_005615d0[0x784];         // src/gow1/game/visited_levels_b.cpp (+0 count, +4 VisitedEntry[0x78])
-extern gowc::u8 g_0069e5f4[0x60];          // src/gow1/render/screen_fade.cpp (live FadeKeys)
-extern gowc::u8 g_00563a08[0x10];          // src/gow1/render/draw_system.cpp (pending screen fill RGBA)
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::be<gowc::u32> g_006d03ec;
+extern gowc::u8 g_0053b060[0x118];
+extern gowc::u8 g_00505050[0x10];
+extern char g_00505720[];
+extern unsigned char g_00505040[];
+extern gowc::u8 g_005615d0[0x784];
+extern gowc::u8 g_0069e5f4[0x60];
+extern gowc::u8 g_00563a08[0x10];
 }
 
 namespace gowc::game {
 struct HeroStatics;
-extern HeroStatics g_hero_statics;         // src/gow1/game/hero_viewport.cpp 0x539c70 (+0x38c EnemyAi list)
-extern be<s32> g_checkpoint_id;            // src/gow1/game/game_start.cpp 0x560840 (last save altar id)
+extern HeroStatics g_hero_statics;
+extern be<s32> g_checkpoint_id;
 struct MusicPlayer;
-MusicPlayer* music_player();                                   // src/gow1/game/behaviours.cpp 0x56085c
-void music_player_stop(MusicPlayer* p, f32 fade);              // src/gow1/game/behaviours.cpp 0xb9464
-void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);  // src/gow1/game/behaviours.cpp 0xb86b4
-void page_stack_reset();                                       // src/gow1/game/game_start.cpp 0xa2fb8
-void script_movie_cancel();                                    // src/gow1/game/script_requests.cpp 0x18c0c
-void game_flow_level_start(s32 arg, u32 menu);                 // src/gow1/game/game_flow.cpp 0xa4fb0
-void game_flow_continue();                                     // src/gow1/game/game_flow.cpp 0xa52a8
-void death_timer_clear();                                      // src/gow1/game/game_flow.cpp 0xa2a50
-void movie_play(const char* name, s32 mode, u32 wait);         // src/gow1/game/script_start.cpp 0x1ef44
-u8 player_stat_get(PlayerCtl* p, u32 stat);                    // src/gow1/game/player_stats_b.cpp 0x71560
-u32 player_stat_max(PlayerCtl* p, u32 stat);                   // src/gow1/game/player_stats_b.cpp 0x7161c
-void player_hud_sync(PlayerCtl* p);                            // src/gow1/game/player.cpp 0x714ac
-}  // namespace gowc::game
+MusicPlayer* music_player();
+void music_player_stop(MusicPlayer* p, f32 fade);
+void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);
+void page_stack_reset();
+void script_movie_cancel();
+void game_flow_level_start(s32 arg, u32 menu);
+void game_flow_continue();
+void death_timer_clear();
+void movie_play(const char* name, s32 mode, u32 wait);
+u8 player_stat_get(PlayerCtl* p, u32 stat);
+u32 player_stat_max(PlayerCtl* p, u32 stat);
+void player_hud_sync(PlayerCtl* p);
+}
 
 namespace gowc::harness {
-
-// ---------------------------------------------------------------------------------------------------------
-// PC harness (no PS3 counterpart): GOW1 run-time debug variables
-//
-// Defined at namespace scope so every variable is registered with var_list from startup and shared cleanly
-// across files that previously checked the same GOWC_* env var.
 
 Var g_var_god("god", "GOWC_GOD", "keep the hero's health filled up (player_brain_after)");
 Var g_var_magic("magic", "GOWC_MAGIC", "keep the hero's magic filled up (player_brain_after)");
@@ -88,10 +77,6 @@ Var g_var_countdown_hold("countdown_hold", "GOWC_CD_HOLD", "freeze script countd
 
 namespace {
 
-// Preserve the exact pre-harness env syntax:
-// - GOWC_PLAYER_DMG is a floating-point multiplier (e.g. "2.5" -> 250%), whereas Var parses plain integers.
-// - GOWC_HEROLOG with a non-numeric or < 1 value historically defaulted to every 30 frames (player.cpp:500).
-// - GOWC_FLOWLOG historically used atoi (non-numeric or <= 0 -> 0 = off; Var turns non-numeric into 1).
 const bool g_var_env_fixup = [] {
     if (const char* s = std::getenv("GOWC_PLAYER_DMG"); s && *s) {
         const double mult = std::atof(s);
@@ -108,7 +93,6 @@ const bool g_var_env_fixup = [] {
     return true;
 }();
 
-// Queued warp / glide requests (written on game thread by commands, consumed inside player_brain_after).
 struct PendingWarp {
     bool active = false;
     f32 x = 0.0f, y = 0.0f, z = 0.0f;
@@ -122,21 +106,12 @@ PendingWarp g_pending_warp;
 PendingGlide g_pending_glide;
 u32 g_motion_cancel_gen = 0;
 
-// Level-load request state (consumed by game_flow_level_in_frame in src/gow1/game/game_flow.cpp).
-// g_bonus_level_name lives in the exe below 4 GB so addr_of() can be stored in game flow +0xcc.
 bool g_level_load_pending = false;
 char g_level_load_from_buf[16] = {};
 char g_bonus_level_name[16] = {};
 
-// PC harness (no PS3 counterpart): movie loop check. While media::g_movie.stage != 0 (movie.cpp:364-510),
-// pads_update() can be called from inside movie_run() on the frame_end_hook stack; flow transitions or
-// script_movie_cancel() -> movie_stop() would free buffers movie_run() still uses.
 bool movie_active() { return s32(media::g_movie.stage) != 0; }
 
-// PC harness (no PS3 counterpart): all non-resource (non-r_*) GOW1 level WADs from the PS3 WAD table
-// k_wad_names (0x4d055c, src/gow1/platform/media_file.cpp:31-86). Validating against this table avoids
-// calling media::media_file_exists (which blocks on fios::op_sync_wait inside cellPadGetData and calls
-// gowc::fatal on unexpected FIOS errors) and guarantees resource WADs (r_*) are never queued as levels.
 const char* const kKnownLevelWads[] = {
     "arena06",  "arena08",  "arena09",  "arena10",  "arena12",  "arena14",  "arena19",  "arena20",
     "arena26",  "arena27",  "athn01a",  "athn01b",  "athn01c",  "athn01d",  "athn01e",  "athn01ee",
@@ -160,9 +135,6 @@ bool is_known_level_wad(const char* name) {
     }
     return false;
 }
-
-// ---------------------------------------------------------------------------------------------------------
-// Low-level read helpers (all offsets cited to decompiled code)
 
 template <class T>
 const T& at_c(const void* base, u32 off) {
@@ -201,8 +173,6 @@ bool icontains(const std::string& hay, const std::string& needle) {
     return it != hay.end();
 }
 
-// Hero lookup: g_player_obj (0x53ad38) is set in player_ctl_construct (player.cpp:1058) and cleared in
-// player_ctl_destruct (player_b.cpp:78). PlayerCtl::creature (+0x04) is set in player_bind (player.cpp:1616).
 struct HeroRef {
     game::PlayerCtl* ctl = nullptr;
     rope::Creature* creature = nullptr;
@@ -220,15 +190,12 @@ HeroRef find_hero() {
     return h;
 }
 
-// Magic max for current magic level (player block +0x40b, levels 0..5 -> stats table +0x14 + 4*level):
-// proven by player.cpp:521, player_stats_b.cpp:41, player_vars.cpp:152-153.
 f32 hero_magic_max_val() {
     u32 lvl = *game::player_block_at(0x40b);
     if (lvl > 5u) lvl = 5u;
     return f32(*reinterpret_cast<const be<f32>*>(game::player_block_at(0x14u + 4u * lvl)));
 }
 
-// Game flow state (g_0053b060 + 0x20 == g_0053b080): proven by game_flow.cpp:115-123 and game_flow_b.cpp:3-10.
 s32 current_flow_state() { return s32(at_c<be<s32>>(g_0053b060, 0x20)); }
 
 const char* flow_state_name(s32 st) {
@@ -242,8 +209,6 @@ const char* flow_state_name(s32 st) {
     return "unknown";
 }
 
-// Instance definition name: Instance::def (+0x1c) -> name at +0x0c (24 bytes), proven by player.cpp:453-457
-// (port_inst_name) and game_flow.cpp:258.
 std::string instance_def_name(const engine::Instance* in) {
     if (!in) return {};
     const u32 def = u32(at_c<be<u32>>(in, 0x1c));
@@ -251,14 +216,11 @@ std::string instance_def_name(const engine::Instance* in) {
     return bounded_str(ptr<const char>(def + 0xc), 0x18);
 }
 
-// Level slot helpers over g_level_system (src/gow1/game/level_system.h, level_loader.cpp:213-227).
 bool slot_world_active(const game::LevelSlot* s) {
     if (!s || !s->level) return false;
     return (u16(s->level->hdr.state) & engine::kObjStateActive) != 0;
 }
 
-// Current level name: prefer a world-active level slot (non-"R_Shell" if both are active), falling back to an
-// active or loaded slot. Returns "" before level_system_init() or when no level is loaded.
 std::string current_level_name() {
     const game::LevelSystem& ls = game::g_level_system;
     std::string active_shell;
@@ -360,10 +322,6 @@ std::string format_script_value_json(u8 type, u32 raw, const char* str_base) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// Commands (all registered with Where::kGameThread)
-
-// 1. game_state
 void cmd_game_state(const Args&, Reply& out) {
     out.set_str("game", "gow1");
     out.set_str("level", current_level_name());
@@ -374,18 +332,13 @@ void cmd_game_state(const Args&, Reply& out) {
     out.set_int("flow_state", flow);
     out.set_str("flow_state_name", flow_state_name(flow));
     out.set_bool("game_paused", game_paused);
-    // controls_locked: global game var 0 (g_00539bec[0], player.cpp:1169,1193).
     out.set_bool("controls_locked", controls_locked);
-    // movie_playing: MoviePlayer::stage (0 none, 1..10 starting, 11 playing; movie.h:44).
     const s32 mstage = s32(media::g_movie.stage);
     out.set_bool("movie_playing", mstage != 0);
     out.set_int("movie_stage", mstage);
     out.set_str("movie_name", mstage != 0 ? bounded_str(media::g_movie.name, sizeof(media::g_movie.name)) : "");
     out.set_bool("movie_skippable", mstage != 0 && media::g_movie.skippable != 0);
 
-    // PC harness (no PS3 counterpart): menu and info-popup state from flow state + Game vars
-    // (game_object.cpp:173 PowerUp_FirstTime at +0x1c8; player_frame.cpp:530-531 interface +0x1574 / +0x20c;
-    // game_object.cpp PickUpInfo / choice prompts at +0x1530 / +0x152c).
     const char* menu_name = "";
     switch (flow) {
     case 3:  menu_name = "title"; break;
@@ -408,22 +361,15 @@ void cmd_game_state(const Args&, Reply& out) {
     out.set_bool("menu_open", menu_open);
     out.set_str("menu_name", menu_name);
     out.set_bool("info_popup", info_popup);
-    // difficulty: s16 at g_00505050 (0=Easy, 1=Normal, 2=Hard, 3=Very Hard; player.cpp:1292, globgame_vars.cpp:50).
     out.set_int("difficulty", s16(at_c<be<s16>>(g_00505050, 0)));
-    // checkpoint info: g_checkpoint_id (0x560840, game_start.cpp:586), g_checkpoint_load_step (0x50e814, game_start.cpp:494).
     out.set_int("checkpoint_id", s32(game::g_checkpoint_id));
     out.set_int("checkpoint_load_step", s32(game::g_checkpoint_load_step));
     out.set_bool("checkpoint_valid", u32(*reinterpret_cast<const be<u32>*>(game::g_save_data_buffer)) == 0xcafebad1u);
-    // level streaming summary (g_level_system, level_system.h)
     out.set_raw("levels", build_level_slots_json());
     out.set_raw("areas", json_array(loaded_area_names()));
     out.set_int("level_queue_cmd", u32(game::g_level_system.command));
     out.set_int("level_queue_count", s32(game::g_level_system.count));
 
-    // What covers the picture (0 nothing .. 1 a solid colour), so a tool knows when a shot shows the level.
-    // The engine's colour fade (screen_fade.cpp fade_frame): state 2 draws its colour at opacity 1 - alpha/128,
-    // the live keys' total is the fade time left. The level script's fade (script_frame.cpp
-    // script_fade_update): fade_frame / fade_frames, mode 1 rising, other modes falling from 1.
     const render::FadeOutput& fo = render::fade_output();
     const f32 engine_left = f32(reinterpret_cast<const render::FadeKeys*>(g_0069e5f4)->total);
     double engine_cover = 0.0;
@@ -445,8 +391,6 @@ void cmd_game_state(const Args&, Reply& out) {
     out.set_num("fade_engine_left", engine_left);
     out.set_num("fade_script", script_cover);
 
-    // PC harness (no PS3 counterpart): hero camera ring blend or animated/scripted camera check
-    // (hero_camera.cpp:75-77, 466-473, 907: state at +2, mode ring at +0x178 stride 0x164, head +0x708, tail +0x70c).
     bool camera_blending = false;
     if (u8* cam = ptr<u8>(u32(g_hero_cam))) {
         const u16 cam_state = u16(at_c<be<u16>>(cam, 2));
@@ -471,12 +415,8 @@ void cmd_game_state(const Args&, Reply& out) {
     const HeroRef h = find_hero();
     const bool hero_ctl_locked = h.valid() && u32(at_c<be<u32>>(h.ctl, 0x10)) != 0;
     const bool hero_alive = h.valid() && f32(h.creature->_164) >= 1.0f;
-    // ready: in play with the hero, HUD interface settled (Game +0x1574 == 2, +0x20c == -1), no movie,
-    // nothing streaming in and no fade over the picture.
     const bool ready = flow == 11 && h.valid() && mstage == 0 && u32(game::g_level_system.command) == 0 &&
                        s32(game::g_level_system.count) == 0 && iface_ready && engine_left <= 0.0f && cover < 0.02;
-    // playable: ready, hero alive, neither script nor hero controls locked, no info popup, and no camera
-    // blend/fly-in active.
     const bool playable =
         ready && hero_alive && !controls_locked && !hero_ctl_locked && !info_popup && !camera_blending;
     out.set_bool("ready", ready);
@@ -486,33 +426,25 @@ void cmd_game_state(const Args&, Reply& out) {
         const engine::Mat4& loc = h.instance->local;
         const double pos[3] = {f32(loc.m[12]), f32(loc.m[13]), f32(loc.m[14])};
         out.set_raw("hero_pos", json_array(pos, 3));
-        // Creature forward is -row 2 of xf (player.cpp:1700-1703, creature.h:72).
         const double fwd[3] = {-f32(h.creature->xf.m[8]), -f32(h.creature->xf.m[9]), -f32(h.creature->xf.m[10])};
         out.set_raw("hero_facing", json_array(fwd, 3));
         const double vel[3] = {f32(h.creature->vel.x), f32(h.creature->vel.y), f32(h.creature->vel.z)};
         out.set_raw("hero_vel", json_array(vel, 3));
 
-        // Health at Actor::_164 / _168 (actor.h:49-50, player.cpp:508,515, script_vars_b.cpp:44-45).
         out.set_num("hero_health", f32(h.creature->_164));
         out.set_num("hero_health_max", f32(h.creature->_168));
-        // Magic at player block +0x3f0 (g_0053aaa4 + 0x5c; player.cpp:520, player_stats_b.cpp:40).
         out.set_num("hero_magic", f32(*reinterpret_cast<const be<f32>*>(game::player_block_at(0x3f0))));
         out.set_num("hero_magic_max", hero_magic_max_val());
-        // Red orbs at player block +0x3fc (g_0053aaa4 + 0x68; player_frame.cpp:344,539, script_vars_b.cpp:54).
         out.set_int("red_orbs", u16(*reinterpret_cast<const be<u16>*>(game::player_block_at(0x3fc))));
-        // Rage meter at player block +0x3f4 (player.cpp:1211), active bit 2 of PlayerCtl::_0c (player.cpp:1209).
         out.set_num("hero_rage", f32(*reinterpret_cast<const be<f32>*>(game::player_block_at(0x3f4))));
         out.set_bool("rage_active", (u32(h.ctl->_0c) & 2u) != 0);
 
-        // Creature state & flags (actor.h:48, creature.h:29-30, player.cpp:495-496,909).
         out.set_hex("hero_state", u32(h.creature->state));
         out.set_hex("hero_flags", u32(h.creature->flags));
         out.set_hex("hero_flags2", u32(h.creature->flags2));
         out.set_hex("hero_ctl_flags", u32(h.ctl->_0c));
-        // PlayerCtl +0x10: hero controls disabled by HFSM messages 0x3f9/0x3fa (player.cpp:1724,1880).
         out.set_bool("hero_ctl_locked", u32(at_c<be<u32>>(h.ctl, 0x10)) != 0);
 
-        // Upgrade / item levels (player.cpp:1280-1284,1365,1392,2040-2046, player_frame.cpp:638-646).
         out.set_int("health_level", *game::player_block_at(0x40a));
         out.set_int("magic_level", *game::player_block_at(0x40b));
         out.set_int("blades_level", *game::player_block_at(0x411));
@@ -529,7 +461,6 @@ void cmd_game_state(const Args&, Reply& out) {
         out.set_int("gorgon_eyes", *game::player_block_at(0x413));
         out.set_int("phoenix_feathers", *game::player_block_at(0x414));
         out.set_int("muse_keys", *game::player_block_at(0x415));
-        // Play time (+0x3e0), deaths (+0x3dc), combo hit counter (PlayerCtl +0x64): player.cpp:1275,1676, player_frame.cpp:391.
         out.set_num("play_time", f32(*reinterpret_cast<const be<f32>*>(game::player_block_at(0x3e0))));
         out.set_int("deaths", u32(*reinterpret_cast<const be<u32>*>(game::player_block_at(0x3dc))));
         out.set_int("hit_count", s32(at_c<be<s32>>(h.ctl, 0x64)));
@@ -543,11 +474,9 @@ void cmd_game_state(const Args&, Reply& out) {
         out.set_int("red_orbs", 0);
     }
 
-    // Hero camera (g_hero_cam 0x53a1ac: +8 engine::Camera*, +0x7a8 volume name; hero_camera.cpp:210,596,625,886).
     if (u8* cam = ptr<u8>(u32(g_hero_cam))) {
         if (engine::Camera* gc = at_c<bep<engine::Camera>>(cam, 8).get()) {
             const double cpos[3] = {f32(gc->local.m[12]), f32(gc->local.m[13]), f32(gc->local.m[14])};
-            // PC harness (no PS3 counterpart): cameras look down -row 2 (src/engine/game/cam_look.cpp:40-45,114-116).
             const double cfwd[3] = {-f32(gc->local.m[8]), -f32(gc->local.m[9]), -f32(gc->local.m[10])};
             out.set_raw("camera_pos", json_array(cpos, 3));
             out.set_raw("camera_fwd", json_array(cfwd, 3));
@@ -557,7 +486,6 @@ void cmd_game_state(const Args&, Reply& out) {
     }
 }
 
-// 2. hero_warp {x, y, z}
 void cmd_hero_warp(const Args& in, Reply& out) {
     if (!in.has("x") || !in.has("y") || !in.has("z")) {
         out.fail("hero_warp requires x, y, and z");
@@ -575,8 +503,6 @@ void cmd_hero_warp(const Args& in, Reply& out) {
         out.fail("no hero present");
         return;
     }
-    // Queue for player_brain_after (player.cpp) so the placement runs inside the hero's frame with
-    // g_warp_landing_skip and water-state recovery, reusing the GOWC_WARP code path.
     g_pending_glide.active = false;
     g_pending_warp = {true, static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(z)};
     const double pos[3] = {x, y, z};
@@ -584,7 +510,6 @@ void cmd_hero_warp(const Args& in, Reply& out) {
     out.set_bool("queued", true);
 }
 
-// 3. hero_glide {x, y, z, x0?, y0?, z0?, frames?}
 void cmd_hero_glide(const Args& in, Reply& out) {
     if (!in.has("x") || !in.has("y") || !in.has("z")) {
         out.fail("hero_glide requires destination x, y, and z");
@@ -628,7 +553,6 @@ void cmd_hero_glide(const Args& in, Reply& out) {
     out.set_int("frames", frames);
 }
 
-// 4. hero_set {health?, magic?, red_orbs?, rage?}
 void cmd_hero_set(const Args& in, Reply& out) {
     const HeroRef h = find_hero();
     if (!h.valid()) {
@@ -643,7 +567,6 @@ void cmd_hero_set(const Args& in, Reply& out) {
         out.fail("hero_set requires at least one of health, magic, red_orbs, rage");
         return;
     }
-    // PC harness (no PS3 counterpart): validate all arguments before applying any mutation.
     const double hp = set_hp ? in.f64("health", NAN) : 0.0;
     if (set_hp && !std::isfinite(hp)) {
         out.fail("health must be a finite number");
@@ -665,11 +588,9 @@ void cmd_hero_set(const Args& in, Reply& out) {
     }
 
     if (set_hp) {
-        // actor_set_164 clamps to 0.._168 (actor.h:230, script_vars_b.cpp:69).
         engine::actor_set_164(h.creature, static_cast<f32>(hp));
     }
     if (set_mp) {
-        // Clamped to 0..magic_top as in script_vars_b.cpp:70-76 and player_stats_b.cpp:52-58.
         const f32 top = hero_magic_max_val();
         f32 v = static_cast<f32>(mp);
         if (v < 0.0f) v = 0.0f;
@@ -680,12 +601,9 @@ void cmd_hero_set(const Args& in, Reply& out) {
         int64_t orbs = in.i64("red_orbs", 0);
         if (orbs < 0) orbs = 0;
         if (orbs > 60000) orbs = 60000;
-        // player_set_orbs sets player block +0x3fc (player_frame.cpp:342, script_vars_b.cpp:84).
         game::player_set_orbs(h.ctl, static_cast<s32>(orbs));
     }
     if (set_rage) {
-        // Rage meter at player block +0x3f4 is kept in 0..100; mirror player_rage_add (player.cpp:1225-1231)
-        // by setting the rage-ready flag (ctl->_0c |= 0x40) when crossing the threshold at player block +0x2c4.
         f32 v = static_cast<f32>(rage);
         if (v < 0.0f) v = 0.0f;
         if (v > 100.0f) v = 100.0f;
@@ -694,7 +612,6 @@ void cmd_hero_set(const Args& in, Reply& out) {
         if (old_rage < ready && v >= ready) h.ctl->_0c = u32(h.ctl->_0c) | 0x40u;
         *reinterpret_cast<be<f32>*>(game::player_block_at(0x3f4)) = v;
     }
-    // Ask player_hud to redraw the bars on the next frame (PlayerCtl +0x1b0; player_stats_b.cpp:61).
     at<be<u32>>(h.ctl, 0x1b0) = 1u;
 
     out.set_num("hero_health", f32(h.creature->_164));
@@ -705,19 +622,16 @@ void cmd_hero_set(const Args& in, Reply& out) {
     out.set_num("hero_rage", f32(*reinterpret_cast<const be<f32>*>(game::player_block_at(0x3f4))));
 }
 
-// 5. kill_hero
 void cmd_kill_hero(const Args&, Reply& out) {
     const HeroRef h = find_hero();
     if (!h.valid()) {
         out.fail("no hero present");
         return;
     }
-    // Same death path as GOWC_KILLHERO (player.cpp:508) and player_move_die (player.cpp:1817).
     engine::actor_set_164(h.creature, 0.0f);
     out.set_num("hero_health", f32(h.creature->_164));
 }
 
-// 6. give_orbs {amount}
 void cmd_give_orbs(const Args& in, Reply& out) {
     if (!in.has("amount")) {
         out.fail("give_orbs requires amount");
@@ -744,8 +658,6 @@ void cmd_give_orbs(const Args& in, Reply& out) {
     out.set_int("added", actual - cur);
 }
 
-// 7. give_item {item, count?}
-// Valid item/stat numbers from player_stat_get / player_item_add (player.cpp:1325-1445, player_stats_b.cpp:211-223).
 bool parse_item_id(const Args& in, u32& stat_out) {
     const std::string s = in.str("item");
     if (!s.empty() && std::isalpha(static_cast<unsigned char>(s[0]))) {
@@ -801,20 +713,13 @@ void cmd_give_item(const Args& in, Reply& out) {
         out.fail("game object not initialized");
         return;
     }
-    // PC harness (no PS3 counterpart): clamp added count to player_stat_max (player_stats_b.cpp:226-233) so
-    // muse_key (stat 14, cap 2) cannot wrap its u8 counter in player_item_add (player.cpp:1432-1435), and
-    // reply `count` via player_stat_get (player_stats_b.cpp:211-223) alongside `level` (magics 3..7 only).
     const u32 cur = game::player_stat_get(h.ctl, stat);
     const u32 cap = game::player_stat_max(h.ctl, stat);
     const u32 room = (cur < cap) ? (cap - cur) : 0u;
     const s32 add = static_cast<s32>(std::min<int64_t>(count, static_cast<int64_t>(room)));
     const bool quiet = in.boolean("quiet", false);
     if (add > 0) {
-        // Same path as GOWC_WARP "give STAT N" (player.cpp:603-609).
         game::player_item_add(h.ctl, stat, add, 0);
-        // PC harness (no PS3 counterpart): when quiet=true, drop the held pickup banner queued into
-        // g_page_stack by player_item_add (Gorgon Eye / Phoenix Feather / Muse Key) before the next frame
-        // opens it and locks controls.
         if (quiet) {
             game::page_stack_reset();
         }
@@ -825,12 +730,6 @@ void cmd_give_item(const Args& in, Reply& out) {
     out.set_hex("items_owned", u16(*reinterpret_cast<const be<u16>*>(game::player_block_at(0x416))));
 }
 
-// 7b. hero_upgrade {blades?, lightning|poseidon?, medusa?, thunderbolt|zeus?, raise_dead|hades?, berserk|artemis?}
-// PC harness (no PS3 counterpart): set weapon/magic upgrade levels (0-based, matching game_state and Game vars
-// +0x1ec..+0x200) the same way the Power Up menu does: update player state bytes (+0x40c..+0x411), clear partial
-// invested orb counts (+0x3fe..+0x408), sync to the Game object via player_hud_sync(), mark HUD redraw, and trigger
-// player_items_frame() when playing so blade/magic WADs (R_Wpn*, R_Lghtn*, R_Medhd*, R_Thblt*, R_Rdead*, R_Brsrk*)
-// reload to match.
 void cmd_hero_upgrade(const Args& in, Reply& out) {
     if (movie_active()) {
         out.fail("cannot run while a movie is playing");
@@ -858,9 +757,9 @@ void cmd_hero_upgrade(const Args& in, Reply& out) {
     struct SlotSpec {
         const char* key;
         const char* alias;
-        u32 level_off;   // player_block_at offset (0x40c..0x411)
-        u32 orb_off;     // partial invested orbs u16 (0x3fe..0x408)
-        int64_t max_lv;  // 5 for blades (0..4 Chaos Lv1..5, 5 Athena), 2 for magics/Artemis (Lv1..3)
+        u32 level_off;
+        u32 orb_off;
+        int64_t max_lv;
     };
     static const SlotSpec kSpecs[] = {
         {"lightning",   "poseidon", 0x40c, 0x3fe, 2},
@@ -912,7 +811,6 @@ void cmd_hero_upgrade(const Args& in, Reply& out) {
         *game::player_block_at(kSpecs[i].level_off) = target[i];
         *reinterpret_cast<be<u16>*>(game::player_block_at(kSpecs[i].orb_off)) = 0u;
     }
-    // Sync to Game object variables (+0x1d4..+0x200) so Power Up menu, move list, and player_items_frame agree.
     game::player_hud_sync(h.ctl);
     at<be<u32>>(h.ctl, 0x1b0) = 1u;
     if (flow == 11) {
@@ -931,13 +829,8 @@ void cmd_hero_upgrade(const Args& in, Reply& out) {
     out.set_bool("clamped", clamped);
 }
 
-// 8. creatures {filter?, include_dead?, alive_only?, limit?}
-// Walks g_hero_statics + 0x38c, the doubly-linked list of every live EnemyAi (hero_viewport.cpp:54,80,
-// enemy_ai.cpp:286,327,1322, player_targets.cpp:233).
 void cmd_creatures(const Args& in, Reply& out) {
     const std::string filter = in.str("filter");
-    // PC harness (no PS3 counterpart): default include_dead=false; keep accepting legacy alive_only when
-    // include_dead is omitted.
     bool include_dead = false;
     if (in.has("include_dead")) {
         include_dead = in.boolean("include_dead", false);
@@ -1010,9 +903,6 @@ void cmd_creatures(const Args& in, Reply& out) {
     out.set_raw("creatures", arr);
 }
 
-// 9. instances {filter?, limit?, near_hero?}
-// PC harness (no PS3 counterpart): walks class 1's active InstanceLevel trees once in pre-order (mirroring
-// NodeWalk / instance_set_nth in src/gow1/engine/world_class.cpp:1008-1069) with a hard iteration cap.
 void cmd_instances(const Args& in, Reply& out) {
     engine::ObjClass* c1 = g_006cffd0[engine::kClassInstance].get();
     if (!c1) {
@@ -1094,9 +984,6 @@ void cmd_instances(const Args& in, Reply& out) {
             if (inst) {
                 std::string nm = instance_def_name(inst);
                 if (icontains(nm, filter)) {
-                    // PC harness (no PS3 counterpart): Instance::world is stale when unparented
-                    // (s16(joint) == kJointNone) or never stamped (stamp == 0); fall back to local
-                    // (src/engine/engine/object.cpp:54-107, src/gow1/engine/object.h:113-122).
                     const bool has_world = (s16(inst->joint) != engine::kJointNone) && (u64(inst->stamp) != 0);
                     const engine::Mat4& wm = has_world ? inst->world : inst->local;
                     const double wx = f32(wm.m[12]);
@@ -1146,7 +1033,6 @@ void cmd_instances(const Args& in, Reply& out) {
         arr += ",\"active\":";
         arr += (u16(inst->state) & engine::kObjStateActive) ? "true" : "false";
         arr += ",\"flags\":" + json_hex32(u32(inst->flags));
-        // +0xec: instance kind flags (player.cpp:663,666).
         arr += ",\"kflags\":" + json_hex32(u32(at_c<be<u32>>(inst, 0xec)));
         arr += ",\"pos\":" + json_array(lpos, 3);
         arr += ",\"world\":" + json_array(rows[i].wpos, 3);
@@ -1159,9 +1045,6 @@ void cmd_instances(const Args& in, Reply& out) {
     out.set_raw("instances", arr);
 }
 
-// 10. script_vars {include_level?}
-// Lists named GlobalData variables (g_script_variables.globals[0..0x7f]; player.cpp:855-858, script_vars.cpp:67-92)
-// and optionally active LevelData slots (g_script_variables.levels[0..level_next-1]; script_vars.cpp:56-63,144-171).
 void cmd_script_vars(const Args& in, Reply& out) {
     const game::ScriptVariables& sv = game::g_script_variables;
     const bool include_level = in.boolean("include_level", false);
@@ -1183,7 +1066,6 @@ void cmd_script_vars(const Args& in, Reply& out) {
     out.set_int("global_count", s32(sv.global_count));
     out.set_raw("globals", gjson);
 
-    // Visited records' LevelData ranges (words[6] = base slot, words[7] = count; script_vars.cpp:56-60).
     const s32 lnext = std::clamp<s32>(s32(sv.level_next), 0, 0x500);
     out.set_int("level_next", lnext);
     std::string rjson = "[";
@@ -1194,7 +1076,6 @@ void cmd_script_vars(const Args& in, Reply& out) {
             const auto* wl = reinterpret_cast<const engine::WorldLevel*>(lv);
             if (wl->def) {
                 const char* nm = wl->def->name;
-                // LevelObjDef::name is 0x18 bytes (level_set.h:95); skipping "WAD_" leaves 0x14 bytes.
                 size_t cap = sizeof(wl->def->name);
                 if (std::strncmp(nm, "WAD_", 4) == 0) {
                     nm += 4;
@@ -1216,8 +1097,6 @@ void cmd_script_vars(const Args& in, Reply& out) {
         std::string ljson = "[";
         for (s32 i = 0; i < lnext; ++i) {
             const game::LevelVar& lv = sv.levels[i];
-            // Only the low 2 bits (type) of name_type are read safely: the upper 30 bits shift out the top 2 bits
-            // of the pointer (script_vars.cpp:96) and may point into an unloaded level.
             const u8 type = static_cast<u8>(u32(lv.name_type) & 3u);
             if (i > 0) ljson += ',';
             ljson += "{\"slot\":" + std::to_string(i);
@@ -1230,7 +1109,6 @@ void cmd_script_vars(const Args& in, Reply& out) {
     }
 }
 
-// 11. script_var_get {name? | slot?}
 void cmd_script_var_get(const Args& in, Reply& out) {
     const game::ScriptVariables& sv = game::g_script_variables;
     if (in.has("slot")) {
@@ -1270,7 +1148,6 @@ void cmd_script_var_get(const Args& in, Reply& out) {
     out.fail("no GlobalData variable named '" + name + "'");
 }
 
-// 12. script_var_set {name? | slot?, value}
 void cmd_script_var_set(const Args& in, Reply& out) {
     if (!in.has("value")) {
         out.fail("script_var_set requires value");
@@ -1278,8 +1155,6 @@ void cmd_script_var_set(const Args& in, Reply& out) {
     }
     game::ScriptVariables& sv = game::g_script_variables;
     if (in.has("slot")) {
-        // PC harness (no PS3 counterpart): reject slots >= sv.level_next (script_vars.cpp:58-62) and
-        // kScriptString LevelData slots, whose value is a raw 32-bit pointer read by script_vm.cpp:164,256.
         const s32 lnext = std::clamp<s32>(s32(sv.level_next), 0, 0x500);
         const int64_t slot = in.i64("slot", -1);
         if (lnext <= 0) {
@@ -1310,7 +1185,6 @@ void cmd_script_var_set(const Args& in, Reply& out) {
         } else {
             raw = static_cast<u32>(static_cast<s32>(in.i64("value", 0)));
         }
-        // Same store as GOWC_WARP "lset SLOT V" (player.cpp:875) and level_data_write (script_vars.cpp:166).
         lv.value = raw;
         out.set_str("scope", "level");
         out.set_int("slot", slot);
@@ -1329,7 +1203,6 @@ void cmd_script_var_set(const Args& in, Reply& out) {
         if (g.name[0] == '\0') continue;
         const std::string gname = bounded_str(g.name, sizeof(g.name));
         if (gname != name) continue;
-        // Same write rules as global_data_write (script_vars.cpp:130-140) and GOWC_WARP "gset" (player.cpp:867).
         if (g.type == engine::kScriptString) {
             const u32 off = u32(g.value);
             if (off > 0xf0u) {
@@ -1366,7 +1239,6 @@ void cmd_script_var_set(const Args& in, Reply& out) {
     out.fail("no GlobalData variable named '" + name + "'");
 }
 
-// 13. levels
 void cmd_levels(const Args&, Reply& out) {
     const game::LevelSystem& ls = game::g_level_system;
     out.set_str("current", current_level_name());
@@ -1410,7 +1282,6 @@ void cmd_levels(const Args&, Reply& out) {
     out.set_bool("queue_paused", u32(ls.paused) != 0);
     out.set_str("waiting_for", bounded_str(reinterpret_cast<const char*>(g_00505040), 0x10));
 
-    // Visited levels table at g_005615d0 (+0 count, +4 {char name[12], be<s32> id}[0x78]; visited_levels_b.cpp:16-31).
     const u32 vcount = std::min<u32>(u32(at_c<be<u32>>(g_005615d0, 0)), 0x78u);
     std::vector<std::string> visited;
     visited.reserve(vcount);
@@ -1422,7 +1293,6 @@ void cmd_levels(const Args&, Reply& out) {
     out.set_raw("visited", json_array(visited));
 }
 
-// 14. level_load {name, from?}
 void cmd_level_load(const Args& in, Reply& out) {
     if (movie_active()) {
         out.fail("cannot run while a movie is playing");
@@ -1443,8 +1313,6 @@ void cmd_level_load(const Args& in, Reply& out) {
             return;
         }
     }
-    // PC harness (no PS3 counterpart): resource WADs (R_Shell, R_Perm, R_Hero*, area WADs...) have no level
-    // script to clear flow+0xb8 (game_flow.cpp:653,672), so loading one wedges state 9 forever.
     if (name.size() >= 2 && (name[0] == 'r' || name[0] == 'R') && name[1] == '_') {
         out.fail("resource WADs (R_*) cannot be loaded as levels: " + name);
         return;
@@ -1457,8 +1325,6 @@ void cmd_level_load(const Args& in, Reply& out) {
         out.fail("level system not initialized");
         return;
     }
-    // PC harness (no PS3 counterpart): LevelSystem::queue holds 32 entries and level_post (level_queue.cpp:313)
-    // does not check capacity; require room before posting load/unload/area commands.
     if (s32(game::g_level_system.count) > 24) {
         out.fail("level queue is full (count " + std::to_string(s32(game::g_level_system.count)) + ")");
         return;
@@ -1467,9 +1333,6 @@ void cmd_level_load(const Args& in, Reply& out) {
     const std::string from = in.str("from");
     const s32 flow = current_flow_state();
     if (flow == 3) {
-        // Main menu (game_flow_menu_frame, game_flow.cpp:529-535): writing a pointer to the level name into
-        // g_0053b060 + 0xcc runs the game's built-in bonus-level start (fade out -> hero load -> level load).
-        // Clear flow+0xc4 so state 8 (game_flow.cpp:975) runs level_load_fresh rather than checkpoint_restart.
         gow1_clear_pending_motion();
         std::strncpy(g_bonus_level_name, name.c_str(), sizeof(g_bonus_level_name) - 1);
         g_bonus_level_name[sizeof(g_bonus_level_name) - 1] = '\0';
@@ -1483,14 +1346,11 @@ void cmd_level_load(const Args& in, Reply& out) {
         return;
     }
     if (flow == 11) {
-        // Playing (state 0xb): verify hero exists, is alive, and no non-level queue command is running.
         const HeroRef h = find_hero();
         if (!h.valid()) {
             out.fail("no hero present");
             return;
         }
-        // PC harness (no PS3 counterpart): game_flow_level_in_frame (game_flow.cpp:734) returns early while
-        // actor->_164 < 1.0f, and game_flow_death (game_flow.cpp:919) only runs in state 11 -> state 9 hangs.
         if (f32(h.creature->_164) < 1.0f) {
             out.fail("cannot load level while hero is dead (health < 1)");
             return;
@@ -1500,8 +1360,6 @@ void cmd_level_load(const Args& in, Reply& out) {
             out.fail("level queue is busy (command " + std::to_string(qcmd) + ")");
             return;
         }
-        // Same teardown and load transition used by game_flow_continue / game_flow_saved_game_frame
-        // (game_flow.cpp:945-969): unload both slots, load `name` fresh into slot 0, enter state 9.
         gow1_clear_pending_motion();
         game::page_stack_reset();
         game::prompts_reset();
@@ -1526,7 +1384,6 @@ void cmd_level_load(const Args& in, Reply& out) {
              std::to_string(flow) + " (" + flow_state_name(flow) + ")");
 }
 
-// 15. checkpoint_save
 void cmd_checkpoint_save(const Args&, Reply& out) {
     if (movie_active()) {
         out.fail("cannot run while a movie is playing");
@@ -1541,10 +1398,6 @@ void cmd_checkpoint_save(const Args&, Reply& out) {
         out.fail("no hero present");
         return;
     }
-    // PC harness (no PS3 counterpart): game_save_write (game_start.cpp:457-471) -> save_snapshot_write
-    // (game_start.cpp:380-404) -> hero_cam_snapshot (hero_camera.cpp:1019-1027) and music_snapshot
-    // (behaviours.cpp:132) dereference g_game_statics.game, music_player(), g_hero_cam, and *(g_hero_cam+0x50)
-    // unchecked; verify all of them before calling checkpoint_save().
     if (!game::g_game_statics.game) {
         out.fail("game object not initialized");
         return;
@@ -1564,7 +1417,6 @@ void cmd_checkpoint_save(const Args&, Reply& out) {
         out.fail("hero camera not ready for checkpoint save");
         return;
     }
-    // Mirror checkpoint_reach (game_start.cpp:594-599): update hero start transform (creature +8) before saving.
     const engine::Mat4 m = h.instance->local;
     std::memcpy(reinterpret_cast<u8*>(h.creature) + 8, &m, sizeof(m));
     const s32 bytes = game::checkpoint_save();
@@ -1576,10 +1428,6 @@ void cmd_checkpoint_save(const Args&, Reply& out) {
     out.set_str("level", current_level_name());
 }
 
-// 17. movie_play {name}: a full-motion movie through the level script's own path (script_start.cpp movie_play,
-// the one a script's PlayMovie takes): the script entity frame starts it, the game waits on it, and play goes on
-// after it ends or is skipped (start). {skippable=true}: start skips it even when it was not seen before.
-// The movies on the disc (gow1.psarc /_movies/*.m2v)
 const char* const kKnownMovies[] = {
     "a01mp01", "a01mp02",  "a01mp03",  "a01mp04", "a01mp05",  "a02mp02", "a03mp01", "a03mp02",  "a04mp01",
     "a04mp04", "a06mp01",  "a06mp02",  "a06mp03", "a06mp04",  "a06mp05", "a06mp05b", "a07mp01", "a07mp04",
@@ -1610,22 +1458,17 @@ void cmd_movie_play(const Args& in, Reply& out) {
                  std::to_string(flow) + " (" + flow_state_name(flow) + ")");
         return;
     }
-    // movie_request (script_start.cpp:54) makes room by unloading the level slot the running script object is
-    // not in when the Levels heap is short; there is no running script object here, so only play with room.
     mem::Heap* heap = game::g_level_system.levels_heap.get();
     if (!heap || s32(mem::heap_largest_free(heap, 8)) <= 0x31e417) {
         out.fail("not enough free memory in the Levels heap to stream a movie here");
         return;
     }
-    // the third argument (ScriptEntityLists::_e0) only makes the movie skippable (script_requests.cpp:124); without
-    // it only a movie seen before may be skipped
     const bool skippable = in.boolean("skippable", true);
     game::movie_play(known, 0, skippable ? 1u : 0u);
     out.set_str("movie", known);
     out.set_bool("skippable", skippable);
 }
 
-// 16. checkpoint_reload
 void cmd_checkpoint_reload(const Args&, Reply& out) {
     if (movie_active()) {
         out.fail("cannot run while a movie is playing");
@@ -1637,7 +1480,6 @@ void cmd_checkpoint_reload(const Args&, Reply& out) {
                  std::to_string(flow));
         return;
     }
-    // game_save_write writes magic 0xcafebad1 at byte 0 of g_save_data_buffer (game_start.cpp:458,515).
     if (u32(*reinterpret_cast<const be<u32>*>(game::g_save_data_buffer)) != 0xcafebad1u) {
         out.fail("no valid checkpoint in memory");
         return;
@@ -1651,13 +1493,9 @@ void cmd_checkpoint_reload(const Args&, Reply& out) {
         out.fail("level queue is full (count " + std::to_string(s32(game::g_level_system.count)) + ")");
         return;
     }
-    // PC harness (no PS3 counterpart): mirror the state-specific exit work before game_flow_continue().
     if (flow == 12) {
-        // game_flow_pause_frame (game_flow.cpp:819): restore game+0x1bc from flow+0x28.
         at<be<u32>>(game::g_game_statics.game.get(), 0x1bc) = u32(at_c<be<u32>>(g_0053b060, 0x28));
     } else if (flow == 14) {
-        // game_flow_death_frame (game_flow.cpp:1009,1014): clear the death timer/pause flag, restore the
-        // music mix, and stop any active death screen fade (screen_fade.cpp:173-204; there is no fade_stop()).
         game::death_timer_clear();
         auto& fade_keys = *reinterpret_cast<render::FadeKeys*>(g_0069e5f4);
         fade_keys.total = 0.0f;
@@ -1673,10 +1511,7 @@ void cmd_checkpoint_reload(const Args&, Reply& out) {
     out.set_bool("reloading", true);
 }
 
-}  // namespace
-
-// ---------------------------------------------------------------------------------------------------------
-// Internal hooks called by GOW1 game code
+}
 
 bool gow1_take_warp(float& x, float& y, float& z) {
     if (!g_pending_warp.active) return false;
@@ -1714,11 +1549,6 @@ void gow1_level_load_clear() {
     g_level_load_from_buf[0] = '\0';
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// Registration entry point (called from src/gow1/main_pc.cpp just before harness::start(1), so the commands are there when the server answers)
-
-// loading_now's probe (harness.h): a flow state on the way into a level or the menu (every state below playing
-// but the menu itself), or a level load / area stream in the level queue
 static bool gow1_loading() {
     const s32 flow = current_flow_state();
     if (flow != 3 && flow >= 0 && flow < 11) return true;
@@ -1768,4 +1598,4 @@ void register_game_commands() {
     register_snapshot_commands();
 }
 
-}  // namespace gowc::harness
+}

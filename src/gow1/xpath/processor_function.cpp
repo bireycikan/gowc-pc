@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath xpath_processor::v_execute_function
-// (0x30aa00). Name → built-in dispatch; bodies reuse the small op helpers already decompiled.
 #include <cstring>
 
 #include "gow1/xpath/xpath.h"
@@ -100,4 +98,4 @@ void processor_execute_function(XPathProcessor* self, StdString* name, u32 nargs
     }
 }
 
-}  // namespace gowc::xpath
+}

@@ -1,13 +1,9 @@
-"""SuperMedo GoW Collection decomp: PS3 PPU ELF reader (segments, OPD, imports, functions).
-
-Used by survey.py, the Ghidra export scripts and the disassembly tools.
-"""
 import os
 import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import nid_names  # noqa: E402
+import nid_names
 
 
 class Elf:
@@ -20,13 +16,13 @@ class Elf:
         self.phdrs = []
         for i in range(phnum):
             self.phdrs.append(struct.unpack('>IIQQQQQQ', d[phoff + i * 56:phoff + i * 56 + 56]))
-        self.segs = []   # (va, bytes incl. bss, flags)
+        self.segs = []
         for t, f, off, va, pa, fs, ms, al in self.phdrs:
             if t == 1 and ms:
                 self.segs.append((va, d[off:off + fs] + bytes(ms - fs), f))
         shoff = struct.unpack('>Q', d[0x28:0x30])[0]
         shnum = struct.unpack('>H', d[0x3c:0x3e])[0]
-        self.sections = []  # (index, va, off, size, flags, type)
+        self.sections = []
         for i in range(shnum):
             name, typ, flags, addr, off, size = struct.unpack('>IIQQQQ', d[shoff + i * 64:shoff + i * 64 + 40])
             self.sections.append((i, addr, off, size, flags, typ))
@@ -34,7 +30,6 @@ class Elf:
         self.toc = self.u32(self.entry + 4)
         self._imports = None
 
-    # ---- memory access by virtual address
     def seg_of(self, va):
         for s in self.segs:
             if s[0] <= va < s[0] + len(s[1]):
@@ -70,7 +65,6 @@ class Elf:
                 return i, a, size
         return None
 
-    # ---- OPD: the section holding the entry descriptor; descriptors are {u32 code, u32 toc}
     def opd_range(self):
         i, a, size = self.section_at(self.entry)
         return a, a + size
@@ -84,14 +78,13 @@ class Elf:
                 out.append((va, code))
         return out
 
-    # ---- imports: proc_prx_param (phdr type 0x60000002) -> libstub table; stubs in .sceStub.text
     def imports(self):
         if self._imports is not None:
             return self._imports
         names = {nid_names.nid(n): n for n in nid_names.NAMES}
         pp = next(p[3] for p in self.phdrs if p[0] == 0x60000002)
         stub_s, stub_e = self.u32(pp + 24), self.u32(pp + 28)
-        slots = {}   # slot va -> (lib, nid, name)
+        slots = {}
         s = stub_s
         while s < stub_e:
             size = self.u8(s)
@@ -102,7 +95,6 @@ class Elf:
                 n = self.u32(nids + 4 * k)
                 slots[slot + 4 * k] = (lib, n, names.get(n, '%s_%08X' % (lib, n)))
             s += size
-        # stub code: li r12,0 / oris r12,r12,hi / lwz r12,lo(r12) / ... / bctr  (32 bytes each)
         stubs = {}
         for i, a, off, size, flags, typ in self.sections:
             if not (flags & 4) or size > 0x10000 or size % 32:
@@ -116,7 +108,6 @@ class Elf:
         self._imports = (slots, stubs)
         return self._imports
 
-    # ---- functions: OPD targets + bl targets (+ tail-call b targets outside the caller), iterated
     def functions(self):
         starts = set(c for _, c in self.opd_entries())
         slots, stubs = self.imports()
@@ -132,7 +123,6 @@ class Elf:
                 if self.is_code(t):
                     bls.append((a, t, w & 1))
         starts |= set(t for a, t, lk in bls if lk)
-        # tail calls: unconditional b whose target lies outside [current func start, next start)
         for _ in range(3):
             ss = sorted(starts)
             import bisect
@@ -146,7 +136,6 @@ class Elf:
                 lo = ss[k]
                 hi = ss[k + 1] if k + 1 < len(ss) else self.text_end
                 if not (lo <= t < hi) and t not in starts:
-                    # only accept if the instruction before target ends a function (blr/b/bctr) or target is aligned to 16
                     prev = words[(t - self.text_va) // 4 - 1] if t > self.text_va else 0
                     if prev in (0x4e800020, 0x4e800420) or prev >> 26 == 18 or prev == 0:
                         starts.add(t)
@@ -156,13 +145,12 @@ class Elf:
         ss = sorted(starts)
         return [(s, ss[i + 1] if i + 1 < len(ss) else self.text_end) for i, s in enumerate(ss)]
 
-    # ---- embedded ELFs (SPU images) inside the main image
     def embedded_elfs(self):
         out = []
         for va, b, f in self.segs:
             k = b.find(b'\x7fELF', 1 if va == self.text_va else 0)
             while k >= 0:
-                if b[k + 4] == 1 and b[k + 18:k + 20] == b'\x00\x17':   # ELF32, EM_SPU (23)
+                if b[k + 4] == 1 and b[k + 18:k + 20] == b'\x00\x17':
                     out.append(va + k)
                 k = b.find(b'\x7fELF', k + 1)
         return out

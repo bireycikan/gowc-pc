@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - GOW1's single-precision libm on the host (see libm.h).
 #include "gow1/libm/libm.h"
 
 #include <bit>
@@ -9,19 +8,18 @@
 namespace gowc::libm {
 
 namespace {
-constexpr f32 kNaN = std::numeric_limits<f32>::quiet_NaN();   // _FNan 0x52bcc8
-constexpr f32 kHuge = std::numeric_limits<f32>::infinity();   // _FInf 0x52bcb8
+constexpr f32 kNaN = std::numeric_limits<f32>::quiet_NaN();
+constexpr f32 kHuge = std::numeric_limits<f32>::infinity();
 constexpr f32 kPi = 3.14159265358979323846f;
-}  // namespace
+}
 
 // @lib gow1 0023379c _Feraise @lib gow2 002edd44 _Feraise
-// @lib gow1 00233d90 _Feraise_fpscr @lib gow2 002ee760 _Feraise_fpscr (sets the FPSCR sticky bits; exceptions are masked, nothing reads them)
-// @lib gow1 00233e7c _Feraise_divide @lib gow2 002ee84c _Feraise_divide (a division that raises the bits in hardware)
-// @lib gow1 00233eb8 _Feraise_nop @lib gow2 002ee888 _Feraise_nop (returns 0)
-// @lib gow1 00234128 fegetenv @lib gow2 002eeaf8 fegetenv (mffs)
+// @lib gow1 00233d90 _Feraise_fpscr @lib gow2 002ee760 _Feraise_fpscr
+// @lib gow1 00233e7c _Feraise_divide @lib gow2 002ee84c _Feraise_divide
+// @lib gow1 00233eb8 _Feraise_nop @lib gow2 002ee888 _Feraise_nop
+// @lib gow1 00234128 fegetenv @lib gow2 002eeaf8 fegetenv
 void raise(u32 except) {
-    if (except & (kOverflow | kUnderflow)) except |= 0x2000000;   // inexact
-    // the PS3 stores 0x8001001b / 0x8001001c (EDOM / ERANGE) in its thread's errno
+    if (except & (kOverflow | kUnderflow)) except |= 0x2000000;
     if (except & (kInvalid | kDivByZero))
         errno = EDOM;
     else if (except & (kOverflow | kUnderflow))
@@ -44,7 +42,7 @@ s16 drop_fraction(f32* x, s16 xexp) {
     const s32 e = (bits >> 23) & 0xff;
     if (e == 0xff) return bits & 0x7fffff ? kNan : kInf;
     if ((bits & 0x7fffffff) == 0) return kZero;
-    const s16 drop = s16(0x96 - xexp - e);   // fraction bits below 2^-xexp
+    const s16 drop = s16(0x96 - xexp - e);
     if (drop <= 0) return kZero;
     if (drop > 23) {
         *x = std::bit_cast<f32>(bits & 0x80000000);
@@ -59,7 +57,6 @@ s16 drop_fraction(f32* x, s16 xexp) {
 // @lib gow1 0023357c _FAtan @lib gow2 002edb24 _FAtan
 f32 atan_octant(f32 x, u32 idx) {
     static const f32 offsets[8] = {0, kPi / 6, kPi / 2, kPi / 3, kPi / 2, 2 * kPi / 3, kPi, 5 * kPi / 6};
-    // the PS3 folds x > tan(pi/12) by pi/6 (setting bit 0); the host's atan needs no folding
     f32 r = std::atan(x);
     if (idx & 2) r = -r;
     r += offsets[idx & 6];
@@ -134,4 +131,4 @@ f32 fmodf(f32 x, f32 y) {
     return std::fmod(x, y);
 }
 
-}  // namespace gowc::libm
+}

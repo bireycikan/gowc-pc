@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath lex_test_id (0x314db4).
-// Classifies an NCName as a keyword (or/and/axes/node types) or leaves it as lex_ncname (0x1c).
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -7,7 +5,6 @@
 
 namespace gowc::xpath {
 
-// Keyword table: lex values 0x25..0x39, matching the TOC strings used by the binary.
 static const char* const kKeywords[] = {
     "or",                     // 0x25
     "and",                    // 0x26
@@ -39,8 +36,6 @@ enum : s32 {
     kLexText = 0x39,
 };
 
-// Returns the keyword lex value, or lex_ncname (0x1c). `next_lex` is the look-ahead token class;
-// "text" is only a keyword when followed by '('.
 // @gow1 00314db4 @gow2 0036528c
 s32 lex_test_id(const char* text, u32 len, s32 next_lex) {
     if (!text) return kLexNcName;
@@ -62,4 +57,4 @@ s32 lex_test_id(const char* text, u32 len, s32 next_lex) {
     return result;
 }
 
-}  // namespace gowc::xpath
+}

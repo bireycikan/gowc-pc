@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.mock_game (MockGame)."""
 from __future__ import annotations
 
 import json
@@ -46,24 +45,20 @@ class TestMockGame(unittest.TestCase):
             time.sleep(0.08)
             self.assertEqual(c.status()["tick"], paused_tick)
 
-            # Wait while paused fails immediately when target is not yet reached.
             with self.assertRaises(HarnessError) as ctx_wait:
                 c.wait(ticks=5, timeout_ms=80)
             self.assertIn("cannot wait while the game is paused", str(ctx_wait.exception))
             self.assertEqual(c.status()["tick"], paused_tick)
 
-            # Wait while paused succeeds if target is already reached.
             w_already = c.wait(until_tick=paused_tick, timeout_ms=80)
             self.assertFalse(w_already["timed_out"])
             self.assertEqual(w_already["tick"], paused_tick)
 
-            # Step N ticks advances exactly N ticks and re-parks.
             st = c.step(7)
             self.assertEqual(st["tick"], paused_tick + 7)
             self.assertTrue(st["parked"])
             self.assertTrue(c.status()["paused"])
 
-            # Resume lets wait succeed.
             r = c.resume()
             self.assertFalse(r["paused"])
             w_ok = c.wait(until_frame=r["frame"] + 3, timeout_ms=2000)
@@ -100,11 +95,9 @@ class TestMockGame(unittest.TestCase):
             )
             self.assertEqual(c.settings_set("UpscaleMode", "DLAA")["value"], "Native")
 
-            # Out-of-range values clamp to [lo, hi] like settings.cpp.
             self.assertEqual(c.settings_set("Sharpness", 99)["value"], 10)
             self.assertEqual(c.settings_set("Sharpness", -5)["value"], 0)
 
-            # RenderScale updates window size.
             self.assertEqual(c.settings_set("RenderScale", 2)["value"], 2)
             st = c.status()
             self.assertEqual(st["window_w"], 2560)
@@ -140,19 +133,16 @@ class TestMockGame(unittest.TestCase):
 
     def test_memory_peek_poke_and_bounds(self) -> None:
         with HarnessClient(port=self.game.port) as c:
-            # Raw write / read
             c.mem_write(f"0x{MEM_BASE:08x}", "01020304")
             rd = c.mem_read(MEM_BASE, 4)
             self.assertEqual(rd["addr"], f"0x{MEM_BASE:08x}")
             self.assertEqual(rd["hex"], "01020304")
 
-            # Big-endian default vs little-endian
             self.assertEqual(c.peek(MEM_BASE, "u32")["values"], [0x01020304])
             self.assertEqual(
                 c.peek(MEM_BASE, "u32", endian="little")["values"], [0x04030201]
             )
 
-            # Float, signed, ptr, cstr round trips
             c.poke(MEM_BASE + 32, "f32", [1.5, -2.25])
             vals = c.peek(MEM_BASE + 32, "f32", count=2)["values"]
             self.assertAlmostEqual(vals[0], 1.5, places=5)
@@ -172,7 +162,6 @@ class TestMockGame(unittest.TestCase):
             c.poke(MEM_BASE + 128, "cstr", "Kratos")
             self.assertEqual(c.peek(MEM_BASE + 128, "cstr")["value"], "Kratos")
 
-            # Out-of-bounds errors
             with self.assertRaises(HarnessError):
                 c.mem_read(0x10000000, 4)
             with self.assertRaises(HarnessError):
@@ -265,7 +254,6 @@ class TestMockGame(unittest.TestCase):
         c1 = HarnessClient(port=self.game.port).connect()
         c2 = HarnessClient(port=self.game.port).connect()
         try:
-            # Hold c1 in a wait while c2 runs commands concurrently.
             c1_reply: list[dict] = []
 
             def _waiter() -> None:
@@ -317,10 +305,6 @@ class TestMockGame(unittest.TestCase):
                 if proc.poll() is None:
                     proc.kill()
                     proc.wait(timeout=2.0)
-
-    # ------------------------------------------------------------------
-    # Finding #18: one test per mock-vs-real C++ alignment row
-    # ------------------------------------------------------------------
 
     def test_paused_launch_parks_at_tick_1(self) -> None:
         g = MockGame(port=0, paused=True).start()
@@ -430,10 +414,8 @@ class TestMockGame(unittest.TestCase):
     def test_row10_pause_and_step_timeout_clear_step_budget(self) -> None:
         with HarnessClient(port=self.game.port) as c:
             c.pause()
-            # Timeout a huge step -> leftover _step_budget must be cleared to 0.
             c.step(100000, timeout_ms=0)
             self.assertEqual(self.game._step_budget, 0)
-            # Setting a non-zero budget and calling pause clears it.
             with self.game._lock:
                 self.game._step_budget = 50
             c.pause()
@@ -464,22 +446,17 @@ class TestMockGame(unittest.TestCase):
 
     def test_row14_peek_non_finite_floats_are_null(self) -> None:
         with HarnessClient(port=self.game.port) as c:
-            # Big-endian f32 NaN (7fc00000) and +Inf (7f800000)
             c.mem_write(MEM_BASE, "7fc000007f800000")
             r32 = c.peek(MEM_BASE, "f32", count=2)
             self.assertEqual(r32["values"], [None, None])
-            # Big-endian f64 -Inf (fff0000000000000)
             c.mem_write(MEM_BASE + 16, "fff0000000000000")
             r64 = c.peek(MEM_BASE + 16, "f64", count=1)
             self.assertEqual(r64["values"], [None])
 
     def test_row15_call_scalar_or_null_args_and_zero_addr_rejected(self) -> None:
         with HarnessClient(port=self.game.port) as c:
-            # null/omitted args
             self.assertEqual(c.request("call", addr=MEM_BASE)["ret"], 0)
-            # scalar arg
             self.assertEqual(c.request("call", addr=MEM_BASE, args=42)["ret"], 42)
-            # addr == 0 rejected
             with self.assertRaises(HarnessError) as ctx:
                 c.call(0, [1])
             self.assertIn("not executable", str(ctx.exception))
@@ -493,7 +470,6 @@ class TestMockGame(unittest.TestCase):
 
     def test_row17_hero_validation_clamping_rage_and_gamesel(self) -> None:
         with HarnessClient(port=self.game.port) as c:
-            # Clamping and rage support + aligned keys
             r = c.request(
                 "hero_set",
                 health=999.0,
@@ -508,13 +484,11 @@ class TestMockGame(unittest.TestCase):
             self.assertEqual(r["red_orbs"], 60000)
             self.assertEqual(r["hero_rage"], 100.0)
 
-            # Non-finite rejected
             with self.assertRaises(HarnessError):
                 c.request("hero_warp", x="nan", y=0, z=0)
             with self.assertRaises(HarnessError):
                 c.request("hero_set", health="inf")
 
-            # Missing hero fails
             self.game._hero_present = False
             with self.assertRaises(HarnessError) as ctx1:
                 c.hero_warp(1.0, 2.0, 3.0)
@@ -523,7 +497,6 @@ class TestMockGame(unittest.TestCase):
                 c.hero_set(health=50.0)
             self.assertIn("no hero", str(ctx2.exception))
 
-        # gamesel registers no game commands
         gs = MockGame(port=0, game="gamesel").start()
         try:
             with HarnessClient(port=gs.port) as c:
@@ -550,20 +523,17 @@ class TestMockGame(unittest.TestCase):
         with socket.create_connection(("127.0.0.1", self.game.port), timeout=5.0) as s:
             buf = bytearray()
 
-            # 1. Empty line -> error
             s.sendall(b"\n")
             r_empty = _recv_line(s, buf)
             self.assertFalse(r_empty["ok"])
             self.assertEqual(r_empty["error"], "bad request: empty line")
 
-            # 2. Non-scalar id -> error without echoing id
             s.sendall(b'{"id":[1,2],"cmd":"ping"}\n')
             r_id = _recv_line(s, buf)
             self.assertFalse(r_id["ok"])
             self.assertEqual(r_id["error"], "bad request: id must be a scalar")
             self.assertNotIn("id", r_id)
 
-            # 3. Oversized (> 1 MiB) line produces ONE error and next line succeeds
             big = b'{"cmd":"ping","pad":"' + (b"x" * (1024 * 1024 + 2048)) + b'"}\n'
             s.sendall(big + b'{"id":9,"cmd":"ping"}\n')
             r_big = _recv_line(s, buf)
@@ -578,7 +548,6 @@ class TestMockGame(unittest.TestCase):
                 c.window(width=32, height=32)
             with self.assertRaises(HarnessError):
                 c.window(width=20000, height=720)
-            # Negative wait ticks / timeout_ms / log_tail max clamp to 0 without error.
             w = c.wait(ticks=-5, timeout_ms=-10)
             self.assertFalse(w["timed_out"])
             lt = c.log_tail(max=-5)

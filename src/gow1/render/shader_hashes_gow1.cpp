@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P27): the shader-hash static initializers whose GOW2 code
-// differs (split out of shader_hashes.cpp, so gow2 shares the rest): the common parameter
-// hashes' unit (GOW2 calls another copy of the constructor) and the Default.fx colour hashes (GOW2 keeps them
-// elsewhere).
 #include "gow1/render/shader_hashes.h"
 
 #include "gowc/types.h"
@@ -31,4 +27,4 @@ static void color_a_init_and_destruction(int initialize, int priority) {
 // @gow1 00214a30
 void color_shader_a_static_init() { color_a_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::render
+}

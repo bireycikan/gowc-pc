@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - RSX: command FIFO processor, method state, semaphores/labels/reports,
-// memory copies (NV0039), 2D engines, flips and the vertical blank. Rendering methods go to the active
-// backend (d3d12.cpp, or the null backend below when GOWC_HEADLESS=1).
-//
-// The game (and its SPU programs, as C++) write RSX method words into command buffers in main memory and move
-// CellGcmControl.put; this thread runs from get to put like the RSX front end did. Words are big-endian.
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -40,14 +34,12 @@ State g;
 RsxTimes g_rsx_times;
 #ifdef _WIN32
 uint64_t rsx_ticks() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return uint64_t(t.QuadPart); }
-// PC harness: convert QPC tick delta to nanoseconds (no-op when harness is off)
 static inline uint64_t rsx_ticks_to_ns(uint64_t dt) {
     static const uint64_t freq = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return uint64_t(f.QuadPart); }();
     return freq ? (dt * 1000000000ull / freq) : 0ull;
 }
 #else
 uint64_t rsx_ticks() { return platform::timebase(); }
-// PC harness: rsx_ticks() counts the timebase here (platform::timebase_freq() a second)
 static inline uint64_t rsx_ticks_to_ns(uint64_t dt) {
     const uint64_t freq = platform::timebase_freq();
     return freq ? uint64_t((unsigned __int128)dt * 1000000000ull / freq) : 0ull;
@@ -58,7 +50,7 @@ u64 time_ns() { return platform::system_time_us() * 1000ull; }
 bool headless() {
     static const bool h = [] {
         const char* vko = std::getenv("GOWC_VK_OFFSCREEN");
-        if (vko && *vko && *vko != '0') return false;   // PC Linux: offscreen Vulkan GPU rendering
+        if (vko && *vko && *vko != '0') return false;
         const char* e = std::getenv("GOWC_HEADLESS");
         return e && *e && *e != '0';
     }();
@@ -74,7 +66,6 @@ u32 dma_address(u32 handle, u32 off) {
     case DMA_REPORT_MAIN: return io_to_ea(MAIN_REPORT_IO + off);
     case DMA_NOTIFY_MAIN_0: return notify_addr() + off;
     }
-    // logged once per distinct handle (surface setup hits handle 0 millions of times a run)
     {
         static std::mutex mx;
         static u32 seen[32];
@@ -91,8 +82,6 @@ u32 dma_address(u32 handle, u32 off) {
 
 namespace {
 
-// ---------------------------------------------------------------- game callbacks (flip / vblank / user handlers)
-// On the PS3 these ran on an interrupt PPU thread, never on the RSX itself: one thread here, in order.
 std::mutex g_cb_mx;
 std::condition_variable g_cb_cv;
 std::deque<std::pair<Handler, u32>> g_cb_q;
@@ -124,14 +113,13 @@ void callback_thread() {
     }
 }
 
-// ---------------------------------------------------------------- vblank (59.94 Hz)
 #ifdef _WIN32
-u32 g_vblank_seq = 0;   // WaitOnAddress target
+u32 g_vblank_seq = 0;
 
 void vblank_thread() {
     SetThreadDescription(GetCurrentThread(), L"rsx vblank");
     HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-    const double period = 1001.0 / 60000.0;   // seconds
+    const double period = 1001.0 / 60000.0;
     LARGE_INTEGER f, t0;
     QueryPerformanceFrequency(&f);
     QueryPerformanceCounter(&t0);
@@ -186,10 +174,6 @@ void wait_vblank() {
 }
 #endif
 
-// ---------------------------------------------------------------- flips
-// A VSYNC flip (cellGcmSetFlipMode(CELL_GCM_DISPLAY_VSYNC)) holds the RSX until the next vertical blank, so the
-// command stream is never processed ahead of the display; HSYNC / immediate flips do not wait.
-// GOWC_VSYNC_INTERVAL=n: a flip shows for at least n vblanks (default 1). GOWC_NO_VSYNC: never wait.
 void do_flip(u32 id) {
     RsxTimer timer_(g_rsx_times.flip);
     static const bool no_vsync = std::getenv("GOWC_NO_VSYNC") != nullptr;
@@ -198,17 +182,11 @@ void do_flip(u32 id) {
         return e ? std::max(1ull, std::strtoull(e, nullptr, 10)) : 1ull;
     }();
     static uint64_t last_flip_vblank = 0;
-    // PC: GOW1's step is at least 1/60 s a frame, so HSYNC flips faster than 60 a second make the game run fast.
-    // Cap them to 60 FPS: a flip waits only if no vblank passed since the last one (a late frame is not held a
-    // further vblank). On by default; off for pad-script test runs; GOWC_FPS_CAP=0 off, =1 on.
     static const bool cap = [] {
         if (const char* e = std::getenv("GOWC_FPS_CAP")) return e[0] != '0';
         return !std::getenv("GOWC_PADSCRIPT") && !std::getenv("GOWC_PADFILE") && !std::getenv("GOWC_HEADLESS");
     }();
-    // PC harness: track pacing wait time so rsx_ms measures render work rather than frame pacing
     const uint64_t pace_t0 = gowc::harness::enabled() ? rsx_ticks() : 0;
-    // PC harness / test aid GOWC_FPS_LIMIT ("fps_limit"): no more than this many frames a second, on top of the
-    // pacing below (0, the default: nothing changes)
     if (const int limit = gowc::harness::fps_limit(); limit && !gowc::harness::loading_now()) {
 #ifdef _WIN32
         static LARGE_INTEGER lqf{}, lnext{};
@@ -216,7 +194,7 @@ void do_flip(u32 id) {
         const LONGLONG period = lqf.QuadPart / limit;
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
-        if (lnext.QuadPart - now.QuadPart > period) lnext = now;   // the limit changed or the clock jumped
+        if (lnext.QuadPart - now.QuadPart > period) lnext = now;
         while (now.QuadPart < lnext.QuadPart) {
             if (lnext.QuadPart - now.QuadPart > lqf.QuadPart / 500) Sleep(1);
             else SwitchToThread();
@@ -234,16 +212,13 @@ void do_flip(u32 id) {
     }
     if (platform::settings::fps_unlocked()) {
 #ifdef _WIN32
-        // PC: unlocked frame rate (the games step by each frame's real time then; see frame_timing_update), held
-        // to settings.ini's MaxFPS, by default the refresh rate of the monitor showing the window (more frames than
-        // it shows only take time from the games' loading threads), twice it with VSync off
         static LARGE_INTEGER qf{}, next{};
         if (!qf.QuadPart) QueryPerformanceFrequency(&qf);
         int max = platform::settings::get(platform::settings::kMaxFps);
         if (max == 0) {
             static ULONGLONG checked = 0;
             static int refresh = 60;
-            if (GetTickCount64() - checked > 2000) {   // the window may move to another monitor
+            if (GetTickCount64() - checked > 2000) {
                 checked = GetTickCount64();
                 MONITORINFOEXW mi{};
                 mi.cbSize = sizeof mi;
@@ -260,7 +235,7 @@ void do_flip(u32 id) {
             const LONGLONG period = qf.QuadPart / max;
             LARGE_INTEGER now;
             QueryPerformanceCounter(&now);
-            if (next.QuadPart - now.QuadPart > period) next = now;   // the limit changed or the clock jumped
+            if (next.QuadPart - now.QuadPart > period) next = now;
             while (now.QuadPart < next.QuadPart) {
                 if (next.QuadPart - now.QuadPart > qf.QuadPart / 500) Sleep(1);
                 else SwitchToThread();
@@ -293,15 +268,14 @@ void do_flip(u32 id) {
     if (g_backend) g_backend->flip(id & 7);
     g.current_display = id & 7;
     g.last_flip_time = platform::system_time_us();
-    st32_rel(labels_addr() + 16 * FLIP_LABEL, 0);   // the flip is on screen (cellGcmSetWaitFlip)
+    st32_rel(labels_addr() + 16 * FLIP_LABEL, 0);
     g.flip_status = 0;
     uint64_t n = ++g.flip_count;
-    gowc::harness::on_flip(n);   // PC harness: track shown frames and wake wait/screenshot callers
+    gowc::harness::on_flip(n);
     if (n <= 3 || (n & (n - 1)) == 0) gowc::log("[rsx] flip %llu -> buffer %u\n", (unsigned long long)n, id & 7);
-    if (Handler h = g.flip_handler.load()) queue_callback(h, 1);   // head 1 (CELL_GCM_DISPLAY_HEAD_B), as the PS3 passed it
+    if (Handler h = g.flip_handler.load()) queue_callback(h, 1);
 }
 
-// ---------------------------------------------------------------- methods
 enum : u32 {
     NV406E_SET_REFERENCE = 0x0050, NV406E_SET_CONTEXT_DMA_SEMAPHORE = 0x0060, NV406E_SEMAPHORE_OFFSET = 0x0064,
     NV406E_SEMAPHORE_ACQUIRE = 0x0068, NV406E_SEMAPHORE_RELEASE = 0x006C,
@@ -315,20 +289,14 @@ enum : u32 {
 };
 #define R(m) regs[(m) >> 2]
 
-std::atomic<u32> g_rsx_state{0}, g_rsx_wait_addr{0}, g_rsx_wait_value{0};   // diagnostics: 1 = semaphore wait
-const bool g_semlog = std::getenv("GOWC_SEMLOG") != nullptr;                  // diagnostics
+std::atomic<u32> g_rsx_state{0}, g_rsx_wait_addr{0}, g_rsx_wait_value{0};
+const bool g_semlog = std::getenv("GOWC_SEMLOG") != nullptr;
 
 void sem_write(u32 a, u32 v, u32 get, const char* what) {
     if (g_semlog) gowc::log("[sem] %08x: %s %08x = %08x\n", get, what, a, v);
     st32_rel(a, v);
 }
 
-// Backend writes (GET_REPORT, BACK_END_WRITE / TEXTURE_READ semaphore releases) happen on the RSX when its
-// back end has finished the preceding work, which is later than the front end (FIFO fetch) executes the
-// commands after them: a host semaphore release (NV406E) that follows a report in the stream becomes visible
-// first. So back-end writes are queued in order and land when the RSX would have drained: before it waits
-// (semaphore acquire, jump-to-self hole), at a flip, and when the FIFO is empty. (God of War: Ascension's job
-// manager depended on exactly this order; keep it.)
 struct BackendWrite { u32 a, v, get; uint64_t time; bool report; const char* what; };
 std::vector<BackendWrite> g_backend_writes;
 
@@ -353,13 +321,13 @@ void backend_write(const BackendWrite& w) {
 void sem_wait(u32 addr, u32 value, u32 get) {
     backend_flush();
     if (g_semlog) gowc::log("[sem] %08x: acquire %08x == %08x (now %08x)\n", get, addr, value, ld32_acq(addr));
-    st32_rel(ctrl_addr() + 4, get);   // let the game see where we are while blocked
+    st32_rel(ctrl_addr() + 4, get);
     g_rsx_wait_addr = addr;
     g_rsx_wait_value = value;
     g_rsx_state = 1;
     struct Done { ~Done() { g_rsx_state = 0; } } done_;
     RsxTimer timer_(g_rsx_times.sem);
-    const uint64_t h_sem_t0 = gowc::harness::enabled() ? rsx_ticks() : 0;   // PC harness
+    const uint64_t h_sem_t0 = gowc::harness::enabled() ? rsx_ticks() : 0;
     for (u32 spin = 0; ld32_acq(addr) != value; spin++) {
         if (spin < 2000) _mm_pause();
 #ifdef _WIN32
@@ -380,7 +348,7 @@ void write_report(u32 type, u32 off) {
     backend_write({a, value, 0, time_ns(), true, "report"});
 }
 
-void m2mf_copy() {   // NV0039: linear memory to memory copy
+void m2mf_copy() {
     u32 src = dma_address(R(NV0039_SET_CONTEXT_DMA_BUFFER_IN), R(NV0039_OFFSET_IN));
     u32 dst = dma_address(R(NV0039_SET_CONTEXT_DMA_BUFFER_OUT), R(NV0039_OFFSET_OUT));
     int32_t pin = int32_t(R(NV0039_PITCH_IN)), pout = int32_t(R(NV0039_PITCH_OUT));
@@ -397,8 +365,6 @@ void m2mf_copy() {   // NV0039: linear memory to memory copy
     if (g_backend) g_backend->after_cpu_copy(dst, len, lines, pout);
 }
 
-// ---------------------------------------------------------------- 2D engines: NV3062 surface, NV309E swizzled
-// surface, NV308A image from the FIFO, NV3089 scaled image
 enum : u32 {
     NV3062_SET_CONTEXT_DMA_IMAGE_DESTIN = 0x6188, NV3062_SET_COLOR_FORMAT = 0x6300, NV3062_SET_PITCH = 0x6304,
     NV3062_SET_OFFSET_DESTIN = 0x630C,
@@ -414,20 +380,19 @@ enum : u32 {
 
 struct Dest2D { u32 base, pitch, bpp, lw, lh; bool swz; };
 
-// destination of NV308A / NV3089 writes, from the bound surface object
 Dest2D dest_2d(u32 surface_obj) {
     Dest2D d{};
     if (surface_obj == CONTEXT_SWIZZLE2D) {
         u32 f = R(NV309E_SET_FORMAT);
         d.base = dma_address(R(NV309E_SET_CONTEXT_DMA_IMAGE), R(NV309E_SET_OFFSET));
-        d.bpp = (f & 0xffff) == 4 ? 2 : 4;   // R5G6B5 / A8R8G8B8, Y32
+        d.bpp = (f & 0xffff) == 4 ? 2 : 4;
         d.lw = (f >> 16) & 0xff;
         d.lh = (f >> 24) & 0xff;
         d.pitch = (1u << d.lw) * d.bpp;
         d.swz = true;
     } else {
         d.base = dma_address(R(NV3062_SET_CONTEXT_DMA_IMAGE_DESTIN), R(NV3062_SET_OFFSET_DESTIN));
-        d.bpp = R(NV3062_SET_COLOR_FORMAT) == 4 ? 2 : 4;   // R5G6B5 / A8R8G8B8, Y32
+        d.bpp = R(NV3062_SET_COLOR_FORMAT) == 4 ? 2 : 4;
         d.pitch = R(NV3062_SET_PITCH) >> 16;
     }
     return d;
@@ -442,7 +407,6 @@ u32 morton(u32 x, u32 y, u32 lw, u32 lh) {
     return off;
 }
 
-// pixel value conversions between 16-bit R5G6B5 and 32-bit A8R8G8B8
 u32 to32(u32 v) {
     u32 r = (v >> 11) & 31, gg = (v >> 5) & 63, b = v & 31;
     return 0xFF000000u | ((r << 3 | r >> 2) << 16) | ((gg << 2 | gg >> 4) << 8) | (b << 3 | b >> 2);
@@ -455,7 +419,6 @@ void put_pixel(const Dest2D& d, u32 x, u32 y, u32 v, u32 in_bpp) {
     else wr16(a, u16(in_bpp == 2 ? v : to16(v)));
 }
 
-// NV308A: one FIFO word of image data (one 32-bit pixel or two 16-bit pixels, row-major over SIZE_IN)
 void image_from_cpu(u32 index, u32 word) {
     Dest2D d = dest_2d(R(NV308A_SET_CONTEXT_SURFACE));
     if (!d.base) return;
@@ -471,7 +434,6 @@ void image_from_cpu(u32 index, u32 word) {
     }
 }
 
-// NV3089: scaled copy from an image in memory into the bound destination surface (render targets on the GPU)
 void scaled_image() {
     u32 fmt = R(NV3089_SET_COLOR_FORMAT);
     u32 src_bpp = (fmt == 1 || fmt == 2 || fmt == 7) ? 2 : (fmt == 8 || fmt == 9) ? 1 : 4;
@@ -503,7 +465,6 @@ void scaled_image() {
     b.y = y0;
     b.w = u32(x1 - x0);
     b.h = u32(y1 - y0);
-    // source texel coordinate of the first output pixel; the IMAGE_IN point is 12.4 fixed
     double half = center ? 0.5 : 0.0;
     b.u0 = (in_pt & 0xffff) / 16.0 + (x0 - ox + half) * b.du - half;
     b.v0 = (in_pt >> 16) / 16.0 + (y0 - oy + half) * b.dv - half;
@@ -512,7 +473,6 @@ void scaled_image() {
                   b.src_bpp, b.dst, b.x, b.y, b.w, b.h);
     if (g_backend && g_backend->gpu_blit(b)) return;
     if (g_backend) g_backend->before_cpu_copy(b.src, b.dst, b.w * d.bpp, b.h, int32_t(b.src_pitch), int32_t(d.pitch));
-    // unscaled copy between linear surfaces of one pixel size: rows move as bytes
     if (b.du == 1.0 && b.dv == 1.0 && !d.swz && src_bpp == d.bpp && b.u0 == std::floor(b.u0) && b.v0 == std::floor(b.v0) &&
         b.u0 >= 0 && b.v0 >= 0 && b.u0 + b.w <= b.src_w && b.v0 + b.h <= b.src_h) {
         for (u32 y = 0; y < b.h; y++)
@@ -567,7 +527,7 @@ void method(u32 m, u32 arg, u32 get) {
         if (a) sem_write(a, arg, get, "release");
         return;
     }
-    case NV4097_BACK_END_WRITE_SEMAPHORE_RELEASE: {   // libgcm swaps bytes 0 and 2 of the value; the back end swaps them back
+    case NV4097_BACK_END_WRITE_SEMAPHORE_RELEASE: {
         u32 a = dma_address(R(NV4097_SET_CONTEXT_DMA_SEMAPHORE), R(NV4097_SET_SEMAPHORE_OFFSET));
         if (g_backend) g_backend->sync();
         if (a) backend_write({a, (arg & 0xff00ff00) | ((arg & 0xff) << 16) | ((arg >> 16) & 0xff), get, 0, false, "backend release"});
@@ -590,10 +550,6 @@ void method(u32 m, u32 arg, u32 get) {
     if (g_backend) g_backend->method(m, arg, old);
 }
 
-// ---------------------------------------------------------------- FIFO
-// diagnostics: the last 64 commands (and jumps / calls / returns) the FIFO took; dumped with the words around
-// the first bad command of a run (the intermittent "bad FIFO command" of)
-// the return address of the outermost CALL while the FIFO is in a called block (kNoCall: not in one); see ring_get
 constexpr u32 kNoCall = 0xffffffffu;
 std::atomic<u32> g_ring_get{kNoCall};
 
@@ -601,7 +557,7 @@ struct HistEntry { u32 get, cmd; };
 HistEntry g_hist[64];
 u32 g_hist_n = 0;
 void dump_history(u32 get) {
-    static int dumped = 0;   // the first bad command and the halt
+    static int dumped = 0;
     if (dumped == 2) return;
     dumped++;
     for (u32 i = g_hist_n >= 64 ? g_hist_n - 64 : 0; i < g_hist_n; i++)
@@ -632,7 +588,7 @@ void fifo_thread() {
     int sp = 0;
     u32 jts_spin = 0;
     const u32 ctrl = ctrl_addr();
-    uint64_t h_idle_t0 = 0;   // PC harness: FIFO idle wait start
+    uint64_t h_idle_t0 = 0;
     for (u32 idle = 0;;) {
         u32 put = ld32_acq(ctrl), get = ld32_acq(ctrl + 4);
         if (get == put) {
@@ -660,10 +616,10 @@ void fifo_thread() {
         while (get != put) {
             u32 ea = io_to_ea(get);
             if (!ea) { dump_history(get); halt("get is not a mapped io offset", get, 0); }
-            u32 cmd = ld32_acq(ea);   // pairs with the stores that fill jump-to-self holes
+            u32 cmd = ld32_acq(ea);
             if (g_dump_frame && g.flip_count.load() + 1 - g_dump_frame < 2 && ((cmd & 3) || (cmd & 0xE0000003) == 0x20000000 || (cmd >> 18 & 0x7ff) > 32))
                 gowc::log("[fifo] %08x: cmd %08x\n", get, cmd);
-            if ((cmd & 0xE0000003) == 0x20000000) {   // old-style jump (a jump to itself is a hole the CPU/SPU will patch)
+            if ((cmd & 0xE0000003) == 0x20000000) {
                 u32 tgt = cmd & 0x1FFFFFFC;
                 if (tgt != get) g_hist[g_hist_n++ & 63] = {get, cmd};
                 if (tgt == get) {
@@ -677,27 +633,27 @@ void fifo_thread() {
 #endif
                     const uint64_t jts_dt = rsx_ticks() - t0;
                     g_rsx_times.jts += jts_dt;
-                    if (gowc::harness::enabled()) gowc::harness::on_rsx_wait_ns(rsx_ticks_to_ns(jts_dt));   // PC harness
+                    if (gowc::harness::enabled()) gowc::harness::on_rsx_wait_ns(rsx_ticks_to_ns(jts_dt));
                 } else {
                     jts_spin = 0;
                 }
                 get = tgt;
                 continue;
             }
-            if ((cmd & 3) == 1) { g_hist[g_hist_n++ & 63] = {get, cmd}; get = cmd & 0xFFFFFFFC; continue; }   // jump
-            if ((cmd & 3) == 2) {                                      // call
+            if ((cmd & 3) == 1) { g_hist[g_hist_n++ & 63] = {get, cmd}; get = cmd & 0xFFFFFFFC; continue; }
+            if ((cmd & 3) == 2) {
                 g_hist[g_hist_n++ & 63] = {get, cmd};
                 if (sp == 8) halt("call stack overflow", get, cmd);
-                if (sp == 0) g_ring_get.store(get + 4, std::memory_order_release);   // published before get leaves the ring
+                if (sp == 0) g_ring_get.store(get + 4, std::memory_order_release);
                 call_stack[sp++] = get + 4;
                 get = cmd & 0xFFFFFFFC;
                 continue;
             }
-            if ((cmd & 0xFFFF0003) == 0x00020000) {   // return
+            if ((cmd & 0xFFFF0003) == 0x00020000) {
                 g_hist[g_hist_n++ & 63] = {get, cmd};
                 if (!sp) halt("return without call", get, cmd);
                 get = call_stack[--sp];
-                if (sp == 0) {   // get back in the ring first, then the call forgotten
+                if (sp == 0) {
                     st32_rel(ctrl + 4, get);
                     g_ring_get.store(kNoCall, std::memory_order_release);
                 }
@@ -705,7 +661,7 @@ void fifo_thread() {
             }
             g_hist[g_hist_n++ & 63] = {get, cmd};
             u32 count = (cmd >> 18) & 0x7ff, m = cmd & 0xfffc;
-            bool ni = (cmd & 0x40000000) != 0;   // non-incrementing: every argument goes to the same method
+            bool ni = (cmd & 0x40000000) != 0;
             if (cmd & 0xA0030003) {
                 gowc::log("[rsx] bad FIFO command %08x at %08x\n", cmd, get);
                 dump_history(get);
@@ -734,7 +690,6 @@ void init_regs() {
     if (g_backend) g_backend->reset();
 }
 
-// The headless backend: no drawing; report values as the RSX would produce for "everything visible".
 struct NullBackend final : Backend {
     const char* name() override { return "null"; }
     void method(uint32_t, uint32_t, uint32_t) override {}
@@ -742,18 +697,12 @@ struct NullBackend final : Backend {
     uint32_t report_value(uint32_t type) override { return type == 1 ? 0x00100000 : 0; }
 };
 
-}  // namespace
+}
 
 Backend* create_null_backend() { return new NullBackend; }
 
 uint64_t methods_processed() { return g_methods.load(); }
 
-// the GCM ring callback used the bare get to decide that the FIFO had left the next segment. While the
-// FIFO waits in a CALLed block (a particle job's scratch commands, a jump-to-self hole until the SPU job fills it),
-// get is outside the ring but the FIFO still has to come back to the return address, so the game could write over
-// unread ring words: the intermittent "bad FIFO command" (work/a_s42_fifo_gowc.log: garbage at 000c1aec, then a CALL
-// into a stale block holding vertex floats). The order matters: the return address is published before get moves
-// into the block, and get is read after it here.
 uint32_t ring_get() {
     const u32 r = g_ring_get.load(std::memory_order_acquire);
     const u32 get = ld32_acq(ctrl_addr() + 4);
@@ -776,7 +725,7 @@ void start() {
     bool expected = false;
     if (!g.started.compare_exchange_strong(expected, true)) return;
     if (headless() || std::getenv("GOWC_NULL_GPU")) g_backend = create_null_backend();
-    else g_backend = create_d3d12_backend();   // falls back to the null backend when there is no window / device
+    else g_backend = create_d3d12_backend();
     init_regs();
     std::thread(callback_thread).detach();
     std::thread(vblank_thread).detach();
@@ -784,4 +733,4 @@ void start() {
     gowc::log("[rsx] started (backend: %s)\n", g_backend ? g_backend->name() : "none");
 }
 
-}  // namespace gowc::rsx
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: stream-serialize an EvalInputSlot
-// (byte modes + knot payload) into a core writer.
 #include "gow1/core/stream.h"
 #include "gow1/component/knot_sort.h"
 #include "gow1/fx/eval.h"
@@ -30,7 +28,7 @@ struct EvalSlotVec {
     bep<EvalKnot> cap;
 };
 
-// @gow1 00271fe4 @gow2 00192d90  a pair of floats written (4 bytes each, big-endian)
+// @gow1 00271fe4 @gow2 00192d90
 void stream_write_f32_pair(const be<f32>* pair, core::Stream* w) {
     be<f32> t = f32(pair[0]);
     core::stream_write(w, &t, 4);
@@ -38,7 +36,6 @@ void stream_write_f32_pair(const be<f32>* pair, core::Stream* w) {
     core::stream_write(w, &t, 4);
 }
 
-// stream_put's inlined byte write: flush when full, then store
 static void put_byte(core::Stream* w, u8 b) {
     if (u32(w->used) >= u32(w->capacity)) core::stream_flush(w);
     w->total = u32(w->total) + 1;
@@ -52,8 +49,6 @@ static s32 knot_count(const EvalSlotVec* s) {
            -0x55555555;
 }
 
-// Three header bytes (the low bytes of the two modes, the flag), the knots sorted first if needed, the
-// count, then per knot its time and value (4 bytes each) and the two tangent pairs.
 // @gow1 002ec31c @gow2 001ffd3c
 void eval_input_slot_stream_write(EvalInputSlot* slot, core::Stream* w) {
     auto* s = reinterpret_cast<EvalSlotVec*>(slot);
@@ -76,4 +71,4 @@ void eval_input_slot_stream_write(EvalInputSlot* slot, core::Stream* w) {
     }
 }
 
-}  // namespace gowc::component
+}

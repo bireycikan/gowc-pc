@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: drawing with a compiled technique (technique.cpp).
 #pragma once
 #include "gowc/types.h"
 
@@ -12,7 +11,7 @@ struct GfxReport;
 void gfx_wait_for_targets(Gfx* g);                                          // 0x1f4aec
 void gfx_report_alloc(GfxReport* r, s32 size, u32* ea, u32* offset);        // 0x1f5f58
 void gfx_push_fragment_job(Gfx* g, const void* job);                        // 0x1f6204
-void gfx_push_particle_job(Gfx* g, const void* job);                        // 0x1f61c0 type-3 Renderer_SPU job
+void gfx_push_particle_job(Gfx* g, const void* job);                        // 0x1f61c0
 
 void pass_set_targets(CompiledPass* p);       // 0x203a84
 void pass_restore_targets(CompiledPass* p);   // 0x2025ac
@@ -32,4 +31,4 @@ void collect_unique_records(const u8* data, u32 size, const u8** out, u32* count
 void fragment_patch_constants(const be<u32>* const* first, const be<u32>* const* last, const u8* program,
                               u8* ucode);                                         // 0x226cc0
 
-}  // namespace gowc::render
+}

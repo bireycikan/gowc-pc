@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the controls (see input_bindings.h).
 #include "platform/input_bindings.h"
 
 #ifdef _WIN32
@@ -28,7 +27,7 @@ namespace {
 struct ActionDef {
     const char* id;
     const char* name;
-    Binding def;   // the maps src/sdk/pad.cpp had
+    Binding def;
 };
 const ActionDef kActions[kActionCount] = {
     {"Cross", "Cross", {{VK_SPACE, 'K'}, kPadA}},
@@ -80,10 +79,9 @@ void init_defaults() {
     g_loaded = true;
 }
 
-// settings.ini is read on first use of any setting
 void ensure() { (void)settings::get(settings::kVibration); }
 
-}  // namespace
+}
 
 Binding default_binding(Action a) { return kActions[a].def; }
 
@@ -192,11 +190,6 @@ float pad_value(const RawPad& p, uint8_t input) {
     }
 }
 
-// (issue #80) A key counts as down only once it has been read up: some PCs report keys down for good (a virtual
-// HID device or a driver; one report listed F1, F4, F12, PgDn, NumPad+, Scroll Lock and more, held in every
-// program). Such a key held PC Settings' close guard (all keys let go) for ever, so the game never saw input
-// again, and it opened PC Settings by itself (the F1 edge on the first focused read). A key already held when
-// the game starts counts after it is let go and pressed again.
 namespace {
 std::atomic<bool> g_seen_up[256];
 bool async_down(uint16_t vk) {
@@ -208,7 +201,7 @@ bool async_down(uint16_t vk) {
     }
     return g_seen_up[vk].load(std::memory_order_relaxed);
 }
-}  // namespace
+}
 
 bool key_down(uint16_t vk) { return vk && async_down(vk); }
 bool key_down(uint16_t vk, bool focused) {
@@ -217,13 +210,6 @@ bool key_down(uint16_t vk, bool focused) {
     return gowc::harness::injected_key_down(vk);
 }
 
-// (issue #35) The games turn a stick into a push strength: its length times (1 + cos a) / 2, a its angle from the
-// nearest axis, then 0.33..1 stretched to 0..1 (pads.cpp pad_stick_update). That is made for the DualShock's
-// square-ish range, where a full diagonal push reads about 0.83 on both axes. A round stick (XInput, DualSense)
-// reads 0.71 there: a full diagonal push gave 0.78 and a 90% one 0.67, under the 0.8 at which GOW1 aims Kratos at
-// the enemy he pushes toward (target_pick 0x72ff4). Grabs only take the aimed enemy (hit event flag 1), so they
-// slid off the soldier in front of him while an old target stood far behind. Widened by 2 / (1 + cos a) the
-// strength is the push at every angle; the direction is kept, a full diagonal push reads 0.83 on each axis.
 void dualshock_stick(float& x, float& y) {
     const float ax = x < 0 ? -x : x, ay = y < 0 ? -y : y;
     const float r = std::sqrt(x * x + y * y);
@@ -239,7 +225,6 @@ Ps3Pad map(const RawPad* pad, bool focused) {
     for (int a = 0; a < kActionCount; ++a) b[a] = get(Action(a));
     float v[kActionCount] = {};
     bool any_key = false;
-    // the pad: an input counts as "used" past a third of its range (triggers / sticks), for the icons
     static bool pad_was_used = false, key_was_used = false;
     bool pad_used = false;
     for (int a = 0; a < kActionCount; ++a) {
@@ -254,7 +239,6 @@ Ps3Pad map(const RawPad* pad, bool focused) {
         for (uint8_t i = 1; i < kPadInputCount; ++i)
             if (pad_value(*pad, i) > 0.35f) pad_used = true;
     }
-    // a device counts when it starts being used (so a held key does not fight a moving stick)
     if (any_key && !key_was_used) note_device(kDeviceKeyboard);
     else if (pad_used && !pad_was_used) note_device(pad->ps ? kDevicePsPad : kDevicePad);
     key_was_used = any_key;
@@ -271,7 +255,6 @@ Ps3Pad map(const RawPad* pad, bool focused) {
     if (on(kRight)) o.d1 |= 0x20;
     if (on(kDown)) o.d1 |= 0x40;
     if (on(kLeft)) o.d1 |= 0x80;
-    // L2 / R2: the pad map's trigger threshold (XINPUT_GAMEPAD_TRIGGER_THRESHOLD 30 of 255)
     if (v[kL2] > 30.0f / 255.0f) o.d2 |= 0x01;
     if (v[kR2] > 30.0f / 255.0f) o.d2 |= 0x02;
     if (on(kL1)) o.d2 |= 0x04;
@@ -280,7 +263,6 @@ Ps3Pad map(const RawPad* pad, bool focused) {
     if (on(kCircle)) o.d2 |= 0x20;
     if (on(kCross)) o.d2 |= 0x40;
     if (on(kSquare)) o.d2 |= 0x80;
-    // sticks: the old map's bytes ((v + 32768) >> 8, y flipped), in the DualShock's range (issue #35)
     auto axis = [](float f, bool flip) {
         if (f > 1) f = 1;
         if (f < -1) f = -1;
@@ -297,7 +279,6 @@ Ps3Pad map(const RawPad* pad, bool focused) {
     o.ly = axis(ly, true);
     o.rx = axis(rx, false);
     o.ry = axis(ry, true);
-    // idle sticks read 0x80 (pad.cpp's idle pad sets y to -1, which flips to 0x80)
     if (v[kLsDown] == 0 && v[kLsUp] == 0) o.ly = 0x80;
     if (v[kRsDown] == 0 && v[kRsUp] == 0) o.ry = 0x80;
     const Action order[12] = {kRight, kLeft, kUp, kDown, kTriangle, kCircle, kCross, kSquare, kL1, kR1, kL2, kR2};
@@ -311,7 +292,7 @@ void note_device(Device d) { g_device = d; }
 int icon_mode() {
     ensure();
     static const int env = [] {
-        const char* e = std::getenv("GOWC_ICON_MODE");   // test aid: auto / xbox / keyboard / ps
+        const char* e = std::getenv("GOWC_ICON_MODE");
         if (!e) return -1;
         if (!_stricmp(e, "xbox")) return 1;
         if (!_stricmp(e, "keyboard")) return 2;
@@ -358,7 +339,6 @@ bool load_line(const char* name, const char* value) {
     init_defaults();
     for (int a = 0; a < kActionCount; ++a) {
         if (_stricmp(name + 5, kActions[a].id) != 0) continue;
-        // "key1,key2,pad"
         char buf[96];
         std::snprintf(buf, sizeof buf, "%s", value);
         char* f[3] = {buf, nullptr, nullptr};
@@ -384,7 +364,6 @@ bool load_line(const char* name, const char* value) {
     return true;
 }
 
-// a key's name in the file ("#<code>" for names the line's syntax uses)
 const char* key_token(uint16_t vk) {
     if (!vk) return "-";
     const char* n = key_name(vk);
@@ -411,4 +390,4 @@ void save_lines(FILE* f) {
     }
 }
 
-}  // namespace gowc::platform::bindings
+}

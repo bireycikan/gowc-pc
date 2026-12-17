@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the boost::signals slot map (copy, clear) and the
-// shared bound signal event slots hold (see signal.h).
 #include "gow1/assets/signal.h"
 
 #include "gow1/mem/heap.h"
@@ -9,8 +7,7 @@ extern "C" {
 
 namespace gowc::assets {
 
-// @gow1 002c9c30 @gow2 0032d540 @gow1 002c9df8 @gow2 0032d708  named_slot_map(compare): a copy of the comparator (through a temporary,
-// as boost::function's copy does), an empty map, then clear() (which adds the front and back groups)
+// @gow1 002c9c30 @gow2 0032d540 @gow1 002c9df8 @gow2 0032d708
 void signal_copy_construct(Signal* dst, const SignalFunction* src) {
     SignalFunction tmp;
     tmp.manager = nullptr;
@@ -40,13 +37,11 @@ void signal_copy_construct(Signal* dst, const SignalFunction* src) {
     signal_clear(dst);
 }
 
-// @gow1 002c96c4 @gow2 0032cfd4  named_slot_map::clear(): erase every group with its slots, then add the front (1) and
-// back (2) groups; back = the last group
+// @gow1 002c96c4 @gow2 0032cfd4
 void signal_clear(Signal* s) {
     for (GroupNode* n = s->head->parent.get(); !n->isnil;) {
         group_map_erase_subtree(s, n->right.get());
         GroupNode* left = n->left.get();
-        // ~list<connection_slot_pair>
         n->slots_size = 0;
         SlotNode* lh = n->slots_head.get();
         SlotNode* p = lh->next.get();
@@ -81,18 +76,16 @@ void signal_clear(Signal* s) {
     back.group.pn = nullptr;
     group_map_subscript(s, &back);
     if (render::SharedCount* pn = back.group.pn.get()) render::shared_release(pn);
-    // back = --end(): from the sentinel that is its rightmost node
     s->back = s->head;
     s->back = s->back->right;
 }
 
-// @gow1 002ccba4 @gow2 003304b4 @gow1 002ccc90 @gow2 003305a0  ~shared_ptr
+// @gow1 002ccba4 @gow2 003304b4 @gow1 002ccc90 @gow2 003305a0
 void signal_shared_ptr_release(render::SharedPtr<void>* p) {
     if (render::SharedCount* pn = p->pn.get()) render::shared_release(pn);
 }
 
-// @gow1 002cbe60 @gow2 0032f770 @gow1 002cc344 @gow2 0032fc54  signal_base_impl(compare, combiner) (two identical copies): no call in progress, the slot map, a clone of the
-// tracked any; the two flag bits cleared
+// @gow1 002cbe60 @gow2 0032f770 @gow1 002cc344 @gow2 0032fc54
 void bound_signal_construct(BoundSignal* b, const SignalFunction* compare, const Any* tracked) {
     b->call_depth = 0;
     signal_copy_construct(&b->signal, compare);
@@ -101,8 +94,7 @@ void bound_signal_construct(BoundSignal* b, const SignalFunction* compare, const
     b->flags = u32(b->flags) & 0x3fffffffu;
 }
 
-// @gow1 002cc03c @gow2 0032f94c  disconnect_all_slots(): nothing while already clearing; with no call in progress the
-// slot map is cleared, else every slot is disconnected and the cleanup is left to the last call (bit 31)
+// @gow1 002cc03c @gow2 0032f94c
 void bound_signal_disconnect_all(BoundSignal* b) {
     if ((u32(b->flags) >> 30) & 1) return;
     if (s32(b->call_depth) == 0) {
@@ -122,7 +114,7 @@ void bound_signal_disconnect_all(BoundSignal* b) {
     b->flags = u32(b->flags) & ~0x40000000u;
 }
 
-// @gow1 002cc3dc @gow2 0032fcec  num_slots(): the connected slots (end() taken again on every step)
+// @gow1 002cc3dc @gow2 0032fcec
 u32 bound_signal_num_slots(BoundSignal* b) {
     u32 n = 0;
     SlotIterator i, end;
@@ -136,7 +128,7 @@ u32 bound_signal_num_slots(BoundSignal* b) {
     }
 }
 
-// @gow1 002cc674 @gow2 0032ff84  empty(): no connected slot
+// @gow1 002cc674 @gow2 0032ff84
 bool bound_signal_empty(BoundSignal* b) {
     SlotIterator i, end;
     named_slot_map_begin(&i, &b->signal);
@@ -156,7 +148,7 @@ void bound_signal_disconnect_group(BoundSignal* b, const StoredGroup* name) {
     named_slot_map_disconnect_group(&b->signal, name);
 }
 
-// @gow1 002cbef8 @gow2 0032f808 @gow1 002cbff8 @gow2 0032f908  call_notification(impl): a counted copy, one more call in progress
+// @gow1 002cbef8 @gow2 0032f808 @gow1 002cbff8 @gow2 0032f908
 void call_notification_construct(render::SharedPtr<BoundSignal>* self, const render::SharedPtr<BoundSignal>* impl) {
     render::SharedCount* pn = impl->pn.get();
     self->px = impl->px;
@@ -165,8 +157,7 @@ void call_notification_construct(render::SharedPtr<BoundSignal>* self, const ren
     self->px->call_depth = s32(self->px->call_depth) + 1;
 }
 
-// @gow1 002cc92c @gow2 0033023c @gow1 002cca68 @gow2 00330378  ~call_notification: when the last call ends and a disconnect was delayed
-// (flags bit 31), the disconnected slots go now; then the reference is let go
+// @gow1 002cc92c @gow2 0033023c @gow1 002cca68 @gow2 00330378
 void call_notification_destruct(render::SharedPtr<BoundSignal>* self) {
     BoundSignal* b = self->px.get();
     b->call_depth = s32(b->call_depth) - 1;
@@ -177,9 +168,9 @@ void call_notification_destruct(render::SharedPtr<BoundSignal>* self) {
     if (render::SharedCount* pn = self->pn.get()) render::shared_release(pn);
 }
 
-// @gow1 002cd1ac @gow2 00330abc @gow1 002cd280 @gow2 00330b90  ~signal_base_impl (two identical copies)
+// @gow1 002cd1ac @gow2 00330abc @gow1 002cd280 @gow2 00330b90
 void bound_signal_destruct(BoundSignal* b) {
-    b->flags = u32(b->flags) | 0x40000000u;   // clearing: disconnects no longer erase
+    b->flags = u32(b->flags) | 0x40000000u;
     if (AnyHolder* t = b->tracked.get()) t->vt->destroy(t);
     group_map_destruct(&b->signal);
     if (const FunctionManagerVt* m = b->signal.compare.manager.get()) {
@@ -188,7 +179,6 @@ void bound_signal_destruct(BoundSignal* b) {
     }
 }
 
-// sp_counted_impl_p<BoundSignal> (library code, written natively but for dispose)
 // @gow1 00426708 @gow2 00475640
 static void bound_count_dtor(render::SharedCount* self) { self->vt = &render::g_shared_count_base_vt; }
 // @gow1 00426714 @gow2 0047564c
@@ -200,7 +190,7 @@ static void bound_count_destroy(render::SharedCount* self) {
     if (self) self->vt->destroy_self(self);
 }
 static void* bound_count_get_deleter(render::SharedCount*) { return nullptr; }
-// @gow1 004269e0 @gow2 00475918  dispose: delete px
+// @gow1 004269e0 @gow2 00475918
 static void bound_count_dispose(render::SharedCount* self) {
     if (auto* b = static_cast<BoundSignal*>(static_cast<render::SharedCountPtr*>(self)->px.get())) {
         bound_signal_destruct(b);
@@ -215,8 +205,7 @@ static const render::SharedCountVt g_bound_signal_count_vt = {   // @gow1 004d99
     bound_count_get_deleter,    // 0x426700
 };
 
-// @gow1 002cd354 @gow2 00330c64 @gow1 002cd52c @gow2 00330e3c  a new shared BoundSignal: a slot map with this comparator and a clone of
-// the tracked object
+// @gow1 002cd354 @gow2 00330c64 @gow1 002cd52c @gow2 00330e3c
 void signal_make_bound_shared(render::SharedPtr<BoundSignal>* out, const SignalFunction* compare,
                               const Any* tracked) {
     out->px = nullptr;
@@ -239,4 +228,4 @@ void signal_make_bound_shared(render::SharedPtr<BoundSignal>* out, const SignalF
     if (old) render::shared_release(old);
 }
 
-}  // namespace gowc::assets
+}

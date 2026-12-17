@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (same code): a pad's state block reset (moved
-// verbatim from gow1/platform/pad_state.cpp, so gow2 has it too).
 #include "gowc/types.h"
 #include "gow1/platform/pad_state.h"
 
@@ -33,7 +31,7 @@ static void pad_clear_input(PadState* p) {
 void pad_reset(PadState* p) {
     for (PadStick& s : p->sticks) pad_stick_clear(&s);
     pad_clear_input(p);
-    p->rumble_scale = 1.0f;   // TOC 0x500840
+    p->rumble_scale = 1.0f;
 }
 
-}  // namespace gowc::media
+}

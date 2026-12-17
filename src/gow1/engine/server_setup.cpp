@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the engine's built-in level records. At start-up the
-// game writes, into a stack buffer, the same records a level file holds, and hands each to its record
-// loader: the class managers ("servers"), the class registries of the asset types (GFXX, TXRX, ...) and
-// two materials (stencil, trail1).
-//
-// A record: u16 type, u16 version, u32 payload size, a 24-byte name, then the payload (0x20 on). An object
-// definition's first word is its id: (sub << 16) | class.
 #include <cstring>
 
 #include "gowc/game.h"
@@ -15,11 +8,10 @@ namespace gowc::engine {
 
 namespace {
 
-// 0x6d084c
 struct RecordWriter {
     bep<u8> buf;    // 0x00
     be<u32> pos;    // 0x04
-    be<u32> size;   // 0x08 the payload's
+    be<u32> size;   // 0x08
 };
 extern "C" RecordWriter g_006d084c;
 RecordWriter& w() { return g_006d084c; }
@@ -34,7 +26,7 @@ void put_u32(u32 v) { *reinterpret_cast<be<u32>*>(at()) = v; advance(4); }
 void put_u64(u64 v) { *reinterpret_cast<be<u64>*>(at()) = v; advance(8); }
 void put_f32(f32 v) { *reinterpret_cast<be<f32>*>(at()) = v; advance(4); }
 
-// @gow1 001c1158 @gow2 002b5a2c  24 bytes of a name (the PS3 copies 24 bytes whatever the length; null writes garbage)
+// @gow1 001c1158 @gow2 002b5a2c
 void put_name(const char* name) {
     char n[0x18] = {};
     if (name) std::strncpy(n, name, sizeof(n));
@@ -52,7 +44,7 @@ void record_begin(const char* name, u16 type, u16 version) {
     w().size = 0;
 }
 
-// @gow1 001c17fc @gow2 002b5f1c  the size, then the record to its loader
+// @gow1 001c17fc @gow2 002b5f1c
 void record_end() {
     w().pos = 4;
     *reinterpret_cast<be<u32>*>(w().buf.get() + 4) = u32(w().size);
@@ -61,11 +53,11 @@ void record_end() {
 #if GOWC_GAME == 1
     if (RecordLoader* load = record_type_find(*reinterpret_cast<be<u16>*>(rec))) load(rec, rec + 0x20);
 #else
-    if (RecordLoader* load = record_type_get(*reinterpret_cast<be<u16>*>(rec))) load(rec, rec + 0x20);   // GOW2: by type number
+    if (RecordLoader* load = record_type_get(*reinterpret_cast<be<u16>*>(rec))) load(rec, rec + 0x20);
 #endif
 }
 
-// @gow1 001c1270 @gow2 002b5b44  a class definition record (type 0x1e, GOW2 type 1): the id first
+// @gow1 001c1270 @gow2 002b5b44
 void class_record_begin(const char* name, u16 cls, u16 sub, u16 version) {
     record_begin(name, GOWC_PICK(0x1e, 1), version);
     put_u32((u32(sub) << 16) + cls);
@@ -81,7 +73,7 @@ void server3(const char* name, u16 cls, u16 sub, u32 a, u32 b, u32 c) {
     record_end();
 }
 
-// @gow1 001c18a0 @gow2 002b5fc0  max_active, ..., two sizes
+// @gow1 001c18a0 @gow2 002b5fc0
 void server5(const char* name, u16 cls, u16 sub, u32 a, u32 b, u32 c, u32 d, u32 e) {
     class_record_begin(name, cls, sub, 0);
     put_u32(0);
@@ -93,7 +85,7 @@ void server5(const char* name, u16 cls, u16 sub, u32 a, u32 b, u32 c, u32 d, u32
     record_end();
 }
 
-// @gow1 001c1af0 @gow2 002b6210  a record with no payload (group start / end)
+// @gow1 001c1af0 @gow2 002b6210
 void marker(const char* name, u16 type, u16 version) {
     record_begin(name, type, version);
     record_end();
@@ -110,7 +102,7 @@ void registry_record_begin(const char* name, u16 cls, u32 a, u32 b, u32 c, u32 d
     put_name(name2);
 }
 
-// @gow1 001c15dc @gow2 002b5cfc  the size (at +8 for these), the record and its payload
+// @gow1 001c15dc @gow2 002b5cfc
 void registry_record_end(u8** rec, u8** payload) {
     w().pos = 8;
     *reinterpret_cast<be<u32>*>(w().buf.get() + 8) = u32(w().size);
@@ -123,7 +115,7 @@ ObjClass* class_of(const void* o) {
     return g_006cffd0[u16(*reinterpret_cast<const be<u16>*>(static_cast<const u8*>(o) + 2))].get();
 }
 
-// @gow1 001c1624 @gow2 002b5d44  "<name>_engine": an asset type's class registry, made, created, activated and started
+// @gow1 001c1624 @gow2 002b5d44
 void asset_registry(const char* name, u16 cls) {
     char full[0x40];
     std::strcpy(full, name);
@@ -139,12 +131,12 @@ void asset_registry(const char* name, u16 cls) {
     ObjHdr* o = c->vt->create(c, reinterpret_cast<const ObjDef*>(def));
     c = class_of(o);
     c->vt->activate(c, o);
-    auto* owner = o ? reinterpret_cast<u8*>(o) - 4 : nullptr;   // the ObjClass around the header
+    auto* owner = o ? reinterpret_cast<u8*>(o) - 4 : nullptr;
     c = class_of(owner + 4);
     c->vt->slot_40(c, reinterpret_cast<ObjHdr*>(owner + 4));
 }
 
-// @gow1 001c1b18 @gow2 002b63ec  "MAT_<name>": colour, ..., the record left open for its layers
+// @gow1 001c1b18 @gow2 002b63ec
 void material_begin(const char* name, f32 r, f32 g, f32 b, f32 a, f32 p5, f32 p6, f32 p7, f32 p8, f32 p9,
                     f32 p10, u32 w12, u32 w13) {
     char full[0x40];
@@ -166,7 +158,7 @@ void material_begin(const char* name, f32 r, f32 g, f32 b, f32 a, f32 p5, f32 p6
     put_u32(w13);
 }
 
-// @gow1 001c12e8 @gow2 002b6238  a material layer: two render-state words, a texture name, five factors
+// @gow1 001c12e8 @gow2 002b6238
 void material_layer(const char* texture, f32 f1, f32 f2, f32 f3, f32 f4, f32 f5, u64 state_a, u64 state_b, u32 w) {
     put_u64(state_a);
     put_u64(state_b);
@@ -179,14 +171,13 @@ void material_layer(const char* texture, f32 f1, f32 f2, f32 f3, f32 f4, f32 f5,
     put_u32(w);
 }
 
-}  // namespace
+}
 
 // @gow1 001c1e28 @gow2 002b66fc
 void servers_init() {
-    alignas(8) static u8 buf[0x808];   // on the PS3 the caller's stack
+    alignas(8) static u8 buf[0x808];
     w().buf = buf;
     w().pos = 0;
-    // class numbers: GOW2 renumbers the classes (GOW1 / GOW2) and drops the emitter and line servers
     server3("Master_Server", 0, 5, 100, 100, 0x7fff);
     server5("WadServer", 5, GOWC_PICK(0x1b, 0x16), 0x80, 0x80, 0x7f0f, 0, 0);
     server3("ProServer", 5, 10, 0, 0, 0x7fff);
@@ -230,7 +221,6 @@ void servers_init() {
     asset_registry("LINE", 0x23);
 #endif
 
-    // record types: GOW1 0x28 group start / 0x32 group end, GOW2 2 / 3
     marker("GroupStart", GOWC_PICK(0x28, 2), 0);
     material_begin("stencil", 0.4f, 0.4f, 0.4f, 1.0f, 0, 0, 0, 0, 0, 0, 0, 1);
     material_layer("", 2.0f, 2.0f, 2.0f, 1.0f, 1.0f, 0x1000000044000000ull, 0xefffffff00feff7bull, 0);
@@ -245,4 +235,4 @@ void servers_init() {
     w().buf = nullptr;
 }
 
-}  // namespace gowc::engine
+}

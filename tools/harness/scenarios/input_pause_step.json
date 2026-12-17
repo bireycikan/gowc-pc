@@ -1,6 +1,4 @@
 {
-  // Attach to an already-running game, pause, step deterministic tick counts,
-  // press Cross while paused, and verify ticks advance by the exact stepped amount.
   "name": "input pause and step",
   "description": "Attach to running game, verify pause/step/press determinism, and resume cleanly.",
   "defaults": {

@@ -1,16 +1,3 @@
-"""Crash reports of gow1.exe / gow2.exe / gamesel.exe: find, symbolize and summarize them.
-
-With the agent harness on (or GOWC_CRASHDUMP=1) a crashing game writes ``gowc_crash.json`` and a minidump
-``gowc_crash.dmp`` beside its exe (``src/platform/crash_report.cpp``). For a harness instance that is the run
-folder ``build/harness/run/<game>[-<port>]/``; ``runner.launch`` moves an earlier report into
-``crashes/<time>-pid<pid>/`` there (with a hard link to the exe that crashed) before it starts the game again.
-
-This module names every stack frame from the exe's COFF symbols (``symbols.py``), adds the function's PS3 address
-tag (``// @gow1 0016670c``) and, when ``addr2line`` is installed, the source line and inlined calls from the exe's
-DWARF. ``gowc-harness crash`` and the MCP tool ``gowc_crash`` print the result.
-
-Standard library only; Python 3.9+.
-"""
 from __future__ import annotations
 
 import json
@@ -38,14 +25,10 @@ _ADDR2LINE_NAMES = ("addr2line", "llvm-addr2line", "x86_64-w64-mingw32-addr2line
 
 
 class CrashReportError(Exception):
-    """A crash report is missing or unreadable."""
-
-
-# ---------------------------------------------------------------- reading reports
+    pass
 
 
 def load_report(path: os.PathLike[str] | str) -> Dict[str, Any]:
-    """Parse a gowc_crash.json (tolerates bytes that are not UTF-8)."""
     p = Path(path)
     try:
         text = p.read_bytes().decode("utf-8", errors="replace")
@@ -73,11 +56,7 @@ def _hex(value: Any) -> Optional[int]:
     return None
 
 
-# ---------------------------------------------------------------- where reports are
-
-
 def report_candidates(run_dir: os.PathLike[str] | str) -> List[Path]:
-    """Every crash report of a run folder: the current one and the archived ones."""
     rdir = Path(run_dir)
     out: List[Path] = []
     cur = rdir / CRASH_JSON
@@ -97,7 +76,6 @@ def _mtime(p: Path) -> float:
 
 
 def latest_report(run_dirs: Iterable[os.PathLike[str] | str]) -> Optional[Path]:
-    """The newest crash report (by file time) found in any of ``run_dirs``."""
     best: Optional[Path] = None
     for rdir in run_dirs:
         for cand in report_candidates(rdir):
@@ -107,7 +85,6 @@ def latest_report(run_dirs: Iterable[os.PathLike[str] | str]) -> Optional[Path]:
 
 
 def current_report(run_dir: os.PathLike[str] | str, started: Optional[float] = None) -> Optional[Path]:
-    """The run folder's not-yet-archived report, if the run that started at ``started`` (time.time()) wrote it."""
     cur = Path(run_dir) / CRASH_JSON
     if not cur.is_file():
         return None
@@ -117,11 +94,6 @@ def current_report(run_dir: os.PathLike[str] | str, started: Optional[float] = N
 
 
 def archive_reports(run_dir: os.PathLike[str] | str, keep: int = KEEP_ARCHIVES) -> Optional[Path]:
-    """Move the run folder's gowc_crash.json/.dmp into crashes/<time>-pid<pid>/ (with the exe that crashed).
-
-    Called before a new launch, so the folder's current report always belongs to its latest run. Keeps the
-    ``keep`` newest archives. Returns the archive folder, or None when there was nothing to move.
-    """
     rdir = Path(run_dir)
     cur = rdir / CRASH_JSON
     if not cur.is_file():
@@ -144,7 +116,6 @@ def archive_reports(run_dir: os.PathLike[str] | str, keep: int = KEEP_ARCHIVES) 
     dmp = rdir / CRASH_DMP
     if dmp.is_file():
         os.replace(dmp, dest / CRASH_DMP)
-    # the exe that crashed, for symbols after the next build replaced it (a hard link costs no space)
     exe_name = (report.get("exe") or {}).get("name") if isinstance(report.get("exe"), dict) else None
     if isinstance(exe_name, str) and exe_name and "/" not in exe_name and "\\" not in exe_name:
         exe = rdir / exe_name
@@ -153,7 +124,6 @@ def archive_reports(run_dir: os.PathLike[str] | str, keep: int = KEEP_ARCHIVES) 
                 os.link(exe, dest / exe_name)
             except OSError:
                 pass
-    # prune
     others = sorted((p for p in arch_root.iterdir() if p.is_dir() and p != dest), key=lambda p: (_mtime(p), p.name),
                     reverse=True)
     for old in others[max(keep, 1) - 1:]:
@@ -161,11 +131,7 @@ def archive_reports(run_dir: os.PathLike[str] | str, keep: int = KEEP_ARCHIVES) 
     return dest
 
 
-# ---------------------------------------------------------------- the exe that crashed
-
-
 def pe_identity(exe_path: os.PathLike[str] | str) -> Optional[Dict[str, int]]:
-    """TimeDateStamp, SizeOfImage and ImageBase of a PE32+ file (what the report's "exe" holds)."""
     try:
         with open(exe_path, "rb") as fp:
             dos = fp.read(64)
@@ -199,10 +165,6 @@ def _exe_matches(report: Mapping[str, Any], exe_path: Path) -> Optional[bool]:
 def find_exe(
     report: Mapping[str, Any], report_path: os.PathLike[str] | str, override: Optional[str] = None
 ) -> Tuple[Optional[Path], Optional[bool]]:
-    """The exe to symbolize with, and whether it is the very build that crashed (None: cannot tell).
-
-    Looks beside the report, in the run folder above an archive, then in build/harness/cmake/; prefers a match.
-    """
     if override:
         p = Path(override).expanduser()
         return (p, _exe_matches(report, p)) if p.is_file() else (None, None)
@@ -230,9 +192,6 @@ def find_exe(
     return first if first else (None, None)
 
 
-# ---------------------------------------------------------------- source lines (optional: addr2line)
-
-
 def _find_addr2line() -> Optional[str]:
     override = os.environ.get("GOWC_ADDR2LINE", "").strip()
     if override:
@@ -242,7 +201,6 @@ def _find_addr2line() -> Optional[str]:
         if found:
             return found
     if os.name == "nt":
-        # Windows hosts: MSYS2 CLANG64's addr2line, beside the clang++ a Windows build uses (not always on PATH)
         from . import runner as _runner
 
         bin_dir = _runner.find_windows_toolchain().get("bin_dir")
@@ -255,7 +213,7 @@ def _find_addr2line() -> Optional[str]:
 
 def _repo_relative(path: str) -> str:
     p = path.replace("\\", "/")
-    if p.startswith("/src/src/"):   # built in the podman container, which mounts the repo at /src
+    if p.startswith("/src/src/"):
         return p[len("/src/"):]
     try:
         rel = os.path.relpath(p, str(_REPO_ROOT))
@@ -267,10 +225,6 @@ def _repo_relative(path: str) -> str:
 
 
 def source_lines(exe_path: os.PathLike[str] | str, addrs: Sequence[int], timeout: float = 60.0) -> Dict[int, List[Dict[str, str]]]:
-    """addr -> [{"function", "source"}, ...] from the exe's DWARF, innermost inlined call first.
-
-    Empty when no addr2line is installed (GOWC_ADDR2LINE names one) or it fails.
-    """
     tool = _find_addr2line()
     uniq = sorted(set(a for a in addrs if a > 0))
     if not tool or not uniq:
@@ -311,12 +265,7 @@ def source_lines(exe_path: os.PathLike[str] | str, addrs: Sequence[int], timeout
     return out
 
 
-# ---------------------------------------------------------------- symbolizing
-
-
 class Symbolizer:
-    """Names addresses of one exe: COFF symbol + offset, the PS3 address tags of that function, source lines."""
-
     def __init__(self, exe_path: Optional[Path], game: str, src_root: Optional[Path] = None,
                  table: Any = None, tags: Any = None) -> None:
         self.exe_path = exe_path
@@ -337,7 +286,6 @@ class Symbolizer:
         return int(getattr(self.table, "image_base", 0) or 0)
 
     def ps3_tags(self, function: str) -> List[Dict[str, Any]]:
-        """The source tags of a function, this game's first: [{"tag": "@gow1 0016670c", "file", "line"}]."""
         if not function or self.tags is None:
             return []
         stripped = _symbols._strip_params_from_demangled(function)
@@ -387,11 +335,6 @@ def symbolize_frames(
     return_addresses: bool = True,
     lines: Optional[Dict[int, List[Dict[str, str]]]] = None,
 ) -> List[Dict[str, Any]]:
-    """Name each {"addr","module","offset"} frame of the exe; other modules keep module+offset only.
-
-    ``return_addresses``: frames after the first are return addresses (their call is the byte before), which is
-    what the source line is looked up for.
-    """
     out = []
     for i, raw in enumerate(raw_frames):
         addr, off = _hex(raw.get("addr")), _hex(raw.get("offset"))
@@ -412,7 +355,6 @@ def symbolize_frames(
                 look = va - 1 if (return_addresses and i > 0) else va
                 chain = lines.get(look)
                 if chain:
-                    # addr2line -i lists the innermost inlined call first and the real (COFF) function last
                     f["source"] = chain[-1]["source"]
                     if len(chain) > 1:
                         f["inlined"] = [
@@ -435,7 +377,6 @@ def _line_addrs(frames: Sequence[Mapping[str, Any]], exe_name: str, base: int, r
 
 
 def short_name(name: str, limit: int = 100) -> str:
-    """A C++ name cut down for one line: template arguments and [abi:..] tags dropped when it is long."""
     if len(name) <= limit:
         return name
     out, depth, i = [], 0, 0
@@ -500,7 +441,6 @@ def summarize(
     use_addr2line: bool = True,
     symbolizer: Optional[Symbolizer] = None,
 ) -> Dict[str, Any]:
-    """Read a crash report and return its symbolized summary (JSON-ready), with "text": the compact form."""
     rpath = Path(report_path).resolve()
     report = load_report(rpath)
     exe_info = report.get("exe") if isinstance(report.get("exe"), dict) else {}
@@ -529,7 +469,6 @@ def summarize(
         lines = source_lines(exe_path, want)
 
     stack = symbolize_frames(raw_stack, exe_name, sym, lines=lines)
-    # scanned words are all return addresses: index them from 1 so the line lookup uses the call
     scan = symbolize_frames([{}] + raw_scan[:max_scan], exe_name, sym, lines=lines)[1:]
     for i, f in enumerate(scan):
         f["index"] = i
@@ -576,13 +515,11 @@ def summarize(
 
 
 def _cap(items: Sequence[str], n: int = 4) -> List[str]:
-    """The innermost ``n`` inlined calls, and how many more there are."""
     items = list(items)
     return items if len(items) <= n else items[:n] + [f"(+{len(items) - n} more inlined calls)"]
 
 
 def format_text(s: Mapping[str, Any]) -> str:
-    """The compact, readable form of a summary()."""
     out: List[str] = []
     exc_line = _exception_line({"exception": s.get("exception") or {}})
     out.append(f"{s.get('game') or 'game'} crashed: {exc_line}")
@@ -643,19 +580,14 @@ def format_text(s: Mapping[str, Any]) -> str:
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------- instances
-
-
 def run_dirs_for_port(port: int, game: Optional[str] = None) -> List[Path]:
-    """The run folders an instance on ``port`` uses (one per game, or just ``game``)."""
-    from . import runner  # late: runner pulls in process helpers the tests may stub
+    from . import runner
 
     games = (game,) if game else GAMES
     return [runner._run_dir(g, int(port)) for g in games]
 
 
 def find_report_for_port(port: int, game: Optional[str] = None) -> Optional[Path]:
-    """The latest crash report of the instance on ``port``: its current run folder first, else any game's."""
     from . import runner
 
     state = runner._read_state(int(port))
@@ -667,7 +599,6 @@ def find_report_for_port(port: int, game: Optional[str] = None) -> Optional[Path
 
 
 def brief(report_path: os.PathLike[str] | str) -> Dict[str, Any]:
-    """A few fields of a report for status lines (no symbol work): exception, where, tick."""
     try:
         r = load_report(report_path)
     except CrashReportError as exc:
@@ -683,9 +614,6 @@ def brief(report_path: os.PathLike[str] | str) -> Dict[str, Any]:
         out["crash_tick"] = hz.get("tick")
     out["crash_hint"] = "run `gowc-harness crash` (MCP: gowc_crash) for the symbolized stack"
     return out
-
-
-# ---------------------------------------------------------------- CLI (gowc-harness crash)
 
 
 def add_cli_arguments(sub: Any) -> None:

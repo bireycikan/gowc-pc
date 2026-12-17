@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, starting and stopping the sound system,
-// the auto-pan effect, user data words and the time scale (see system.h).
 #include "gow1/scream/system.h"
 #include "gow1/scream/handler.h"
 #include "gow1/scream/sound_api.h"
@@ -14,9 +12,7 @@
 
 namespace gowc::snd {
 
-// other parts of the SCREAM core (relinked by the coordinator)
-
-constexpr u32 kEffectAutoPan = 4;   // Effect::flags kind bit of the auto-pan effect
+constexpr u32 kEffectAutoPan = 4;
 constexpr s32 kKeepVolume = 0x7fffffff;
 
 // @gow1 003d5430 @gow2 0043f700
@@ -34,7 +30,6 @@ void print_banner() {
     print("\n");
 }
 
-// One step of an auto-pan: moves the pan by _18 (degrees, or 1/32 degree when |_18| > 1), wrapping a.359, and stops at the target _20. In slow mode (_08 == 1) the next step is _1c ticks away.
 // @gow1 003d5508 @gow2 0043f7d8
 s32 auto_pan_effect(Effect* e, Handler* h) {
     s32 cur = get_sound_pan(h->handle);
@@ -46,7 +41,6 @@ s32 auto_pan_effect(Effect* e, Handler* h) {
         raw = u32(step + cur);
     }
     s16 pan = s16(raw);
-    // the target as seen from the side the step wrapped to
     s32 target = e->_20;
     if (pan > 359) {
         if (cur > target) target += 360;
@@ -77,9 +71,6 @@ s32 auto_pan_effect(Effect* e, Handler* h) {
     return 0;
 }
 
-// Pans sound `handle` to `pan` (degrees). dir: 0 = the shorter way, > 0 = increasing, < 0 = decreasing.
-// time: ticks for the move (mode 4: ticks per 180 degrees; mode 3: the time a running auto-pan had for its
-// whole move, scaled to what is left).
 // @gow1 003d5730 @gow2 0043fa00
 void auto_pan(u32 handle, s32 pan, s32 dir, s32 time, s32 mode) {
     tick_lock();
@@ -132,7 +123,7 @@ void auto_pan(u32 handle, s32 pan, s32 dir, s32 time, s32 mode) {
         e->callback = auto_pan_effect;
         e->flags = flags;
     } else {
-        flags = e->flags | 0x80000000u;   // being changed
+        flags = e->flags | 0x80000000u;
         e->flags = flags;
         if (mode == 3) {
             s32 left = pan - e->_20;
@@ -152,7 +143,6 @@ void auto_pan(u32 handle, s32 pan, s32 dir, s32 time, s32 mode) {
         }
     }
     if (std::abs(delta) < time) {
-        // slower than a degree per tick: one degree every _1c ticks
         s32 ticks = std::abs(time / delta);
         e->_04 = ticks;
         e->_08 = 1;
@@ -222,8 +212,6 @@ s32 stop_sound_system() {
     return 0;
 }
 
-// flags: bit 0 = g_531a1c off, bit 1 = quiet (no banner, print() silent), bit 5 = g_812398 off; the rest go
-// to the synthesizer.
 // @gow1 003d5c00 @gow2 0043fed0
 s32 start_sound_system(u32 flags, s32 tick_priority, s32 synth_arg, s32 lfo_interval) {
     if (g_system_state != -1) return -1;
@@ -244,7 +232,7 @@ s32 start_sound_system(u32 flags, s32 tick_priority, s32 synth_arg, s32 lfo_inte
     g_version = get_core_version();
     synth_install_callbacks();
     set_playback_mode(0x8002);
-    for (s32 group = 0; group < 31; ++group) {   // group 31 is left as it was
+    for (s32 group = 0; group < 31; ++group) {
         set_group_volume(group, 0x400);
     }
     set_group_volume(0x20, 0x400);
@@ -314,4 +302,4 @@ s32 set_time_scale(f32 scale) {
     return 0;
 }
 
-}  // namespace gowc::snd
+}

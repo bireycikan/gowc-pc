@@ -1,4 +1,3 @@
-"""Unit tests for the harness performance benchmark (stats, comparison, verdict, CLI, MCP, MockGame)."""
 from __future__ import annotations
 
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
@@ -205,7 +204,6 @@ class TestBenchmarkCompareAndVerdict(unittest.TestCase):
         table = benchmark.format_compare_table(cmp, baseline_name="b", current=curr, baseline=base)
         self.assertIn("REGRESSION (noisy)", table)
 
-        # Busy-host load warning
         busy_curr = _make_report([_make_scene_result("s1", median=10.0, p95=11.0, spread_pct=1.0)])
         busy_curr["env"]["cpu_count"] = 8
         busy_curr["env"]["load_avg_1m"] = 9.5
@@ -266,7 +264,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
 
     def test_mock_game_frame_stats_and_spin_regression(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            # 1. Run baseline on default scenes subset (gow1_athens, gow1_poseidon_rage, gow2_rhodes)
             rep_base = benchmark.run_benchmark(
                 only=["gow1_athens", "gow1_poseidon_rage", "gow2_rhodes"],
                 frames=20,
@@ -277,7 +274,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
             )
             self.assertTrue(rep_base["ok"])
             self.assertEqual(len(rep_base["scenes"]), 3)
-            # Snapshots are absent in tmp -> fell back to level_load with a note
             for sc in rep_base["scenes"]:
                 self.assertEqual(sc["reached_via"], "level_load")
                 self.assertIn("fell back to level_load", sc.get("note", ""))
@@ -286,7 +282,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
 
             benchmark.save_baseline("main", rep_base, root=tmp)
 
-            # 2. Re-run with same build -> OK
             rep_same = benchmark.run_benchmark(
                 only=["gow1_athens", "gow1_poseidon_rage", "gow2_rhodes"],
                 frames=20,
@@ -299,7 +294,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
             self.assertTrue(cmp_ok["passed"])
             self.assertEqual(cmp_ok["verdict"], "ok")
 
-            # 3. Re-run with deliberate slowdown via bench_spin_us=2500 (+2.5 ms -> +31.25%) -> REGRESSION
             rep_slow = benchmark.run_benchmark(
                 only=["gow1_athens", "gow1_poseidon_rage", "gow2_rhodes"],
                 frames=20,
@@ -319,7 +313,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
             factory = self._mock_session_factory(base_ms=10.0, jitter_ms=0.1)
             with mock.patch.dict(os.environ, {"GOWC_HARNESS_BENCHMARKS": tmp, "GOWC_HARNESS_SNAPSHOTS": tmp}):
                 with mock.patch.object(benchmark, "_default_game_session", side_effect=factory):
-                    # Save baseline (table output)
                     out_buf = io.StringIO()
                     err_buf = io.StringIO()
                     with redirect_stdout(out_buf), redirect_stderr(err_buf):
@@ -335,7 +328,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
                     self.assertIn("gow1_athens", out_buf.getvalue())
                     self.assertIn("Saved baseline 'base'", out_buf.getvalue())
 
-                    # Compare with no slowdown -> exit 0, JSON output
                     out_buf = io.StringIO()
                     err_buf = io.StringIO()
                     with redirect_stdout(out_buf), redirect_stderr(err_buf):
@@ -353,7 +345,6 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
                     self.assertTrue(payload["passed"])
                     self.assertEqual(payload["comparison"]["verdict"], "ok")
 
-                    # Compare with +3ms spin -> exit 1 (regression caught!)
                     out_buf = io.StringIO()
                     err_buf = io.StringIO()
                     with redirect_stdout(out_buf), redirect_stderr(err_buf):

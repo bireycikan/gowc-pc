@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.scenario (standard library only, no sibling dependencies)."""
 from __future__ import annotations
 
 import ast
@@ -14,28 +13,20 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
-# Ensure tools/harness is importable when running unittest from the repo root.
 _HARNESS_DIR = Path(__file__).resolve().parents[1]
 if str(_HARNESS_DIR) not in sys.path:
     sys.path.insert(0, str(_HARNESS_DIR))
 
-from gowc_harness import paths, scenario  # noqa: E402
+from gowc_harness import paths, scenario
 
 _SCENARIOS_DIR = _HARNESS_DIR / "scenarios"
 
 
-# =============================================================================
-# Test Fakes & Real PNG Builders (all 5 PNG filter types)
-# =============================================================================
-
-
 class FakeHarnessError(Exception):
-    """Stand-in error raised by FakeClient when a command fails."""
+    pass
 
 
 class FakeClient:
-    """Scripted fake client implementing only ``.request(cmd, **args)`` and ``.close()``."""
-
     def __init__(
         self,
         handlers: dict[str, Any] | None = None,
@@ -78,8 +69,6 @@ class FakeClient:
 
 
 class FakeRunner:
-    """Injected stand-in for gowc_harness.runner."""
-
     def __init__(self, initially_running: dict[str, Any] | None = None) -> None:
         self._running = initially_running
         self.events: list[tuple[str, dict[str, Any]]] = []
@@ -104,8 +93,6 @@ class FakeRunner:
 
 
 class FakePng:
-    """Injected stand-in for gowc_harness.png that copies pre-built PNG bytes."""
-
     def __init__(self, png_bytes_provider: Callable[[str, str], bytes]) -> None:
         self._provider = png_bytes_provider
         self.calls: list[tuple[str, str | None]] = []
@@ -215,7 +202,6 @@ def build_test_png(
     color_type: int = 2,
     filter_types: list[int] | None = None,
 ) -> bytes:
-    """Build a valid 8-bit non-interlaced PNG using specified per-row filter types (0..4)."""
     channels = {0: 1, 2: 3, 6: 4}[color_type]
     stride = width * channels
     assert len(pixels) == height * stride
@@ -259,11 +245,6 @@ def build_test_png(
         + _png_chunk(b"IDAT", idat)
         + _png_chunk(b"IEND", b"")
     )
-
-
-# =============================================================================
-# Tests
-# =============================================================================
 
 
 class TestJsoncLoading(unittest.TestCase):
@@ -416,7 +397,7 @@ class TestExpectationsAndVars(unittest.TestCase):
                     "cmd": "game_state",
                     "expect": {
                         "game": "gow1",
-                        "hero_present": {"==": True, "!=": 1},  # bool != int
+                        "hero_present": {"==": True, "!=": 1},
                         "hero_health": {">": 0, ">=": 75.5, "<": 100, "<=": 75.5},
                         "level": {"in": ["athn01a", "athn02a"], "contains": "02a", "matches": r"^athn\d+[a-z]$"},
                         "hero_pos[2]": {"approx": ["$ref_z", "$tol"]},
@@ -495,7 +476,6 @@ class TestExpectationsAndVars(unittest.TestCase):
         logs: list[str] = []
         ok = scenario.run(sc, client, log=logs.append, out_dir=self.tmp)
         self.assertTrue(ok, "\n".join(logs))
-        # Ensure whole-string "$pos[0]" preserved float type rather than becoming str.
         self.assertIsInstance(received[0]["x"], float)
         self.assertEqual(received[0]["x"], 1.5)
 
@@ -508,7 +488,6 @@ class TestStepBehaviors(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_until_succeeds_and_times_out_with_fake_clock(self) -> None:
-        # Succeeds on 3rd attempt.
         clock = FakeClock(start=10.0)
         client = FakeClient(
             {
@@ -538,7 +517,6 @@ class TestStepBehaviors(unittest.TestCase):
         report = json.loads((Path(self.tmp) / "until_ok" / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(report["vars"]["lvl"], "athn01a")
 
-        # Times out cleanly with last reason.
         clock2 = FakeClock(start=0.0)
         client2 = FakeClient({"game_state": lambda _a: {"ok": True, "hero_present": False}})
         sc2 = {
@@ -586,7 +564,6 @@ class TestStepBehaviors(unittest.TestCase):
         self.assertEqual(clock.sleeps, [0.1])
 
     def test_press_paused_vs_running_and_tap(self) -> None:
-        # Paused: press calls pad -> status -> step(ticks + 2).
         paused_client = FakeClient(
             {
                 "pad": {"ok": True},
@@ -604,7 +581,6 @@ class TestStepBehaviors(unittest.TestCase):
         self.assertEqual(cmds[1][0], "status")
         self.assertEqual(cmds[2], ("step", {"ticks": 8}))
 
-        # Running: press calls pad(append=True by default) -> status -> wait(ticks + 2).
         running_client = FakeClient(
             {
                 "pad": {"ok": True},
@@ -624,9 +600,7 @@ class TestStepBehaviors(unittest.TestCase):
         non_ping = [(c, a) for c, a in running_client.calls if c != "ping"]
         self.assertEqual(non_ping[0], ("pad", {"script": "0+10:ls_up,r1", "append": True}))
         self.assertEqual(non_ping[2], ("wait", {"ticks": 12}))
-        # Second press had wait=False and append=False -> only pad.
         self.assertEqual(non_ping[3], ("pad", {"script": "0+4:circle", "append": False}))
-        # Tap compiled "0+4:down;10+4:cross" -> total 14 ticks + 2 = 16 ticks.
         self.assertEqual(non_ping[4], ("pad", {"script": "0+4:down;10+4:cross"}))
         self.assertEqual(non_ping[6], ("wait", {"ticks": 16}))
 
@@ -654,7 +628,6 @@ class TestStepBehaviors(unittest.TestCase):
         logs: list[str] = []
         ok = scenario.run(sc, client, log=logs.append, symbols=fake_syms, out_dir=self.tmp)
         self.assertTrue(ok, "\n".join(logs))
-        # Symbol table was loaded once and cached across multiple steps.
         self.assertEqual(len(fake_syms.loaded_paths), 1)
         self.assertEqual(fake_syms.loaded_paths[0], paths.to_host_path(game_exe))
         peek_call = next(a for c, a in client.calls if c == "peek")
@@ -724,7 +697,7 @@ class TestStepBehaviors(unittest.TestCase):
         ok = scenario.run(sc, client, log=lambda _s: None, out_dir=self.tmp)
         self.assertTrue(ok)
         tail_calls = [a for c, a in client.calls if c == "log_tail"]
-        self.assertEqual(tail_calls[0], {"since": 0, "max": 2000})  # since_start sends since=0
+        self.assertEqual(tail_calls[0], {"since": 0, "max": 2000})
         self.assertEqual(tail_calls[1], {"since": 3})
         self.assertEqual(tail_calls[2], {"since": 4})
 
@@ -777,7 +750,6 @@ class TestStepBehaviors(unittest.TestCase):
                 "ping": {"ok": True, "pong": True},
             }
         )
-        # Timed out wait fails by default.
         ok1 = scenario.run(
             {"name": "wait fail", "steps": [{"wait": {"frames": 60}}]},
             client,
@@ -786,7 +758,6 @@ class TestStepBehaviors(unittest.TestCase):
         )
         self.assertFalse(ok1)
 
-        # Timed out wait passes with allow_timeout=True; if on saved var takes else branch.
         sc2 = {
             "name": "wait allow and if else",
             "vars": {"flag": 0},
@@ -825,7 +796,6 @@ class TestPngDecoderAndShots(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_decode_all_five_png_filter_types(self) -> None:
-        # 5x5 RGB image with varied gradients so every filter type (0..4) does real math.
         w, h = 5, 5
         pixels = bytearray()
         for y in range(h):
@@ -833,7 +803,6 @@ class TestPngDecoderAndShots(unittest.TestCase):
                 pixels.extend([(x * 53 + y * 19) & 0xFF, (x * 11 + y * 67) & 0xFF, (x * 37 + y * 41 + 9) & 0xFF])
         expected_bytes = bytes(pixels)
 
-        # Test each individual filter type AND a mixed-filter PNG.
         for label, ftypes in [
             ("none_0", [0]),
             ("sub_1", [1]),
@@ -858,7 +827,6 @@ class TestPngDecoderAndShots(unittest.TestCase):
         good_bytes = build_test_png(2, 2, px_a)
         p_a.write_bytes(good_bytes)
         p_b.write_bytes(build_test_png(3, 3, px_b))
-        # Flip one byte inside the IDAT CRC to force CRC mismatch.
         corrupt = bytearray(good_bytes)
         corrupt[-13] ^= 0xFF
         p_bad.write_bytes(bytes(corrupt))
@@ -870,17 +838,13 @@ class TestPngDecoderAndShots(unittest.TestCase):
 
     def test_shot_compare_pass_fail_and_update(self) -> None:
         w, h = 4, 4
-        # Base image: all RGB(100, 100, 100)
         base_px = bytes([100, 100, 100] * (w * h))
-        # Slightly shifted: all RGB(105, 100, 100) -> mean abs diff = (5/3)/255 ~= 0.006536
         near_px = bytes([105, 100, 100] * (w * h))
-        # Very different: all RGB(255, 0, 0) -> mean abs diff = (155+100+100)/(3*255) ~= 0.464
         far_px = bytes([255, 0, 0] * (w * h))
 
         ref_dir = Path(self.tmp) / "refs"
         ref_dir.mkdir()
         ref_path = ref_dir / "title.png"
-        # Encode reference with Paeth filter (4), captured shot with Average filter (3)
         ref_path.write_bytes(build_test_png(w, h, base_px, filter_types=[4]))
 
         def run_shot(captured_png_bytes: bytes, compare_cfg: dict[str, Any]) -> tuple[bool, list[str]]:
@@ -903,14 +867,12 @@ class TestPngDecoderAndShots(unittest.TestCase):
             )
             return ok, logs
 
-        # 1. Within max_diff -> PASS
         ok, logs = run_shot(
             build_test_png(w, h, near_px, filter_types=[3]),
             {"to": "refs/title.png", "max_diff": 0.01},
         )
         self.assertTrue(ok, "\n".join(logs))
 
-        # 2. Exceeds max_diff -> FAIL
         ok, logs = run_shot(
             build_test_png(w, h, far_px, filter_types=[1]),
             {"to": "refs/title.png", "max_diff": 0.02},
@@ -918,7 +880,6 @@ class TestPngDecoderAndShots(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any("differs from" in line for line in logs))
 
-        # 3. Missing reference without update -> FAIL
         ok, logs = run_shot(
             build_test_png(w, h, base_px, filter_types=[2]),
             {"to": "refs/new_ref.png", "max_diff": 0.01},
@@ -927,7 +888,6 @@ class TestPngDecoderAndShots(unittest.TestCase):
         self.assertTrue(any("reference screenshot missing" in line for line in logs))
         self.assertFalse((ref_dir / "new_ref.png").exists())
 
-        # 4. Missing reference with update=True -> writes reference & PASS
         ok, logs = run_shot(
             build_test_png(w, h, base_px, filter_types=[2]),
             {"to": "refs/new_ref.png", "max_diff": 0.01, "update": True},
@@ -935,7 +895,6 @@ class TestPngDecoderAndShots(unittest.TestCase):
         self.assertTrue(ok, "\n".join(logs))
         self.assertTrue((ref_dir / "new_ref.png").exists())
 
-        # 5. Missing reference with env GOWC_SCENARIO_UPDATE=1 -> writes reference & PASS
         old_env = os.environ.get("GOWC_SCENARIO_UPDATE")
         os.environ["GOWC_SCENARIO_UPDATE"] = "1"
         try:
@@ -1029,12 +988,12 @@ class TestLifecycleLaunchFinallyStop(unittest.TestCase):
             "name": "fail cleanup",
             "launch": {"game": "gow1", "headless": True},
             "steps": [
-                {"cmd": "status", "expect": {"tick": 999}},  # fails here
+                {"cmd": "status", "expect": {"tick": 999}},
                 {"cmd": "never_reached"},
             ],
             "finally": [
-                {"cmd": "resume"},  # errors, logged as WARN, not fatal
-                {"cmd": "pad_clear"},  # still runs after resume error
+                {"cmd": "resume"},
+                {"cmd": "pad_clear"},
             ],
             "stop": True,
         }
@@ -1091,7 +1050,6 @@ class TestLifecycleLaunchFinallyStop(unittest.TestCase):
         self.assertTrue(ok)
         self.assertTrue((Path(self.tmp) / "sample" / "report.json").exists())
 
-        # CLI --validate-only
         self.assertEqual(scenario.main(["--validate-only", str(sc_file)]), 0)
         bad_file = Path(self.tmp) / "bad.json"
         bad_file.write_text('{"steps": [{"nope": 1}]}', encoding="utf-8")
@@ -1105,7 +1063,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    # Finding #4: Python 3.9 compatibility of every module-level / runtime expression.
     def test_python39_ast_and_no_runtime_pep604_or_builtin_generics(self) -> None:
         src_path = Path(scenario.__file__).resolve()
         tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=str(src_path), feature_version=(3, 9))
@@ -1122,7 +1079,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
                 ):
                     runtime_generic_subscripts.append(f"L{node.lineno}")
                 if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-                    # Set unions are valid in 3.9; reject None or typing/type names in |.
                     sides = (node.left, node.right)
                     if any(
                         (isinstance(s, ast.Constant) and s.value is None)
@@ -1143,7 +1099,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertEqual(runtime_generic_subscripts, [])
         self.assertEqual(runtime_type_unions, [])
 
-    # Finding #6: $var+0xoffset resolution, symbols.parse_address_spec/resolve_address, negative address rejection.
     def test_resolve_addr_vars_offsets_and_negative_rejection(self) -> None:
         fake_syms = FakeSymbols({"g_0053aaa4": 0x1053AAA4, "g_low": 0x10})
         game_exe = paths.to_game_path("/opt/gowc/gow1.exe")
@@ -1166,28 +1121,23 @@ class TestReviewFindingRegressions(unittest.TestCase):
             out_dir=self.tmp,
         )
 
-        # Exact reproduction from report: "$base+0x10" with vars={"base": "0x10000000"}.
         self.assertEqual(ctx.resolve_addr("$base+0x10"), "0x10000010")
         self.assertEqual(ctx.resolve_addr("$int_base+0x20"), "0x20000020")
         self.assertEqual(ctx.resolve_addr("$ptrs[0]+0x10"), "0x10001010")
         self.assertEqual(ctx.resolve_addr("0x10000000+0x10"), "0x10000010")
         self.assertEqual(ctx.resolve_addr("1234"), "0x000004d2")
         self.assertEqual(ctx.resolve_addr(0x1053AAA4), "0x1053aaa4")
-        # Numeric and numeric-$var lookups must not touch info/symbols.load.
         self.assertEqual(fake_syms.loaded_paths, [])
 
-        # Symbol via $var and direct symbol+/-offset.
         self.assertEqual(ctx.resolve_addr("$sym_base+0x5c"), "0x1053ab00")
         self.assertEqual(ctx.resolve_addr("g_0053aaa4-4"), "0x1053aaa0")
         self.assertEqual(len(fake_syms.loaded_paths), 1)
 
-        # Negative and malformed addresses must raise ScenarioError, never produce "0x-...".
         for bad in ("0x10-0x20", "$small-0x20", "g_low-0x20", -4, True, "", "²"):
             with self.subTest(bad=bad):
                 with self.assertRaises(scenario.ScenarioError):
                     ctx.resolve_addr(bad)
 
-    # Finding #14: launch.port retargets client; no reuse of wrong-game or unresponsive instances.
     def test_launch_port_retargets_client_and_guards_reuse(self) -> None:
         class SpyClient:
             def __init__(self, port: int) -> None:
@@ -1204,7 +1154,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
                     return {"ok": True, "pong": True}
                 raise FakeHarnessError(f"unexpected: {cmd}")
 
-        # 1. Exact reproduction from report: launch.port=28799 with SpyClient(28771), restart=True.
         spy = SpyClient(28771)
         runner = FakeRunner()
         ok = scenario.run(
@@ -1225,7 +1174,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         launch_ev = next(a for name, a in runner.events if name == "launch")
         self.assertEqual(launch_ev["port"], 28799)
 
-        # 2. Reuse path also retargets client.port to launch.port.
         spy2 = SpyClient(28771)
         runner2 = FakeRunner(
             initially_running={"pid": 222, "port": 28799, "game": "gow1", "responding": True}
@@ -1247,7 +1195,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertEqual(spy2.requests, [(28799, "ping", {})])
         self.assertEqual([e[0] for e in runner2.events], ["running"])
 
-        # 3. Fake client without a 'port' attribute is left alone.
         class PortlessClient:
             def __init__(self) -> None:
                 self.calls: list[str] = []
@@ -1274,7 +1221,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertFalse(hasattr(portless, "port"))
         self.assertEqual(portless.calls, ["ping"])
 
-        # 4. restart=False does NOT reuse wrong game.
         runner_wrong = FakeRunner(
             initially_running={"pid": 333, "port": 28771, "game": "gow1", "responding": True}
         )
@@ -1293,7 +1239,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertEqual([e[0] for e in runner_wrong.events], ["running", "stop", "launch"])
         self.assertEqual(runner_wrong.events[2][1]["game"], "gow2")
 
-        # 5. restart=False does NOT reuse unresponsive instance.
         runner_hung = FakeRunner(
             initially_running={"pid": 444, "port": 28771, "game": "gow1", "responding": False}
         )
@@ -1311,7 +1256,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertTrue(ok5)
         self.assertEqual([e[0] for e in runner_hung.events], ["running", "stop", "launch"])
 
-    # Finding #17: temporary .bmp cleaned up on conversion error.
     def test_shot_removes_temp_bmp_on_conversion_failure(self) -> None:
         class FailingPng:
             def bmp_to_png(self, bmp_path: str, png_path: str | None = None) -> str:
@@ -1338,7 +1282,6 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertEqual(len(created_bmps), 1)
         self.assertFalse(created_bmps[0].exists(), f"leaked temp BMP: {created_bmps[0]}")
 
-        # keep_bmp=True preserves the BMP even when conversion fails.
         ok_keep = scenario.run(
             {"name": "shot fail keep", "steps": [{"shot": "kept", "keep_bmp": True}]},
             client,
@@ -1350,15 +1293,11 @@ class TestReviewFindingRegressions(unittest.TestCase):
         self.assertEqual(len(created_bmps), 2)
         self.assertTrue(created_bmps[1].exists())
 
-    # Finding #20: NaN fails approx; log since_start sends since=0; reserved wire keys rejected.
     def test_nan_fails_approx(self) -> None:
-        # Exact reproduction from report.
         errs = scenario.check_expect({"x": {"approx": [10.0, 1.0]}}, {"x": float("nan")}, {})
         self.assertTrue(errs)
-        # NaN target or NaN tolerance must also fail.
         self.assertTrue(scenario.check_expect({"x": {"approx": [float("nan"), 1.0]}}, {"x": 10.0}, {}))
         self.assertTrue(scenario.check_expect({"x": {"approx": [10.0, float("nan")]}}, {"x": 10.0}, {}))
-        # Valid approx still passes.
         self.assertEqual(scenario.check_expect({"x": {"approx": [10.0, 1.0]}}, {"x": 10.5}, {}), [])
 
     def test_log_since_start_respects_explicit_max(self) -> None:
@@ -1409,7 +1348,6 @@ class TestExampleScenarios(unittest.TestCase):
                 errs = scenario.validate(data)
                 self.assertEqual(errs, [], f"{f.name} validation errors: {errs}")
 
-    # Finding #9: screenshot_title.json handles can_shoot starting False after launch.
     def test_screenshot_title_example_waits_for_can_shoot(self) -> None:
         tmp = tempfile.mkdtemp(prefix="gowc_scen_shot_")
         try:
@@ -1635,7 +1573,6 @@ class TestExampleScenarios(unittest.TestCase):
                 out_dir=tmp,
             )
             self.assertTrue(ok, "\n".join(logs))
-            # 100 + 10 (step) + 8 (press 6+2) + 1 (step) = 119
             self.assertEqual(state["tick"], 119)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

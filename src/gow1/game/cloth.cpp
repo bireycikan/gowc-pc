@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_cloth (see cloth.h), 0x1191b0-0x11f5a0. The code GOW2
-// shares moved to src/engine/game/cloth.cpp: cloth_rest_lengths 0x1191b0, cloth_place 0x11ce28,
-// cloth_chain_build 0x1195c0, cloth_subdivide_columns 0x11a14c, cloth_link 0x37cf28, cloth_spheres_update 0x11c0a4,
-// cloth_constrain 0x11d95c, cloth_collide_spheres 0x1194c4, cloth_triangle_push 0x11aa08, cloth_cell_push 0x11aff0,
-// cloth_collide_chains 0x11e4dc, cloth_write_joints 0x11c68c.
 #include "gow1/game/cloth.h"
 
 #include <bit>
@@ -16,14 +11,14 @@
 #include "gow1/vfs/tweak_template.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00563760;                      // set when a Cloth instance is made
-extern gowc::bep<gowc::vfs::TweakTemplate> g_00563764;      // the Cloth template
-extern gowc::be<gowc::u32> g_006a2508;                      // the scratch area's user
-extern gowc::be<gowc::u32> g_006d03ec;                      // set: the cloths do not run
+extern gowc::be<gowc::u32> g_00563760;
+extern gowc::bep<gowc::vfs::TweakTemplate> g_00563764;
+extern gowc::be<gowc::u32> g_006a2508;
+extern gowc::be<gowc::u32> g_006d03ec;
 }
 
 namespace gowc::game {
-void cloth_template_init();   // game_templates.cpp 0x11a490
+void cloth_template_init();
 }
 
 namespace gowc::game {
@@ -34,19 +29,15 @@ using engine::Vec4;
 
 namespace {
 
-// |(dx, dy, dz)| the way the PS3 code sums: dy*dy first, then dx, then dz
 f32 len3(f32 dx, f32 dy, f32 dz) { return std::sqrt(std::fmaf(dz, dz, std::fmaf(dx, dx, dy * dy))); }
 
 be<f32>* pts(Cloth* c) { return reinterpret_cast<be<f32>*>(c->points.get()); }
 
 Mat4 joint_world(Model* m, s32 joint) { return cloth_joint_world(m, joint); }
 
-}  // namespace
+}
 
-// (0x1191b0 cloth_rest_lengths, 0x11ce28 cloth_place, 0x1195c0 cloth_chain_build: src/engine/game/cloth.cpp)
-
-// @gow1 0011b5b8  the spheres from the level data (placed by their joints' world matrices), then their
-// chains: per run of spheres on one joint a bounding chain; runs of more than three split into chains of two
+// @gow1 0011b5b8
 void cloth_spheres_build(Cloth* c) {
     const ClothData* d = c->data.get();
     Model* model = c->model.get();
@@ -122,8 +113,7 @@ void cloth_spheres_build(Cloth* c) {
     c->chain_count = chains;
 }
 
-// @gow1 0011bb34  the tweaks copied in (the strand motions per row); a changed sphere radius is written back
-// into the level data and the spheres rebuilt
+// @gow1 0011bb34
 void cloth_tweaks_changed(Cloth* c, vfs::TemplateInstance* inst) {
     auto* t = reinterpret_cast<const be<u32>*>(inst);
     auto* w = reinterpret_cast<be<u32>*>(c);
@@ -154,11 +144,7 @@ void cloth_tweaks_changed(Cloth* c, vfs::TemplateInstance* inst) {
     if (changed) cloth_spheres_build(c);
 }
 
-// (0x11a14c cloth_subdivide_columns: src/engine/game/cloth.cpp)
-
-// @gow1 0011d350  the cloth set up from its data: the grid at the joints' bind pose under the parent
-// joint's world matrix, the pins, the spheres, the first row's mean cell area, the columns doubled, the rest
-// lengths, and its "Cloth" tweak instance (a new one takes the data's sphere radii)
+// @gow1 0011d350
 void cloth_construct(Cloth* c) {
     const ClothData* d = c->data.get();
     Model* model = c->model.get();
@@ -231,28 +217,21 @@ void cloth_construct(Cloth* c) {
     cloth_tweaks_changed(c, inst);
 }
 
-// ---- the frame
-
 namespace {
 
 f32 F(const be<f32>& v) { return v; }
 
-const f32 kGravity = std::bit_cast<f32>(0xc31ccccdu);   // -156.8
-const f32 kDt2 = std::bit_cast<f32>(0x3991a2b5u);       // 1 / 3600
+const f32 kGravity = std::bit_cast<f32>(0xc31ccccdu);
+const f32 kDt2 = std::bit_cast<f32>(0x3991a2b5u);
 
-// v * m as a row vector, summed the way the PS3 code does: y first, then x, z and w
 void xform_yxzw(f32 out[4], const Mat4& m, f32 x, f32 y, f32 z, f32 w) {
     for (s32 j = 0; j < 4; ++j)
         out[j] = std::fmaf(w, F(m.m[12 + j]), std::fmaf(z, F(m.m[8 + j]), std::fmaf(x, F(m.m[j]), y * F(m.m[4 + j]))));
 }
 
-}  // namespace
+}
 
-// (0x37cf28 cloth_link: src/engine/game/cloth.cpp)
-
-// @gow1 0011bc44  the points carried along by the parent joint's motion since the last frame: per row by its
-// strand motion (x and z; y by the air response), fully when the owner's flag 3 is set or on the first
-// frame, all the way when a point would move more than 4; then the pins' targets from the bind pose
+// @gow1 0011bc44
 void cloth_follow_motion(Cloth* c) {
     Model* model = c->model.get();
     const s32 pins = c->pin_count;
@@ -309,7 +288,6 @@ void cloth_follow_motion(Cloth* c) {
     }
     const auto* pin_joints = reinterpret_cast<const be<s32>*>(reinterpret_cast<const u8*>(c->data.get()) + 0x20);
     for (s32 k = 0; k < pins; ++k) {
-        // the pinned joint's bind pose position (row 3 of the skeleton's bind matrix)
         const auto* v = reinterpret_cast<const be<f32>*>(skel + 0x60 + s32(pin_joints[k]) * 64);
         f32 out[4];
         xform_yxzw(out, frame, v[0], v[1], v[2], v[3]);
@@ -320,12 +298,7 @@ void cloth_follow_motion(Cloth* c) {
     }
 }
 
-// (0x11c0a4 cloth_spheres_update, 0x11d95c cloth_constrain, 0x1194c4 cloth_collide_spheres, 0x11aa08
-// cloth_triangle_push, 0x11aff0 cloth_cell_push, 0x11e4dc cloth_collide_chains: src/engine/game/cloth.cpp)
-
-// @gow1 0011ef94  one step: the pins set, the free points moved on by their damped velocity and gravity
-// (heavier toward the first column), up to six link passes (until the stretch is small or settles), then the
-// collisions (the sphere chains with flag 3, else the spheres)
+// @gow1 0011ef94
 void cloth_step(Cloth* c) {
     ClothPoint* points = c->points.get();
     for (s32 k = 0; k < s32(c->pin_count); ++k) {
@@ -375,10 +348,7 @@ void cloth_step(Cloth* c) {
     else cloth_collide_spheres(c, points);
 }
 
-// (0x11c68c cloth_write_joints: src/engine/game/cloth.cpp)
-
-// @gow1 0011f2d4  the cloth's frame: the parent joint's motion since the last frame, the points carried
-// along, the spheres placed, one step, and the joints written
+// @gow1 0011f2d4
 void cloth_frame(Cloth* c) {
     Model* model = c->model.get();
     const Mat4 w = joint_world(model, c->parent_joint);
@@ -393,25 +363,22 @@ void cloth_frame(Cloth* c) {
     cloth_write_joints(c, &c->model.get()->local_joints.get()[s32(c->base_joint)]);
 }
 
-// ---- the class-4 object
-
 namespace {
-// @gow1 00119918  the release: the cloth freed
+// @gow1 00119918
 void scr_cloth_release(engine::C4Obj* o) {
     mem::free(o->type_state.get());
     o->type_state = nullptr;
 }
-// @gow1 0011d884  the reset: set up again
+// @gow1 0011d884
 void scr_cloth_reset(engine::C4Obj* o) { cloth_construct(static_cast<Cloth*>(o->type_state.get())); }
-// @gow1 0011f588  the run: the cloth's frame (unless the cloths are held)
+// @gow1 0011f588
 void scr_cloth_run(engine::C4Obj* o) {
     if (u32(g_006d03ec) != 0) return;
     cloth_frame(static_cast<Cloth*>(o->type_state.get()));
 }
-}  // namespace
+}
 
-// @gow1 0011d88c  SCR_cloth's first run: the cloth made for twice the data's rows and columns, on the owner's
-// model
+// @gow1 0011d88c
 void scr_cloth_first_run(engine::C4Obj* o) {
     const auto* d = reinterpret_cast<const ClothData*>(o->data.get() + u32(o->data_offset));
     Model* model = *reinterpret_cast<bep<Model>*>(reinterpret_cast<u8*>(o->owner.get()) + 0xfc);
@@ -426,4 +393,4 @@ void scr_cloth_first_run(engine::C4Obj* o) {
     o->release = scr_cloth_release;
 }
 
-}  // namespace gowc::game
+}

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the compiled-shader cache (the object at gfx+0xbc,
-// its map at +0x14): shader path crc -> technique id -> CompiledTechnique. A miss loads the effect (.cfx)
-// and compiles every technique of it.
 #include <cstring>
 #include <string>
 
@@ -17,8 +14,6 @@ namespace gowc::render {
 
 namespace {
 
-// map::operator[]: the inner map for a key; when absent insert(value_type(key, mapped_type())) (an empty map,
-// a pair holding a copy of it, the node a copy of the pair; both temporaries destroyed after)
 TechniqueMap* techniques_of(ShaderMap* m, u32 key) {
     ShaderMap::Node* where = m->lower_bound(key);
     if (where == m->head.get() || key < u32(where->value.first)) {
@@ -29,7 +24,7 @@ TechniqueMap* techniques_of(ShaderMap* m, u32 key) {
     return &where->value.second;
 }
 
-}  // namespace
+}
 
 // @gow1 0020ce38 @gow2 00162cb0
 CompiledTechnique* shader_cache_get(void* cache, ShaderPath* path, u32 hash, const char* error) {
@@ -39,7 +34,6 @@ CompiledTechnique* shader_cache_get(void* cache, ShaderPath* path, u32 hash, con
 
     engine::Stopwatch timer;
     engine::stopwatch_construct(&timer);
-    // "<path without .ps3fx>.cfx"
     std::string name(path->path.myptr(), u32(path->path.size));
     if (const size_t at = name.find(".ps3fx"); at != std::string::npos) name.resize(at);
     name += ".cfx";
@@ -79,4 +73,4 @@ CompiledTechnique* shader_cache_get(void* cache, ShaderPath* path, u32 hash, con
     return result;
 }
 
-}  // namespace gowc::render
+}

@@ -1,17 +1,13 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: SCR_SwitchNavBanks (registered in tmove2.cpp): the script
-// creature's navigation (its slot-13 block) put on one bank.
 #include "gow1/engine/c4_object.h"
 #include "gow1/engine/object.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577518;   // the object handle table (12-byte entries from +8: handle, instance, object)
+extern gowc::be<gowc::u32> g_00577518;
 }
 
 namespace gowc::game {
 
-// @gow2 0012d900  SCR_SwitchNavBanks's run: the script creature (handle +0x64) living, its slot-13 block's bank list
-// (+0xe2 bytes, top index +0xe6) emptied (top -1) and the template's bank (+0x6c +0x10, a float made a byte) pushed;
-// every run sets +0x2a to 0xffff. Checked against the asm.
+// @gow2 0012d900
 void scr_switch_nav_banks2(engine::C4Obj* co) {
     u8* o = reinterpret_cast<u8*>(co);
     const u32 h = u32(*reinterpret_cast<be<u32>*>(o + 0x64));
@@ -30,4 +26,4 @@ void scr_switch_nav_banks2(engine::C4Obj* co) {
     }
     *reinterpret_cast<be<u16>*>(o + 0x2a) = 0xffff;
 }
-}  // namespace gowc::game
+}

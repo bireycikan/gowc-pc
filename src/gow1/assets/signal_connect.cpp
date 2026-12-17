@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: connecting a slot to a boost::signals (v1) signal
-// (see signal.h): signal0::connect 0x4064b8 -> signal_base_impl::connect_slot 0x2ccd7c ->
-// named_slot_map::insert 0x2c9fc0, with the slot map's group comparator (a boost::function2 taking the
-// stored_groups by value, 0x422568) and its std::map _Insert 0x422cc0.
-//
-// stored_group {kind, shared_ptr<void> group}: kind 0 is an ungrouped slot (empty name), 1 the front group,
-// 2 the back group, else a named group. Every by-value pass copies it (a counted reference) and drops the
-// copy after the call, as the PS3 code does.
 #include "gow1/assets/signal.h"
 
 #include "gow1/assets/std_error.h"
@@ -15,8 +7,6 @@
 namespace gowc::assets {
 
 namespace {
-
-// ---- boost::bad_function_call (a runtime_error)
 
 void bad_function_call_destruct(StdError* self);
 void bad_function_call_delete(StdError* self);
@@ -40,7 +30,6 @@ void bad_function_call_delete(StdError* self) {
     mem::free_checked(self);
 }
 
-// boost::throw_exception(bad_function_call()) as the function call operators inline it
 void throw_bad_function_call() {
     ps3std::string msg("call to empty boost::function");
     alignas(StdError) u8 storage[sizeof(StdError)];
@@ -50,8 +39,6 @@ void throw_bad_function_call() {
     render::boost_throw_exception(e);
     bad_function_call_destruct(e);
 }
-
-// ---- stored_group copies (the copy constructor and destructor are inlined everywhere)
 
 void group_copy(StoredGroup* d, const StoredGroup* s) {
     d->kind = s->kind;
@@ -63,7 +50,6 @@ void group_drop(StoredGroup* g) {
     if (render::SharedCount* pn = g->group.pn.get()) render::shared_release(pn);
 }
 
-// the map's comparator called with copies of a and b (what passing them by value does)
 bool group_less(const Signal* s, const StoredGroup* a, const StoredGroup* b) {
     StoredGroup ta, tb;
     group_copy(&ta, a);
@@ -74,8 +60,6 @@ bool group_less(const Signal* s, const StoredGroup* a, const StoredGroup* b) {
     return r;
 }
 
-// ---- std::list<connection_slot_pair> (0x18-byte nodes: next, prev, the connection, the slot's any)
-
 struct SlotList {
     u8 alloc[4];            // 0x00
     bep<SlotNode> head;     // 0x04
@@ -85,7 +69,6 @@ GOWC_SIZE(SlotList, 0x0c);
 
 AnyHolder* any_clone(const AnyHolder* h) { return h ? h->vt->clone(h) : nullptr; }
 
-// list(): the sentinel linked to itself
 void slot_list_construct(SlotList* l) {
     auto* h = static_cast<SlotNode*>(mem::alloc_aligned(0x18, 4));
     h->next = h;
@@ -94,7 +77,6 @@ void slot_list_construct(SlotList* l) {
     l->size = 0;
 }
 
-// _Insert(where, pair(conn, slot)): a node before `where` holding copies
 void slot_list_insert(SlotList* l, SlotNode* where, const SharedHandle* conn, const AnyHolder* slot) {
     auto* n = static_cast<SlotNode*>(mem::alloc_aligned(0x18, 4));
     n->next = where;
@@ -107,7 +89,6 @@ void slot_list_insert(SlotList* l, SlotNode* where, const SharedHandle* conn, co
     n->prev->next = n;
 }
 
-// list(const list&): a new sentinel, then each element inserted before begin() as it was
 void slot_list_copy(SlotList* d, const SlotList* s) {
     slot_list_construct(d);
     SlotNode* where = d->head->next.get();
@@ -115,7 +96,6 @@ void slot_list_copy(SlotList* d, const SlotList* s) {
         slot_list_insert(d, where, &p->conn, p->slot.get());
 }
 
-// ~list: clear() (each slot's any, then its connection), then the sentinel
 void slot_list_destruct(SlotList* l) {
     SlotNode* h = l->head.get();
     SlotNode* p = h->next.get();
@@ -132,9 +112,6 @@ void slot_list_destruct(SlotList* l) {
     mem::free_checked(h);
     l->head = nullptr;
 }
-
-// ---- the group map: std::map<stored_group, list<connection_slot_pair>, function2<...>> at Signal+0x10
-// (+0x10 the allocator byte, +0x14 head, +0x18 size), 0x28-byte nodes (GroupNode)
 
 struct GroupValue {
     StoredGroup key;   // 0x00
@@ -161,13 +138,11 @@ GroupTree* groups_of(Signal* s) { return reinterpret_cast<GroupTree*>(reinterpre
 GroupNode* raw(GroupTree::Node* n) { return reinterpret_cast<GroupNode*>(n); }
 GroupTree::Node* node(GroupNode* n) { return reinterpret_cast<GroupTree::Node*>(n); }
 
-// @gow1 00422cc0 @gow2 00471bf8  _Insert(addleft, where, value): a node holding a deep copy of the value, linked and
-// rebalanced ("map/set<T> too long" past max_size - 1)
+// @gow1 00422cc0 @gow2 00471bf8
 GroupNode* group_map_insert_at(Signal* s, bool addleft, GroupNode* where, const GroupValue* v) {
     return raw(groups_of(s)->insert_at(addleft, node(where), *v));
 }
 
-// insert(value) for unique keys (inlined in 0x2c9fc0): the node of the group
 GroupNode* group_map_insert(Signal* s, const GroupValue* v) {
     GroupNode* h = s->head.get();
     GroupNode* where = h;
@@ -186,11 +161,10 @@ GroupNode* group_map_insert(Signal* s, const GroupValue* v) {
     return prev;
 }
 
-// @gow1 00423918 @gow2 00472850  insert(hint, value) for unique keys: at the hint when the value goes right before it
-// (begin, end or between the hint's predecessor and the hint), else the usual insert
+// @gow1 00423918 @gow2 00472850
 GroupNode* group_map_insert_hint(Signal* s, GroupNode* where, const GroupValue* v) {
     GroupNode* h = s->head.get();
-    if (u32(s->size) == 0) return group_map_insert_at(s, true, h, v);   // into the empty tree
+    if (u32(s->size) == 0) return group_map_insert_at(s, true, h, v);
     if (where == h->left.get()) {
         if (group_less(s, &v->key, &where->key)) return group_map_insert_at(s, true, where, v);
     } else if (where == h) {
@@ -206,8 +180,6 @@ GroupNode* group_map_insert_hint(Signal* s, GroupNode* where, const GroupValue* 
     return group_map_insert(s, v);
 }
 
-// ---- the slot function as a boost::any (any::holder<function0<void>>, 0x14 bytes)
-
 struct FunctionHolder : AnyHolder {
     bep<const FunctionManagerVt> manager;   // 0x04
     u8 functor[0x0c];                       // 0x08
@@ -220,9 +192,6 @@ AnyHolder* function_holder_clone(const AnyHolder* h);
 const AnyHolderVt g_function_holder_vt = {function_holder_dtor, function_holder_destroy,
                                           function_holder_clone};   // @gow1 004d86e8 @gow2 005185d8
 
-// ~function0 (the manager destroys the functor), then ~placeholder. (~placeholder stores the placeholder
-// table 0x4d86d0, which sound/event_queue.cpp defines file-local; that store into the dying object is left
-// out until the table can be named here.)
 void function_holder_release(FunctionHolder* f) {
     f->vt = &g_function_holder_vt;
     if (const FunctionManagerVt* m = f->manager.get()) {
@@ -240,7 +209,6 @@ void function_holder_destroy(AnyHolder* h) {
     mem::free_checked(h);
 }
 
-// a holder of a copy of the function (manager op 0 clones the functor)
 FunctionHolder* function_holder_new(const FunctionManagerVt* manager, const u8* functor) {
     auto* f = static_cast<FunctionHolder*>(mem::alloc(0x14));
     f->vt = &g_function_holder_vt;
@@ -258,22 +226,19 @@ AnyHolder* function_holder_clone(const AnyHolder* h) {
     return function_holder_new(f->manager.get(), f->functor);
 }
 
-}  // namespace
+}
 
-// @gow1 00421498 @gow2 004703d0  the group map's _Erase(subtree): right subtrees recursively, left ones in the loop; each
-// node's slot list (every slot's any, then its connection) and group reference let go, the node freed
+// @gow1 00421498 @gow2 004703d0
 void group_map_erase_subtree(Signal* s, GroupNode* n) { groups_of(s)->erase_subtree(node(n)); }
 
-// @gow1 00426748 @gow2 00475680  the group map's destructor: every group erased (as erase(begin(), end())), the sentinel
-// freed
+// @gow1 00426748 @gow2 00475680
 void group_map_destruct(Signal* s) { groups_of(s)->destruct(); }
 
-// @gow1 00424d90 @gow2 00473cc8  operator[](key): the group's slot list, the group added with an empty list when missing
-// (the empty list temporary lives until the end of the full expression, after the pair)
+// @gow1 00424d90 @gow2 00473cc8
 void* group_map_subscript(Signal* s, const StoredGroup* key) {
     GroupNode* h = s->head.get();
     GroupNode* where = h;
-    for (GroupNode* n = h->parent.get(); !n->isnil;) {   // lower_bound
+    for (GroupNode* n = h->parent.get(); !n->isnil;) {
         if (!group_less(s, &n->key, key)) {
             where = n;
             n = n->left.get();
@@ -295,8 +260,7 @@ void* group_map_subscript(Signal* s, const StoredGroup* key) {
     return &where->slots_alloc;
 }
 
-// @gow1 00425928 @gow2 00474860  the group map's erase(where): an end iterator is "invalid map/set<T> iterator" (fatal);
-// the node unlinked, its slots and group let go; returns the next group
+// @gow1 00425928 @gow2 00474860
 GroupNode* group_map_erase(Signal* s, GroupNode* where) {
     if (where->isnil) ps3std::throw_out_of_range("invalid map/set<T> iterator");
     return raw(groups_of(s)->erase(node(where)));
@@ -304,7 +268,6 @@ GroupNode* group_map_erase(Signal* s, GroupNode* where) {
 
 namespace {
 
-// groups.find(name) (inlined): lower_bound, then the end when name < the key found
 GroupNode* group_map_find(Signal* s, const StoredGroup* name) {
     GroupNode* h = s->head.get();
     GroupNode* where = h;
@@ -320,13 +283,11 @@ GroupNode* group_map_find(Signal* s, const StoredGroup* name) {
     return where;
 }
 
-// connection::connected(): a body whose signal_disconnect is still set
 bool slot_connected(const SlotNode* n) {
     auto* body = static_cast<const ConnectionBody*>(n->conn.px.get());
     return body && body->signal_disconnect;
 }
 
-// list::erase(where) (inlined): nothing for the end
 void slot_list_erase(GroupNode* g, SlotNode* n) {
     if (g->slots_head.get() == n) return;
     SlotNode* prev = n->prev.get();
@@ -338,10 +299,9 @@ void slot_list_erase(GroupNode* g, SlotNode* n) {
     g->slots_size = u32(g->slots_size) - 1;
 }
 
-}  // namespace
+}
 
-// @gow1 002cb5c0 @gow2 0032eed0  named_slot_map::remove_disconnected_slots(): the disconnected slots of every group
-// erased, then each group left empty erased too (but the front and the back group)
+// @gow1 002cb5c0 @gow2 0032eed0
 void named_slot_map_remove_disconnected(Signal* s) {
     GroupNode* h = s->head.get();
     for (GroupNode* g = h->left.get(); g != h;) {
@@ -360,8 +320,7 @@ void named_slot_map_remove_disconnected(Signal* s) {
     }
 }
 
-// @gow1 002cb8b8 @gow2 0032f1c8  named_slot_map::disconnect(name): every slot of the group disconnected (the list is walked
-// with the next slot taken first), then the group erased
+// @gow1 002cb8b8 @gow2 0032f1c8
 void named_slot_map_disconnect_group(Signal* s, const StoredGroup* name) {
     GroupNode* g = group_map_find(s, name);
     if (g == s->head.get()) return;
@@ -373,11 +332,8 @@ void named_slot_map_disconnect_group(Signal* s, const StoredGroup* name) {
     group_map_erase(s, g);
 }
 
-// ---- named_slot_map_iterator (inlined everywhere but begin / end / the find_if below)
-
 namespace {
 
-// init_next_group(): the first group from here that has slots; its first slot
 void it_init_next_group(SlotIterator* it) {
     while (it->group.get() != it->last_group.get() && u32(it->group->slots_size) == 0)
         it->group = raw(GroupTree::next(node(it->group.get())));
@@ -387,9 +343,8 @@ void it_init_next_group(SlotIterator* it) {
     }
 }
 
-}  // namespace
+}
 
-// ++it: the next slot, or the first slot of the next group with slots
 void slot_iterator_increment(SlotIterator* it) {
     it->slot = it->slot->next;
     if (it->slot.get() == it->group->slots_head.get()) {
@@ -398,13 +353,12 @@ void slot_iterator_increment(SlotIterator* it) {
     }
 }
 
-// it == other: same group and (at the end, or the same slot)
 bool slot_iterator_equal(const SlotIterator* a, const SlotIterator* b) {
     return a->group.get() == b->group.get() &&
            (a->group.get() == a->last_group.get() || a->slot.get() == b->slot.get());
 }
 
-// @gow1 002c94c8 @gow2 0032cdd8  named_slot_map::begin()
+// @gow1 002c94c8 @gow2 0032cdd8
 SlotIterator* named_slot_map_begin(SlotIterator* it, Signal* s) {
     GroupNode* h = s->head.get();
     it->slot_assigned = 0;
@@ -415,7 +369,7 @@ SlotIterator* named_slot_map_begin(SlotIterator* it, Signal* s) {
     return it;
 }
 
-// @gow1 002c93b8 @gow2 0032ccc8  named_slot_map::end()
+// @gow1 002c93b8 @gow2 0032ccc8
 SlotIterator* named_slot_map_end(SlotIterator* it, Signal* s) {
     GroupNode* h = s->head.get();
     it->slot_assigned = 0;
@@ -426,8 +380,7 @@ SlotIterator* named_slot_map_end(SlotIterator* it, Signal* s) {
     return it;
 }
 
-// @gow1 00406978 @gow2 00468660  std::find_if(first, last, is_callable()): the first slot whose connection is connected
-// and not blocked (first is advanced in place; the result is a copy, its slot only when assigned)
+// @gow1 00406978 @gow2 00468660
 SlotIterator* slot_find_callable(SlotIterator* out, SlotIterator* first, const SlotIterator* last) {
     for (;;) {
         if (slot_iterator_equal(first, last)) break;
@@ -443,16 +396,10 @@ SlotIterator* slot_find_callable(SlotIterator* out, SlotIterator* first, const S
     return out;
 }
 
-// @gow1 00406e68 @gow2 00468a20  signal1<bool, T1, last_value<bool>>::operator()(a1): a call notification on the signal's
-// impl, then last_value over the slot call iterators: the first callable slot is called without checking
-// for the end (boost::signals v1 last_value: with no callable slot the PS3 reads past the end iterator's
-// slot), then every further callable slot; the result is the last slot's. Each call goes through the slot's
-// function1 (an empty one "throws" bad_function_call, then calls through the empty table as on the PS3).
-// Callability is checked again before every step (is_callable: connected and not blocked).
+// @gow1 00406e68 @gow2 00468a20
 bool signal1_call_bool(const render::SharedPtr<BoundSignal>* signal, u32 a1) {
     render::SharedPtr<BoundSignal> notification;
     call_notification_construct(&notification, signal);
-    // the slot call: call_bound_slot -> (function1<bool, T1>&) any_cast(slot.second) (a1)
     auto call = [&](const SlotIterator& it) -> bool {
         auto* f = static_cast<FunctionHolder*>(it.slot->slot.get());
         if (!f->manager) throw_bad_function_call();
@@ -468,10 +415,8 @@ bool signal1_call_bool(const render::SharedPtr<BoundSignal>* signal, u32 a1) {
     named_slot_map_begin(&begin, &notification.px->signal);
     named_slot_map_end(&last, &signal->px->signal);
     slot_find_callable(&first, &begin, &last);
-    // T value = *first++
     bool value = call(first);
     slot_iterator_increment(&first);
-    // while (first != last) value = *first++ (equal() runs find_if on both sides first)
     for (;;) {
         SlotIterator cur;
         slot_find_callable(&cur, &first, &last);
@@ -484,25 +429,21 @@ bool signal1_call_bool(const render::SharedPtr<BoundSignal>* signal, u32 a1) {
     return value;
 }
 
-// @gow1 002c95e0 @gow2 0032cef0  named_slot_map::erase(it): the slot's connection disconnected, then the slot taken out of
-// its group's list (list::erase: nothing for the list's end)
+// @gow1 002c95e0 @gow2 0032cef0
 void named_slot_map_erase(Signal*, SlotIterator* it) {
     SlotNode* n = it->slot.get();
     signal_connection_disconnect(&n->conn);
     slot_list_erase(it->group.get(), n);
 }
 
-// @gow1 002c8be8 @gow2 0032c4f8 @gow1 002c8d0c @gow2 0032c61c  ~scoped_connection: disconnect unless released, then ~connection (a controlling
-// connection disconnects again: a no-op once disconnected), then the body is let go
+// @gow1 002c8be8 @gow2 0032c4f8 @gow1 002c8d0c @gow2 0032c61c
 void scoped_connection_destruct(SharedHandle* c) {
     if (!c->flag1) signal_connection_disconnect(c);
     if (c->flag0) signal_connection_disconnect(c);
     if (render::SharedCount* pn = c->pn.get()) render::shared_release(pn);
 }
 
-// @gow1 00422568 @gow2 004714a0  function2<bool, stored_group, stored_group>::operator(): an empty function "throws"
-// bad_function_call (this build's throw_exception returns, and the call below then goes through the empty
-// table as on the PS3); the invoker gets copies of both groups
+// @gow1 00422568 @gow2 004714a0
 u8 group_compare(const Signal* s, const StoredGroup* a, const StoredGroup* b) {
     if (!s->compare.manager) throw_bad_function_call();
     using Invoke = u8 (*)(const void* functor, const StoredGroup* a, const StoredGroup* b);
@@ -520,10 +461,7 @@ u8 group_compare(const Signal* s, const StoredGroup* a, const StoredGroup* b) {
     return r;
 }
 
-// @gow1 002c9fc0 @gow2 0032d8d0  named_slot_map::insert(name, con, slot, at): the group (the back or the first group for an
-// ungrouped slot; else the named group, added with an empty list when missing), then a copy of (con, slot)
-// pushed at its back (at 0) or front (at 1). Any other `at` returns the iterator with no slot (and, for an
-// ungrouped slot, no group: the library leaves it unset, this code has 0).
+// @gow1 002c9fc0 @gow2 0032d8d0
 SlotIterator* named_slot_map_insert(SlotIterator* it, Signal* s, const StoredGroup* name, const SharedHandle* con,
                                     const Any* slot, s32 at) {
     GroupNode* h = s->head.get();
@@ -532,7 +470,6 @@ SlotIterator* named_slot_map_insert(SlotIterator* it, Signal* s, const StoredGro
         if (at == 0) group = s->back.get();
         else if (at == 1) group = h->left.get();
     } else {
-        // groups.find(name): lower_bound, then not found when name < the key found
         GroupNode* where = h;
         for (GroupNode* n = h->parent.get(); !n->isnil;) {
             if (!group_less(s, &n->key, name)) {
@@ -545,8 +482,6 @@ SlotIterator* named_slot_map_insert(SlotIterator* it, Signal* s, const StoredGro
         if (where != h && group_less(s, name, &where->key)) where = h;
         group = where;
         if (group == h) {
-            // groups.insert(value_type(name, group_list())): the empty list goes with the full expression
-            // that builds the pair, the pair after the insert
             SlotList empty;
             slot_list_construct(&empty);
             alignas(GroupValue) u8 storage[sizeof(GroupValue)];
@@ -564,26 +499,24 @@ SlotIterator* named_slot_map_insert(SlotIterator* it, Signal* s, const StoredGro
     it->slot_assigned = 0;
 
     if (at != 0 && at != 1) return it;
-    // the pair (con, slot) as a temporary, copied again into the new node
     SharedHandle tmp_conn;
     shared_handle_copy(&tmp_conn, con);
     AnyHolder* tmp_slot = any_clone(slot->content.get());
     auto* slots = reinterpret_cast<SlotList*>(&group->slots_alloc);
     SlotNode* lh = slots->head.get();
     if (at == 0) {
-        slot_list_insert(slots, lh, &tmp_conn, tmp_slot);   // push_back
+        slot_list_insert(slots, lh, &tmp_conn, tmp_slot);
     } else {
-        slot_list_insert(slots, lh->next.get(), &tmp_conn, tmp_slot);   // push_front
+        slot_list_insert(slots, lh->next.get(), &tmp_conn, tmp_slot);
     }
     if (tmp_slot) tmp_slot->vt->destroy(tmp_slot);
     signal_connection_destruct(&tmp_conn);
     it->slot_assigned = 1;
-    it->slot = at == 0 ? lh->prev.get() : lh->next.get();   // --end() / begin()
+    it->slot = at == 0 ? lh->prev.get() : lh->next.get();
     return it;
 }
 
-// @gow1 002cbf3c @gow2 0032f84c  signal_base_impl::slot_disconnected(signal, saved iterator): unless the signal is being
-// cleared, the slot is erased now, or marked for later while a call is in progress; the iterator is freed
+// @gow1 002cbf3c @gow2 0032f84c
 void slot_disconnected(void* signal, void* data) {
     auto* self = static_cast<BoundSignal*>(signal);
     if (!((u32(self->flags) >> 30) & 1)) {
@@ -597,10 +530,7 @@ void slot_disconnected(void* signal, void* data) {
     mem::free_checked(data);
 }
 
-// @gow1 002ccd7c @gow2 0033068c  signal_base_impl::connect_slot(slot, name, data, at): the slot's watch connection made
-// non-controlling and held by a scoped connection, the slot inserted, a heap copy of its iterator given to
-// the connection (with this signal and slot_disconnected), the list's copy made controlling; returns the
-// released scoped connection
+// @gow1 002ccd7c @gow2 0033068c
 SharedHandle* signal_connect_slot(SharedHandle* out, BoundSignal* impl, const Any* slot, const StoredGroup* name,
                                   const render::SharedPtr<SlotData>* data, s32 at) {
     SharedHandle* watch = &data->px->watch;
@@ -618,7 +548,6 @@ SharedHandle* signal_connect_slot(SharedHandle* out, BoundSignal* impl, const An
     saved->last_group = pos.last_group;
     saved->slot_assigned = pos.slot_assigned;
     if (pos.slot_assigned) saved->slot = pos.slot;
-    // three get_connection() temporaries: the body kept counted around each store
     auto store = [&](auto set) {
         SharedHandle* w = &data->px->watch;
         auto* body = static_cast<ConnectionBody*>(w->px.get());
@@ -632,14 +561,12 @@ SharedHandle* signal_connect_slot(SharedHandle* out, BoundSignal* impl, const An
     store([&](ConnectionBody* b) { b->signal_disconnect = slot_disconnected; });
     pos.slot->conn.flag0 = 1;
     shared_handle_copy_set_flag1(out, &safe);
-    mem::free_checked(nullptr);   // the released auto_ptr<iterator>
+    mem::free_checked(nullptr);
     scoped_connection_destruct(&safe);
     return out;
 }
 
-// @gow1 004064b8 @gow2 004681a4  signal0<void>::connect(slot, at): an inactive slot (no watch connection, or one already
-// disconnected) gives an empty connection; else connect_slot with the slot function as an any, an empty
-// group name and a counted copy of the slot's data
+// @gow1 004064b8 @gow2 004681a4
 SharedHandle* signal_connect(SharedHandle* out, const render::SharedPtr<BoundSignal>* signal, const Slot* slot,
                              s32 at) {
     auto* body = static_cast<ConnectionBody*>(slot->data.px->watch.px.get());
@@ -667,4 +594,4 @@ SharedHandle* signal_connect(SharedHandle* out, const render::SharedPtr<BoundSig
     return out;
 }
 
-}  // namespace gowc::assets
+}

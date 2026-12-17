@@ -1,6 +1,4 @@
 {
-  // Headless smoke test for God of War 2: launch, verify core info/status,
-  // round-trip a setting and a runtime variable, then stop cleanly.
   "name": "smoke gow2 headless",
   "description": "Launch gow2 headless, wait for ticks, verify info/status, settings round-trip, and var round-trip.",
   "game": "gow2",

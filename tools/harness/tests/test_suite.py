@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.suite, CLI 'suite', and MCP 'gowc_suite'."""
 from __future__ import annotations
 
 import ast
@@ -17,14 +16,12 @@ _HARNESS_DIR = Path(__file__).resolve().parents[1]
 if str(_HARNESS_DIR) not in sys.path:
     sys.path.insert(0, str(_HARNESS_DIR))
 
-from gowc_harness import cli, suite  # noqa: E402
-from gowc_harness.mcp_server import HarnessMCPServer  # noqa: E402
-from gowc_harness.mock_game import MockGame  # noqa: E402
+from gowc_harness import cli, suite
+from gowc_harness.mcp_server import HarnessMCPServer
+from gowc_harness.mock_game import MockGame
 
 
 class _MockGameRunner:
-    """Fake runner that spawns in-process MockGame servers on requested ports."""
-
     def __init__(self, *, launch_delay_s: float = 0.0) -> None:
         self._lock = threading.Lock()
         self._games: dict[int, MockGame] = {}
@@ -86,7 +83,7 @@ class TestSuite(unittest.TestCase):
             d = Path(tmp)
             a = _write_scenario(d / "a.json", {"steps": [{"comment": "a"}]})
             b = _write_scenario(d / "b.json", {"steps": [{"comment": "b"}]})
-            _write_scenario(d / "report.json", {"passed": True})  # ignored in dir scan
+            _write_scenario(d / "report.json", {"passed": True})
 
             self.assertEqual(suite.discover_scenarios([d]), [a.resolve(), b.resolve()])
             self.assertEqual(suite.discover_scenarios([b, a]), [b.resolve(), a.resolve()])
@@ -112,7 +109,6 @@ class TestSuite(unittest.TestCase):
                             {"cmd": "ping", "expect": {"pong": True}},
                             {"shot": "s1_frame", "not_black": True},
                         ],
-                        # Deliberately omit "stop": true to verify suite stops everything.
                     },
                 )
                 s2 = _write_scenario(
@@ -155,10 +151,8 @@ class TestSuite(unittest.TestCase):
                 self.assertEqual(report["summary"], {"total": 3, "passed": 3, "failed": 0})
                 self.assertEqual([e["port"] for e in report["scenarios"]], [base_port, base_port + 1, base_port + 2])
                 self.assertLessEqual(runner.max_concurrent, 2)
-                # All ports stopped and no live mock games remain.
                 self.assertEqual(runner._games, {})
 
-                # Aggregate JSON and Markdown reports written with links to shots.
                 rep_json = Path(report["report_json"])
                 rep_md = Path(report["report_md"])
                 self.assertTrue(rep_json.is_file())

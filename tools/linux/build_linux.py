@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Native Linux x86_64 builder for God of War Collection PC (gow1 / gow2).
-
-Compiles directly with the host Linux C++20 compiler (g++ / clang++), mirroring
-CMakeLists.txt's source selection (work/quarantine.txt, src/gow2/shared_files.txt)
-without requiring CMake or Ninja. Produces non-PIE ELF binaries mapped below 4 GB
-so 32-bit PS3 pointers (bep<T>, bfn<F>, addr_of) work natively on Linux x86_64.
-"""
 from __future__ import annotations
 
 import argparse
@@ -124,7 +117,6 @@ def build_game(game: int, cxx: str, base_flags: list[str], plat_objs: list[Path]
         game_srcs = apply_quarantine(glob_cpp("src/gow1"))
     else:
         game_srcs = glob_cpp("src/gow2") + collect_gow2_shared()
-        # Deduplicate while preserving order
         seen = set()
         dedup = []
         for s in game_srcs:

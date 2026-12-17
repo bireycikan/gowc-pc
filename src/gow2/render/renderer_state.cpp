@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the static initializer of the renderer state's unit
-// (GOW1: src/gow1/render/renderer_state_gow1.cpp). GOW2's state (g_renderer_state, 0x6ba098) is 0x4c bytes
-// larger: most fields after R+0x30000 moved by 8 (the shaders) or by 0x38 (the 256 colour records), the owned
-// objects at the end by 8, and the 1.0 constants sit elsewhere.
 #include <initializer_list>
 
 #include "gowc/types.h"
@@ -28,7 +24,7 @@ void delete_virtual(u32 off) {
     if (auto* o = static_cast<Deletable*>(ptr(off))) o->vt->destroy(o);
 }
 CallbackShader* cb(u32 off) { return reinterpret_cast<CallbackShader*>(at(off)); }
-}  // namespace
+}
 
 // @gow2 00249f2c
 static void renderer_state_init_and_destruction(int initialize, int priority) {
@@ -66,17 +62,17 @@ static void renderer_state_init_and_destruction(int initialize, int priority) {
         for (u32 off : {0x6b8u, 0x610u, 0x568u, 0x4c0u, 0x418u, 0x370u, 0x780u, 0x2a8u, 0x200u, 0x158u, 0x0b0u,
                         0x008u})
             destruct(cb(S + off));
-        if (void* o = ptr(S + 0x4658)) {   // (GOW2 0x157000, near GOW1's draw context destructor)
+        if (void* o = ptr(S + 0x4658)) {
             draw_context_destruct(static_cast<DrawContext*>(o));
             mem::free_checked(o);
         }
-        if (void* o = ptr(0x134980)) {   // (GOW2 0x152b2c)
+        if (void* o = ptr(0x134980)) {
             gfx_destruct(static_cast<Gfx*>(o));
             mem::free_checked(o);
         }
         mem::free_checked(ptr(0x13497c));
         delete_virtual(S + 0x4610);
-        if (void* o = ptr(0x134978)) {   // the sound event queue
+        if (void* o = ptr(0x134978)) {
             sound::event_queue_destruct(static_cast<sound::EventQueue*>(o));
             mem::free_checked(o);
         }
@@ -97,4 +93,4 @@ void renderer_state_static_init() { renderer_state_init_and_destruction(1, 0xfff
 // @gow2 0024a3b8
 void renderer_state_static_term() { renderer_state_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::render
+}

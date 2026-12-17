@@ -1,14 +1,9 @@
-// SuperMedo God of War Collection PC - a waypoint's point as a world position, shared by GOW1 and GOW2 (moved from
-// src/gow1/engine/level_sets.cpp; GOW2's 0x2bd934 is the same code over GOW2's Model layout).
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/model.h"
 #include "gow1/engine/object.h"
 
 namespace gowc::engine {
-// @gow1 001d14e4 @gow2 002bd934  a waypoint's point (0x18-byte entries at +0x24, xyz) as a world position (w 1): for a
-// moving waypoint (its def's +0x20 +8 set) on an instance with a model, through the model's root (its
-// root joint's matrix when the skeleton's +0x18 is negative) and then the instance's world matrix (its
-// local one when it follows no joint)
+// @gow1 001d14e4 @gow2 002bd934
 Vec4* waypoint_point(Vec4* out, const u8* wp, u16 i) {
     auto word = [](const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*>(p + off)); };
     const auto* pt = reinterpret_cast<const be<f32>*>(ptr<u8>(word(wp, 0x24)) + u32(i) * 0x18);
@@ -40,4 +35,4 @@ Vec4* waypoint_point(Vec4* out, const u8* wp, u16 i) {
     out->w = w0 * n[15] + (a2 * n[11] + (a0 * n[3] + a1 * n[7]));
     return out;
 }
-}  // namespace gowc::engine
+}

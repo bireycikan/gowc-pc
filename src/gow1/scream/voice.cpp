@@ -1,19 +1,15 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, voice allocation (see voice.h).
 #include "gow1/scream/voice.h"
 #include "gow1/scream/synth.h"
 #include "gow1/scream/volume.h"
 
-// other parts of the SCREAM core (relinked by the coordinator)
 namespace gowc::snd {
-}  // namespace gowc::snd
+}
 
 namespace gowc::snd {
 
-// voice v is bit v & 31 of word v >> 5 (the PS3 code divides: word = v / 32, bit = v - word * 32)
 static inline s32 flag_word(s32 v) { return v / 32; }
 static inline u32 flag_bit(s32 v) { return 1u << (v - flag_word(v) * 32); }
 
-// PowerPC slw / sraw: the shift amount is taken mod 64, and 32..63 shift everything out
 static inline u32 ppc_slw(u32 x, s32 n) { return (n & 0x20) ? 0u : x << (n & 0x1f); }
 static inline s32 ppc_sraw(s32 x, s32 n) { return (n & 0x20) ? (x >> 31) : (x >> (n & 0x1f)); }
 
@@ -24,10 +20,6 @@ void set_voice_range(s32 range, s32 first, s32 last) {
     g_voice_ranges[range].last = s16(last);
 }
 
-// Where a sample loops. data/size describe the sample (a guest address and its byte count); both are
-// adjusted past the 16-byte header. PCM samples (pcm == 1) start with {loop start, length} in 16-bit units.
-// ADPCM samples either end with a 16-byte loop trailer (-1, loop position in nibble-ish units) or carry the
-// loop start as a flag in a block header (flags & 6 == 6).
 // @gow1 003ddb00 @gow2 00447dd0
 void vag_loop_info(s32 looped, s32 pcm, u32* data, u32* size, u32* loop) {
     if (pcm == 1) {
@@ -67,7 +59,6 @@ void vag_loop_info(s32 looped, s32 pcm, u32* data, u32* size, u32* loop) {
             if (!(end > p)) break;
         }
     }
-    // QUIRK: the loop start found above is overwritten; such samples play with loop = 0 (the PS3 does this)
     *loop = 0;
 }
 
@@ -90,14 +81,13 @@ u8 get_voice_priority(s32 v) { return g_voices[v].priority; }
 // @gow1 003ddcd0 @gow2 00447fa0
 Voice* get_voice(s32 v) { return v < kNumVoices ? &g_voices[v] : nullptr; }
 
-// The key a tone plays at: note/fine plus the detune and the pitch bend scaled by the tone's bend range.
 // @gow1 003ddcf0 @gow2 00447fc0
 void tone_pitch(const Tone* t, s32 bend, s32 detune, s32 note, s32 fine, s32* out_note, s32* out_fine) {
     s32 add;
     if (bend < 0)
         add = s32(u32(bend) * u32(s32(t->pb_low))) / 256;
     else
-        add = s32(u32(bend) * u32(s32(t->pb_high) << 7)) / 0x7fff;   // 32-bit product (mullw)
+        add = s32(u32(bend) * u32(s32(t->pb_high) << 7)) / 0x7fff;
     s32 total = (note << 7) + detune + fine + add;
     *out_note = total / 128;
     *out_fine = total - *out_note * 128;
@@ -110,8 +100,6 @@ bool has_voices(const Handler* h) {
     return false;
 }
 
-// Pitch (0x1000 = the sample's own rate) of note/fine for a sample recorded at center_note/center_fine:
-// octaves by shifting 0x1000, semitones and fine steps from the tables (1.0 = 0x8000).
 // @gow1 003dddf0 @gow2 004480c0
 u16 note_to_pitch(u16 center_note, u16 center_fine, u16 note, s16 fine) {
     s32 n = note;
@@ -129,7 +117,7 @@ u16 note_to_pitch(u16 center_note, u16 center_fine, u16 note, s16 fine) {
         r = s32(u32(r) * u32(g_finetune_table[f])) >> 15;
     } else {
         s32 oct = -(d / 12);
-        s32 rem = d + oct * 12;   // -11..0
+        s32 rem = d + oct * 12;
         if (rem == 0) {
             r = s32(u32(ppc_sraw(0x1000, oct)) * u32(g_semitone_table[0])) >> 15;
         } else {
@@ -140,12 +128,11 @@ u16 note_to_pitch(u16 center_note, u16 center_fine, u16 note, s16 fine) {
     return u16(r);
 }
 
-// note_to_pitch for a tone; a negative center note marks a sample at the PS1 rate (scaled by 0x10f4a/0x10000).
 // @gow1 003ddf80 @gow2 00448250
 u16 tone_note_to_pitch(s8 center_note, s8 center_fine, u16 note, s16 fine) {
     if (center_note >= 0) return note_to_pitch(u16(s16(center_note)), u16(s16(center_fine)), note, fine);
     u16 p = note_to_pitch(u16(s16(s8(-center_note))), u16(s16(center_fine)), note, fine);
-    return u16((u32(p) * 0x10f4au) >> 16);   // 32-bit product (mullw): wraps for p above 0xf162
+    return u16((u32(p) * 0x10f4au) >> 16);
 }
 
 // @gow1 003de020 @gow2 004482f0
@@ -195,7 +182,6 @@ void release_voice(s32 v) {
 // @gow1 003de350 @gow2 00448620
 void unlock_voices() { tick_unlock(); }
 
-// Stops the voice in the synth, frees it and takes it out of the started-voice list (its next link is left).
 // @gow1 003de378 @gow2 00448648 @gow1 003de438 @gow2 00448708
 void free_voice(s32 v) {
     synth_voice_stop(v);
@@ -215,14 +201,13 @@ void free_voice(s32 v) {
     }
 }
 
-// Kills the allocated or started voices that were started for object (Voice::_50).
 // @gow1 003de440 @gow2 00448710
 void kill_voices_of(const void* object, s32 call_back) {
     tick_lock();
     for (s32 v = 0; v < kNumVoices; v++) {
         Voice& vo = g_voices[v];
         s32 state = vo.state;
-        if (u32(state - 1) > 1) continue;   // only kVoicePlaying, kVoiceAllocated
+        if (u32(state - 1) > 1) continue;
         if (vo._50.get() != object) continue;
         if (call_back && state == kVoicePlaying && vo.callback) vo.callback(v, vo.owner.get(), kVoiceKilled);
         vo.callback = nullptr;
@@ -256,7 +241,6 @@ void kill_voices(const VoiceFlags* voices, s32 call_back) {
     tick_unlock();
 }
 
-// A released voice fell silent (sound_tick; called with the tick lock held).
 // @gow1 003de7e0 @gow2 00448ab0
 void voice_ended(s32 v) {
     Voice& vo = g_voices[v];
@@ -317,8 +301,6 @@ u32 voice_age(s32 v) {
     return u32(get_tick()) - u32(g_voices[v].start_tick);
 }
 
-// Takes a voice of the range: a free one, else steals the lowest-priority (then oldest) voice that is
-// neither reserved nor locked, if its priority is not above the caller's (and not above 0x7d).
 // @gow1 003debb8 @gow2 00448e88 @gow1 003defa0 @gow2 00449270
 s32 alloc_voice(s32 range, s32 priority, s32 locked) {
     if (range > 0x1f) range = 0x1f;
@@ -381,7 +363,6 @@ s32 reserve_voice(s32 range, s32 priority) {
     return v;
 }
 
-// Marks the voice started and appends it to the started-voice list (error 0x52 if it is already there).
 // @gow1 003df038 @gow2 00449308
 void link_started_voice(s32 v) {
     Voice* vo = &g_voices[v];
@@ -496,15 +477,13 @@ void flush_key_ons() {
         if (!(g_voices_key_on.bits[w] & bit)) continue;
         g_voices_released.bits[w] &= ~bit;
         g_voices_keyed_on.bits[w] |= bit;
-        synth_voice_key_off(v);   // key off first: a voice keyed on again restarts
+        synth_voice_key_off(v);
         synth_voice_key_on(v);
     }
     for (int i = 0; i < 6; i++) g_voices_key_on.bits[i] = 0;
     tick_unlock();
 }
 
-// Hands the effect list's positions/ranges to the synth, except those the handler set itself
-// (set_by_handler = Handler::flags_3d: bits 0..3 the positions, bit 4 the range).
 // @gow1 003df7a0 @gow2 00449a70
 void apply_voice_fx(s32 v, const VoiceFx* fx, u32 set_by_handler) {
     for (; fx->type != 0; fx = reinterpret_cast<const VoiceFx*>(reinterpret_cast<const u8*>(fx) + s32(fx->size))) {
@@ -531,9 +510,6 @@ void apply_voice_fx(s32 v, const VoiceFx* fx, u32 set_by_handler) {
     }
 }
 
-// Starts an allocated voice: its tone's sample, pitch, the owner's 3D parameters and the envelope go to
-// the synth, then the voice is queued for key-on and linked into the started-voice list.
-// Noise voices (noise != 0) only get a noise clock from the center note and the pitch bend.
 // @gow1 003df8e8 @gow2 00449bb8
 void start_voice(s32 v, s32 noise, const VoiceFx* fx) {
     tick_lock();
@@ -577,4 +553,4 @@ void start_voice(s32 v, s32 noise, const VoiceFx* fx) {
     tick_unlock();
 }
 
-}  // namespace gowc::snd
+}

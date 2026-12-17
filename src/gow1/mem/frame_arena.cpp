@@ -1,18 +1,17 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P24): frame arenas (see frame_arena.h).
 #include "gow1/mem/frame_arena.h"
 
 #include "gow1/mem/heap.h"
 #include "gow1/render/vif_packet.h"
 
 extern "C" {
-extern gowc::u8 g_006d2120[0x14];   // list head {next, prev}, then three arenas
+extern gowc::u8 g_006d2120[0x14];
 }
 
 namespace gowc::mem {
 
 namespace {
 
-struct ListNode {          // node of g_frame_arenas (from the 12-byte pool)
+struct ListNode {
     bep<ListNode> next;
     bep<ListNode> prev;
     bep<FrameArenaEntry> entry;
@@ -21,16 +20,15 @@ struct ListNode {          // node of g_frame_arenas (from the 12-byte pool)
 ListNode* list_head() { return reinterpret_cast<ListNode*>(g_006d2120); }
 bep<Arena>& list_arena(u32 off) { return *reinterpret_cast<bep<Arena>*>(g_006d2120 + off); }
 
-void arena_construct(Arena* a) {   // inlined in every creator
+void arena_construct(Arena* a) {
     a->flags = 0;
     for (auto& m : a->marks) m = -1;
     a->_648 = 0;
     a->_650 = 0;
 }
 
-}  // namespace
+}
 
-// ---- Arena (vtable 0x4d4988)
 // @gow1 003819b4 @gow2 00418b54
 void arena_dtor(Arena* a) {
     a->vt = &g_arena_vt;
@@ -45,19 +43,16 @@ void arena_destroy(Arena* a) {
 void arena_swap(Arena*) {}
 const ArenaVt g_arena_vt = {arena_dtor, arena_destroy, arena_swap};   // @gow1 004d4988 @gow2 005156a0
 
-// ---- DoubleArena (vtable 0x4d5288)
 // @gow1 00170694 @gow2 00266454
 void double_arena_swap(DoubleArena* a) {
     const u32 n = a->half_words;
     u8* base = a->base;
-    // what the ending frame left unused (in words): measured from lo_start and from the half's top
     s32 low = a->half ? s32(a->lo_start.get() - base) : s32(a->lo_start.get() - (base + n * 4));
     u8* half_end = base + (a->half ? n * 4 : n * 8);
     s32 high = s32(half_end - a->hi.get());
     u32 total = u32((high >> 2) + (low >> 2));
     a->free_words = total;
     if (u32(a->max_free_words) < total) a->max_free_words = total;
-    // flip to the other half
     u8* start = base + (a->half ? n * 4 : 0);
     a->half = 1 - u32(a->half);
     a->hi = start + n * 4;
@@ -75,7 +70,6 @@ void double_arena_destroy(Arena* a) {
 const ArenaVt g_double_arena_vt = {   // @gow1 004d5288 @gow2 00516000
     double_arena_dtor, double_arena_destroy, reinterpret_cast<void (*)(Arena*)>(double_arena_swap)};
 
-// ---- DoubleArenaStats (vtable 0x4d7840): measures the frame's use before swapping
 // @gow1 003a67cc @gow2 00435c38
 void double_arena_stats_swap(Arena* self) {
     auto* a = static_cast<DoubleArenaStats*>(self);
@@ -98,8 +92,6 @@ void double_arena_stats_destroy(Arena* a) {
 const ArenaVt g_double_arena_stats_vt = {   // @gow1 004d7840 @gow2 00517f40
     double_arena_stats_dtor, double_arena_stats_destroy, double_arena_stats_swap};
 
-// ---- registration: the list stays sorted by priority; a new entry goes before the first entry whose
-// priority is not lower
 // @gow1 001dcfac @gow2 002d5d20
 void frame_arena_register(FrameArenaEntry* e) {
     ListNode* head = list_head();
@@ -114,16 +106,16 @@ void frame_arena_register(FrameArenaEntry* e) {
     prev->next = node;
 }
 
-void double_arena_setup(DoubleArena* a, u32 size) {   // inlined in its creators
+void double_arena_setup(DoubleArena* a, u32 size) {
     arena_construct(a);
     const u32 bytes = size & ~0x3fu;
     u8* buf = static_cast<u8*>(heap_alloc(heap_current(), (bytes * 2) & ~0x7fu, 0x40));
     a->base = buf;
     a->flags = u32(a->flags) | kArenaOwnsBuffer;
-    a->hi = buf + bytes * 2;      // the Arena constructor sees the whole buffer...
+    a->hi = buf + bytes * 2;
     a->lo_start = buf;
     a->lo = buf;
-    a->vt = &g_double_arena_vt;   // ...the DoubleArena starts in the first half
+    a->vt = &g_double_arena_vt;
     a->half = 1;
     a->hi = buf + (bytes >> 2) * 4;
     a->free_words = 0;
@@ -161,7 +153,6 @@ DoubleArena* frame_arena_create(u32 size, u32 priority, void (*cb)(), u32 arg) {
     return a;
 }
 
-// two swapped arenas with their per-frame callbacks, and one 5 KB arena that is not swapped
 // @gow1 001dd76c @gow2 002d64d8
 void frame_arenas_init() {
     list_arena(0x08) = frame_arena_create(0x200, 0, render::gs_frame_state_packet, 0);
@@ -178,4 +169,4 @@ void frame_arenas_init() {
     list_arena(0x10) = a;
 }
 
-}  // namespace gowc::mem
+}

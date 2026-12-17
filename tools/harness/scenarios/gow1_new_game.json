@@ -1,7 +1,4 @@
 {
-  // Launch GOW1 with deterministic fixed_step, wait for the title screen and
-  // renderer readiness, start a New Game, skip through the intro movies using
-  // frame waits, verify gameplay starts with hero_health > 0, take a shot, and stop.
   "name": "gow1 new game",
   "description": "Launch gow1, navigate title screen to New Game, skip intro movies, verify gameplay and capture a screenshot.",
   "game": "gow1",

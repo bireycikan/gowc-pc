@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath (0x307548..0x3184f8).
-//
-// Bluepoint's copy of TinyXPath on top of TinyXML. Expression values, the processor's action list, the
-// node-set, and the xpath_stream / lexer sit in this range. TinyXML itself is in src/gow1/xml (read-only
-// for the XPath code); ActionStore and TiXml* APIs are declared from tinyxml.h.
 #pragma once
 #include "gow1/xml/tinyxml.h"
 #include "gowc/types.h"
@@ -15,34 +10,31 @@ using gowc::xml::TiXmlAttribute;
 using gowc::xml::TiXmlElement;
 using gowc::xml::TiXmlNode;
 
-// expression content_type (expression +0x3c)
 enum ContentType : s32 {
     kContentBool = 0,
     kContentString = 1,
     kContentInt = 2,
     kContentDouble = 3,
     kContentNodeSet = 4,
-    kContentEmpty = 5,   // default in the processor's embedded result
+    kContentEmpty = 5,
 };
 
-// node_set: parallel arrays of node-or-attribute pointers and a per-slot "is attribute" byte
 struct NodeSet {
     be<u32> count;                         // 0x00
-    bep<bep<void>> nodes;                  // 0x04  TiXmlNode* or TiXmlAttribute*
-    bep<u8> is_attrib;                     // 0x08  0 = node, nonzero = attribute
+    bep<bep<void>> nodes;                  // 0x04
+    bep<u8> is_attrib;                     // 0x08
 };
 GOWC_SIZE(NodeSet, 0x0c);
 
-// one value on the expression stack (0x48 bytes; heap copies are linked through `next`)
 struct Expression {
-    StdString string_value;                // 0x00  (kContentString)
-    u8 bool_value;                         // 0x1c  (kContentBool)
+    StdString string_value;                // 0x00
+    u8 bool_value;                         // 0x1c
     u8 _pad_1d[3];
-    be<s32> int_value;                     // 0x20  (kContentInt)
-    be<f64> double_value;                  // 0x28  (kContentDouble)
-    NodeSet node_set;                      // 0x30  (kContentNodeSet)
+    be<s32> int_value;                     // 0x20
+    be<f64> double_value;                  // 0x28
+    NodeSet node_set;                      // 0x30
     be<s32> content_type;                  // 0x3c
-    bep<Expression> next;                  // 0x40  stack link
+    bep<Expression> next;                  // 0x40
     u8 _pad_44[4];
 };
 GOWC_SIZE(Expression, 0x48);
@@ -53,10 +45,9 @@ struct ExpressionStack {
 };
 GOWC_SIZE(ExpressionStack, 0x08);
 
-// xpath_stream base (built by stream_construct 0x3114f0); fields used by the processor follow at +0x20
 struct XPathStream {
     bep<const void> vt;                    // 0x00
-    be<u32> xpath_len;                     // 0x04  strlen(xpath)+1
+    be<u32> xpath_len;                     // 0x04
     bep<char> xpath_buf;                   // 0x08
     bep<char> xpath_cur;                   // 0x0c
     bep<char> xpath_end;                   // 0x10
@@ -67,18 +58,15 @@ struct XPathStream {
 };
 GOWC_SIZE(XPathStream, 0x20);
 
-// xpath_processor : xpath_stream
 struct XPathProcessor {
     XPathStream stream;                    // 0x00
     ExpressionStack stack;                 // 0x20
     ActionStore actions;                   // 0x28
-    bep<TiXmlNode> absolute_root;          // 0x38  synthetic <root> wrapper (see processor_tree_prepare)
+    bep<TiXmlNode> absolute_root;          // 0x38
     bep<TiXmlNode> context_node;           // 0x3c
-    Expression result;                     // 0x40..0x87 (type at +0x7c, node_set at +0x70)
-    // +0x80 is result.next; the constructor stores the context "is attribute" flag in its low byte
-    // +0x84..+0x8c temporarily hold the real root's parent/prev/next while the wrapper is linked
+    Expression result;                     // 0x40
     u8 _pad_88[8];
-    bep<TiXmlNode> root_node;              // 0x90  caller-supplied document / start node
+    bep<TiXmlNode> root_node;              // 0x90
 };
 GOWC_OFFSET(XPathProcessor, stack, 0x20);
 GOWC_OFFSET(XPathProcessor, actions, 0x28);
@@ -103,14 +91,13 @@ GOWC_OFFSET(NodeSet, nodes, 0x04);
 GOWC_OFFSET(NodeSet, is_attrib, 0x08);
 #pragma clang diagnostic pop
 
-// ---- expression stack (unit 133)
-void expression_stack_construct(ExpressionStack* self);                         // 0x30f390 / 0x30f3a0
+void expression_stack_construct(ExpressionStack* self);                         // 0x30f390
 Expression* expression_stack_at(ExpressionStack* self, u32 index);              // 0x30f3b0
 Expression* expression_stack_top(ExpressionStack* self);                        // 0x30f4a4
 s32 expression_stack_top_as_int(ExpressionStack* self);                         // 0x30f508
 void expression_stack_pop(ExpressionStack* self);                               // 0x30f584
 void expression_stack_pop_n(ExpressionStack* self, s32 n);                      // 0x30f6b8
-void expression_stack_clear(ExpressionStack* self);                             // 0x30f718 / 0x30f76c
+void expression_stack_clear(ExpressionStack* self);                             // 0x30f718
 NodeSet* expression_stack_pop_node_set(NodeSet* out, ExpressionStack* self);    // 0x30f7c4
 u8 expression_stack_pop_bool(ExpressionStack* self);                            // 0x30f894
 s32 expression_stack_pop_int(ExpressionStack* self);                            // 0x30f938
@@ -120,11 +107,10 @@ void expression_stack_push_int(ExpressionStack* self, s32 value, const char* nam
 void expression_stack_push_bool(ExpressionStack* self, u8 value);               // 0x311284
 void expression_stack_push_string(ExpressionStack* self, const StdString* value); // 0x3109c4
 
-// ---- node_set (unit 137)
 void node_set_dump(NodeSet* self);                                              // 0x316088
 void node_set_sort_by_document_order(NodeSet* self);                            // 0x3161d8
 void node_set_add(NodeSet* self, void* node_or_attrib, u8 is_attrib);            // 0x316314
-NodeSet* node_set_copy(NodeSet* dst, const NodeSet* src);                       // 0x316494 / 0x316a20 / 0x316ad0
+NodeSet* node_set_copy(NodeSet* dst, const NodeSet* src);                       // 0x316494
 void node_set_add_children(NodeSet* self, TiXmlNode* parent, const char* name); // 0x31655c
 void node_set_add_descendants(NodeSet* self, TiXmlNode* parent, const char* name); // 0x3166d8
 s32 node_set_compare(const void* a, const void* b);                             // 0x3166a0
@@ -135,7 +121,6 @@ StdString* node_set_to_string(StdString* out, const NodeSet* self);             
 void node_set_add_following(NodeSet* self, TiXmlNode* node, const StdString* name); // 0x317584
 void node_set_add_child_elements(NodeSet* self, TiXmlNode* node);                   // 0x31784c
 
-// ---- xpath_processor small ops (unit 132)
 void processor_op_mul_div_mod(XPathProcessor* self, Expression** args, s32 op);  // 0x307548
 void processor_op_subtract(XPathProcessor* self, Expression** args);            // 0x3076ec
 void processor_op_add(XPathProcessor* self, Expression** args);                 // 0x3077e0
@@ -163,10 +148,9 @@ StdString* string_from_double(StdString* out, f64 value);                       
 StdString* string_from_int(StdString* out, s32 value);                          // 0x315b44
 u8 node_set_contains(const NodeSet* self, void* node);                          // 0x315f60
 void processor_equal_nodeset(XPathProcessor* self, Expression* ns_expr, Expression* other); // 0x30a0b8
-void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpath); // 0x308738 / 0x309cd4
-void stream_construct(XPathStream* self, const char* xpath);                    // 0x3114f0 / 0x311654
+void processor_construct(XPathProcessor* self, TiXmlNode* root, const char* xpath); // 0x308738
+void stream_construct(XPathStream* self, const char* xpath);                    // 0x3114f0
 
-// TinyXPath xpath_construct rule ids (lex_util.h) - action_store.action values
 enum XPathConstruct : s32 {
     kXcUnknown = 0,
     kXcLocationPath = 1,
@@ -220,7 +204,6 @@ void processor_tree_prepare(XPathProcessor* self);                              
 xml::StdString* expression_stack_pop_string(xml::StdString* out, ExpressionStack* self); // 0x30f9dc
 void expression_stack_push_node_set(ExpressionStack* self, const NodeSet* src);          // 0x310278
 
-// token_syntax_decoder (token list + current + recursion); layout in stream_grammar.cpp
 struct TokenSyntaxDecoder;
 bool token_recognize(TokenSyntaxDecoder* decoder, s32 rule, bool o_final);  // 0x311880
 void stream_syntax_decode(void* decoder);                                  // 0x313eec
@@ -229,15 +212,13 @@ bool lex_is_axis_name(s32 lex);                                            // 0x
 s32 lex_class_from_byte(u32 ch);                                           // 0x314cc0
 const char* lex_string_from_id(u32 lex);                                   // 0x3149d8
 
-// Expression value converters just past the TinyXPath range (defined in src/sdk/ps3std/xpath_expr_convert.cpp).
 xml::StdString* expression_to_string(xml::StdString* out, Expression* e);   // 0x3184f8
 f64 expression_to_double(Expression* e);                                     // 0x3190e4
 s32 expression_to_int(Expression* e);                                        // 0x319218
 u8 expression_to_bool(Expression* e);                                        // 0x319338
 
-}  // namespace gowc::xpath
+}
 
-// TinyXPath helpers the linker put in the C++-library range (defined in src/sdk/ps3std/).
 namespace gowc::ps3std {
 void node_set_add_if_named(xpath::NodeSet* ns, xml::TiXmlNode* node, xml::StdString* name);   // 0x443bf8
 void expression_copy(xpath::Expression* dst, xpath::Expression* src);                        // 0x443d40
@@ -245,4 +226,4 @@ void expression_destruct(xpath::Expression* e);                                 
 f64 ceil_d(f64 x);                                                                           // 0x319584
 f64 floor_d(f64 x);                                                                          // 0x31967c
 void qsort_wrap(void* base, u32 n, u32 width, int (*cmp)(const void*, const void*));         // 0x31e874
-}  // namespace gowc::ps3std
+}

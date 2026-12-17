@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: small shared_ptr+flag helpers used by the
-// assets TU (copies / swaps / less / equal). Layout: {px, pn, flag0, flag1}.
 #include "gow1/assets/shared_handle.h"
 
 #include <cstdint>
@@ -68,4 +66,4 @@ u8 shared_handle_px_equal(const SharedHandle* a, const SharedHandle* b) {
     return a->px.get() == b->px.get();
 }
 
-}  // namespace gowc::assets
+}

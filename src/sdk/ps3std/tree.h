@@ -1,14 +1,3 @@
-// SuperMedo God of War Collection PC - the PS3 C++ library (Dinkumware, statically linked): the red-black
-// tree behind std::map / std::set (<xtree>), on PS3-layout nodes in game memory.
-//
-// Layout (GCC, 32-bit pointers):
-//   tree:  +0 allocator (empty, padded) | +4 head node pointer | +8 size                         (12 bytes)
-//   node:  +0 left | +4 parent | +8 right | +0xc value (+0x10 for an 8-byte aligned value) | then color
-//          (u8, 0 red / 1 black), isnil (u8)
-// The head node is the sentinel: isnil = 1, black; head->parent = root, head->left = leftmost,
-// head->right = rightmost; every leaf link points at the head. Empty: all three point at the head.
-// The algorithms are Dinkumware's (_Insert / erase / _Lrotate / _Rrotate / _Erase), so trees built here
-// have the same shape as the game's.
 #pragma once
 #include <utility>
 
@@ -32,8 +21,6 @@ struct DefaultLess {
     bool operator()(const A& a, const B& b) const { return a < b; }
 };
 
-// V is the stored value; KeyOf(const V&) returns the key, compared with Less (operator< by default).
-// Values are copy-constructed into new nodes (allocator::construct).
 template <class V, class KeyOf, class Less = DefaultLess>
 struct Tree {
     using Node = TreeNode<V>;
@@ -46,7 +33,6 @@ struct Tree {
     static Key key(const Node* n) { return KeyOf{}(n->value); }
     Node* root() const { return head->parent; }
 
-    // the constructor: _Buyheadnode (black, isnil) linked to itself
     void construct() {
         Node* h = allocate<Node>(1);
         h->left = nullptr; h->parent = nullptr; h->right = nullptr;
@@ -56,7 +42,6 @@ struct Tree {
         h->parent = h; h->left = h; h->right = h;
     }
 
-    // the destructor: erase every node, free the head
     void destruct() {
         Node* h = head;
         erase_subtree(h->parent);
@@ -66,7 +51,7 @@ struct Tree {
         size = 0;
     }
 
-    void erase_subtree(Node* n) {   // _Erase: right subtrees recursively, left iteratively
+    void erase_subtree(Node* n) {
         while (!n->isnil) {
             erase_subtree(n->right);
             Node* l = n->left;
@@ -99,7 +84,7 @@ struct Tree {
 
     static Node* min(Node* n) { while (!n->left->isnil) n = n->left; return n; }
     static Node* max(Node* n) { while (!n->right->isnil) n = n->right; return n; }
-    static Node* next(Node* n) {   // iterator ++
+    static Node* next(Node* n) {
         if (n->isnil) return n;
         if (!n->right->isnil) return min(n->right);
         Node* p;
@@ -130,7 +115,6 @@ struct Tree {
         w->parent = p;
     }
 
-    // _Insert(addleft, where, value): links a new red node under `where` and rebalances
     Node* insert_at(bool addleft, Node* where, const V& v) {
         if (max_size<V>() - 1 <= u32(size)) throw_length_error("map/set<T> too long");
         Node* h = head;
@@ -174,7 +158,6 @@ struct Tree {
         return n;
     }
 
-    // insert(value) for unique keys: the node holding the key (existing or new)
     Node* insert_unique(const V& v) {
         const Key k = KeyOf{}(v);
         Node* where = head;
@@ -192,7 +175,6 @@ struct Tree {
         if (Less{}(key(prev), k)) return insert_at(addleft, where, v);
         return prev;
     }
-    // insert(value) for equal keys (multimap / multiset): after the last node with an equal key
     Node* insert_equal(const V& v) {
         const Key k = KeyOf{}(v);
         Node* where = head;
@@ -204,7 +186,7 @@ struct Tree {
         }
         return insert_at(addleft, where, v);
     }
-    Node* prev_node(Node* n) const {   // iterator --
+    Node* prev_node(Node* n) const {
         if (n->isnil) return n->right;
         if (!n->left->isnil) return max(n->left);
         Node* p;
@@ -212,7 +194,6 @@ struct Tree {
         return n->isnil ? n : p;
     }
 
-    // erase(where): unlinks and frees one node, returns its successor
     Node* erase(Node* erased) {
         Node* h = head;
         Node* succ = next(erased);
@@ -223,7 +204,7 @@ struct Tree {
         else if (p->right->isnil) fix = p->left;
         else { p = succ; fix = p->right; }
 
-        if (p == erased) {   // at most one child
+        if (p == erased) {
             fixparent = erased->parent;
             if (!fix->isnil) fix->parent = fixparent;
             if (root() == erased) h->parent = fix;
@@ -231,7 +212,7 @@ struct Tree {
             else fixparent->right = fix;
             if (h->left == erased) h->left = fix->isnil ? fixparent : min(fix);
             if (h->right == erased) h->right = fix->isnil ? fixparent : max(fix);
-        } else {             // two children: the successor takes its place
+        } else {
             erased->left->parent = p;
             p->left = erased->left;
             if (p == erased->right) {
@@ -296,7 +277,6 @@ struct Tree {
         return succ;
     }
 
-    // erase(first, last); a full range clears the tree
     void erase(Node* first, Node* last) {
         if (first == head->left && last == head) {
             erase_subtree(head->parent);
@@ -306,7 +286,6 @@ struct Tree {
         }
         while (first != last) first = erase(first);
     }
-    // erase(key): the number of nodes erased
     u32 erase_key(const Key& k) {
         Node* first = lower_bound(k);
         Node* last = upper_bound(k);
@@ -317,7 +296,6 @@ struct Tree {
     }
 };
 
-// std::map<K, M>: value = pair<const K, M>
 template <class K, class M>
 struct MapPair {
     K first;
@@ -332,4 +310,4 @@ struct MapKeyOf {
 template <class K, class M>
 using Map = Tree<MapPair<K, M>, MapKeyOf<K, M>>;
 
-}  // namespace gowc::ps3std
+}

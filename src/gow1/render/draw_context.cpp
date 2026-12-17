@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the renderer's draw context (see draw_context.h).
 #include "gow1/render/draw_context.h"
 
 #include "gow1/engine/stopwatch.h"
@@ -12,7 +11,7 @@
 #include "gow1/render/shared_count.h"
 
 extern "C" {
-extern gowc::u8 g_006d3158[];   // the renderer's "none" handle pair
+extern gowc::u8 g_006d3158[];
 }
 
 namespace gowc::render {
@@ -64,7 +63,6 @@ void handle_pool_construct(HandlePool* p) {
         p->slots.push_back(s);
     }
 
-    // every slot starts on the free list, in order
     for (u32 i = 0; i < kHandleSlots; ++i) {
         auto* n = static_cast<HandleNode*>(mem::alloc(sizeof(HandleNode)));
         HandleNode* first = head->list.get();
@@ -81,7 +79,7 @@ void handle_pool_construct(HandlePool* p) {
     }
 }
 
-// @gow1 001ffc44 @gow2 0015933c @gow2 00159420  @gow1 001ffd28
+// @gow1 001ffc44 @gow2 0015933c @gow2 00159420 @gow1 001ffd28
 void draw_context_construct(DrawContext* c) {
     handle_pool_construct(c);
     c->clear_color = 0xff000000;
@@ -125,10 +123,10 @@ void handle_node_destroy(HandleNode* n) {
     mem::free_checked(n);
 }
 
-}  // namespace
+}
 
-// @gow1 001fdfb0 @gow2 00157000  none targets, the shader cache, the quad, then the vectors and the handle pool
-// @gow1 001fd8b4 @gow2 001576e4  unused clone (the renderer state's object at R+0x34664)
+// @gow1 001fdfb0 @gow2 00157000
+// @gow1 001fd8b4 @gow2 001576e4
 void draw_context_destruct(DrawContext* c) {
     RenderTargets none{};
     none.zmin = 0.0f;
@@ -183,8 +181,7 @@ void draw_context_destruct(DrawContext* c) {
     c->slots.end = nullptr;
 }
 
-// @gow1 003b02a8 @gow2 003bb458  vector<DrawContextRef>::insert(where, val): _Insert_n(where, 1, val) (inlined), the
-// iterator at the same offset returned
+// @gow1 003b02a8 @gow2 003bb458
 DrawContextRef* draw_ref_vec_insert(DrawContextRef** out, ps3std::vector<DrawContextRef>* v, DrawContextRef* where,
                                     const DrawContextRef* val) {
     const u32 off = v->size() == 0 ? 0 : u32(where - v->begin_ptr());
@@ -200,7 +197,7 @@ void draw_context_hold(DrawContext* c, u32 id, void* px) {
     e.obj.px = px;
     e.obj.pn = shared_count_new(px, &g_shared_count_ptr_vt7);
     DrawContextRef* at;
-    draw_ref_vec_insert(&at, &c->_30, c->_30.end_ptr(), &e);   // push_back
+    draw_ref_vec_insert(&at, &c->_30, c->_30.end_ptr(), &e);
 }
 
 // @gow1 001fe3c8 @gow2 00157af8
@@ -221,16 +218,15 @@ void draw_context_drop(DrawContext* c, u32 id) {
     }
 }
 
-// @gow1 001fd314 @gow2 0015694c  a frame starts: the context's counters cleared, the default RSX state
+// @gow1 001fd314 @gow2 0015694c
 void draw_context_begin_frame(DrawContext* c) {
-    // (the PS3 copies a stack block whose first 0x20 bytes are cleared: view_time and draws get stack garbage)
     draw_context_clear_counters(c);
     gfx_frame_state(g_gfx);
     if (c->show_grid)
         debug_grid(g_debug_lines.get(), s32(c->grid_extent), &c->color_dark, &c->color_mid, &c->color_white);
 }
 
-// @gow1 001fcb64 @gow2 0015619c  the frame's drawing ends: the end callbacks
+// @gow1 001fcb64 @gow2 0015619c
 void draw_context_end_frame(DrawContext* c) {
     engine::Stopwatch total, callbacks;
     engine::stopwatch_construct(&total);
@@ -245,20 +241,20 @@ void draw_context_end_frame(DrawContext* c) {
 // @gow1 001fd0a0 @gow2 001566d8
 void draw_context_flip(DrawContext*) { gfx_flip(g_gfx); }
 
-// @gow1 001fd074 @gow2 001566ac  the frame flipped, then the CPU waits for the RSX back end
+// @gow1 001fd074 @gow2 001566ac
 void draw_context_flip_and_wait(DrawContext*) { gfx_flip_and_wait(g_gfx); }
 
-// @gow1 001fca8c @gow2 001560c4  the view being drawn
+// @gow1 001fca8c @gow2 001560c4
 void draw_context_set_view(DrawContext* c, SceneView* view) { c->view = view; }
 
-// @gow1 001fcb14 @gow2 0015614c  the view is done: its time (since sw started) added to view_time
+// @gow1 001fcb14 @gow2 0015614c
 void draw_context_end_view(DrawContext* c, const engine::Stopwatch* sw) {
     c->view = nullptr;
     const f32 t = c->view_time;
     c->view_time = t + engine::stopwatch_elapsed(sw);
 }
 
-// @gow1 001fd7ec @gow2 00156f38  a whole draw list for a view, timed into view_time
+// @gow1 001fd7ec @gow2 00156f38
 void draw_context_draw_list(DrawContext* c, SceneView* view, DrawList* list, u32 flags, Shader* shader) {
     engine::Stopwatch sw;
     engine::stopwatch_construct(&sw);
@@ -269,8 +265,7 @@ void draw_context_draw_list(DrawContext* c, SceneView* view, DrawList* list, u32
     c->view_time = t + engine::stopwatch_elapsed(&sw);
 }
 
-// @gow1 001fd0cc @gow2 00156704  spins until every node's slot 0x14 says ready; the time spent waiting (from the first
-// unready pass) and in total are added to the frame's counters
+// @gow1 001fd0cc @gow2 00156704
 void draw_context_wait_nodes(DrawContext* c, const ps3std::vector<bep<RenderNode>>* nodes) {
     engine::Stopwatch total, wait;
     engine::stopwatch_construct(&total);
@@ -286,11 +281,11 @@ void draw_context_wait_nodes(DrawContext* c, const ps3std::vector<bep<RenderNode
         if (unready == 0) break;
         if (!waited) {
             waited = true;
-            engine::stopwatch_construct(&wait);   // PS3: stopwatch_reset 0x272ef0 (the same once constructed)
+            engine::stopwatch_construct(&wait);
         }
     }
     if (waited) c->node_wait_time = f32(c->node_wait_time) + engine::stopwatch_elapsed(&wait);
     c->node_check_time = f32(c->node_check_time) + engine::stopwatch_elapsed(&total);
 }
 
-}  // namespace gowc::render
+}

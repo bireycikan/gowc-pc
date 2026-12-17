@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: trophies. A thread ("BPETrophyInitThread") sets up the
-// sceNpTrophy context, then waits on an event queue: the game posts {0, id} to unlock trophy `id` (each one
-// at most once) and {1} to stop.
 #include "gow1/platform/trophy.h"
 
 #include <atomic>
@@ -14,7 +11,7 @@ namespace gowc::platform {
 
 namespace {
 
-constexpr u16 kTrophyModule = 0xf035;   // CELL_SYSMODULE_SYSUTIL_NP_TROPHY
+constexpr u16 kTrophyModule = 0xf035;
 constexpr s32 kInsufficientSpace = s32(0x80022910);
 constexpr s32 kEventCanceled = s32(0x80010013);
 constexpr u32 kTrophyCount = GOWC_PICK(36, 35);
@@ -22,7 +19,6 @@ constexpr u32 kTrophyCount = GOWC_PICK(36, 35);
 std::atomic<u32>& busy() { return reinterpret_cast<std::atomic<u32>&>(g_trophy.busy); }
 void set_busy(u32 v) { busy().store(v); }
 
-// the names the developers gave the trophies (debug only)
 const char* const kTrophyNames[kTrophyCount] = {   // @gow1 004d0448 @gow2 00510564
 #if GOWC_GAME == 2
     "Platinum",
@@ -100,7 +96,6 @@ const char* const kTrophyNames[kTrophyCount] = {   // @gow1 004d0448 @gow2 00510
 #endif
 };
 
-// the trophy pack's communication id and signature (0x4746a8, 0x4746b4)
 #if GOWC_GAME == 2
 const char kCommId[12] = "NPWR00951";
 #else
@@ -108,7 +103,7 @@ const char kCommId[12] = "NPWR00950";
 #endif
 extern "C" gowc::u8 g_004746b4[0xa0];
 
-}  // namespace
+}
 
 TrophyState g_trophy;            // @gow1 00562580 @gow2 0058e288
 TrophyStatus g_trophy_status = {-1, s32(0x80022902)};   // @gow1 0050e90c @gow2 0054ed34
@@ -116,7 +111,6 @@ TrophyStatus g_trophy_status = {-1, s32(0x80022902)};   // @gow1 0050e90c @gow2 
 // @gow1 000ff110 @gow2 00149534
 const char* trophy_name(s32 id) { return kTrophyNames[id]; }
 
-// sceNpTrophyRegisterContext's progress callback; stops the registration when the player quits the game
 // @gow1 000fdc9c @gow2 0014827c
 static s32 trophy_status(u32, s32 status, s32, s32, void*) {
     if (g_trophy_status.status != status) g_trophy_status.status = status;
@@ -130,7 +124,6 @@ static s32 trophy_status(u32, s32 status, s32, s32, void*) {
 // @gow1 000fdce4 @gow2 001482c4
 bool trophy_initializing() { return busy().load() == 1; }
 
-// in KB
 // @gow1 000fdd28 @gow2 00148308
 s32 trophy_required_space_kb() { return s32((u64(g_trophy.required_space) + 0x3ff) >> 10); }
 
@@ -140,7 +133,6 @@ s32 trophy_register_result() { return g_trophy_status.register_result; }
 // @gow1 000fdd50 @gow2 00148330
 void trophy_disable() { g_trophy.disabled = 1; }
 
-// asks the thread to unlock trophy `id` (once); while it is still starting up the request waits in the queue
 // @gow1 000fdd60 @gow2 00148340
 void trophy_unlock(s32 id) {
     if (g_trophy.disabled) return;
@@ -230,7 +222,6 @@ void trophy_init() {
     sys_ppu_thread_create(&t.thread, trophy_thread, 0, 0x3e9, 0x8000, 1, "BPETrophyInitThread");
 }
 
-// waits for the start-up, then stops the thread and frees the queue and port
 // @gow1 000fe2b0 @gow2 001488bc
 void trophy_shutdown() {
     while (trophy_initializing()) sys_timer_usleep(1000);
@@ -243,4 +234,4 @@ void trophy_shutdown() {
     sys_event_port_destroy(t.port);
 }
 
-}  // namespace gowc::platform
+}

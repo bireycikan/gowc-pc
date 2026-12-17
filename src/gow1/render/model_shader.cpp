@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: model shaders and the device's shader cache (see
-// model_shader.h).
 #include "gow1/render/model_shader.h"
 
 #include <cstring>
@@ -27,12 +25,12 @@ void model_shader_destroy(Shader* self) {
     mem::free_checked(self);
 }
 
-}  // namespace
+}
 
-// @gow1 00212508 @gow2 0017ea60 @gow2 0017ea98  a model shader does nothing after a pass
+// @gow1 00212508 @gow2 0017ea60 @gow2 0017ea98
 void model_shader_end_pass(Shader*, s32, const DrawEntry*) {}
 
-// @gow1 003c3d68 @gow2 003da1d4 @gow2 003da1e4 @gow2 003da1ec @gow2 003da1f8  a model shader adds nothing to a sort key: the key of the entry (the u64 at data)
+// @gow1 003c3d68 @gow2 003da1d4 @gow2 003da1e4 @gow2 003da1ec @gow2 003da1f8
 u64 model_shader_sort_key(Shader*, u32 data, u64) { return u64(*ptr<be<u64>>(data)); }
 
 // @gow1 0020e6e4 @gow2 00164164
@@ -47,7 +45,7 @@ const ModelShaderVt g_model_shader_vt = {   // @gow1 004d80e8
     model_shader_can_merge,
 };
 
-// @gow1 00212704 @gow2 0017ecfc @gow2 0017ecc4  @gow1 0021273c
+// @gow1 00212704 @gow2 0017ecfc @gow2 0017ecc4 @gow1 0021273c
 void construct(ModelShader* self, const SharedPtr<ShaderEffect>& effect) {
     construct(static_cast<Shader*>(self), effect);
     self->vt = &g_model_shader_vt;
@@ -61,7 +59,6 @@ void shader_bake_parameters(Shader* self) {
         self->params_size[i] = 0;
         self->params[i] = nullptr;
     }
-    // the shared scratch buffer right after the common parameter hashes
     u8* scratch = reinterpret_cast<u8*>(&g_007d3200) + 0x98;
     for (u32 kind = 0; kind < 2; ++kind) {
         ConstWriter w;
@@ -79,7 +76,7 @@ ShaderCache* gfx_shader_cache(Gfx* g) {
     return reinterpret_cast<ShaderCache*>(&g->_0c0);
 }
 
-// @gow1 001f1a68 @gow2 0014b0a8  (the temporaries of insert(make_pair(key, weak_ptr(shared_ptr copy))) count as the PS3's do)
+// @gow1 001f1a68 @gow2 0014b0a8
 void gfx_add_shader(Gfx* g, const SharedPtr<Shader>* shader) {
     Shader* s = shader->px.get();
     ShaderEffect* effect = s->effect.px.get();
@@ -96,7 +93,7 @@ void gfx_add_shader(Gfx* g, const SharedPtr<Shader>* shader) {
         atomic_add(&pn->weak_count, 1);
     }
     ShaderCache* cache = gfx_shader_cache(g);
-    if (pn) atomic_add(&pn->weak_count, 1);   // the node's copy
+    if (pn) atomic_add(&pn->weak_count, 1);
     cache->insert_equal(entry);
     if (!pn) return;
     weak_release(pn);
@@ -104,4 +101,4 @@ void gfx_add_shader(Gfx* g, const SharedPtr<Shader>* shader) {
     shared_release(pn);
 }
 
-}  // namespace gowc::render
+}

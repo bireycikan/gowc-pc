@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: static initializer of boost::regex's memory block
-// cache (regex_support.cpp): construction does nothing; destruction frees every cached block.
 #include "gow1/assets/regex_support.h"
 #include "gow1/mem/heap.h"
 
@@ -19,4 +17,4 @@ void pool_static_init() { pool_init_and_destruction(1, 0xffff); }
 // @gow1 002d01f0 @gow2 001ef2b0
 void pool_static_term() { pool_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::assets
+}

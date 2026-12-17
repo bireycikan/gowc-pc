@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.client (HarnessClient and HarnessError)."""
 from __future__ import annotations
 
 import json
@@ -20,7 +19,6 @@ from gowc_harness.mock_game import MEM_BASE, MockGame
 
 
 def _start_raw_server(handler):
-    """Start a tiny single-accept TCP server for protocol edge-case tests."""
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.bind(("127.0.0.1", 0))
     srv.listen(4)
@@ -133,7 +131,6 @@ class TestHarnessClient(unittest.TestCase):
             self.assertIn("unknown command: no_such_command", str(ctx.exception))
             self.assertIsInstance(ctx.exception.reply, dict)
             self.assertFalse(ctx.exception.reply["ok"])
-            # Connection remains usable after a protocol-level error.
             self.assertTrue(c.ping()["pong"])
 
     def test_connection_refused(self) -> None:
@@ -161,7 +158,6 @@ class TestHarnessClient(unittest.TestCase):
             except OSError:
                 pass
 
-        # 1. _timeout is honored and NOT sent over the wire.
         port1, t1 = _start_raw_server(_slow_server)
         with HarnessClient(port=port1, timeout=5.0) as c:
             with self.assertRaises(HarnessError) as ctx:
@@ -171,7 +167,6 @@ class TestHarnessClient(unittest.TestCase):
         self.assertEqual(len(received), 1)
         self.assertNotIn("_timeout", received[0])
 
-        # 2. timeout_ms extends a tiny client timeout automatically.
         received.clear()
         port2, t2 = _start_raw_server(_slow_server)
         with HarnessClient(port=port2, timeout=0.05) as c:
@@ -180,14 +175,13 @@ class TestHarnessClient(unittest.TestCase):
         t2.join(timeout=2.0)
 
     def test_partial_line_and_multi_megabyte_reply(self) -> None:
-        big_payload = "A" * (2 * 1024 * 1024 + 1234)  # > 2 MiB
+        big_payload = "A" * (2 * 1024 * 1024 + 1234)
 
         def _chunked_server(conn: socket.socket) -> None:
             data = conn.recv(4096)
             req = json.loads(data.decode("utf-8").strip())
             reply = {"id": req["id"], "ok": True, "blob": big_payload}
             raw = (json.dumps(reply) + "\n").encode("utf-8")
-            # Send in small partial chunks, including split across header/body.
             step = 13107
             for i in range(0, len(raw), step):
                 conn.sendall(raw[i : i + step])
@@ -238,14 +232,12 @@ class TestHarnessClient(unittest.TestCase):
 
     def test_advance_uses_step_when_paused_and_wait_when_running(self) -> None:
         with HarnessClient(port=self.game.port) as c:
-            # While running -> uses wait
             r0 = c.status()
             w = c.advance(3, timeout_ms=2000)
             self.assertIn("timed_out", w)
             self.assertFalse(w["timed_out"])
             self.assertGreaterEqual(w["tick"], r0["tick"] + 3)
 
-            # While paused -> uses step
             p = c.pause()
             t0 = p["tick"]
             s = c.advance(5, timeout_ms=2000)
@@ -278,18 +270,16 @@ class TestHarnessClient(unittest.TestCase):
         port, thread = _start_raw_server(_slow_wait_server)
         with HarnessClient(port=port, timeout=0.05) as c:
             assert c._sock is not None
-            c._sock = _SpySocket(c._sock)  # type: ignore[assignment]
+            c._sock = _SpySocket(c._sock)
             reply = c.wait(frames=999999)
             self.assertTrue(reply["timed_out"])
         thread.join(timeout=2.0)
-        # Socket timeout must be extended past C++ wait's 30000 ms default (30s + grace = 35s).
         self.assertTrue(any(t is not None and t >= 35.0 for t in seen_timeouts), seen_timeouts)
 
     def test_reserved_keys_rejected_in_request_args(self) -> None:
         with HarnessClient(port=self.game.port) as c:
             with self.assertRaises(HarnessError):
                 c.request("ping", id=999)
-            # Connection remains usable after rejecting invalid args.
             self.assertTrue(c.ping()["pong"])
 
 

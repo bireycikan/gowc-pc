@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.mcp_server and the gowc-harness-mcp launcher."""
 from __future__ import annotations
 
 import base64
@@ -23,16 +22,11 @@ if _HARNESS_DIR not in sys.path:
 from gowc_harness import paths
 from gowc_harness.mcp_server import HarnessMCPServer, SUPPORTED_PROTOCOL_VERSIONS
 
-# Reuse BMP builder and PNG decoder from sibling test module.
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _TESTS_DIR not in sys.path:
     sys.path.insert(0, _TESTS_DIR)
 from test_png import decode_png, make_bmp, pattern_pixels
 
-
-# ---------------------------------------------------------------------------
-# Minimal fake TCP harness server & test TCP client (independent of mock_game/client)
-# ---------------------------------------------------------------------------
 
 class _FakeHarnessState:
     def __init__(self) -> None:
@@ -139,7 +133,6 @@ class _FakeHarnessState:
             game_path = req["path"]
             host_path = paths.to_host_path(game_path)
             w, h = self.shot_size
-            # Fast synthetic 32-bit BMP (small pattern tiled or uniform gradient).
             row = b"".join(struct.pack("<BBBB", x & 0xFF, (x * 3) & 0xFF, 0xCC, 0xFF) for x in range(w))
             pixel_data = row * h
             pixel_offset = 54
@@ -217,8 +210,6 @@ class _FakeHarnessState:
 
 
 class _FakeTCPHarnessServer:
-    """Minimal threaded TCP JSON-lines harness server for tests."""
-
     def __init__(self, state: _FakeHarnessState) -> None:
         self.state = state
 
@@ -257,8 +248,6 @@ class _FakeTCPHarnessServer:
 
 
 class _TestTCPClient:
-    """Small JSON-lines TCP client matching HarnessClient's contract for isolated tests."""
-
     def __init__(self, host: str, port: int, timeout: float = 10.0) -> None:
         self.host = host
         self.port = port
@@ -309,10 +298,6 @@ class _TestTCPClient:
         return self.request("wait", ticks=ticks, **extra)
 
 
-# ---------------------------------------------------------------------------
-# Fake injected sibling modules
-# ---------------------------------------------------------------------------
-
 class _FakeSymbolTable:
     def __init__(self, mapping: dict[str, int]) -> None:
         self._map = mapping
@@ -351,7 +336,6 @@ def _make_fake_runner_module() -> tuple[Any, list[tuple[str, dict[str, Any]]]]:
     mod = types.SimpleNamespace()
 
     def _build(targets=("gow1",), jobs=None, verbose=False) -> int:
-        # Intentionally print to stdout to verify MCP server redirects it away from JSON-RPC stdout.
         print("NOISY BUILD LOG")
         calls.append(("build", {"targets": targets, "jobs": jobs, "verbose": verbose}))
         return 0
@@ -394,10 +378,6 @@ def _make_fake_scenario_module(pass_result: bool = True) -> Any:
     return mod
 
 
-# ---------------------------------------------------------------------------
-# Helpers to drive HarnessMCPServer in-process
-# ---------------------------------------------------------------------------
-
 def _rpc_roundtrip(server: HarnessMCPServer, lines: list[str]) -> list[dict[str, Any]]:
     in_buf = io.StringIO("\n".join(lines) + "\n")
     out_buf = io.StringIO()
@@ -419,10 +399,6 @@ def _call_tool_msg(req_id: int, name: str, arguments: dict[str, Any] | None = No
         }
     )
 
-
-# ---------------------------------------------------------------------------
-# Test suite
-# ---------------------------------------------------------------------------
 
 class TestMCPServer(unittest.TestCase):
     def setUp(self) -> None:
@@ -474,7 +450,6 @@ class TestMCPServer(unittest.TestCase):
             ),
         ]
         replies = _rpc_roundtrip(server, lines)
-        # notifications/initialized must produce NO reply
         self.assertEqual([r["id"] for r in replies], [1, 2, 3])
 
         init1 = replies[0]["result"]
@@ -607,16 +582,14 @@ class TestMCPServer(unittest.TestCase):
         self.assertTrue(cmds[0][1]["append"])
         self.assertEqual(cmds[1][0], "status")
         self.assertEqual(cmds[2][0], "wait")
-        self.assertEqual(cmds[2][1]["ticks"], 12)  # ticks + 2
+        self.assertEqual(cmds[2][1]["ticks"], 12)
 
-        # Second call had wait=False, append=False, and default ticks=6
         self.assertEqual(cmds[3][0], "pad")
         self.assertEqual(cmds[3][1]["script"], "0+6:start")
         self.assertFalse(cmds[3][1]["append"])
         self.assertEqual(len(cmds), 4)
 
     def test_press_works_while_paused(self) -> None:
-        # Finding #7: gowc_press advances via step when paused instead of failing in wait.
         server = self._make_server()
         replies = _rpc_roundtrip(
             server,
@@ -628,7 +601,7 @@ class TestMCPServer(unittest.TestCase):
         self.assertFalse(replies[0]["result"]["isError"], replies[0])
         self.assertFalse(replies[1]["result"]["isError"], replies[1])
         body = json.loads(replies[1]["result"]["content"][0]["text"])
-        self.assertEqual(body["tick"], 108)  # 100 + (6 + 2)
+        self.assertEqual(body["tick"], 108)
         self.assertTrue(body["parked"])
         step_reqs = [r for r in self.state.requests if r["cmd"] == "step"]
         self.assertEqual(len(step_reqs), 1)
@@ -664,12 +637,10 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(meta["path"], os.path.abspath(save_path))
         self.assertEqual(meta["frame"], 51)
 
-        # Full-size PNG saved to save_path
         with open(save_path, "rb") as f:
             fw, fh, _ = decode_png(f.read())
         self.assertEqual((fw, fh), (1280, 720))
 
-        # Temporary BMP in shots_dir must be deleted
         leftover_bmps = [f for f in os.listdir(server.shots_dir) if f.endswith(".bmp")]
         self.assertEqual(leftover_bmps, [])
 
@@ -687,19 +658,16 @@ class TestMCPServer(unittest.TestCase):
             ],
         )
 
-        # 1: mem_read by symbol name
         self.assertFalse(replies[0]["result"]["isError"])
         mem_res = json.loads(replies[0]["result"]["content"][0]["text"])
         self.assertEqual(mem_res["addr"], "0x10a4f000")
         self.assertEqual(mem_res["hex"], "deadbeef")
         self.assertEqual(self.loaded_symbol_exes, ["/fake/build/gow1.exe"])
 
-        # 2: peek by hex address
         self.assertFalse(replies[1]["result"]["isError"])
         peek_res = json.loads(replies[1]["result"]["content"][0]["text"])
         self.assertEqual(peek_res["values"], [42, 42])
 
-        # 3-5: gowc_symbol modes
         sym_name = json.loads(replies[2]["result"]["content"][0]["text"])
         self.assertTrue(sym_name["found"])
         self.assertEqual(sym_name["addr"], "0x10a4f000")
@@ -711,7 +679,6 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(sym_addr["symbol"], "Hero::Update")
         self.assertEqual(sym_addr["offset"], 0x10)
 
-        # 6: missing symbol returns clean tool error
         self.assertTrue(replies[5]["result"]["isError"])
         self.assertIn("NoSuchSymbol", replies[5]["result"]["content"][0]["text"])
 
@@ -719,14 +686,12 @@ class TestMCPServer(unittest.TestCase):
         catalog_path = os.path.join(self.tmpdir.name, "env_catalog.json")
         server = self._make_server(env_catalog_path=catalog_path)
 
-        # Missing catalog is tolerated without error
         r_absent = _rpc_roundtrip(server, [_call_tool_msg(1, "gowc_env_catalog")])
         self.assertFalse(r_absent[0]["result"]["isError"])
         absent_data = json.loads(r_absent[0]["result"]["content"][0]["text"])
         self.assertFalse(absent_data["available"])
         self.assertEqual(absent_data["entries"], [])
 
-        # Write catalog and query with grep
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(
                 [
@@ -772,7 +737,6 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(custom_data["echo"], "bar")
 
     def test_connection_refused_and_reconnect_after_error(self) -> None:
-        # Allocate an unused port by binding and immediately closing a socket.
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind(("127.0.0.1", 0))
             dead_port = s.getsockname()[1]
@@ -800,7 +764,6 @@ class TestMCPServer(unittest.TestCase):
         msg = replies[0]["result"]["content"][0]["text"]
         self.assertIn("gowc_launch", msg)
         self.assertIn(str(dead_port), msg)
-        # Client must have been reset after first connection error and re-created on second call
         self.assertEqual(len(created), 2)
 
     def test_errors_unknown_tool_unknown_method_and_malformed_json(self) -> None:
@@ -815,17 +778,13 @@ class TestMCPServer(unittest.TestCase):
             ],
         )
         self.assertEqual(len(replies), 4)
-        # Malformed JSON -> -32700 Parse error, server continues running
         self.assertEqual(replies[0]["error"]["code"], -32700)
         self.assertIsNone(replies[0]["id"])
-        # Unknown method -> -32601 Method not found
         self.assertEqual(replies[1]["id"], 1)
         self.assertEqual(replies[1]["error"]["code"], -32601)
-        # Unknown tool -> CallToolResult with isError=True
         self.assertEqual(replies[2]["id"], 2)
         self.assertTrue(replies[2]["result"]["isError"])
         self.assertIn("gowc_nonexistent", replies[2]["result"]["content"][0]["text"])
-        # Subsequent valid request still succeeds
         self.assertEqual(replies[3]["id"], 3)
         self.assertEqual(replies[3]["result"], {})
 
@@ -869,7 +828,6 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(json.loads(replies[12]["result"]["content"][0]["text"])["next"], 2)
         self.assertTrue(json.loads(replies[15]["result"]["content"][0]["text"])["script_only"])
 
-        # Invalid wait combinations must return clean tool errors
         self.assertTrue(replies[16]["result"]["isError"])
         self.assertTrue(replies[17]["result"]["isError"])
 
@@ -919,7 +877,6 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f"stderr: {stderr}")
 
         replies = [json.loads(line) for line in stdout.splitlines() if line.strip()]
-        # 8 replies (notifications/initialized produces none)
         self.assertEqual(len(replies), 8)
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(replies[1]["result"], {})
@@ -928,7 +885,6 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(replies[4]["error"]["code"], -32601)
         self.assertFalse(replies[5]["result"]["isError"])
         self.assertTrue(replies[6]["result"]["isError"])
-        # Live gowc_status over real pipes + real HarnessClient (if client.py is present)
         if os.path.exists(os.path.join(_HARNESS_DIR, "gowc_harness", "client.py")):
             self.assertFalse(replies[7]["result"]["isError"], replies[7])
             status_body = json.loads(replies[7]["result"]["content"][0]["text"])
@@ -936,7 +892,6 @@ class TestMCPServer(unittest.TestCase):
             self.assertEqual(status_body["tick"], 100)
 
     def test_strict_tool_schemas_no_oneof_anyof_exclusivemin_or_bare_array(self) -> None:
-        # Finding #10: strict MCP validators reject oneOf/anyOf, exclusiveMinimum, and array without items.
         server = self._make_server()
         tools = server.list_tools()
 
@@ -966,7 +921,6 @@ class TestMCPServer(unittest.TestCase):
                 )
 
     def test_screenshot_default_max_width_is_640(self) -> None:
-        # Finding #16: default max_width lowered to 640 so 1920x1080 frames stay under 1 MB base64.
         self.state.shot_size = (1920, 1080)
         server = self._make_server()
         replies = _rpc_roundtrip(server, [_call_tool_msg(1, "gowc_screenshot")])
@@ -978,7 +932,6 @@ class TestMCPServer(unittest.TestCase):
         self.assertLess(len(res["content"][0]["data"]), 1024 * 1024)
 
     def test_symbol_offset_poke_ptr_and_unicode_superscript(self) -> None:
-        # Finding #6: symbol+/-offset, poke ptr symbol resolution, int addr leniency, and no crash on '²'.
         server = self._make_server()
         replies = _rpc_roundtrip(
             server,
@@ -1016,22 +969,18 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(call_req["addr"], "0x10012344")
         self.assertEqual(call_req["args"], ["0x10a4f008", -1])
 
-        # '²' must return a clean tool error, NOT "Internal error".
         self.assertTrue(replies[5]["result"]["isError"])
         err_text = replies[5]["result"]["content"][0]["text"]
         self.assertNotIn("Internal error", err_text)
         self.assertIn("unknown symbol", err_text)
 
-        # Finding #19: exe="" queries info.exe instead of failing on empty path.
         sym_res = json.loads(replies[6]["result"]["content"][0]["text"])
         self.assertTrue(sym_res["found"])
         self.assertEqual(sym_res["addr"], "0x10a4f000")
 
-        # Symbol table cached per exe path + mtime (loaded only once across all symbolic calls).
         self.assertEqual(len(self.loaded_symbol_exes), 1)
 
     def test_jsonrpc_notification_null_id_and_invalid_ids(self) -> None:
-        # Finding #19: notifications/* with id=null must produce no reply; invalid id types -> -32600.
         server = self._make_server()
         replies = _rpc_roundtrip(
             server,
@@ -1050,14 +999,12 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(replies[3], {"jsonrpc": "2.0", "id": "ok-id", "result": {}})
 
     def test_stale_socket_auto_reconnects_after_external_restart(self) -> None:
-        # Finding #19: if the server restarts externally, an already-open client transparently reconnects.
         calls_count = [0]
 
         class _FlakyOnceClient(_TestTCPClient):
             def request(self, cmd: str, **args: Any) -> dict[str, Any]:
                 calls_count[0] += 1
                 if calls_count[0] == 3:
-                    # Simulate external restart closing the previously-open socket.
                     raise ConnectionResetError("connection reset by peer")
                 return super().request(cmd, **args)
 
@@ -1076,11 +1023,9 @@ class TestMCPServer(unittest.TestCase):
         )
         self.assertFalse(replies[0]["result"]["isError"], replies[0])
         self.assertFalse(replies[1]["result"]["isError"], replies[1])
-        # Call 1 made 2 requests (info, status); Call 2 hit reset on info (#3), reconnected, retried info (#4) + status (#5).
         self.assertEqual(calls_count[0], 5)
 
     def test_ping_responds_during_long_build(self) -> None:
-        # Finding #19: long-running gowc_build must not block JSON-RPC ping responses.
         build_started = threading.Event()
         allow_build_finish = threading.Event()
         slow_runner = types.SimpleNamespace()
@@ -1105,7 +1050,6 @@ class TestMCPServer(unittest.TestCase):
         try:
             writer_f.write(_call_tool_msg(1, "gowc_build", {"targets": ["gow1"]}) + "\n")
             self.assertTrue(build_started.wait(timeout=3.0), "build did not start")
-            # Send ping while gowc_build is still blocked!
             writer_f.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "ping"}) + "\n")
             first_reply = json.loads(reader_f.readline())
             self.assertEqual(first_reply, {"jsonrpc": "2.0", "id": 2, "result": {}})
@@ -1122,8 +1066,6 @@ class TestMCPServer(unittest.TestCase):
             reader_f.close()
 
     def test_fd1_reserved_child_process_stdout_cannot_corrupt_protocol(self) -> None:
-        # Finding #3: spawn a real MCP server process where gowc_build spawns a real child
-        # printing to its stdout (fd 1); protocol stdout must contain ONLY valid JSON-RPC.
         driver = (
             "import subprocess, sys, types\n"
             f"sys.path.insert(0, {_HARNESS_DIR!r})\n"
@@ -1149,7 +1091,6 @@ class TestMCPServer(unittest.TestCase):
         ]
         stdout, stderr = proc.communicate("\n".join(reqs) + "\n", timeout=10)
         self.assertEqual(proc.returncode, 0, stderr)
-        # Every single line on stdout MUST parse as valid JSON-RPC (no build log contamination).
         lines = [ln for ln in stdout.splitlines() if ln.strip()]
         replies = [json.loads(ln) for ln in lines]
         self.assertEqual(len(replies), 2)

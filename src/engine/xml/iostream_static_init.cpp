@@ -1,19 +1,15 @@
-// SuperMedo God of War Collection PC - decompiled: the <iostream> objects (ios_base::Init, _Winit) of the
-// TinyXML units, constructed by their static initializers. GOW1 and GOW2 share this code; moved verbatim from
-// src/gow1/xml/tinyxml_doc.cpp and tinyxmlparser.cpp.
 #include "gowc/types.h"
 #include "sdk/cxxrt.h"
 
 extern "C" {
-extern gowc::u8 g_008106ac;   // tinyxml.cpp's ios_base::Init object
-extern gowc::u8 g_008106ad;   // tinyxml.cpp's _Winit object
-extern gowc::u8 g_008106ae;   // tinyxmlparser.cpp's ios_base::Init object
-extern gowc::u8 g_008106af;   // tinyxmlparser.cpp's _Winit object
+extern gowc::u8 g_008106ac;
+extern gowc::u8 g_008106ad;
+extern gowc::u8 g_008106ae;
+extern gowc::u8 g_008106af;
 }
 
 namespace gowc::xml {
 
-// The <iostream> objects of tinyxml.cpp
 // @gow1 00301034 @gow2 00351eec
 void static_init_and_destruction_tinyxml(int initialize, int priority) {
     if (initialize == 1) {
@@ -52,4 +48,4 @@ void tinyxmlparser_static_init() { static_init_and_destruction_parser(1, 0xffff)
 // @gow1 00307528 @gow2 003583e0
 void tinyxmlparser_static_term() { static_init_and_destruction_parser(0, 0xffff); }
 
-}  // namespace gowc::xml
+}

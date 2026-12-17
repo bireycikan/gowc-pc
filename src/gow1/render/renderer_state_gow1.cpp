@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P15/P27): the static initializer of the renderer state's
-// unit, which builds its shader objects (moved verbatim out of renderer_state.cpp, so gow2
-// shares the rest; GOW2's own is src/gow2/render/renderer_state.cpp).
 #include <initializer_list>
 
 #include "gowc/types.h"
@@ -20,7 +17,6 @@ be<u32>& word(u32 off) { return *reinterpret_cast<be<u32>*>(at(off)); }
 be<f32>& real(u32 off) { return *reinterpret_cast<be<f32>*>(at(off)); }
 void* ptr(u32 off) { return reinterpret_cast<void*>(uintptr_t(u32(word(off)))); }
 
-// an object with a virtual deleting destructor in slot 1
 struct Deletable;
 struct DeletableVt { void (*destruct)(Deletable*); void (*destroy)(Deletable*); };
 struct Deletable { bep<const DeletableVt> vt; };
@@ -34,11 +30,11 @@ void delete_owned(u32 off) {
         mem::free_checked(o);
     }
 }
-}  // namespace
+}
 
 // @gow1 00155fd4
 static void renderer_init_and_destruction(int initialize, int priority) {
-    constexpr u32 S = 0x30000;   // r31
+    constexpr u32 S = 0x30000;
     if (initialize == 1) {
         if (priority != 0xffff) return;
         word(0x13495c) = 0;
@@ -59,7 +55,7 @@ static void renderer_init_and_destruction(int initialize, int priority) {
         word(S + 0xc70) = 0;
         word(S + 0xc74) = 0;
         construct(reinterpret_cast<CallbackShader*>(at(S + 0x158)));
-        for (u32 off : {0x458cu, 0x4590u, 0x4594u, 0x4598u}) real(S + off) = 1.0f;   // TOC 0x4ff818
+        for (u32 off : {0x458cu, 0x4590u, 0x4594u, 0x4598u}) real(S + off) = 1.0f;
         construct(reinterpret_cast<CallbackShader*>(at(S + 0x200)));
         construct(reinterpret_cast<CallbackShader*>(at(S + 0x2a8)));
         for (u32 off = 0x350; off <= 0x36c; off += 4) word(S + off) = 0;
@@ -87,7 +83,7 @@ static void renderer_init_and_destruction(int initialize, int priority) {
         }
         mem::free_checked(ptr(0x134974));
         delete_virtual(S + 0x4628);
-        if (void* o = ptr(0x134970)) {   // the sound event queue
+        if (void* o = ptr(0x134970)) {
             sound::event_queue_destruct(static_cast<sound::EventQueue*>(o));
             mem::free_checked(o);
         }
@@ -110,4 +106,4 @@ void renderer_static_init() { renderer_init_and_destruction(1, 0xffff); }
 // @gow1 00156460
 void renderer_static_term() { renderer_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::render
+}

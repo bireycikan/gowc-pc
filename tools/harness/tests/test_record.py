@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.record, CLI 'record', MCP 'gowc_record', and scenario 'record' step."""
 from __future__ import annotations
 
 import ast
@@ -17,10 +16,10 @@ _HARNESS_DIR = Path(__file__).resolve().parents[1]
 if str(_HARNESS_DIR) not in sys.path:
     sys.path.insert(0, str(_HARNESS_DIR))
 
-from gowc_harness import cli, record, scenario  # noqa: E402
-from gowc_harness.client import HarnessClient  # noqa: E402
-from gowc_harness.mcp_server import HarnessMCPServer  # noqa: E402
-from gowc_harness.mock_game import MockGame  # noqa: E402
+from gowc_harness import cli, record, scenario
+from gowc_harness.client import HarnessClient
+from gowc_harness.mcp_server import HarnessMCPServer
+from gowc_harness.mock_game import MockGame
 
 
 class TestRecord(unittest.TestCase):
@@ -58,7 +57,6 @@ class TestRecord(unittest.TestCase):
                 self.assertTrue(os.path.isfile(p))
                 with open(p, "rb") as fh:
                     self.assertEqual(fh.read(8), b"\x89PNG\r\n\x1a\n")
-            # Temporary BMPs are cleaned up.
             leftover_bmps = [f for f in os.listdir(tmp) if f.endswith(".bmp")]
             self.assertEqual(leftover_bmps, [])
 
@@ -76,7 +74,6 @@ class TestRecord(unittest.TestCase):
                 after = client.request("status")
                 self.assertTrue(after["paused"])
 
-            # Offsets 0, 3, 6, 9 => 4 shots spanning 9 frame intervals.
             self.assertEqual(res["count"], 4)
             self.assertEqual(res["last_frame"] - res["first_frame"], 9)
 
@@ -150,7 +147,6 @@ class TestRecord(unittest.TestCase):
             self.assertEqual(data["count"], 2)
             self.assertEqual(len(data["frames"]), 2)
 
-            # Invalid --frames -> exit 2
             out_buf = io.StringIO()
             err_buf = io.StringIO()
             with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):

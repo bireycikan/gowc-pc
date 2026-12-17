@@ -1,5 +1,3 @@
-// SuperMedo RSX: texture decoding. RSX textures are big-endian, optionally swizzled (Morton order),
-// with mip levels packed back to back and cube faces aligned to 128 bytes.
 #include "platform/rsx/tex.h"
 
 #include <algorithm>
@@ -14,11 +12,9 @@ namespace {
 enum Conv { C_COPY, C_SWAP16, C_SWAP32, C_REV32, C_B8, C_G8B8, C_R6G5B5, C_R5G5B5A1, C_D1R5G5B5, C_ARGB_OPAQUE,
             C_A4R4G4B4, C_DEPTH24, C_422, C_A1R5G5B5 };
 
-// SRV component mapping (r, g, b, a) giving the texel the RSX feeds into the ARGB remap crossbar; 0-3 = R..A, 4 = 0, 5 = 1
 constexpr uint32_t MAP(uint32_t r, uint32_t g, uint32_t b, uint32_t a) { return r | g << 3 | b << 6 | a << 9 | 1u << 12; }
 constexpr uint32_t M_RGBA = MAP(0, 1, 2, 3), M_RRRR = MAP(0, 0, 0, 0);
 struct Fmt { uint32_t code; uint32_t bpp; uint32_t block; Conv conv; DXGI_FORMAT dx; uint32_t out_bpp; uint32_t map = M_RGBA; };
-// block: 0 = texels, else bytes per 4x4 block
 const Fmt FORMATS[] = {
     {0x81, 1, 0, C_B8, DXGI_FORMAT_R8G8B8A8_UNORM, 4},
     {0x82, 2, 0, C_A1R5G5B5, DXGI_FORMAT_R8G8B8A8_UNORM, 4},
@@ -70,7 +66,6 @@ uint8_t x5to8(uint32_t v) { return uint8_t((v << 3) | (v >> 2)); }
 uint8_t x6to8(uint32_t v) { return uint8_t((v << 2) | (v >> 4)); }
 uint8_t x4to8(uint32_t v) { return uint8_t(v * 17); }
 
-// convert one texel from its guest bytes to the output format
 void convert(const Fmt& f, const uint8_t* s, uint8_t* d) {
     switch (f.conv) {
     case C_COPY: memcpy(d, s, f.out_bpp); break;
@@ -120,7 +115,7 @@ Layout layout(const TexDesc& t, const Fmt& f) {
     return L;
 }
 
-} // namespace
+}
 
 bool is_depth_format(uint32_t f) { return f >= 0x90 && f <= 0x93; }
 
@@ -173,4 +168,4 @@ bool decode_texture(const TexDesc& t, DecodedTex& out) {
     return true;
 }
 
-}  // namespace gowc::rsx
+}

@@ -1,14 +1,3 @@
-"""Performance benchmark runner, baseline storage, and regression comparison for the agent harness.
-
-Runs a fixed list of GOW1/GOW2 scenes off-screen under fixed conditions (fixed window size,
-frame pacing off so uncapped work is timed, fixed_step on, audio muted, synchronous shaders
-during warm-up, warm-up frames discarded), collects per-frame timings via ``frame_stats``
-(``frame_ms``, ``game_ms``, ``rsx_ms``, ``gpu_ms`` and hitches), and either saves a baseline
-under ``build/harness/benchmarks/<name>.json`` or compares against one with a regression verdict
-and repeat-spread noise check.
-
-Python 3.9+, standard library only.
-"""
 from __future__ import annotations
 
 import argparse
@@ -54,7 +43,6 @@ def default_scenes_path() -> Path:
 
 
 def baselines_root(root: str | os.PathLike[str] | None = None) -> Path:
-    """Return directory for saved baselines (default: <repo>/build/harness/benchmarks)."""
     if root is not None:
         return Path(os.path.expanduser(str(root))).resolve()
     env = os.environ.get("GOWC_HARNESS_BENCHMARKS", "").strip()
@@ -78,13 +66,7 @@ def baseline_path(name: str, *, root: str | os.PathLike[str] | None = None) -> P
     return baselines_root(root) / f"{validate_baseline_name(name)}.json"
 
 
-# ---------------------------------------------------------------------------
-# Pure statistics, aggregation, and comparison helpers
-# ---------------------------------------------------------------------------
-
-
 def percentile(sorted_vals: Sequence[float], p: float) -> float:
-    """Linear-interpolated percentile over a non-empty ascending sequence (p in [0, 1])."""
     n = len(sorted_vals)
     if n == 0:
         raise ValueError("percentile requires at least one value")
@@ -98,7 +80,6 @@ def percentile(sorted_vals: Sequence[float], p: float) -> float:
 
 
 def summarize_values(values: Sequence[float]) -> dict[str, Any]:
-    """Compute count/min/mean/median/p95/p99/max matching the game's frame_stats layout."""
     if not values:
         return {
             "count": 0,
@@ -122,7 +103,6 @@ def summarize_values(values: Sequence[float]) -> dict[str, Any]:
 
 
 def _agg_series_across_repeats(runs: Sequence[Mapping[str, Any]], key: str) -> dict[str, Any]:
-    """Aggregate one timing series (e.g. 'frame_ms') across R repeat frame_stats replies."""
     valid = [r.get(key) for r in runs if isinstance(r.get(key), Mapping) and int(r.get(key, {}).get("count") or 0) > 0]
     if not valid:
         return {
@@ -180,7 +160,6 @@ def _agg_series_across_repeats(runs: Sequence[Mapping[str, Any]], key: str) -> d
 
 
 def aggregate_repeats(runs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Combine R repeat ``frame_stats`` replies into a single scene summary with spread."""
     if not runs:
         raise ValueError("aggregate_repeats requires at least one run")
     out: dict[str, Any] = {
@@ -220,13 +199,6 @@ def compare_results(
     *,
     threshold_pct: float = DEFAULT_THRESHOLD_PCT,
 ) -> dict[str, Any]:
-    """Compare ``current`` benchmark results against ``baseline`` and issue a verdict.
-
-    A scene is flagged ``"regression"`` when its ``frame_ms.median`` increased by strictly more
-    than ``threshold_pct`` percent, ``"improved"`` when it decreased by strictly more than
-    ``threshold_pct`` percent, and ``"ok"`` otherwise. Repeat-to-repeat spread from both runs is
-    carried into ``noise_pct`` and ``noisy`` so a reader can separate noise from real changes.
-    """
     if threshold_pct < 0 or not math.isfinite(threshold_pct):
         raise ValueError(f"threshold_pct must be a finite non-negative number, got {threshold_pct!r}")
 
@@ -360,11 +332,6 @@ def compare_results(
     }
 
 
-# ---------------------------------------------------------------------------
-# Environment & baseline persistence
-# ---------------------------------------------------------------------------
-
-
 def _sha256_file(path: Path) -> str | None:
     if not path.is_file():
         return None
@@ -408,7 +375,6 @@ def _detect_cpu_model() -> str:
 
 
 def _detect_gpu_driver_linux() -> tuple[str | None, str | None]:
-    """Best-effort GPU & Vulkan driver detection on Linux (fast, optional)."""
     if not sys.platform.startswith("linux"):
         return None, None
     out = _run_short_cmd(["vulkaninfo", "--summary"], timeout=4.0)
@@ -450,7 +416,6 @@ def collect_environment(
     conditions: Mapping[str, Any] | None = None,
     cmake_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Gather reproducible environment metadata for a benchmark report."""
     repo = _repo_root()
     commit = _run_short_cmd(["git", "rev-parse", "HEAD"], cwd=repo)
     short_commit = commit[:8] if commit else None
@@ -550,20 +515,11 @@ def list_baselines(*, root: str | os.PathLike[str] | None = None) -> list[dict[s
     return out
 
 
-# ---------------------------------------------------------------------------
-# Scene list loading
-# ---------------------------------------------------------------------------
-
-
 def load_scenes(
     path: str | os.PathLike[str] | None = None,
     *,
     only: Sequence[str] | None = None,
 ) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
-    """Load and validate a benchmark scene list JSON file.
-
-    Returns ``(suite_name, defaults_dict, scenes_list)``.
-    """
     src = Path(path).expanduser().resolve() if path else default_scenes_path()
     if not src.is_file():
         raise HarnessError(f"benchmark scenes file not found: {src}")
@@ -611,11 +567,6 @@ def load_scenes(
     return suite_name, defaults, scenes
 
 
-# ---------------------------------------------------------------------------
-# Live scene measurement & runner orchestration
-# ---------------------------------------------------------------------------
-
-
 def _wait_for_menu_or_play(client: HarnessClient, timeout: float = 90.0) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
     last: dict[str, Any] = {}
@@ -652,7 +603,6 @@ def _reach_scene(
     snapshots_root: str | os.PathLike[str] | None = None,
     timeout: float = 120.0,
 ) -> tuple[str, str | None]:
-    """Reach ``scene`` via snapshot if present, else fall back to ``level_load``."""
     game = str(scene["game"])
     snap = scene.get("snapshot")
     level = scene.get("level")
@@ -710,7 +660,6 @@ def measure_scene(
     snapshots_root: str | os.PathLike[str] | None = None,
     timeout: float = 120.0,
 ) -> dict[str, Any]:
-    """Navigate to one scene, warm up, and measure ``repeat`` windows of ``frames`` shown frames."""
     if frames < 1:
         raise ValueError("frames must be >= 1")
     if repeat < 1:
@@ -728,7 +677,6 @@ def measure_scene(
         if setup_cmds:
             _run_scene_commands(client, setup_cmds)
 
-        # Warm-up window: ignored from measurements so shader/PSO caches and streaming settle.
         if warmup_frames > 0:
             client.request("wait", frames=int(warmup_frames), timeout_ms=max(30000, int(warmup_frames) * 250))
 
@@ -736,12 +684,10 @@ def measure_scene(
         wait_timeout_ms = max(30000, int(frames + 5) * 250)
         for rep_idx in range(repeat):
             if rep_idx > 0:
-                # Brief settle between repeats (especially after pad_script effects).
                 client.request("wait", frames=15, timeout_ms=15000)
             client.request("frame_stats", reset=True)
             if pad_script:
                 client.request("pad", script=str(pad_script), append=False)
-            # Wait frames + 1 flips because the first flip after reset establishes prev_flip_t.
             client.request("wait", frames=int(frames) + 1, timeout_ms=wait_timeout_ms)
             stats = client.request("frame_stats", frames=int(frames), hitch_ms=float(hitch_ms))
             runs.append(stats)
@@ -778,7 +724,6 @@ def _default_game_session(
     extra_env: Mapping[str, str] | None = None,
     timeout: float = 180.0,
 ) -> Iterator[tuple[HarnessClient, dict[str, Any]]]:
-    """Launch ``game`` off-screen under fixed benchmark conditions and always stop it on exit."""
     bench_env: dict[str, str] = {
         "GOWC_NO_VSYNC": "1",
         "GOWC_FPS_CAP": "0",
@@ -812,7 +757,6 @@ def _default_game_session(
     }
     client = HarnessClient(port=port, timeout=30.0)
     try:
-        # Ensure benchmark-clean display settings (no DXGI VSync, no software MaxFPS throttle).
         try:
             client.request("settings_set", name="VSync", value=0)
             client.request("settings_set", name="UnlockedFPS", value=0)
@@ -857,8 +801,6 @@ def run_benchmark(
     session_factory: Callable[..., Any] | None = None,
     progress_cb: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """Run all selected benchmark scenes grouped by game and return the structured report."""
-    # Validate size early using runner.parse_size.
     w, h = _runner.parse_size(size)
     norm_size = f"{w}x{h}"
 
@@ -873,7 +815,6 @@ def run_benchmark(
     eff_port = resolve_port(port)
     factory = session_factory or _default_game_session
 
-    # Group scenes by game while preserving first-appearance game order and per-game scene order.
     games_order: list[str] = []
     by_game: dict[str, list[dict[str, Any]]] = {}
     for sc in scenes:
@@ -955,11 +896,6 @@ def run_benchmark(
         "env": env,
         "scenes": ordered_results,
     }
-
-
-# ---------------------------------------------------------------------------
-# Human-readable table formatting
-# ---------------------------------------------------------------------------
 
 
 def _fmt_ms(v: Any, width: int = 7) -> str:
@@ -1076,11 +1012,6 @@ def format_compare_table(
     else:
         lines.append(f"Verdict: OK (0 of {total} scenes exceeded +{thresh:.1f}% median threshold)")
     return "\n".join(lines)
-
-
-# ---------------------------------------------------------------------------
-# CLI integration (mirrors crash.py's add_cli_arguments / cli_command pattern)
-# ---------------------------------------------------------------------------
 
 
 def add_cli_arguments(sub: argparse.ArgumentParser) -> None:

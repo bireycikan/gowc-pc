@@ -1,16 +1,9 @@
-"""SuperMedo GoW Collection decomp: drafts a level-set class manager (the 0x4d17c8 template) from its
-constructor, for src/gow1/engine/level_sets.cpp.
-
-usage: levelset.py <class-index> <ctor-addr> <name>
-Prints the C++ (externs, the default level's table and maker, the set's table, the constructor). Lines of
-the constructor past the template are printed as // ?? comments to translate by hand.
-"""
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GC = os.path.join(ROOT, 'work', 'gow1', 'ghidra_c')
@@ -57,7 +50,6 @@ def ghidra(addr):
 
 
 def toc_refs(src):
-    # ppuVarN[-0xNNN] (TOC entry index) or *(iVar + -0xNNNN) (byte offset)
     out = []
     for m in re.finditer(r'\[-0x([0-9a-f]+)\]|\+ -0x([0-9a-f]+)\)', src):
         if m.group(1):
@@ -72,7 +64,6 @@ RET = {'void': '', 'bool': ' return %s;', 'gowc::u32': ' return %s;', 'void*': '
 
 
 def trivial(addr):
-    """'' / '0' / '1' when the function only returns (that value), else None"""
     try:
         body = [l.strip() for l in ghidra(addr).splitlines() if l.strip() and not l.startswith('//')]
     except OSError:
@@ -106,7 +97,7 @@ def define_trivial(i, a, val):
 
 def main():
     cls, name = int(sys.argv[1], 0), sys.argv[3]
-    if sys.argv[2].startswith('vt='):   # an inlined constructor (a case of 0x1bbf84): table, child slot
+    if sys.argv[2].startswith('vt='):
         final = int(sys.argv[2][3:], 16)
         child = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != '-' else None
         ctor, extra = None, []
@@ -115,7 +106,6 @@ def main():
         src = ghidra(ctor)
         refs = toc_refs(src)
         final = refs[-1] if refs else None
-        # the vt after 0x4d17c8 in the source order
         vts = [r for r in refs if 0x4d0000 <= r < 0x4e0000]
         own = [v for v in vts if v not in (0x4d1770, 0x4d1830, 0x4d17c8, 0x4d5480)]
         if len(own) == 1:
@@ -135,7 +125,7 @@ def main():
     mk = sv[22]
     msrc = ghidra(mk)
     mrefs = [r for r in toc_refs(msrc) if 0x4d0000 <= r < 0x4e0000]
-    if not mrefs:   # the level built by a constructor call (0x3c bytes, a definition on the stack)
+    if not mrefs:
         for c in re.findall(r'fn_([0-9a-f]{8})\(', msrc):
             if c not in ('0016d964', '0016dfe4'):
                 mrefs = [int(x, 16) for x in re.findall(r'PTR_PTR_fn_([0-9a-f]{8})', ghidra(int(c, 16)))]
@@ -160,7 +150,7 @@ def main():
             names.append(n)
             ext.append(SIG[i] % n + ';')
     o = []
-    o.append('// ==== class %d, %s (0x%x over 0x4d17c8)' % (cls, name, final))
+    print('class %d, %s (0x%x over 0x4d17c8)' % (cls, name, final), file=sys.stderr)
     o.append('extern "C" {')
     o += sorted(set(ext))
     o.append('}')
@@ -169,13 +159,13 @@ def main():
     o.append('const ObjClassVt g_%s_level_vt = {   // @gow1 %08x' % (name, lvl_vt))
     o.append('    ' + ', '.join(names) + ',')
     o.append('};')
-    o.append('// @gow1 %08x  @gow1 %08x  @gow1 %08x (the destructors are the level base\'s)' % (lv[0], lv[1], mk))
+    o.append('// @gow1 %08x @gow1 %08x @gow1 %08x' % (lv[0], lv[1], mk))
     o.append('ObjClass* %s_make_default(ObjClass* c) {' % name)
     if 'type' in idexpr:
         o.append('    const u32 type = obj_type(c->hdr.id);')
     o.append('    return make_default_level(c, %s, &g_%s_level_vt);' % (idexpr, name))
     o.append('}')
-    o.append('// @gow1 %08x  @gow1 %08x (the class set\'s)' % (sv[0], sv[1]))
+    o.append('// @gow1 %08x @gow1 %08x' % (sv[0], sv[1]))
     o.append('void %s_set_destroy_self(ObjClass* c) {' % name)
     o.append('    set_dtor(c);')
     o.append('    mem::free_checked(c);')
@@ -183,22 +173,22 @@ def main():
     o.append('const ObjClassVt g_%s_set_vt = GOWC_LEVEL_SET_VT(set_dtor, %s_set_destroy_self, %s, %s_make_default);   // @gow1 %08x'
              % (name, name, upd, name, final))
     if ctor:
-        o.append('// @gow1 %08x  (class %d in 0x1bbf84)' % (ctor, cls))
+        o.append('// @gow1 %08x' % ctor)
         o.append('void %s_set_construct(void* obj, const ObjDef* def) {' % name)
         o.append('    auto* w = static_cast<LevelSet*>(obj);')
     else:
-        o.append('// (class %d, inlined in 0x1bbf84)' % cls)
+        print('class %d is inlined in 0x1bbf84' % cls, file=sys.stderr)
         o.append('ObjHdr* %s_set_alloc(const ObjDef* def) {' % name)
         o.append('    auto* w = static_cast<LevelSet*>(mem::alloc(sizeof(LevelSet)));')
     o.append('    level_set_construct(w, def, &g_%s_set_vt);' % name)
     if child:
         o.append('    child_slot_assign(%s);' % child)
     for l in extra:
-        o.append('    // ?? ' + l)
+        o.append('    static_assert(false, "?? %s");' % l.replace('\\', '\\\\').replace('"', '\\"'))
     if not ctor:
         o.append('    return &w->hdr;')
     o.append('}')
-    o.append('}  // namespace gowc::engine')
+    o.append('}')
     print('\n'.join(o))
 
 

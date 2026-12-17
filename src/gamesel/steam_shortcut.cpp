@@ -1,4 +1,4 @@
-// SuperMedo God of War Collection PC - PC feature: Add to Steam (see steam_shortcut.h).
+// PC: Add to Steam (see steam_shortcut.h)
 #include "gamesel/steam_shortcut.h"
 
 #include <windows.h>
@@ -31,14 +31,14 @@ constexpr const char* kName = "God of War Collection PC";
 enum { kIdle, kWorking, kDone, kFailed };
 
 ReadFile g_read = nullptr;
-fs::path g_root;          // Steam's folder
-uint32_t g_account = 0;   // the account's 32-bit id (userdata/<id>)
-bool g_test = false;      // GOWC_STEAM_DIR: a copy of a Steam folder (no running Steam is closed for it)
+fs::path g_root;
+uint32_t g_account = 0;
+bool g_test = false;
 std::atomic<int> g_state{kIdle};
 std::atomic<const char*> g_msg{""};
 std::atomic<bool> g_in_library{false};
 std::mutex g_ask_lock;
-Clock::time_point g_ask_until;   // Steam is running: a second press before this closes it
+Clock::time_point g_ask_until;
 
 std::string utf8(const std::wstring& w) {
     if (w.empty()) return {};
@@ -75,14 +75,12 @@ bool read_all(const fs::path& p, std::string& out) {
     return true;
 }
 
-// ---- Steam's text files (config/loginusers.vdf): "key" "value" and "key" { ... }
-
 struct Text {
     std::string key, value;
     std::vector<Text> kids;
 };
 bool parse_text(const std::string& s, size_t& i, std::vector<Text>& out) {
-    auto token = [&](std::string& t) -> int {   // 0 end, 1 string, '{', '}'
+    auto token = [&](std::string& t) -> int {
         for (;;) {
             while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
             if (i + 1 < s.size() && s[i] == '/' && s[i + 1] == '/') {
@@ -122,9 +120,6 @@ const Text* child(const std::vector<Text>& v, const char* key) {
     return nullptr;
 }
 
-// ---- the non-Steam games list (userdata/<id>/config/shortcuts.vdf), Steam's binary key-values: a type byte (0 a
-// block, 1 a string, 2 a 32-bit number, 8 the block's end), the key, the value
-
 struct Node {
     uint8_t type = 0;
     std::string key, str;
@@ -152,7 +147,7 @@ bool parse_bin(const std::string& b, size_t& i, std::vector<Node>& out) {
             std::memcpy(&n.num, b.data() + i, 4);
             i += 4;
         } else {
-            return false;   // (not in this file)
+            return false;
         }
         out.push_back(std::move(n));
     }
@@ -199,7 +194,6 @@ std::wstring exe_path() {
     return exe;
 }
 std::string quoted_exe() { return "\"" + utf8(exe_path()) + "\""; }
-// (the same exe, written with or without quotes)
 bool same_exe(const std::string& a, const std::string& b) {
     auto bare = [](std::string s) {
         s.erase(std::remove(s.begin(), s.end(), '"'), s.end());
@@ -228,7 +222,6 @@ Node* find_entry(std::vector<Node>& root) {
     return nullptr;
 }
 
-// adds (or keeps) the entry; appid: the one Steam files its pictures under. nullptr, or what went wrong
 const char* add_entry(uint32_t& appid) {
     std::vector<Node> root;
     bool had_file = false;
@@ -237,7 +230,7 @@ const char* add_entry(uint32_t& appid) {
         Node* id = field(*e, "appid");
         if (id && id->type == 2) {
             appid = id->num;
-            return nullptr;   // (already there, as the player left it)
+            return nullptr;
         }
         Node* name = field(*e, "AppName");
         appid = crc32(quoted_exe() + (name ? name->str : std::string())) | 0x80000000u;
@@ -276,8 +269,6 @@ const char* add_entry(uint32_t& appid) {
     return nullptr;
 }
 
-// ---- the pictures (Windows Imaging Component): premultiplied B, G, R, A
-
 template <class T> struct Com {
     T* p = nullptr;
     ~Com() { if (p) p->Release(); }
@@ -315,7 +306,6 @@ Pic scale(IWICImagingFactory* f, const Pic& in, int w, int h) {
                                          UINT(in.px.size()), const_cast<BYTE*>(in.px.data()), &b.p)) ||
         FAILED(f->CreateBitmapScaler(&sc.p)))
         return out;
-    // (4: HighQualityCubic, Windows 10, not named in the MinGW headers; Fant before that)
     if (FAILED(sc->Initialize(b.p, UINT(w), UINT(h), WICBitmapInterpolationMode(4))) &&
         FAILED(sc->Initialize(b.p, UINT(w), UINT(h), WICBitmapInterpolationModeFant)))
         return out;
@@ -336,7 +326,6 @@ Pic crop(const Pic& in, int x0, int y0, int x1, int y1) {
         std::memcpy(&out.px[size_t(y) * out.w * 4], &in.px[(size_t(y0 + y) * in.w + x0) * 4], size_t(out.w) * 4);
     return out;
 }
-// the picture trimmed to what is not see-through
 Pic trim(const Pic& in) {
     int x0 = in.w, y0 = in.h, x1 = 0, y1 = 0;
     for (int y = 0; y < in.h; ++y)
@@ -344,7 +333,6 @@ Pic trim(const Pic& in) {
             if (in.px[(size_t(y) * in.w + x) * 4 + 3]) x0 = std::min(x0, x), x1 = std::max(x1, x + 1), y0 = std::min(y0, y), y1 = std::max(y1, y + 1);
     return x1 > x0 ? crop(in, x0, y0, x1, y1) : in;
 }
-// darkened toward black: `a0` before `start`, `a1` after `end` (rows, or columns with cols), a ramp between
 void shade(Pic& p, bool cols, float a0, float a1, int start, int end) {
     for (int y = 0; y < p.h; ++y)
         for (int x = 0; x < p.w; ++x) {
@@ -368,7 +356,7 @@ void over(Pic& dst, const Pic& src, int ox, int oy) {
 }
 bool save_png(IWICImagingFactory* f, const Pic& p, const fs::path& file) {
     if (!p.w || !p.h) return false;
-    std::vector<uint8_t> px = p.px;   // (to straight alpha)
+    std::vector<uint8_t> px = p.px;
     for (size_t i = 0; i < px.size(); i += 4)
         if (px[i + 3] && px[i + 3] < 255)
             for (int k = 0; k < 3; ++k) px[i + k] = uint8_t(std::min(255, px[i + k] * 255 / px[i + 3]));
@@ -391,10 +379,6 @@ bool save_png(IWICImagingFactory* f, const Pic& p, const fs::path& file) {
     return MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
 }
 
-// Steam's custom pictures for the entry (config/grid/<appid>...): p the cover (600x900), none the banner (920x430),
-// _hero the library page's top (1920x620, Steam draws _logo over it). Made from PIC1.PNG (the PS3's 1920x1080
-// background: Kratos on the right) and ICON0.PNG (the collection's logo); places in PIC1 are by its size.
-// The player's own pictures for it are kept. How many were written; -1: they could not be made.
 int make_pictures(uint32_t appid, const std::vector<uint8_t>& pic1, const std::vector<uint8_t>& icon0) {
     struct Init {
         bool ok = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
@@ -418,14 +402,14 @@ int make_pictures(uint32_t appid, const std::vector<uint8_t>& pic1, const std::v
     int made = 0;
     fs::path file;
     auto save = [&](const Pic& p) { const bool done = save_png(f.p, p, file); ok &= done; made += done; };
-    if (wanted("p", file)) {   // the cover: Kratos, the logo at the foot
+    if (wanted("p", file)) {
         Pic p = scale(f.p, crop(bg, int(900 * sx), 0, int(1620 * sx), bg.h), 600, 900);
         shade(p, false, 0.0f, 235 / 255.0f, 520, 820);
         const Pic l = scale_w(f.p, logo, 540);
         over(p, l, (600 - l.w) / 2, 900 - l.h - 40);
         save(p);
     }
-    if (wanted("", file)) {   // the banner: the logo on the dark left
+    if (wanted("", file)) {
         Pic w = scale_w(f.p, bg, 920);
         w = crop(w, 0, std::max(0, (w.h - 430) / 2 - 4), 920, std::max(0, (w.h - 430) / 2 - 4) + 430);
         shade(w, true, 200 / 255.0f, 0.0f, 300, 560);
@@ -439,9 +423,6 @@ int make_pictures(uint32_t appid, const std::vector<uint8_t>& pic1, const std::v
     return ok ? made : -1;
 }
 
-// ---- Steam itself
-
-// the running Steam of this folder
 bool steam_running() {
     const std::wstring want = lower((g_root / "steam.exe").lexically_normal().wstring());
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -478,7 +459,7 @@ bool close_steam() {
     while (Clock::now() < until) {
         Sleep(250);
         if (!steam_running()) {
-            Sleep(1000);   // (its last writes)
+            Sleep(1000);
             return true;
         }
     }
@@ -504,7 +485,7 @@ void work(std::vector<uint8_t> pic1, std::vector<uint8_t> icon0) {
     g_state = fail ? kFailed : kDone;
 }
 
-}  // namespace
+}
 
 bool init(ReadFile read) {
     g_read = read;
@@ -518,7 +499,6 @@ bool init(ReadFile read) {
     std::error_code ec;
     if (g_root.empty() || !fs::is_directory(g_root / "userdata", ec)) return false;
     g_root = g_root.lexically_normal();
-    // the account: the one signed in now, else the last one (config/loginusers.vdf: MostRecent, else the newest)
     if (!g_test) g_account = reg_dword(HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser");
     if (!g_account || !fs::is_directory(g_root / "userdata" / std::to_string(g_account), ec)) {
         g_account = 0;
@@ -562,14 +542,14 @@ const char* value() {
 
 void press() {
     if (g_state == kWorking) return;
-    if (!g_in_library && steam_running()) {   // (an entry already there only gets its missing pictures: Steam stays)
+    if (!g_in_library && steam_running()) {
         if (!g_test && reg_dword(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"RunningAppID")) {
             g_msg = "Close your Steam game first";
             g_state = kFailed;
             return;
         }
         std::lock_guard lk(g_ask_lock);
-        if (Clock::now() >= g_ask_until) {   // first press: say that Steam restarts
+        if (Clock::now() >= g_ask_until) {
             g_ask_until = Clock::now() + std::chrono::seconds(6);
             return;
         }
@@ -584,4 +564,4 @@ void press() {
     std::thread(work, std::move(pic1), std::move(icon0)).detach();
 }
 
-}  // namespace gowc::gamesel::steam
+}

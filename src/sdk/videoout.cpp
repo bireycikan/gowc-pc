@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - cellVideoOut (cellSysutil): the video output the game renders for.
-//
-// The PC reports one display: 720p (1280x720) progressive, 16:9, 59.94 Hz, RGB. GOWC_VIDEOOUT=1080 / 720 /
-// 576 / 480 picks another mode (GOW1 answers 1080p by rendering 960x1080, which the PS3 scaled to 1920; the
-// renderer letterboxes every flip to the output's aspect ratio, so that shows correctly too).
 #include <cstdlib>
 #include <cstring>
 
@@ -39,7 +34,7 @@ u8 output_mode() {
 
 CellVideoOutConfiguration g_config{};
 
-}  // namespace
+}
 
 extern "C" {
 
@@ -50,16 +45,16 @@ s32 cellVideoOutGetState(u32 videoOut, u32 deviceIndex, CellVideoOutState* state
     if (deviceIndex != 0) return s32(CELL_VIDEO_OUT_ERROR_DEVICE_NOT_FOUND);
     std::memset(state, 0, sizeof *state);
     if (videoOut == CELL_VIDEO_OUT_SECONDARY) {
-        state->state = 1;   // CELL_VIDEO_OUT_OUTPUT_STATE_DISABLED
+        state->state = 1;
         return 0;
     }
-    state->state = 0;        // CELL_VIDEO_OUT_OUTPUT_STATE_ENABLED
-    state->colorSpace = 1;   // CELL_VIDEO_OUT_COLOR_SPACE_RGB
+    state->state = 0;
+    state->colorSpace = 1;
     state->displayMode.resolutionId = output_mode();
-    state->displayMode.scanMode = 1;        // progressive
-    state->displayMode.conversion = 0;      // none
-    state->displayMode.aspect = 2;          // 16:9
-    state->displayMode.refreshRates = 1;    // 59.94 Hz
+    state->displayMode.scanMode = 1;
+    state->displayMode.conversion = 0;
+    state->displayMode.aspect = 2;
+    state->displayMode.refreshRates = 1;
     return 0;
 }
 
@@ -85,10 +80,10 @@ s32 cellVideoOutConfigure(u32 videoOut, CellVideoOutConfiguration* config, const
     for (const Mode& m : kModes) known |= m.id == config->resolutionId;
     if (!known) return s32(CELL_VIDEO_OUT_ERROR_ILLEGAL_CONFIGURATION);
     g_config = *config;
-    gowc::rsx::g.display_aspect = config->aspect == 1 ? 4.0f / 3.0f : 16.0f / 9.0f;   // 0 (auto) = the state's 16:9
+    gowc::rsx::g.display_aspect = config->aspect == 1 ? 4.0f / 3.0f : 16.0f / 9.0f;
     gowc::log("[videoout] configured: resolution %u, format %u, aspect %u, pitch %u\n", config->resolutionId, config->format,
               config->aspect, u32(config->pitch));
     return 0;
 }
 
-}  // extern "C"
+}

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - PC development feature (no PS3 counterpart): Winsock2 TCP JSON-lines
-// server for the agent harness (127.0.0.1 only, accept thread + one thread per client connection).
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -41,7 +39,7 @@ inline void Sleep(unsigned ms) { ::usleep(ms * 1000u); }
 namespace gowc::harness::detail {
 namespace {
 
-constexpr size_t kMaxLineBytes = 1024 * 1024;  // 1 MiB wire limit (AGENT_HARNESS_PROTOCOL.md section 2)
+constexpr size_t kMaxLineBytes = 1024 * 1024;
 
 SOCKET g_listen_sock = INVALID_SOCKET;
 
@@ -100,7 +98,7 @@ std::string handle_line(std::string_view line) {
         return make_error_line(id_ptr, "bad request: missing string 'cmd'");
     }
 
-    const uint64_t history_seq = command_received(cmd_val->s, line);   // PC harness: for the crash report
+    const uint64_t history_seq = command_received(cmd_val->s, line);
     CommandEntry entry{};
     if (!find_command(cmd_val->s, entry)) {
         command_finished(history_seq, false);
@@ -206,7 +204,6 @@ void connection_thread(SOCKET sock) {
             }
         }
     } catch (...) {
-        // Never allow an exception to escape a detached worker thread.
     }
 
 done:
@@ -238,12 +235,11 @@ void accept_thread(SOCKET listen_sock) {
             }
         }
     } catch (...) {
-        // Never allow an exception to escape the accept thread.
     }
     ::closesocket(listen_sock);
 }
 
-}  // namespace
+}
 
 bool server_bind(int port, int& bound_port) {
 #ifdef _WIN32
@@ -264,7 +260,6 @@ bool server_bind(int port, int& bound_port) {
         return false;
     }
 
-    // SO_REUSEADDR lets a fast relaunch after `quit` rebind over TIME_WAIT sockets under Wine/Linux.
     const int reuse = 1;
     ::setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
 
@@ -314,4 +309,4 @@ void server_launch() {
     std::thread(accept_thread, s).detach();
 }
 
-}  // namespace gowc::harness::detail
+}

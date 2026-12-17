@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: channel sets (see channel_set.h).
 #include "gow1/engine/channel_set.h"
 #include "gow1/mem/heap.h"
 #include "gow1/platform/media.h"
@@ -12,14 +11,12 @@ template <class T> T load_be(const u8* p) { return T(*reinterpret_cast<const be<
 using VFn = void (*)();
 const VFn k_channel_set_vt[] = {reinterpret_cast<VFn>(channel_set_destruct), reinterpret_cast<VFn>(channel_set_destroy),
                                 reinterpret_cast<VFn>(channel_set_update)};   // @gow1 004d68a0 @gow2 00517370
-}  // namespace
+}
 
-// @gow1 001be158 @gow2 002b2c64  another description (the arrays stay as they are)
+// @gow1 001be158 @gow2 002b2c64
 void channel_set_set_desc(ChannelSet* s, const void* desc) { s->desc = static_cast<const ChannelDesc*>(desc); }
 
-// @gow1 001be160  one update: the channels move to prev and are rebuilt from the owner's bytes (analog
-// inputs scaled, or looked up in a table), the held / newly pressed button bits and pad codes are collected,
-// then every channel is clamped to its range
+// @gow1 001be160
 void channel_set_update(ChannelSet* s) {
     const u32 n = s->desc->channels;
     for (u32 i = 0; i < n; ++i) {
@@ -31,7 +28,6 @@ void channel_set_update(ChannelSet* s) {
     s->code_bits = 0;
     s->bits = 0;
 
-    // 16-byte inputs: byte, channel, bias, range; offset, scale, table
     const u8* in = ptr<u8>(u32(d->inputs));
     for (u32 i = 0; i < u32(d->input_count); ++i, in += 0x10) {
         const u8* owner = s->owner.get();
@@ -48,7 +44,6 @@ void channel_set_update(ChannelSet* s) {
         s->value.get()[in[1]] = f32(s->value.get()[in[1]]) + scaled;
     }
 
-    // 8-byte button records: pad bit, set bit; kind 0 held, 1 newly pressed (and not set the update before)
     const u8* cb = ptr<u8>(u32(d->combos));
     for (u32 i = 0; i < u32(d->combo_count); ++i, cb += 8) {
         const u32 kind = load_be<u32>(cb + 4);
@@ -62,7 +57,6 @@ void channel_set_update(ChannelSet* s) {
         }
     }
 
-    // 8-byte pad codes: code, bit
     const u8* pc = ptr<u8>(u32(d->codes));
     for (u32 i = 0; i < u32(d->code_count); ++i, pc += 8)
         if (media::pad_code_entered(s->owner.get(), load_be<u32>(pc)))
@@ -77,7 +71,7 @@ void channel_set_update(ChannelSet* s) {
     }
 }
 
-// @gow1 001be6cc @gow1 001be620  two zeroed arrays of desc's channel count
+// @gow1 001be6cc @gow1 001be620
 void channel_set_construct(ChannelSet* s, void* owner, const void* desc) {
     s->code_bits = 0;
     s->bits = 0;
@@ -104,4 +98,4 @@ void channel_set_destroy(ChannelSet* s) {
     mem::free_checked(s);
 }
 
-}  // namespace gowc::engine
+}

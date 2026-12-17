@@ -1,4 +1,3 @@
-"""goto: load a level, wait for the game's ready signal, warp, shoot (gowc_harness/goto.py and gowc_goto)."""
 from __future__ import annotations
 
 import base64
@@ -22,8 +21,6 @@ from test_png import decode_png, make_bmp, pattern_pixels
 
 
 class _FakeGame:
-    """A game whose level becomes ready a few game_state polls after level_load, and optionally playable later."""
-
     def __init__(self, level: str = "R_Shell", flow: str = "menu", polls_to_ready: int = 3,
                  has_ready: bool = True, has_playable: bool = True, extra_polls_to_playable: int = 0) -> None:
         self.level = level
@@ -98,7 +95,6 @@ class TestIsReady(unittest.TestCase):
     def test_is_playable_and_is_reached(self) -> None:
         self.assertFalse(goto.is_playable({"ready": True, "playable": False}))
         self.assertTrue(goto.is_playable({"ready": True, "playable": True}))
-        # Falls back to is_ready when playable is omitted
         self.assertTrue(goto.is_playable({"ready": True}))
         self.assertFalse(goto.is_playable({"ready": False}))
         self.assertTrue(goto.is_reached({"ready": True, "playable": False}, until="ready"))

@@ -1,47 +1,36 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: real-root finder for a small polynomial
-// on a closed interval (used by cubic spline segment evaluation).
 #include "gowc/types.h"
 
 #include <cmath>
 
 namespace gowc::component {
 
-f64 brent_refine(f64 a, f64 b, f64 fa, f64 fb, f64 tip);   // gap_misc.cpp 0x2eab28
+f64 brent_refine(f64 a, f64 b, f64 fa, f64 fb, f64 tip);
 
-// Find real roots of P(x)=c[0]+c[1]x+...+c[deg]x^deg on [lo,hi].
-// Returns the number of roots written to `roots`, or -1 if the polynomial is ~0.
 // @gow1 002eb7dc @gow2 001ff1fc
-// (PS3 arguments: r3 coeffs, r4 deg, f1 lo, r6 include_lo, f2 hi, r8 include_hi, r9 roots; the floats take
-// the r5 / r7 slots, which earlier read as two unused pointer arguments)
 s32 poly_roots_interval(f32* coeffs, s32 deg, f32 lo_f, s32 include_lo, f32 hi_f, s32 include_hi, f32* roots) {
     const f64 lo = lo_f;
     const f64 hi = hi_f;
     if (deg + 1 < 1) return 0;
 
-    // Sum |c_i| - reject near-zero polynomials.
     f64 abs_sum = 0.0;
     for (s32 i = 0; i <= deg; ++i) abs_sum += std::fabs(f64(coeffs[i]));
     constexpr f64 kEps = 1.192092895507813e-07;
     f64 tol = f64(f32((std::fabs(lo) + std::fabs(hi)) * f32(deg + 1) * 1.192093e-07f));
     if (abs_sum <= tol) return -1;
 
-    // Normalize.
     f32 norm[32];
     f32 inv = f32(1.0 / abs_sum);
     for (s32 i = 0; i <= deg; ++i) norm[i] = coeffs[i] * inv;
 
-    // Drop trailing near-zero leading coeffs.
     while (deg > 0 && std::fabs(f64(norm[deg])) < tol) --deg;
 
     if (deg == 0) return 0;
 
     if (deg == 1) {
-        // Linear: c0 + c1 x = 0 → x = -c0/c1
         f64 x = f64(-norm[0] / norm[1]);
         roots[0] = f32(x);
         f64 lo_b = include_lo ? x - tol : x + tol;
         f64 hi_b = include_hi ? x - tol : x + tol;
-        // Match PS3 bracketing: accept if lo < adjusted bounds < hi.
         f64 a = include_lo ? x + kEps : x - kEps;
         f64 b = include_hi ? x - kEps : x + kEps;
         (void)lo_b;
@@ -60,7 +49,6 @@ s32 poly_roots_interval(f32* coeffs, s32 deg, f32 lo_f, s32 include_lo, f32 hi_f
         return 0;
     }
 
-    // Build derivative coeffs: d[i] = (i+1)*c[i+1]
     f32 deriv[32];
     for (s32 i = 0; i < deg; ++i) deriv[i] = f32(i + 1) * norm[i + 1];
 
@@ -87,7 +75,6 @@ s32 poly_roots_interval(f32* coeffs, s32 deg, f32 lo_f, s32 include_lo, f32 hi_f
         f64 y1 = eval(x1);
         if (std::fabs(y1) <= tol) {
             if (i == nsub && !include_hi) {
-                // skip
             } else {
                 roots[nout++] = f32(x1);
             }
@@ -117,4 +104,4 @@ s32 poly_roots_interval(f32* coeffs, s32 deg, f32 lo_f, s32 include_lo, f32 hi_f
     return nout;
 }
 
-}  // namespace gowc::component
+}

@@ -1,8 +1,3 @@
-"""COFF/PE symbol table reader, Itanium C++ demangler, and PS3 address tag scanner.
-
-Standard library only; compatible with Python 3.9+ on Linux and Windows.
-See docs/AGENT_HARNESS_PROTOCOL.md section 7 for the module contract.
-"""
 from __future__ import annotations
 
 import argparse
@@ -17,10 +12,6 @@ import subprocess
 import sys
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-
-# ---------------------------------------------------------------------------
-# PE / COFF constants
-# ---------------------------------------------------------------------------
 
 _PE32_MAGIC = 0x10B
 _PE32PLUS_MAGIC = 0x20B
@@ -56,15 +47,9 @@ _UNPACK_SYM_TAIL = struct.Struct("<IhHBB").unpack_from
 _UNPACK_U32 = struct.Struct("<I").unpack_from
 
 
-# ---------------------------------------------------------------------------
-# Data classes
-# ---------------------------------------------------------------------------
-
 @dataclass(frozen=True)
 class Section:
-    """A PE section header entry."""
-
-    index: int            # 1-based COFF section number
+    index: int
     name: str
     virtual_address: int
     virtual_size: int
@@ -78,8 +63,6 @@ class Section:
 
 @dataclass(frozen=True)
 class Symbol:
-    """A resolved COFF symbol."""
-
     name: str
     demangled: str
     address: int
@@ -89,10 +72,6 @@ class Symbol:
     is_function: bool
     storage_class: int
 
-
-# ---------------------------------------------------------------------------
-# Pure-Python pragmatic Itanium C++ demangler
-# ---------------------------------------------------------------------------
 
 _BUILTIN_TYPES: Dict[str, str] = {
     "v": "void",
@@ -212,7 +191,6 @@ class _ParseError(Exception):
 
 
 def _strip_template_args(component: str) -> str:
-    """Return a component name without trailing <...> template args or [abi:...] tags."""
     out = component
     if "[" in out:
         idx = out.find("[")
@@ -224,11 +202,6 @@ def _strip_template_args(component: str) -> str:
 
 
 class _ItaniumParser:
-    """Pragmatic recursive-descent parser for Itanium C++ ABI mangled names.
-
-    Produces qualified names with function parameter lists omitted.
-    """
-
     _MAX_DEPTH = 64
 
     def __init__(self, text: str) -> None:
@@ -275,7 +248,6 @@ class _ItaniumParser:
         return -val if neg else val
 
     def _parse_seq_id(self) -> int:
-        """Parse base-36 seq-id before '_' (empty -> 0, '0' -> 1, ...)."""
         start = self.pos
         while self.pos < self.n and self.s[self.pos] != "_":
             ch = self.s[self.pos]
@@ -340,7 +312,6 @@ class _ItaniumParser:
             raise _ParseError("expected call-offset")
 
     def _parse_substitution(self) -> Tuple[str, bool]:
-        """Parse S... returning (text, is_std_abbrev)."""
         if self.peek() != "S":
             raise _ParseError("expected S")
         two = self.peek2()
@@ -376,7 +347,6 @@ class _ItaniumParser:
                 name += self._parse_abi_tags()
                 return name
             two = self.peek2()
-            # Constructors
             if two in ("C1", "C2", "C3"):
                 self.pos += 2
                 cls = _strip_template_args(last_class) if last_class else "ctor"
@@ -386,22 +356,18 @@ class _ItaniumParser:
                 base = self._parse_type()
                 cls = _strip_template_args(last_class) if last_class else base
                 return cls + self._parse_abi_tags()
-            # Destructors
             if two in ("D0", "D1", "D2"):
                 self.pos += 2
                 cls = _strip_template_args(last_class) if last_class else "dtor"
                 return "~" + cls + self._parse_abi_tags()
-            # Conversion operator: cv <type>
             if two == "cv":
                 self.pos += 2
                 ty = self._parse_type()
                 return f"operator {ty}" + self._parse_abi_tags()
-            # User-defined literal: li <source-name>
             if two == "li":
                 self.pos += 2
                 lit = self._parse_source_name_raw()
                 return f'operator"" {lit}' + self._parse_abi_tags()
-            # Lambda / unnamed type
             if two == "Ul":
                 self.pos += 2
                 while not self.eof() and self.peek() != "E":
@@ -424,16 +390,13 @@ class _ItaniumParser:
                 if self.peek() == "_":
                     self.pos += 1
                 return f"(unnamed type#{num})" if num else "(unnamed type)"
-            # Standard two-letter operators
             if two in _OPERATORS:
                 self.pos += 2
                 return _OPERATORS[two] + self._parse_abi_tags()
-            # Vendor operator v<digit><source-name>
             if ch == "v" and self.peek(1).isdigit():
                 self.pos += 2
                 op = self._parse_source_name_raw()
                 return f"operator {op}" + self._parse_abi_tags()
-            # Data member / structured binding DC <source-name>+ E
             if two == "DC":
                 self.pos += 2
                 names: List[str] = []
@@ -447,7 +410,6 @@ class _ItaniumParser:
             self._leave()
 
     def _parse_expr_primary(self) -> str:
-        """Parse L <type> <value> E."""
         if self.peek() != "L":
             raise _ParseError("expected L")
         self.pos += 1
@@ -479,18 +441,14 @@ class _ItaniumParser:
         return f"({ty}){val}" if val else f"({ty})0"
 
     def _skip_balanced_expr(self) -> str:
-        """Parse a template expression inside X ... E (best effort)."""
         self._enter()
         try:
             if self.peek() == "L":
                 return self._parse_expr_primary()
-            # Best-effort scan to matching E for complex C++20 SFINAE expressions
-            # while still handling common sub-constructs.
             ch = self.peek()
             if ch == "T":
                 return self._parse_template_param()
             two = self.peek2()
-            # Unary operators
             if two in ("nt", "ng", "ps", "co", "de", "ad", "st", "sz"):
                 self.pos += 2
                 if two == "st":
@@ -499,14 +457,12 @@ class _ItaniumParser:
                 sub = self._skip_balanced_expr()
                 sym = {"nt": "!", "ng": "-", "ps": "+", "co": "~", "de": "*", "ad": "&", "sz": "sizeof"}.get(two, two)
                 return f"{sym}({sub})"
-            # Binary operators
             if two in ("aa", "oo", "eq", "ne", "lt", "gt", "le", "ge", "pl", "mi", "ml", "dv", "rm", "an", "or", "eo", "ls", "rs"):
                 self.pos += 2
                 lhs = self._skip_balanced_expr()
                 rhs = self._skip_balanced_expr()
                 op = _OPERATORS.get(two, two).replace("operator", "")
                 return f"({lhs} {op} {rhs})"
-            # Scope resolution: sr <type> <unqualified-name> [<template-args>]
             if two == "sr":
                 self.pos += 2
                 ty = self._parse_type()
@@ -515,7 +471,6 @@ class _ItaniumParser:
                     args = self._parse_template_args()
                     member += args
                 return f"{ty}::{member}"
-            # Cast: cv <type> <expr>
             if two == "cv":
                 self.pos += 2
                 ty = self._parse_type()
@@ -529,7 +484,6 @@ class _ItaniumParser:
                     return f"{ty}({', '.join(args_l)})"
                 sub = self._skip_balanced_expr()
                 return f"({ty})({sub})"
-            # Vendor trait expression u<source-name><args...>
             if ch == "u":
                 self.pos += 1
                 trait = self._parse_source_name_raw()
@@ -538,12 +492,10 @@ class _ItaniumParser:
                     t2 = self._parse_type()
                     return f"{trait}({t1}, {t2})"
                 return f"{trait}({t1})"
-            # Sizeof pack sZ <template-param>
             if two == "sZ":
                 self.pos += 2
                 tp = self._parse_template_param()
                 return f"sizeof...({tp})"
-            # Name reference (variable / function template in expr)
             if ch.isdigit() or ch in ("N", "S", "Z"):
                 return self._parse_name()[0]
             raise _ParseError(f"unsupported expr at {self.pos}")
@@ -563,7 +515,6 @@ class _ItaniumParser:
                         return expr
                 except _ParseError:
                     pass
-                # Fallback: bail out so outer template-args can degrade gracefully
                 raise _ParseError("complex template expression")
             if ch == "L":
                 return self._parse_expr_primary()
@@ -576,7 +527,6 @@ class _ItaniumParser:
                     raise _ParseError("unterminated pack")
                 self.pos += 1
                 return ", ".join(pack)
-            # C++20 non-type template parameter with explicit type: Tn <type> <template-arg>
             if self.peek2() == "Tn":
                 self.pos += 2
                 self._parse_type()
@@ -600,13 +550,11 @@ class _ItaniumParser:
         return "<" + ", ".join(args) + ">"
 
     def _parse_nested_name(self) -> Tuple[str, bool]:
-        """Parse N [cv] [ref] <prefix> <unqualified-name> E. Returns (name, is_template)."""
         self._enter()
         try:
             if self.peek() != "N":
                 raise _ParseError("expected N")
             self.pos += 1
-            # Optional CV-qualifiers and ref-qualifiers on member function
             while self.peek() in ("r", "V", "K"):
                 self.pos += 1
             if self.peek() in ("R", "O"):
@@ -628,8 +576,6 @@ class _ItaniumParser:
                 elif ch == "I":
                     if not parts:
                         raise _ParseError("template args without prefix")
-                    # In Itanium ABI, the prefix BEFORE template args is already a substitution,
-                    # and the prefix WITH template args becomes a substitution unless it is the final component.
                     targs = self._parse_template_args()
                     parts[-1] = parts[-1] + targs
                     is_template = True
@@ -649,13 +595,9 @@ class _ItaniumParser:
                     last_cls = parts[-1] if parts else ""
                     u = self._parse_unqualified_name(last_cls)
                     parts.append(u)
-                    # Register prefix as substitution if not the final component
-                    # (Wait: if followed by 'I', the un-templated prefix IS registered before 'I'!)
                     if self.peek() != "E":
                         self._add_sub("::".join(parts))
                     continue
-                # For S/T: standard abbrevs like St don't get re-added alone,
-                # except Sa/Sb/Ss/Si/So/Sd when followed by template args
                 if ch == "S" and len(parts) > 1 and self.peek() != "E":
                     self._add_sub("::".join(parts))
 
@@ -669,7 +611,6 @@ class _ItaniumParser:
             self._leave()
 
     def _parse_local_name(self) -> Tuple[str, bool]:
-        """Parse Z <function-encoding> E <entity-name> [<discriminator>]."""
         self._enter()
         try:
             if self.peek() != "Z":
@@ -691,7 +632,6 @@ class _ItaniumParser:
                 entity, _ = self._parse_name()
             else:
                 entity, _ = self._parse_name()
-            # Optional discriminator: _ <digit> or _ _ <digits> _
             if self.peek() == "_":
                 if self.peek(1) == "_":
                     p = self.pos + 2
@@ -706,7 +646,6 @@ class _ItaniumParser:
             self._leave()
 
     def _parse_name(self) -> Tuple[str, bool]:
-        """Return (qualified_name, is_template_name)."""
         self._enter()
         try:
             ch = self.peek()
@@ -752,7 +691,6 @@ class _ItaniumParser:
                     name += self._parse_template_args()
                 self._add_sub(name)
                 return name
-            # CV-qualifiers
             if ch in ("r", "V", "K"):
                 quals: List[str] = []
                 while self.peek() in ("r", "V", "K"):
@@ -763,7 +701,6 @@ class _ItaniumParser:
                 res = f"{base} {' '.join(quals)}"
                 self._add_sub(res)
                 return res
-            # Pointer / reference / rvalue ref / complex / imaginary
             if ch in ("P", "R", "O", "C", "G"):
                 self.pos += 1
                 base = self._parse_type()
@@ -771,14 +708,12 @@ class _ItaniumParser:
                 res = base + suffix
                 self._add_sub(res)
                 return res
-            # Pack expansion: Dp <type>
             if two == "Dp":
                 self.pos += 2
                 base = self._parse_type()
                 res = base + "..."
                 self._add_sub(res)
                 return res
-            # Function type: F [Y] <ret> <params>* [ref-qual] E
             if ch == "F":
                 self.pos += 1
                 if self.peek() == "Y":
@@ -798,7 +733,6 @@ class _ItaniumParser:
                 res = f"{ret}({', '.join(params)})"
                 self._add_sub(res)
                 return res
-            # Array type: A <dim> _ <elem>
             if ch == "A":
                 self.pos += 1
                 dim_start = self.pos
@@ -812,7 +746,6 @@ class _ItaniumParser:
                 res = f"{elem}[{dim}]"
                 self._add_sub(res)
                 return res
-            # Pointer to member: M <class> <member>
             if ch == "M":
                 self.pos += 1
                 cls = self._parse_type()
@@ -820,7 +753,6 @@ class _ItaniumParser:
                 res = f"{mem} {cls}::*"
                 self._add_sub(res)
                 return res
-            # Decltype: Dt/DT <expr> E
             if two in ("Dt", "DT"):
                 self.pos += 2
                 expr = self._skip_balanced_expr()
@@ -829,7 +761,6 @@ class _ItaniumParser:
                 res = f"decltype({expr})"
                 self._add_sub(res)
                 return res
-            # Substitutions (note: 'St' introduces a std:: <name>, not a standalone type)
             if ch == "S" and two != "St":
                 sub_str, is_std = self._parse_substitution()
                 if self.peek() == "I":
@@ -838,7 +769,6 @@ class _ItaniumParser:
                     self._add_sub(res)
                     return res
                 return sub_str
-            # Template parameter
             if ch == "T":
                 tp = self._parse_template_param()
                 if self.peek() == "I":
@@ -847,7 +777,6 @@ class _ItaniumParser:
                     self._add_sub(res)
                     return res
                 return tp
-            # Class / enum / typedef name
             name, _ = self._parse_name()
             self._add_sub(name)
             return name
@@ -858,7 +787,6 @@ class _ItaniumParser:
         self._enter()
         try:
             two = self.peek2()
-            # Special names
             if two == "TV":
                 self.pos += 2
                 return "vtable for " + self._parse_type()
@@ -903,7 +831,6 @@ class _ItaniumParser:
 
             name, _ = self._parse_name()
             if until_e:
-                # Skip bare-function-type (return + parameter types) until the enclosing 'E'
                 while not self.eof() and self.peek() != "E":
                     self._parse_type()
             return name
@@ -915,7 +842,6 @@ class _ItaniumParser:
 
 
 def _split_dot_suffix(raw: str) -> Tuple[str, str]:
-    """Split LLVM/GCC clone suffix like '.0', '.rel', '.part.0', '.llvm.123'."""
     dot = raw.find(".")
     if dot > 2:
         return raw[:dot], raw[dot:]
@@ -923,10 +849,6 @@ def _split_dot_suffix(raw: str) -> Tuple[str, str]:
 
 
 def _demangle_itanium_fallback_nested(body: str) -> Optional[str]:
-    """Best-effort fallback for complex C++20 templates where _ItaniumParser bailed on an expression.
-
-    Walks top-level nested-name components and renders any unparseable template-arg block as '<...>'.
-    """
     if not body.startswith("N"):
         return None
     i = 1
@@ -995,7 +917,6 @@ def _demangle_itanium_fallback_nested(body: str) -> Optional[str]:
                 i = k + tlen
             parts.append(op)
         elif body[i] == "I":
-            # Skip balanced I/N/Z/X/L/J/F...E block approximately
             depth = 1
             i += 1
             while i < n and depth > 0:
@@ -1025,10 +946,6 @@ def _demangle_itanium_fallback_nested(body: str) -> Optional[str]:
 
 
 def demangle_itanium(name: str) -> str:
-    """Demangle an Itanium C++ ABI name in pure Python (parameters dropped).
-
-    Never raises; returns ``name`` unchanged if it is not a recognized mangled name.
-    """
     if not name:
         return name
     if name.startswith("__Z"):
@@ -1058,17 +975,11 @@ def demangle_itanium(name: str) -> str:
         return name
 
 
-# ---------------------------------------------------------------------------
-# Parameter stripping / external cxxfilt batch helper
-# ---------------------------------------------------------------------------
-
 def _strip_params_from_demangled(text: str) -> str:
-    """Normalize output from c++filt / llvm-cxxfilt to a qualified name without params/return type."""
     s = text.strip()
     if not s:
         return s
 
-    # Preserve special leading prefixes ("vtable for ", "guard variable for ", etc.)
     prefix = ""
     for sp in _SPECIAL_PREFIXES:
         if s.startswith(sp):
@@ -1076,7 +987,6 @@ def _strip_params_from_demangled(text: str) -> str:
             s = s[len(sp) :]
             break
 
-    # Strip trailing qualifiers like " const", " volatile", " &", " &&", " noexcept"
     while True:
         changed = False
         for tail in (" const", " volatile", " noexcept", " &&", " &"):
@@ -1086,7 +996,6 @@ def _strip_params_from_demangled(text: str) -> str:
         if not changed:
             break
 
-    # Strip trailing parameter list "(...)" while preserving "operator()"
     if s.endswith(")") and not s.endswith("operator()"):
         depth = 0
         i = len(s) - 1
@@ -1101,8 +1010,6 @@ def _strip_params_from_demangled(text: str) -> str:
                     break
             i -= 1
 
-    # Strip parameter lists inside local-static scopes: "foo(int, char*)::bar" -> "foo::bar"
-    # while keeping "(anonymous namespace)", "(lambda...)", and "operator()".
     if "(" in s and "::" in s:
         out: List[str] = []
         i = 0
@@ -1119,7 +1026,6 @@ def _strip_params_from_demangled(text: str) -> str:
                 out.append(ch)
                 i += 1
             elif ch == "(" and angle == 0:
-                # Check if this is "(anonymous namespace)" or "(lambda...)" or "operator()"
                 prev = "".join(out)
                 if prev.endswith("operator"):
                     out.append(ch)
@@ -1129,7 +1035,6 @@ def _strip_params_from_demangled(text: str) -> str:
                     out.append(ch)
                     i += 1
                     continue
-                # Find matching ')'
                 depth = 1
                 j = i + 1
                 while j < n and depth > 0:
@@ -1138,7 +1043,6 @@ def _strip_params_from_demangled(text: str) -> str:
                     elif s[j] == ")":
                         depth -= 1
                     j += 1
-                # Skip trailing " const" before "::"
                 k = j
                 while s[k:].startswith(" const"):
                     k += 6
@@ -1152,8 +1056,6 @@ def _strip_params_from_demangled(text: str) -> str:
                 i += 1
         s = "".join(out)
 
-    # Strip return type before function name if present (e.g. "void std::__1::foo<int>")
-    # Only when a space exists at depth 0 outside "<>", "()", and not part of "operator ...".
     if " " in s and not s.startswith("operator"):
         depth_angle = 0
         depth_paren = 0
@@ -1171,13 +1073,11 @@ def _strip_params_from_demangled(text: str) -> str:
             elif ch == ")" and depth_paren > 0:
                 depth_paren -= 1
             elif ch == " " and depth_angle == 0 and depth_paren == 0:
-                # Don't split right after "operator" or inside "const&" etc.
                 before = s[:i]
                 after = s[i + 1 :]
                 if before.endswith("operator") or after.startswith("const") or after.startswith("volatile"):
                     i += 1
                     continue
-                # Don't split inside "construction vtable ... -in-..."
                 if "-in-" in s:
                     break
                 split_at = i
@@ -1206,16 +1106,9 @@ def _find_external_cxxfilt() -> Optional[str]:
 
 
 def demangle_batch(names: Sequence[str], *, use_external: bool = True) -> List[str]:
-    """Demangle a sequence of symbol names, using ONE batched cxxfilt call when available.
-
-    Falls back to ``demangle_itanium`` when no external tool is available or for any name
-    that the external tool could not demangle (e.g. dot-suffixed clones or newer C++20 forms).
-    """
     if not names:
         return []
 
-    # Deduplicate mangled candidates while preserving dot suffixes separately.
-    # key: raw name -> (base, dot_suffix)
     unique_mangled: List[str] = []
     seen: Dict[str, int] = {}
     base_map: Dict[str, Tuple[str, str]] = {}
@@ -1258,7 +1151,6 @@ def demangle_batch(names: Sequence[str], *, use_external: bool = True) -> List[s
                             if out_line and out_line != raw_base:
                                 resolved_bases[raw_base] = _strip_params_from_demangled(out_line)
                             else:
-                                # Fall back to pure Python for anything cxxfilt left unchanged
                                 resolved_bases[raw_base] = demangle_itanium(raw_base)
                         break
 
@@ -1279,7 +1171,6 @@ def demangle_batch(names: Sequence[str], *, use_external: bool = True) -> List[s
 
 
 def demangle(name: str, *, use_external: bool = False) -> str:
-    """Demangle a single symbol name (parameters dropped). Never raises."""
     if not name or not name.startswith(("_Z", "__Z")):
         return name
     if use_external:
@@ -1288,10 +1179,6 @@ def demangle(name: str, *, use_external: bool = False) -> str:
 
 
 def _last_component(demangled: str) -> Optional[str]:
-    """Extract the last top-level '::'-delimited component of a demangled name.
-
-    Returns None for non-symbol metadata prefixes ('vtable for ...', 'guard variable for ...', etc.).
-    """
     for sp in _SPECIAL_PREFIXES:
         if demangled.startswith(sp):
             return None
@@ -1320,13 +1207,7 @@ def _last_component(demangled: str) -> Optional[str]:
     return demangled[last_sep + 2 :]
 
 
-# ---------------------------------------------------------------------------
-# SymbolTable and PE/COFF loader
-# ---------------------------------------------------------------------------
-
 class SymbolTable:
-    """Parsed PE/COFF symbol table with lazy name and address indexes."""
-
     def __init__(
         self,
         *,
@@ -1341,16 +1222,13 @@ class SymbolTable:
         self.image_base: int = image_base
         self.size_of_image: int = size_of_image
         self.sections: Tuple[Section, ...] = tuple(sections)
-        # Each raw record: (name, address, section_name, section_number, value, is_function, storage_class)
         self._raw_records = list(raw_records)
         self._use_external_demangler = use_external_demangler
 
-        # Lazy caches
         self._symbols: Optional[List[Symbol]] = None
         self._raw_index: Optional[Dict[str, Optional[int]]] = None
         self._demangled_index: Optional[Dict[str, Optional[int]]] = None
         self._last_comp_index: Optional[Dict[str, Optional[int]]] = None
-        # Per-section sorted tables for nearest(): list of (start, end, addrs, record_indices)
         self._section_tables: Optional[List[Tuple[int, int, List[int], List[int]]]] = None
 
     def __len__(self) -> int:
@@ -1384,7 +1262,7 @@ class SymbolTable:
                 if prev == -1:
                     idx[nm] = addr
                 elif prev is not None and prev != addr:
-                    idx[nm] = None  # ambiguous
+                    idx[nm] = None
             self._raw_index = idx
         return self._raw_index
 
@@ -1428,8 +1306,6 @@ class SymbolTable:
                 end = start + sec.span
                 indices = by_sec.get(sec.index, [])
                 if indices:
-                    # Sort so that for equal addresses the best human-facing symbol is LAST
-                    # (bisect_right - 1 picks the rightmost symbol at <= addr).
                     indices.sort(
                         key=lambda idx: (
                             recs[idx][1],
@@ -1448,31 +1324,20 @@ class SymbolTable:
         return self._section_tables
 
     def symbols(self) -> List[Symbol]:
-        """Return all parsed symbols (building demangled names lazily on first call)."""
         return list(self._ensure_symbols())
 
     def lookup(self, name: str) -> Optional[int]:
-        """Resolve a symbol name to its native address, or None if missing or ambiguous.
-
-        Order:
-        1. Exact raw (mangled or C) symbol name
-        2. Exact demangled qualified name (parameters ignored)
-        3. Unique match on the last component of the demangled name
-        """
         if not name:
             return None
 
-        # 1. Exact raw name
         raw_idx = self._ensure_raw_index()
         if name in raw_idx:
             return raw_idx[name]
 
-        # 2. Exact demangled qualified name
         dem_idx, last_idx = self._ensure_demangled_indexes()
         if name in dem_idx:
             return dem_idx[name]
 
-        # Also tolerate caller passing trailing "(...)" on a qualified name
         if name.endswith(")") and not name.endswith("operator()"):
             stripped = _strip_params_from_demangled(name)
             if stripped != name:
@@ -1481,14 +1346,12 @@ class SymbolTable:
                 if stripped in last_idx:
                     return last_idx[stripped]
 
-        # 3. Unique match on last component
         if name in last_idx:
             return last_idx[name]
 
         return None
 
     def find(self, text: str, limit: int = 50) -> List[Tuple[str, int]]:
-        """Find symbols whose demangled name contains ``text`` (case-insensitive), sorted by name."""
         needle = text.lower()
         also_raw = needle.startswith("_z")
         syms = self._ensure_symbols()
@@ -1502,10 +1365,6 @@ class SymbolTable:
         return matches
 
     def nearest(self, addr: int) -> Optional[Tuple[str, int]]:
-        """Return (demangled_name, offset) of the last symbol at or below ``addr`` in the same section.
-
-        Accepts both absolute addresses and module-relative offsets (``addr < size_of_image``).
-        """
         if addr < 0:
             return None
         if self.image_base > 0 and addr < self.size_of_image and addr < self.image_base:
@@ -1523,7 +1382,6 @@ class SymbolTable:
                 if self._symbols is not None:
                     dem = self._symbols[rec_idx].demangled
                 else:
-                    # Demangle only this single symbol without forcing a full-table demangle
                     dem = demangle(self._raw_records[rec_idx][0], use_external=False)
                 return (dem, addr - sym_addr)
         return None
@@ -1539,7 +1397,6 @@ def _read_cstring(buf: bytes, offset: int) -> str:
 
 
 def load(exe_path: str, *, use_external_demangler: bool = True) -> SymbolTable:
-    """Parse PE headers, section table, and COFF symbol + string tables from ``exe_path``."""
     with open(exe_path, "rb") as fp:
         dos = fp.read(64)
         if len(dos) < 64 or dos[:2] != b"MZ":
@@ -1603,7 +1460,6 @@ def load(exe_path: str, *, use_external_demangler: bool = True) -> SymbolTable:
                         if 4 <= str_size <= file_size - str_off:
                             str_table = size_bytes + fp.read(str_size - 4)
 
-    # Parse sections (resolving /<offset> long section names from string table)
     sections: List[Section] = []
     for idx in range(num_sections):
         raw_name, vsize, vaddr, rsize, _rptr, _rel, _ln, _nrel, _nln, chars = _UNPACK_SEC_HDR(
@@ -1626,7 +1482,6 @@ def load(exe_path: str, *, use_external_demangler: bool = True) -> SymbolTable:
     if size_of_image == 0 and sections:
         size_of_image = max(s.virtual_address + s.span for s in sections)
 
-    # Parse COFF symbol records
     records: List[Tuple[str, int, str, int, int, bool, int]] = []
     i = 0
     total_syms = len(raw_sym_bytes) // 18
@@ -1658,7 +1513,6 @@ def load(exe_path: str, *, use_external_demangler: bool = True) -> SymbolTable:
             sec_name = "ABS"
         else:
             sec = sections[sec_num - 1]
-            # Skip COFF section definition symbols (STATIC, value 0, aux record or matching section name)
             if (
                 storage_class == _IMAGE_SYM_CLASS_STATIC
                 and value == 0
@@ -1682,22 +1536,16 @@ def load(exe_path: str, *, use_external_demangler: bool = True) -> SymbolTable:
     )
 
 
-# ---------------------------------------------------------------------------
-# PS3-address tag scanner
-# ---------------------------------------------------------------------------
-
 @dataclass(frozen=True)
 class TagEntry:
-    """A source-code PS3 address or SDK tag."""
-
-    game: str                 # "gow1", "gow2", "gamesel", or "sdk"
-    ps3_addr: Optional[int]   # PS3 address, or None for @sdk tags
+    game: str
+    ps3_addr: Optional[int]
     file: str
     line: int
-    function: str             # unqualified C++ function/global name (best effort)
-    qualified_name: str = ""  # namespace-qualified C++ name when known
-    kind: str = "gow"         # "gow", "inline", "open", "twin", "lib", "sdk"
-    tag_name: Optional[str] = None  # library / SDK symbol name on @lib or @sdk tags
+    function: str
+    qualified_name: str = ""
+    kind: str = "gow"
+    tag_name: Optional[str] = None
 
 
 _TAG_RE = re.compile(
@@ -1737,8 +1585,6 @@ def _parse_ps3_addr(addr: Union[int, str]) -> int:
 
 
 class TagIndex:
-    """In-memory index of source comment tags mapping PS3 addresses <-> C++ functions."""
-
     def __init__(self, entries: Sequence[TagEntry]) -> None:
         self.entries: List[TagEntry] = list(entries)
         self._by_ps3: Dict[Tuple[str, int], List[TagEntry]] = {}
@@ -1765,20 +1611,16 @@ class TagIndex:
         return len(self.entries)
 
     def by_ps3(self, game: str, addr: Union[int, str]) -> List[TagEntry]:
-        """Return all TagEntry records for (game, ps3_addr)."""
         return list(self._by_ps3.get((game.lower(), _parse_ps3_addr(addr)), ()))
 
     def by_function(self, name: str) -> List[TagEntry]:
-        """Return all TagEntry records associated with a C++ function (bare or qualified) or SDK name."""
         return list(self._by_function.get(name, ()))
 
     def by_sdk(self, sdk_name: str) -> List[TagEntry]:
-        """Return all @sdk TagEntry records for ``sdk_name``."""
         return list(self._by_sdk.get(sdk_name, ()))
 
 
 def _strip_cpp_strings(code: str) -> str:
-    """Quickly blank out quoted string/char literals so braces inside them are ignored."""
     if '"' not in code and "'" not in code:
         return code
     out: List[str] = []
@@ -1805,20 +1647,17 @@ def _strip_cpp_strings(code: str) -> str:
 
 
 def _extract_decl_name(lines: List[str], start_idx: int, same_line_code: str) -> str:
-    """Best-effort extraction of the C++ function or global name for a tag at ``start_idx``."""
     stripped_same = same_line_code.strip()
     if stripped_same:
         m = _GLOBAL_DECL_RE.match(stripped_same)
         if m and m.group(1) not in _CONTROL_KEYWORDS:
             return m.group(1)
-        # Could also be an inline one-line function definition with a trailing tag comment
         m_fn = _FUNC_DECL_RE.search(stripped_same)
         if m_fn:
             ident = m_fn.group(1)
             if ident.split("::")[-1] not in _CONTROL_KEYWORDS:
                 return ident
 
-    # Skip continuation comment lines and blank lines to find the declaration after the comment block.
     n = len(lines)
     j = start_idx + 1
     while j < n:
@@ -1828,7 +1667,6 @@ def _extract_decl_name(lines: List[str], start_idx: int, same_line_code: str) ->
             continue
         break
 
-    # Inspect up to a few code lines (skipping template<...>, attributes, preprocessor guards)
     buf = ""
     checked = 0
     while j < n and checked < 6:
@@ -1848,12 +1686,10 @@ def _extract_decl_name(lines: List[str], start_idx: int, same_line_code: str) ->
         checked += 1
         buf = f"{buf} {code}" if buf else code
 
-        # Check for function signature first: identifier before the first '('
         paren = buf.find("(")
         semi = buf.find(";")
         eq = buf.find("=")
         if paren != -1 and (semi == -1 or paren < semi) and (eq == -1 or paren < eq):
-            # Handle operator(...) cleanly
             op_m = re.search(r"\b(operator\s*(?:\(\)|\[\]|[^\s(]+))\s*\(", buf)
             if op_m:
                 return re.sub(r"\s+", " ", op_m.group(1)).replace("operator ()", "operator()").replace("operator []", "operator[]")
@@ -1878,7 +1714,6 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
     except OSError:
         return
 
-    # Fast reject: files with no '@' cannot contain any tags
     if "@" not in text:
         return
 
@@ -1888,12 +1723,10 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
     in_block_comment = False
 
     for idx, line in enumerate(lines):
-        # Quick comment split (good enough for C++ source here)
         cmt_idx = line.find("//")
         code_part = line[:cmt_idx] if cmt_idx != -1 else line
         comment_part = line[cmt_idx:] if cmt_idx != -1 else ""
 
-        # Maintain rough block-comment state for brace counting
         if in_block_comment:
             end_bc = code_part.find("*/")
             if end_bc == -1:
@@ -1910,7 +1743,6 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
                 break
             code_part = code_part[:start_bc] + " " + code_part[end_bc + 2 :]
 
-        # Check tags in the // comment on this line
         if comment_part and "@" in comment_part:
             matches = list(_TAG_RE.finditer(comment_part))
             if matches:
@@ -1926,19 +1758,16 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
                 lineno = idx + 1
                 for m in matches:
                     if m.group(1):
-                        # @lib gow1|gow2|gamesel[-open] ADDR [name]
                         game = m.group(1)
                         kind = "open" if m.group(2) else "lib"
                         addr = int(m.group(3), 16)
                         tname = m.group(4)
                     elif m.group(5):
-                        # @gow1|gow2|gamesel[-inline|-open|-twin] ADDR
                         game = m.group(5)
                         kind = m.group(6) or "gow"
                         addr = int(m.group(7), 16)
                         tname = None
                     else:
-                        # @sdk NAME
                         game = "sdk"
                         kind = "sdk"
                         addr = None
@@ -1956,7 +1785,6 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
                         )
                     )
 
-        # Update namespace stack from code_part
         if "{" in code_part or "}" in code_part:
             clean = _strip_cpp_strings(code_part)
             ns_match = _NS_OPEN_RE.search(clean) if "namespace" in clean else None
@@ -1964,7 +1792,6 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
             closes = clean.count("}")
             if ns_match and opens > 0:
                 ns_name = ns_match.group(1) or "(anonymous namespace)"
-                # Brace depth right after opening this namespace
                 prefix_before = clean[: ns_match.end()]
                 ns_depth = brace_depth + prefix_before.count("{") - prefix_before.count("}")
                 ns_stack.append((ns_name, ns_depth))
@@ -1976,7 +1803,6 @@ def _scan_file_tags(path: str, out: List[TagEntry]) -> None:
 
 
 def scan_tags(src_root: str) -> TagIndex:
-    """Walk ``src_root`` for .cpp/.h/.inc files and index all PS3 address and SDK tags."""
     entries: List[TagEntry] = []
     exts = (".cpp", ".h", ".inc")
     for dirpath, dirnames, filenames in os.walk(src_root):
@@ -1994,7 +1820,6 @@ def ps3_to_native(
     game: str,
     ps3_addr: Union[int, str],
 ) -> Optional[int]:
-    """Resolve a PS3 address for ``game`` to its native address in ``table`` via source tags."""
     addr_int = _parse_ps3_addr(ps3_addr)
     entries = tags.by_ps3(game, addr_int)
     if entries:
@@ -2006,7 +1831,6 @@ def ps3_to_native(
                     if found is not None:
                         return found
 
-    # Fallback for untagged placeholder globals / stubs (g_XXXXXXXX / fn_XXXXXXXX)
     for prefix in ("g_", "fn_"):
         found = table.lookup(f"{prefix}{addr_int:08x}")
         if found is not None:
@@ -2015,21 +1839,10 @@ def ps3_to_native(
     return None
 
 
-# ---------------------------------------------------------------------------
-# Address expression parsing & resolution
-# ---------------------------------------------------------------------------
-
 _ADDR_OFFSET_RE = re.compile(r"^(.*?)\s*([+-])\s*(0[xX][0-9a-fA-F]+|\d+)$")
 
 
 def parse_address_spec(spec: Union[int, str]) -> Tuple[Union[int, str], int]:
-    """Split an int, numeric string, or ``symbol[+/-offset]`` into ``(base, offset)``.
-
-    Accepted forms include ``int``, ``"0x10a4f000"``, ``"1234"``,
-    ``"0x10a4f000+0x10"``, ``"symbol"``, ``"symbol+0x5c"``, ``"symbol-4"``,
-    and ``"ns::symbol+8"``. Raises ``ValueError`` for malformed or negative
-    addresses.
-    """
     if isinstance(spec, bool):
         raise ValueError("address must not be a boolean")
     if isinstance(spec, int):
@@ -2050,8 +1863,6 @@ def parse_address_spec(spec: Union[int, str]) -> Tuple[Union[int, str], int]:
         try:
             base_int = int(base_str, 0)
         except ValueError:
-            # Reject clearly malformed numeric literals (e.g. "0xZZZ", "123abc",
-            # "0x10+foo", "-abc") instead of treating them as symbol names.
             if base_str[0].isdigit() or base_str[0] in "+-":
                 raise ValueError(f"invalid address: {spec!r}") from None
         else:
@@ -2066,12 +1877,6 @@ def resolve_address(
     spec: Union[int, str],
     get_table: Callable[[], SymbolTable],
 ) -> int:
-    """Resolve an address spec to a non-negative integer address.
-
-    ``get_table`` is called lazily only when a symbol lookup is required.
-    Raises ``ValueError`` for malformed/negative specs and
-    ``LookupError("unknown symbol: NAME")`` when a symbol cannot be found.
-    """
     base, offset = parse_address_spec(spec)
     if isinstance(base, str):
         resolved = get_table().lookup(base)
@@ -2083,10 +1888,6 @@ def resolve_address(
         raise ValueError(f"negative resolved address: {spec!r}")
     return addr
 
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 def _parse_addr_arg(raw: str) -> int:
     s = raw.strip()
@@ -2107,7 +1908,6 @@ def _parse_addr_arg(raw: str) -> int:
                 if addr < 0:
                     raise ValueError(f"negative address: {raw!r}")
                 return addr
-        # Module+offset form (e.g. "gow1.exe+0x1120"): keep the module-relative offset.
         if sign > 0:
             return right
         raise ValueError(f"invalid address: {raw!r}")
@@ -2202,7 +2002,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps(out, indent=2))
         return 0 if addr is not None else 1
 
-    # Default: exe summary
     out = {
         "exe": args.exe,
         "image_base": f"0x{table.image_base:x}",

@@ -1,19 +1,18 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: trophies (see trophy.cpp).
 #pragma once
 #include "gowc/types.h"
 
 namespace gowc::platform {
 
 struct TrophyState {
-    u8 failed;                 // 0x00 registration failed for lack of space, or was stopped by quitting
+    u8 failed;                 // 0x00
     u8 _01[3];
-    be<u32> busy;              // 0x04 1 while the thread starts up (atomic)
-    be<u64> required_space;    // 0x08 bytes
+    be<u32> busy;              // 0x04
+    be<u64> required_space;    // 0x08
     u8 disabled;               // 0x10
     u8 ready;                  // 0x11
     u8 _12[2];
 #if defined(GOWC_GAME) && GOWC_GAME == 2
-    be<u32> requested[35];     // 0x14 an unlock was posted (GOW2 has 35 trophies)
+    be<u32> requested[35];     // 0x14
     be<u32> port;              // 0xa0
     be<u32> queue;             // 0xa4
     be<u64> thread;            // 0xa8
@@ -22,7 +21,7 @@ struct TrophyState {
 };
 GOWC_SIZE(TrophyState, 0xb8);
 #else
-    be<u32> requested[36];     // 0x14 an unlock was posted
+    be<u32> requested[36];     // 0x14
     be<u32> port;              // 0xa4
     be<u32> queue;             // 0xa8
     be<u32> _ac;
@@ -34,8 +33,8 @@ GOWC_SIZE(TrophyState, 0xc0);
 #endif
 
 struct TrophyStatus {
-    be<s32> status;            // last status the registration reported (-1)
-    be<s32> register_result;   // sceNpTrophyRegisterContext's result
+    be<s32> status;
+    be<s32> register_result;
 };
 
 extern TrophyState g_trophy;            // 0x562580
@@ -50,4 +49,4 @@ void trophy_unlock(s32 id);             // 0xfdd60
 void trophy_init();                     // 0xfde50
 void trophy_shutdown();                 // 0xfe2b0
 
-}  // namespace gowc::platform
+}

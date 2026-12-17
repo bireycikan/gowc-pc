@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC: core types shared by all decompiled code.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -35,10 +34,9 @@ inline T bswap(T v) {
     }
 }
 
-// Big-endian scalar field of a PS3 data structure.
 template <class T>
 struct be {
-    T raw;   // stored big-endian
+    T raw;
     be() = default;
     be(T v) : raw(bswap(v)) {}
     operator T() const { return bswap(raw); }
@@ -55,8 +53,6 @@ struct be {
 };
 static_assert(sizeof(be<u32>) == 4 && alignof(be<u32>) == 4);
 
-// Big-endian 32-bit pointer field. Game memory lives in the low-4 GB arena, so the stored value is the
-// native address. Behaves like T*.
 template <class T>
 struct bep {
     be<u32> addr;
@@ -81,10 +77,6 @@ u32 bep<T>::to_addr(T* p) {
     return static_cast<u32>(v);
 }
 
-// Big-endian 32-bit function pointer field: PS3 data that holds a function descriptor (OPD) address, such
-// as registration records, callback tables or factory slots filled in at run time. The port stores the
-// native function's address; the exe image is mapped below 4 GB, so it fits. F is a function type
-// (bfn<void*(u32)>); the field behaves like F*.
 template <class F>
 struct bfn {
     static_assert(std::is_function_v<F>, "bfn<F>: F is a function type");
@@ -104,7 +96,6 @@ struct bfn {
 };
 static_assert(sizeof(bfn<void()>) == 4);
 
-// Address (u32) <-> pointer helpers for code that does pointer arithmetic on 32-bit addresses.
 template <class T = void>
 inline T* ptr(u32 addr) { return reinterpret_cast<T*>(static_cast<std::uintptr_t>(addr)); }
 inline u32 addr_of(const void* p) {
@@ -113,8 +104,7 @@ inline u32 addr_of(const void* p) {
     return static_cast<u32>(v);
 }
 
-}  // namespace gowc
+}
 
-// Field-offset check against the PS3 layout: GOWC_OFFSET(Type, field, 0x1c);
 #define GOWC_OFFSET(T, f, off) static_assert(offsetof(T, f) == (off), #T "::" #f " offset")
 #define GOWC_SIZE(T, n) static_assert(sizeof(T) == (n), #T " size")

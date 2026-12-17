@@ -28,7 +28,7 @@ of the same kind first and copy its pattern.
   loading, no hero, a paused harness, or anything else that can crash or hang the game. Return a clear `fail(...)`
   message that says why.
 - **Hooks in game code do nothing unless the harness is enabled** (`harness::enabled()`, or a `Var` that defaults
-  to 0). Mark them `PC harness`. Never change PS3 behaviour on the normal path.
+  to 0). Mark them with one `// PC: <reason>` line. Never change PS3 behaviour on the normal path.
 - **Keep decompiled code faithful.** Keep its PS3 address tags. Prefer a small hook that calls into new harness code
   over editing game logic.
 - Names are `lower_snake_case`; `add_command` keeps the name and help strings by pointer, so use string literals.

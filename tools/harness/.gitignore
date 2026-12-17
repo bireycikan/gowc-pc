@@ -1,4 +1,3 @@
-# Machine-local harness config (e.g. {"disc": "/path/to/BCUS98229"})
 harness.local.json
 
 __pycache__/

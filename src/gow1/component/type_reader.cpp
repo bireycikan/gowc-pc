@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the binary component-type reader. See type_reader.h. Only version 4 model files reach it.
 #include "gow1/component/type_reader.h"
 
 #include "gow1/assets/std_error.h"
@@ -13,15 +12,12 @@ using render::SharedCount;
 
 namespace {
 
-// one byte; the PS3 zeroes it first (an exhausted reader leaves it 0)
 u8 read_byte(core::Reader* r) {
     u8 b = 0;
     core::reader_read(r, &b, 1);
     return b;
 }
 
-// a 7-bit varint length, then that many bytes, into s (string(n, ' ') filled byte by byte; inlined at
-// every use)
 void read_string(ps3std::string* s, core::Reader* r) {
     u32 length = 0;
     u32 shift = 0;
@@ -38,7 +34,6 @@ void read_string(ps3std::string* s, core::Reader* r) {
 
 [[noreturn]] void xlen() { assets::vector_xlen(); }
 
-// push_back with the type's out-of-line insert when full
 void push_type(ps3std::vector<CountedPtr<ComponentType>>* v, const CountedPtr<ComponentType>& p) {
     render::dinkum::push_back(v, p, [](auto* vec, auto* where, u32, const auto* val) {
         bep<CountedPtr<ComponentType>> it;
@@ -57,7 +52,6 @@ void push_prop(ps3std::vector<PropEntry>* v, const PropEntry& e) {
     });
 }
 
-// insert(where, val) over _Insert_n(where, 1, val)
 template <class T>
 bep<T>* vec_insert(bep<T>* out, ps3std::vector<T>* v, T* where, const T* val) {
     const u32 off = v->size() == 0 ? 0 : u32(where - v->first.get());
@@ -66,9 +60,7 @@ bep<T>* vec_insert(bep<T>* out, ps3std::vector<T>* v, T* where, const T* val) {
     return out;
 }
 
-}  // namespace
-
-// ---------------------------------------------------------------------------------------------- type node
+}
 
 const TypeNodeVt g_type_node_vt = {   // @gow1 004d8608 @gow2 00513370
     type_node_destruct, type_node_destroy,
@@ -86,7 +78,7 @@ void type_node_construct(TypeNode* self, const be<u64>* id, const ps3std::string
     self->children.construct();
 }
 
-// @gow1 0026dddc @gow2 0018bfd4 @gow1 0026db10 @gow2 0018bd08  the children, the types, then the name
+// @gow1 0026dddc @gow2 0018bfd4 @gow1 0026db10 @gow2 0018bd08
 void type_node_destruct(TypeNode* self) {
     self->vt = &g_type_node_vt;
     render::dinkum::tidy(&self->children);
@@ -100,8 +92,7 @@ void type_node_destroy(TypeNode* self) {
     mem::free_checked(self);
 }
 
-// @gow1 0026eb70 @gow2 0018cd68  a node: a word (skipped), the id, the name, the kind, the types (each made by the
-// source, its tables read, held by a shared_ptr), then the children
+// @gow1 0026eb70 @gow2 0018cd68
 TypeNode* type_node_read(core::Reader* r, TypeSource* src) {
     core::read_be<be<u32>>(r);
     alignas(8) be<u64> id[2];
@@ -138,7 +129,7 @@ TypeNode* type_node_read(core::Reader* r, TypeSource* src) {
     return node;
 }
 
-// @gow1 0026fcf0 @gow2 0018dee8  a count, then that many nodes (each held by a shared_ptr)
+// @gow1 0026fcf0 @gow2 0018dee8
 ps3std::vector<CountedPtr<TypeNode>>* type_nodes_read(ps3std::vector<CountedPtr<TypeNode>>* out,
                                                       core::Reader* r, TypeSource* src) {
     out->construct();
@@ -154,9 +145,7 @@ ps3std::vector<CountedPtr<TypeNode>>* type_nodes_read(ps3std::vector<CountedPtr<
     return out;
 }
 
-// ---------------------------------------------------------------------------------------------- tables
-
-// @gow1 0026b220 @gow2 001f7358  the groups (entries without a message are dropped), then the properties
+// @gow1 0026b220 @gow2 001f7358
 void type_tables_read(ComponentType* t, core::Reader* r, TypeSource* src) {
     ps3std::vector<PropEntry>* groups = type_groups(t);
     const u32 ngroups = core::read_be<be<u32>>(r);
@@ -178,8 +167,7 @@ void type_tables_read(ComponentType* t, core::Reader* r, TypeSource* src) {
     }
 }
 
-// @gow1 0026ce64 @gow2 001f8f9c  id, the target key, delay, flag, the two conditions, then the message the source makes
-// (held by a shared_ptr); built at out (the 0x26c370 constructor inlined)
+// @gow1 0026ce64 @gow2 001f8f9c
 PropEntry* prop_entry_read(PropEntry* out, core::Reader* r, TypeSource* src) {
     const u32 id = core::read_be<be<u32>>(r);
     alignas(8) be<u64> key[2];
@@ -202,7 +190,7 @@ PropEntry* prop_entry_read(PropEntry* out, core::Reader* r, TypeSource* src) {
 
 // @gow1 0026acf0 @gow2 001f6e28
 s32 type_read_chunk(ComponentType* t, void* args, void* body) {
-    core::Reader* r = static_cast<bep<core::Reader>*>(args)->get();   // the chunk args' reader (+0)
+    core::Reader* r = static_cast<bep<core::Reader>*>(args)->get();
     const u32 id = core::read_be<be<u32>>(r);
     const u16 size = core::read_be<be<u16>>(r);
     if (!t || u32(id) != u32(t->vt->sub_kind(t))) {
@@ -210,14 +198,11 @@ s32 type_read_chunk(ComponentType* t, void* args, void* body) {
         return 0;
     }
     if (!body) body = reinterpret_cast<u8*>(t) + 0x38;
-    // slot 0x08 reads the body (the args stand where a server message goes)
     t->vt->on_change(t, static_cast<const TypeChangeMessage*>(args), body);
     return 1;
 }
 
-// ---------------------------------------------------------------------------------------------- vectors
-
-// @gow1 003ffc28 @gow2 00400778  vector<PropEntry>::_Insert_n
+// @gow1 003ffc28 @gow2 00400778
 void prop_vec_insert_n(ps3std::vector<PropEntry>* v, PropEntry* where, u32 n, const PropEntry* val) {
     render::dinkum::insert_n(v, where, n, *val, xlen);
 }
@@ -236,4 +221,4 @@ bep<CountedPtr<ComponentType>>* type_vec_insert(bep<CountedPtr<ComponentType>>* 
     return vec_insert(out, v, where, val);
 }
 
-}  // namespace gowc::component
+}

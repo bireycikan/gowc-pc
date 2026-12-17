@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the trail's row helpers (moved from
-// src/gow1/engine/trail.cpp). GOW2's copies are the same code over trail.h's GOW2 layout, with two
-// changes: its row clear also sets the row's age to -1, and its slot copy takes the other slot from the trail's
-// +0x170 word instead of the current slot's partner.
 #include <cmath>
 
 #include "gow1/engine/trail.h"
@@ -11,8 +7,6 @@ namespace gowc::engine {
 
 namespace {
 
-// (the same small helpers as trail.cpp's)
-// an empty vertex: zero position, the w word holding the bit pattern 0x8000 (a tiny denormal: "unused")
 void clear_qwords(be<u32>* q, s32 n) {
     for (s32 i = 0; i < n; ++i, q += 4) {
         q[3] = 0x8000u;
@@ -22,10 +16,8 @@ void clear_qwords(be<u32>* q, s32 n) {
     }
 }
 
-// the chain the next commit measures: 1 when the batch keeps one chain per slot
 s32 batch_current_slot(render::VuBatch* b) { return b->single == 0 ? 1 : 0; }
 
-// fctiwz: truncation toward zero, saturating (NaN gives the most negative value)
 s32 to_int(f32 v) {
     if (!(v == v)) return s32(0x80000000u);
     if (v >= 2147483648.0f) return 0x7fffffff;
@@ -35,7 +27,6 @@ s32 to_int(f32 v) {
 
 u32 bits(s32 v) { return u32(v); }
 
-// a row's qwords in one block kind of one batch slot
 be<u32>* row_data(Trail* t, s32 kind, s32 row, s32 slot) {
     const s32 per = t->per_record;
     return render::vu_batch_data(t->batch.get(), kind, (row % per) * s32(t->row_qwords), row / per, slot);
@@ -43,10 +34,9 @@ be<u32>* row_data(Trail* t, s32 kind, s32 row, s32 slot) {
 
 s32 next_row(const Trail* t, s32 row) { return (row + 1) % s32(t->rows); }
 
-}  // namespace
+}
 
-// @gow1 0014b350 @gow2 0023bf18  a row's positions emptied in the slot the next commit builds (GOW2: and its age
-// set to -1)
+// @gow1 0014b350 @gow2 0023bf18
 void trail_clear_row(Trail* t, s32 row) {
     clear_qwords(row_data(t, 0, row, batch_current_slot(t->batch.get())), s32(t->row_qwords));
 #if GOWC_GAME == 2
@@ -54,12 +44,11 @@ void trail_clear_row(Trail* t, s32 row) {
 #endif
 }
 
-// @gow1 0014b0d8 @gow2 0023df78  the rows the other slot got after this slot's tail copied over (one block kind); true when
-// the copy ran over this slot's head, or (nothing to copy) when this slot's head is its tail
+// @gow1 0014b0d8 @gow2 0023df78
 bool trail_sync_slot(Trail* t, s32 kind) {
     const s32 cur = batch_current_slot(t->batch.get());
 #if GOWC_GAME == 2
-    const s32 other = t->_170;   // GOW2: the slot kept in the trail (not the current one's partner)
+    const s32 other = t->_170;
 #else
     const s32 other = cur ^ 1;
 #endif
@@ -87,8 +76,7 @@ bool trail_sync_slot(Trail* t, s32 kind) {
     return head == row;
 }
 
-// @gow1 0014b408 @gow2 0023d94c  one row at `time`: the shape's points through matrix m (fixed point; the first point's w is
-// 0x8000, the strip break), joined to the previous row; then the colour (flag 1) and the across-uv (flag 2)
+// @gow1 0014b408 @gow2 0023d94c
 void trail_emit(Trail* t, const Mat4* m, f32 time) {
     const auto* def = reinterpret_cast<const TrailDef*>(t->node.def.get());
     const s32 cur = batch_current_slot(t->batch.get());
@@ -170,4 +158,4 @@ void trail_emit(Trail* t, const Mat4* m, f32 time) {
     }
 }
 
-}  // namespace gowc::engine
+}

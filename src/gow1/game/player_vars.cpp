@@ -1,20 +1,17 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "/Player" tweak variables over the player's stats
-// (PlayerStatsTweaks, 0x53a710): hit points and magic per level, per weapon level and costume settings,
-// god mode, low health, bonus milestones, reticle tints, the blades' rope and the control tween.
 #include <cstdio>
 #include <initializer_list>
 
 #include "gow1/vfs/variables.h"
 
 extern "C" {
-extern gowc::u8 g_0050e84c[0x28];      // the blades' rope
-extern gowc::u8 g_00505120[0xc];       // the control tween
+extern gowc::u8 g_0050e84c[0x28];
+extern gowc::u8 g_00505120[0xc];
 }
 
 namespace gowc::game {
 
 struct PlayerStatsTweaks;
-extern PlayerStatsTweaks g_player_stats_tweaks;   // effects_misc.cpp 0x53a710
+extern PlayerStatsTweaks g_player_stats_tweaks;
 
 // @gow1 0007149c
 void player_levels_changed(vfs::Var*) {
@@ -28,7 +25,7 @@ using vfs::add_f32;
 template <class T = f32>
 be<T>* field(u8* base, u32 off) { return reinterpret_cast<be<T>*>(base + off); }
 
-// @gow1 0007436c  a weapon level (0x48 bytes)
+// @gow1 0007436c
 void weapon_level_vars(const char* dir, u8* w) {
     vfs::make_dir(dir);
     auto f = [w](u32 i) { return field(w, i * 4); };
@@ -67,7 +64,7 @@ void weapon_level_vars(const char* dir, u8* w) {
     add_f32(dir, "God Mode Trail Tint A", f(7));
 }
 
-// @gow1 0007421c  a costume (0x20 bytes)
+// @gow1 0007421c
 void costume_vars(const char* dir, u8* c) {
     vfs::make_dir(dir);
     auto f = [c](u32 i) { return field(c, i * 4); };
@@ -92,7 +89,7 @@ void costume_vars(const char* dir, u8* c) {
     add_f32(dir, "God Mode Weapon Length", f(7));
 }
 
-// @gow1 000740d8  20 hit-count milestones (50, 100, ...) and the bonus template each gives
+// @gow1 000740d8
 void bonus_vars(u8* p, const char* dir) {
     *field<s16>(p, 0x368) = 10;
     for (s16 i = 0; i < 20; ++i) {
@@ -111,7 +108,7 @@ void bonus_vars(u8* p, const char* dir) {
     }
 }
 
-// @gow1 00073fb4  the reticle's tints (two more words are set but not exposed)
+// @gow1 00073fb4
 void reticle_vars(u8* p, const char* dir) {
     *field(p, 0x370) = 0.2f;
     *field(p, 0x378) = 1.0f;
@@ -140,7 +137,7 @@ void control_tween_vars(const char* dir) {
     add_f32(dir, "Control Tween Threshold", field(t, 0));
 }
 
-}  // namespace
+}
 
 // @gow1 00075918
 void player_vars_init(void* stats) {
@@ -219,4 +216,4 @@ void player_vars_init(void* stats) {
     vfs::end_group(kDir);
 }
 
-}  // namespace gowc::game
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: package handle sets (see handle_set.h).
 #include "gow1/assets/handle_set.h"
 
 #include <new>
@@ -13,11 +12,8 @@ namespace gowc::assets {
 
 namespace {
 
-// the list's element as the game's inline members treat it: always the base handle class
 struct BaseHandle : AssetHandle {
     BaseHandle(const BaseHandle& from) { handle_copy(this, &g_handle_base_vt, from); }
-    // operator=: the old entry unlocked and released (deleted with its last reference), the new one
-    // referenced and, when `from` holds a lock, locked (no self-assignment check)
     BaseHandle& operator=(const BaseHandle& from) {
         if (locked) {
             entry_unlock(entry.get());
@@ -45,10 +41,8 @@ ps3std::vector<BaseHandle>* as_base(ps3std::vector<AssetHandle>* v) {
     return reinterpret_cast<ps3std::vector<BaseHandle>*>(v);
 }
 
-// vector<AssetHandle>::_Xlen (inline in 0x371820)
 void handle_vec_xlen() { ps3std::throw_length_error("vector<T> too long"); }
 
-// the strings compare equal ignoring case (the library's compare: the common length, then the lengths)
 bool same_name(const game::StdString& a, const game::StdString& b) {
     const u32 na = a.size, nb = b.size;
     const u32 n = na < nb ? na : nb;
@@ -56,14 +50,13 @@ bool same_name(const game::StdString& a, const game::StdString& b) {
     return na == nb;
 }
 
-// a handle in the list is the named package's
 bool listed(HandleSet* s, const game::StdString& name) {
     for (AssetHandle* h = s->list.first.get(), *e = s->list.last.get(); h != e; ++h)
         if (same_name(h->entry->name, name)) return true;
     return false;
 }
 
-}  // namespace
+}
 
 // @gow1 00371820 @gow2 003f7a68
 void handle_vec_insert_n(ps3std::vector<AssetHandle>* v, AssetHandle* where, u32 count, const AssetHandle* val) {
@@ -71,7 +64,7 @@ void handle_vec_insert_n(ps3std::vector<AssetHandle>* v, AssetHandle* where, u32
                              handle_vec_xlen);
 }
 
-// @gow1 001081c8 @gow2 001e8fe0  @gow1 00108334 @gow2 001e914c  the package's handle (as a base handle), and the list with it alone
+// @gow1 001081c8 @gow2 001e8fe0 @gow1 00108334 @gow2 001e914c
 void handle_set_construct(HandleSet* s, const AssetHandle* h) {
     s->vt = &g_handle_set_vt;
     handle_copy(&s->main, &g_handle_base_vt, *h);
@@ -82,7 +75,7 @@ void handle_set_construct(HandleSet* s, const AssetHandle* h) {
     handle_vec_insert_n(&s->list, nullptr, 1, h);
 }
 
-// @gow1 00107c10 @gow2 001e8a28  @gow1 001075bc @gow2 001e83d4  the list's handles destroyed through their vtables, then the package's
+// @gow1 00107c10 @gow2 001e8a28 @gow1 001075bc @gow2 001e83d4
 void handle_set_destruct(HandleSet* s) {
     s->vt = &g_handle_set_vt;
     if (AssetHandle* f = s->list.first.get()) {
@@ -101,8 +94,7 @@ void handle_set_delete(HandleSet* s) {
 
 const HandleSetVt g_handle_set_vt = {handle_set_destruct, handle_set_delete};   // @gow1 004d39d0 @gow2 00514648
 
-// @gow1 001084a0 @gow2 001e92b8  for each package in name's dependency list (asked of the package entry's owner, the
-// loader) that is not in the list yet: its own dependencies first, then (still missing) its handle appended
+// @gow1 001084a0 @gow2 001e92b8
 void handle_set_collect(HandleSet* s, const game::StdString* name) {
     auto* loader = static_cast<PackageLoader*>(s->main.entry->owner.get());
     ps3std::vector<ps3std::string>* deps = loader->vt->load_dependencies(loader, name);
@@ -128,7 +120,7 @@ void handle_set_collect_once(HandleSet* s, const game::StdString* name) {
     handle_set_collect(s, name);
 }
 
-// @gow1 00108c6c @gow2 001e9a84  the dependencies collected (once), then every handle not locked yet locked
+// @gow1 00108c6c @gow2 001e9a84
 void handle_set_lock(HandleSet* s) {
     if (s->locked) return;
     handle_set_collect_once(s, &s->main.entry->name);
@@ -156,7 +148,6 @@ void handle_set_unlock(HandleSet* s) {
 u8 handle_set_locked(const HandleSet* s) { return s->locked; }
 
 namespace {
-// every entry in the list holds its object (remembered in `ready`)
 u8 check_ready(HandleSet* s) {
     u8 r = 1;
     for (AssetHandle* h = s->list.first.get(); h != s->list.last.get(); ++h)
@@ -167,16 +158,16 @@ u8 check_ready(HandleSet* s) {
     s->ready = r;
     return r;
 }
-}  // namespace
+}
 
-// @gow1 001067b0 @gow2 001e75c8  locked and every object loaded
+// @gow1 001067b0 @gow2 001e75c8
 u8 handle_set_ready(HandleSet* s) {
     if (!s->locked) return 0;
     if (s->ready) return 1;
     return check_ready(s);
 }
 
-// @gow1 00106c4c @gow2 001e7a64  locked, but not every object loaded yet (0 when not locked)
+// @gow1 00106c4c @gow2 001e7a64
 u8 handle_set_loading(HandleSet* s) {
     if (!s->locked || s->ready) return 0;
     return check_ready(s) ^ 1;
@@ -191,7 +182,7 @@ HandleSet* package_loader_open_set(HandleSet* out, PackageLoader* self, game::St
     return out;
 }
 
-// @gow1 00106d48 @gow2 001e7b60  @gow1 00106cdc @gow2 001e7af4  an entry for `object` (a plain allocation) owned by `owner`
+// @gow1 00106d48 @gow2 001e7b60 @gow1 00106cdc @gow2 001e7af4
 void entry_construct_owned(AssetEntry* e, AssetObject* object, void* owner, const game::StdString* name) {
     entry_construct_copy(e, object, owner, name);
     e->flags = u32(e->flags) | 2;
@@ -207,7 +198,7 @@ void entry_construct_copy(AssetEntry* e, AssetObject* object, void* owner, const
     game::copy_construct(&e->name, name);
 }
 
-// @gow1 00106a3c @gow2 001e7854  the object destroyed (or freed) and the load-requested bit cleared
+// @gow1 00106a3c @gow2 001e7854
 void entry_unload(AssetEntry* e) {
     if (u32(e->flags) & 2) {
         sdk::free(e->object.get());
@@ -218,4 +209,4 @@ void entry_unload(AssetEntry* e) {
     e->flags = u32(e->flags) & ~1u;
 }
 
-}  // namespace gowc::assets
+}

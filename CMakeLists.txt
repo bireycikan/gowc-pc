@@ -1,10 +1,6 @@
-# SuperMedo God of War Collection PC - native source port (decompiled C++).
 cmake_minimum_required(VERSION 3.24)
 project(gowc_pc CXX)
-# the release version: raise it for every release (the launcher offers a GitHub release whose tag is higher;
-# src/gamesel/updater.h), and the launcher's version in launcher/Cargo.toml with it
 set(GOWC_VERSION "0.1.10")
-# the exe icons (res/*.rc, res/*.ico: tools/make_icons.py)
 if(WIN32)
   enable_language(RC)
   set(CMAKE_RC_FLAGS "${CMAKE_RC_FLAGS} -I${CMAKE_SOURCE_DIR}/res")
@@ -21,16 +17,11 @@ if(NOT WIN32)
   add_compile_options(-fno-pie -mcmodel=small -fno-toplevel-reorder -fstack-reuse=none -Wno-unknown-pragmas -Wno-invalid-offsetof)
 endif()
 
-# Game data structures hold 32-bit addresses; the exe image (globals, functions) and the game arena must
-# live below 4 GB (see docs/ARCHITECTURE.md).
 if(WIN32)
   set(GOWC_LINK_LOW -Wl,--image-base,0x10000000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va)
 else()
   set(GOWC_LINK_LOW -no-pie -rdynamic "-Wl,-rpath,$ORIGIN/lib")
 endif()
-# While code is mid-way (it may name functions nobody has written yet), the link may
-# leave such names unresolved: a call to one jumps to address 0 and crashes (lldb shows who called it).
-# Turn it OFF once every folder is integrated, so a missing function fails the link again.
 option(GOWC_ALLOW_UNDEFINED "link with unresolved symbols (work in progress)" OFF)
 if(GOWC_ALLOW_UNDEFINED)
   list(APPEND GOWC_LINK_LOW -Wl,-Xlink=-force:unresolved)
@@ -42,8 +33,6 @@ file(GLOB_RECURSE ENGINE_SRC CONFIGURE_DEPENDS src/engine/*.cpp)
 file(GLOB_RECURSE GOW1_SRC CONFIGURE_DEPENDS src/gow1/*.cpp)
 file(GLOB_RECURSE GOW2_SRC CONFIGURE_DEPENDS src/gow2/*.cpp)
 
-# work/quarantine.txt: files not integrated yet stay out of the build (tools/gen_stubs.py
-# skips them too)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/work/quarantine.txt)
 if(EXISTS ${CMAKE_SOURCE_DIR}/work/quarantine.txt)
   file(STRINGS ${CMAKE_SOURCE_DIR}/work/quarantine.txt GOWC_QUARANTINE REGEX "^!?src/")
@@ -67,7 +56,6 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/work/quarantine.txt)
   list(REMOVE_DUPLICATES GOW1_SRC)
 endif()
 
-# src/gow2/shared_files.txt (tools/gow2_files.py): GOW1 files whose code GOW2 has as it is; gow2 compiles them too
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/gow2/shared_files.txt)
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/gow2/shared_files.txt)
   file(STRINGS ${CMAKE_SOURCE_DIR}/src/gow2/shared_files.txt GOW2_SHARED REGEX "^src/")
@@ -82,12 +70,7 @@ endif()
 add_library(gowc_platform STATIC ${PLATFORM_SRC} ${SDK_SRC})
 target_include_directories(gowc_platform PUBLIC include src)
 if(WIN32)
-  # xinput1_4: the XInput every Windows 8/10/11 has (plain "xinput" is 1_3, which needs the old DirectX runtime);
-  # hid + setupapi: PlayStation controllers read directly (src/platform/ps_pad.cpp); ws2_32: the agent harness's
-  # local TCP server (src/platform/harness)
   target_link_libraries(gowc_platform PUBLIC d3d12 dxgi d3dcompiler xinput1_4 hid setupapi ole32 uuid shell32 synchronization winmm ws2_32 z)
-  # (issue #60) SDL2's game controller layer, linked statically, reads DirectInput controllers (src/platform/sdl_pad.cpp);
-  # without the library (pacman -S mingw-w64-clang-x86_64-SDL2) the games build without it
   find_library(GOWC_SDL2_STATIC NAMES libSDL2.a)
   find_path(GOWC_SDL2_INCLUDE NAMES SDL2/SDL.h)
   if(GOWC_SDL2_STATIC AND GOWC_SDL2_INCLUDE)
@@ -100,14 +83,11 @@ if(WIN32)
 else()
   target_link_libraries(gowc_platform PUBLIC z pthread dl)
 endif()
-# development builds only: a game copy found without gowc.ini (src/platform/game_copy.cpp)
 set(GOWC_DEV_COPY "" CACHE STRING "folder of a game copy built into development exes (empty for releases)")
 if(GOWC_DEV_COPY)
   target_compile_definitions(gowc_platform PRIVATE "GOWC_DEV_COPY=\"${GOWC_DEV_COPY}\"")
 endif()
 
-# The engine layer is compiled once per game: the two games share most of it but differ in constants and
-# a few struct layouts, selected with GOWC_GAME (1 or 2).
 foreach(G 1 2)
   if(WIN32)
     add_executable(gow${G} ${ENGINE_SRC} ${GOW${G}_SRC} res/gow${G}.rc)
@@ -119,27 +99,20 @@ foreach(G 1 2)
   target_compile_definitions(gow${G} PRIVATE GOWC_GAME=${G})
   target_link_libraries(gow${G} PRIVATE gowc_platform)
 endforeach()
-# gow2 links in two steps (tools/gow2_link_stubs.py writes stubs for what its objects miss: work/gow2_build.sh),
-# so a plain `cmake --build` builds gow1 only
 set_target_properties(gow2 PROPERTIES EXCLUDE_FROM_ALL ON)
 
-# gamesel: the PC game-select launcher (the PS3's GAMESEL.self menu drawn from the disc's own pictures; it
-# starts gow1.exe / gow2.exe from its folder). src/gamesel, docs/GAMESEL_SURVEY.md.
 if(WIN32)
   file(GLOB_RECURSE GAMESEL_SRC CONFIGURE_DEPENDS src/gamesel/*.cpp)
   add_executable(gamesel ${GAMESEL_SRC} res/gamesel.rc)
-  target_link_libraries(gamesel PRIVATE gowc_platform winmm winhttp bcrypt windowscodecs ole32 uuid)   # (Add to Steam's pictures: WIC)
+  target_link_libraries(gamesel PRIVATE gowc_platform winmm winhttp bcrypt windowscodecs ole32 uuid)
   target_compile_definitions(gamesel PRIVATE "GOWC_VERSION=\"${GOWC_VERSION}\"")
-  if(GOWC_DEV_COPY)   # development builds look for updates only with GOWC_UPDATE_URL
+  if(GOWC_DEV_COPY)
     target_compile_definitions(gamesel PRIVATE GOWC_DEV_BUILD)
   endif()
   target_link_options(gamesel PRIVATE ${GOWC_LINK_LOW} -static -Wl,--stack,8388608)
   set_target_properties(gamesel PROPERTIES EXCLUDE_FROM_ALL ON)
 endif()
 
-# launcher: the Windows launcher (launcher/, Rust): picks the disc image and the settings and starts gamesel.exe.
-# Built with cargo when it is installed (`cmake --build build --target launcher`), next to the exes; not part of a
-# plain build. Its settings go to gowc.ini and settings.ini (platform/gowc_ini.h).
 if(WIN32)
   find_program(GOWC_CARGO cargo)
   if(GOWC_CARGO)
@@ -147,15 +120,11 @@ if(WIN32)
       COMMAND ${GOWC_CARGO} build --release --target-dir ${CMAKE_BINARY_DIR}/launcher-target
       COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/launcher-target/release/gowc-launcher.exe
               ${CMAKE_BINARY_DIR}/gowc-launcher.exe
-      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/launcher   # (cargo reads launcher/.cargo/config.toml from here)
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/launcher
       USES_TERMINAL VERBATIM)
   endif()
 endif()
 
-# PC, DLSS / FSR (src/platform/rsx/upscale.h): the upscalers' DLLs beside the exes, loaded at run time
-# (without them the option is not offered): gowc_ngx.dll (tools/ngx_shim, our MSVC shim around NVIDIA's NGX
-# library; build: work/k5/build_ngx_shim.sh), nvngx_dlss.dll (NVIDIA DLSS SDK) and the AMD FidelityFX loader and
-# upscaler (FidelityFX SDK). Versions and licences: third_party/README.md.
 set(GOWC_UPSCALER_DLLS "")
 foreach(D tools/ngx_shim/bin/gowc_ngx.dll third_party/dlss/lib/nvngx_dlss.dll
           third_party/fsr/bin/amd_fidelityfx_loader_dx12.dll third_party/fsr/bin/amd_fidelityfx_upscaler_dx12.dll)

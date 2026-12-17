@@ -1,17 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): the crash report.
-//
-// When the process crashes (exit_trace's unhandled-exception filter) with the agent harness on (GOWC_HARNESS) or
-// GOWC_CRASHDUMP=1 set, this writes beside the exe:
-//   - gowc_crash.json: the exception (code, name, faulting module + offset, for an access violation read/write and
-//     its target), the crashing thread (id, name), its registers, its stack unwound from the exception context as
-//     module + offset, candidate return addresses found on the stack, the harness tick and frame, the last log
-//     lines and the last harness commands. `gowc-harness crash` reads it and names every frame (tools/harness).
-//   - gowc_crash.dmp: a minidump (dbghelp's MiniDumpWriteDump, loaded at run time; GOWC_CRASHDUMP=full: with all
-//     memory) for a debugger, when the JSON is not enough.
-// With both off nothing here runs and nothing is written: a normal run is exactly what it was.
-//
-// The handler runs on a thread that just crashed: it builds the report in static buffers (no heap), reads memory
-// only after VirtualQuery says it is readable, takes no lock it could wait on forever, and never calls game code.
 #include "platform/crash_report.h"
 #ifdef _WIN32
 
@@ -33,15 +19,14 @@
 namespace gowc::platform::crash_report {
 namespace {
 
-// ---------------------------------------------------------------- what install() noted
-bool g_env_dump = false;      // GOWC_CRASHDUMP set (and not "0")
-bool g_env_full = false;      // GOWC_CRASHDUMP=full: a minidump with all memory
-bool g_env_harness = false;   // GOWC_HARNESS set (the harness starts a little later)
+bool g_env_dump = false;
+bool g_env_full = false;
+bool g_env_harness = false;
 DWORD g_main_thread = 0;
 ULONGLONG g_start_ms = 0;
 uintptr_t g_exe_base = 0;
 uintptr_t g_exe_size = 0;
-wchar_t g_exe_dir[MAX_PATH] = L"";   // with the trailing backslash
+wchar_t g_exe_dir[MAX_PATH] = L"";
 char g_exe_name[64] = "?";
 
 using MiniDumpWriteDumpFn = BOOL(WINAPI*)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE, PMINIDUMP_EXCEPTION_INFORMATION,
@@ -63,16 +48,14 @@ void load_dbghelp() {
     if (h) g_minidump.store(reinterpret_cast<MiniDumpWriteDumpFn>(GetProcAddress(h, "MiniDumpWriteDump")));
 }
 
-// ---------------------------------------------------------------- log ring (fixed, no heap)
 constexpr size_t kLogLines = 64;
 constexpr size_t kLogLen = 240;
-constexpr size_t kLogReport = 50;   // lines put in the report
+constexpr size_t kLogReport = 50;
 constinit char g_log[kLogLines][kLogLen]{};
 constinit size_t g_log_head = 0;
 constinit size_t g_log_size = 0;
 constinit std::atomic_flag g_log_lock = ATOMIC_FLAG_INIT;
 
-// ---------------------------------------------------------------- memory
 bool readable(uintptr_t p, size_t n) {
     if (p < 0x10000 || p + n < p) return false;
     MEMORY_BASIC_INFORMATION mi;
@@ -112,7 +95,6 @@ void basename_utf8(const wchar_t* path, char* out, size_t cap) {
     wide_to_utf8(base, out, cap);
 }
 
-// ---------------------------------------------------------------- modules (a small fixed cache)
 struct Module {
     uintptr_t base;
     uintptr_t size;
@@ -145,7 +127,6 @@ const Module* module_of(uintptr_t a) {
 
 bool in_exe(uintptr_t a) { return a >= g_exe_base && a < g_exe_base + g_exe_size; }
 
-// the bytes before `a` end with a call instruction (e8 rel32, or ff /2 with any addressing form)
 bool after_call(uintptr_t a) {
     if (!readable(a - 7, 7)) return false;
     const auto* b = reinterpret_cast<const uint8_t*>(a);
@@ -153,15 +134,12 @@ bool after_call(uintptr_t a) {
     return b[-5] == 0xe8 || ff2(b[-2], b[-1]) || ff2(b[-3], b[-2]) || ff2(b[-6], b[-5]) || ff2(b[-7], b[-6]);
 }
 
-// ---------------------------------------------------------------- stacks
 constexpr size_t kMaxFrames = 48;
 constexpr size_t kMaxScan = 64;
 
-// the faulting thread's stack, unwound from the exception context (RtlVirtualUnwind). A call to address 0 (or to
-// any address with no unwind data) is stepped over by taking the return address from [rsp].
 size_t unwind(CONTEXT c, uintptr_t* out) {
     size_t n = 0;
-    if (!c.Rip && readable(c.Rsp, 8)) {   // a call to address 0: frame 0 is 0, then its return address
+    if (!c.Rip && readable(c.Rsp, 8)) {
         out[n++] = 0;
         c.Rip = *reinterpret_cast<DWORD64*>(c.Rsp);
         c.Rsp += 8;
@@ -171,23 +149,21 @@ size_t unwind(CONTEXT c, uintptr_t* out) {
         const DWORD64 prev_rsp = c.Rsp;
         DWORD64 base = 0;
         PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &base, nullptr);
-        if (!f) {   // a leaf, or a jump into nothing: the return address is on top of the stack
+        if (!f) {
             if (!readable(c.Rsp, 8)) break;
             c.Rip = *reinterpret_cast<DWORD64*>(c.Rsp);
             c.Rsp += 8;
             continue;
         }
-        if (!readable(c.Rsp, 8)) break;   // RtlVirtualUnwind reads the frame's saved registers from here up
+        if (!readable(c.Rsp, 8)) break;
         void* handler_data = nullptr;
         DWORD64 frame = 0;
         RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, c.Rip, f, &c, &handler_data, &frame, nullptr);
-        if (c.Rsp <= prev_rsp && c.Rip == out[n - 1]) break;   // no progress
+        if (c.Rsp <= prev_rsp && c.Rip == out[n - 1]) break;
     }
     return n;
 }
 
-// words on the stack (from rsp up, 16 KB at most) that point just after a call instruction in the exe: the frames
-// the unwinder could not reach when the stack is damaged (more than the real frames: stale ones too)
 size_t scan(uintptr_t rsp, uintptr_t* out) {
     NT_TIB* tib = reinterpret_cast<NT_TIB*>(NtCurrentTeb());
     uintptr_t top = reinterpret_cast<uintptr_t>(tib->StackBase);
@@ -203,7 +179,6 @@ size_t scan(uintptr_t rsp, uintptr_t* out) {
     return n;
 }
 
-// ---------------------------------------------------------------- the JSON text (one static buffer)
 constexpr size_t kJsonCap = 256u << 10;
 char g_json[kJsonCap];
 size_t g_len = 0;
@@ -222,7 +197,6 @@ void putf(const char* fmt, ...) {
     if (n > 0) g_len += size_t(n) < kJsonCap - g_len ? size_t(n) : kJsonCap - g_len - 1;
 }
 
-// a JSON string ("..." with escapes); bytes 0x80 and up are passed on (UTF-8)
 void put_str(const char* s, size_t max = size_t(-1)) {
     put("\"");
     for (size_t i = 0; s[i] && i < max; ++i) {
@@ -245,7 +219,6 @@ void put_hex(const char* key, uint64_t v, bool comma = true) {
     putf("%s\"%s\": \"0x%llx\"", comma ? ", " : "", key, static_cast<unsigned long long>(v));
 }
 
-// {"addr": "0x..", "module": "gow1.exe", "offset": "0x.."}
 void put_addr(uintptr_t a) {
     putf("{\"addr\": \"0x%llx\"", static_cast<unsigned long long>(a));
     if (const Module* m = module_of(a)) {
@@ -310,7 +283,6 @@ void put_exception(const EXCEPTION_RECORD* r) {
         const char* access = op == 0 ? "read" : op == 1 ? "write" : op == 8 ? "execute" : "unknown";
         putf(", \"access\": \"%s\"", access);
         put_hex("target", target);
-        // what lies at the target: a near-null pointer, game memory (below 4 GB), or another module
         const char* where = target < 0x10000            ? "null pointer (+offset)"
                             : target >= 0x100000000ull ? "above 4 GB (not a game address)"
                                                        : "below 4 GB (game arena or system)";
@@ -399,7 +371,6 @@ void put_commands() {
     put(n ? "\n  ],\n" : "],\n");
 }
 
-// the whole report into g_json
 void build(EXCEPTION_POINTERS* ep, const char* minidump_state) {
     g_len = 0;
     g_json[0] = '\0';
@@ -422,7 +393,6 @@ void build(EXCEPTION_POINTERS* ep, const char* minidump_state) {
     }
     put(",\n");
 
-    // the exe: where it was loaded, and what identifies the build (the host compares these with the file)
     put("  \"exe\": {\"name\": ");
     put_str(g_exe_name);
     {
@@ -498,12 +468,10 @@ void build(EXCEPTION_POINTERS* ep, const char* minidump_state) {
     put("}\n}\n");
 }
 
-// ---------------------------------------------------------------- files
 wchar_t g_json_path[MAX_PATH + 32];
 wchar_t g_dmp_path[MAX_PATH + 32];
 char g_json_path_utf8[MAX_PATH * 3];
 
-// the report's folder: beside the exe, or the working directory when that one cannot be written
 bool open_paths(bool use_cwd) {
     wchar_t dir[MAX_PATH] = L"";
     if (use_cwd) {
@@ -536,7 +504,7 @@ bool write_file(const wchar_t* path, const char* data, size_t len) {
 bool write_minidump(EXCEPTION_POINTERS* ep) {
     MiniDumpWriteDumpFn fn = g_minidump.load(std::memory_order_acquire);
     if (!fn) {
-        load_dbghelp();   // not loaded ahead (GOWC_CRASHDUMP turned on some other way): try now
+        load_dbghelp();
         fn = g_minidump.load(std::memory_order_acquire);
     }
     if (!fn) return false;
@@ -556,11 +524,10 @@ bool write_minidump(EXCEPTION_POINTERS* ep) {
     return ok != FALSE;
 }
 
-std::atomic<DWORD> g_owner{0};   // the thread writing the report
+std::atomic<DWORD> g_owner{0};
 bool g_written = false;
 bool g_dump_written = false;
 
-// ---------------------------------------------------------------- crash_test (PC harness)
 void cmd_crash_test(const harness::Args& in, harness::Reply& out) {
     const std::string kind = in.str("kind", "read");
     const uint64_t addr = uint64_t(in.i64("addr", kind == "write" ? 0x18 : 0x10));
@@ -575,7 +542,7 @@ void cmd_crash_test(const harness::Args& in, harness::Reply& out) {
     } else if (kind == "write") {
         *reinterpret_cast<volatile int*>(uintptr_t(addr)) = 0x5a5a;
     } else if (kind == "div0") {
-        volatile int one = 1, zero = 0;   // both unknown: a real idiv (1 / x alone is folded into a select)
+        volatile int one = 1, zero = 0;
         volatile int r = one / zero;
         (void)r;
     } else {
@@ -585,7 +552,7 @@ void cmd_crash_test(const harness::Args& in, harness::Reply& out) {
     out.fail("crash_test did not crash");
 }
 
-}  // namespace
+}
 
 void install() {
     static bool done = false;
@@ -594,7 +561,7 @@ void install() {
     g_env_dump = env_on("GOWC_CRASHDUMP");
     if (const char* v = std::getenv("GOWC_CRASHDUMP"); v && _stricmp(v, "full") == 0) g_env_full = true;
     g_env_harness = env_on("GOWC_HARNESS");
-    if (!g_env_dump && !g_env_harness) return;   // off: nothing to prepare (harness::enabled() stays false too)
+    if (!g_env_dump && !g_env_harness) return;
 
     g_main_thread = GetCurrentThreadId();
     g_start_ms = GetTickCount64();
@@ -611,21 +578,20 @@ void install() {
         if (slash) slash[1] = L'\0';
         else g_exe_dir[0] = L'\0';
     }
-    module_of(g_exe_base);   // the exe first in the module list
+    module_of(g_exe_base);
     for (const wchar_t* dll : {L"kernel32.dll", L"kernelbase.dll"}) {
         if (HMODULE k = GetModuleHandleW(dll)) {
             g_thread_desc = reinterpret_cast<GetThreadDescriptionFn>(GetProcAddress(k, "GetThreadDescription"));
             if (g_thread_desc) break;
         }
     }
-    load_dbghelp();   // now, not inside a crash (the loader lock may be held then)
+    load_dbghelp();
 }
 
 bool wanted() { return g_env_dump || g_env_harness || harness::enabled(); }
 
 void on_log(const char* text) {
     if (!text || !wanted()) return;
-    // bounded: a thread that crashed holding the lock must not hang the crash handler's own "[crash]" line
     bool locked = false;
     for (int i = 0; i < 1000000 && !locked; ++i) locked = !g_log_lock.test_and_set(std::memory_order_acquire);
     if (!locked) return;
@@ -651,8 +617,8 @@ bool write(EXCEPTION_POINTERS* ep) {
     const DWORD self = GetCurrentThreadId();
     DWORD expected = 0;
     if (!g_owner.compare_exchange_strong(expected, self)) {
-        if (expected == self) return false;   // the report itself crashed: leave it to the plain trace
-        for (int i = 0; i < 300; ++i) Sleep(100);   // another thread is writing its report: let it finish
+        if (expected == self) return false;
+        for (int i = 0; i < 300; ++i) Sleep(100);
         return false;
     }
     if (!open_paths(false)) open_paths(true);
@@ -680,8 +646,6 @@ void finish(EXCEPTION_POINTERS* ep) {
     std::fputs(buf, stderr);
     std::fflush(stderr);
     if (terminate_after()) {
-        // PC harness: end the process now, with the exception code as its exit code (what Windows gives an
-        // unhandled exception), instead of a system crash dialog or debugger that would keep it hanging
         harness::detail::remove_discovery_file();
         TerminateProcess(GetCurrentProcess(), ep->ExceptionRecord->ExceptionCode);
     }
@@ -692,9 +656,8 @@ void register_harness_commands() {
                          "crash the game thread on purpose to test crash reports (kind=read|write|div0|null_call)");
 }
 
-}  // namespace gowc::platform::crash_report
+}
 #else
-// (Linux, PR #67 with #70's crash report: no minidump or Windows stack walk there; exit_trace prints the crash)
 namespace gowc::platform::crash_report {
 void install() {}
 bool wanted() { return false; }
@@ -703,5 +666,5 @@ bool write(_EXCEPTION_POINTERS*) { return false; }
 void finish(_EXCEPTION_POINTERS*) {}
 bool terminate_after() { return false; }
 void register_harness_commands() {}
-}  // namespace gowc::platform::crash_report
+}
 #endif

@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - the sheet's nearest points on a face, shared by GOW1 and GOW2 (moved from
-// src/gow1/engine/coll_record.cpp; GOW2's swept sphere 0x29e56c calls them).
 #include <cmath>
 
 #include "gow1/engine/coll_sheet.h"
@@ -9,7 +7,6 @@ namespace gowc::engine {
 namespace {
 P4 sub3(const P4& a, f32 x, f32 y, f32 z) { return {a.x - x, a.y - y, a.z - z, 0.0f}; }
 
-// m . (u x v): each cross term one rounded product subtracted from a fused one, the dot summed y, x, z
 f32 sweep_side(const P4& u, const P4& v, f32 mx, f32 my, f32 mz) {
     const f32 cx = std::fmaf(u.y, v.z, -(u.z * v.y));
     const f32 cy = std::fmaf(u.z, v.x, -(u.x * v.z));
@@ -17,12 +14,10 @@ f32 sweep_side(const P4& u, const P4& v, f32 mx, f32 my, f32 mz) {
     return std::fmaf(mz, cz, std::fmaf(mx, cx, my * cy));
 }
 
-// u . v summed y, x, z (fused)
 f32 dot_yxz(f32 ux, f32 uy, f32 uz, f32 vx, f32 vy, f32 vz) { return std::fmaf(uz, vz, std::fmaf(ux, vx, uy * vy)); }
-}  // namespace
+}
 
-// @gow1 001a783c @gow2 0029db7c  the point of the triangle a b c nearest p, by regions: corners, edges, inside (w blended the
-// same way)
+// @gow1 001a783c @gow2 0029db7c
 P4 nearest_on_triangle(P4 p, P4 a, P4 b, P4 c) {
     const f32 abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z, abw = b.w - a.w;
     const f32 acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z, acw = c.w - a.w;
@@ -66,9 +61,7 @@ P4 nearest_on_triangle(P4 p, P4 a, P4 b, P4 c) {
             std::fmaf(acz, w, std::fmaf(abz, v, a.z)), std::fmaf(acw, w, std::fmaf(abw, v, a.w))};
 }
 
-// @gow1 001a7bb4 @gow2 0029def4  the point of the quad v0 v1 v2 v3 nearest p: a corner when p lies behind both its edges' spans;
-// else, going round, an edge p is outside of (about the normal (v1 - v0) x (v2 - v0)) whose span holds p (the last
-// edge, v3 v0, is taken without that check); else p dropped onto the plane through v0 (p.w kept)
+// @gow1 001a7bb4 @gow2 0029def4
 P4 nearest_on_quad(P4 p, P4 v0, P4 v1, P4 v2, P4 v3) {
     const f32 e01x = v1.x - v0.x, e01y = v1.y - v0.y, e01z = v1.z - v0.z;
     const f32 p0x = p.x - v0.x, p0y = p.y - v0.y, p0z = p.z - v0.z;
@@ -111,4 +104,4 @@ P4 nearest_on_quad(P4 p, P4 v0, P4 v1, P4 v2, P4 v3) {
     return {p.x - nx * t, p.y - ny * t, p.z - nz * t, p.w - t * 0.0f};
 }
 
-}  // namespace gowc::engine
+}

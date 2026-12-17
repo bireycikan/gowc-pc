@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - the PS3 C++ library: allocation goes to the game heap (alloc.h).
 #include "sdk/ps3std/alloc.h"
 
 #include "gow1/mem/heap.h"
@@ -21,4 +20,4 @@ void op_delete(void* p) {
     mem::free_checked(p);
 }
 
-}  // namespace gowc::ps3std
+}

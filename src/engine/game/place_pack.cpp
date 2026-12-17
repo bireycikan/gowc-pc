@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a place (a matrix) packed into a position,
-// a scale word and a quaternion of bytes, and back (moved here from
-// src/gow1/game/script_spawn.cpp; declared in gow1/game/saved_level_obj.h).
 #include <cmath>
 
 #include "gow1/core/quat.h"
@@ -8,8 +5,7 @@
 
 namespace gowc::game {
 
-// @gow1 0002455c @gow2 0002334c  a place packed: its position, its uniform scale (the first axis' length x 64000 / 100) and
-// its rotation as a quaternion of bytes (x 127)
+// @gow1 0002455c @gow2 0002334c
 void place_pack(const engine::Mat4* m, be<f32>* x, be<f32>* y, be<f32>* z, be<u16>* scale, s8* qx, s8* qy,
                 s8* qz, s8* qw) {
     const f32 m0 = m->m[0], m1 = m->m[1], m2 = m->m[2];
@@ -28,7 +24,7 @@ void place_pack(const engine::Mat4* m, be<f32>* x, be<f32>* y, be<f32>* z, be<u1
     *z = f32(m->m[14]);
 }
 
-// @gow1 000153b0 @gow2 00023188  a packed place unpacked into a matrix (the quaternion normalized, the scale x 100 / 64000)
+// @gow1 000153b0 @gow2 00023188
 engine::Mat4* place_unpack(f32 x, f32 y, f32 z, engine::Mat4* out, u16 scale, s8 bx, s8 by, s8 bz, s8 bw) {
     f32 qy = f32(by) / 127.0f;
     f32 qx = f32(bx) / 127.0f;
@@ -67,4 +63,4 @@ engine::Mat4* place_unpack(f32 x, f32 y, f32 z, engine::Mat4* out, u16 scale, s8
     return out;
 }
 
-}  // namespace gowc::game
+}

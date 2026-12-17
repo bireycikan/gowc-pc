@@ -1,15 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the frame's debug lines (moved from
-// src/gow1/render/draw_system.cpp).
 #include "gow1/render/gfx.h"
 #include "gow1/render/video.h"
 
 namespace gowc::render {
 
-extern u8 g_renderer_state[];   // renderer_state.cpp
+extern u8 g_renderer_state[];
 
-// ==== the frame's debug lines (0x14f158): a list at R+0 (record count) / R+4 of 12-byte records, a
-// colour record (its point count, then r, g, b and a PS2 alpha 0..128) followed by that many points in
-// PS2 screen units (1/16 pixel), joined into a strip of lines on the current layout
 namespace {
 
 union DebugLineRecord {
@@ -25,9 +20,9 @@ union DebugLineRecord {
 };
 static_assert(sizeof(DebugLineRecord) == 0x0c);
 
-}  // namespace
+}
 
-// @gow1 0014f158 @gow2 0024208c  (the list is emptied after)
+// @gow1 0014f158 @gow2 0024208c
 void debug_lines_flush() {
     auto* count = reinterpret_cast<be<s32>*>(g_renderer_state);
     if (s32(*count) == 0) return;
@@ -65,4 +60,4 @@ void debug_lines_flush() {
     *count = 0;
 }
 
-}  // namespace gowc::render
+}

@@ -1,5 +1,3 @@
-# SuperMedo GoW Collection decomp: re-run scripts on an analyzed Ghidra project (no re-analysis).
-# usage: powershell -File tools\ghidra\reexport.ps1 gow1|gow2
 param([string]$G)
 $cfg = @{
   gow1 = @{ elf = 'GOW1.elf'; ts = '4fa968'; te = '504dd0' }

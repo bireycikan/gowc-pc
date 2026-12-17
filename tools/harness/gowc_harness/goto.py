@@ -1,15 +1,3 @@
-"""Go straight to a place in the game: load a level, optionally move the hero, wait until the level can be seen
-and played, optionally take a picture.
-
-The game decides on its own when a level is "ready" or "playable": game_state has ``ready`` (in play, hero
-present, HUD interface settled, no movie, nothing streaming in, no fade over the picture) and ``playable``
-(``ready`` plus hero alive, controls unlocked, no info popup and no camera blend/fly-in). When ``until`` is
-``"playable"`` (the default) and the game omits ``playable``, it falls back to ``ready`` (and without ``ready``,
-to flow state ``"playing"``, a hero and no movie).
-
-The first frame or two shown once a level turns ready can still be black (the world has not been drawn into
-the frame yet), so goto lets DEFAULT_SETTLE_FRAMES frames pass before it reports or shoots.
-"""
 from __future__ import annotations
 
 import os
@@ -26,7 +14,6 @@ DEFAULT_UNTIL = "playable"
 
 
 def is_ready(state: dict[str, Any]) -> bool:
-    """True when ``state`` (a game_state reply) says a shot now shows the level."""
     if "ready" in state:
         return bool(state["ready"])
     return (
@@ -37,14 +24,12 @@ def is_ready(state: dict[str, Any]) -> bool:
 
 
 def is_playable(state: dict[str, Any]) -> bool:
-    """True when ``state`` says the level is playable (falls back to ``is_ready`` when omitted)."""
     if "playable" in state:
         return bool(state["playable"])
     return is_ready(state)
 
 
 def is_reached(state: dict[str, Any], until: str = DEFAULT_UNTIL) -> bool:
-    """True when ``state`` satisfies ``until`` (``"ready"`` or ``"playable"``)."""
     if until == "ready":
         return is_ready(state)
     if until == "playable":
@@ -59,7 +44,6 @@ def wait_ready(
     level: str | None = None,
     until: str = "ready",
 ) -> dict[str, Any]:
-    """Poll game_state until ``until`` (``"ready"`` or ``"playable"``) holds (and, with ``level``, in that level)."""
     if until not in UNTIL_CHOICES:
         raise HarnessError(f"until must be one of {UNTIL_CHOICES}, got {until!r}")
     deadline = time.monotonic() + timeout
@@ -70,7 +54,7 @@ def wait_ready(
             in_level = level is None or str(last.get("level", "")).lower() == level.lower()
             if in_level and is_reached(last, until):
                 return last
-        except HarnessError as exc:   # the game thread does not tick for a while during loads
+        except HarnessError as exc:
             last = {"error": str(exc)}
         if time.monotonic() >= deadline:
             raise HarnessError(f"not {until} within {timeout:g} s", last)
@@ -78,7 +62,6 @@ def wait_ready(
 
 
 def take_png(client: HarnessClient, png_path: str, timeout_ms: int = 20000) -> dict[str, Any]:
-    """A screenshot written as PNG at ``png_path`` (a path of this machine)."""
     png_path = os.path.abspath(os.path.expanduser(png_path))
     parent = os.path.dirname(png_path)
     if parent:
@@ -109,9 +92,6 @@ def goto(
     snapshots_root: str | None = None,
     until: str = DEFAULT_UNTIL,
 ) -> dict[str, Any]:
-    """Load ``level`` or ``snapshot`` (skipped when both None, or level already loaded), warp the hero to ``pos``,
-    wait for the game's ``until`` signal (``"playable"`` by default, falling back to ``"ready"`` when omitted),
-    let ``settle_frames`` more frames pass and take a PNG to ``shot``. Returns timings and a summary."""
     if until not in UNTIL_CHOICES:
         raise HarnessError(f"until must be one of {UNTIL_CHOICES}, got {until!r}")
     if level and snapshot:

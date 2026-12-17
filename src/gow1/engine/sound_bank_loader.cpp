@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: finishing sound bank loads between level file pumps
-// (class 24's unit, 0x1b26ac-0x1b49f4). A bank being loaded sits on the list at 0x6cfe0c + 0x178; once
-// SCREAM reports its bank slot loaded, its sound entries are resolved through the SMPD plugin (8 per call),
-// and the bank moves to its level's list. Each finished bank lowers the loader's stop count.
 #include <cstdio>
 #include <cstring>
 
@@ -16,9 +12,9 @@
 #include "gow1/sound/sound_init.h"
 
 extern "C" {
-extern gowc::u8 g_006cfe0c[0x194];       // the sound settings (level_sets.cpp)
-extern gowc::be<gowc::s32> g_0052b5c0[10];   // [9] (+0x24): the entry being resolved, -1 none
-extern gowc::u8 g_006cffa0[0x10];         // the sound context stack: +4 data, +8 index (down from 16), +0xc size
+extern gowc::u8 g_006cfe0c[0x194];
+extern gowc::be<gowc::s32> g_0052b5c0[10];
+extern gowc::u8 g_006cffa0[0x10];
 }
 
 namespace gowc::engine {
@@ -30,39 +26,30 @@ struct ListLink {
     bep<ListLink> prev;
 };
 
-// the sound objects start with a header word: (kind << 16) | 0x18
 constexpr u32 sound_header(u32 kind) { return (kind << 16) | 0x18; }
 
-// SoundEntry: src/engine/engine/sound_bank_load.h
-
 struct SoundBankLoad {
-    be<u32> header;          // 0x00 kind 0
+    be<u32> header;          // 0x00
     ListLink link;           // 0x04
     char name[0x18];         // 0x0c
-    be<s32> bank;            // 0x24 SCREAM bank handle (low 4 bits: the slot)
+    be<s32> bank;            // 0x24
     be<s32> count;           // 0x28
     bep<SoundEntry> entries; // 0x2c
-    bep<u8> owner;           // 0x30 its server: banks list at +0x4c
-    be<u32> state;           // 0x34 1 handed to SCREAM, 2 waiting for it, 3 resolving, 4 loaded,
-                             //      5 loaded at once
+    bep<u8> owner;           // 0x30
+    be<u32> state;           // 0x34
 };
 GOWC_OFFSET(SoundBankLoad, state, 0x34);
 GOWC_SIZE(SoundBankLoad, 0x38);
 
-// a streamed sound (kind 4, 0x28 bytes)
 struct SoundStream {
     be<u32> header;          // 0x00
-    ListLink link;           // 0x04 on its server's list at +0x54
+    ListLink link;           // 0x04
     char name[0x18];         // 0x0c
-    be<s32> handle;          // 0x24 -1 until SCREAM takes it
+    be<s32> handle;          // 0x24
 };
 GOWC_SIZE(SoundStream, 0x28);
 
-// BankFile: src/engine/engine/sound_bank_load.h
-
 ListLink* pending_list() { return reinterpret_cast<ListLink*>(g_006cfe0c + 0x178); }
-
-// entry_set_handle, bank_load_done, bank_load_begin, bank_file_swap: src/engine/engine/sound_bank_load.cpp
 
 void list_add_tail(ListLink* list, ListLink* l) {
     ListLink* tail = list->prev;
@@ -72,8 +59,7 @@ void list_add_tail(ListLink* list, ListLink* l) {
     tail->next = l;
 }
 
-// @gow1 001b3774  SCREAM's answer: a bank still loading waits on the pending list; one loaded at once moves
-// to its server's list
+// @gow1 001b3774
 void bank_load_started(s32 handle, SoundBankLoad* b) {
     b->bank = handle;
     if (handle != 0) {
@@ -91,8 +77,7 @@ void bank_load_started(s32 handle, SoundBankLoad* b) {
     *reinterpret_cast<be<u32>*>(g_006cfe0c + 0x174) = 0;
 }
 
-// @gow1 001b454c @gow1 001b4ab4  a bank: "SB_<name>" and each of its sounds' names are registered in the current frame,
-// then SCREAM loads the bank (SMPD 0xd)
+// @gow1 001b454c @gow1 001b4ab4
 void bank_load_construct(SoundBankLoad* b, const char* name, BankFile* f, u8* owner, u32 size) {
     b->header = sound_header(0);
     b->link.next = nullptr;
@@ -143,7 +128,7 @@ void stream_load_started(s32 handle, SoundStream* s) {
     bank_load_done();
 }
 
-// @gow1 001b575c @gow1 001b49f8  a streamed sound: SCREAM takes it (SMPD 3)
+// @gow1 001b575c @gow1 001b49f8
 void stream_construct(SoundStream* s, const RecordHeader* rec, const void* data) {
     s->header = sound_header(4);
     s->link.next = nullptr;
@@ -157,19 +142,16 @@ SoundBankLoad* from_link(ListLink* l) {
     return l ? reinterpret_cast<SoundBankLoad*>(reinterpret_cast<u8*>(l) - 4) : nullptr;
 }
 
-}  // namespace
-
-// sound_context_push / sound_context_pop: src/engine/engine/sound_bank_load.cpp
+}
 
 // @gow1 001b47d4
 void sound_banks_service() {
     ListLink* head = pending_list();
     SoundBankLoad* b = from_link(head->next);
-    while (!b || &b->link != head) {   // (a null link is read through, as on the PS3)
+    while (!b || &b->link != head) {
         SoundBankLoad* next = from_link(b->link.next);
         if (u32(b->state) == 2) {
             const u32 slot = u32(b->bank) & 0xf;
-            // SMPD's mirrored state (0x698a00 is SmpdShared::state_ptr): its bank slots' flags
             const u32 flags = *reinterpret_cast<be<u32>*>(sound::g_smpd_shared.state_ptr.get() + 0xf4 + slot * 0x24 + 0x20);
             if (flags & 0x40000) {
                 b->state = 3;
@@ -184,7 +166,7 @@ void sound_banks_service() {
                 entry_set_handle(u32(h), e);
                 g_0052b5c0[9] = s32(g_0052b5c0[9]) + 1;
                 if (i == 7) {
-                    more = true;   // the rest on the next call
+                    more = true;
                     break;
                 }
             }
@@ -210,8 +192,7 @@ void sound_banks_service() {
     }
 }
 
-// @gow1 001b5818  the sound server's slot 0x28: a bank record (class 0 or 3) or a stream (class 4); a
-// record in a buffer of its own keeps it (0x1000) while SCREAM reads it
+// @gow1 001b5818
 void* sound_server_load(ObjClass* c, ObjHdr* record, const void* data) {
     auto* rec = reinterpret_cast<RecordHeader*>(record);
     auto* f = const_cast<BankFile*>(static_cast<const BankFile*>(data));
@@ -234,14 +215,14 @@ void* sound_server_load(ObjClass* c, ObjHdr* record, const void* data) {
     return b;
 }
 
-// @gow1 001b29ac  a volume of the sound settings (0 music, 1 sound effects; 0..0x400)
+// @gow1 001b29ac
 s32 sound_volume(s32 which) {
     return s32(*reinterpret_cast<const be<u32>*>(g_006cfe0c + 0x10 + 4 * u32(which)));
 }
 
-// @gow1 001b2a04  the groups of `mask` whose fade finished (the sound settings' +0x30)
+// @gow1 001b2a04
 s32 sound_groups_faded(u32 mask) {
     return s32(mask & u32(*reinterpret_cast<const be<u32>*>(g_006cfe0c + 0x30)));
 }
 
-}  // namespace gowc::engine
+}

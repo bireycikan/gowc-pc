@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a stencil volume's (class 39; GOW2
-// class 0x27's) frame, the start of the class's render frame and their helpers (moved from
-// src/gow1/engine/stencil_volume.cpp). GOW2's part and model object layouts differ (GOWC_PICK).
 #include "gow1/engine/stencil_volume.h"
 
 #include <cmath>
@@ -10,9 +7,9 @@
 #include "gow1/engine/model_obj.h"
 #include "gowc/game.h"
 
-extern gowc::be<gowc::f32> g_006a24d4[3];   // the level sets' three distances (level_sets.cpp: 0, 16, 30)
+extern gowc::be<gowc::f32> g_006a24d4[3];
 extern "C" {
-extern gowc::u8 g_006a0fe4[];               // the viewport list head {next, prev}
+extern gowc::u8 g_006a0fe4[];
 }
 
 namespace gowc::engine {
@@ -21,17 +18,13 @@ namespace {
 
 be<u32>& word(void* p, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(p) + off); }
 
-// a link of the viewport list (0x6a0fe4)
 struct ViewLink {
     bep<ViewLink> next;   // 0x00
     bep<ViewLink> prev;   // 0x04
     bep<u8> view;         // 0x08
 };
 
-// @gow1 0019e364 @gow2 00295ab4  the circle where the cone of rays from `eye` grazing the sphere `ball` (.w its radius) meets
-// the plane `plane` (.xyz its normal, .w its offset): out = its centre and radius. Both of the cone's edges
-// in the plane through the eye-to-ball line and the plane normal must cross the plane in front of the eye
-// (else, or with the eye inside the ball, out stays 0). (The volume argument is not used.)
+// @gow1 0019e364 @gow2 00295ab4
 void cone_plane_circle(be<f32>* out, const void*, Vec4 eye, Vec4 ball, Vec4 plane) {
     f32 dx = ball.x - eye.x, dy = ball.y - eye.y, dz = ball.z - eye.z;
     const f32 r2 = ball.w * ball.w;
@@ -43,8 +36,7 @@ void cone_plane_circle(be<f32>* out, const void*, Vec4 eye, Vec4 ball, Vec4 plan
     const f32 out2 = d2 - r2;
     if (out2 < 0.001f) return;
     const f32 dist = std::sqrt(d2);
-    const f32 t = std::sqrt(d2 * r2 / out2);   // the edge's offset from the line, at the ball's distance
-    // n: the line's direction
+    const f32 t = std::sqrt(d2 * r2 / out2);
     f32 nx = dx, ny = dy, nz = dz;
     if (dist != 0.0f) {
         const f32 inv = 1.0f / dist;
@@ -52,7 +44,6 @@ void cone_plane_circle(be<f32>* out, const void*, Vec4 eye, Vec4 ball, Vec4 plan
         nx = dx * inv;
         ny = dy * inv;
     }
-    // u = n x plane normal (n x X, then n x Z, when they are parallel)
     f32 ux = std::fma(plane.z, ny, -(plane.y * nz));
     f32 uy = std::fma(plane.x, nz, -(plane.z * nx));
     f32 uz = std::fma(plane.y, nx, -(plane.x * ny));
@@ -72,12 +63,10 @@ void cone_plane_circle(be<f32>* out, const void*, Vec4 eye, Vec4 ball, Vec4 plan
     }
     const f32 inv = 1.0f / len;
     const f32 sx = inv * ux, sy = inv * uy, sz = inv * uz;
-    // v = n x u: across the line, in the plane through it and the normal
     const f32 vx = std::fma(sz, ny, -(sy * nz));
     const f32 vy = std::fma(sx, nz, -(sz * nx));
     const f32 vz = std::fma(sy, nx, -(sx * ny));
     const f32 ox = t * vx, oy = t * vy, oz = t * vz;
-    // the two edges: d + t v and d - t v; each must point against the plane
     const f32 p1x = dx + ox, p1y = dy + oy, p1z = dz + oz;
     const f32 dot1 = std::fma(p1z, plane.z, std::fma(p1x, plane.x, p1y * plane.y));
     if (dot1 > -0.001f) return;
@@ -93,19 +82,18 @@ void cone_plane_circle(be<f32>* out, const void*, Vec4 eye, Vec4 ball, Vec4 plan
     out[0] = (h1x + h2x) * 0.5f;
     out[1] = (h1y + h2y) * 0.5f;
     out[2] = (h1z + h2z) * 0.5f;
-    // (the PS3 first stores a w from the radius minus eye.w here; the edge length replaces it)
     out[3] = std::sqrt(std::fma(ez, ez, std::fma(ex, ex, ey * ey))) * 0.5f;
 }
 
-}  // namespace
+}
 
-// @gow1 0019d0d8 @gow2 00294828  how far off the shadow fades out (flag 2: the level sets' third distance, else 1000)
+// @gow1 0019d0d8 @gow2 00294828
 f32 stencil_volume_far(const StencilVolume* v) {
     if (u32(v->_138) & 2) return g_006a24d4[2];
     return 1000.0f;
 }
 
-// @gow1 0019d0fc @gow2 0029484c  the volume's base (+0xdc; mode 2: its w grown by +0x144)
+// @gow1 0019d0fc @gow2 0029484c
 void stencil_volume_base(be<f32>* out, const StencilVolume* v) {
     out[0] = f32(v->base[0]);
     out[1] = f32(v->base[1]);
@@ -113,12 +101,7 @@ void stencil_volume_base(be<f32>* out, const StencilVolume* v) {
     out[3] = u32(v->mode) == 2 ? f32(v->base[3]) + f32(v->_144) : f32(v->base[3]);
 }
 
-// @gow1 0019e660 @gow2 00295db0  a volume's frame: the owner's model object found once (its class 15 object, the n-th by the
-// definition's byte) and marked; the first part's sphere in the world (the part's own sphere when it has
-// one, else the object's), scaled by the object's world scale; the light direction (the object's, or the
-// last lit class 15 object up the owners' chain) pushes it 1000 radii out. Lit, mode 0 / 2 makes the blob
-// along the light (mode 2 then the shape test), mode 1 the shape test only; the batch's +0xdc gets the
-// result. Then (not mode 1) the shadow fades out past the volume's far distance from every view's camera.
+// @gow1 0019e660 @gow2 00295db0
 void stencil_volume_frame(StencilVolume* v) {
     ModelObj* o = v->model.get();
     if (!o) {
@@ -131,8 +114,6 @@ void stencil_volume_frame(StencilVolume* v) {
         o->bits_c8 = u64(o->bits_c8) & ~u64(0x10);
         v->model = o;
     }
-    // GOW2: the object's sphere at +0x128 (GOW1 +0x124); the part's flags (+0xc), count (+8) and joint (+0x14) are
-    // halfwords and its sphere sits 4 bytes after the counted words (GOW1: words at +0x20, +8, +0x34; +0x3c)
     const BoundSphere* sp = reinterpret_cast<const BoundSphere*>(reinterpret_cast<const u8*>(o) + GOWC_PICK(0x124, 0x128));
     u8* part = ptr<u8>(u32(reinterpret_cast<be<u32>*>(o->parts.data.get())[0]));
 #if GOWC_GAME == 1
@@ -260,8 +241,7 @@ void stencil_volume_frame(StencilVolume* v) {
     v->fade = f * f32(v->fade);
 }
 
-// @gow1 0019ed60 @gow2 002964b0  class 39's render frame start: each active volume not asleep (0x10) has its frame, or, when
-// it is being killed (state bits 0-1), is deactivated
+// @gow1 0019ed60 @gow2 002964b0
 void c27_frame_begin(ObjClass* c) {
     for (ObjLink* l = c->active.get(); l;) {
         ObjHdr* h = obj_from_active_link(l);
@@ -276,4 +256,4 @@ void c27_frame_begin(ObjClass* c) {
     }
 }
 
-}  // namespace gowc::engine
+}

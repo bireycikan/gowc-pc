@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.doctor (mocked Windows & Linux environments, CLI, and MCP)."""
 from __future__ import annotations
 
 import contextlib
@@ -21,13 +20,7 @@ from gowc_harness import cli, doctor
 from gowc_harness.mcp_server import HarnessMCPServer
 
 
-# ---------------------------------------------------------------------------
-# Fixtures & synthetic builders
-# ---------------------------------------------------------------------------
-
-
 def _make_param_sfo(title_id: str = "BCUS98229", title: str = "God of War Collection") -> bytes:
-    """Build a minimal valid PS3 PARAM.SFO binary blob."""
     entries = [("TITLE", title), ("TITLE_ID", title_id)]
     key_table = bytearray()
     data_table = bytearray()
@@ -46,7 +39,6 @@ def _make_param_sfo(title_id: str = "BCUS98229", title: str = "God of War Collec
 
 
 def _make_decrypted_gtf() -> bytes:
-    """Build a 48-byte GTF header matching src/platform/game_copy.cpp:gtf_ok."""
     buf = bytearray(0x30)
     buf[0x18] = 0xA5
     struct.pack_into(">H", buf, 0x20, 1280)
@@ -117,18 +109,7 @@ def _iso_dir_record(name: bytes, lba: int, size: int, is_dir: bool) -> bytes:
 
 
 def _make_fake_iso(iso_path: Path, *, title_id: str = "BCUS98229", encrypted: bool = False) -> None:
-    """Construct a tiny, valid ISO 9660 image with the required PS3_GAME tree."""
     sector = 2048
-    # Layout sectors:
-    # 16: PVD, 17: Terminator
-    # 18: root dir -> PS3_GAME (19)
-    # 19: PS3_GAME -> PARAM.SFO (26), USRDIR (20)
-    # 20: USRDIR -> data (21), GOW1 (22), GOW2 (24)
-    # 21: data -> gow_i1080.gtf (27)
-    # 22: GOW1 -> exec (23)
-    # 23: GOW1/exec -> gow1.psarc (28)
-    # 24: GOW2 -> exec (25)
-    # 25: GOW2/exec -> gow2.psarc (29)
     sfo_data = _make_param_sfo(title_id=title_id)
     gtf_data = b"\xff" * 0x30 if encrypted else _make_decrypted_gtf()
     psarc_data = b"PSAR1234"
@@ -211,11 +192,6 @@ def _by_id(report: dict) -> dict[str, dict]:
     return {c["id"]: c for c in report["checks"]}
 
 
-# ---------------------------------------------------------------------------
-# Windows tests
-# ---------------------------------------------------------------------------
-
-
 class TestDoctorWindows(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -245,7 +221,6 @@ class TestDoctorWindows(unittest.TestCase):
         return 1, "", "unknown"
 
     def test_windows_reports_the_tools_build_will_use(self) -> None:
-        # on a real Windows host the doctor takes clang++ / cmake / ninja from runner.find_windows_toolchain()
         from gowc_harness import runner
 
         build_tools = {
@@ -293,7 +268,6 @@ class TestDoctorWindows(unittest.TestCase):
         self.assertEqual(report["summary"]["warning"], 0)
 
         checks = _by_id(report)
-        # Linux-only checks must NOT appear on Windows.
         for linux_id in ("podman", "gamescope", "umu_proton", "wine_prefix"):
             self.assertNotIn(linux_id, checks)
 
@@ -313,7 +287,6 @@ class TestDoctorWindows(unittest.TestCase):
         self.assertIn("(ready)", text)
 
     def test_windows_missing_msys2_and_tools_and_d3d12_variants(self) -> None:
-        # 1. No MSYS2, no tools, no disc, d3d12.dll missing
         report = doctor.run_doctor(
             platform="win32",
             python_version=(3, 11, 0),
@@ -342,7 +315,6 @@ class TestDoctorWindows(unittest.TestCase):
         self.assertEqual(checks["d3d12_gpu"]["status"], "missing")
         self.assertEqual(checks["game_copy"]["status"], "missing")
 
-        # 2. MSYS2 with wrong shell (MINGW64), partial packages (missing ninja & zlib), D3D12 skipped (None)
         msys_partial = self.root / "msys_partial"
         _make_fake_msys2(msys_partial, tools=("clang++", "cmake"), with_zlib_header=False, with_zlib_static=False)
         report2 = doctor.run_doctor(
@@ -367,7 +339,6 @@ class TestDoctorWindows(unittest.TestCase):
         self.assertNotIn("mingw-w64-clang-x86_64-clang", checks2["windows_toolchain"]["fix"])
         self.assertNotIn("d3d12_gpu", checks2)
 
-        # 3. Windows disc discovered via %LOCALAPPDATA%\gowc-pc\game\gowc.ini + D3D12 driver warning
         local_app = self.root / "LocalAppData"
         ini_dir = local_app / "gowc-pc" / "game"
         ini_dir.mkdir(parents=True)
@@ -391,11 +362,6 @@ class TestDoctorWindows(unittest.TestCase):
         self.assertEqual(checks3["d3d12_gpu"]["status"], "warning")
 
 
-# ---------------------------------------------------------------------------
-# Linux tests
-# ---------------------------------------------------------------------------
-
-
 class TestDoctorLinux(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -407,12 +373,10 @@ class TestDoctorLinux(unittest.TestCase):
         _make_fake_repo(self.repo, with_exes=True)
         _make_fake_disc(self.disc)
 
-        # Fake GE-Proton under home
         self.proton_dir = self.home / ".local" / "share" / "Steam" / "compatibilitytools.d" / "GE-Proton9-25"
         self.proton_dir.mkdir(parents=True)
         (self.proton_dir / "proton").write_text("#!/bin/sh\n", encoding="utf-8")
 
-        # Fake initialized harness prefix
         self.prefix_dir = self.repo / "build" / "harness" / "prefix"
         self.prefix_dir.mkdir(parents=True)
         (self.prefix_dir / "system.reg").write_text("WINE REGISTRY\n", encoding="utf-8")
@@ -453,7 +417,6 @@ class TestDoctorLinux(unittest.TestCase):
         self.assertEqual(report["summary"]["warning"], 0)
 
         checks = _by_id(report)
-        # Windows-only checks must NOT appear on Linux.
         for win_id in ("msys2_clang64", "windows_toolchain", "d3d12_gpu"):
             self.assertNotIn(win_id, checks)
 
@@ -464,8 +427,6 @@ class TestDoctorLinux(unittest.TestCase):
         self.assertEqual(checks["wine_prefix"]["status"], "ok")
 
     def test_linux_fallbacks_and_missing_states(self) -> None:
-        # Base image present (localhost/gowc-cpp-builder), xvfb-run only, direct Proton (no umu-run),
-        # uninitialized prefix.
         (self.prefix_dir / "system.reg").unlink()
         bins = {
             "podman": "/usr/bin/podman",
@@ -498,7 +459,6 @@ class TestDoctorLinux(unittest.TestCase):
         self.assertIn("direct Proton", checks["umu_proton"]["detail"])
         self.assertEqual(checks["wine_prefix"]["status"], "warning")
 
-        # Now missing podman, missing umu-run + Proton, and prefix illegally set to player's install prefix.
         empty_home = self.root / "empty_home"
         empty_home.mkdir()
         player_prefix = empty_home / ".local" / "share" / "gowc-pc" / "prefix"
@@ -520,11 +480,6 @@ class TestDoctorLinux(unittest.TestCase):
         self.assertEqual(checks2["wine_prefix"]["status"], "missing")
 
 
-# ---------------------------------------------------------------------------
-# Common checks: disc validation, exes, disk, port, Python, --live, CLI, MCP
-# ---------------------------------------------------------------------------
-
-
 class TestDoctorCommonAndIntegrations(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -538,7 +493,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_disc_validation_iso_split_encrypted_region_missing(self) -> None:
-        # 1. Valid ISO 9660 copy
         iso_ok = self.root / "gowc.iso"
         _make_fake_iso(iso_ok, title_id="BCUS98229")
         insp = doctor._inspect_disc_copy(iso_ok)
@@ -546,34 +500,29 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertEqual(insp["kind"], "iso")
         self.assertEqual(insp["title_id"], "BCUS98229")
 
-        # 2. Encrypted ISO
         iso_enc = self.root / "enc.iso"
         _make_fake_iso(iso_enc, encrypted=True)
         insp_enc = doctor._inspect_disc_copy(iso_enc)
         self.assertFalse(insp_enc["valid"])
         self.assertTrue(insp_enc.get("encrypted"))
 
-        # 3. Corrupt ISO
         iso_bad = self.root / "bad.iso"
         iso_bad.write_bytes(b"not an iso" * 10)
         insp_bad = doctor._inspect_disc_copy(iso_bad)
         self.assertFalse(insp_bad["valid"])
 
-        # 4. FAT32 split .psarc.66600 folder dump
         split_disc = self.root / "split_disc"
         _make_fake_disc(split_disc, split_fat32=True)
         insp_split = doctor._inspect_disc_copy(split_disc)
         self.assertTrue(insp_split["valid"], insp_split)
         self.assertTrue(insp_split.get("split_fat32"))
 
-        # 5. Missing gow2.psarc
         incomplete = self.root / "incomplete"
         _make_fake_disc(incomplete, omit_gow2_psarc=True)
         insp_inc = doctor._inspect_disc_copy(incomplete)
         self.assertFalse(insp_inc["valid"])
         self.assertIn("PS3_GAME/USRDIR/GOW2/exec/gow2.psarc", insp_inc["missing"])
 
-        # 6. Non-US region produces warning
         eu_disc = self.root / "BCES00791"
         _make_fake_disc(eu_disc, title_id="BCES00791")
         chk = doctor._check_game_copy(
@@ -587,16 +536,13 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertIn("BCES00791", chk["detail"])
 
     def test_common_checks_python_repo_exes_disk_port_mcp(self) -> None:
-        # Old Python
         self.assertEqual(doctor._check_python((3, 8, 18))["status"], "missing")
         self.assertEqual(doctor._check_python((3, 9, 0))["status"], "ok")
 
-        # Missing repo files
         empty_repo = self.root / "empty_repo"
         empty_repo.mkdir()
         self.assertEqual(doctor._check_repo_layout(empty_repo)["status"], "missing")
 
-        # Stale exes vs unbuilt exes
         stale_repo = self.root / "stale_repo"
         _make_fake_repo(stale_repo, with_exes=True, stale_exe=True)
         stale_chk = doctor._check_built_exes(stale_repo, is_windows=False)
@@ -610,12 +556,10 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertEqual(unbuilt_chk["status"], "warning")
         self.assertIn("gowc-harness.cmd build", unbuilt_chk["fix"])
 
-        # Disk thresholds
         self.assertEqual(doctor._check_disk_space(self.repo, _disk_gb(1.0))["status"], "missing")
         self.assertEqual(doctor._check_disk_space(self.repo, _disk_gb(3.5))["status"], "warning")
         self.assertEqual(doctor._check_disk_space(self.repo, _disk_gb(20.0))["status"], "ok")
 
-        # Busy port (tracked vs untracked)
         fake_runner = types.SimpleNamespace(
             running=lambda port=28771: {"alive": True, "game": "gow1", "pid": 4242}
         )
@@ -634,7 +578,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertEqual(p_untracked["status"], "warning")
         self.assertIn("another process", p_untracked["detail"])
 
-        # Missing .mcp.json
         (self.repo / ".mcp.json").unlink()
         self.assertEqual(doctor._check_mcp_config(self.repo)["status"], "warning")
 
@@ -664,7 +607,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertTrue(calls[0][1]["wait"])
         self.assertEqual(calls[0][1]["game"], "gow1")
 
-        # Launch failure still triggers stop cleanup
         calls.clear()
 
         def _boom(**_kwargs):
@@ -682,7 +624,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertIn("boom on boot", chk_fail["detail"])
         self.assertEqual(calls[-1], ("stop", {"port": 28812, "force": True}))
 
-        # Missing gow1.exe fails without calling launch
         (self.repo / "build" / "harness" / "cmake" / "gow1.exe").unlink()
         calls.clear()
         chk_no_exe = doctor._check_live_launch(
@@ -748,7 +689,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertFalse(json.loads(out)["ok"])
 
-        # Invalid port -> usage error (exit 2)
         out = io.StringIO()
         err = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

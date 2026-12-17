@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: an animation player's live evals of one clip, per
-// channel: listed (0x1218a8, the layer's channel 0x117a58) and restarted at a time (0x1235a0, every channel
-// 0x117aec). A clip index runs over the channel record's groups (record +0x12 count, +0x18 offsets; a group:
-// +8 flags, +0xc count, +0x30 clip offsets); a blend group (flag 0x20) is matched by its tracks (+0x20)
-// instead of by clip. Tracks hang off the channel at +0x18 (+0x14 flags), their evals at +0xc (+0x30 flags,
-// +0x3c clip); links point 4 bytes into each node.
 #include "gow1/engine/object.h"
 
 namespace gowc::engine {
@@ -16,8 +10,6 @@ T& fld(u8* base, u32 off) { return *reinterpret_cast<T*>(base + off); }
 u8* node(u32 link) { return link ? ptr<u8>(link - 4) : nullptr; }
 u8* link_of(u8* n) { return n ? n + 4 : nullptr; }
 
-// the clip `idx` names in the channel's record (null when past the end or in a group with flag 0x20000);
-// *group the blend group it is in (flag 0x20), else null
 u8* channel_clip(u8* ch, u32 idx, u8** group) {
     u8* rec = ptr<u8>(u32(fld<be<u32>>(ch, 0xc)));
     *group = nullptr;
@@ -38,10 +30,9 @@ u8* channel_clip(u8* ch, u32 idx, u8** group) {
 
 bool eval_live(u8* e) { return (u32(fld<be<u32>>(e, 0x30)) & 0x90) == 0; }
 
-}  // namespace
+}
 
-// @gow1 001218a8  the channel's live evals of clip `idx` (on a blend track of its group: all of them) into
-// out, at most max; their count
+// @gow1 001218a8
 s32 anim_channel_clip_evals(u8* ch, u32 idx, u32, bep<u8>* out, s32 max) {
     u8* group;
     u8* clip = channel_clip(ch, idx, &group);
@@ -61,8 +52,7 @@ s32 anim_channel_clip_evals(u8* ch, u32 idx, u32, bep<u8>* out, s32 max) {
     return n;
 }
 
-// @gow1 001235a0  the channel's live evals of clip `idx` (blend tracks: those of its group with flag 0x40000)
-// restarted at `t`: +0x54 the start time, +0x58 the clip, the time +0xc (held under the length plus a frame)
+// @gow1 001235a0
 void anim_channel_clip_start_at(f32 t, u8* ch, u32 idx) {
     u8* group;
     u8* clip = channel_clip(ch, idx, &group);
@@ -84,7 +74,7 @@ void anim_channel_clip_start_at(f32 t, u8* ch, u32 idx) {
     }
 }
 
-// @gow1 00117a58  (GOW2 0x20f01c: gow2/engine/anim_clip_evals2.cpp) the live evals of clip `idx` on the player's channel of `layer` (+0x2c; 0 when it has none)
+// @gow1 00117a58
 s32 anim_player_clip_evals(Obj* anim, u32 idx, u32 layer, bep<u8>* out, s32 max) {
     u8* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u32 l = fld<be<u32>>(head, 0); ptr<u8>(l) != head; l = fld<be<u32>>(ptr<u8>(l), 0)) {
@@ -94,11 +84,11 @@ s32 anim_player_clip_evals(Obj* anim, u32 idx, u32 layer, bep<u8>* out, s32 max)
     return 0;
 }
 
-// @gow1 00117aec  (GOW2 0x20f0b0: gow2/engine/anim_clip_evals2.cpp) every channel of the player: clip `idx` restarted at `t`
+// @gow1 00117aec
 void anim_player_clip_start_at(f32 t, Obj* anim, u32 idx) {
     u8* head = reinterpret_cast<u8*>(anim) + 0x20;
     for (u32 l = fld<be<u32>>(head, 0); ptr<u8>(l) != head; l = fld<be<u32>>(ptr<u8>(l), 0))
         anim_channel_clip_start_at(t, node(l), idx);
 }
 
-}  // namespace gowc::engine
+}

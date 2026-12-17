@@ -1,12 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1/GOW2: a view's camera ring (moved from
-// src/gow1/game/game_view.cpp; both games share the code).
 #include "gow1/engine/camera.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/view.h"
 
 namespace gowc::render {
 
-// @gow1 001a200c @gow2 00298d80  a camera on the view's ring, before the first one of a lower priority
+// @gow1 001a200c @gow2 00298d80
 void view_add_camera(View* v, engine::Camera* cam, u32 priority) {
     struct Link {
         bep<Link> next;               // 0x00
@@ -29,7 +27,7 @@ void view_add_camera(View* v, engine::Camera* cam, u32 priority) {
     v->dirty = 1;
 }
 
-// @gow1 001a2390 @gow2 00298f98  a camera off the view's ring (when it is on it)
+// @gow1 001a2390 @gow2 00298f98
 void view_remove_camera(View* v, engine::Camera* cam) {
     struct Link {
         bep<Link> next;               // 0x00
@@ -51,4 +49,4 @@ void view_remove_camera(View* v, engine::Camera* cam) {
     }
 }
 
-}  // namespace gowc::render
+}

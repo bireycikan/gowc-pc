@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the camera definition's start-up ("NULL" def). GOW2's
-// CameraDef has 0x64 bytes of parameters (GOW1 0x5c) and keeps the name before the key list (GOW1:
-// src/gow1/engine/camera.cpp, camera.h).
 #include <cstdio>
 #include <cstring>
 
@@ -11,13 +8,13 @@ namespace gowc::engine {
 
 namespace {
 constexpr u32 kClassCamera = 9;
-constexpr f32 kDefaultFov = 0.95002f;   // TOC 0x53f080
-}  // namespace
+constexpr f32 kDefaultFov = 0.95002f;
+}
 
 struct CameraDef2 : ObjDef {
-    be<f32> fov;               // 0x10 the parameters start with the field of view
-    u8 params_rest[0x60];      // 0x14 (0x64 bytes of parameters in all)
-    char name[0x18];           // 0x74 "RCM_<object name>"
+    be<f32> fov;               // 0x10
+    u8 params_rest[0x60];      // 0x14
+    char name[0x18];           // 0x74
     be<s32> key_count;         // 0x8c
     be<u32> keys;              // 0x90
     be<u32> curve;             // 0x94
@@ -35,13 +32,12 @@ void camera_def_init(CameraDef2* def, const char* name) {
     def->keys = 0;
 }
 
-}  // namespace gowc::engine
+}
 
-extern "C" gowc::u8 g_007f06e0[0x98];   // the "NULL" camera definition
+extern "C" gowc::u8 g_007f06e0[0x98];
 
 namespace gowc::engine {
 
-// __static_initialization_and_destruction(1, 0xffff) of the camera unit
 // @gow2 00264428
 static void camera_init_and_destruction(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
@@ -49,7 +45,7 @@ static void camera_init_and_destruction(int initialize, int priority) {
 }
 // @gow2 0026445c
 void camera_def_static_init() { camera_init_and_destruction(1, 0xffff); }
-// @gow2 0026444c  the unit's static term (0, 0xffff): nothing to do
+// @gow2 0026444c
 void camera_def_static_term() { camera_init_and_destruction(0, 0xffff); }
 
-}  // namespace gowc::engine
+}

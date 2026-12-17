@@ -1,17 +1,3 @@
-"""Declarative snapshot library loading and automated rebuild orchestration.
-
-Reads ``tools/harness/snapshots/library.json`` and rebuilds the snapshot library under
-``build/harness/snapshots/<game>/<name>.{bin,json}``:
-
-1. Launches the game as needed (via ``runner.launch`` by default, or an injected launcher for tests).
-2. For each snapshot entry: loads the target level, waits for ``playable`` with controls unlocked,
-   grants items / stats / upgrades / script variables, waits for any item WAD reloads to finish and
-   ``playable`` to settle, checks for a non-black frame (retrying if black), verifies expectations,
-   and saves the snapshot + sidecar.
-3. Verifies every rebuilt snapshot by launching a fresh title screen (``flow_state == "menu"``),
-   restoring the snapshot, confirming ``playable``, unlocked controls, expected level/stats/upgrades,
-   and a non-black frame, then stops the game cleanly.
-"""
 from __future__ import annotations
 
 import json
@@ -60,7 +46,6 @@ def _repo_root() -> Path:
 
 
 def default_library_path() -> Path:
-    """Return the checked-in snapshot library definition path."""
     return _repo_root() / "tools" / "harness" / "snapshots" / "library.json"
 
 
@@ -73,7 +58,6 @@ def _is_finite_number(v: Any) -> bool:
 
 
 def validate_library_entry(raw: Any, idx: int) -> dict[str, Any]:
-    """Validate and normalize one snapshot definition from library.json."""
     loc = f"snapshots[{idx}]"
     if not isinstance(raw, dict):
         raise HarnessError(f"{loc}: entry must be a JSON object")
@@ -221,7 +205,6 @@ def load_library(
     game: str | None = None,
     only: Sequence[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Load, validate, and optionally filter snapshot definitions from library.json."""
     lib_path = Path(path) if path is not None else default_library_path()
     if not lib_path.is_file():
         raise HarnessError(f"snapshot library file not found: {lib_path}")
@@ -306,7 +289,6 @@ def _wait_clean_playable(
     timeout: float = 120.0,
     poll: float = 0.1,
 ) -> dict[str, Any]:
-    """Wait until the game is playable, controls are unlocked, no info popup, and level queue is idle."""
     deadline = time.monotonic() + timeout
     last: dict[str, Any] = {}
     popup_since: float | None = None
@@ -315,7 +297,6 @@ def _wait_clean_playable(
             last = client.request("game_state")
             if _state_is_clean_playable(last, level=level):
                 return last
-            # Fallback: if an unexpected info_popup lingers while otherwise ready, tap cross to dismiss.
             if last.get("info_popup") and last.get("ready"):
                 now = time.monotonic()
                 if popup_since is None:
@@ -341,7 +322,6 @@ def _wait_title_menu(
     timeout: float = 90.0,
     poll: float = 0.2,
 ) -> dict[str, Any]:
-    """Wait until a freshly launched game reaches the title screen (flow_state_name == 'menu')."""
     deadline = time.monotonic() + timeout
     last: dict[str, Any] = {}
     while True:
@@ -364,7 +344,6 @@ def _capture_non_black(
     max_attempts: int = DEFAULT_BLACK_RETRIES,
     wait_frames: int = DEFAULT_BLACK_WAIT_FRAMES,
 ) -> dict[str, Any]:
-    """Capture a screenshot and retry on black frames; skips cleanly when headless (can_shoot=false)."""
     status = client.request("status")
     if not status.get("can_shoot", True):
         return {"checked": False, "reason": "headless"}
@@ -410,7 +389,6 @@ def _capture_non_black(
 
 
 def _verify_expected_state(entry: dict[str, Any], state: dict[str, Any]) -> list[str]:
-    """Check game_state against entry['expect'] and playability invariants. Returns failure messages."""
     errs: list[str] = []
     if "playable" in state and not state["playable"]:
         errs.append(f"playable is {state.get('playable')!r}, expected True")
@@ -459,12 +437,10 @@ def _apply_entry(
     *,
     timeout: float = 120.0,
 ) -> tuple[dict[str, Any], list[str]]:
-    """Load the level, apply items/upgrades/stats/script_vars, and wait for clean playable state."""
     warnings: list[str] = []
     game = entry["game"]
     level = entry["level"]
 
-    # 1. Load level
     cur_state = client.request("game_state")
     cur_level = str(cur_state.get("level", ""))
     if cur_level.lower() != level.lower() or cur_state.get("flow_state_name") != "playing":
@@ -477,18 +453,15 @@ def _apply_entry(
 
     _wait_clean_playable(client, level=level, timeout=timeout)
 
-    # Optional warp before granting gear
     if entry.get("pos") is not None:
         x, y, z = entry["pos"]
         client.request("hero_warp", x=x, y=y, z=z)
         client.request("wait", frames=2, timeout_ms=10000)
         _wait_clean_playable(client, level=level, timeout=timeout)
 
-    # 2. Grant items (GOW1 give_item with quiet=True so held pickup banners never lock controls)
     for item_spec in entry.get("items", []):
         client.request("give_item", item=item_spec["item"], count=item_spec["count"], quiet=True)
 
-    # 3. For GOW2, apply fill_all / items_or BEFORE hero_upgrade so upgrades override fill_all cleanly
     stats = dict(entry.get("stats", {}))
     if game == "gow2" and ("fill_all" in stats or "items_or" in stats):
         pre_args: dict[str, Any] = {}
@@ -499,20 +472,16 @@ def _apply_entry(
         if pre_args:
             client.request("hero_set", **pre_args)
 
-    # 4. Apply weapon/magic upgrades via hero_upgrade (triggers blade/magic WAD sync)
     upgrades = entry.get("upgrades") or {}
     if upgrades:
         client.request("hero_upgrade", **upgrades)
-        # Let player_items_frame / hero_items_frame2 queue and complete any WAD reloads
         client.request("wait", frames=4, timeout_ms=10000)
         _wait_clean_playable(client, level=level, timeout=timeout)
 
-    # 5. Apply remaining hero stats (health, magic, red_orbs, rage)
     post_stats = {k: v for k, v in stats.items() if k in ("health", "magic", "red_orbs", "rage")}
     if post_stats:
         client.request("hero_set", **post_stats)
 
-    # 6. Apply story script variables
     for sv in entry.get("script_vars", []):
         sv_args: dict[str, Any] = {"value": sv["value"]}
         if "name" in sv:
@@ -532,7 +501,6 @@ def _apply_entry(
             else:
                 raise
 
-    # 7. Let state/HUD settle and confirm playable + unlocked before returning
     client.request("wait", frames=6, timeout_ms=15000)
     state = _wait_clean_playable(client, level=level, timeout=timeout)
     return state, warnings
@@ -586,13 +554,6 @@ def rebuild_library(
     stopper: Callable[..., Any] | None = None,
     client_factory: Callable[[str, int], HarnessClient] | None = None,
 ) -> dict[str, Any]:
-    """Build and verify snapshots defined in library.json.
-
-    Launches the game as needed, builds each snapshot (waiting for playable + unlocked controls +
-    non-black frame before saving), then verifies every rebuilt snapshot by loading it from a
-    fresh title screen and checking playable, level, stats, upgrades, and a non-black frame.
-    Always stops the launched game before returning.
-    """
     entries = load_library(library_path, game=game, only=only)
     t_total = time.monotonic()
 
@@ -605,7 +566,6 @@ def rebuild_library(
     if shots_root is not None:
         shots_root.mkdir(parents=True, exist_ok=True)
 
-    # Group by game preserving definition order
     by_game: dict[str, list[dict[str, Any]]] = {}
     for entry in entries:
         by_game.setdefault(entry["game"], []).append(entry)
@@ -634,8 +594,6 @@ def rebuild_library(
 
     try:
         for gm, gm_entries in by_game.items():
-            # Phase 1: build each snapshot from a fresh title screen so hero stats, items,
-            # and visited-level records never leak from one chapter snapshot into the next.
             built_info: dict[str, dict[str, Any]] = {}
 
             for entry in gm_entries:
@@ -652,7 +610,6 @@ def rebuild_library(
                             state,
                         )
                     frame_chk = _capture_non_black(client)
-                    # Final safety check right before snapshot_save: never save with controls locked
                     final_st = client.request("game_state")
                     if not _state_is_clean_playable(final_st, level=entry["level"]):
                         raise HarnessError(
@@ -677,7 +634,6 @@ def rebuild_library(
                     "warnings": warnings,
                 }
 
-            # Phase 2: verify EVERY snapshot from a fresh title screen.
             for entry in gm_entries:
                 nm = entry["name"]
                 t0 = time.monotonic()

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P30): a name-hash registry whose std::map is
-// created on first use. Static initializers of several units register entries through registrar objects
-// before the registry's own unit has run, so the registry checks a magic word instead of relying on order.
 #pragma once
 #include "gowc/types.h"
 #include "sdk/ps3std/tree.h"
@@ -9,16 +6,16 @@ namespace gowc::engine {
 
 using RegistryFn = void();
 struct RegistryEntry {
-    bfn<RegistryFn> fn;     // +0
-    be<u32> extra;          // +4
+    bfn<RegistryFn> fn;
+    be<u32> extra;
 };
 using RegistryMap = ps3std::Map<be<u32>, RegistryEntry>;
 
 constexpr u64 kRegistryMagic = 0x1234567812345678ull;
 struct LazyRegistry {
-    bep<RegistryMap> map;   // 0x00 (operator new'd)
+    bep<RegistryMap> map;   // 0x00
     u8 _04[4];
-    be<u64> magic;          // 0x08 kRegistryMagic once the map exists
+    be<u64> magic;          // 0x08
 };
 GOWC_SIZE(LazyRegistry, 16);
 
@@ -36,4 +33,4 @@ bool registry_contains(LazyRegistry* r, u32 key);                               
 void registrar_construct(LazyRegistrar* g, LazyRegistry* r, u32 key, RegistryFn* fn, u32 extra);  // 0x270b78
 void registrar_destruct(LazyRegistrar* g);                                                 // 0x2710c8
 
-}  // namespace gowc::engine
+}

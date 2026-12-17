@@ -32,19 +32,15 @@ pub fn game_command(folder: &Path, disc: &Path) -> Command {
     command
 }
 
-// The game-select menu starts the game it picks and then ends, so the game counts as running until every process
-// it started has ended: they are all in one job, whose completion port says when the last one is gone.
 struct Job {
     job: HANDLE,
     port: HANDLE,
 }
 
-// SAFETY: the handles are owned by the job alone and kernel handles may be used from any thread.
 unsafe impl Send for Job {}
 
 impl Job {
     fn new() -> Option<Job> {
-        // SAFETY: plain Win32 calls; every handle made here is closed by Drop.
         unsafe {
             let job = CreateJobObjectW(ptr::null(), ptr::null());
             if job.is_null() {
@@ -71,18 +67,15 @@ impl Job {
     }
 
     fn adopt(&self, child: &Child) -> bool {
-        // SAFETY: the child's handle stays open while `child` lives.
         unsafe { AssignProcessToJobObject(self.job, child.as_raw_handle()) != 0 }
     }
 
-    // waits until no process is left in the job; true when one of them ended abnormally (a crash)
     fn wait_empty(&self) -> bool {
         let mut crashed = false;
         loop {
             let mut message = 0u32;
             let mut key = 0usize;
             let mut overlapped: *mut OVERLAPPED = ptr::null_mut();
-            // SAFETY: the port is open; the out pointers are valid locals.
             let ok = unsafe { GetQueuedCompletionStatus(self.port, &mut message, &mut key, &mut overlapped, INFINITE) };
             if ok == 0 {
                 return crashed;
@@ -98,7 +91,6 @@ impl Job {
 
 impl Drop for Job {
     fn drop(&mut self) {
-        // SAFETY: both handles were made by Job::new and are closed once.
         unsafe {
             if !self.port.is_null() {
                 CloseHandle(self.port);
@@ -185,7 +177,6 @@ mod tests {
     fn waits_for_what_the_started_process_starts() {
         let job = Job::new().unwrap();
         let mut command = Command::new("cmd");
-        // the first ping leaves time to put cmd in the job; the second one outlives cmd, as a game outlives gamesel
         command.raw_arg("/c ping -n 2 127.0.0.1 >nul & start /b ping -n 3 127.0.0.1 >nul");
         let started = std::time::Instant::now();
         let mut child = command.creation_flags(CREATE_NO_WINDOW).spawn().unwrap();

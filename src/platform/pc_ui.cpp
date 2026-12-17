@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: CPU drawing, generated art and text (see pc_ui.h).
 #include "platform/pc_ui.h"
 
 #ifdef _WIN32
@@ -26,7 +25,6 @@ inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 inline Rgba mix(Rgba a, Rgba b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t}; }
 inline Rgba rgb(float r, float g, float b) { return {r, g, b, 1}; }
 
-// "over" with a straight colour and a coverage
 inline void put(Canvas& c, int x, int y, Rgba col, float cov) {
     if (x < 0 || y < 0 || x >= c.w || y >= c.h) return;
     const float a = clamp01(col.a * cov);
@@ -39,14 +37,12 @@ inline void put(Canvas& c, int x, int y, Rgba col, float cov) {
     d = uint32_t(nb + 0.5f) | uint32_t(ng + 0.5f) << 8 | uint32_t(nr + 0.5f) << 16 | uint32_t(std::min(255.0f, na + 0.5f)) << 24;
 }
 
-// a little stable noise for the stone
 inline float noise(int x, int y) {
     uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u;
     h = (h ^ (h >> 13)) * 1274126177u;
     return float(h & 0xffff) / 65535.0f;
 }
 
-// signed distances (pixels)
 inline float sd_circle(float x, float y, float r) { return std::sqrt(x * x + y * y) - r; }
 inline float sd_rbox(float x, float y, float hw, float hh, float r) {
     const float qx = std::fabs(x) - hw + r, qy = std::fabs(y) - hh + r;
@@ -62,10 +58,8 @@ void each(Canvas& c, float x0, float y0, float x1, float y1, F f) {
         for (int x = ix0; x < ix1; ++x) f(x, y, float(x) + 0.5f, float(y) + 0.5f);
 }
 
-// ---- text: Palatino Linotype bold glyphs rendered by GDI into coverage masks (cached)
-
 struct Glyph {
-    int w = 0, h = 0, ox = 0, base = 0;   // mask size, left pad, baseline row
+    int w = 0, h = 0, ox = 0, base = 0;
     float adv = 0;
     std::vector<uint8_t> cov;
 };
@@ -129,7 +123,6 @@ const Glyph& glyph(wchar_t ch, int em) {
     return g_glyphs.emplace(key, std::move(g)).first->second;
 }
 
-// capital height of Palatino Linotype is about 0.69 em
 inline int em_for(float cap_px) { return std::max(6, int(cap_px / 0.69f + 0.5f)); }
 
 struct Run { wchar_t ch; int em; };
@@ -156,11 +149,8 @@ Palette palette(TextStyle st) {
     }
 }
 
-// ---- (issue #28) layers: a panel or a line of text drawn once into its own premultiplied pixels and kept, then
-// put over the canvas ("over" is associative, so the picture is the one drawing it straight onto the canvas made).
-// The controls screen drew every outline sample of every letter each frame: ~590 ms a frame at 3840x2160.
 struct Layer {
-    int x0 = 0, y0 = 0, w = 0, h = 0;   // where it goes (canvas pixels) and its size
+    int x0 = 0, y0 = 0, w = 0, h = 0;
     std::vector<uint32_t> px;
 };
 
@@ -188,7 +178,6 @@ void put_layer(Canvas& c, const Layer& l, int ox, int oy, float alpha) {
     }
 }
 
-// the layers kept (key: what was drawn); emptied when they grow past ~64 MB
 std::mutex g_layer_lock;
 std::unordered_map<std::string, Layer> g_layers;
 size_t g_layer_px = 0;
@@ -207,7 +196,7 @@ std::string layer_key(char kind, std::initializer_list<float> vs, const char* s 
     return k;
 }
 
-}  // namespace
+}
 
 void clear(Canvas& c) {
     if (c.sig) { sig_mix(c, uint64_t(0x100)); return; }
@@ -220,7 +209,6 @@ void fill(Canvas& c, float x0, float y0, float x1, float y1, Rgba col) {
         for (float v : {x0, y0, x1, y1, col.r, col.g, col.b, col.a}) sig_mix(c, v);
         return;
     }
-    // (issue #28) over a clear pixel the result is the same for every pixel: worked out once
     uint32_t zero_px = 0;
     {
         Canvas one{&zero_px, 1, 1, 1};
@@ -233,8 +221,6 @@ void fill(Canvas& c, float x0, float y0, float x1, float y1, Rgba col) {
     });
 }
 
-// the stone panel's pixels (the canvas's own coordinates, so the stone grain stays where it was), into `c` moved by
-// (-ox, -oy)
 static void panel_pixels(Canvas& c, int ox, int oy, float x0, float y0, float x1, float y1, float alpha) {
     const float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f, hw = (x1 - x0) * 0.5f, hh = (y1 - y0) * 0.5f;
     const float r = std::min(hw, hh) * 0.06f + 4.0f;
@@ -246,13 +232,11 @@ static void panel_pixels(Canvas& c, int ox, int oy, float x0, float y0, float x1
             const float d = sd_rbox(px - cx, py - cy, hw, hh, r);
             const float cov = clamp01(0.5f - d);
             if (cov <= 0) continue;
-            // carved stone: dark, lighter toward the top, a grain of noise
             const float t = clamp01((py - y0) / (y1 - y0));
             const float n = noise(x / 2, y / 2) * 0.5f + noise(x, y) * 0.5f;
             float v = 0.13f - 0.06f * t + (n - 0.5f) * 0.035f;
             Rgba col = rgb(v * 1.05f, v * 0.98f, v * 0.88f);
             col.a = 0.94f * alpha;
-            // the trims: an outer gold line, a dark gap, an inner thin gold line
             const float in = -d;
             auto band = [&](float a, float b) { return clamp01(in - a + 0.5f) * clamp01(b - in + 0.5f); };
             const float g1 = band(1.0f, 3.5f), g2 = band(7.0f, 8.0f);
@@ -268,7 +252,6 @@ void panel(Canvas& c, float x0, float y0, float x1, float y1, float alpha) {
         for (float v : {x0, y0, x1, y1, alpha}) sig_mix(c, v);
         return;
     }
-    // (issue #28) drawn once into a layer (kept while the panel stays put), then laid over the canvas
     std::lock_guard lk(g_layer_lock);
     const std::string key = layer_key('p', {x0, y0, x1, y1, alpha});
     auto it = g_layers.find(key);
@@ -298,7 +281,7 @@ void rule(Canvas& c, float x0, float x1, float y, float alpha) {
     each(c, x0, y - 6, x1, y + 6, [&](int x, int yy, float px, float py) {
         const float fade = clamp01(std::min(px - x0, x1 - px) / 40.0f);
         float cov = clamp01(1.2f - std::fabs(py - y)) * fade;
-        const float dd = std::fabs(px - cx) + std::fabs(py - y) - 5.0f;   // the diamond
+        const float dd = std::fabs(px - cx) + std::fabs(py - y) - 5.0f;
         cov = std::max(cov, clamp01(0.5f - dd));
         put(c, x, yy, Rgba{0.86f, 0.68f, 0.34f, alpha}, cov);
     });
@@ -367,8 +350,6 @@ float text_width(const char* s, float px) {
     return w + float(rs.size()) * px * 0.04f;
 }
 
-// the letters of a line (shadow + outline first, then the fill) with the pen starting at `pen`, the baseline at
-// `base_y` (g_font_lock held)
 static void text_pixels(Canvas& c, const std::vector<Run>& rs, float pen, float base_y, float px, const Palette& pal,
                         float alpha) {
     const float top = base_y - px;
@@ -412,22 +393,19 @@ float text(Canvas& c, float x, float y, const char* s, float px, TextStyle st, i
     for (const Run& r : rs) w += glyph(r.ch, r.em).adv;
     w += float(rs.size()) * px * 0.04f;
     float pen = align == 1 ? x - w * 0.5f : align == 2 ? x - w : x;
-    const float base_y = y + px * 0.5f;   // y is the middle of the capitals
+    const float base_y = y + px * 0.5f;
     if (c.sig) {
         sig_mix(c, uint64_t(0x700 | st));
         for (float v : {pen, base_y, px, alpha}) sig_mix(c, v);
         sig_mix(c, s);
         return w;
     }
-    // (issue #28) the line is drawn once into a layer at full strength (kept, whatever its place), then laid over the
-    // canvas at its alpha; the pen and the baseline start on whole pixels
     const float pen0 = std::round(pen), base0 = std::round(base_y);
     std::lock_guard ll(g_layer_lock);
     const std::string key = layer_key('t', {px, float(st)}, s);
     auto it = g_layers.find(key);
     const Layer* l = it != g_layers.end() ? &it->second : nullptr;
     if (!l) {
-        // its extent, relative to (pen0, base0) at (0, 0)
         const int ow = std::max(1, int(px / 12.0f + 0.5f));
         int lx0 = 0, ly0 = 0, lx1 = 0, ly1 = 0;
         bool any = false;
@@ -455,6 +433,4 @@ float text(Canvas& c, float x, float y, const char* s, float px, TextStyle st, i
     return w;
 }
 
-// the icons: pc_icons.cpp
-
-}  // namespace gowc::platform::ui
+}

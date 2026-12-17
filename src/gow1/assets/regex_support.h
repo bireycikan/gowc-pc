@@ -1,10 +1,8 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: boost::regex support code (see regex_support.cpp).
 #pragma once
 #include "gow1/assets/std_error.h"
 
 namespace gowc::assets {
 
-// boost::re_detail::mem_block_cache: a list of free 4 KB blocks (each block's first word links the next)
 struct MemBlockNode {
     bep<MemBlockNode> next;
 };
@@ -18,10 +16,9 @@ extern MemBlockCache g_mem_block_cache;   // 0x810630
 void* get_mem_block();          // 0x2d0210
 void put_mem_block(void* p);    // 0x2d010c
 
-// boost::regex_error : std::runtime_error (0x28 bytes)
 struct RegexError : StdError {
-    be<s32> code;       // 0x20 regex_constants::error_type
-    be<s32> position;   // 0x24 where in the expression
+    be<s32> code;       // 0x20
+    be<s32> position;   // 0x24
 };
 GOWC_SIZE(RegexError, 0x28);
 extern const ps3std::ExceptionVt g_regex_error_vt;   // 0x4d9ae8
@@ -36,4 +33,4 @@ const char* get_default_syntax(u8 n);              // 0x2d2270
 const char* get_default_error_string(s32 n);       // 0x2d22e4
 bool is_combining_implementation(u16 c);           // 0x2d2310
 
-}  // namespace gowc::assets
+}

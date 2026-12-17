@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): GOW1 saved game snapshot commands.
-//
-// Saves and restores the game's full PS3 save-data image (0x14000 bytes, magic 0xcafebad1, trailing additive
-// checksum at +0x13ffc - the exact byte layout written to DATA0.BIN..DATA3.BIN by the save screen) directly
-// via game_save_to() and the game's loaded-save restore path (g_0053b124 = 1 + checkpoint_restart()).
 #include "gow1/harness/snapshot_gow1.h"
 
 #include <cstdio>
@@ -25,32 +20,31 @@
 #include "sdk/libc.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_player_obj;   // src/gow1/game/player.cpp 0x53ad38 (PlayerCtl*)
-extern gowc::be<gowc::u32> g_hero_cam;     // src/gow1/game/hero_camera.cpp 0x53a1ac (hero camera state*)
-extern gowc::u8 g_0053b060[0x118];         // src/gow1/game/game_flow.cpp (+0x20 state, +0x28, +0xc4, +0xcc)
-extern gowc::u8 g_0069e5f4[0x60];          // src/gow1/render/screen_fade.cpp (live FadeKeys)
+extern gowc::be<gowc::u32> g_player_obj;
+extern gowc::be<gowc::u32> g_hero_cam;
+extern gowc::u8 g_0053b060[0x118];
+extern gowc::u8 g_0069e5f4[0x60];
 }
 
 namespace gowc::game {
 struct MusicPlayer;
-MusicPlayer* music_player();                                   // src/gow1/game/behaviours.cpp 0x56085c
-void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);  // src/gow1/game/behaviours.cpp 0xb86b4
-s32 game_save_to(u8* image, u32 size);                         // src/gow1/game/game_start.cpp 0xb6bf8
-void game_flow_start_bonus();                                  // src/gow1/game/game_flow.cpp 0xa2db8
-void game_flow_continue();                                     // src/gow1/game/game_flow.cpp 0xa52a8
-void death_timer_clear();                                      // src/gow1/game/game_flow.cpp 0xa2a50
-void script_movie_cancel();                                    // src/gow1/game/script_requests.cpp 0x18c0c
-}  // namespace gowc::game
+MusicPlayer* music_player();
+void music_player_set_mix(f32 fade, MusicPlayer* p, u32 mix);
+s32 game_save_to(u8* image, u32 size);
+void game_flow_start_bonus();
+void game_flow_continue();
+void death_timer_clear();
+void script_movie_cancel();
+}
 
 namespace gowc::harness {
 namespace {
 
 constexpr u32 kGow1SaveSize = 0x14000u;
 constexpr u32 kGow1SaveMagic = 0xcafebad1u;
-constexpr u32 kGow1ChecksumWords = 0x4fffu;   // save_flow.cpp:132 (first 0x13ffc bytes)
+constexpr u32 kGow1ChecksumWords = 0x4fffu;
 constexpr u32 kGow1ChecksumOffset = 0x13ffcu;
 
-// Static staging buffer in the exe image (< 4 GB) so SaveStream's 32-bit bep<u8> image pointers remain valid.
 alignas(16) u8 g_snapshot_stage[kGow1SaveSize];
 
 template <class T>
@@ -73,7 +67,6 @@ bool movie_active() { return s32(media::g_movie.stage) != 0; }
 
 s32 current_flow_state() { return s32(at_c<be<s32>>(g_0053b060, 0x20)); }
 
-// Exact additive checksum matching savedata::save_data_checksum_set / save_data_checksum_ok (save_flow.cpp:129-151).
 u32 compute_save_checksum(const u8* buf) {
     const auto* w = reinterpret_cast<const be<u32>*>(buf);
     u32 sum = 0;
@@ -86,9 +79,6 @@ bool verify_save_checksum(const u8* buf) {
     return stored == 0u || stored == compute_save_checksum(buf);
 }
 
-// Parse the two saved level slots from a validated GOW1 save image (game_start.cpp:463-469):
-// +0x00 magic (4B), +0x04 hero costume (4B), +0x08 slot0 name (10B), +0x12 slot0 flag (1B),
-// +0x13 slot1 name (10B), +0x1d slot1 flag (1B).
 struct SavedHeaderInfo {
     s32 hero_costume = 0;
     std::string slots[2];
@@ -137,7 +127,6 @@ std::string current_level_name() {
     return fallback_loaded;
 }
 
-// snapshot_save {path}
 void cmd_snapshot_save(const Args& in, Reply& out) {
     const std::string path = in.str("path");
     if (path.empty()) {
@@ -180,7 +169,6 @@ void cmd_snapshot_save(const Args& in, Reply& out) {
         return;
     }
 
-    // Mirror checkpoint_reach (game_start.cpp:594-599): snapshot the hero's current transform (creature +8).
     const engine::Mat4 m = inst->local;
     std::memcpy(reinterpret_cast<u8*>(cr) + 8, &m, sizeof(m));
 
@@ -214,7 +202,6 @@ void cmd_snapshot_save(const Args& in, Reply& out) {
     out.set_int("hero_costume", hdr.hero_costume);
 }
 
-// snapshot_load {path}
 void cmd_snapshot_load(const Args& in, Reply& out) {
     const std::string path = in.str("path");
     if (path.empty()) {
@@ -269,16 +256,12 @@ void cmd_snapshot_load(const Args& in, Reply& out) {
         return;
     }
 
-    // Install into the game's own save data buffer and restore via the loaded-save flow (g_0053b124 = 1).
     std::memcpy(game::g_save_data_buffer, g_snapshot_stage, sizeof(g_snapshot_stage));
     gow1_clear_pending_motion();
     gow1_level_load_clear();
 
     const char* mode = "playing_load";
     if (flow == 3) {
-        // Mirror game_flow_load_frame (game_flow_b.cpp:304-306): set Costume_Choice from header if valid,
-        // clear bonus-level pointer (+0xcc), raise loaded-save flag (+0xc4 = g_0053b124), fade out -> state 8
-        // -> checkpoint_restart() -> state 9 -> state 11.
         if (hdr.hero_costume >= 0 && hdr.hero_costume <= 15) {
             at<be<u32>>(game::g_game_statics.game.get(), 0x1c4) = u32(hdr.hero_costume);
         }
@@ -302,10 +285,6 @@ void cmd_snapshot_load(const Args& in, Reply& out) {
         }
         game::script_movie_cancel();
         game::game_flow_continue();
-        // Raise loaded-save flag (+0xc4 = g_0053b124) after game_flow_continue() clears it so
-        // save_snapshot_restore / player_state_restore / script_variables_restore run in full loaded-save
-        // mode (exact health, deaths reset, movies-seen & options restored). game_flow_level_in_frame clears
-        // +0xc4 automatically on entry to playing (state 11).
         at<be<u32>>(g_0053b060, 0xc4) = 1u;
     }
 
@@ -318,7 +297,7 @@ void cmd_snapshot_load(const Args& in, Reply& out) {
     out.set_int("hero_costume", hdr.hero_costume);
 }
 
-}  // namespace
+}
 
 void register_snapshot_commands() {
     add_command("snapshot_save", Where::kGameThread, cmd_snapshot_save,
@@ -327,4 +306,4 @@ void register_snapshot_commands() {
                 "load a GOW1 save-image snapshot from {path} via the loaded-save restore path (menu or playing)");
 }
 
-}  // namespace gowc::harness
+}

@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""Build, launch, query, and stop gowc-pc instances for the agent harness.
-
-Public API:
-    build(targets=("gow1",), jobs=None, verbose=False) -> int
-    launch(game="gow1", port=28771, env=None, headless=False, visible=False,
-           level=None, paused=False, fixed_step=False, wait=True, timeout=180.0,
-           fps=DEFAULT_FPS, audio=False) -> dict
-    stop(port=28771, force=False) -> bool
-    running(port=28771) -> dict | None
-    find_windows_toolchain(env=None) -> dict   (the MSYS2 CLANG64 tools a Windows build uses)
-
-Linux hosts build in a podman container and run the games under Proton inside headless gamescope. Windows hosts
-build with MSYS2 CLANG64 (clang++, cmake, ninja) and run the exe directly, in an off-screen window (GOWC_OFFSCREEN).
-
-Python 3.9+, standard library only.
-"""
 from __future__ import annotations
 
 import argparse
@@ -36,14 +20,12 @@ try:
     from . import crash as _crash
     from . import paths as harness_paths
 except ImportError:
-    # Direct script execution: python3 tools/harness/gowc_harness/runner.py ...
     _pkg_parent = str(Path(__file__).resolve().parents[1])
     if _pkg_parent not in sys.path:
         sys.path.insert(0, _pkg_parent)
     from gowc_harness import crash as _crash
     from gowc_harness import paths as harness_paths
 
-# Repo root is three levels above tools/harness/gowc_harness/runner.py.
 REPO_ROOT = Path(__file__).resolve().parents[3]
 HARNESS_DIR = REPO_ROOT / "tools" / "harness"
 BUILD_ROOT = REPO_ROOT / "build" / "harness"
@@ -55,8 +37,6 @@ LOCAL_CONFIG_PATH = HARNESS_DIR / "harness.local.json"
 BUILD_SCRIPT_PATH = HARNESS_DIR / "build" / "build.sh"
 
 DEFAULT_PORT = 28771
-# Off-screen output (gamescope on Linux, the off-screen window on Windows) and seeded game window size
-# (launch(size=...) overrides both).
 DEFAULT_SIZE = (1280, 720)
 DEFAULT_SETTINGS_INI = (
     "; God of War Collection PC settings\r\n"
@@ -66,8 +46,6 @@ DEFAULT_SETTINGS_INI = (
     "VSync=0\r\n"
 )
 
-# Keep references to Popen handles spawned by this Python process so we can reap
-# exited children instead of leaving zombies during the same process lifetime.
 _SPAWNED_PROCS: dict[int, subprocess.Popen[Any]] = {}
 
 _WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -135,14 +113,12 @@ def _xdg_data_home(env: Mapping[str, str] | None = None) -> Path:
     return Path.home() / ".local" / "share"
 
 
-# The gowc.ini of a Windows developer's own build (README: the exes and the game copy choice live in build/).
 DEV_GOWC_INI_PATH = REPO_ROOT / "build" / "gowc.ini"
 
 
 def _launcher_gowc_ini_path(env: Mapping[str, str] | None = None) -> Path:
     env_map = os.environ if env is None else env
     if _is_windows():
-        # %LOCALAPPDATA% then %APPDATA% for an installed launcher's gowc.ini.
         for var in ("LOCALAPPDATA", "APPDATA"):
             base = env_map.get(var, "").strip()
             if base:
@@ -179,7 +155,6 @@ def _parse_gowc_ini_disc(ini_path: Path) -> str | None:
 
 
 def _resolve_ini_disc(val: str, ini_dir: Path) -> str:
-    """A gowc.ini disc= path relative to the exe's folder ("disc=GOWC") made absolute; others are kept as written."""
     if _WIN_DRIVE_PREFIX_RE.match(val) or val.startswith(("/", "\\")) or os.path.isabs(val):
         return val
     return str(ini_dir / val)
@@ -192,13 +167,6 @@ def discover_disc(
     launcher_ini: Path | None = None,
     dev_ini: Path | None = None,
 ) -> str:
-    """Discover the player's PS3 game copy path in strict priority order:
-    1. $GOWC_HARNESS_DISC
-    2. tools/harness/harness.local.json {"disc": "..."}
-    3. Windows hosts only: build/gowc.ini, the disc= the developer's own build (README) keeps
-    4. Installed launcher's ~/.local/share/gowc-pc/game/gowc.ini (disc=...); on Windows %LOCALAPPDATA%\\gowc-pc
-    All of them are only read.
-    """
     env_map = os.environ if env is None else env
     cfg_path = LOCAL_CONFIG_PATH if local_config is None else local_config
     ini_path = _launcher_gowc_ini_path(env_map) if launcher_ini is None else launcher_ini
@@ -240,7 +208,6 @@ def discover_disc(
 
 
 def to_game_disc_path(raw_path: str, *, windows_host: bool | None = None) -> str:
-    """Convert a discovered disc path into the string written to gowc.ini."""
     win = _is_windows() if windows_host is None else windows_host
     cleaned = raw_path.strip()
     if win:
@@ -258,7 +225,6 @@ def to_host_disc_path(
     windows_host: bool | None = None,
     prefix: str | None = None,
 ) -> Path | None:
-    """Convert a discovered disc path (POSIX or Wine drive path) to a host Path, if possible."""
     win = _is_windows() if windows_host is None else windows_host
     cleaned = raw_path.strip()
     if win:
@@ -317,13 +283,11 @@ def _proton_rank(path: Path, is_custom: bool) -> tuple[int, tuple[int, ...], str
         tier = 4
     else:
         tier = 5
-    # Invert version numbers so newer versions sort first.
     ver = tuple(-n for n in _version_tuple(name))
     return (tier, ver, low)
 
 
 def detect_proton_builds(home: Path | None = None) -> list[Path]:
-    """Discover installed Proton directories, ordered best-first."""
     h = Path.home() if home is None else home
     compat_dirs = [
         h / ".local" / "share" / "Steam" / "compatibilitytools.d",
@@ -372,7 +336,6 @@ def detect_proton_builds(home: Path | None = None) -> list[Path]:
 
 
 def select_proton(env: Mapping[str, str] | None = None, home: Path | None = None) -> str:
-    """Resolve PROTONPATH from $GOWC_HARNESS_PROTON or installed Proton builds."""
     env_map = os.environ if env is None else env
     override = env_map.get("GOWC_HARNESS_PROTON", "").strip()
     if override:
@@ -398,7 +361,6 @@ def select_proton(env: Mapping[str, str] | None = None, home: Path | None = None
 
 
 def detect_umu_run(env: Mapping[str, str] | None = None) -> Path | None:
-    """Locate umu-run binary ($GOWC_HARNESS_UMU, PATH, or synced launcher copy)."""
     env_map = os.environ if env is None else env
     override = env_map.get("GOWC_HARNESS_UMU", "").strip()
     if override:
@@ -419,7 +381,6 @@ def detect_umu_run(env: Mapping[str, str] | None = None) -> Path | None:
 
 
 def _is_player_prefix(path: Path) -> bool:
-    """Return True if path is (or overlaps) the player's installed launcher prefix."""
     try:
         resolved = path.expanduser().resolve()
     except OSError:
@@ -440,7 +401,6 @@ def _is_allowed_prefix(
     env: Mapping[str, str] | None = None,
     allow_from_env_flag: bool = False,
 ) -> bool:
-    """Return True only if prefix_dir is safe for the harness to stop/sweep."""
     if not prefix_dir:
         return False
     try:
@@ -469,7 +429,6 @@ def _is_allowed_prefix(
 
 
 def resolve_prefix_dir(env: Mapping[str, str] | None = None) -> Path:
-    """Resolve the harness-owned Wine/Proton prefix (never the player's prefix)."""
     env_map = os.environ if env is None else env
     override = env_map.get("GOWC_HARNESS_PREFIX", "").strip()
     if override:
@@ -483,8 +442,6 @@ def resolve_prefix_dir(env: Mapping[str, str] | None = None) -> Path:
     return resolved
 
 
-# Frames a second a rendered test run shows (GOWC_FPS_LIMIT): a test needs no more, and it halves the GPU work. With
-# fixed_step the game steps 2/60 s a frame then, so it keeps its speed. 0: the port's own pacing (60 FPS).
 DEFAULT_FPS = 30
 
 
@@ -500,11 +457,8 @@ def compose_game_env(
     extra_env: Mapping[str, str] | None = None,
     base_env: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
-    """Compose environment variables for the game process."""
     env = dict(os.environ if base_env is None else base_env)
 
-    # Strip all inherited GOWC_* variables so caller shell state cannot leak into the game.
-    # Runner-only variables (GOWC_HARNESS_DISC/PREFIX/PROTON/UMU) are read separately from the caller env.
     for k in [k for k in env if k.upper().startswith("GOWC_")]:
         env.pop(k, None)
 
@@ -518,11 +472,8 @@ def compose_game_env(
         env["GOWC_START_LEVEL"] = str(level).strip()
     if headless:
         env["GOWC_HEADLESS"] = "1"
-    # The null renderer of a headless run draws nothing, so it stays unpaced (as fast as it goes).
     if fps and int(fps) > 0 and not headless:
         env["GOWC_FPS_LIMIT"] = str(int(fps))
-    # Silent by default (GOWC_MUTE: no sound device is opened; the audio clock keeps its pace, so GOWC_WAVDUMP and
-    # GOWC_AUDIOLOG still work). audio=True plays through the speakers.
     if not audio:
         env["GOWC_MUTE"] = "1"
 
@@ -556,7 +507,6 @@ def _sync_file(src: Path, dst: Path) -> None:
 
 
 def parse_size(value: Any) -> tuple[int, int]:
-    """Parse a launch size given as "WxH" (e.g. "3440x1440") or a (width, height) pair."""
     if isinstance(value, str):
         parts = re.split(r"[xX*,]", value.strip())
     elif isinstance(value, (list, tuple)):
@@ -569,25 +519,18 @@ def parse_size(value: Any) -> tuple[int, int]:
         w, h = (int(str(p).strip()) for p in parts)
     except (TypeError, ValueError):
         raise ValueError(f"size must look like WIDTHxHEIGHT (e.g. 3440x1440), got {value!r}") from None
-    # Same bounds as the game's `window` command.
     if not (64 <= w <= 16384 and 64 <= h <= 16384):
         raise ValueError(f"size {w}x{h} is out of range (each side 64..16384)")
     return w, h
 
 
 def window_size_for(size: tuple[int, int] | None, visible: bool) -> tuple[int, int] | None:
-    """The window size a launch writes into the run dir's settings.ini (None: leave it as it is).
-
-    Off-screen the game window must match the gamescope output (Linux; on Windows it is the picture size), so a
-    plain launch after a --size one goes back to the default size; a visible window keeps whatever settings.ini
-    says unless a size is given."""
     if size is not None:
         return size
     return None if visible else DEFAULT_SIZE
 
 
 def _set_window_size(settings_ini: Path, size: tuple[int, int]) -> None:
-    """Set WindowWidth/WindowHeight in settings.ini, keeping every other line as it is."""
     w, h = size
     want = {"windowwidth": f"WindowWidth={w}", "windowheight": f"WindowHeight={h}"}
     lines = settings_ini.read_text(encoding="utf-8").splitlines() if settings_ini.exists() else []
@@ -595,23 +538,17 @@ def _set_window_size(settings_ini: Path, size: tuple[int, int]) -> None:
     for line in lines:
         key = line.split("=", 1)[0].strip().lower() if "=" in line else ""
         if key in want:
-            out.append(want.pop(key))  # first occurrence only; later duplicates are dropped
+            out.append(want.pop(key))
         elif key not in ("windowwidth", "windowheight"):
             out.append(line)
     out.extend(want.values())
-    settings_ini.write_bytes(("\r\n".join(out) + "\r\n").encode("utf-8"))   # (bytes: no newline translation)
+    settings_ini.write_bytes(("\r\n".join(out) + "\r\n").encode("utf-8"))
 
 
-# gowc.ini lines a launch may add (platform/gowc_ini.h: what the launcher sets up). disc= stays the harness's own.
 INI_KEYS = ("language", "enter_button", "userdata")
 
 
 def check_ini(ini: Mapping[str, Any] | None) -> dict[str, str]:
-    """Validate extra gowc.ini lines for a launch ({"language": "4"}); returns them as strings.
-
-    Only INI_KEYS are allowed. userdata= must be a relative path inside the run directory, so a test never
-    writes into the player's own saves.
-    """
     out: dict[str, str] = {}
     for key, value in (ini or {}).items():
         k = str(key).strip().lower()
@@ -648,14 +585,11 @@ def _prepare_run_dir(
     rdir = _run_dir(game, port)
     rdir.mkdir(parents=True, exist_ok=True)
     (rdir / "userdata").mkdir(parents=True, exist_ok=True)
-    # an earlier run's crash report moves to crashes/<time>-pid<pid>/ (with its exe): the folder's current
-    # gowc_crash.json, if any, is then always this run's
     _crash.archive_reports(rdir)
 
     run_exe = rdir / exe_name
     _sync_file(built_exe, run_exe)
 
-    # Copy any upscaler DLLs that CMake placed beside the exe.
     for dll in CMAKE_DIR.glob("*.dll"):
         if dll.is_file():
             _sync_file(dll, rdir / dll.name)
@@ -669,7 +603,6 @@ def _prepare_run_dir(
     if not settings_ini.exists():
         settings_ini.write_bytes(DEFAULT_SETTINGS_INI.encode("utf-8"))
     if size is not None:
-        # An explicit launch size also sets the game window; otherwise earlier edits are kept.
         _set_window_size(settings_ini, size)
 
     return rdir, run_exe
@@ -710,7 +643,6 @@ def _remove_state(port: int) -> None:
         pass
 
 
-# Windows process access rights and codes (winnt.h / winbase.h)
 _PROCESS_TERMINATE = 0x0001
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 _SYNCHRONIZE = 0x00100000
@@ -718,7 +650,6 @@ _STILL_ACTIVE = 259
 
 
 def _win_kernel32():
-    """Return kernel32 WinDLL with explicit 64-bit-safe argtypes/restype."""
     import ctypes
 
     if not hasattr(ctypes, "WinDLL"):
@@ -751,7 +682,6 @@ def _win_kernel32():
 
 
 def _win_live_creation_time(kernel32: Any, handle: Any) -> int | None:
-    """The creation time (FILETIME as an int) of the process behind handle, or None once it has exited."""
     import ctypes
     from ctypes import wintypes
 
@@ -774,10 +704,6 @@ def _win_live_creation_time(kernel32: Any, handle: Any) -> int | None:
 
 
 def _win_terminate_verified(pid: int, expected_starttime: int, timeout: float = 5.0) -> bool:
-    """End pid only while it is still the process the harness started (same creation time).
-
-    One handle serves the check, the TerminateProcess and the wait, so a PID Windows has given to another process
-    in between is never touched. Returns True if the process was ended. Child processes are left alone."""
     kernel32 = _win_kernel32()
     handle = kernel32.OpenProcess(
         _PROCESS_TERMINATE | _PROCESS_QUERY_LIMITED_INFORMATION | _SYNCHRONIZE, False, int(pid)
@@ -796,7 +722,6 @@ def _win_terminate_verified(pid: int, expected_starttime: int, timeout: float = 
 
 
 def _read_proc_stat(pid: int) -> tuple[str, int, int, int] | None:
-    """Read Linux /proc/<pid>/stat and return (state, ppid, pgrp, starttime_field22)."""
     if _is_windows() or not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return None
     stat_path = Path(f"/proc/{pid}/stat")
@@ -808,8 +733,6 @@ def _read_proc_stat(pid: int) -> tuple[str, int, int, int] | None:
     if rparen == -1:
         return None
     fields = stat_txt[rparen + 1 :].split()
-    # fields[0] = field 3 (state), fields[1] = field 4 (ppid), fields[2] = field 5 (pgrp),
-    # fields[19] = field 22 (starttime in clock ticks since boot).
     if len(fields) < 20:
         return None
     try:
@@ -819,7 +742,6 @@ def _read_proc_stat(pid: int) -> tuple[str, int, int, int] | None:
 
 
 def _get_proc_starttime(pid: int) -> int | None:
-    """Return an OS-specific process creation/start timestamp for PID identity verification."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return None
 
@@ -843,7 +765,6 @@ def _is_pid_alive(pid: int) -> bool:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
 
-    # Reap if spawned in this Python process.
     proc = _SPAWNED_PROCS.get(pid)
     if proc is not None:
         if proc.poll() is not None:
@@ -874,7 +795,6 @@ def _is_pid_alive(pid: int) -> bool:
     except PermissionError:
         return True
 
-    # On Linux, treat zombie processes as exited.
     info = _read_proc_stat(pid)
     if info is not None and info[0] == "Z":
         return False
@@ -882,7 +802,6 @@ def _is_pid_alive(pid: int) -> bool:
 
 
 def _is_state_alive(state: Mapping[str, Any] | None) -> bool:
-    """Return True only if state refers to a live process provably matching pid + proc_starttime."""
     if not isinstance(state, Mapping):
         return False
     pid = state.get("pid")
@@ -900,7 +819,6 @@ def _is_state_alive(state: Mapping[str, Any] | None) -> bool:
 
 
 def _is_port_listening(port: int, timeout: float = 0.2) -> bool:
-    """Return True if anything accepts TCP connections on 127.0.0.1:<port>."""
     try:
         with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout):
             return True
@@ -910,7 +828,6 @@ def _is_port_listening(port: int, timeout: float = 0.2) -> bool:
 
 @contextlib.contextmanager
 def _port_lock(port: int):
-    """Advisory per-port lock serializing check/spawn/write-state across threads and processes."""
     port_i = int(port)
     with _PORT_LOCKS_GUARD:
         tlock = _PORT_LOCKS.get(port_i)
@@ -924,7 +841,6 @@ def _port_lock(port: int):
         fp = open(lock_path, "a+b")
         try:
             if _is_windows():
-                # msvcrt byte-range lock on the first byte (blocking up to 60 s, like flock on Linux)
                 import errno
                 import msvcrt
 
@@ -966,7 +882,6 @@ def _port_lock(port: int):
 
 
 def _tcp_json_request(port: int, payload: dict[str, Any], timeout: float = 1.0) -> dict[str, Any] | None:
-    """Send one JSON-line request to 127.0.0.1:<port> and parse one JSON-line reply."""
     data = (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
     try:
         with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout) as sock:
@@ -999,7 +914,6 @@ def _ping_harness(port: int, timeout: float = 1.0) -> bool:
 
 
 def _send_tcp_quit(port: int, timeout: float = 1.0) -> bool:
-    """Send {"cmd":"quit"} over TCP; returns True if the request was delivered."""
     data = b'{"cmd":"quit"}\n'
     try:
         with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout) as sock:
@@ -1044,7 +958,7 @@ def _wait_for_harness(
             _SPAWNED_PROCS.pop(proc.pid, None)
             _remove_state(port)
             tail = _read_log_tail(log_path)
-            game_log = run_dir / f"{game}.log"   # (each exe writes its own log, named after it)
+            game_log = run_dir / f"{game}.log"
             extra = ""
             if game_log.is_file():
                 extra = f"\n--- {game_log.name} tail ---\n{_read_log_tail(game_log, max_lines=25)}"
@@ -1081,7 +995,6 @@ def _find_wineserver(proton_path: str | None) -> Path | None:
 
 
 def _ancestor_pids(pid: int | None = None) -> set[int]:
-    """Return pid and all of its Linux ancestor PIDs (excluding PID 1)."""
     if _is_windows():
         return set()
     cur = os.getpid() if pid is None else pid
@@ -1099,7 +1012,6 @@ def _ancestor_pids(pid: int | None = None) -> set[int]:
 
 
 def _looks_like_harness_process(comm: str, cmdline: list[str]) -> bool:
-    """Return True only if comm/cmdline looks like Wine, Proton, gamescope, Xvfb, or a Windows .exe."""
     comm_low = comm.strip().lower()
     if comm_low in _HARNESS_PROC_NAMES or comm_low.endswith(".exe"):
         return True
@@ -1112,7 +1024,6 @@ def _looks_like_harness_process(comm: str, cmdline: list[str]) -> bool:
         return True
     if argv0_base.startswith(("wine64-preload", "wine-preloader", "pressure-vessel")):
         return True
-    # Wrapper interpreters executing proton, umu-run, or xvfb-run directly (e.g. python3 /path/to/proton ...).
     if argv0_base.startswith("python") or argv0_base in ("sh", "bash", "dash", "env"):
         for arg in cmdline[1:]:
             if not arg or arg == "--":
@@ -1131,8 +1042,6 @@ def _looks_like_harness_process(comm: str, cmdline: list[str]) -> bool:
 
 
 def _pids_for_prefix(prefix_dir: str) -> list[int]:
-    """Return Linux PIDs owned by current user matching prefix_dir that look like Wine/Proton/gamescope/game
-    and are not self or any ancestor."""
     if _is_windows() or not prefix_dir:
         return []
     proc_root = Path("/proc")
@@ -1194,7 +1103,6 @@ def _pids_for_prefix(prefix_dir: str) -> list[int]:
 
 
 def _other_live_instances_on_prefix(prefix_dir: str | None, exclude_port: int) -> bool:
-    """Return True if another live harness state-*.json uses the same Wine prefix."""
     if not prefix_dir or not BUILD_ROOT.is_dir():
         return False
     target_real = os.path.realpath(prefix_dir)
@@ -1236,7 +1144,6 @@ def _stop_wine_prefix(
     wineserver = _find_wineserver(proton_path)
     if wineserver is not None:
         ws_env = dict(os.environ)
-        # umu-run puts the wine prefix directly at WINEPREFIX (or <prefix>/pfx when using proton directly).
         for cand_prefix in (Path(prefix_dir), Path(prefix_dir) / "pfx"):
             if (cand_prefix / "system.reg").is_file() or (cand_prefix / "drive_c").is_dir():
                 ws_env["WINEPREFIX"] = str(cand_prefix)
@@ -1319,10 +1226,6 @@ def _build_linux_launch_cmd(
     }
 
     if headless:
-        # Wine/Proton (umu.exe / explorer.exe) hangs during startup if DISPLAY is completely absent.
-        # Use gamescope's headless backend (or xvfb-run) to supply an isolated off-screen X server so
-        # Wine boots cleanly while guaranteeing zero windows on the user's desktop; GOWC_HEADLESS=1
-        # keeps the game itself on the null RSX backend with no window or D3D12 rendering.
         meta["display"] = "none"
         gamescope = shutil.which("gamescope")
         if gamescope:
@@ -1354,10 +1257,8 @@ def _build_linux_launch_cmd(
         meta["display"] = "visible"
         return inner_cmd, env, meta
 
-    # Default off-screen rendering mode: real D3D12 via Vulkan/vkd3d-proton inside headless gamescope.
     gamescope = shutil.which("gamescope")
     if gamescope:
-        # Keep Proton inside gamescope's isolated headless Xwayland server.
         env.pop("PROTON_ENABLE_WAYLAND", None)
         out_w, out_h = size or DEFAULT_SIZE
         cmd = [
@@ -1383,11 +1284,7 @@ def _build_linux_launch_cmd(
     return inner_cmd, env, meta
 
 
-# ---------------------------------------------------------------- Windows host: the MSYS2 CLANG64 toolchain
-
-# The folder holding clang++.exe (C:\msys64\clang64\bin), the clang64 folder, or the MSYS2 root (C:\msys64).
 WINDOWS_TOOLCHAIN_VAR = "GOWC_HARNESS_TOOLCHAIN"
-# What a Windows build needs (README: Building) and the MSYS2 CLANG64 package each comes from.
 _WINDOWS_TOOL_PACKAGES = {
     "clang++": "mingw-w64-clang-x86_64-clang",
     "cmake": "mingw-w64-clang-x86_64-cmake",
@@ -1403,7 +1300,6 @@ _MSYS2_INSTALL_HINT = (
 
 
 def _msys2_roots(env: Mapping[str, str]) -> list[str]:
-    """Where MSYS2 is usually installed: the installer's C:\\msys64, Chocolatey's C:\\tools\\msys64, Scoop's."""
     roots = ["C:\\msys64"]
     drive = env.get("SystemDrive", env.get("SYSTEMDRIVE", "")).strip()
     if drive and drive.upper() != "C:":
@@ -1424,7 +1320,6 @@ def _exe_in(folder: str, name: str) -> str | None:
 
 
 def _clang_target(clang: str) -> str | None:
-    """The target triple a clang++ builds for (clang++ -dumpmachine), or None when it does not run."""
     try:
         res = subprocess.run(
             [clang, "-dumpmachine"],
@@ -1447,7 +1342,6 @@ def _is_mingw_target(target: str | None) -> bool:
 
 
 def _find_zlib(bin_dir: str) -> str | None:
-    """libz.a beside a toolchain's bin folder (MSYS2: clang64/lib; llvm-mingw: <triple>/lib)."""
     prefix = os.path.dirname(os.path.normpath(bin_dir))
     for rel in (("lib",), ("x86_64-w64-mingw32", "lib")):
         for name in ("libz.a", "libz.dll.a"):
@@ -1458,17 +1352,6 @@ def _find_zlib(bin_dir: str) -> str | None:
 
 
 def find_windows_toolchain(env: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """Find the MSYS2 CLANG64 toolchain a Windows build uses: clang++, cmake, ninja and zlib (windres optional).
-
-    Looks, in order, in ${GOWC_HARNESS_TOOLCHAIN} (and nowhere else when it is set), at the clang++ on PATH when
-    it builds for MinGW (x86_64-w64-windows-gnu; an MSVC-target LLVM clang++ is skipped), then in the usual
-    MSYS2 installs (C:\\msys64, C:\\tools\\msys64, Scoop). cmake and ninja come from the same folder, else PATH.
-
-    Returns {"ok": bool, "source": "GOWC_HARNESS_TOOLCHAIN" | "PATH" | "msys2" | None, "bin_dir": str | None,
-    "tools": {"clang++", "cmake", "ninja", "windres", "zlib": path or None}, "target": triple or None,
-    "missing": [names], "searched": [folders], "notes": [str], "error": str or None (what to install or set)}.
-    Only looks at files; runs nothing but clang++ -dumpmachine. Works on any host (tests, gowc-harness doctor).
-    """
     env_map = os.environ if env is None else env
     path_var = env_map.get("PATH", env_map.get("Path", ""))
     searched: list[str] = []
@@ -1563,7 +1446,6 @@ def find_windows_toolchain(env: Mapping[str, str] | None = None) -> dict[str, An
 
 
 def _cmake_path(path: str) -> str:
-    """A path for a CMake -D value: forward slashes (CMake reads backslashes as escapes in places)."""
     return path.replace("\\", "/")
 
 
@@ -1591,10 +1473,6 @@ def windows_build_commands(
     verbose: bool = False,
     build_type: str = "RelWithDebInfo",
 ) -> tuple[list[str] | None, list[str], dict[str, str]]:
-    """The (configure or None, build, env) a Windows build runs for a found toolchain.
-
-    configure is None once build/harness/cmake/build.ninja exists. env puts the toolchain's bin folder first on
-    PATH, so CMake finds the RC compiler and zlib of the same MSYS2 CLANG64 install."""
     tools = toolchain["tools"]
     cmake = str(tools["cmake"])
     env = dict(os.environ)
@@ -1632,7 +1510,6 @@ def _windows_build(target_list: list[str], jobs: int | None, verbose: bool, out_
     if not toolchain["ok"]:
         print(f"[gowc-harness] cannot build: {toolchain['error']}", file=sys.stderr)
         return 2
-    # A tree configured elsewhere (the Linux podman build writes /src paths) cannot be reused: say so plainly.
     home = _cmake_cache_value(CMAKE_DIR / "CMakeCache.txt", "CMAKE_HOME_DIRECTORY")
     if home is not None and not _same_dir(home, str(REPO_ROOT)):
         print(
@@ -1656,14 +1533,11 @@ def _windows_build(target_list: list[str], jobs: int | None, verbose: bool, out_
     return int(res.returncode)
 
 
-# Windows: a console-subsystem game exe started without a console of its own (its output goes to the log file),
-# in its own process group so a Ctrl+C in the developer's terminal does not reach it (stop() ends it).
 _CREATE_NEW_PROCESS_GROUP = 0x00000200
 _CREATE_NO_WINDOW = 0x08000000
 
 
 def windows_creationflags() -> int:
-    """The CreateProcess flags a Windows launch uses."""
     return int(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", _CREATE_NEW_PROCESS_GROUP)) | int(
         getattr(subprocess, "CREATE_NO_WINDOW", _CREATE_NO_WINDOW)
     )
@@ -1676,10 +1550,6 @@ def _build_windows_launch_cmd(
     visible: bool,
     game_env: Mapping[str, str],
 ) -> tuple[list[str], dict[str, str], dict[str, Any]]:
-    """The exe is run directly. There is no gamescope on Windows: a rendered run that is not --visible gets
-    GOWC_OFFSCREEN=1 (the game's window is shown right of every monitor, without a taskbar button, never
-    active, so it takes no keyboard input; Direct3D 12 presents and screenshots work as usual).
-    GOWC_OFFSCREEN=0 passed with --env keeps the window where Windows puts it."""
     env = dict(game_env)
     meta: dict[str, Any] = {}
     if headless:
@@ -1693,7 +1563,6 @@ def _build_windows_launch_cmd(
 
 
 def _build_stdout_target() -> Any:
-    """Redirect build subprocess stdout to stderr so fd 1 stays clean for CLI/MCP JSON streams."""
     try:
         sys.stderr.fileno()
         return sys.stderr
@@ -1706,7 +1575,6 @@ def build(
     jobs: int | None = None,
     verbose: bool = False,
 ) -> int:
-    """Build one or more CMake targets (default: ('gow1',)). Returns 0 on success."""
     target_list = [targets] if isinstance(targets, str) else list(targets)
     if not target_list:
         target_list = ["gow1"]
@@ -1727,7 +1595,6 @@ def build(
 
 
 def _crash_of(state: Mapping[str, Any]) -> Path | None:
-    """The crash report the instance in ``state`` wrote (gowc_crash.json in its run folder, newer than its start)."""
     run_dir = state.get("run_dir")
     started = state.get("started")
     if not isinstance(run_dir, str) or not isinstance(started, (int, float)):
@@ -1736,12 +1603,6 @@ def _crash_of(state: Mapping[str, Any]) -> Path | None:
 
 
 def running(port: int = DEFAULT_PORT) -> dict[str, Any] | None:
-    """Return state dict with 'alive' and 'responding' if an instance is running on port, else None.
-
-    An instance that crashed (it wrote gowc_crash.json) is reported with 'alive': False, 'crashed': True and
-    'crash_report' (its path) until the next stop() or launch(); one that crashed but still hangs keeps
-    'alive': True with 'crashed': True.
-    """
     state = _read_state(port)
     if state is None:
         return None
@@ -1756,7 +1617,6 @@ def running(port: int = DEFAULT_PORT) -> dict[str, Any] | None:
         if report is None:
             _remove_state(port)
             return None
-        # PC harness: keep the state (marked crashed) so running/status can point at the report
         crashed = {**state, "crashed": True, "crash_report": str(report)}
         _write_state(port, crashed)
         return {**crashed, "alive": False, "responding": False, **_crash.brief(report)}
@@ -1786,15 +1646,6 @@ def launch(
     size: tuple[int, int] | str | None = None,
     ini: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Launch a built gowc-pc game with harness env enabled and return instance metadata.
-
-    ``fps``: frames shown a second at most (default 30; 0 or None: the port's own 60 FPS pacing). Ignored when
-    headless. ``audio``: play sound through the speakers (default False: GOWC_MUTE=1).
-    ``size`` ("WxH" or (w, h)) sets the off-screen output (gamescope on Linux, the off-screen window on
-    Windows) and the game's seeded WindowWidth/WindowHeight; None: the 1280x720 output, and off-screen the window
-    goes back to 1280x720 too.
-    ``ini``: extra gowc.ini lines (INI_KEYS: the launcher's language=, enter_button=, userdata=), see check_ini.
-    """
     port = int(port)
     size = parse_size(size) if size is not None else None
     ini_lines = check_ini(ini)
@@ -1953,7 +1804,6 @@ def _wait_pid_exit(pid: int, timeout: float, *, expected_starttime: int | None =
 
 
 def _signal_verified_process(pid: int, pgid: Any, expected_starttime: int, sig: int) -> None:
-    """Signal pid (and its process group if verified to match) only when process identity still matches."""
     info = _read_proc_stat(pid)
     if info is None or info[0] == "Z" or info[3] != expected_starttime:
         return
@@ -1998,7 +1848,6 @@ def _stop_unlocked(port: int, *, force: bool) -> bool:
     proton = state.get("proton")
     prefix_from_env = bool(state.get("prefix_from_env"))
 
-    # 1. Try graceful TCP quit first (unless force=True).
     if not force and _send_tcp_quit(port, timeout=1.0):
         if _wait_pid_exit(pid, 5.0, expected_starttime=expected_st):
             _stop_wine_prefix(
@@ -2012,9 +1861,7 @@ def _stop_unlocked(port: int, *, force: bool) -> bool:
             _remove_state(port)
             return True
 
-    # 2. Terminate process group and harness-only Wine prefix processes.
     if _is_windows():
-        # TerminateProcess through a handle verified against the recorded creation time: only this process ends.
         _win_terminate_verified(pid, expected_st, timeout=5.0)
         _wait_pid_exit(pid, 2.0, expected_starttime=expected_st)
     else:
@@ -2029,7 +1876,6 @@ def _stop_unlocked(port: int, *, force: bool) -> bool:
         )
 
         if not _wait_pid_exit(pid, 5.0 if not force else 2.0, expected_starttime=expected_st):
-            # Escalate to SIGKILL (re-verifying identity first).
             _signal_verified_process(pid, pgid, expected_st, signal.SIGKILL)
             _stop_wine_prefix(
                 prefix,
@@ -2046,7 +1892,6 @@ def _stop_unlocked(port: int, *, force: bool) -> bool:
 
 
 def stop(port: int = DEFAULT_PORT, force: bool = False) -> bool:
-    """Stop the running game instance recorded for port. Returns True if stopped."""
     port = int(port)
     with _port_lock(port):
         return _stop_unlocked(port, force=force)

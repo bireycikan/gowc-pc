@@ -1,11 +1,3 @@
-"""MCP (Model Context Protocol) stdio server for the God of War Collection PC agent harness.
-
-Speaks JSON-RPC 2.0 (newline-delimited JSON on stdin/stdout, logging strictly to stderr)
-and bridges MCP tool calls to the running game's TCP harness server (127.0.0.1:28771)
-and host-side helper modules (runner, symbols, scenario, png, paths).
-
-Standard library only; Python 3.9+ compatible on Linux and Windows.
-"""
 from __future__ import annotations
 
 import argparse
@@ -79,21 +71,17 @@ _LONG_TOOLS = frozenset(
 
 
 class _ToolError(Exception):
-    """Expected tool failure that maps to an MCP CallToolResult with isError=True."""
+    pass
 
 
 @dataclass(frozen=True)
 class ToolResult:
-    """Explicit MCP CallToolResult content list and error flag."""
-
     content: list[dict[str, Any]]
     is_error: bool = False
 
 
 @dataclass(frozen=True)
 class ToolSpec:
-    """Declarative specification for an MCP tool."""
-
     name: str
     description: str
     input_schema: dict[str, Any]
@@ -101,18 +89,15 @@ class ToolSpec:
 
 
 def _compact_json(obj: Any) -> str:
-    """Serialize an object to compact single-line JSON."""
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=True)
 
 
 def _log_err(message: str) -> None:
-    """Write a diagnostic message to stderr (never stdout)."""
     sys.stderr.write(f"[gowc-harness-mcp] {message}\n")
     sys.stderr.flush()
 
 
 def _resolve_port(port: int | None) -> int:
-    """Determine target harness TCP port from explicit arg, $GOWC_HARNESS_PORT, or DEFAULT_PORT."""
     if port is not None:
         return int(port)
     env_val = os.environ.get("GOWC_HARNESS_PORT", "").strip()
@@ -125,18 +110,15 @@ def _resolve_port(port: int | None) -> int:
 
 
 def _default_repo_root() -> str:
-    """Infer the repository root from tools/harness/gowc_harness/mcp_server.py."""
     here = os.path.abspath(__file__)
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(here))))
 
 
 def _strip_envelope(reply: dict[str, Any]) -> dict[str, Any]:
-    """Return a copy of a game reply without JSON-lines transport envelope keys."""
     return {k: v for k, v in reply.items() if k not in ("id", "ok")}
 
 
 def _is_connection_error(exc: BaseException) -> bool:
-    """Check whether an exception represents a broken/refused TCP link."""
     if getattr(exc, "reply", None) is not None:
         return False
     if isinstance(exc, OSError):
@@ -149,7 +131,6 @@ def _is_connection_error(exc: BaseException) -> bool:
 
 
 def _is_refused_error(exc: BaseException) -> bool:
-    """Check whether an exception indicates nothing is listening on the harness port."""
     if isinstance(exc, ConnectionRefusedError):
         return True
     cause = exc.__cause__ or exc.__context__
@@ -160,7 +141,6 @@ def _is_refused_error(exc: BaseException) -> bool:
 
 
 def _is_timeout_error(exc: BaseException) -> bool:
-    """Check whether an exception represents a socket/operation timeout."""
     if isinstance(exc, TimeoutError):
         return True
     cause = exc.__cause__ or exc.__context__
@@ -169,10 +149,6 @@ def _is_timeout_error(exc: BaseException) -> bool:
     msg = str(exc).lower()
     return "timed out" in msg or "timeout" in msg
 
-
-# ---------------------------------------------------------------------------
-# Argument validation helpers
-# ---------------------------------------------------------------------------
 
 def _require_str(args: dict[str, Any], key: str) -> str:
     val = args.get(key)
@@ -259,13 +235,7 @@ def _opt_bool(args: dict[str, Any], key: str, default: bool = False) -> bool:
     return val
 
 
-# ---------------------------------------------------------------------------
-# Server implementation
-# ---------------------------------------------------------------------------
-
 class HarnessMCPServer:
-    """Stateful MCP server bridging stdio JSON-RPC 2.0 to the GOWC game harness."""
-
     def __init__(
         self,
         host: str = "127.0.0.1",
@@ -295,8 +265,6 @@ class HarnessMCPServer:
         self._client: Any = None
         self._symbol_cache: dict[str, tuple[tuple[int, int] | None, Any]] = {}
         self._pkg_name = __package__ or "gowc_harness"
-
-    # -- Module & client management -----------------------------------------
 
     def _import_sibling(self, name: str, injected: Any | None) -> Any:
         if injected is not None:
@@ -328,15 +296,9 @@ class HarnessMCPServer:
                 pass
 
     def close(self) -> None:
-        """Close any open TCP harness connection."""
         self._reset_client()
 
     def _request(self, cmd: str, *, friendly_not_running: bool = False, **args: Any) -> dict[str, Any]:
-        """Send one command through the HarnessClient, resetting it on link errors.
-
-        If a previously-open connection drops unexpectedly (e.g. after an external
-        game restart), transparently reconnects and retries once.
-        """
         was_open = (
             self._client is not None
             and getattr(self._client, "_sock", None) is not None
@@ -377,7 +339,6 @@ class HarnessMCPServer:
         return reply
 
     def _advance(self, ticks: int, timeout_ms: int | None = None) -> dict[str, Any]:
-        """Advance ``ticks`` ticks whether the game is paused or running."""
         client = self._get_client()
         advance_fn = getattr(client, "advance", None)
         if callable(advance_fn):
@@ -402,7 +363,6 @@ class HarnessMCPServer:
         return self._request("wait", ticks=ticks, timeout_ms=timeout_ms)
 
     def _load_symbols(self, exe_host_path: str | None = None) -> tuple[str, Any]:
-        """Load (with mtime/size caching) the SymbolTable for the running game or given exe."""
         symbols_mod = self._import_sibling("symbols", self._symbols_module)
 
         if exe_host_path is None:
@@ -433,7 +393,6 @@ class HarnessMCPServer:
         return exe_host_path, symtab
 
     def _resolve_addr(self, value: Any, *, key: str = "addr") -> str:
-        """Resolve an int, numeric expression, or ``symbol[+/-offset]`` to ``0x%08x``."""
         def _get_table() -> Any:
             _, symtab = self._load_symbols()
             return symtab
@@ -445,8 +404,6 @@ class HarnessMCPServer:
         except LookupError as exc:
             raise _ToolError(str(exc)) from exc
         return f"0x{resolved:08x}"
-
-    # -- Tool handlers ------------------------------------------------------
 
     def _tool_build(self, args: dict[str, Any]) -> ToolResult:
         runner = self._import_sibling("runner", self._runner_module)
@@ -488,7 +445,6 @@ class HarnessMCPServer:
         if _opt_bool(args, "audio", default=False):
             extra["audio"] = True
         size = _opt_str(args, "size")
-        # runner.launch validates the "WxH" string.
         if size:
             extra["size"] = size
         raw_ini = args.get("ini")
@@ -513,7 +469,6 @@ class HarnessMCPServer:
                 raise _ToolError("Parameter 'env' must be an object mapping variable names to strings.")
             env = {str(k): str(v) for k, v in raw_env.items()}
 
-        # Discard any stale connection from a previous run.
         self._reset_client()
 
         try:
@@ -561,7 +516,6 @@ class HarnessMCPServer:
         return {"running": False, "port": self.port}
 
     def _tool_crash(self, args: dict[str, Any]) -> dict[str, Any]:
-        """PC harness: the latest crash report of this port's instance (or `report`), symbolized."""
         crash_mod = self._import_sibling("crash", None)
         report = _opt_str(args, "report")
         game = _opt_str(args, "game")
@@ -583,7 +537,6 @@ class HarnessMCPServer:
         return summary
 
     def _crash_note(self) -> str:
-        """PC harness: ' The game crashed: ...' when this port's instance left a crash report, else ''."""
         try:
             runner = self._import_sibling("runner", self._runner_module)
             with contextlib.redirect_stdout(sys.stderr):
@@ -940,7 +893,6 @@ class HarnessMCPServer:
         return _strip_envelope(self._request("game_state", **req))
 
     def _tool_goto(self, args: dict[str, Any]) -> ToolResult | dict[str, Any]:
-        """level_load or snapshot_load, optional warp, wait for the game's ready signal, optional shot."""
         goto_mod = self._import_sibling("goto", None)
         level = _opt_str(args, "level")
         snapshot_name = _opt_str(args, "snapshot")
@@ -1027,7 +979,6 @@ class HarnessMCPServer:
         return result
 
     def _tool_snapshot(self, args: dict[str, Any]) -> ToolResult | dict[str, Any]:
-        """Save, load, list, delete, or rebuild saved game snapshots."""
         snap_mod = self._import_sibling("snapshot", None)
         action = _require_str(args, "action").strip().lower()
         if action not in ("save", "load", "list", "delete", "rebuild"):
@@ -1066,7 +1017,6 @@ class HarnessMCPServer:
                 notes = _opt_str(args, "notes") or ""
                 return snap_mod.save_snapshot(client, name, notes=notes, game=game, root=root)
 
-            # action == "load"
             settle = _opt_int(args, "settle_frames", default=3, minimum=0) or 0
             timeout = float(_opt_number(args, "timeout", default=120.0) or 120.0)
             until = _opt_str(args, "until") or "playable"
@@ -1292,7 +1242,6 @@ class HarnessMCPServer:
                 "count": len(matches),
                 "matches": [{"name": n, "addr": f"0x{int(a):08x}"} for n, a in matches],
             }
-        # mode == "addr"
         raw_addr = args.get("addr")
         try:
             addr_int = _symbols_helpers.resolve_address(raw_addr, lambda: symtab)
@@ -1628,10 +1577,7 @@ class HarnessMCPServer:
         except Exception as exc:
             raise _ToolError(f"Doctor check failed: {exc}") from exc
 
-    # -- JSON-RPC 2.0 dispatch ----------------------------------------------
-
     def list_tools(self) -> list[dict[str, Any]]:
-        """Return MCP Tool definitions for tools/list."""
         return [
             {
                 "name": spec.name,
@@ -1642,7 +1588,6 @@ class HarnessMCPServer:
         ]
 
     def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Execute one tool call and return an MCP CallToolResult dict."""
         spec = TOOL_MAP.get(name)
         if spec is None:
             return {
@@ -1672,7 +1617,6 @@ class HarnessMCPServer:
         }
 
     def handle_line(self, raw_line: str) -> str | None:
-        """Process one newline-delimited JSON-RPC 2.0 line and return a response line or None."""
         line = raw_line.strip()
         if not line:
             return None
@@ -1692,7 +1636,6 @@ class HarnessMCPServer:
         return _compact_json(reply) if reply is not None else None
 
     def handle_message(self, msg: Any) -> dict[str, Any] | None:
-        """Process one decoded JSON-RPC 2.0 message dict."""
         if not isinstance(msg, dict):
             return {
                 "jsonrpc": "2.0",
@@ -1734,7 +1677,6 @@ class HarnessMCPServer:
                 "error": {"code": -32602, "message": "Invalid params: expected a JSON object."},
             }
 
-        # Notifications: never emit a reply for notifications/* (even if 'id': null).
         if method.startswith("notifications/"):
             return None
 
@@ -1792,12 +1734,6 @@ class HarnessMCPServer:
         }
 
     def serve(self, in_stream: TextIO, out_stream: TextIO) -> int:
-        """Read JSON-RPC lines from ``in_stream`` and write replies to ``out_stream``.
-
-        Long-running tool calls (``gowc_build``, ``gowc_launch``, ``gowc_scenario``)
-        execute on a single FIFO worker thread so ``ping`` and notifications remain
-        responsive while keeping all tool calls strictly serialized in arrival order.
-        """
         out_lock = threading.Lock()
         work_lock = threading.Lock()
         work_queue: queue.Queue[Any] = queue.Queue()
@@ -1888,10 +1824,6 @@ class HarnessMCPServer:
             self.close()
         return 0
 
-
-# ---------------------------------------------------------------------------
-# Declarative tool registry
-# ---------------------------------------------------------------------------
 
 _ADDR_SCHEMA: dict[str, Any] = {
     "type": "string",
@@ -3189,11 +3121,9 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point for the MCP stdio server."""
     parser = _build_arg_parser()
     ns = parser.parse_args(argv)
 
-    # Ensure UTF-8 stdio when supported (helps on Windows consoles/pipes).
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if callable(reconfigure):
@@ -3202,8 +3132,6 @@ def main(argv: list[str] | None = None) -> int:
             except Exception:
                 pass
 
-    # Reserve OS fd 1 for the JSON-RPC protocol stream so no child process or
-    # C extension can corrupt stdout (e.g. build logs during gowc_build).
     try:
         sys.stdout.flush()
     except Exception:

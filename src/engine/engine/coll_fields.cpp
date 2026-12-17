@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the collision records' named fields
-// and the default collision level's resource tag / bitfield lookup (moved from src/gow1/engine/coll_record.cpp,
-// see coll_fields.h).
 #include "engine/engine/coll_fields.h"
 
 #include <cstring>
@@ -28,16 +25,16 @@ u32 rotl(u32 v, u32 n) { return (v << n) | (v >> (32 - n)); }
 be<u32>& level_word(void* level, u32 off) {
     return *reinterpret_cast<be<u32>*>(static_cast<u8*>(level) + off);
 }
-}  // namespace
+}
 
-// @gow1 0013d2b0 @gow2 0022f740  the default level keeps the first resource's tag
+// @gow1 0013d2b0 @gow2 0022f740
 void level_note_resource(void* level, u32 tag) {
     if (!tag) return;
     if (u32(level_word(level, 0x1068))) return;
     level_word(level, 0x1068) = tag;
 }
 
-// @gow1 0013d9d0 @gow2 0022f88c  a named bitfield's byte offset in a material (its +0x3c plus the header)
+// @gow1 0013d9d0 @gow2 0022f88c
 u32 level_bitfield_offset(void* level, const char* name) {
     const u32 n = level_word(level, 0x106c);
     u8* fields = ptr<u8>(u32(level_word(level, 0x1070)));
@@ -49,7 +46,7 @@ u32 level_bitfield_offset(void* level, const char* name) {
     return 0;
 }
 
-// @gow1 001d3a3c @gow2 002c0c38  (GOW2: the same code, other registers)
+// @gow1 001d3a3c @gow2 002c0c38
 void field_table_init(FieldTable* t, const FieldSrc* src, u32 n) {
     t->extra_count = n;
     if (n >= kFieldMax) ps3std::throw_length_error("vector<T> too long");
@@ -65,13 +62,13 @@ void field_table_init(FieldTable* t, const FieldSrc* src, u32 n) {
         else if (ty == 2) std::memcpy(d.extra, src[i].rest + 0x18, 4);
         else if (ty == 3 || ty == 4)
             std::strcpy(reinterpret_cast<char*>(d.extra), reinterpret_cast<const char*>(&src[i]) + 0x40);
-        std::memcpy(&d.a, src[i].rest + 0x34, 16);   // the source's +0x58
+        std::memcpy(&d.a, src[i].rest + 0x34, 16);
         t->fields.push_back(d);
         t->extra_count = u32(t->extra_count) + 1;
     }
 }
 
-// @gow1 001d3988 @gow2 002c0b98  a payload walked by the field table: types 0,1,2,4 swap a word; type 3 skips 0x18
+// @gow1 001d3988 @gow2 002c0b98
 void field_payload_swap(FieldTable* t, u8* p) {
     FieldDesc* f = t->fields.first.get();
     FieldDesc* last = t->fields.last.get();
@@ -89,7 +86,7 @@ void field_payload_swap(FieldTable* t, u8* p) {
     }
 }
 
-// @gow1 001d46e0 @gow2 002c18d4  a packed flag halfword: swapped, then rotated right one
+// @gow1 001d46e0 @gow2 002c18d4
 void packed_flag_swap(u8* p) {
     u16 v = load16(p);
     v = static_cast<u16>(v >> 8 | v << 8);
@@ -99,7 +96,7 @@ void packed_flag_swap(u8* p) {
 // @gow1 001d48a0 @gow2 002c1b0c
 void word3_swap(u8* p) { swap32s(p, 3); }
 
-// @gow1 001d47d0 @gow2 002c1a3c  an 8-byte packed entry (the low bit of the first byte picks the layout)
+// @gow1 001d47d0 @gow2 002c1a3c
 void packed8_swap(u8* p) {
     if (p[0] & 1) {
         const u32 v = load32(p);
@@ -119,4 +116,4 @@ void packed8_swap(u8* p) {
     swap32(p + 4);
 }
 
-}  // namespace gowc::engine
+}

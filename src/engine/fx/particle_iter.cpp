@@ -1,13 +1,10 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2 (same code): the particle walk the particle systems'
-// own frame callbacks use (gow1/fx/particle_iter.h). Moved from src/gow1/fx/weather.cpp so gow2
-// (the hero's bubbles, 0x28c0b0) builds it.
 #include "gow1/fx/particle_iter.h"
 
 #include "gow1/engine/c13_part.h"
 #include "gow1/particle/particle_writer.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006d0a24;   // which stream-1 copy this frame writes
+extern gowc::be<gowc::u32> g_006d0a24;
 }
 
 namespace gowc::fx {
@@ -45,4 +42,4 @@ void block_iter_begin(BlockIter* it, C13Part* part, f32 step) {
     block_iter_setup(it);
 }
 
-}  // namespace gowc::fx
+}

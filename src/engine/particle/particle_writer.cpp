@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 + GOW2: the particle writer (see gow1/particle/particle_writer.h):
-// a particle system's blocks, the random seed stirring, and the writer the emitters fill new particles through.
-// Moved from src/gow1/particle/particle_writer.cpp. The games differ only in where a block comes
-// from (part_block_alloc).
 #include "gow1/particle/particle_writer.h"
 
 #include <cmath>
@@ -14,12 +10,11 @@ namespace gowc::particle {
 using engine::C13Part;
 
 #if GOWC_GAME == 1
-// @gow1 00197714  a block from the system manager's block pool (shared +4)
+// @gow1 00197714
 ParticleBlock* part_block_alloc(engine::ObjClass* mgr) {
     auto* shared = (*reinterpret_cast<bep<u8>*>(reinterpret_cast<u8*>(mgr) + 0x50)).get();
     return static_cast<ParticleBlock*>(mem::pool_alloc((*reinterpret_cast<bep<mem::Pool>*>(shared + 4)).get()));
 }
-// (GOW2: its own part_block_alloc 0x28e1f8 in src/gow2/particle/emitter2.cpp)
 #endif
 
 // @gow1 001963f8 @gow2 0028cad8
@@ -141,4 +136,4 @@ s32 writer_advance(ParticleWriter& w) {
     return w.count;
 }
 
-}  // namespace gowc::particle
+}

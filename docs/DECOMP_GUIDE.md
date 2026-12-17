@@ -8,7 +8,8 @@ Read `docs/ARCHITECTURE.md` first. Rules that are never bent:
   C++ yourself: real control flow (no gotos unless the original logic needs one), real types, real names.
 - **Behaviour must match the PS3 code exactly**, including odd cases (signed/unsigned compares, byte vs
   word reads, float vs double precision, the order of side effects, values left in globals). When the
-  pseudo-C and the disassembly disagree, the disassembly wins. Comment genuine quirks instead of "fixing" them.
+  pseudo-C and the disassembly disagree, the disassembly wins. Keep genuine quirks instead of "fixing"
+  them; no comment explains them (AGENTS.md).
 - Never write into the game dump `<your game copy>`; work on
   `work/bin/*.elf` only. Never touch running RPCS3 processes.
 
@@ -126,8 +127,8 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
 
 **Every game struct keeps its exact PS3 layout**: `be<>` for scalars, `bep<>` for pointers, `u8`/`char`
 arrays as is, explicit padding (`u8 _pad[n]`, `u8 _unk_XX[n]` for unknown parts). Comment each field with
-its offset and add `GOWC_OFFSET`/`GOWC_SIZE` checks. Reason: assets are loaded in place, many structures
-are shared with data/GPU/SPU code, and exact offsets make every function checkable against the binary.
+its offset alone (`// 0x1c`) and add `GOWC_OFFSET`/`GOWC_SIZE` checks. Reason: assets are loaded in place,
+many structures are shared with data/GPU/SPU code, and exact offsets make every function checkable against the binary.
 Local variables and function parameters use native types (`u32`, `float`, `T*`).
 
 All game memory is below 4 GB (the arena and the exe image), so a `bep<T>` can hold any game pointer.

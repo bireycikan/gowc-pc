@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: a timebase stopwatch (P30 timers) and the unit
-// that constructs a global one at start-up (0x810348). The timebase frequency is read once, on first
-// construction, into a guarded static (0x810360 guard byte, 0x810368 value).
 #include "gow1/engine/stopwatch.h"
 #include "gowc/types.h"
 #include "platform/time.h"
@@ -9,19 +6,19 @@
 namespace gowc::engine {
 
 struct TimebaseFrequency {
-    u8 guard;        // 0x810360 the function-local static's guard
+    u8 guard;        // 0x810360
     u8 _pad[7];
     be<u64> value;   // 0x810368
 };
 
-}  // namespace gowc::engine
+}
 
 extern "C" gowc::engine::Stopwatch g_00810348;
 extern "C" gowc::engine::TimebaseFrequency g_00810360;
 
 namespace gowc::engine {
 
-// @gow1 00274e90 @gow2 00195958  the timebase register, read until its low word is non-zero
+// @gow1 00274e90 @gow2 00195958
 static u64 read_timebase() {
     u64 tb;
     do {
@@ -42,7 +39,7 @@ void stopwatch_construct(Stopwatch* w) {
     stopwatch_reset(w);
 }
 
-// @gow1 00273030 @gow2 001944a8  seconds since construction / reset
+// @gow1 00273030 @gow2 001944a8
 f32 stopwatch_elapsed(const Stopwatch* w) {
     const u64 now = read_timebase();
     return f32(s64(now - u64(w->start))) / f32(s64(u64(g_00810360.value)));
@@ -56,4 +53,4 @@ static void stopwatch_init_and_destruction(int initialize, int priority) {
 // @gow1 00272e68 @gow2 001942e0
 void stopwatch_static_init() { stopwatch_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::engine
+}

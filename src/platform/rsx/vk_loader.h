@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - Linux PC feature (no PS3 counterpart):
-// Self-contained Vulkan 1.3 C ABI declarations and dynamic loader (dlopen libvulkan.so.1).
-// Eliminates build-time dependency on vulkan-headers on immutable Linux distros.
 #pragma once
 #ifndef _WIN32
 
@@ -28,7 +25,6 @@ constexpr uint32_t VK_MAKE_API_VERSION(uint32_t variant, uint32_t major, uint32_
     return (variant << 29) | (major << 22) | (minor << 12) | patch;
 }
 
-// Dispatchable handles
 struct VkInstance_T;
 struct VkPhysicalDevice_T;
 struct VkDevice_T;
@@ -40,7 +36,6 @@ using VkDevice = VkDevice_T*;
 using VkQueue = VkQueue_T*;
 using VkCommandBuffer = VkCommandBuffer_T*;
 
-// Non-dispatchable handles (64-bit on x86_64)
 using VkDeviceMemory = uint64_t;
 using VkBuffer = uint64_t;
 using VkImage = uint64_t;
@@ -359,7 +354,6 @@ enum VkResolveModeFlagBits : uint32_t {
     VK_RESOLVE_MODE_NONE = 0,
 };
 
-// Bit flags
 constexpr VkFlags VK_QUEUE_GRAPHICS_BIT = 0x00000001u;
 constexpr VkFlags VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT = 0x00000001u;
 constexpr VkFlags VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT = 0x00000002u;
@@ -435,7 +429,6 @@ constexpr VkFlags VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT = 0x00000200u;
 constexpr VkFlags VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT = 0x00000080u;
 constexpr VkFlags VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT = 0x00000100u;
 
-// Structs
 struct VkOffset2D { int32_t x, y; };
 struct VkOffset3D { int32_t x, y, z; };
 struct VkExtent2D { uint32_t width, height; };
@@ -472,7 +465,7 @@ struct VkPhysicalDeviceProperties {
     VkPhysicalDeviceType deviceType;
     char deviceName[256];
     uint8_t pipelineCacheUUID[16];
-    uint8_t limitsAndSparsePad[1024];   // >= sizeof(VkPhysicalDeviceLimits) + sizeof(VkPhysicalDeviceSparseProperties)
+    uint8_t limitsAndSparsePad[1024];
 };
 
 struct VkPhysicalDeviceFeatures {
@@ -1112,15 +1105,12 @@ struct VkPresentInfoKHR {
     VkResult* pResults;
 };
 
-// Function pointer table
 struct Api {
     void* lib = nullptr;
     PFN_vkGetInstanceProcAddr GetInstanceProcAddr = nullptr;
 
-    // Global
     VkResult (*CreateInstance)(const VkInstanceCreateInfo*, const void*, VkInstance*) = nullptr;
 
-    // Instance
     void (*DestroyInstance)(VkInstance, const void*) = nullptr;
     VkResult (*EnumeratePhysicalDevices)(VkInstance, uint32_t*, VkPhysicalDevice*) = nullptr;
     void (*GetPhysicalDeviceProperties)(VkPhysicalDevice, VkPhysicalDeviceProperties*) = nullptr;
@@ -1131,14 +1121,12 @@ struct Api {
     VkResult (*CreateDevice)(VkPhysicalDevice, const VkDeviceCreateInfo*, const void*, VkDevice*) = nullptr;
     PFN_vkGetDeviceProcAddr GetDeviceProcAddr = nullptr;
 
-    // Surface KHR (optional when offscreen)
     VkResult (*GetPhysicalDeviceSurfaceSupportKHR)(VkPhysicalDevice, uint32_t, VkSurfaceKHR, VkBool32*) = nullptr;
     VkResult (*GetPhysicalDeviceSurfaceCapabilitiesKHR)(VkPhysicalDevice, VkSurfaceKHR, VkSurfaceCapabilitiesKHR*) = nullptr;
     VkResult (*GetPhysicalDeviceSurfaceFormatsKHR)(VkPhysicalDevice, VkSurfaceKHR, uint32_t*, VkSurfaceFormatKHR*) = nullptr;
     VkResult (*GetPhysicalDeviceSurfacePresentModesKHR)(VkPhysicalDevice, VkSurfaceKHR, uint32_t*, VkPresentModeKHR*) = nullptr;
     void (*DestroySurfaceKHR)(VkInstance, VkSurfaceKHR, const void*) = nullptr;
 
-    // Device
     void (*DestroyDevice)(VkDevice, const void*) = nullptr;
     void (*GetDeviceQueue)(VkDevice, uint32_t, uint32_t, VkQueue*) = nullptr;
     VkResult (*QueueSubmit)(VkQueue, uint32_t, const VkSubmitInfo*, VkFence) = nullptr;
@@ -1198,14 +1186,12 @@ struct Api {
     VkResult (*CreateSemaphore)(VkDevice, const VkSemaphoreCreateInfo*, const void*, VkSemaphore*) = nullptr;
     void (*DestroySemaphore)(VkDevice, VkSemaphore, const void*) = nullptr;
 
-    // Swapchain KHR (optional when offscreen)
     VkResult (*CreateSwapchainKHR)(VkDevice, const VkSwapchainCreateInfoKHR*, const void*, VkSwapchainKHR*) = nullptr;
     void (*DestroySwapchainKHR)(VkDevice, VkSwapchainKHR, const void*) = nullptr;
     VkResult (*GetSwapchainImagesKHR)(VkDevice, VkSwapchainKHR, uint32_t*, VkImage*) = nullptr;
     VkResult (*AcquireNextImageKHR)(VkDevice, VkSwapchainKHR, uint64_t, VkSemaphore, VkFence, uint32_t*) = nullptr;
     VkResult (*QueuePresentKHR)(VkQueue, const VkPresentInfoKHR*) = nullptr;
 
-    // Commands
     void (*CmdPipelineBarrier)(VkCommandBuffer, VkFlags, VkFlags, VkFlags, uint32_t, const void*, uint32_t, const void*, uint32_t, const VkImageMemoryBarrier*) = nullptr;
     void (*CmdCopyBufferToImage)(VkCommandBuffer, VkBuffer, VkImage, VkImageLayout, uint32_t, const VkBufferImageCopy*) = nullptr;
     void (*CmdCopyImageToBuffer)(VkCommandBuffer, VkImage, VkImageLayout, VkBuffer, uint32_t, const VkBufferImageCopy*) = nullptr;
@@ -1255,7 +1241,6 @@ struct Api {
                   gi(GetPhysicalDeviceQueueFamilyProperties, "vkGetPhysicalDeviceQueueFamilyProperties") &&
                   gi(CreateDevice, "vkCreateDevice") &&
                   gi(GetDeviceProcAddr, "vkGetDeviceProcAddr");
-        // Optional KHR surface procs (loaded when surface extensions are enabled)
         gi(GetPhysicalDeviceSurfaceSupportKHR, "vkGetPhysicalDeviceSurfaceSupportKHR");
         gi(GetPhysicalDeviceSurfaceCapabilitiesKHR, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
         gi(GetPhysicalDeviceSurfaceFormatsKHR, "vkGetPhysicalDeviceSurfaceFormatsKHR");
@@ -1347,5 +1332,5 @@ struct Api {
     }
 };
 
-}  // namespace gowc::rsx::vk
+}
 #endif

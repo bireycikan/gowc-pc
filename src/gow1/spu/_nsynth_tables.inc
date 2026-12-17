@@ -1,5 +1,4 @@
-// next-synth SPU program tables (LS addresses; read from the program image at 0x4ac000)
-// @spu nsynth 103f0  the 4-tap gaussian interpolation table: 256 rows of weights for s[n-3..n]
+// @spu nsynth 103f0
 const f32 kGauss[256][4] = {
     {0x1.2c70000000000p-3f, 0x1.66cc000000000p-1f, 0x1.3070000000000p-3f, -0x1.fffff80000000p-16f},
     {0x1.2880000000000p-3f, 0x1.66c8000000000p-1f, 0x1.3470000000000p-3f, -0x1.fffff80000000p-16f},
@@ -259,7 +258,7 @@ const f32 kGauss[256][4] = {
     {-0x1.fffff80000000p-16f, 0x1.3070000000000p-3f, 0x1.66cc000000000p-1f, 0x1.2c70000000000p-3f},
 };
 
-// @spu nsynth 11870  ADPCM prediction filters (already /64), 16 rows {f0, f1}
+// @spu nsynth 11870
 const f32 kAdpcmFilter[16][2] = {
     {0.0f, 0.0f},
     {0x1.e000000000000p-1f, 0.0f},

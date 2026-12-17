@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): GOW2 saved game snapshot commands.
-//
-// Saves and restores the game's full PS3 save-data image (0xa000 bytes, magic 0xcafebad4, trailing additive
-// checksum at +0x9ffc - the exact byte layout written to DATA0.BIN..DATA9.BIN by the save screen) directly
-// via game_save_to2() and the game's loaded-save restore path (g_00577e1c = 1 + checkpoint_restart2()).
 #include "gow2/harness/snapshot_gow2.h"
 
 #include <cstdio>
@@ -19,43 +14,42 @@
 #include "platform/harness/harness.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00577968;      // PlayerCtl2* (+4 creature, cr+4 WorldNode)
-extern gowc::be<gowc::u32> g_00576790;      // GBL_Global
-extern gowc::be<gowc::u32> g_005761f4;      // game object
-extern gowc::be<gowc::s32> g_00577de8;      // flow state (3=menu, 11=playing, 12=paused, 14=death)
-extern gowc::be<gowc::u32> g_00576830;      // alt-mode start flag
-extern gowc::be<gowc::u32> g_00576834;      // bonus-mode start flag
-extern gowc::be<gowc::u32> g_00577e28;      // menu requested level name pointer
-extern gowc::be<gowc::u32> g_00577e1c;      // flow +0x1ec: loaded save / continuing from checkpoint
-extern gowc::be<gowc::u32> g_00577e54;      // flow +0x224: alt mode
-extern gowc::be<gowc::u32> g_00577e5c;      // flow +0x22c: bonus mode
-extern gowc::be<gowc::u32> g_00577e04;      // flow +0x1d4: game +0x21c saved on pause entry
-extern gowc::be<gowc::u32> g_00577d8c;      // flow +0x15c: prompts closed count
-extern gowc::be<gowc::f32> g_00577e18;      // flow +0x1e8: fade alpha
-extern gowc::be<gowc::u32> g_0058b930;      // music player pointer
-extern gowc::u8 g_00581920[0xa000];         // save data buffer (+0 magic 0xcafebad4, +0x9ffc checksum)
-extern gowc::be<gowc::s32> g_0054ed04;      // checkpoint read step (-1: none)
+extern gowc::be<gowc::u32> g_00577968;
+extern gowc::be<gowc::u32> g_00576790;
+extern gowc::be<gowc::u32> g_005761f4;
+extern gowc::be<gowc::s32> g_00577de8;
+extern gowc::be<gowc::u32> g_00576830;
+extern gowc::be<gowc::u32> g_00576834;
+extern gowc::be<gowc::u32> g_00577e28;
+extern gowc::be<gowc::u32> g_00577e1c;
+extern gowc::be<gowc::u32> g_00577e54;
+extern gowc::be<gowc::u32> g_00577e5c;
+extern gowc::be<gowc::u32> g_00577e04;
+extern gowc::be<gowc::u32> g_00577d8c;
+extern gowc::be<gowc::f32> g_00577e18;
+extern gowc::be<gowc::u32> g_0058b930;
+extern gowc::u8 g_00581920[0xa000];
+extern gowc::be<gowc::s32> g_0054ed04;
 }
 
 namespace gowc::game {
-void hero_warp_clear2();                                       // player2.cpp (PC harness)
-s32 game_save_to2(u8* image, u32 size);                        // 0xcb260 (save_stream2.cpp)
-void game_flow_quit_to_fade2();                                // 0xb5fc0 (game_flow2.cpp)
-void game_flow_continue2();                                    // 0xb87f0 (game_flow2.cpp)
-void display_hold2(u32 v);                                     // 0x267bc4 (game_flow2.cpp)
-void death_timer_clear2();                                     // 0xb65e4 (game_flow2.cpp)
-void music_player_set_mix2(f32 fade, void* player, u32 mix);   // 0xcb810 (music2.cpp)
-}  // namespace gowc::game
+void hero_warp_clear2();
+s32 game_save_to2(u8* image, u32 size);                        // 0xcb260
+void game_flow_quit_to_fade2();                                // 0xb5fc0
+void game_flow_continue2();                                    // 0xb87f0
+void display_hold2(u32 v);                                     // 0x267bc4
+void death_timer_clear2();                                     // 0xb65e4
+void music_player_set_mix2(f32 fade, void* player, u32 mix);   // 0xcb810
+}
 
 namespace gowc::harness {
 namespace {
 
 constexpr u32 kGow2SaveSize = 0xa000u;
 constexpr u32 kGow2SaveMagic = 0xcafebad4u;
-constexpr u32 kGow2ChecksumWords = 0x27ffu;   // twins_b173.cpp:121 (first 0x9ffc bytes)
+constexpr u32 kGow2ChecksumWords = 0x27ffu;
 constexpr u32 kGow2ChecksumOffset = 0x9ffcu;
 
-// Static staging buffer in the exe image (< 4 GB) so SaveStream2's 32-bit addresses remain valid.
 alignas(16) u8 g_snapshot_stage2[kGow2SaveSize];
 
 template <class T>
@@ -76,7 +70,6 @@ std::string safe_fixed_str(const char* s, size_t cap) {
 
 bool movie_is_playing() { return s32(media::g_movie.stage) != 0; }
 
-// Exact additive checksum matching game::save_data_checksum_set2 / save_data_checksum_ok2 (twins_b173.cpp:118-137).
 u32 compute_save_checksum2(const u8* buf) {
     const auto* w = reinterpret_cast<const be<u32>*>(buf);
     u32 sum = 0;
@@ -89,9 +82,6 @@ bool verify_save_checksum2(const u8* buf) {
     return stored == 0u || stored == compute_save_checksum2(buf);
 }
 
-// Parse saved header from GOW2 save image (save_stream2.cpp:176-191):
-// +0x00 magic (4B), +0x04 hero index (4B), +0x08 slot0 name (0x14B), +0x1c slot0 flag (1B),
-// +0x1d slot1 name (0x14B), +0x31 slot1 flag (1B), +0x32 zone name (0x14B).
 struct SavedHeaderInfo2 {
     s32 hero_index = 0;
     std::string slots[2];
@@ -115,7 +105,6 @@ SavedHeaderInfo2 parse_saved_header2(const u8* buf) {
     return info;
 }
 
-// snapshot_save {path}
 void cmd_snapshot_save2(const Args& in, Reply& out) {
     const std::string path = in.str("path");
     if (path.empty()) {
@@ -156,8 +145,6 @@ void cmd_snapshot_save2(const Args& in, Reply& out) {
         return;
     }
 
-    // Mirror checkpoint_save2 (save_stream2.cpp:216-226): keep hero creature's start matrix (+0x10..+0x4f)
-    // from its instance's current local/world transform.
     const engine::Mat4* m = &node->local;
     if (s16(node->joint) != -1) {
         if (u64(node->stamp) != u64(engine::g_xform_stamp)) {
@@ -198,7 +185,6 @@ void cmd_snapshot_save2(const Args& in, Reply& out) {
     out.set_int("hero_index", hdr.hero_index);
 }
 
-// snapshot_load {path}
 void cmd_snapshot_load2(const Args& in, Reply& out) {
     const std::string path = in.str("path");
     if (path.empty()) {
@@ -261,15 +247,12 @@ void cmd_snapshot_load2(const Args& in, Reply& out) {
         return;
     }
 
-    // Install into GOW2's save data buffer and restore via the loaded-save flow (g_00577e1c = 1).
     std::memcpy(g_00581920, g_snapshot_stage2, sizeof(g_snapshot_stage2));
     game::hero_warp_clear2();
     gow2_clear_level_load_flags();
 
     const char* mode = "playing_load";
     if (flow == 3) {
-        // Mirror game_flow_load_frame2 (game_flow2.cpp:920-923): raise loaded-save flag (+0x1ec = g_00577e1c)
-        // and fade out -> level_shell_leave2 -> checkpoint_restart2 -> state 9 -> state 11.
         g_00577e28 = 0u;
         g_00576830 = 0u;
         g_00576834 = 0u;
@@ -288,10 +271,6 @@ void cmd_snapshot_load2(const Args& in, Reply& out) {
             if (u32(g_0058b930)) game::music_player_set_mix2(1.0f, ptr<void>(u32(g_0058b930)), 0);
         }
         game::game_flow_continue2();
-        // Raise loaded-save flag (+0x1ec = g_00577e1c) after game_flow_continue2() clears it so
-        // save_snapshot_restore2 / player_state_restore2 restore exact health, story flags (+0x40),
-        // play time, options, and stats. Clear fade alpha (+0x1e8) so state 11 is immediately visible
-        // and accepts input, matching menu_load.
         g_00577e1c = 1u;
         g_00577e18 = 0.0f;
     }
@@ -306,7 +285,7 @@ void cmd_snapshot_load2(const Args& in, Reply& out) {
     out.set_int("hero_index", hdr.hero_index);
 }
 
-}  // namespace
+}
 
 void register_snapshot_commands() {
     add_command("snapshot_save", kGameThread, cmd_snapshot_save2,
@@ -315,4 +294,4 @@ void register_snapshot_commands() {
                 "load a GOW2 save-image snapshot from {path} via the loaded-save restore path (menu or playing)");
 }
 
-}  // namespace gowc::harness
+}

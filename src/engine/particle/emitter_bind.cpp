@@ -1,15 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: an emitter bound to its particle
-// system (moved from src/gow1/particle/emitter.cpp; GOW2 0x2ce0d4 is the same code with the
-// GOW2 Emitter layout, gow1/particle/emitter.h).
 #include "gow1/particle/emitter.h"
 
 namespace gowc::particle {
 
 using engine::C13Part;
 
-// The particle system's format says which orientation field the particles have (a field code & 3 below 2 is
-// in a stream; 2 means the field is not there): field 7 -> row 5, 8 -> row 4, 6 and 4 -> row 3, 6 -> row 1,
-// 4 -> row 2, none -> row 0 (no writer).
 // @gow1 001ed07c @gow2 002ce0d4
 void emitter_bind(Emitter* o, C13Part* system) {
     o->system = system;
@@ -43,4 +37,4 @@ void emitter_bind(Emitter* o, C13Part* system) {
     o->xform = reinterpret_cast<void*>(g_emitter_xforms[row * 6 + u32(o->xform_kind)]);
 }
 
-}  // namespace gowc::particle
+}

@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCR_GhostTrail (the address
-// range sits between A's game_templates.cpp and actor.cpp).
-//
-// A ghost trail bends a model's chain of joints along the path a head joint (the script's +0x46) took:
-// every 8 units the head moves, its position and rotation are pushed onto a list (one point per 8 units of
-// the chain's length, plus 3), and each frame the flagged (0x20) child joints of the head are put on that
-// path at their distance down the chain (a Catmull-Rom spline through the points, the matching spline of
-// the rotations), as local matrices under the head. Raise the Dead's soldiers trail like this.
 #include "gow1/core/quat.h"
 #include "gow1/engine/c4_object.h"
 #include "gow1/game/ghost_trail.h"
@@ -27,7 +19,7 @@ using engine::Model;
 
 namespace {
 
-constexpr f32 kStep = 8.0f;   // the path's spacing
+constexpr f32 kStep = 8.0f;
 
 Model* trail_model(GhostTrail* g) {
     Model* m = g->instance->model.get();
@@ -38,7 +30,6 @@ Model* trail_model(GhostTrail* g) {
 be<f32>* rot(GhostTrail* g, s32 i) { return g->rots.get() + 4 * i; }
 be<f32>* point(GhostTrail* g, s32 i) { return g->points.get() + 4 * i; }
 
-// the rotation matrix of the quaternion q (x, y, z, w) with the position row p
 void quat_pos_matrix(Mat4* out, const be<f32>* q, const f32 p[4]) {
     const f32 x = q[0], y = q[1], z = q[2], w = q[3];
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
@@ -68,9 +59,8 @@ f32 catmull(f32 t, f32 t2, f32 t3, f32 a, f32 b, f32 c, f32 d) {
     const f32 k3 = d + (std::fma(b, 3.0f, -a) - c * 3.0f);
     return std::fma(t3, k3, std::fma(t2, k2, k1)) * 0.5f;
 }
-}  // namespace
+}
 
-// The Catmull-Rom point at t (0..1) between b and c, a and d the points either side.
 // @gow1 0006496c @gow2 0010c244
 void trail_catmull(f32 out[4], f32 t, const be<f32>* a, const be<f32>* b, const be<f32>* c, const be<f32>* d) {
     const f32 t2 = t * t;
@@ -78,8 +68,6 @@ void trail_catmull(f32 out[4], f32 t, const be<f32>* a, const be<f32>* b, const 
     for (int k = 0; k < 4; ++k) out[k] = catmull(t, t2, t3, a[k], b[k], c[k], d[k]);
 }
 
-// The same spline for rotations: the Barry-Goldman pyramid of slerps (t + 1, t, t - 1; then (t + 1) / 2,
-// t / 2; then t).
 // @gow1 00064b5c
 be<f32>* trail_quat_spline(be<f32>* out, f32 t, const be<f32>* q0, const be<f32>* q1, const be<f32>* q2,
                            const be<f32>* q3) {
@@ -93,7 +81,6 @@ be<f32>* trail_quat_spline(be<f32>* out, f32 t, const be<f32>* q0, const be<f32>
     return out;
 }
 
-// The state's arrays.
 // @gow1 00064e60 @gow1 00064eac @gow2 0010c764 @gow2 0010c718
 void ghost_trail_dtor(GhostTrail* g) {
     mem::free(g->points.get());
@@ -101,7 +88,6 @@ void ghost_trail_dtor(GhostTrail* g) {
     mem::free(g->segs.get());
 }
 
-// Every point of the path at the head joint as it is now.
 // @gow1 00064ef8 @gow2 0010c7b0
 void ghost_trail_reset(GhostTrail* g) {
     Model* m = trail_model(g);
@@ -123,12 +109,9 @@ void ghost_trail_reset(GhostTrail* g) {
     }
 }
 
-// (C4Obj::enter) the level entered: the path starts over at the head
 // @gow1 0006510c
 void ghost_trail_enter(C4Obj* o) { ghost_trail_reset(static_cast<GhostTrail*>(o->type_state.get())); }
 
-// The chain: the head's children flagged 0x20, farthest from the head first (a skip list keyed by the
-// negated distance), each with its distance from the one before; returns their sum.
 // @gow1 00065114 @gow2 0010c9cc
 f32 ghost_trail_measure(GhostTrail* g) {
     Model* m = trail_model(g);
@@ -174,8 +157,6 @@ f32 ghost_trail_measure(GhostTrail* g) {
     return total;
 }
 
-// SCR_GhostTrail's state: the script's owner and head joint, the chain measured, the path made (one point
-// per 8 units, plus 3) and reset; the script's enter callback restarts it.
 // @gow1 000655e0 @gow1 000656b4
 void ghost_trail_construct(GhostTrail* g, C4Obj* o) {
     g->instance = o->owner.get();
@@ -191,8 +172,6 @@ void ghost_trail_construct(GhostTrail* g, C4Obj* o) {
     o->enter = reinterpret_cast<void*>(ghost_trail_enter);
 }
 
-// The matrix at distance s down the path: before the newest point (s < 0) between the head and that point,
-// else on the splines at s / 8 (the first stretch extrapolated back from the second).
 // @gow1 00065788
 Mat4* ghost_trail_sample(Mat4* out, GhostTrail* g, f32 s, const Mat4* head) {
     if (s < 0.0f) {
@@ -229,9 +208,6 @@ Mat4* ghost_trail_sample(Mat4* out, GhostTrail* g, f32 s, const Mat4* head) {
     return out;
 }
 
-// The frame: for every 8 units the head joint moved since the newest point a new point (and rotation) is
-// pushed; then each chain joint's local matrix (under the head) is set from the path at its distance, and
-// the model's world matrices are made stale.
 // @gow1 00065d28
 void ghost_trail_update(GhostTrail* g) {
     Model* m = trail_model(g);
@@ -283,19 +259,17 @@ void ghost_trail_update(GhostTrail* g) {
     m->stamp = 0;
 }
 
-// The frame, then the owner's class 15 child (its glow) gets 1.5 times the chain's length.
 // @gow1 000661f8
 void ghost_trail_frame(void* state) {
     auto* g = static_cast<GhostTrail*>(state);
     ghost_trail_update(g);
     void* link = g->instance->children[engine::child_slot(15)].get();
-    // NB the PS3 writes through a null object (address 0x128) when there is no class 15 child
     if (!link) return;
     engine::Obj* glow = engine::obj_from_link(link);
     *reinterpret_cast<be<f32>*>(reinterpret_cast<u8*>(glow) + 0x128) = f32(g->length) * 1.5f;
 }
 
-// @gow1 00066268 @gow2 0010dc8c  the frame while the state is on (GOW2: its own frame, src/gow2/game/ghost_trail2.cpp)
+// @gow1 00066268 @gow2 0010dc8c
 void ghost_trail_run_state(GhostTrail* g) {
     if (u32(g->on) == 0) return;
 #if GOWC_GAME == 2
@@ -305,10 +279,10 @@ void ghost_trail_run_state(GhostTrail* g) {
 #endif
 }
 
-// @gow1 003555c0  (C4Obj::run)
+// @gow1 003555c0
 void scr_ghost_trail_run(C4Obj* o) { ghost_trail_run_state(static_cast<GhostTrail*>(o->type_state.get())); }
 
-// @gow1 00355208  (C4Obj::release) the state destroyed
+// @gow1 00355208
 void scr_ghost_trail_release(C4Obj* o) {
     if (auto* g = static_cast<GhostTrail*>(o->type_state.get())) {
         ghost_trail_dtor(g);
@@ -317,8 +291,7 @@ void scr_ghost_trail_release(C4Obj* o) {
     o->type_state = nullptr;
 }
 
-// @gow1 003555cc  SCR_GhostTrail's first run: the state made, the release set, and (when the object runs:
-// active and its owner not off) the run set and done now unless delayed
+// @gow1 003555cc
 void scr_ghost_trail_first_run(C4Obj* o) {
     if (!o->type_state) {
         auto* g = static_cast<GhostTrail*>(mem::alloc(sizeof(GhostTrail)));
@@ -333,4 +306,4 @@ void scr_ghost_trail_first_run(C4Obj* o) {
     ghost_trail_run_state(static_cast<GhostTrail*>(o->type_state.get()));
 }
 
-}  // namespace gowc::game
+}

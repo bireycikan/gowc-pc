@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: emitter motion (see emitter_motion.h).
 #include "gow1/particle/emitter_motion.h"
 
 #include <cmath>
@@ -16,7 +15,7 @@ void set_identity(engine::Mat4* m) {
     for (int i = 0; i < 16; ++i) m->m[i] = (i % 5 == 0) ? 1.0f : 0.0f;
 }
 
-}  // namespace
+}
 
 // @gow1 0014ba34 @gow2 0023e1f4
 void motion_add_time(EmitterMotion* m, f32 dt) { m->dt_acc = f32(m->dt_acc) + dt; }
@@ -73,7 +72,7 @@ bool motion_moved(const EmitterMotion* m) {
     return false;
 }
 
-// @gow1 0014bfcc @gow2 0023e78c  rotation: the 3x3 difference's length; translation: the xyz difference's length
+// @gow1 0014bfcc @gow2 0023e78c
 s32 motion_steps(const EmitterMotion* m) {
     f32 d[16];
     for (int i = 0; i < 16; ++i) d[i] = f32(m->cur.m[i]) - f32(m->prev.m[i]);
@@ -92,9 +91,6 @@ s32 motion_steps(const EmitterMotion* m) {
 }
 
 // @gow1 0014c930
-// The quadratic through base (u = 0), prev (u = a) and cur (u = b = a + dt): with d1 = base - prev,
-// d2 = base - cur: quad = (a d2 - b d1) / ((a - b) a b), lin = (a^2 quad + d1) * (-1 / a). A zero a or b
-// becomes 1e-5 (and -1/a then -100000).
 void motion_fit(const EmitterMotion* m) {
     f32 a = m->dt_prev;
     f32 b = a + f32(m->dt);
@@ -146,4 +142,4 @@ void motion_velocity(engine::Vec4* out, const EmitterMotion* m, f32 t) {
     out->z = std::fmaf(u, f32(s.quad.m[14]), f32(s.lin.m[14]));
 }
 
-}  // namespace gowc::particle
+}

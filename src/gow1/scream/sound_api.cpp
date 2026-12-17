@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, sound API (0x3d8b90..0x3db4d8).
 #include "gow1/scream/sound_api.h"
 #include "gow1/scream/play.h"
 #include "gow1/scream/sfx.h"
@@ -11,24 +10,19 @@
 
 namespace gowc::snd {
 
-// other parts of the SCREAM core (relinked by the coordinator)
-
 namespace {
 
-// a sound of an SFX block (12-byte entries)
 SFX* block_sound(SFXBlock* b, s32 index) { return ptr<SFX>(u32(b->sounds.addr) + u32(index) * 12); }
 
-// the first word of a name-table entry: zero ends a hash chain
 u32 name_word(const SoundName* e) {
     u32 w;
     std::memcpy(&w, e->name, 4);
     return w;
 }
 
-// print() only when not quiet and g_531a1c allows it (the "couldn't find" messages)
 bool lookup_messages_on() { return g_quiet == 0 && g_531a1c != 0; }
 
-}  // namespace
+}
 
 // @gow1 003d8b90 @gow2 00442e60
 s32 set_random_index(u16 index) {
@@ -76,8 +70,6 @@ void set_81240c(s32 value) {
 // @gow1 003d8ce8 @gow2 00442fb8
 s32 get_81240c() { return g_81240c; }
 
-// Collects the tones of program `prog` (SFXBlock::_20 table: {s8 count, pad, u32 tones} per program)
-// whose key range holds `key`. Looks at no more than 32 tones.
 // @gow1 003d8cf8 @gow2 00442fc8
 s32 collect_tones(SFXBlock* b, s32 prog, s32 key, bep<Tone>* out) {
     if (s16(b->num_sounds) <= prog) {
@@ -97,7 +89,6 @@ s32 collect_tones(SFXBlock* b, s32 prog, s32 key, bep<Tone>* out) {
     return found;
 }
 
-// Bucket of a sound name in a block's name hash: every fourth character, summed signed.
 // @gow1 003d8de0 @gow2 004430b0
 s32 sound_name_hash(const char* name) {
     s32 len = s32(std::strlen(name));
@@ -107,8 +98,6 @@ s32 sound_name_hash(const char* name) {
     return sum % 32;
 }
 
-// Index of the sound called `name` in block b (*out = b), or with b == null in every block of g_blocks2,
-// then g_812400 (*out = the block it was found in). -1 if not found.
 // @gow1 003d8e68 @gow2 00443138
 s32 find_sound_by_name(SFXBlock* b, const char* name, SFXBlock** out) {
     tick_lock();
@@ -132,7 +121,7 @@ s32 find_sound_by_name(SFXBlock* b, const char* name, SFXBlock** out) {
     for (SFXBlock* blk = g_blocks2; blk; blk = blk->next) {
         s32 index = find_sound_by_name(blk, name, out);
         if (index > -1) {
-            *out = blk;   // unlike the search above, no null check (the PS3 would fault on a null out)
+            *out = blk;
             tick_unlock();
             return index;
         }
@@ -162,7 +151,6 @@ SFXBlock* find_block_by_name(const char* name) {
     return nullptr;
 }
 
-// Stops every playing sound of block b. A block of another handler type has 0x1c-byte entries.
 // @gow1 003d91a8 @gow2 00443478
 void stop_block_sounds(SFXBlock* b, s32 immediate) {
     if (!b) return;
@@ -175,7 +163,6 @@ void stop_block_sounds(SFXBlock* b, s32 immediate) {
     tick_unlock();
 }
 
-// Pitch modifier: the current one of a MIDI/AME handler, the one the sound was started with for a block sound.
 // @gow1 003d92c0 @gow2 00443590
 s32 get_sound_pitch_mod(u32 handle) {
     tick_lock();
@@ -228,7 +215,7 @@ s32 get_sound_note(u32 handle) {
 // @gow1 003d9558 @gow2 00443828
 void get_sound_18_1a(u32 handle, s16* a, s16* b) {
     tick_lock();
-    if (handle_kind(handle) - kHandlerVagStream <= 1) {   // stream or block sound
+    if (handle_kind(handle) - kHandlerVagStream <= 1) {
         if (Handler* h = get_handler(handle)) {
             *a = h->_18;
             *b = h->_1a;
@@ -256,9 +243,6 @@ void pause_sound(u32 handle) {
     if (Handler* h = get_handler(handle)) pause_handler(h, 1);
     tick_unlock();
 }
-
-// The setters below go to the block-sound code for kind 5 (some also for streams, kind 4) and to the
-// registered handler type's callback for any other kind; the handle is not checked here.
 
 // @gow1 003d9730 @gow2 00443a00
 void set_sound_regs(u32 handle, const be<s32>* regs) {
@@ -402,7 +386,6 @@ void set_sound_vol_pan_x(u32 handle, s32 vol, s32 pan, s32 x) {
     if (u32(kind) - kHandlerVagStream <= 1) {
         set_handler_vol_pan_x(handle, vol, pan, x, 0);
     } else if (HandlerType* t = get_handler_type(kind)) {
-        // a type without the four-argument callback gets the plain vol/pan one with the same arguments
         if (t->set_vol_pan_x) {
             t->set_vol_pan_x(handle, vol, pan, x);
         } else if (t->set_vol_pan) {
@@ -412,13 +395,11 @@ void set_sound_vol_pan_x(u32 handle, s32 vol, s32 pan, s32 x) {
     tick_unlock();
 }
 
-// Applies the parameters `mask` selects to a playing sound. Not set: volume 0x7fffffff, pan / _50 / _54 /
-// _56 -2 (callees leave those alone). The effect-send fields not selected are set to -2.0 in *p.
 // @gow1 003da230 @gow2 00444500
 u32 set_sound_params(u32 handle, PlayParams* p) {
     if (!get_handler(handle)) return 0;
     u32 mask = p->mask;
-    if ((mask & 0x30) == 0x30) {   // auto-pan (0x20) wins over a plain pan
+    if ((mask & 0x30) == 0x30) {
         mask &= ~0x10u;
         p->mask = mask;
     }
@@ -457,10 +438,9 @@ u32 set_sound_params(u32 handle, PlayParams* p) {
     return handle;
 }
 
-// levels: effect send level, then the eight channel gains
 // @gow1 003da6b0 @gow2 00444980
 u32 set_sound_fx_levels(u32 handle, const f32* levels) {
-    PlayParams p;   // only the fields the mask selects are read
+    PlayParams p;
     p.fx_send = levels[0];
     p.mask = 0x1800;
     for (int i = 0; i < 8; i++) p.fx_gains[i] = levels[1 + i];
@@ -479,7 +459,6 @@ void set_sound_vol_pan(u32 handle, s32 vol, s32 pan) {
     tick_unlock();
 }
 
-// mask: 0x08 vol, 0x10 pan, 0x20 auto-pan to pan, 0x02 pitch modifier, 0x04 pitch bend
 // @gow1 003da820 @gow2 00444af0
 u32 set_sound_vol_pan_pm_pb(u32 handle, u32 mask, s32 vol, s32 pan, s16 pm, s16 pb) {
     if (!get_handler(handle)) return 0;
@@ -493,7 +472,6 @@ u32 set_sound_vol_pan_pm_pb(u32 handle, u32 mask, s32 vol, s32 pan, s16 pm, s16 
     return handle;
 }
 
-// The 16 bytes of user data of a sound, by block (or bank name) and index (or, index -1, sound name).
 // @gow1 003daa18 @gow2 00444ce8
 void* get_sound_user_data(SFXBlock* b, const char* bank_name, s32 index, const char* sound_name) {
     if (!b && bank_name) {
@@ -513,15 +491,12 @@ void* get_sound_user_data(SFXBlock* b, const char* bank_name, s32 index, const c
         }
     }
     if (!b) {
-        // index < -1 without a block: the PS3 code reads the user data pointer at address 0x3c and faults
         fatal("SCREAM get_sound_user_data: no block for index %d", index);
     }
     if (b->data_id != kBlockSBlk) return nullptr;
     return ptr<void>(u32(index) * 16 + u32(b->user_data));
 }
 
-// Whether a sound loops (SFX::flags bit 0). Quirk: the name is looked up for index 0, not -1 (sound 0 of
-// a block can only be asked about by name).
 // @gow1 003dab98 @gow2 00444e68
 s32 is_sound_a_looper(SFXBlock* b, const char* bank_name, s32 index, const char* sound_name) {
     if (!b && bank_name) {
@@ -540,8 +515,6 @@ s32 is_sound_a_looper(SFXBlock* b, const char* bank_name, s32 index, const char*
         }
     }
     if (!b) {
-        // index < 0 without a block: the PS3 code reads the block id at address 0 (and on a mismatch asks
-        // the handler type of that id with a null block); it faults
         fatal("SCREAM is_sound_a_looper: no block for index %d", index);
     }
     if (b->data_id != kBlockSBlk) return 0;
@@ -563,14 +536,12 @@ void stop_sound(u32 handle) {
     tick_unlock();
 }
 
-// Plays sound `index` of block b (b == -1: the first block of g_blocks2). Another handler type's block is
-// played by that type's play callback. Returns the handle, 0 on failure.
 // @gow1 003daed0 @gow2 004451a0
 u32 play_sound_ex(SFXBlock* b, s32 index, s32 vol, s32 pan, s16 pm, s16 pb) {
-    if (u32(reinterpret_cast<std::uintptr_t>(b)) == 0xffffffffu) b = g_blocks2;   // the PS3 compares 32 bits
+    if (u32(reinterpret_cast<std::uintptr_t>(b)) == 0xffffffffu) b = g_blocks2;
     if (!b) return 0;
     if (b->data_id == kBlockSBlk) {
-        PlayParams p;   // only the fields the mask selects are read (the PS3 leaves the rest as the stack has it)
+        PlayParams p;
         std::memset(&p, 0, sizeof(p));
         p.vol = vol;
         p.pan = pan;
@@ -578,7 +549,6 @@ u32 play_sound_ex(SFXBlock* b, s32 index, s32 vol, s32 pan, s16 pm, s16 pb) {
         p.pitch_bend = pb;
         p.mask = 0x1e;
         p._50 = 0;
-        // (0x3dafe0) an SFX block plays here, with the sound's own volume and pan; no volume group (-1)
         const SFX* sfx = block_sound(b, index);
         return play_sound(b, index, -1, sfx->vol, s16(sfx->pan), &p);
     }
@@ -587,8 +557,6 @@ u32 play_sound_ex(SFXBlock* b, s32 index, s32 vol, s32 pan, s16 pm, s16 pb) {
     return play(b, index, vol, pan, pm, pb);
 }
 
-// Plays a sound described by p: block pointer (mask 0x20000000) or bank name (empty: all blocks), index
-// (mask 0x40000000) or sound name. Returns the handle, 0 on failure.
 // @gow1 003db0a0 @gow2 00445370
 u32 play_sound_params(PlayParams* p) {
     SFXBlock* b;
@@ -617,7 +585,7 @@ u32 play_sound_params(PlayParams* p) {
         b = found;
     }
     if (!b) return 0;
-    if (b->data_id == kBlockSBlk) {   // (0x3db290) played here with the caller's parameters
+    if (b->data_id == kBlockSBlk) {
         const SFX* sfx = block_sound(b, index);
         return play_sound(b, index, -1, sfx->vol, s16(sfx->pan), p);
     }
@@ -649,4 +617,4 @@ u32 play_sound_by_name(SFXBlock* b, const char* bank_name, const char* sound_nam
     return play_sound_ex(found, index, vol, pan, pm, pb);
 }
 
-}  // namespace gowc::snd
+}

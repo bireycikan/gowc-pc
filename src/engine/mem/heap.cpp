@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled: the memory manager code GOW1 and GOW2 share (see heap.h):
-// the heap stack, the heap list, the BP heap test and the bump allocator. Moved verbatim from
-// src/gow1/mem/heap.cpp and src/gow1/mem/setup.cpp.
 #include "engine/mem/heap.h"
 
 #include "sdk/libc.h"
@@ -16,14 +13,12 @@ HeapSetup g_heaps;               // @gow1 00699500
 namespace {
 
 inline u32 A(const void* p) { return addr_of(p); }
-// PPC divwu by zero leaves a quotient the code then multiplies back; the games never pass align 0, but
-// keep the remainder well defined
 inline u32 rem(u32 a, u32 b) { return b ? a % b : a; }
 
 inline bool stack_empty() { return s32(g_mem.sp) == s32(g_mem.sp_empty); }
 inline Heap* stack_top() { return g_mem.stack.get()[s32(g_mem.sp)]; }
 
-}  // namespace
+}
 
 // @gow1 001663d4 @gow2 00428c2c @gow2 0025c100
 void set_boot_args(void* p) { g_heaps.boot_args = p; }
@@ -55,7 +50,6 @@ Heap* heap_pop() {
     return h;
 }
 
-// Replace the current heap with h (h == null: just pop). Returns the previous current heap.
 // @gow1 0016dc98 @gow2 00263604
 Heap* heap_set_current(Heap* h) {
     bool nonempty = !stack_empty();
@@ -72,7 +66,7 @@ Heap* heap_set_current(Heap* h) {
     return old;
 }
 
-// @gow1 0016cb18 @gow2 002624fc  @gow1 0016cb60
+// @gow1 0016cb18 @gow2 002624fc @gow1 0016cb60
 Heap* heap_of(u32 addr) {
     for (Heap* h = g_mem.heaps; h; h = h->next)
         if (addr >= u32(h->lo.addr) && addr <= u32(h->last.addr)) return h;
@@ -109,15 +103,12 @@ void* linear_alloc(Linear* l, u32 size, u32 align) {
     return ptr(cur);
 }
 
-// ---- moved after GOW2 got its own free / heap_alloc / heap_used_blocks / heap_check (src/gow2/mem/heap.cpp)
-
-// @gow1 0016d3e4 @gow2 00262bf0  @gow1 0016d3f8 @gow2 00262c04
+// @gow1 0016d3e4 @gow2 00262bf0 @gow1 0016d3f8 @gow2 00262c04
 void free_checked(void* p) {
     if (p) free(p);
 }
 
-// operator new / malloc style entry points: current heap, 8-byte aligned
-// @gow1 0016d964 @gow2 002633e4  @gow1 0016df2c @gow2 002637b4 @gow2 0026377c  @gow1 0016df64 @gow2 002637ec  @gow1 0016dfe4
+// @gow1 0016d964 @gow2 002633e4 @gow1 0016df2c @gow2 002637b4 @gow2 0026377c @gow1 0016df64 @gow2 002637ec @gow1 0016dfe4
 void* alloc(u32 size) { return heap_alloc(heap_current(), size, 8); }
 
 // @gow1 0016df9c @gow2 00263824
@@ -135,4 +126,4 @@ void check_all() {
     for (Heap* h = g_mem.heaps; h; h = h->next) heap_check(h);
 }
 
-}  // namespace gowc::mem
+}

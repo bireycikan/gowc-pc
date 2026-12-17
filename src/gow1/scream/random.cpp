@@ -1,9 +1,7 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, random numbers (see random.h).
 #include "gow1/scream/random.h"
 
 namespace gowc::snd {
 
-// R250: word i ^= word i+103 (i.e. the word 147 back, circularly); the result is also the new word.
 // @gow1 003d89e8 @gow2 00442cb8
 u16 rand16() {
     s16 i = g_random_index;
@@ -40,7 +38,6 @@ void seed_random(u16 seed) {
             g_random_table[i] = u16(g_random_table[i] | 0x8000);
         }
     }
-    // make 16 of the words linearly independent: word 3 + 11k keeps bits below 15 - k and gets bit 15 - k set
     u16 mask = 0xffff;
     u16 msb = 0x8000;
     for (int k = 3; k != 179; k += 11) {
@@ -55,4 +52,4 @@ s32 get_random_index() {
     return g_random_index;
 }
 
-}  // namespace gowc::snd
+}

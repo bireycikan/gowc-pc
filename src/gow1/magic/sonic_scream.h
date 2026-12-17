@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the Spawn / FollowPlayer / SonicScream unit's tweak pools
-// (sonic_scream.cpp).
 #pragma once
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
@@ -16,10 +14,10 @@ void scream_free_50(void* p);       // 0xf867c
 void* scream_alloc_48();            // 0xf86ac
 void* scream_alloc_44();            // 0xf8728
 void* scream_alloc_50();            // 0xf87a4
-void follow_shock_run(engine::C4Obj* o);    // 0xf8820 the FollowPlayer follower's run
-void scr_spawn(engine::C4Obj* o);           // 0xf8bb8 SCR_Spawn
-s32 scream_report();                        // 0xf9084 SCR_SonicScream's collision report
-void scr_follow_player(engine::C4Obj* o);   // 0xf94c0 SCR_FollowPlayer
-void scr_sonic_scream(engine::C4Obj* o);    // 0xf9940 SCR_SonicScream
+void follow_shock_run(engine::C4Obj* o);    // 0xf8820
+void scr_spawn(engine::C4Obj* o);           // 0xf8bb8
+s32 scream_report();                        // 0xf9084
+void scr_follow_player(engine::C4Obj* o);   // 0xf94c0
+void scr_sonic_scream(engine::C4Obj* o);    // 0xf9940
 
-}  // namespace gowc::magic
+}

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: node-set equality helper (0x30a0b8).
 #include <cstring>
 
 #include "gow1/xpath/xpath.h"
@@ -21,9 +20,6 @@ static const char* slot_string(const NodeSet* ns, u32 i) {
     return n ? n->value.c_str() : "";
 }
 
-// Compare a node-set expression against another expression (string/bool/number/node-set).
-// Pushes a bool onto the processor stack.
-// Local cold epilogues in the same body: 0x30a188 (SSO grow) / 0x30a2c0 (push false).
 // @gow1 0030a0b8 @gow1 0030a188 @gow1 0030a2c0 @gow2 0035af70
 void processor_equal_nodeset(XPathProcessor* self, Expression* ns_expr, Expression* other) {
     NodeSet* ns = &ns_expr->node_set;
@@ -56,4 +52,4 @@ void processor_equal_nodeset(XPathProcessor* self, Expression* ns_expr, Expressi
     expression_stack_push_bool(&self->stack, eq);
 }
 
-}  // namespace gowc::xpath
+}

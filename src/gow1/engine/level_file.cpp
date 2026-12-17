@@ -1,8 +1,7 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the level file loader (see level_file.h).
 #include "gow1/engine/level_file.h"
 #include "gow1/engine/frame_registry.h"
 
-#include <cstdio>   // (the GOWC_BPLOG gather line)
+#include <cstdio>
 #include <cstring>
 
 #include "gow1/core/ps2clock.h"
@@ -14,9 +13,9 @@
 #include "gow1/vfs/vfs.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006d03e4;          // the level stack's top index (class_loader.cpp)
-extern gowc::be<gowc::u32> g_006d03e8;          // set: the next object made starts a level
-extern gowc::bep<gowc::mem::Pool> g_006d0978;   // the pool of registry headers (0x14 bytes)
+extern gowc::be<gowc::u32> g_006d03e4;
+extern gowc::be<gowc::u32> g_006d03e8;
+extern gowc::bep<gowc::mem::Pool> g_006d0978;
 }
 
 namespace gowc::engine {
@@ -27,7 +26,7 @@ LevelStacks g_level_stacks;   // @gow1 006d0c40
 LevelHeap* level_heap_create(s32 size, const char* name) {
     mem::Heap* prev;
     u32 bytes;
-    World* w = reinterpret_cast<World*>(world_class());   // (the world set: its ObjClass is the set's header)
+    World* w = reinterpret_cast<World*>(world_class());
     LevelHeap* lh;
     if (std::strcmp(name, "WAD_R_Hero") == 0) {
         prev = mem::heap_current();
@@ -61,24 +60,22 @@ made:
         if (!g_006d0978.get()) g_006d0978 = vfs::pool_for(0x14);
         auto* r = static_cast<u8*>(mem::pool_alloc(g_006d0978));
         auto word = [r](u32 off) -> be<u32>& { return *reinterpret_cast<be<u32>*>(r + off); };
-        word(0x10) = 0;   // an empty registry: two self-linked heads
+        word(0x10) = 0;
         word(0x04) = 0;
         word(0x0c) = 0;
         word(0x08) = addr_of(r + 8);
         word(0x00) = addr_of(r);
         lh->registry = r;
-        w->_dc = addr_of(mem::node_pool_create(0x80, 0x80));   // a fresh node pool for the level
+        w->_dc = addr_of(mem::node_pool_create(0x80, 0x80));
     }
     mem::heap_set_current(prev);
     return lh;
 }
 
-// @gow1 001cd9c0  record 0x378: a level starts: its heap (payload: the size, little-endian; name: the
-// record's), its sound context and its registry frame are entered. The pump ignores its time slice from
-// here (g_types.hold) until the level ends.
+// @gow1 001cd9c0
 void level_start_record(void* rec, void* payload) {
     g_types.hold = 1;
-    const u8* b = static_cast<const u8*>(payload);   // little-endian in the file
+    const u8* b = static_cast<const u8*>(payload);
     const u32 size = u32(b[0]) | u32(b[1]) << 8 | u32(b[2]) << 16 | u32(b[3]) << 24;
     LevelHeap* lh = level_heap_create(s32(size), static_cast<const char*>(rec) + 8);
     auto& st = g_level_stacks;
@@ -90,7 +87,7 @@ void level_start_record(void* rec, void* payload) {
     st.frames[s32(st.frame_top)] = addr_of(lh->registry.get());
 }
 
-// @gow1 001cf2c0  the level heap on top comes off its stack, its heap, sound context and frame are left
+// @gow1 001cf2c0
 void level_heap_leave() {
     auto& st = g_level_stacks;
     const s32 top = st.heap_top;
@@ -102,11 +99,7 @@ void level_heap_leave() {
     mem::pool_free(reinterpret_cast<World*>(world_class())->pool, lh);
 }
 
-// level_value_record (0x1cda7c, record 0x18): moved to src/engine/engine/record_loaders.cpp
-
-// @gow1 001c49ec  record 0x71: VFS data (flag byte 0x80, after an optional 8-byte 0x98badcfe header) is
-// parsed into the VFS from a memory stream; if that fails the payload is kept as {size, data, 0} under the
-// record's name in the current frame
+// @gow1 001c49ec
 void level_vfs_record(void* record, void* payload) {
     auto* r = static_cast<RecordHeader*>(record);
     if (u16(r->flags) & kRecordOwnBuffer) r->flags = u16(u16(r->flags) | kRecordHeld);
@@ -136,7 +129,7 @@ void level_vfs_record(void* record, void* payload) {
     media::file_destruct(&s);
 }
 
-// @gow1 001cde04 @gow2-open 002b9b3c  record 999: the level is loaded; the pump keeps its time slice again
+// @gow1 001cde04 @gow2-open 002b9b3c
 void level_done_record(void*, void*) {
     g_types.hold = 0;
     level_heap_leave();
@@ -146,10 +139,8 @@ namespace {
 
 ObjClass* world() { return g_006cffd0[27]; }
 
-// the world's current level (its slot 0x48), 0 if none
 ObjClass* world_level(ObjClass* w) { return w ? ptr<ObjClass>(w->vt->slot_48(w)) : nullptr; }
 
-// the level becomes the world's current one again (its manager's slot 0x40 is the world's push)
 void level_push(ObjClass* level) {
     ObjClass* m = obj_class_of(&level->hdr);
     m->vt->slot_40(m, &level->hdr);
@@ -158,29 +149,27 @@ void level_push(ObjClass* level) {
 u32 swap32(u32 v) { return (v >> 24) | ((v >> 8) & 0xff00) | ((v << 8) & 0xff0000) | (v << 24); }
 u16 swap16(u16 v) { return u16((v >> 8) | (v << 8)); }
 
-// @gow1 001cd534  the payloads of types 0x1e, 0x50 and 0x309 start with a little-endian word
+// @gow1 001cd534
 void record_swap_payload(const RecordHeader* rec, void* payload) {
     const u32 type = rec->type;
     if (type == 0x1e || type == 0x50 || type == 0x309) {
         auto* w = static_cast<u32*>(payload);
-        *w = swap32(*w);   // byte-reversed in place
+        *w = swap32(*w);
     }
 }
 
-// @gow1 001cd6b0  the record's loader, if its type has one; the record's size in the file
+// @gow1 001cd6b0
 s32 record_dispatch(LevelFile*, RecordHeader* rec, void* payload) {
     if (RecordLoader* load = record_type_find(rec->type)) load(rec, payload);
     return s32((u32(rec->size) + 0xf) & ~0xfu) + 0x20;
 }
 
-// @gow1 001cd738  a record without a payload (its "payload" pointer is what follows the header)
+// @gow1 001cd738
 s32 record_dispatch_bare(LevelFile* l, RecordHeader* rec) {
     return record_dispatch(l, rec, reinterpret_cast<u8*>(rec) + 0x20);
 }
 
-// @gow1 001cd748  the finished read is added to the ring, then the next one is started: at most 0x20000
-// bytes, a multiple of 0x4000 unless the file's tail is shorter, and the tail only once more than 0x3fff
-// bytes of contiguous room are free
+// @gow1 001cd748
 void level_file_feed(LevelFile* l) {
     const bool idle = media::file_poll_read(&l->file);
     if (s32(g_types.pending) != 0) {
@@ -203,11 +192,9 @@ void level_file_feed(LevelFile* l) {
     if (n > 0x20000) n = 0x20000;
     if (n <= 0) return;
     g_types.pending = n;
-    // (the PS3 also passes the contiguous room, which the read ignores)
     media::file_read(&l->file, sb->data.get() + s32(sb->write), u32(n));
 }
 
-// the next record's header from the ring; it is little-endian in the file and swapped in place
 void read_header(RingBuffer* sb, RecordHeader* rec) {
     ring_read(sb, 0x20, rec);
     auto* raw = reinterpret_cast<u8*>(rec);
@@ -224,7 +211,7 @@ void read_header(RingBuffer* sb, RecordHeader* rec) {
     std::memcpy(raw + 4, &size, 4);
 }
 
-}  // namespace
+}
 
 // @gow1 001ce0a0 @gow1 001cd8d4
 void level_file_construct(LevelFile* l) {
@@ -244,8 +231,7 @@ void level_file_construct(LevelFile* l) {
     l->last_level = nullptr;
 }
 
-// @gow1 001ce714  opens "/wad/<name>.wad_ps3"; the world's current level stays current while loading.
-// With media::kFileSync the whole file is loaded here (false: missing or empty).
+// @gow1 001ce714
 bool level_file_start(LevelFile* l, const char* name, u32 flags) {
     std::strcpy(g_types.level_name, name);
     l->big_cursor = nullptr;
@@ -280,9 +266,7 @@ bool level_file_start(LevelFile* l, const char* name, u32 flags) {
     return false;
 }
 
-// @gow1 001cdfb8  the load dropped half way: the level stack emptied (top 16, no level start pending), the
-// file closed, the world popped once for each of the start / last levels kept, those and the big payload
-// forgotten, and the record pump's in-flight read, hold and material flags cleared
+// @gow1 001cdfb8
 void level_file_abort(LevelFile* l) {
     g_006d03e4 = 0x10;
     g_006d03e8 = 0;
@@ -304,22 +288,21 @@ void level_file_abort(LevelFile* l) {
     g_types.hold = 0;
 }
 
-// @gow1 001ce18c  loads records until the time slice is used up or the ring runs dry; false once the whole
-// file is loaded (it is then closed)
+// @gow1 001ce18c
 bool level_file_pump(LevelFile* l) {
     if (u32(g_types.stop)) return true;
     if (l->level) {
         ObjClass* w = world();
-        w->vt->slot_44(w);   // the level is popped while records load
+        w->vt->slot_44(w);
     }
     ObjClass* cur = world_level(world());
     const u64 deadline = ps2clock::cycles() + 0x781ec;
     RecordHeader* rec = &l->rec;
     bool done = false;
-    bool starved = false;   // sticky: the ring ran dry once
+    bool starved = false;
     for (;;) {
         const u32 state = l->state;
-        bool step = false;   // something was read: check whether the file is done
+        bool step = false;
         if (state == 1 || state == 2) {
             bool reading = state == 2;
             if (state == 1 && media::file_poll_open(&l->file)) {
@@ -345,18 +328,17 @@ bool level_file_pump(LevelFile* l) {
                     if (u32(rec->type) == 0x18 || padded == 0) {
                         record_dispatch_bare(l, rec);
                     } else if (s32(sb->count) >= padded && s32(sb->read) + padded <= s32(sb->size)) {
-                        u8* p = ring_take(sb, padded);   // used in place
+                        u8* p = ring_take(sb, padded);
                         record_swap_payload(rec, p);
                         record_dispatch(l, rec, p);
                     } else {
-                        // gathered into a buffer of its own ('~' names: from the BP heap)
                         l->big_left = padded;
                         u8* b;
                         if (rec->name[0] == '~')
                             b = static_cast<u8*>(mem::heap_alloc(mem::g_heaps.bp.get(), u32(padded) & ~0xfu, 0x80));
                         else
                             b = static_cast<u8*>(mem::heap_alloc_top(mem::heap_current(), u32(padded) & ~0xfu, 0x40));
-                        if (rec->name[0] == '~' && mem::bp_watch_on()) {   // port debug aid (GOWC_BPLOG)
+                        if (rec->name[0] == '~' && mem::bp_watch_on()) {
                             sdk::MspaceStats st;
                             sdk::mspace_stats(mem::g_bp_mspace, &st);
                             std::fprintf(stderr, "bpheap: gather '%.24s' %d at %08x: used %u free %u largest %u\n", rec->name,
@@ -397,7 +379,7 @@ bool level_file_pump(LevelFile* l) {
                             l->big = nullptr;
                         }
                     } else {
-                        l->big = nullptr;   // the loader took the buffer
+                        l->big = nullptr;
                     }
                     l->state = 2;
                 }
@@ -424,4 +406,4 @@ bool level_file_pump(LevelFile* l) {
     return true;
 }
 
-}  // namespace gowc::engine
+}

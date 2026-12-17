@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 1's level records (slot 28 of 0x4d4df0).
-// Type 2 is an InstanceDef (file layout without the 0x18 name). Anything else is a LevelRootDef: a
-// counted list of 16-byte items, name hashes, and a geometry blob endian-swapped in place then copied.
 #include <cstring>
 #include <utility>
 
@@ -29,17 +26,13 @@ void swap32s_if(u8* p, u32 n) {
 
 u32 word(const u8* p, u32 off) { return *reinterpret_cast<const be<u32>*>(p + off); }
 
-}  // namespace
+}
 
-// geom_endian_swap (0x387aa0) and its header/array swaps moved to src/engine/engine/geom_swap.cpp
 void geom_endian_swap(u8* p, s32 to_native);
 
 namespace {
 
 void swap_instance_payload(u8* p) {
-    // node_id and flags: two halfwords (lhzu 0x1c / lhz 2, 0x15ee84). (This was one swap32, which
-    // exchanged them: every InstanceDef had its flags as node_id and its node_id as flags, so attach_to found no
-    // parent, e.g. gosparkle21 -> gospike1 (node 298) in CXT_bvboss.)
     swap16(p + 0x1c);
     swap16(p + 0x1e);
     swap32s(p + 0x20, 4);
@@ -152,7 +145,7 @@ ObjHdr* load_root(u8* rec, u8* p) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-}  // namespace
+}
 
 // @gow1 0015ee28
 // @lib gow1 0031c028 memcpy
@@ -166,4 +159,4 @@ ObjHdr* instance_record_load(ObjClass*, void* rec, void* payload) {
     return load_root(r, p);
 }
 
-}  // namespace gowc::engine
+}

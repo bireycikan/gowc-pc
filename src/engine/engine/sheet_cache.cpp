@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - the collision sheets' face cache, shared by GOW1 and GOW2 (moved from
-// src/gow1/engine/coll_record.cpp).
 #include "engine/engine/sheet_cache.h"
 
 #include <cmath>
@@ -8,19 +6,18 @@ namespace gowc::engine {
 
 SheetCacheBlock g_sheet_cache[128];   // @gow1 006a250c @gow2 007f43fc
 
-// @gow1 001a66a4 @gow2 0029d108  (no callers) every block of the cache freed
+// @gow1 001a66a4 @gow2 0029d108
 void sheet_cache_clear() {
     for (auto& b : g_sheet_cache) b.owner = nullptr;
 }
 
-// @gow1 001a66c8 @gow2 0029d12c  the blocks of `owner` freed
+// @gow1 001a66c8 @gow2 0029d12c
 void sheet_cache_forget(const void*, const void* owner) {
     for (auto& b : g_sheet_cache)
         if (b.owner.get() == owner) b.owner = nullptr;
 }
 
-// @gow1 001a6ea4 @gow2 0029d864  the segment from -> to through a cached face (from on its front, to behind it, by at least
-// 0.0001 in plane distance): the hit's fraction, point and the face's normal
+// @gow1 001a6ea4 @gow2 0029d864
 bool sheet_face_hit(const void*, Vec4 from, Vec4 to, const SheetFace* f, be<f32>* t_out, Vec4* normal, Vec4* point) {
     const u32 kind = u32(f->flags) & kFaceKindMask;
     if (kind == kFaceNone) return false;
@@ -34,10 +31,8 @@ bool sheet_face_hit(const void*, Vec4 from, Vec4 to, const SheetFace* f, be<f32>
     const f32 depth = d0 - d1;
     if (depth < 0.0001f) return false;
     const f32 dx = tx - fx, dy = ty - fy, dz = tz - fz;
-    // the corners relative to `from`
     const f32 a0x = f32(f->v[0].x) - fx, a0y = f32(f->v[0].y) - fy, a0z = f32(f->v[0].z) - fz;
     const f32 a1x = f32(f->v[1].x) - fx, a1y = f32(f->v[1].y) - fy, a1z = f32(f->v[1].z) - fz;
-    // which side of each edge the segment passes (the segment crossed with the corner directions)
     const f32 c0z = std::fmaf(dx, a0y, -(dy * a0x));
     const f32 c0y = std::fmaf(dz, a0x, -(dx * a0z));
     const f32 c0x = std::fmaf(dy, a0z, -(dz * a0y));
@@ -67,4 +62,4 @@ bool sheet_face_hit(const void*, Vec4 from, Vec4 to, const SheetFace* f, be<f32>
     return true;
 }
 
-}  // namespace gowc::engine
+}

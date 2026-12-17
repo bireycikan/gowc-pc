@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: class 26's level records (slot 28 of 0x4d6190).
-// Four 0x18-byte names at payload +0x50 become named objects (or 0 if empty/"None"); the record's own
-// name is stored as "RSE_...".
 #include <cstring>
 #include <utility>
 
@@ -23,10 +20,10 @@ void swap32s(u8* p, u32 n) {
     for (u32 i = 0; i < n; ++i) swap32(p + i * 4);
 }
 
-}  // namespace
+}
 
 struct C24Named {
-    be<u32> id;     // 0x00 (type << 16) | 0x18
+    be<u32> id;     // 0x00
     be<u32> _04;    // 0x04
     be<u32> hash;   // 0x08
     be<u32> _0c;    // 0x0c
@@ -36,13 +33,13 @@ GOWC_SIZE(C24Named, 0x10);
 struct C26RecordObj {
     ObjDef def;            // 0x00
     be<u32> named[4];      // 0x10
-    be<f32> a[4];          // 0x20 payload +0xb0
-    be<f32> b[4];          // 0x30 payload +0xc0
-    be<u32> _40;           // 0x40 payload +0xd0
+    be<f32> a[4];          // 0x20
+    be<f32> b[4];          // 0x30
+    be<u32> _40;           // 0x40
     u8 _44, _45;           // 0x44
-    be<u16> _46;           // 0x46 payload +0xd6
-    be<u32> _48;           // 0x48 payload +0xd8
-    be<u32> _4c;           // 0x4c payload +0xdc
+    be<u16> _46;           // 0x46
+    be<u32> _48;           // 0x48
+    be<u32> _4c;           // 0x4c
     char recname[0x18];    // 0x50
 };
 #pragma clang diagnostic push
@@ -58,15 +55,14 @@ void c24_named_init_id(C24Named* o, u32 type) {
     o->id = (type << 16) | 0x18;
 }
 
-// @gow1 001b354c @gow1 001b36bc  (GOW2 0x2a73c4 / 0x2a79f0: src/gow2/engine/c26_record2.cpp)
+// @gow1 001b354c @gow1 001b36bc
 void c24_named_construct(C24Named* o, const char* name) {
     c24_named_init_id(o, 2);
     o->_0c = 0;
     o->hash = name_hash(name, 0);
 }
 
-// @gow1 001b2a20  the named object of a name hash: found, or made (an empty named record, type 2) and put in
-// the current frame
+// @gow1 001b2a20
 void* c24_hashed_find_or_make(u32 hash) {
     if (void* existing = find_hashed(hash)) return existing;
     auto* o = static_cast<C24Named*>(mem::alloc(sizeof(C24Named)));
@@ -136,4 +132,4 @@ ObjHdr* c26_record_load(ObjClass*, void* rec, void* payload) {
     return reinterpret_cast<ObjHdr*>(o);
 }
 
-}  // namespace gowc::engine
+}

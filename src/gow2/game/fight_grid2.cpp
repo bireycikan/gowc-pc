@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the fight grid's cell test and its site cache (GOW1:
-// src/gow1/foe/fight_grid.cpp grid_cell_blocked 0xda998). The grid's placement (0xf3478) is GOW1's code, shared in
-// src/engine/game/fight_grid_place.cpp. What GOW2 changed: the site cache (0x576b08: +0 the count, +8 {site, uses}
-// pairs, +0x104 the frame of its last change) keeps sites with a bounding sphere (+0 centre, +0xc radius) on their
-// waypoint (+0x10; +0x14 the width field), and a cell is free when the sphere reaches the cell's middle and any
-// point of the waypoint (not only the nearest) lies inside the cell.
 #include <cmath>
 
 #include "gow1/engine/frame_registry.h"
@@ -13,7 +7,7 @@
 #include "gow1/game/player.h"
 
 extern "C" {
-extern gowc::u8 g_00576b08[0x160];   // the patrol site cache (unit_inits.cpp makes its buffers)
+extern gowc::u8 g_00576b08[0x160];
 }
 
 namespace gowc::foe {
@@ -22,13 +16,11 @@ namespace {
 u32 word(const u8* p, u32 off) { return u32(*reinterpret_cast<const be<u32>*>(p + off)); }
 f32 flt(const u8* p, u32 off) { return *reinterpret_cast<const be<f32>*>(p + off); }
 f32 row(const WatchedXform* w, u32 r, u32 c) { return w->m.m[r * 4 + c]; }
-}  // namespace
+}
 
-// the site cache's change frame (GOW1: g_hero_statics +0x384)
 u32 grid_sites_changed() { return word(g_00576b08, 0x104); }
 
-// @gow2 000529b4  the first point of the site's waypoint inside the cell around `c` (frame `m`: the point's width x16
-// across rows 0 / 2, 64 up / down row 1); 0xffff when none
+// @gow2 000529b4
 u16 site_point_in_cell2(const u8* site, engine::Vec4 c, const be<f32>* m) {
     const u8* wp = ptr<u8>(word(site, 0x10));
     const u32 n = *reinterpret_cast<const be<u16>*>(ptr<u8>(word(wp, 0x20)) + 0x2e);
@@ -46,9 +38,7 @@ u16 site_point_in_cell2(const u8* site, engine::Vec4 c, const be<f32>* m) {
     return 0xffff;
 }
 
-// @gow2 000f30dc  (GOW1 grid_cell_blocked 0xda998) cell `i` blocked: no cached site whose sphere (moved with its
-// waypoint's instance when the waypoint moves) reaches the cell's middle has a waypoint point inside the cell;
-// 0 when one does
+// @gow2 000f30dc
 u32 grid_cell_blocked(const WatchedXform* w, s32 i) {
     const f32 a = f32(s64(i / 11 - 5)) * 32.0f;
     const f32 b = f32(s64(i % 11 - 5)) * 32.0f;
@@ -91,4 +81,4 @@ u32 grid_cell_blocked(const WatchedXform* w, s32 i) {
     return 1;
 }
 
-}  // namespace gowc::foe
+}

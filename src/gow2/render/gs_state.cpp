@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - gow2: class 8's GS state packets and their double-buffered copies
-// (GOW1 level_sets.cpp gs_state_template / c8_set_construct; GOW2 keeps the copies in a block at 0x7f2e6c).
 #include "gow1/engine/object.h"
 #include "gow1/engine/material_pages.h"
 #include "engine/mem/heap.h"
@@ -7,28 +5,25 @@
 #include <initializer_list>
 
 extern "C" {
-extern gowc::be<gowc::s32> g_008226d0;        // the frame's buffer parity
-extern const gowc::be<gowc::u32> g_0056b9b4[2];   // copies per buffer: 0x110 full, 0x20 bare
+extern gowc::be<gowc::s32> g_008226d0;
+extern const gowc::be<gowc::u32> g_0056b9b4[2];
 }
 
 namespace gowc::engine {
 
-u32 gs_template_build2(bool bare);   // src/engine/engine/gow2_bridge.cpp
+u32 gs_template_build2(bool bare);
 
 namespace {
-// g_material_pages (0x7f2e6c, material_pages.h): +0 full stride (0xf0), +4 cursor, +8 two buffers, +0x10 used, +0x14 most used, +0x18 end;
-// +0x1c bare stride (0x90), +0x20 cursor, +0x24 two buffers, +0x2c used, +0x30 most used, +0x34 end;
-// +0x10fc the full template, +0x1100 the bare one
 be<u32>& blk(u32 off) { return *reinterpret_cast<be<u32>*>(reinterpret_cast<u8*>(&g_material_pages) + off); }
-}  // namespace
+}
 
-// @gow2 0028139c  the GS state packet (GOW1 gs_state_template 0x18beac without the PacketTemplate header)
+// @gow2 0028139c
 u32 gs_state_template2() { return gs_template_build2(false); }
 
-// @gow2 00281ee0  the same without the DMA tag, 0x50000 for register 0x3b (GOW1 gs_state_template_bare 0x18ca24)
+// @gow2 00281ee0
 u32 gs_state_template_bare2() { return gs_template_build2(true); }
 
-// @gow2 002802ec  the frame flip: counts what the last frame used of each kind and starts this frame's buffers
+// @gow2 002802ec
 void gs_copies_flip2() {
     const s32 p = s32(g_008226d0);
     const u32 old = u32(p ^ 1);
@@ -46,8 +41,6 @@ void gs_copies_flip2() {
     blk(0x34) = cur2 + u32(blk(0x1c)) * u32(g_0056b9b4[1]);
 }
 
-// (the tail of GOW2's class 8 set constructor 0x2829d4, tagged in level_tables.cpp) the two templates and
-// two buffers of copies of each, then the first flip
 void gs_copies_init2() {
     blk(0x10fc) = gs_state_template2();
     blk(0x1100) = gs_state_template_bare2();
@@ -64,4 +57,4 @@ void gs_copies_init2() {
     gs_copies_flip2();
 }
 
-}  // namespace gowc::engine
+}

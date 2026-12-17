@@ -1,13 +1,3 @@
-"""Stand-in mock game server speaking the agent harness TCP JSON-lines protocol.
-
-Simulates all core commands (protocol section 3) and game commands (section 4)
-so host-side clients, CLI subcommands, and MCP tools can be tested without
-launching the real game executable.
-
-Usage::
-
-    python -m gowc_harness.mock_game --port 28771 --game gow1
-"""
 from __future__ import annotations
 
 import argparse
@@ -33,7 +23,6 @@ _MAX_LINE_BYTES = 1024 * 1024
 _SHOT_WIDTH = 320
 _SHOT_HEIGHT = 180
 
-# Real setting definitions from src/platform/settings.cpp
 _SETTING_DEFS: list[tuple[str, int, int, int, tuple[str, ...]]] = [
     ("Fullscreen", 0, 0, 1, ()),
     ("TextureFilter", 2, 0, 2, ()),
@@ -89,7 +78,7 @@ _STRUCT_FORMATS: dict[str, str] = {
 
 
 class _CommandError(Exception):
-    """Internal error converted into an ``{"ok": false, "error": ...}`` reply."""
+    pass
 
 
 def _parse_int(value: Any, name: str) -> int:
@@ -134,7 +123,6 @@ def _parse_bool(value: Any, name: str) -> bool:
 
 
 def _make_bmp_32(width: int, height: int, frame: int) -> bytes:
-    """Build a valid 32-bit uncompressed bottom-up BGRA BMP image."""
     blue = (frame * 17 + 40) & 0xFF
     pixel_size = width * height * 4
     file_size = 54 + pixel_size
@@ -142,20 +130,19 @@ def _make_bmp_32(width: int, height: int, frame: int) -> bytes:
     file_header = struct.pack("<2sIHHI", b"BM", file_size, 0, 0, 54)
     info_header = struct.pack(
         "<IiiHHIIiiII",
-        40,          # biSize
-        width,       # biWidth
-        height,      # biHeight (positive = bottom-up)
-        1,           # biPlanes
-        32,          # biBitCount
-        0,           # biCompression = BI_RGB
-        pixel_size,  # biSizeImage
-        2835,        # biXPelsPerMeter
-        2835,        # biYPelsPerMeter
-        0,           # biClrUsed
-        0,           # biClrImportant
+        40,
+        width,
+        height,
+        1,
+        32,
+        0,
+        pixel_size,
+        2835,
+        2835,
+        0,
+        0,
     )
 
-    # Precompute red gradient across x once, then emit rows bottom-up.
     xs = [(x * 255) // max(1, width - 1) for x in range(width)]
     rows = bytearray()
     for y in range(height - 1, -1, -1):
@@ -173,8 +160,6 @@ def _make_bmp_32(width: int, height: int, frame: int) -> bytes:
 
 
 class MockGame:
-    """In-process mock game server implementing the agent harness protocol."""
-
     def __init__(
         self,
         port: int = 0,
@@ -213,8 +198,6 @@ class MockGame:
         self._stop_event = threading.Event()
         self._started = False
 
-        # Timing & simulation state
-        # Real GOWC_HARNESS_PAUSED increments tick to 1 before parking.
         self._start_time: float = time.monotonic()
         self._tick: int = 1 if paused else 0
         self._frame: int = 0
@@ -223,7 +206,6 @@ class MockGame:
         self._step_budget: int = 0
         self._frame_times: deque[float] = deque()
 
-        # Input & pad state
         self._script_only: bool = False
         self.pad_scripts: list[dict[str, Any]] = []
         self._active_pad_scripts: list[str] = []
@@ -238,7 +220,6 @@ class MockGame:
         }
         self._xpad_steps: int = 0
 
-        # Window & settings
         self._settings: dict[str, int] = {
             name: default for name, default, _, _, _ in _SETTING_DEFS
         }
@@ -247,7 +228,6 @@ class MockGame:
         self._fullscreen: bool = bool(self._settings["Fullscreen"])
         self._focused: bool = True
 
-        # Debug variables
         self._vars: dict[str, dict[str, Any]] = {
             "fixed_step": {
                 "name": "fixed_step",
@@ -282,15 +262,12 @@ class MockGame:
                 "help": "keep the hero's magic full",
             }
 
-        # Fake 64 KiB memory region at MEM_BASE (0x20000000)
         self.memory: bytearray = bytearray(MEM_SIZE)
 
-        # Log ring buffer
         self._logs: list[dict[str, Any]] = []
         self._next_log_seq: int = 1
         self._add_log_unlocked(f"mock {game} harness initialized")
 
-        # Game state (section 4)
         self._level: str = "Aegean01" if game == "gow1" else "Rhodes01"
         self._zone: str = "" if game == "gow1" else "Rhod10"
         self._flow_state: int = 11
@@ -341,7 +318,6 @@ class MockGame:
         }
         self._global_vars: dict[str, Any] = {}
 
-        # Networking threads & sockets
         self._server_sock: socket.socket | None = None
         self._accept_thread: threading.Thread | None = None
         self._ticker_thread: threading.Thread | None = None
@@ -349,7 +325,6 @@ class MockGame:
         self._client_threads: list[threading.Thread] = []
         self.exit_code: int | None = None
 
-        # Command registry: name -> (where, help, handler)
         self._commands: dict[
             str, tuple[str, str, Callable[[dict[str, Any]], dict[str, Any]]]
         ] = {
@@ -432,10 +407,7 @@ class MockGame:
                     self._cmd_give_item,
                 )
 
-    # ------------------------------------------------------------ lifecycle
-
     def start(self) -> MockGame:
-        """Bind the TCP listener and start the background threads."""
         if self._started:
             return self
         self._stop_event.clear()
@@ -466,7 +438,6 @@ class MockGame:
         return self
 
     def stop(self) -> None:
-        """Stop the server, close all sockets, and join background threads."""
         self._stop_event.set()
         with self._cond:
             self._cond.notify_all()
@@ -504,11 +475,9 @@ class MockGame:
         self._started = False
 
     def is_running(self) -> bool:
-        """Return True while the mock server is accepting connections."""
         return self._started and not self._stop_event.is_set()
 
     def add_log(self, text: str) -> int:
-        """Append a log line and return its assigned sequence number."""
         with self._lock:
             return self._add_log_unlocked(text)
 
@@ -526,8 +495,6 @@ class MockGame:
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
         self.stop()
 
-    # ------------------------------------------------------------ threads
-
     def set_mock_timings(
         self,
         *,
@@ -537,7 +504,6 @@ class MockGame:
         gpu_ms: float | None = None,
         jitter_ms: float | None = None,
     ) -> None:
-        """Configure deterministic synthetic per-frame timings for benchmark tests."""
         with self._lock:
             if frame_ms is not None:
                 self._mock_frame_ms = float(frame_ms)
@@ -598,7 +564,6 @@ class MockGame:
         spin_ms = max(0.0, float(self._vars["bench_spin_us"]["value"]) / 1000.0)
         if self._last_flip_t is not None:
             if self._mock_frame_ms is not None:
-                # Deterministic sawtooth jitter in [-jitter_ms, +jitter_ms] when configured
                 j = 0.0
                 if self._mock_jitter_ms > 0.0:
                     phase = ((self._mock_sample_seq % 5) - 2) / 2.0
@@ -777,7 +742,7 @@ class MockGame:
             if has_id:
                 reply["id"] = req_id
             return reply, False
-        except Exception as exc:  # pragma: no cover - defensive guard
+        except Exception as exc:
             reply = {"ok": False, "error": f"internal error: {exc}"}
             if has_id:
                 reply["id"] = req_id
@@ -789,8 +754,6 @@ class MockGame:
         reply["ok"] = True
         reply.update(result)
         return reply, cmd == "quit"
-
-    # ------------------------------------------------------------ core commands
 
     def _cmd_ping(self, _req: dict[str, Any]) -> dict[str, Any]:
         return {"pong": True}
@@ -1019,7 +982,6 @@ class MockGame:
         deadline = time.monotonic() + timeout_ms / 1000.0
         with self._cond:
             if self._paused:
-                # Protocol: while paused, let ticks through until a frame is shown, then park again.
                 self._parked = False
                 self._step_budget += 1
                 self._cond.notify_all()
@@ -1693,8 +1655,6 @@ class MockGame:
         self.exit_code = code
         return {"code": code}
 
-    # ------------------------------------------------------------ game commands
-
     def _cmd_game_state(self, _req: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             ready = (
@@ -2142,7 +2102,6 @@ class MockGame:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run ``MockGame`` in the foreground until Ctrl-C or a ``quit`` command."""
     parser = argparse.ArgumentParser(
         prog="python -m gowc_harness.mock_game",
         description="Run the mock God of War Collection PC agent harness server.",

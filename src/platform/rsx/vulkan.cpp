@@ -1,11 +1,3 @@
-// SuperMedo God of War Collection PC - Linux PC feature (no PS3 counterpart):
-// Shader-Hybrid Native Vulkan 1.3 RSX Renderer.
-//
-// Keeps the existing RSX->HLSL vertex/fragment translators (vp.cpp, fp.cpp) and compiles
-// their HLSL directly to Vulkan 1.2 SPIR-V via libshaderc_shared.so.1, then renders
-// natively on Vulkan 1.3 (dynamic rendering) via libvulkan.so.1 with zero Wine/Proton.
-// Supports both windowed presentation (SDL3 Vulkan surface) and offscreen GPU rendering
-// (GOWC_VK_OFFSCREEN=1) with BMP screenshot readback (GOWC_SHOT / GOWC_SHOT_EVERY).
 #ifndef _WIN32
 
 #include <algorithm>
@@ -49,9 +41,9 @@ namespace {
 using namespace gowc::rsx::vk;
 
 constexpr int FRAMES = 3;
-constexpr uint64_t ARENA = 96ull << 20;       // per-frame upload ring bytes
-constexpr uint64_t GEO_SIZE = 128ull << 20;   // persistent index cache bytes
-constexpr uint32_t NTEX = 20;                 // t0..15 fragment, t16..19 vertex
+constexpr uint64_t ARENA = 96ull << 20;
+constexpr uint64_t GEO_SIZE = 128ull << 20;
+constexpr uint32_t NTEX = 20;
 
 inline uint32_t reg(uint32_t m) { return regs[m >> 2]; }
 inline float regf(uint32_t m) { float f; uint32_t v = regs[m >> 2]; std::memcpy(&f, &v, 4); return f; }
@@ -111,8 +103,8 @@ struct GpuBuffer {
 
 struct Surface {
     GpuImage res;
-    VkImageView depth_srv = 0;    // depth-only view for shader sampling
-    VkImageView stencil_srv = 0;  // stencil-only view for depth_as_color
+    VkImageView depth_srv = 0;
+    VkImageView stencil_srv = 0;
     uint32_t addr = 0, pitch = 0, w = 0, h = 0;
     uint32_t rsx_fmt = 0;
     bool depth = false;
@@ -122,12 +114,9 @@ struct Surface {
     uint32_t gw = 0, gh = 0;
     float scale = 1.0f;
     uint32_t made_at = 1;
-    // Z24S8 -> B8G8R8A8 packed depth+stencil color view
     GpuImage as_color;
     uint64_t as_color_serial = ~0ull;
-    // Feedback loop copy
     GpuImage fb_copy;
-    // A8R8G8B8 bit reinterpretation (0 = Y16_X16_FLOAT, 1 = X32_FLOAT)
     struct Reinterp {
         GpuImage res;
         VkImageView srv = 0;
@@ -355,7 +344,6 @@ private:
     VkFormat fmt_d24s8 = VK_FORMAT_D24_UNORM_S8_UINT;
     VkFormat fmt_d16 = VK_FORMAT_D16_UNORM;
 
-    // Presentation (windowed swapchain OR offscreen target)
     bool windowed = false;
     VkSurfaceKHR surface = 0;
     VkSwapchainKHR swapchain = 0;
@@ -369,9 +357,8 @@ private:
     std::vector<VkImageLayout> swap_layouts;
     std::vector<VkSemaphore> swap_sem_done;
     VkSemaphore sem_avail[FRAMES]{};
-    GpuImage offscreen_target;   // used when !windowed
+    GpuImage offscreen_target;
 
-    // Per-frame command/descriptor/sync state
     VkCommandPool cmd_pool[FRAMES]{};
     VkCommandBuffer cmd[FRAMES]{};
     VkFence frame_fence[FRAMES]{};
@@ -384,7 +371,6 @@ private:
     uint64_t frame_serial = 1;
     uint64_t draw_serial = 0;
 
-    // Upload arena (3 * ARENA) & persistent index cache
     GpuBuffer upload;
     uint64_t upload_pos = 0;
     GpuBuffer geo;
@@ -392,7 +378,6 @@ private:
     struct IdxEntry { uint64_t hash, off; uint32_t count, vmin, vmax; };
     std::unordered_map<uint64_t, IdxEntry> idx_cache;
 
-    // Layouts & utility pipelines
     VkPipelineCache pipe_cache = 0;
     VkDescriptorSetLayout rsx_set0 = 0, rsx_set1 = 0;
     VkPipelineLayout rsx_layout = 0;
@@ -401,7 +386,6 @@ private:
     VkPipeline blit_pso = 0, fxaa_pso = 0, ov_pso = 0, icon_pso = 0, z2c_pso = 0, reint_pso[2]{};
     VkSampler linear_sampler = 0, nearest_sampler = 0;
 
-    // Null textures (1D, 2D, 3D, Cube) & PC overlay resources
     GpuImage null_img[4];
     GpuImage mem_display;
     GpuImage icon_page[platform::overlay::kAtlasPages];
@@ -409,7 +393,6 @@ private:
     GpuImage ov_tex;
     std::vector<uint32_t> ov_px;
 
-    // RSX state
     uint32_t vp_ucode[2048]{};
     uint32_t vp_load = 0, vp_word = 0, const_load = 0;
     float vconst[468][4]{};
@@ -421,7 +404,6 @@ private:
     std::vector<DrawRange> ranges;
     std::vector<uint32_t> inline_words, inline_indices, idx;
 
-    // Bound targets
     Surface* bound_color[4]{};
     Surface* bound_depth = nullptr;
     uint32_t bound_count = 0, bound_w = 0, bound_h = 0, bound_lw = 0, bound_lh = 0;
@@ -430,7 +412,6 @@ private:
     std::unordered_map<uint64_t, Texture> textures;
     std::unordered_map<uint64_t, VkSampler> samplers;
 
-    // Shaders & PSOs
     fs::path cache_dir;
     std::unordered_map<uint64_t, ShaderEntry> vs_cache, ps_cache;
     std::unordered_map<uint64_t, uint64_t> vp_text_hash, fp_text_hash;
@@ -438,7 +419,6 @@ private:
     std::set<uint64_t> failed_shaders, pso_failed;
     std::unordered_map<uint64_t, VkPipeline> psos;
 
-    // Async shader compile workers
     struct CompileJob { uint64_t hash; std::string hlsl; bool vertex; std::string name; fs::path path; };
     struct CompileDone { uint64_t hash; bool vertex; bool ok; std::vector<uint8_t> spv; std::string err; };
     std::mutex cj_mx;
@@ -449,13 +429,11 @@ private:
     std::set<uint64_t> cj_pending;
     bool cj_async = false;
 
-    // Stats & graveyard
     uint32_t st_draws = 0, st_clears = 0, st_tex = 0, st_compiles = 0, st_skipped = 0, st_waiting = 0;
     std::vector<GarbageItem> graveyard;
     struct Readback { GpuBuffer buf; uint64_t serial; uint32_t addr, pitch, w, h, bpp, unit; };
     std::vector<Readback> readbacks;
 
-    // ---------------------------------------------------------------- helpers
     uint32_t find_memory(uint32_t type_bits, VkFlags req) const {
         for (uint32_t i = 0; i < mem_props.memoryTypeCount; i++) {
             if ((type_bits & (1u << i)) && (mem_props.memoryTypes[i].propertyFlags & req) == req)
@@ -705,13 +683,11 @@ private:
         return v.AllocateDescriptorSets(dev, &ai, out) == VK_SUCCESS;
     }
 
-    // ---------------------------------------------------------------- init
     bool init() {
         if (!shaderc::api().ok) {
             gowc::log("[vulkan] libshaderc_shared.so.1 unavailable\n");
             return false;
         }
-        // Try creating an SDL3 window unless offscreen/headless was requested
         const bool want_window = platform::window::create(1280, 720);
         PFN_vkGetInstanceProcAddr gipa = nullptr;
         if (want_window) {
@@ -753,7 +729,6 @@ private:
             }
         }
 
-        // Enumerate physical devices: prefer discrete GPU (e.g. RADV RX 6800/6900 XT) unless GOWC_VK_CPU=1
         uint32_t ndev = 0;
         v.EnumeratePhysicalDevices(inst, &ndev, nullptr);
         if (!ndev) { gowc::log("[vulkan] no Vulkan physical devices\n"); return false; }
@@ -805,7 +780,7 @@ private:
         v.GetPhysicalDeviceFeatures(phys, &avail);
         dev_feats = {};
         if (avail.independentBlend) dev_feats.independentBlend = VK_TRUE;
-        if (avail.geometryShader) dev_feats.geometryShader = VK_TRUE;   // required for SV_PrimitiveID in fragment shaders
+        if (avail.geometryShader) dev_feats.geometryShader = VK_TRUE;
         if (avail.samplerAnisotropy) dev_feats.samplerAnisotropy = VK_TRUE;
         if (avail.textureCompressionBC) dev_feats.textureCompressionBC = VK_TRUE;
         if (avail.shaderClipDistance) dev_feats.shaderClipDistance = VK_TRUE;
@@ -814,7 +789,6 @@ private:
         if (avail.fullDrawIndexUint32) dev_feats.fullDrawIndexUint32 = VK_TRUE;
         if (avail.logicOp) dev_feats.logicOp = VK_TRUE;
 
-        // Probe depth-stencil formats (AMD RADV uses D32_SFLOAT_S8_UINT instead of D24_UNORM_S8_UINT)
         auto supports_ds = [&](VkFormat f) {
             VkFormatProperties fp{};
             v.GetPhysicalDeviceFormatProperties(phys, f, &fp);
@@ -853,7 +827,6 @@ private:
         VkPipelineCacheCreateInfo pcci{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO, nullptr, 0, 0, nullptr};
         v.CreatePipelineCache(dev, &pcci, nullptr, &pipe_cache);
 
-        // Command pools, buffers, fences, semaphores, descriptor pools
         for (int i = 0; i < FRAMES; i++) {
             VkCommandPoolCreateInfo cp{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, nullptr, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, qfam};
             if (v.CreateCommandPool(dev, &cp, nullptr, &cmd_pool[i]) != VK_SUCCESS) return false;
@@ -873,7 +846,6 @@ private:
             if (v.CreateDescriptorPool(dev, &dp, nullptr, &desc_pool[i]) != VK_SUCCESS) return false;
         }
 
-        // Upload & index cache buffers
         if (!create_buffer(upload, ARENA * FRAMES,
                            VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT |
                            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
@@ -890,7 +862,6 @@ private:
         if (!create_layouts()) return false;
         if (!create_utility_pipelines()) return false;
 
-        // Present target (swapchain or offscreen)
         platform::window::client_size(win_w, win_h);
         if (!win_w) win_w = 1280;
         if (!win_h) win_h = 720;
@@ -910,7 +881,6 @@ private:
             }
         }
 
-        // Create null dummy textures (1D, 2D, 3D, Cube) and transition them to SHADER_READ_ONLY
         begin_cmd();
         if (!create_image(null_img[0], VK_IMAGE_TYPE_1D, VK_IMAGE_VIEW_TYPE_1D, VK_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1, 1,
                           VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_COLOR_BIT)) return false;
@@ -929,7 +899,6 @@ private:
             barrier(null_img[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
 
-        // Shader disk cache directory (in build/ or next to exe, never touching ~/.local/share/gowc-pc)
         const char* cenv = std::getenv("GOWC_VK_SHADER_CACHE");
         cache_dir = (cenv && *cenv) ? fs::path(cenv) : (fs::path(gowc::linux_compat::exe_dir()) / "vk_shader_cache");
         std::error_code ec;
@@ -940,7 +909,6 @@ private:
     }
 
     bool create_layouts() {
-        // Set 0: b0..b2 (0..2), t0..t19 (10..29), s0..s35 (40..75)
         std::vector<VkDescriptorSetLayoutBinding> b0;
         for (uint32_t i = 0; i < 3; i++)
             b0.push_back({shaderc::kBaseBuffer + i, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_ALL_GRAPHICS, nullptr});
@@ -951,7 +919,6 @@ private:
         VkDescriptorSetLayoutCreateInfo ci0{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, nullptr, 0, uint32_t(b0.size()), b0.data()};
         if (v.CreateDescriptorSetLayout(dev, &ci0, nullptr, &rsx_set0) != VK_SUCCESS) return false;
 
-        // Set 1: vbuf ByteAddressBuffer (t0, space1 -> binding 10 STORAGE_BUFFER)
         VkDescriptorSetLayoutBinding b1{shaderc::kBaseTexture + 0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_VERTEX_BIT, nullptr};
         VkDescriptorSetLayoutCreateInfo ci1{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, nullptr, 0, 1, &b1};
         if (v.CreateDescriptorSetLayout(dev, &ci1, nullptr, &rsx_set1) != VK_SUCCESS) return false;
@@ -960,7 +927,6 @@ private:
         VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 2, sets, 0, nullptr};
         if (v.CreatePipelineLayout(dev, &pl, nullptr, &rsx_layout) != VK_SUCCESS) return false;
 
-        // Utility layout: b0 (0), t0 (10), t1 (11), s0 (40)
         VkDescriptorSetLayoutBinding ub[4] = {
             {shaderc::kBaseBuffer + 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_ALL_GRAPHICS, nullptr},
             {shaderc::kBaseTexture + 0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr},
@@ -972,7 +938,6 @@ private:
         VkPipelineLayoutCreateInfo upl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 1, &util_set0, 0, nullptr};
         if (v.CreatePipelineLayout(dev, &upl, nullptr, &util_layout) != VK_SUCCESS) return false;
 
-        // Default linear & nearest samplers
         VkSamplerCreateInfo sc{};
         sc.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
         sc.magFilter = VK_FILTER_LINEAR; sc.minFilter = VK_FILTER_LINEAR; sc.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
@@ -1263,7 +1228,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return true;
     }
 
-    // ---------------------------------------------------------------- surfaces
     static VkFormat rsx_color_format(uint32_t f) {
         switch (f) {
         case 1: case 2: return VK_FORMAT_A1R5G5B5_UNORM_PACK16;
@@ -1332,7 +1296,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             create_image(s.res, VK_IMAGE_TYPE_2D, VK_IMAGE_VIEW_TYPE_2D, df, s.w, s.h, 1, 1, 1,
                          VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
                          VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, asp);
-            // Depth-only view for shader sampling
             VkImageViewCreateInfo dvi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, nullptr, 0, s.res.img, VK_IMAGE_VIEW_TYPE_2D, df,
                                       {VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R},
                                       {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1}};
@@ -1406,13 +1369,11 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return true;
     }
 
-    // ---------------------------------------------------------------- utility passes
     void run_util_pass(GpuImage& dst, VkPipeline pipe, const float* cb4, VkImageView t0, VkImageView t1, VkSampler smp,
                        uint32_t dw, uint32_t dh, bool clear_black = false, const VkRect2D* sc_override = nullptr,
                        bool load_dst = false) {
         end_rendering();
         begin_cmd();
-        // Allocate descriptors & constant buffer BEFORE barrier/CmdBeginRendering so any flush_and_wait() is safe
         VkDescriptorSet ds = 0;
         if (pipe && t0) {
             if (upload_pos + 256 > ARENA) flush_and_wait();
@@ -1449,7 +1410,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (pipe && t0 && ds) {
             v.CmdBindPipeline(cmd[frame], VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
             v.CmdBindDescriptorSets(cmd[frame], VK_PIPELINE_BIND_POINT_GRAPHICS, util_layout, 0, 1, &ds, 0, nullptr);
-            // Negative viewport height keeps D3D12 NDC Y-up convention for all utility shaders too!
             VkViewport vp{0.0f, float(dh), float(dw), -float(dh), 0.0f, 1.0f};
             VkRect2D sc = sc_override ? *sc_override : VkRect2D{{0, 0}, {dw, dh}};
             v.CmdSetViewport(cmd[frame], 0, 1, &vp);
@@ -1500,7 +1460,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         const int n = platform::overlay::icon_quads(int(pw), int(ph), q, 64);
         if (n <= 0 || !icon_pso) return;
 
-        // Pre-allocate all descriptor sets in a single batch + reserve upload arena BEFORE CmdBeginRendering
         const uint64_t need = uint64_t(n) * 256 + 256;
         if (upload_pos + need > ARENA) flush_and_wait();
         VkDescriptorSetLayout layouts[64];
@@ -1666,7 +1625,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return s.fb_copy.view;
     }
 
-    // ---------------------------------------------------------------- clear
     void clear(uint32_t mask) {
         if (!bind_targets()) return;
         st_clears++;
@@ -1715,7 +1673,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         v.CmdClearAttachments(cmd[frame], natts, atts, 1, &cr);
     }
 
-    // ---------------------------------------------------------------- shaders
     void compile_worker() {
         gowc::linux_compat::set_thread_name("vk shaderc");
         for (;;) {
@@ -1824,7 +1781,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return &cache.emplace(text_hash, std::move(e)).first->second;
     }
 
-    // ---------------------------------------------------------------- fixed-function translators
     static VkBlendFactor blend_factor(uint32_t f, bool alpha) {
         switch (f) {
         case 0: return VK_BLEND_FACTOR_ZERO;
@@ -1879,7 +1835,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return VK_STENCIL_OP_KEEP;
     }
 
-    // ---------------------------------------------------------------- textures & samplers
     bool texture_unchanged(Texture& tx, uint32_t size) {
         if (!g_tex_hash) return true;
         if (tx.checked_frame == frame_serial && tx.checked_copy == g_copy_serial) return true;
@@ -1957,7 +1912,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         begin_cmd();
         barrier(tx.res, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
-        // Upload all subresources (layer-major, then mip, matching decode_texture())
         uint32_t sub_idx = 0;
         for (uint32_t layer = 0; layer < dt.layers; layer++) {
             for (uint32_t mip = 0; mip < dt.mips; mip++, sub_idx++) {
@@ -2050,7 +2004,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return get_sampler(s);
     }
 
-    // ---------------------------------------------------------------- geometry helpers
     void gather_indices(uint32_t ia, bool i16, bool restart_on, uint32_t restart) {
         size_t total = 0;
         for (auto& r : ranges) total += r.count;
@@ -2100,7 +2053,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         return {{x0, y0}, {uint32_t(x1 - x0), uint32_t(y1 - y0)}};
     }
 
-    // ---------------------------------------------------------------- draw
     struct DrawCB {
         uint32_t attr[16][4];
         float attr_default[16][4];
@@ -2186,7 +2138,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         draw_serial++;
         st_draws++;
 
-        // ---- programs
         compile_drain();
         bool waiting = false;
         uint32_t start = reg(M_TRANSFORM_PROGRAM_START);
@@ -2213,7 +2164,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             uint32_t b = M_TEXTURE + 0x20 * i, f = reg(b + 4);
             if (!(reg(b + 0xC) >> 31)) continue;
             fkey.tex_dim[i] = uint8_t(((f >> 2) & 1) ? 4 : ((f >> 4) & 0xf));
-            const uint32_t filt = reg(b + 0x14);   // (issue #75) the convolution filter: fp.cpp tex
+            const uint32_t filt = reg(b + 0x14);
             if (((filt >> 16) & 0xff) == 7 || ((filt >> 24) & 0xf) == 4) fkey.conv_mask = uint16_t(fkey.conv_mask | 1u << i);
         }
         fkey.ctrl = reg(M_SHADER_CONTROL) & 0xff4e;
@@ -2237,7 +2188,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (waiting || !vsb || !psb) { st_waiting++; return; }
         const FpProgram& fpm = fp_meta[fph];
 
-        // ---- topology & indices
         VkPrimitiveTopology topo;
         bool convert = false;
         switch (prim) {
@@ -2250,8 +2200,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         default: topo = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; convert = true; break;
         }
 
-        // several DRAW_ARRAYS ranges are one vertex stream on the RSX (the particle builder cuts a triangle list into
-        // 256-vertex ranges, splitting triangles): they are drawn as one index list of the vertex numbers
         idx.clear();
         const bool arrays_idx = !indexed && inline_indices.empty() && inline_words.empty() && ranges.size() > 1;
         bool use_index = indexed || !inline_indices.empty() || convert || arrays_idx;
@@ -2301,7 +2249,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             for (auto& r : ranges) { vmin = std::min(vmin, r.first); vmax = std::max(vmax, r.first + r.count - 1); vcount += r.count; }
         }
 
-        // ---- vertex data (raw guest bytes)
         DrawCB cb{};
         uint32_t base_off = reg(M_VERTEX_BASE_OFFSET), base_idx = reg(M_VERTEX_BASE_INDEX);
         uint32_t freq_ops = reg(M_FREQUENCY_DIVIDER);
@@ -2375,7 +2322,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cb.misc[0] = (origin_bottom() ? 1u : 0u) | ((reg(M_TWO_SIDE_LIGHT) & 1) << 1) | (((win >> 16) & 1) ? 0 : 4) | (((win >> 12) & 1) ? 8 : 0) |
                      ((reg(M_SHADER_PACKER) & 1) && bound_color[0] &&
                       (bound_color[0]->res.fmt == VK_FORMAT_B8G8R8A8_UNORM || bound_color[0]->res.fmt == VK_FORMAT_R8G8B8A8_UNORM) ? 16 : 0);
-        // PC (issue #41): additive blends into 8-bit targets get half-level dithering (matches d3d12.cpp)
         static const bool blend_dither = [] { const char* e = std::getenv("GOWC_BLEND_DITHER"); return !e || *e != '0'; }();
         if (blend_dither && (reg(M_BLEND_ENABLE) & 1) && !(cb.misc[0] & 16) && bound_color[0] &&
             (bound_color[0]->res.fmt == VK_FORMAT_B8G8R8A8_UNORM || bound_color[0]->res.fmt == VK_FORMAT_R8G8B8A8_UNORM)) {
@@ -2393,7 +2339,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         cb.misc_f[0] = (reg(M_ALPHA_REF) & 0xff) / 255.0f;
         cb.misc_f[1] = regf(M_FOG_PARAMS); cb.misc_f[2] = regf(M_FOG_PARAMS + 4); cb.misc_f[3] = float(reg(M_FOG_MODE));
 
-        // ---- textures & samplers (may flush/upload BEFORE we allocate draw descriptors)
         VkImageView tex_views[NTEX];
         VkSampler smp_frag[16], smp_vtx[4], smp_cmp[16];
         for (uint32_t i = 0; i < 16; i++) {
@@ -2417,7 +2362,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         }
         for (uint32_t i = 0; i < 4; i++) { tex_views[16 + i] = null_img[1].view; smp_vtx[i] = nearest_sampler; }
 
-        // ---- PSO key
         PsoKey pk{};
         std::memset(&pk, 0, sizeof pk);
         pk.vs_hash = vs_text; pk.ps_hash = ps_text;
@@ -2464,7 +2408,7 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
                 st.compareOp = cmp_op(func);
                 st.compareMask = fmask & 0xff;
                 st.writeMask = wmask & 0xff;
-                st.reference = 0;   // dynamic
+                st.reference = 0;
             };
             fill_st(pk.st_front, reg(M_STENCIL_FAIL), reg(M_STENCIL_ZFAIL), reg(M_STENCIL_ZPASS), reg(M_STENCIL_FUNC), reg(M_STENCIL_FMASK), reg(M_STENCIL_MASK));
             if (reg(M_TWO_SIDED_STENCIL) & 1)
@@ -2477,7 +2421,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         VkPipeline pipe = get_pso(pk, vsb->mod, psb->mod);
         if (!pipe) return;
 
-        // ---- reserve upload arena + allocate descriptors (Set 0 + Set 1) BEFORE writing buffers
         uint64_t need = sizeof vconst + sizeof cb + 4096 + fpm.const_offsets.size() * 16 + vsize + idx.size() * 4 + 4096;
         if (upload_pos + need > ARENA) flush_and_wait();
         VkDescriptorSet sets[2] = {};
@@ -2516,7 +2459,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
             std::memcpy(ia.cpu, idx.data(), idx.size() * 4);
         }
 
-        // ---- descriptors (Set 0 + Set 1)
         VkDescriptorBufferInfo ubos[3] = {
             {upload.buf, vconst_off, sizeof vconst},
             {upload.buf, cba.off, sizeof cb},
@@ -2537,12 +2479,10 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         ws[3] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, sets[1], shaderc::kBaseTexture, 0, 1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &vb_info, nullptr};
         v.UpdateDescriptorSets(dev, 4, ws, 0, nullptr);
 
-        // ---- record draw
         begin_rendering_targets();
         v.CmdBindPipeline(cmd[frame], VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
         v.CmdBindDescriptorSets(cmd[frame], VK_PIPELINE_BIND_POINT_GRAPHICS, rsx_layout, 0, 2, sets, 0, nullptr);
 
-        // Negative viewport height aligns D3D12 clip-space (+Y up) 1:1 with Vulkan framebuffer (+Y down)!
         VkViewport vp{0.0f, float(bound_h), float(bound_w), -float(bound_h), 0.0f, 1.0f};
         VkRect2D sc = scissor_rect();
         v.CmdSetViewport(cmd[frame], 0, 1, &vp);
@@ -2571,7 +2511,6 @@ float4 ps_x32f(float4 p : SV_Position) : SV_Target { return float4(asfloat(word(
         if (bound_depth) bound_depth->last_write = draw_serial;
     }
 
-    // ---------------------------------------------------------------- readbacks & screenshots
     void queue_readbacks() {
         for (auto& [k, sf] : surfaces) {
             if (sf.depth || sf.scale != 1.0f || is_local(sf.addr) || sf.last_write <= sf.rb_serial || uint64_t(sf.w) * sf.h > 512 * 512) continue;
@@ -2654,7 +2593,6 @@ void VulkanBackend::flip(uint32_t id) {
     finish_readbacks();
     queue_readbacks();
 
-    // Frame stats & [perf] log
     {
         uint64_t n = g.flip_count.load() + 1;
         if (n <= 5 || (n & (n - 1)) == 0 || st_compiles || st_waiting)
@@ -2687,7 +2625,6 @@ void VulkanBackend::flip(uint32_t id) {
         st_draws = st_clears = st_tex = st_compiles = st_skipped = st_waiting = 0;
     }
 
-    // Locate display surface (GPU surface pool or CPU guest memory fallback for movies/splash)
     DisplayBuffer db = g.display[id & 7];
     uint32_t addr = g_mem.local + db.offset;
     VkImageView srv = 0;
@@ -2718,7 +2655,6 @@ void VulkanBackend::flip(uint32_t id) {
         }
     }
 
-    // Acquire destination image (swapchain or offscreen target)
     uint32_t img_idx = 0;
     bool using_swap = false;
     if (windowed) {
@@ -2759,7 +2695,6 @@ void VulkanBackend::flip(uint32_t id) {
         dst_layout = &offscreen_target.layout;
     }
 
-    // Optional GOWC_SHOT=frame[:count] / GOWC_SHOT_EVERY=N diagnostic BMP capture
     static const uint64_t shot_at = [] { const char* e = std::getenv("GOWC_SHOT"); return e ? std::strtoull(e, nullptr, 10) : 0ull; }();
     static const uint64_t shot_n = [] { const char* e = std::getenv("GOWC_SHOT"); const char* c = e ? std::strchr(e, ':') : nullptr; return c ? std::max<uint64_t>(1, std::strtoull(c + 1, nullptr, 10)) : 1ull; }();
     static const uint64_t shot_every = [] { const char* e = std::getenv("GOWC_SHOT_EVERY"); return e ? std::strtoull(e, nullptr, 10) : 0ull; }();
@@ -2767,7 +2702,6 @@ void VulkanBackend::flip(uint32_t id) {
     const bool want_shot = can_present && ((shot_at && fn >= shot_at && fn < shot_at + shot_n) || (shot_every && fn % shot_every == 0));
 
     if (can_present) {
-        // Letterboxed present blit clipped to exact letterbox rect (issue #53: clean ultrawide bars)
         float sa = g.display_aspect.load(), wa = float(win_w) / float(std::max(1u, win_h));
         float w = 2.0f, h = 2.0f;
         if (wa > sa) w = 2.0f * sa / wa; else h = 2.0f * wa / sa;
@@ -2785,7 +2719,6 @@ void VulkanBackend::flip(uint32_t id) {
         *dst_layout = dst_wrap.layout;
     }
 
-    // Submit & present (with spec-clean sem_avail -> readback -> swap_sem_done ordering for windowed shots)
     bool waited_avail = false;
     if (want_shot && (!using_swap || swap_can_transfer_src)) {
         if (using_swap) {
@@ -2837,10 +2770,9 @@ void VulkanBackend::flip(uint32_t id) {
             if (ww && wh) recreate_swapchain(ww, wh);
         }
     } else if (windowed) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(8));   // minimized / no swapchain: avoid busy-spin
+        std::this_thread::sleep_for(std::chrono::milliseconds(8));
     }
 
-    // Advance to next frame slot & wait on its fence
     frame = (frame + 1) % FRAMES;
     v.WaitForFences(dev, 1, &frame_fence[frame], VK_TRUE, ~0ull);
     v.ResetCommandPool(dev, cmd_pool[frame], 0);
@@ -2852,7 +2784,7 @@ void VulkanBackend::flip(uint32_t id) {
     collect_graveyard();
 }
 
-}  // namespace
+}
 
 Backend* create_vulkan_backend() {
     auto* b = new VulkanBackend;
@@ -2862,5 +2794,5 @@ Backend* create_vulkan_backend() {
     return create_null_backend();
 }
 
-}  // namespace gowc::rsx
+}
 #endif

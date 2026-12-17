@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - Linux POSIX compatibility helpers (included only when !_WIN32).
 #pragma once
 #ifndef _WIN32
 
@@ -34,8 +33,6 @@ inline void set_thread_name(const char* name) {
     ::pthread_setname_np(::pthread_self(), short_name);
 }
 
-// Resolve a slash-separated relative path under `root` on case-sensitive Linux filesystems.
-// Tries exact match first (fast path); if missing, scans each path segment case-insensitively.
 inline std::filesystem::path resolve_case_insensitive(const std::filesystem::path& root, const std::string& rel) {
     namespace fs = std::filesystem;
     fs::path exact = root / fs::path(rel);
@@ -73,9 +70,8 @@ inline std::filesystem::path resolve_case_insensitive(const std::filesystem::pat
     return cur;
 }
 
-}  // namespace gowc::linux_compat
+}
 
-// Portable Windows Virtual-Key and XInput constants used by input_bindings.cpp, pad.cpp, pc_menu.cpp.
 #ifndef VK_LBUTTON
 #define VK_LBUTTON   0x01
 #define VK_RBUTTON   0x02
@@ -162,4 +158,4 @@ inline std::filesystem::path resolve_case_insensitive(const std::filesystem::pat
 #define _strnicmp ::strncasecmp
 #endif
 
-#endif  // !_WIN32
+#endif

@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the game's log output (see log.h).
 #include "gow1/core/log.h"
 
 #include <cstdarg>
@@ -29,4 +28,4 @@ void game_log(const char* fmt, ...) {
     log_printf("%s", line);
 }
 
-}  // namespace gowc::core
+}

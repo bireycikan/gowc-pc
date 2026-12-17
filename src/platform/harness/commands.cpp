@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - PC development feature (no PS3 counterpart): core harness commands
-// (section 3 of docs/AGENT_HARNESS_PROTOCOL.md).
 #ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
@@ -40,8 +38,6 @@ namespace window = gowc::platform::window;
 constexpr size_t kMaxMemBytes = 65536;
 constexpr size_t kMaxCstrBytes = 1024;
 
-// A setting's name as settings.ini writes it (settings::key_name: one list, in settings.cpp, so a new setting
-// needs no change here)
 const char* setting_name(int k) {
     const char* n = settings::key_name(settings::Key(k));
     return n ? n : "";
@@ -71,7 +67,6 @@ bool parse_setting_value(settings::Key k, const JsonValue& v, int& out) {
         return true;
     }
     if (v.is_string()) {
-        // Match named values (e.g. Off/DLSS/FSR, Native/Quality/Balanced/Performance/UltraPerformance).
         for (int i = 0;; ++i) {
             const char* vn = settings::value_name(k, i);
             if (!vn) break;
@@ -94,7 +89,6 @@ bool parse_setting_value(settings::Key k, const JsonValue& v, int& out) {
     return false;
 }
 
-// ---------------------------------------------------------------- memory validation
 enum class MemAccess { Read, Write, Exec };
 
 #ifdef _WIN32
@@ -133,7 +127,6 @@ bool check_memory_range(uintptr_t addr, size_t len, MemAccess access) {
     return true;
 }
 
-// Read a NUL-terminated string page-by-page so a short string near an unmapped boundary still succeeds.
 bool read_cstr_safe(uintptr_t addr, std::string& out) {
     out.clear();
     if (addr == 0) return false;
@@ -239,7 +232,6 @@ bool parse_endian(const Args& in, bool& big_endian, Reply& out) {
     return false;
 }
 
-// ---------------------------------------------------------------- endianness helpers
 uint16_t rd_u16(const uint8_t* p, bool big) {
     return big ? uint16_t((uint16_t(p[0]) << 8) | p[1]) : uint16_t((uint16_t(p[1]) << 8) | p[0]);
 }
@@ -315,10 +307,9 @@ void fill_window_fields(Reply& out) {
        .set_int("window_h", int64_t(h))
        .set_bool("fullscreen", has_win && window::fullscreen())
        .set_bool("focused", has_win && window::has_focus())
-       .set_bool("offscreen", has_win && window::offscreen());   // GOWC_OFFSCREEN: shown, but off every screen
+       .set_bool("offscreen", has_win && window::offscreen());
 }
 
-// ---------------------------------------------------------------- command implementations
 void cmd_ping(const Args&, Reply& out) { out.set_bool("pong", true); }
 
 void cmd_help(const Args&, Reply& out) {
@@ -471,9 +462,6 @@ void cmd_input_mode(const Args& in, Reply& out) {
     out.set_bool("script_only", script_only());
 }
 
-// button_icons {mode?}: the button prompts the game draws (input_bindings.cpp icon_mode: the ButtonIcons
-// setting, saved with the settings; GOWC_ICON_MODE overrides it for the whole run). "auto" follows the last
-// device used.
 const char* const kIconModes[] = {"auto", "xbox", "keyboard", "ps"};
 void cmd_button_icons(const Args& in, Reply& out) {
     namespace bindings = gowc::platform::bindings;
@@ -680,7 +668,6 @@ void cmd_window(const Args& in, Reply& out) {
 
     if (want_fs) {
         window::set_fullscreen(target_fs);
-        // set_fullscreen posts asynchronously to the window thread; give it a brief moment to apply.
         for (int i = 0; i < 50 && window::fullscreen() != target_fs; ++i) Sleep(2);
     }
     if (want_size) {
@@ -1034,7 +1021,7 @@ void cmd_quit(const Args& in, Reply& out) {
     schedule_quit(code);
 }
 
-}  // namespace
+}
 
 void register_core_commands() {
     add_command("ping", kAnyThread, cmd_ping, "liveness check; answers pong: true");
@@ -1066,7 +1053,7 @@ void register_core_commands() {
     add_command("quit", kAnyThread, cmd_quit, "reply, remove discovery file, and exit the process");
     register_input_inject_commands();
     register_frame_stats_commands();
-    platform::crash_report::register_harness_commands();   // crash_test
+    platform::crash_report::register_harness_commands();
 }
 
-}  // namespace gowc::harness::detail
+}

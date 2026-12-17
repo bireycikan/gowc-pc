@@ -1,6 +1,4 @@
 {
-  // The launcher's gowc.ini lines (platform/gowc_ini.h) reach the game: German system language, Circle confirms,
-  // and the saves kept in a folder of their own inside the run directory.
   "name": "launcher gowc.ini gow1",
   "description": "Launch gow1 headless with language=4, enter_button=0, userdata=saves_launcher; the game reads German (its own value 3) and Circle.",
   "game": "gow1",

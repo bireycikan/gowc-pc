@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the fx evaluator class vtables (each defined next
-// to its class in src/gow1/fx/), for code that stores one in an object it builds.
 #pragma once
 #include "gow1/fx/eval.h"
 
@@ -75,4 +73,4 @@ extern const EvalVt g_cfe_const_vt;                          // 0x4d9378
 extern const EvalVt g_cfe_random_vt;                         // 0x4d93a8
 extern const EvalVt g_cfe_initial_random_vt;                 // 0x4d93d8
 
-}  // namespace gowc::fx
+}

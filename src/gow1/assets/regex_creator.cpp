@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: boost::regex 1.33's basic_regex_creator (the state
-// machine builder under the parser: appending states, the [...] sets, finalize with its pointer fix-ups and
-// start maps) and basic_regex::do_assign, which runs the whole compiler. See regex_compiler.h.
 #include "gow1/assets/regex_compiler.h"
 
 #include <cstring>
@@ -13,7 +10,6 @@ namespace gowc::assets {
 
 namespace {
 
-// re_detail::mask_init: the map has been filled in
 constexpr u8 kMaskInit = 4;
 
 ps3std::string transform(const char* p1, const char* p2) {
@@ -31,7 +27,6 @@ ps3std::string transform_primary(const char* p1, const char* p2) {
 
 u32 regex_flags(const RegexParser* p) { return p->pdata->flags; }
 
-// the class masks of a set as stored: under icase, [:lower:] or [:upper:] also takes in [:alpha:]
 u32 adjust_class_mask(const RegexParser* p, u32 m) {
     if (regex_flags(p) & kRegexIcase) {
         const u32 lower = p->lower_mask, upper = p->upper_mask;
@@ -40,12 +35,9 @@ u32 adjust_class_mask(const RegexParser* p, u32 m) {
     return m;
 }
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------------------- appending states
-
-// @gow1 0040b850 @gow2 003e7e20  append_state(t, s): a new state of type t and size s at the (aligned) end of the machine;
-// the previous last state's next becomes the offset to it
+// @gow1 0040b850 @gow2 003e7e20
 ReSyntaxBase* creator_append_state(RegexParser* p, u32 type, u32 size) {
     if (type == kElemBackref) p->has_backrefs = 1;
     data_align(p);
@@ -58,8 +50,6 @@ ReSyntaxBase* creator_append_state(RegexParser* p, u32 type, u32 size) {
     return s;
 }
 
-// insert_state(pos, t, s): a new state at offset pos (the states after it move up); the last state stays
-// the last one
 ReSyntaxBase* creator_insert_state(RegexParser* p, s32 pos, u32 type, u32 size) {
     data_align(p);
     ReSyntaxBase* last = p->last_state.get();
@@ -72,7 +62,6 @@ ReSyntaxBase* creator_insert_state(RegexParser* p, s32 pos, u32 type, u32 size) 
     return s;
 }
 
-// append_literal(c): c joins the last state when that is a literal, else starts a new one
 ReLiteral* creator_append_literal(RegexParser* p, char c) {
     ReSyntaxBase* last = p->last_state.get();
     if (!last || u32(last->type) != kElemLiteral) {
@@ -81,7 +70,6 @@ ReLiteral* creator_append_literal(RegexParser* p, char c) {
         reinterpret_cast<char*>(result)[sizeof(ReLiteral)] = regex_translate(c, p->icase);
         return result;
     }
-    // the state is the last thing in the storage: one more character on the end of it
     const s32 off = getoffset(p, last);
     data_extend(p, 1);
     auto* result = getaddress<ReLiteral>(p, off);
@@ -90,28 +78,23 @@ ReLiteral* creator_append_literal(RegexParser* p, char c) {
     return result;
 }
 
-// append_set(set): a 256-entry map when no member is a two-character digraph, else the long form
 ReSyntaxBase* creator_append_set(RegexParser* p, const BasicCharSet* set) {
     return set->has_digraphs ? creator_append_set_long(p, set) : creator_append_set_narrow(p, set);
 }
 
-// @gow1 0040cb40 @gow2 003e91c8  append_set(set, mpl::true_): every member worked out into the map up front. 0 for a
-// range whose ends are the wrong way round or an equivalence class the C library can't key.
+// @gow1 0040cb40 @gow2 003e91c8
 ReSyntaxBase* creator_append_set_narrow(RegexParser* p, const BasicCharSet* set) {
     auto* result = static_cast<ReSet*>(creator_append_state(p, kElemSet, sizeof(ReSet)));
     const bool icase = p->icase;
     std::memset(result->map, 0, sizeof(result->map));
-    // singles
     for (const Digraph* d = set->singles.begin_ptr(); d != set->singles.end_ptr(); ++d) {
         for (u32 i = 0; i < 256; ++i)
             if (regex_translate(char(i), icase) == regex_translate(d->first, icase)) result->map[i] = 1;
     }
-    // ranges
     for (const Digraph* d = set->ranges.begin_ptr(); d != set->ranges.end_ptr(); d += 2) {
         const char c1 = regex_translate(d[0].first, icase);
         const char c2 = regex_translate(d[1].first, icase);
         if (regex_flags(p) & kRegexCollate) {
-            // compare sort keys
             char c3[2] = {c1, 0};
             ps3std::string s1 = transform(c3, c3 + 1);
             c3[0] = c2;
@@ -127,7 +110,6 @@ ReSyntaxBase* creator_append_set_narrow(RegexParser* p, const BasicCharSet* set)
             std::memset(result->map + u8(c1), 1, 1 + u8(c2) - u8(c1));
         }
     }
-    // classes
     u32 m = adjust_class_mask(p, set->classes);
     if (m) {
         for (u32 i = 0; i < 256; ++i)
@@ -138,7 +120,6 @@ ReSyntaxBase* creator_append_set_narrow(RegexParser* p, const BasicCharSet* set)
         for (u32 i = 0; i < 256; ++i)
             if (!regex_ctype_test(u8(i), m)) result->map[i] = 1;
     }
-    // equivalence classes
     for (const Digraph* d = set->equivalents.begin_ptr(); d != set->equivalents.end_ptr(); ++d) {
         ps3std::string s = transform_primary(&d->first, &d->first + 1);
         if (s.empty()) return nullptr;
@@ -154,8 +135,7 @@ ReSyntaxBase* creator_append_set_narrow(RegexParser* p, const BasicCharSet* set)
     return result;
 }
 
-// @gow1 0040dec8 @gow2 003ea550  append_set(set, mpl::false_): re_set_long with the members after it as NUL-terminated
-// strings (singles, range end points, equivalence keys), tested at match time by re_is_set_member
+// @gow1 0040dec8 @gow2 003ea550
 ReSyntaxBase* creator_append_set_long(RegexParser* p, const BasicCharSet* set) {
     auto* result = static_cast<ReSetLong*>(creator_append_state(p, kElemLongSet, sizeof(ReSetLong)));
     const bool icase = p->icase;
@@ -167,7 +147,6 @@ ReSyntaxBase* creator_append_set_long(RegexParser* p, const BasicCharSet* set) {
     result->isnot = set->negate;
     result->singleton = !set->has_digraphs;
     const s32 offset = getoffset(p, result);
-    // singles
     for (const Digraph* d = set->singles.begin_ptr(); d != set->singles.end_ptr(); ++d) {
         auto* q = static_cast<char*>(data_extend(p, d->second ? 3 : 2));
         q[0] = regex_translate(d->first, icase);
@@ -178,7 +157,6 @@ ReSyntaxBase* creator_append_set_long(RegexParser* p, const BasicCharSet* set) {
             q[1] = 0;
         }
     }
-    // ranges: both end points as strings (sort keys under collate)
     for (const Digraph* d = set->ranges.begin_ptr(); d != set->ranges.end_ptr(); d += 2) {
         const Digraph c1 = {regex_translate(d[0].first, icase), regex_translate(d[0].second, icase)};
         const Digraph c2 = {regex_translate(d[1].first, icase), regex_translate(d[1].second, icase)};
@@ -212,7 +190,6 @@ ReSyntaxBase* creator_append_set_long(RegexParser* p, const BasicCharSet* set) {
         std::memcpy(q, s2.begin(), s2.size());
         q[s2.size()] = 0;
     }
-    // equivalence classes
     for (const Digraph* d = set->equivalents.begin_ptr(); d != set->equivalents.end_ptr(); ++d) {
         ps3std::string s;
         if (d->second) {
@@ -226,17 +203,13 @@ ReSyntaxBase* creator_append_set_long(RegexParser* p, const BasicCharSet* set) {
         std::memcpy(q, s.begin(), s.size());
         q[s.size()] = 0;
     }
-    // the storage may have moved
     result = getaddress<ReSetLong>(p, offset);
     p->last_state = result;
     return result;
 }
 
-// ------------------------------------------------------------------------------------------ the start maps
-
 namespace {
 
-// set_all_masks(bits, mask): every character can start a match
 void set_all_masks(u8* bits, u8 mask) {
     if (!bits) return;
     if (bits[0] == 0) {
@@ -251,13 +224,12 @@ bool is_repeat(u32 type) {
     return type == kElemRep || type == kElemDotRep || type == kElemCharRep || type == kElemShortSetRep ||
            type == kElemLongSetRep;
 }
-// the bit for repeat id (64 bits; a shift by 64 gives 0, as on the PS3)
 u64 repeat_bit(u32 id) { return id < 64 ? u64(1) << id : 0; }
 
 bool is_bad_repeat(const RegexParser* p, const ReSyntaxBase* s) {
     if (!is_repeat(s->type)) return false;
     const u32 id = u32(static_cast<const ReRepeat*>(s)->id);
-    if (id > 64) return true;   // out of bits: assume it can't be traversed
+    if (id > 64) return true;
     return (u64(p->bad_repeats) & repeat_bit(id)) != 0;
 }
 void set_bad_repeat(RegexParser* p, const ReSyntaxBase* s) {
@@ -266,7 +238,6 @@ void set_bad_repeat(RegexParser* p, const ReSyntaxBase* s) {
     if (id <= 64) p->bad_repeats = u64(p->bad_repeats) | repeat_bit(id);
 }
 
-// get_repeat_type(state): a repeat of a single wild / literal / set / singleton long set gets its fast type
 u32 get_repeat_type(const ReSyntaxBase* state) {
     if (u32(state->type) == kElemRep) {
         const ReSyntaxBase* next = state->next.get();
@@ -285,7 +256,6 @@ u32 get_repeat_type(const ReSyntaxBase* state) {
     return state->type;
 }
 
-// calculate_backstep(state): how many characters a look-behind spans (-1 when that isn't fixed)
 s32 calculate_backstep(ReSyntaxBase* state) {
     s32 result = 0;
     while (state) {
@@ -344,20 +314,18 @@ s32 calculate_backstep(ReSyntaxBase* state) {
     return -1;
 }
 
-}  // namespace
+}
 
-// @gow1 0042db70 @gow2 003fcb80  re_is_set_member over char* (create_startmap's one-character probe): the same template
-// as 0x40d408 instantiated for a writable iterator
+// @gow1 0042db70 @gow2 003fcb80
 char* re_is_set_member_buf(char* next, char* last, const ReSetLong* set, const RegexData* e, bool icase) {
     const u8* r = re_is_set_member(reinterpret_cast<const u8*>(next), reinterpret_cast<const u8*>(last), set, e, icase);
     return next + (r - reinterpret_cast<const u8*>(next));
 }
 
-// @gow1 0042e618 @gow2 003fd628  create_startmap(state, l_map, pnull, mask): mark in l_map the characters that can start
-// a match from state, and in *pnull whether it can match the empty string
+// @gow1 0042e618 @gow2 003fd628
 void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<u32>* pnull, u8 mask) {
     s32 not_last_jump = 1;
-    bool l_icase = p->icase;   // tracks the case changes
+    bool l_icase = p->icase;
     while (state) {
         switch (u32(state->type)) {
         case kElemToggleCase:
@@ -365,7 +333,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             state = state->next.get();
             continue;
         case kElemLiteral:
-            // the literal's first character
             if (l_map) {
                 l_map[0] |= kMaskInit;
                 const char first = reinterpret_cast<const char*>(state)[sizeof(ReLiteral)];
@@ -374,7 +341,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             }
             return;
         case kElemEndLine:
-            // a line separator next (if any)
             if (l_map) {
                 l_map[0] |= kMaskInit;
                 l_map['\n'] |= mask;
@@ -385,7 +351,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             if (pnull) creator_create_startmap(p, state->next.get(), nullptr, pnull, mask);
             return;
         case kElemBackref:
-            // can be null, and any character can match
             if (pnull) *pnull = u32(*pnull) | mask;
             [[fallthrough]];
         case kElemWild:
@@ -396,7 +361,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             if (pnull) *pnull = u32(*pnull) | mask;
             return;
         case kElemWordStart:
-            // what follows, but only word characters
             creator_create_startmap(p, state->next.get(), l_map, pnull, mask);
             if (l_map) {
                 l_map[0] |= kMaskInit;
@@ -405,7 +369,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             }
             return;
         case kElemWordEnd:
-            // what follows, but only non-word characters
             creator_create_startmap(p, state->next.get(), l_map, pnull, mask);
             if (l_map) {
                 l_map[0] |= kMaskInit;
@@ -414,7 +377,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             }
             return;
         case kElemBufferEnd:
-            // must be null
             if (pnull) *pnull = u32(*pnull) | mask;
             return;
         case kElemLongSet:
@@ -451,7 +413,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
         case kElemLongSetRep: {
             auto* rep = static_cast<ReAlt*>(state);
             if (rep->map[0] & kMaskInit) {
-                // this one's map is done already: take it
                 if (l_map) {
                     l_map[0] |= kMaskInit;
                     for (u32 i = 0; i < 256; ++i)
@@ -459,7 +420,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
                 }
                 if (pnull && (u32(rep->can_be_null) & kMaskAny)) *pnull = u32(*pnull) | mask;
             } else {
-                // the union of both ways on
                 if (is_bad_repeat(p, state)) {
                     set_all_masks(l_map, mask);
                     if (pnull) *pnull = u32(*pnull) | mask;
@@ -473,7 +433,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             return;
         }
         case kElemSoftBufferEnd:
-            // a newline or null
             if (l_map) {
                 l_map[0] |= kMaskInit;
                 l_map['\n'] |= mask;
@@ -482,7 +441,6 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
             if (pnull) *pnull = u32(*pnull) | mask;
             return;
         case kElemEndmark:
-            // the end of an independent sub-expression: can be null, any character can match
             if (s32(static_cast<ReBrace*>(state)->index) < 0) {
                 set_all_masks(l_map, mask);
                 if (pnull) *pnull = u32(*pnull) | mask;
@@ -505,8 +463,7 @@ void creator_create_startmap(RegexParser* p, ReSyntaxBase* state, u8* l_map, be<
     }
 }
 
-// @gow1 0042eec0 @gow2 003fded0  create_startmaps(state): the maps of every alternative / repeat, the last ones first so
-// the earlier ones can use them; look-behinds get their length (a variable one is a bad pattern)
+// @gow1 0042eec0 @gow2 003fded0
 void creator_create_startmaps(RegexParser* p, ReSyntaxBase* state) {
     struct Pending {
         u8 icase;
@@ -560,7 +517,6 @@ void creator_create_startmaps(RegexParser* p, ReSyntaxBase* state) {
             break;
         }
     }
-    // build the maps, the last state pushed first
     while (v.size()) {
         const Pending e = v.end_ptr()[-1];
         v.last = v.last.get() - 1;
@@ -576,8 +532,7 @@ void creator_create_startmaps(RegexParser* p, ReSyntaxBase* state) {
     ps3std::deallocate(v.first.get());
 }
 
-// @gow1 0042f700 @gow2 003fe710  finalize(p1, p2): the match state, a copy of the expression text, then the offsets made
-// pointers, the start maps, the restart type and the leading-repeat optimisation
+// @gow1 0042f700 @gow2 003fe710
 void creator_finalize(RegexParser* p, const char* p1, const char* p2) {
     creator_append_state(p, kElemMatch, sizeof(ReSyntaxBase));
     RegexData* d = p->pdata.get();
@@ -590,7 +545,6 @@ void creator_finalize(RegexParser* p, const char* p1, const char* p2) {
     d->status = 0;
     d->first_state = reinterpret_cast<ReSyntaxBase*>(data_start(p));
 
-    // fixup_pointers: ids for the repeats, clean maps, offsets to pointers
     for (ReSyntaxBase* state = d->first_state.get(); state; state = state->next.get()) {
         switch (u32(state->type)) {
         case kElemRep:
@@ -624,24 +578,21 @@ void creator_finalize(RegexParser* p, const char* p1, const char* p2) {
     p->bad_repeats = 0;
     creator_create_startmap(p, d->first_state.get(), d->startmap, &d->can_be_null, kMaskAny);
 
-    // get_restart_type
-    u32 restart = 0;   // restart_any
+    u32 restart = 0;
     for (ReSyntaxBase* state = d->first_state.get(); state;) {
         const u32 t = state->type;
         if (t == kElemStartmark || t == kElemEndmark) {
             state = state->next.get();
             continue;
         }
-        if (t == kElemStartLine) restart = 2;               // restart_line
-        else if (t == kElemWordStart) restart = 1;          // restart_word
-        else if (t == kElemBufferStart) restart = 3;        // restart_buf
-        else if (t == kElemRestartContinue) restart = 4;    // restart_continue
+        if (t == kElemStartLine) restart = 2;
+        else if (t == kElemWordStart) restart = 1;
+        else if (t == kElemBufferStart) restart = 3;
+        else if (t == kElemRestartContinue) restart = 4;
         break;
     }
     d->restart_type = restart;
 
-    // probe_leading_repeat: a single-state repeat at the start (past zero-width states and capturing groups)
-    // can skip the positions it has already been tried from
     ReSyntaxBase* state = d->first_state.get();
     do {
         const u32 t = state->type;
@@ -663,17 +614,14 @@ void creator_finalize(RegexParser* p, const char* p1, const char* p2) {
     } while (state);
 }
 
-// ------------------------------------------------------------------------------------------ char sets
-
-// @gow1 0042cf68 @gow2 003fbf78  vector<digraph>::insert(where, value): _Insert_n(where, 1, value); the new element's place
-// (not called: push_back has the growth inlined)
+// @gow1 0042cf68 @gow2 003fbf78
 Digraph* digraph_vector_insert(ps3std::vector<Digraph>* v, Digraph* where, const Digraph* value) {
     const u32 off = v->size() == 0 ? 0 : u32(where - v->first.get());
-    render::dinkum::insert_n(v, where, 1, *value, vector_xlen);   // "vector<T> too long" is raised (fatal)
+    render::dinkum::insert_n(v, where, 1, *value, vector_xlen);
     return v->first.get() + off;
 }
 
-// @gow1 0042db20 @gow2 003fcb30  basic_char_set(): empty
+// @gow1 0042db20 @gow2 003fcb30
 void char_set_construct(BasicCharSet* s) {
     std::memset(s, 0, sizeof(*s));
     s->empty = 1;
@@ -684,16 +632,14 @@ void char_set_destruct(BasicCharSet* s) {
     ps3std::deallocate(s->singles.first.get());
 }
 
-// @gow1 00414e60 @gow2 003f14e8  add_single(c)
+// @gow1 00414e60 @gow2 003f14e8
 void char_set_add_single(BasicCharSet* s, const Digraph* c) {
     s->singles.push_back(*c);
     if (c->second) s->has_digraphs = 1;
     s->empty = 0;
 }
 
-// --------------------------------------------------------------------------------------- do_assign
-
-// @gow1 0042afb8 @gow2 003f9fc8  basic_regex_parser(data): an empty machine and the class masks the creator needs
+// @gow1 0042afb8 @gow2 003f9fc8
 void parser_construct(RegexParser* p, RegexData* data) {
     p->pdata = data;
     p->traits = data->traits.get();
@@ -713,8 +659,7 @@ void parser_construct(RegexParser* p, RegexData* data) {
     data->word_mask = p->word_mask;
 }
 
-// @gow1 0042fde8 @gow2 003fedf8  basic_regex::do_assign(p1, p2, flags): a new implementation (sharing the traits object
-// of the old one, or a new one), compiled from [p1, p2), then swapped in; the old one is let go
+// @gow1 0042fde8 @gow2 003fedf8
 BasicRegex* basic_regex_do_assign(BasicRegex* e, const char* p1, const char* p2, u32 flags) {
     auto* impl = static_cast<RegexData*>(mem::alloc(sizeof(RegexData)));
     if (RegexData* old = e->impl.get()) {
@@ -722,7 +667,7 @@ BasicRegex* basic_regex_do_assign(BasicRegex* e, const char* p1, const char* p2,
         impl->traits_count = old->traits_count;
         if (render::SharedCount* pn = impl->traits_count.get()) render::shared_add_ref(pn);
     } else {
-        impl->traits = mem::alloc(1);   // regex_traits_wrapper<c_regex_traits<char>> (empty)
+        impl->traits = mem::alloc(1);
         auto* tc = static_cast<render::SharedCountPtr*>(mem::alloc(sizeof(render::SharedCountPtr)));
         tc->vt = &render::g_shared_count_base_vt;
         tc->use_count = 1;
@@ -737,14 +682,12 @@ BasicRegex* basic_regex_do_assign(BasicRegex* e, const char* p1, const char* p2,
     impl->data.end = nullptr;
     impl->data.start = nullptr;
 
-    // shared_ptr<basic_regex_implementation> temp(impl)
     auto* count = static_cast<render::SharedCountPtr*>(mem::alloc(sizeof(render::SharedCountPtr)));
     count->vt = &render::g_shared_count_base_vt;
     count->weak_count = 1;
     count->vt = &g_regex_impl_count_vt;
     count->use_count = 1;
     count->px = impl;
-    // (a copy assigned and let go again)
     render::shared_add_ref(count);
     render::shared_release(count);
 
@@ -758,7 +701,6 @@ BasicRegex* basic_regex_do_assign(BasicRegex* e, const char* p1, const char* p2,
     parser_parse(&parser, p1, p2, flags);
     ps3std::deallocate(parser.alt_jumps.first.get());
 
-    // swap in
     render::SharedCount* old = e->pn.get();
     e->impl = impl;
     e->pn = count;
@@ -766,11 +708,10 @@ BasicRegex* basic_regex_do_assign(BasicRegex* e, const char* p1, const char* p2,
     return e;
 }
 
-// @gow1 0042b0b4 @gow2 003fa0c4  basic_regex::imbue(l): a fresh, empty implementation with a new traits object swapped in
-// (the old one let go); c_regex_traits has no locale, so the returned locale_type (r3) is left as it is
+// @gow1 0042b0b4 @gow2 003fa0c4
 void* basic_regex_imbue(void* result, BasicRegex* e) {
     auto* impl = static_cast<RegexData*>(mem::alloc(sizeof(RegexData)));
-    void* traits = mem::alloc(1);   // regex_traits_wrapper<c_regex_traits<char>> (empty)
+    void* traits = mem::alloc(1);
     impl->traits = traits;
     impl->traits_count = nullptr;
     auto* tc = static_cast<render::SharedCountPtr*>(mem::alloc(sizeof(render::SharedCountPtr)));
@@ -786,7 +727,6 @@ void* basic_regex_imbue(void* result, BasicRegex* e) {
     impl->expression_len = 0;
     impl->expression = nullptr;
 
-    // shared_ptr<basic_regex_implementation> temp(impl); temp.swap(m_pimpl)
     auto* count = static_cast<render::SharedCountPtr*>(mem::alloc(sizeof(render::SharedCountPtr)));
     count->vt = &render::g_shared_count_base_vt;
     count->vt = &g_regex_impl_count_vt;
@@ -800,4 +740,4 @@ void* basic_regex_imbue(void* result, BasicRegex* e) {
     return result;
 }
 
-}  // namespace gowc::assets
+}

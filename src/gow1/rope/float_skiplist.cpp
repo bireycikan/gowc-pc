@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the float-keyed skip list (see float_skiplist.h).
 #include "gow1/rope/float_skiplist.h"
 
 #include <initializer_list>
@@ -18,12 +17,9 @@ mem::Pool* level_pool(u32 level) { return mem::g_heaps.tiny_pools.get()[level].g
 
 FloatSkipNode* new_node(u32 level) { return static_cast<FloatSkipNode*>(mem::pool_alloc(level_pool(level))); }
 
-}  // namespace
+}
 
-// @gow1 00354f94 @gow2 003b5328  the predecessor of `key` (the last node whose key is above it) at every level into
-// update->next[i]; with the finger set the walk starts from the last search's path: forward from it while
-// it is still before the key (as high as its next nodes stay before it), else from the lowest of its
-// predecessors that is before the key (or the head)
+// @gow1 00354f94 @gow2 003b5328
 FloatSkipNode* float_skiplist_search(FloatSkipList* l, const be<f32>* key) {
     const f32 k = *key;
     FloatSkipNode* u = l->update.get();
@@ -92,7 +88,7 @@ FloatSkipNode* float_skiplist_search(FloatSkipList* l, const be<f32>* key) {
     return x;
 }
 
-// @gow1 0035517c @gow2 003b5510  0 .. min(level + 1, max_level - 1); almost always 0 (rand() < 16383.5)
+// @gow1 0035517c @gow2 003b5510
 u32 float_skiplist_random_level(FloatSkipList* l) {
     u32 cap = u32(l->level) + 1;
     if (!(u32(l->max_level) > cap)) cap = u32(l->level);
@@ -124,7 +120,7 @@ void float_skiplist_insert(FloatSkipList* l, const be<f32>* key, void* value) {
     }
 }
 
-// @gow1 00355380 @gow2 003b5714  a head and an update node (both at the top level, links 0 .. max_level - 1 cleared)
+// @gow1 00355380 @gow2 003b5714
 void float_skiplist_init(FloatSkipList* l, u32 max_level) {
     if (l->head) return;
     l->max_level = max_level;
@@ -144,7 +140,7 @@ void float_skiplist_init(FloatSkipList* l, u32 max_level) {
     l->finger = 1;
 }
 
-// @gow1 003554b4 @gow2 003b5848  every node, then the update and head nodes, back to their pools
+// @gow1 003554b4 @gow2 003b5848
 void float_skiplist_free(FloatSkipList* l) {
     if (FloatSkipNode* head = l->head.get()) {
         for (FloatSkipNode* n = link(head, 0).get(); n;) {
@@ -163,4 +159,4 @@ void float_skiplist_free(FloatSkipList* l) {
     }
 }
 
-}  // namespace gowc::rope
+}

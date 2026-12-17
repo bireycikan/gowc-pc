@@ -1,15 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): raw device input injection.
-//
-// Injects keyboard keys and XInput controller state BEFORE src/platform/input_bindings.cpp and
-// src/platform/pc_menu.cpp so bindings, rebinding, button-icon device tracking, the F1 controls screen,
-// and gamesel's menus can be exercised end-to-end.
-//
-// Semantics relative to input_mode (script_only) and window focus:
-//   - Physical keyboard and physical XInput controller are blocked when script_only is true, and the
-//     physical keyboard also requires the game window to have focus.
-//   - Harness-injected raw keyboard and XInput inputs are ALWAYS delivered while the harness is enabled,
-//     even when script_only is true and even when the game window is unfocused (off-screen gamescope).
-//   - When the harness is disabled (GOWC_HARNESS unset), every hook returns immediately with no effect.
 #ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
@@ -37,8 +25,6 @@ namespace {
 
 namespace bindings = gowc::platform::bindings;
 
-// ---------------------------------------------------------------- fast-path atomics (trivially destructible)
-// Checked on every port-0 pad read and key query; zero locks when idle or harness is off.
 std::atomic<bool> g_any_injected{false};
 std::atomic<bool> g_has_active_keys{false};
 std::atomic<uint64_t> g_active_key_bits[4] = {};
@@ -52,16 +38,13 @@ struct XpadSnapshot {
     int16_t lx = 0, ly = 0, rx = 0, ry = 0;
 };
 
-// Updated and read solely on the game thread inside cellPadGetData(0, ...).
 XpadSnapshot g_active_xpad{};
 
-// ---------------------------------------------------------------- bitset helpers for 256 VK codes
 inline void vk_set(uint64_t bits[4], uint8_t vk) { bits[vk >> 6] |= (uint64_t(1) << (vk & 63)); }
 inline void vk_clear(uint64_t bits[4], uint8_t vk) { bits[vk >> 6] &= ~(uint64_t(1) << (vk & 63)); }
 inline bool vk_test(const uint64_t bits[4], uint8_t vk) { return (bits[vk >> 6] & (uint64_t(1) << (vk & 63))) != 0; }
 inline bool vk_any(const uint64_t bits[4]) { return (bits[0] | bits[1] | bits[2] | bits[3]) != 0; }
 
-// ---------------------------------------------------------------- step & state structs
 struct KeyStep {
     bool flips = false;
     bool ms = false;
@@ -96,7 +79,6 @@ struct PendingXpadBatch {
     std::vector<XpadStep> steps;
 };
 
-// Immortal heap state (same pattern as harness.cpp RuntimeState so atexit never destroys a locked mutex).
 struct InjectState {
     std::mutex mx;
 
@@ -119,7 +101,6 @@ bool has_any_work_locked(const InjectState& s) {
            s.held_xpad.active || !s.active_xpad_steps.empty() || !s.pending_xpad_batches.empty();
 }
 
-// ---------------------------------------------------------------- string & token helpers
 std::string_view trim_sv(std::string_view sv) {
     while (!sv.empty() && (sv.front() == ' ' || sv.front() == '\t' || sv.front() == '\r' || sv.front() == '\n'))
         sv.remove_prefix(1);
@@ -146,9 +127,6 @@ bool parse_vk_number(std::string_view s, uint8_t& out) {
     return true;
 }
 
-// Parse a key name or virtual-key code into a Windows VK code (1..254).
-// Single digits "0".."9" map to the digit keys ('0'..'9', 0x30..0x39), matching input_bindings.cpp.
-// Numeric VK codes use "#112", "0x70", "vk112", "vk_0x70", or a 2+ digit decimal string ("112").
 bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
     const std::string_view tok = trim_sv(raw);
     if (tok.empty()) {
@@ -156,7 +134,6 @@ bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
         return false;
     }
 
-    // Explicit VK code prefixes: "#112", "#0x70", "0x70", "vk112", "vk_112", "vk:112"
     if (tok[0] == '#') {
         if (parse_vk_number(tok.substr(1), vk_out)) return true;
         err = "invalid virtual-key code: " + std::string(tok);
@@ -175,7 +152,6 @@ bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
         return false;
     }
 
-    // Single ASCII character
     if (tok.size() == 1) {
         const unsigned char c = static_cast<unsigned char>(tok[0]);
         if (c >= 'a' && c <= 'z') { vk_out = uint8_t(c - 'a' + 'A'); return true; }
@@ -197,7 +173,6 @@ bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
         }
     }
 
-    // Multi-digit pure decimal string -> numeric VK code (10..254)
     if (tok.size() >= 2) {
         bool all_digits = true;
         for (char c : tok) {
@@ -210,7 +185,6 @@ bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
         }
     }
 
-    // Function keys F1..F24
     if ((tok[0] == 'f' || tok[0] == 'F') && tok.size() >= 2 && tok.size() <= 3) {
         int64_t fn = 0;
         if (parse_i64_str(tok.substr(1), fn) && fn >= 1 && fn <= 24) {
@@ -219,7 +193,6 @@ bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
         }
     }
 
-    // Named keys & friendly aliases
     static const struct { const char* name; uint8_t vk; } kAliases[] = {
         {"space", VK_SPACE},
         {"enter", VK_RETURN}, {"return", VK_RETURN},
@@ -279,7 +252,6 @@ bool parse_key_token(std::string_view raw, uint8_t& vk_out, std::string& err) {
         }
     }
 
-    // Fallback to bindings::key_from_name
     const std::string copy(tok);
     const uint16_t k = bindings::key_from_name(copy.c_str());
     if (k >= 1 && k <= 254) {
@@ -302,7 +274,6 @@ bool parse_key_json_elem(const JsonValue& v, std::vector<uint8_t>& out, std::str
         return true;
     }
     if (v.is_string()) {
-        // Allow comma-separated list in a single string too (e.g. "W,LShift"), unless the string is "," itself.
         if (v.s == ",") {
             out.push_back(VK_OEM_COMMA);
             return true;
@@ -341,7 +312,6 @@ bool parse_keys_arg(const JsonValue* root, std::vector<uint8_t>& out, bool& pres
     return parse_key_json_elem(*kv, out, err);
 }
 
-// Parse a timing header "[f|t]N[+M]:" from a script.
 bool parse_step_header(const char*& p, bool& flips, bool& ms, uint32_t& from, uint32_t& count, std::string& err) {
     flips = false;
     ms = false;
@@ -398,7 +368,6 @@ bool parse_key_script(const char* p, std::vector<KeyStep>& out, std::string& err
 
         while (*p && *p != ';' && *p != '\r' && *p != '\n') {
             while (*p == ' ' || *p == '\t') ++p;
-            // '#' followed by a digit is a '#<vk>' key code (e.g. '#112'); otherwise it starts a comment.
             if (*p == '#' && !(p[1] >= '0' && p[1] <= '9')) {
                 while (*p && *p != ';' && *p != '\r' && *p != '\n') ++p;
                 break;
@@ -427,7 +396,6 @@ bool parse_key_script(const char* p, std::vector<KeyStep>& out, std::string& err
     return true;
 }
 
-// ---------------------------------------------------------------- XInput token & script parsing
 struct XpadButtonDef {
     const char* name;
     uint16_t bit;
@@ -483,7 +451,6 @@ bool parse_xpad_token(std::string_view raw, XpadStep& st, std::string& err) {
         return false;
     }
 
-    // key=value tokens: lt=N, rt=N, lx=N, ly=N, rx=N, ry=N
     const size_t eq = tok.find('=');
     if (eq != std::string_view::npos) {
         const std::string_view lhs = tok.substr(0, eq);
@@ -517,11 +484,9 @@ bool parse_xpad_token(std::string_view raw, XpadStep& st, std::string& err) {
         return false;
     }
 
-    // Full triggers
     if (ieq(tok, "lt")) { st.has_lt = true; st.lt = 255; return true; }
     if (ieq(tok, "rt")) { st.has_rt = true; st.rt = 255; return true; }
 
-    // Stick direction shorthands
     if (ieq(tok, "ls_up")) { st.has_ly = true; st.ly = 32767; return true; }
     if (ieq(tok, "ls_down")) { st.has_ly = true; st.ly = -32768; return true; }
     if (ieq(tok, "ls_left")) { st.has_lx = true; st.lx = -32768; return true; }
@@ -663,7 +628,6 @@ bool parse_xpad_structured(const Args& in, XpadStep& st, std::string& err) {
     return true;
 }
 
-// ---------------------------------------------------------------- reply formatters
 void fill_key_reply_locked(const InjectState& s, Reply& out) {
     std::vector<std::string> held;
     for (int vk = 1; vk < 255; ++vk) {
@@ -702,7 +666,6 @@ void fill_xpad_reply_locked(const InjectState& s, Reply& out) {
        .set_int("steps", int64_t(s.active_xpad_steps.size() + pending_steps));
 }
 
-// ---------------------------------------------------------------- command handlers
 void cmd_key(const Args& in, Reply& out) {
     const JsonValue* root = args_root(in);
     const bool has_script = in.has("script");
@@ -825,7 +788,7 @@ void cmd_key(const Args& in, Reply& out) {
             s.active_key_steps.clear();
             s.pending_key_batches.clear();
         }
-        g_any_injected.store(true, std::memory_order_release);  // ensure next tick refreshes g_active_key_bits
+        g_any_injected.store(true, std::memory_order_release);
         fill_key_reply_locked(s, out);
         return;
     }
@@ -1062,9 +1025,8 @@ void cmd_xpad_clear(const Args&, Reply& out) {
     fill_xpad_reply_locked(s, out);
 }
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------- public hooks
 void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
     if (!enabled()) return;
     if (!g_any_injected.load(std::memory_order_acquire)) {
@@ -1079,7 +1041,6 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
     {
         std::lock_guard lk(s.mx);
 
-        // Drain pending key batches and anchor relative timing offsets.
         for (auto& batch : s.pending_key_batches) {
             if (batch.replace) s.active_key_steps.clear();
             for (auto& st : batch.steps) {
@@ -1089,7 +1050,6 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
         }
         s.pending_key_batches.clear();
 
-        // Drain pending xpad batches and anchor relative timing offsets.
         for (auto& batch : s.pending_xpad_batches) {
             if (batch.replace) s.active_xpad_steps.clear();
             for (auto& st : batch.steps) {
@@ -1099,7 +1059,6 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
         }
         s.pending_xpad_batches.clear();
 
-        // Prune expired key steps and compute active key bitset for this tick.
         std::memcpy(key_bits, s.held_keys, sizeof key_bits);
         std::erase_if(s.active_key_steps, [&](const KeyStep& st) {
             const uint32_t t = st.flips ? flip : st.ms ? now_ms : read;
@@ -1110,7 +1069,6 @@ void raw_input_step(uint32_t read, uint32_t flip, uint32_t now_ms) {
             return false;
         });
 
-        // Prune expired xpad steps and compute active XInput snapshot for this tick.
         xpad = s.held_xpad;
         std::erase_if(s.active_xpad_steps, [&](const XpadStep& st) {
             const uint32_t t = st.flips ? flip : st.ms ? now_ms : read;
@@ -1143,7 +1101,6 @@ bool injected_key_down(uint16_t vk) {
         return (g_active_key_bits[k >> 6].load(std::memory_order_relaxed) & (uint64_t(1) << (k & 63))) != 0;
     };
     if (bit(uint8_t(vk))) return true;
-    // Match real Windows GetAsyncKeyState where L/R modifiers also report the generic modifier VK.
     if (vk == VK_SHIFT) return bit(VK_LSHIFT) || bit(VK_RSHIFT);
     if (vk == VK_CONTROL) return bit(VK_LCONTROL) || bit(VK_RCONTROL);
     if (vk == VK_MENU) return bit(VK_LMENU) || bit(VK_RMENU);
@@ -1176,11 +1133,9 @@ void register_input_inject_commands() {
                 "clear all injected XInput state and xpad scripts");
 }
 
-}  // namespace detail
-}  // namespace gowc::harness
+}
+}
 #else
-// (Linux, PR #67 with #70: raw keyboard / XInput injection is Windows only; the harness's pad scripts still drive
-// the game there)
 #include "platform/harness/harness.h"
 #include "platform/harness/internal.h"
 namespace gowc::harness {
@@ -1189,6 +1144,6 @@ bool injected_key_down(uint16_t) { return false; }
 bool sample_injected_xpad(uint16_t&, uint8_t&, uint8_t&, int16_t&, int16_t&, int16_t&, int16_t&) { return false; }
 namespace detail {
 void register_input_inject_commands() {}
-}  // namespace detail
-}  // namespace gowc::harness
+}
+}
 #endif

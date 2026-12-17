@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - lv2 mutexes and condition variables (syscalls 0x64-0x6e).
-// One host lock guards every object; each object waits on its own host condition variable.
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -37,7 +35,6 @@ Mutex* find_mutex(u32 id) {
     return it == g_mutexes.end() ? nullptr : it->second;
 }
 
-// waits for the mutex with g_lock held; false on timeout
 bool acquire(std::unique_lock<std::mutex>& g, Mutex* m, u64 timeout_us) {
     const auto me = std::this_thread::get_id();
     auto free = [m] { return m->depth == 0; };
@@ -51,11 +48,10 @@ bool acquire(std::unique_lock<std::mutex>& g, Mutex* m, u64 timeout_us) {
     return true;
 }
 
-}  // namespace
+}
 
 extern "C" {
 
-// syscall 0x64: attr {protocol, recursive (0x10 yes, 0x20 no), pshared, adaptive, ipc_key, flags, pad, name}
 s32 sys_mutex_create(be<u32>* id, const sys_mutex_attribute_t* attr) {
     std::lock_guard<std::mutex> g(g_lock);
     const u32 m = ++g_next_id;
@@ -64,7 +60,6 @@ s32 sys_mutex_create(be<u32>* id, const sys_mutex_attribute_t* attr) {
     return 0;
 }
 
-// syscall 0x65
 s32 sys_mutex_destroy(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     auto it = g_mutexes.find(id);
@@ -75,7 +70,6 @@ s32 sys_mutex_destroy(u32 id) {
     return 0;
 }
 
-// syscall 0x66: timeout in microseconds, 0 waits forever
 s32 sys_mutex_lock(u32 id, u64 timeout_us) {
     std::unique_lock<std::mutex> g(g_lock);
     Mutex* m = find_mutex(id);
@@ -88,7 +82,6 @@ s32 sys_mutex_lock(u32 id, u64 timeout_us) {
     return acquire(g, m, timeout_us) ? 0 : CELL_ETIMEDOUT;
 }
 
-// syscall 0x67
 s32 sys_mutex_trylock(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     Mutex* m = find_mutex(id);
@@ -104,7 +97,6 @@ s32 sys_mutex_trylock(u32 id) {
     return 0;
 }
 
-// syscall 0x68
 s32 sys_mutex_unlock(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     Mutex* m = find_mutex(id);
@@ -114,7 +106,6 @@ s32 sys_mutex_unlock(u32 id) {
     return 0;
 }
 
-// syscall 0x69
 s32 sys_cond_create(be<u32>* id, u32 mutex, const sys_cond_attribute_t*) {
     std::lock_guard<std::mutex> g(g_lock);
     if (!find_mutex(mutex)) return CELL_ESRCH;
@@ -124,7 +115,6 @@ s32 sys_cond_create(be<u32>* id, u32 mutex, const sys_cond_attribute_t*) {
     return 0;
 }
 
-// syscall 0x6a
 s32 sys_cond_destroy(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     auto it = g_conds.find(id);
@@ -134,7 +124,6 @@ s32 sys_cond_destroy(u32 id) {
     return 0;
 }
 
-// syscall 0x6b: the caller holds the mutex; released while waiting, taken back (with its depth) after
 s32 sys_cond_wait(u32 id, u64 timeout_us) {
     std::unique_lock<std::mutex> g(g_lock);
     auto it = g_conds.find(id);
@@ -154,7 +143,6 @@ s32 sys_cond_wait(u32 id, u64 timeout_us) {
     return timed_out ? CELL_ETIMEDOUT : 0;
 }
 
-// syscall 0x6c
 s32 sys_cond_signal(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     auto it = g_conds.find(id);
@@ -163,7 +151,6 @@ s32 sys_cond_signal(u32 id) {
     return 0;
 }
 
-// syscall 0x6d
 s32 sys_cond_signal_all(u32 id) {
     std::lock_guard<std::mutex> g(g_lock);
     auto it = g_conds.find(id);
@@ -172,4 +159,4 @@ s32 sys_cond_signal_all(u32 id) {
     return 0;
 }
 
-}  // extern "C"
+}

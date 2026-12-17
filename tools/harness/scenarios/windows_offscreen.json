@@ -1,7 +1,4 @@
 {
-  // Windows hosts only: a default (rendered) launch keeps the game window off every screen and never active
-  // (GOWC_OFFSCREEN), while D3D12 presents and screenshots work, including sizes larger than the desktop and
-  // fullscreen. On Linux the off-screen run is gamescope's instead and "offscreen" is false, so this fails there.
   "name": "windows offscreen gow1",
   "description": "Windows: the off-screen window reports offscreen and never focused through launch, a 3440x1440 resize, fullscreen and back, with a non-black screenshot at each size.",
   "game": "gow1",

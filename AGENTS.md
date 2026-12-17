@@ -22,8 +22,12 @@ The agent harness hides the difference: the same commands build, launch, control
 - **Match the PS3 in decompiled code.** Write it by hand, keep the PS3 address tag comments on decompiled
   functions and globals, and keep big-endian game data and 32-bit game pointers in the repo's own types. See
   [docs/DECOMP_GUIDE.md](docs/DECOMP_GUIDE.md).
-- **PC-only additions are marked and opt-in.** Comment them as PC additions (`PC feature`, `PC harness`, or
-  `no PS3 counterpart`). They default to off, or to the PS3 behaviour, and change nothing when off.
+- **PC-only additions are marked and opt-in.** In decompiled code, mark each one with a single `// PC: <reason>`
+  line. They default to off, or to the PS3 behaviour, and change nothing when off.
+- **No comments, in any file kind.** Names say what code does. The only comments allowed, all in C++: the PS3
+  address tags (`// @gow1 0016670c`, `@gow2`, `@gamesel`, `@lib`, `@sdk`, `@spu`), alone; the PS3 offset after a
+  struct field or vtable slot, or the PS3 address after a declaration, alone (`// 0x1c`); and the one-line
+  `// PC: <reason>` above.
 - **Commit and push only when the user asks.**
 
 ## Use the agent harness

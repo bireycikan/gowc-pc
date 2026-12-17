@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC: monotonic clocks (Windows QPC / Linux CLOCK_MONOTONIC).
 #include "platform/time.h"
 
 #ifdef _WIN32
@@ -11,10 +10,6 @@
 namespace gowc::platform {
 
 #ifdef _WIN32
-// The PS3's sleeps (sys_timer_usleep, std::this_thread::sleep_for) need about 1 ms precision. With Windows' default
-// 15.6 ms timer the sound's 60 Hz tick (16.7 ms asked) slept 30.5 ms, so the mixer made only about 80% of the sound
-// blocks the port played: streamed sound ran slow and movies, which follow their sound's clock, played at 0.7x
-// (about 21 of their 30 pictures a second). 1 ms for the whole process, from start-up.
 static const bool g_timer_1ms = timeBeginPeriod(1) == TIMERR_NOERROR;
 
 static u64 qpc() {
@@ -52,4 +47,4 @@ u64 timebase_freq() { return 1000000000ull; }
 u64 system_time_us() { return (mono_ns() - g_start) / 1000ull; }
 #endif
 
-}  // namespace gowc::platform
+}

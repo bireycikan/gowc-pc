@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: node_set → string (concat text-node values).
 #include <cstring>
 
 #include "gow1/xpath/xpath.h"
@@ -10,7 +9,6 @@ using gowc::xml::str_append;
 using gowc::xml::str_construct;
 using gowc::xml::TiXmlNode;
 
-// Build a string by concatenating every TEXT node in the set (XPath string-value of a text-only set).
 // @gow1 00316b80 @gow2 00367058
 StdString* node_set_to_string(StdString* out, const NodeSet* self) {
     str_construct(out);
@@ -25,4 +23,4 @@ StdString* node_set_to_string(StdString* out, const NodeSet* self) {
     return out;
 }
 
-}  // namespace gowc::xpath
+}

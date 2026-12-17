@@ -1,6 +1,3 @@
-"""Unit tests for snapshot library parsing, rebuild orchestration (with MockGame),
-newcomer hints, and hero_upgrade argument handling (GOW1 + GOW2, CLI + MCP).
-"""
 from __future__ import annotations
 
 import io
@@ -25,8 +22,6 @@ from gowc_harness.mock_game import MockGame
 
 
 class _MockRunnerHarness:
-    """In-process MockGame lifecycle manager mimicking runner.launch / runner.stop."""
-
     def __init__(self, *, black_shots_per_launch: int = 0) -> None:
         self.black_shots_per_launch = black_shots_per_launch
         self.active: MockGame | None = None
@@ -147,7 +142,6 @@ class TestHeroUpgradeMockGame(unittest.TestCase):
     def test_gow1_hero_upgrade_clamping_aliases_and_errors(self) -> None:
         with MockGame(port=0, game="gow1", headless=True) as srv:
             with HarnessClient(port=srv.port) as c:
-                # Valid + aliases + clamping
                 rep = c.request("hero_upgrade", blades=9, poseidon=5, zeus=-3, hades=1, artemis=2, medusa=1)
                 self.assertTrue(rep["clamped"])
                 self.assertEqual(rep["blades_level"], 5)
@@ -159,19 +153,15 @@ class TestHeroUpgradeMockGame(unittest.TestCase):
                 self.assertEqual(st["blades_level"], 5)
                 self.assertEqual(st["magic_levels"]["lightning"], 2)
 
-                # Alias conflict refused
                 with self.assertRaises(HarnessError):
                     c.request("hero_upgrade", lightning=1, poseidon=2)
 
-                # Empty call refused
                 with self.assertRaises(HarnessError):
                     c.request("hero_upgrade")
 
-                # Non-integer refused
                 with self.assertRaises(HarnessError):
                     c.request("hero_upgrade", blades="abc")
 
-                # Unsafe states refused: movie, menu, loading, no hero
                 srv._movie_playing = True
                 with self.assertRaises(HarnessError) as cm:
                     c.request("hero_upgrade", blades=1)
@@ -214,7 +204,7 @@ class TestHeroUpgradeMockGame(unittest.TestCase):
                 self.assertEqual(rep["blades_level"], 4)
                 hl = rep["hero_levels"]
                 self.assertEqual(hl["blades"], 4)
-                self.assertEqual(hl["poseidon"], 2)  # clamped to 2..2 (only r_m_lghtn2 exists)
+                self.assertEqual(hl["poseidon"], 2)
                 self.assertEqual(hl["cronos"], 1)
                 self.assertEqual(hl["typhon"], 2)
                 self.assertEqual(hl["atlas"], 1)
@@ -236,12 +226,10 @@ class TestHeroUpgradeMockGame(unittest.TestCase):
             self.assertEqual(out["blades_level"], 3)
             self.assertEqual(out["magic_levels"]["lightning"], 2)
 
-            # Usage error when no flags passed
             with redirect_stdout(io.StringIO()):
                 rc_bad = cli.main(["--port", str(srv.port), "upgrade"])
             self.assertEqual(rc_bad, 2)
 
-            # MCP gowc_hero_upgrade
             mcp = HarnessMCPServer(host="127.0.0.1", port=srv.port)
             res = mcp._tool_hero_upgrade({"blades": 4, "medusa": 2})
             self.assertEqual(res["blades_level"], 4)
@@ -265,7 +253,7 @@ class TestRebuildOrchestrationAndHints(unittest.TestCase):
             )
             self.assertTrue(res["ok"])
             self.assertEqual(res["count"], 8)
-            self.assertIsNone(harness.active)  # game stopped cleanly
+            self.assertIsNone(harness.active)
 
             by_key = {(s["game"], s["name"]): s for s in res["snapshots"]}
             self.assertEqual(by_key[("gow1", "aegean_sea")]["hero_stats"]["blades_level"], 0)
@@ -286,7 +274,6 @@ class TestRebuildOrchestrationAndHints(unittest.TestCase):
                 self.assertIn("faithful", meta)
 
     def test_rebuild_retries_on_black_frame_and_fails_if_always_black(self) -> None:
-        # 2 black frames then bright frame -> succeeds on attempt 3
         harness = _MockRunnerHarness(black_shots_per_launch=2)
         with tempfile.TemporaryDirectory() as tmp:
             res = snapshot_library.rebuild_library(
@@ -301,7 +288,6 @@ class TestRebuildOrchestrationAndHints(unittest.TestCase):
             self.assertEqual(res["snapshots"][0]["verify_frame"]["attempts"], 3)
             self.assertIsNone(harness.active)
 
-        # Always black -> raises HarnessError and still stops the game
         harness_bad = _MockRunnerHarness(black_shots_per_launch=50)
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(HarnessError) as cm:

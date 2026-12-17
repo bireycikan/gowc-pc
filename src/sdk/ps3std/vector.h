@@ -1,9 +1,3 @@
-// SuperMedo God of War Collection PC - the PS3 C++ library (Dinkumware, statically linked): std::vector on
-// PS3-layout storage in game memory.
-//
-// Layout (16 bytes): +0 allocator (empty, padded) | +4 first | +8 last | +0xc end of storage.
-// Growth is Dinkumware's _Insert_n: the new capacity is capacity + capacity / 2 (0 when that would pass
-// max_size), at least size + n; the elements are copied to the new buffer and the old one is freed.
 #pragma once
 #include "gowc/types.h"
 #include "sdk/ps3std/alloc.h"
@@ -26,7 +20,6 @@ struct vector {
     T* begin_ptr() const { return first.get(); }
     T* end_ptr() const { return last.get(); }
 
-    // reserve(n): a new buffer of exactly n when the capacity is smaller
     void reserve(u32 n) {
         if (max_size<T>() < n) throw_length_error("vector<T> too long");
         if (capacity() >= n) return;
@@ -43,7 +36,6 @@ struct vector {
         first = buf;
     }
 
-    // _Insert_n(end(), 1, v)
     void push_back(const T& v) {
         if (first && last.get() != end.get()) {
             ps3std::construct(last.get(), v);
@@ -68,12 +60,8 @@ struct vector {
         first = buf;
     }
 
-    // resize(n) growing: _Insert_n(end(), n - size(), T()) (value-initialised elements)
     void resize(u32 n) { resize(n, T()); }
 
-    // resize(n, v): shrinking drops the tail; growing appends n - size() copies of v in place when the
-    // spare capacity holds them, else moves to a buffer of capacity + capacity / 2 (0 when that would pass
-    // max_size), at least n
     void resize(u32 n, const T& v) {
         const u32 count = size();
         if (n <= count) {
@@ -107,4 +95,4 @@ struct vector {
 };
 static_assert(sizeof(vector<u32>) == 16);
 
-}  // namespace gowc::ps3std
+}

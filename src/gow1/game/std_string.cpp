@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: Dinkumware std::string pieces (see std_string.h).
 #include "sdk/ps3std/exception.h"
 #include "gow1/game/std_string.h"
 
@@ -6,7 +5,6 @@
 
 #include "gow1/mem/heap.h"
 
-// not decompiled yet (Dinkumware, src/sdk/ps3std)
 extern "C" {
 }
 
@@ -14,7 +12,6 @@ namespace gowc::game {
 
 namespace {
 
-// _Copy(newsize, oldlen): move to a bigger heap buffer, growing by half the old capacity when that is more
 void copy(StdString* s, u32 newsize, u32 oldlen) {
     u32 newres = newsize | (StdString::kBufSize - 1);
     u32 res = s->res;
@@ -33,7 +30,6 @@ void copy(StdString* s, u32 newsize, u32 oldlen) {
     eos(s, oldlen);
 }
 
-// erase(off, count)
 void erase(StdString* s, u32 off, u32 count) {
     if (u32(s->size) < off) ps3std::xran();
     if (u32(s->size) - off < count) count = u32(s->size) - off;
@@ -44,7 +40,7 @@ void erase(StdString* s, u32 off, u32 count) {
     }
 }
 
-}  // namespace
+}
 
 void tidy(StdString* s, bool built, u32 newsize) {
     if (built && u32(s->res) >= StdString::kBufSize) {
@@ -68,9 +64,7 @@ bool grow(StdString* s, u32 newsize, bool trim) {
     return 0 < newsize;
 }
 
-// basic_string(const char*): _Tidy(), then assign(text, strlen(text)). The assign keeps Dinkumware's
-// "text points into this string" branch (assign(*this, off, count) = two erases), dead in a constructor.
-// @gow1 0036f518 @gow2 003e5438  @gow1 001060f4 @gow2 001e0e2c
+// @gow1 0036f518 @gow2 003e5438 @gow1 001060f4 @gow2 001e0e2c
 void construct(StdString* s, const char* text) {
     s->size = 0;
     s->res = StdString::kBufSize - 1;
@@ -111,4 +105,4 @@ void assign(StdString* s, const StdString* right) {
     }
 }
 
-}  // namespace gowc::game
+}

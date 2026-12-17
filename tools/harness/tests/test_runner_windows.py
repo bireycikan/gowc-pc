@@ -1,8 +1,3 @@
-"""Unit tests for the Windows host branches of runner.py (toolchain, build, launch, process identity, stop).
-
-The Windows platform functions (kernel32, msvcrt, CreateProcess flags, the MSYS2 tools) are faked, so these run on
-any host. The real thing was checked by running the Windows host side under Wine (docs/AGENT_HARNESS.md: Windows).
-"""
 from __future__ import annotations
 
 import ctypes
@@ -23,8 +18,8 @@ for _p in (HARNESS_ROOT, Path(__file__).resolve().parent):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from gowc_harness import runner  # noqa: E402
-from test_runner import _IsolatedHarnessTestCase, _free_port  # noqa: E402
+from gowc_harness import runner
+from test_runner import _IsolatedHarnessTestCase, _free_port
 
 MINGW = "x86_64-w64-windows-gnu"
 
@@ -36,7 +31,6 @@ def _touch(path: Path) -> Path:
 
 
 def _msys2_root(base: Path, *, cmake: bool = True, ninja: bool = True, zlib: bool = True) -> Path:
-    """A fake MSYS2 install: <base>/clang64/bin/{clang++,cmake,ninja,windres}.exe and clang64/lib/libz.a."""
     bin_dir = base / "clang64" / "bin"
     _touch(bin_dir / "clang++.exe")
     _touch(bin_dir / "windres.exe")
@@ -104,7 +98,7 @@ class TestFindWindowsToolchain(_IsolatedHarnessTestCase):
         self.assertEqual(res["source"], "PATH")
         self.assertEqual(res["tools"]["cmake"], str(tools["cmake"]))
         self.assertEqual(res["tools"]["ninja"], str(tools["ninja"]))
-        self.assertIsNone(res["tools"]["windres"])  # optional: CMake looks for one itself
+        self.assertIsNone(res["tools"]["windres"])
 
     def test_msvc_clang_on_path_is_skipped_for_msys2(self) -> None:
         bin_dir = _msys2_root(self.tmp / "msys64")
@@ -177,7 +171,6 @@ class TestWindowsBuild(_IsolatedHarnessTestCase):
         self.assertIn("Ninja", configure)
         self.assertIn("-DCMAKE_CXX_COMPILER=C:/msys64/clang64/bin/clang++.exe", configure)
         self.assertIn("-DCMAKE_BUILD_TYPE=RelWithDebInfo", configure)
-        # the game sources include what they use: no forced includes
         self.assertFalse(any(a.startswith("-DCMAKE_CXX_FLAGS=") for a in configure))
         self.assertTrue(any(a.startswith("-DCMAKE_MAKE_PROGRAM=") and "ninja.exe" in a for a in configure))
         self.assertTrue(any(a.startswith("-DCMAKE_RC_COMPILER=") and "windres.exe" in a for a in configure))
@@ -278,8 +271,8 @@ class TestWindowsLaunch(_IsolatedHarnessTestCase):
 
     def test_creationflags_new_group_and_no_console(self) -> None:
         flags = runner.windows_creationflags()
-        self.assertEqual(flags & 0x00000200, 0x00000200)  # CREATE_NEW_PROCESS_GROUP
-        self.assertEqual(flags & 0x08000000, 0x08000000)  # CREATE_NO_WINDOW
+        self.assertEqual(flags & 0x00000200, 0x00000200)
+        self.assertEqual(flags & 0x08000000, 0x08000000)
 
     def test_launch_on_windows_runs_exe_directly_off_screen(self) -> None:
         _touch(self.cmake_dir / "gow1.exe")
@@ -328,7 +321,7 @@ class TestWindowsLaunch(_IsolatedHarnessTestCase):
         self.assertNotIn("pgid", state)
         self.assertNotIn("prefix", state)
         ini = (runner._run_dir("gow1", port) / "gowc.ini").read_bytes().decode("utf-8")
-        self.assertIn(f"disc={disc}\r\n", ini)  # a Windows path is written as it is (no Z: mapping)
+        self.assertIn(f"disc={disc}\r\n", ini)
         settings = (runner._run_dir("gow1", port) / "settings.ini").read_text(encoding="utf-8")
         self.assertIn("WindowWidth=1280", settings)
 
@@ -352,7 +345,6 @@ class TestWindowsDiscDiscovery(_IsolatedHarnessTestCase):
         with mock.patch.object(runner, "_is_windows", return_value=True):
             got = runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=launcher)
         self.assertEqual(got, "D:\\PS3\\BCUS98229")
-        # Linux hosts keep their order: the repo's build/gowc.ini is not read there
         with mock.patch.object(runner, "_is_windows", return_value=False):
             got = runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=launcher)
         self.assertEqual(got, "E:\\Other")
@@ -373,8 +365,6 @@ class TestWindowsDiscDiscovery(_IsolatedHarnessTestCase):
 
 
 class _FakeKernel32:
-    """kernel32 for one process: pid, creation FILETIME, alive; records TerminateProcess calls."""
-
     def __init__(self, pid: int, creation: int, alive: bool = True, open_ok: bool = True) -> None:
         self.pid, self.creation, self.alive, self.open_ok = pid, creation, alive, open_ok
         self.opened: list[tuple[int, int]] = []
@@ -414,7 +404,6 @@ class TestWindowsProcessIdentity(_IsolatedHarnessTestCase):
     CREATION = 0x01DB_1234_5678_9ABC
 
     def _with(self, k32: _FakeKernel32):
-        # (the msvcrt port lock has its own test below)
         return mock.patch.multiple(
             runner,
             _win_kernel32=mock.Mock(return_value=k32),
@@ -432,7 +421,7 @@ class TestWindowsProcessIdentity(_IsolatedHarnessTestCase):
             k32.alive = False
             self.assertIsNone(runner._get_proc_starttime(500))
             self.assertFalse(runner._is_pid_alive(500))
-        self.assertEqual(k32.closed, 4)  # every handle opened was closed
+        self.assertEqual(k32.closed, 4)
 
     def test_terminate_verified_only_ends_the_same_process(self) -> None:
         k32 = _FakeKernel32(500, self.CREATION)
@@ -498,7 +487,7 @@ class TestWindowsProcessIdentity(_IsolatedHarnessTestCase):
     def test_stop_leaves_a_reused_pid_alone(self) -> None:
         port = _free_port()
         self._state(port)
-        k32 = _FakeKernel32(500, self.CREATION + 99)  # same PID, another process
+        k32 = _FakeKernel32(500, self.CREATION + 99)
         with self._with(k32), mock.patch.object(runner, "_send_tcp_quit") as quit_:
             self.assertFalse(runner.stop(port))
         quit_.assert_not_called()

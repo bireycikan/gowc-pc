@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the out-of-line library templates of the relocating
-// stream's mark map (core/stream.h RelocMarkMap, std::map<std::string, s32>, 0x30-byte nodes):
-// 0x3faef0-0x3fd048 in the PS3 code. Each is a small typed function over sdk/ps3std/tree.h.
-// core/stream.cpp still inlines these through the Tree template; relinking its destruct / mark to
-// these is optional (same algorithm, same tree shape).
 #include "gow1/core/stream.h"
 
 #include "sdk/ps3std/tree.h"
@@ -15,11 +10,10 @@ using core::RelocMarkLess;
 namespace game = gowc::game;
 using MarkNode = RelocMarkMap::Node;
 
-// @gow1 003faef0 @gow2 003dbfd8  map<string, s32>::_Erase(subtree): right subtrees recursively, left iteratively; each
-// node's string destroyed (buffer freed past the 16-byte local store) and the node freed
+// @gow1 003faef0 @gow2 003dbfd8
 void reloc_marks_erase_subtree(RelocMarkMap* m, MarkNode* n) { m->erase_subtree(n); }
 
-// @gow1 003fb4e0 @gow2 003dc5c8  ~map<string, s32>: _Erase(root), size 0, the head relinked to itself and freed
+// @gow1 003fb4e0 @gow2 003dc5c8
 void reloc_marks_destruct(RelocMarkMap* m) {
     MarkNode* h = m->head.get();
     reloc_marks_erase_subtree(m, h->parent.get());
@@ -32,13 +26,11 @@ void reloc_marks_destruct(RelocMarkMap* m) {
     m->head = nullptr;
 }
 
-// @gow1 003fb640 @gow2 003dc728  map<string, s32>::_Insert(addleft, where, value); *out = the new node
-// (throws length_error "map/set<T> too long" when full)
+// @gow1 003fb640 @gow2 003dc728
 void reloc_marks_insert_at(MarkNode** out, RelocMarkMap* m, bool addleft, MarkNode* where, const RelocMark* v) {
     *out = m->insert_at(addleft, where, *v);
 }
 
-// insert(hint, value): the hint used when the value fits right before it, else the plain unique insert
 static MarkNode* reloc_marks_insert_hint(RelocMarkMap* m, MarkNode* where, const RelocMark* v) {
     MarkNode* out;
     MarkNode* h = m->head.get();
@@ -48,12 +40,12 @@ static MarkNode* reloc_marks_insert_hint(RelocMarkMap* m, MarkNode* where, const
         reloc_marks_insert_at(&out, m, true, h, v);
         return out;
     }
-    if (where == h->left.get()) {   // begin()
+    if (where == h->left.get()) {
         if (less(k, &where->value.first)) {
             reloc_marks_insert_at(&out, m, true, where, v);
             return out;
         }
-    } else if (where == h) {        // end()
+    } else if (where == h) {
         MarkNode* last = h->right.get();
         if (less(&last->value.first, k)) {
             reloc_marks_insert_at(&out, m, false, last, v);
@@ -67,7 +59,6 @@ static MarkNode* reloc_marks_insert_hint(RelocMarkMap* m, MarkNode* where, const
             return out;
         }
     }
-    // insert(value).first
     MarkNode* at = h;
     bool addleft = true;
     for (MarkNode* n = h->parent.get(); !n->isnil;) {
@@ -90,8 +81,7 @@ static MarkNode* reloc_marks_insert_hint(RelocMarkMap* m, MarkNode* where, const
     return prev;
 }
 
-// @gow1 003fc130 @gow2 003dd218  map<string, s32>::operator[](key): lower_bound; a missing key inserted as (key, 0) at that
-// hint; the mapped value's address
+// @gow1 003fc130 @gow2 003dd218
 be<s32>* reloc_marks_index(RelocMarkMap* m, const game::StdString* key) {
     MarkNode* where = m->lower_bound(key);
     if (where == m->head.get() || RelocMarkLess{}(key, &where->value.first)) {
@@ -105,4 +95,4 @@ be<s32>* reloc_marks_index(RelocMarkMap* m, const game::StdString* key) {
     return &where->value.second;
 }
 
-}  // namespace gowc::assets
+}

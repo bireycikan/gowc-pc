@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the emitter's start point and its axis
-// through the emitting matrix (GOW1 src/gow1/particle/emitter_b.cpp emitter_frame 0x1edb00). The same code on GOW2's
-// layouts (emitter offset +0x78, velocity offset +0x88, params +0x98; the scratch's emitting matrix at +0xe0): the
-// headers pick them. No caller. Checked against the asm.
 #include <cmath>
 
 #include "gow1/particle/emitter.h"
@@ -11,7 +7,7 @@ namespace gowc::particle {
 
 // @gow2 002ceba4
 void emitter_frame2(const Emitter* e, engine::Vec4* pos, engine::Vec4* dir) {
-    const engine::Mat4& c = g_particle_scratch.cur;   // (read through the pointer 0x4d71a8)
+    const engine::Mat4& c = g_particle_scratch.cur;
     auto m = [&c](u32 i) { return f32(c.m[i]); };
     const f32 px = f32(e->offset.x) + m(12), py = f32(e->offset.y) + m(13);
     const f32 pz = f32(e->offset.z) + m(14), pw = f32(e->offset.w) + m(15);
@@ -31,4 +27,4 @@ void emitter_frame2(const Emitter* e, engine::Vec4* pos, engine::Vec4* dir) {
     dir->w = std::fmaf(m(15), 0.0f, w) + f32(e->vel_offset.w);
 }
 
-}  // namespace gowc::particle
+}

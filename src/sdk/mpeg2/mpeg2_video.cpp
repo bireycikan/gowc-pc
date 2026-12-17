@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - the native MPEG-2 video decoder (see mpeg2_video.h). Written from
-// ISO/IEC 13818-2: the syntax of clause 6, the VLC tables of annex B, inverse scan / quantisation /
-// mismatch control of 7.2-7.4, a separable IDCT computed in double precision (the reference transform
-// of annex A, rounded once at the end), and frame-based motion compensation of 7.6.
 #include "sdk/mpeg2/mpeg2_video.h"
 
 #include <algorithm>
@@ -14,14 +10,12 @@ namespace gowc::sdk::mpeg2 {
 
 namespace {
 
-// ---- bit reader ----------------------------------------------------------------------------------
-
 struct Bits {
     const u8* p = nullptr;
     const u8* end = nullptr;
-    u64 cache = 0;   // the next bits, left aligned
-    int count = 0;   // valid bits in cache
-    u32 fake = 0;    // zero bytes read past the end
+    u64 cache = 0;
+    int count = 0;
+    u32 fake = 0;
 
     void init(const u8* b, const u8* e) {
         p = b;
@@ -40,7 +34,7 @@ struct Bits {
             count += 8;
         }
     }
-    u32 peek(int n) const { return u32(cache >> (64 - n)); }   // 1 <= n <= 32
+    u32 peek(int n) const { return u32(cache >> (64 - n)); }
     void skip(int n) {
         cache <<= n;
         count -= n;
@@ -52,19 +46,16 @@ struct Bits {
         return v;
     }
     bool get1() { return get(1) != 0; }
-    // past the end of the data (the zero bytes made up behind it were reached)
     bool overrun() const { return s64(fake) * 8 - count > 0; }
 };
 
-// ---- VLC tables (annex B) ------------------------------------------------------------------------
-
 struct VlcCode {
-    const char* bits;   // '0' / '1', blanks ignored
+    const char* bits;
     s16 a, b;
 };
 
 struct VlcEntry {
-    u8 len;   // 0: not a valid code
+    u8 len;
     s16 a, b;
 };
 
@@ -89,7 +80,6 @@ struct Vlc {
             }
         }
     }
-    // the entry the next bits start (len 0: no code; nothing is consumed then)
     const VlcEntry& read(Bits& br) const {
         const VlcEntry& e = table[br.peek(bits)];
         if (e.len) br.skip(e.len);
@@ -97,10 +87,9 @@ struct Vlc {
     }
 };
 
-// macroblock_type flags
 enum : int { kQuant = 1, kFwd = 2, kBwd = 4, kPattern = 8, kIntra = 16 };
 
-const VlcCode kMbaCodes[] = {   // B-1 (value = increment); 0000 0001 000 escape and 0000 0001 111 stuffing apart
+const VlcCode kMbaCodes[] = {
     {"1", 1, 0},            {"011", 2, 0},          {"010", 3, 0},          {"0011", 4, 0},
     {"0010", 5, 0},         {"00011", 6, 0},        {"00010", 7, 0},        {"0000111", 8, 0},
     {"0000110", 9, 0},      {"00001011", 10, 0},    {"00001010", 11, 0},    {"00001001", 12, 0},
@@ -111,20 +100,20 @@ const VlcCode kMbaCodes[] = {   // B-1 (value = increment); 0000 0001 000 escape
     {"00000011100", 29, 0}, {"00000011011", 30, 0}, {"00000011010", 31, 0}, {"00000011001", 32, 0},
     {"00000011000", 33, 0},
 };
-const VlcCode kMbTypeI[] = {{"1", kIntra, 0}, {"01", kQuant | kIntra, 0}};   // B-2
-const VlcCode kMbTypeP[] = {                                                // B-3
+const VlcCode kMbTypeI[] = {{"1", kIntra, 0}, {"01", kQuant | kIntra, 0}};
+const VlcCode kMbTypeP[] = {
     {"1", kFwd | kPattern, 0},           {"01", kPattern, 0},         {"001", kFwd, 0},
     {"00011", kIntra, 0},                {"00010", kQuant | kFwd | kPattern, 0},
     {"00001", kQuant | kPattern, 0},     {"000001", kQuant | kIntra, 0},
 };
-const VlcCode kMbTypeB[] = {   // B-4
+const VlcCode kMbTypeB[] = {
     {"10", kFwd | kBwd, 0},          {"11", kFwd | kBwd | kPattern, 0},   {"010", kBwd, 0},
     {"011", kBwd | kPattern, 0},     {"0010", kFwd, 0},                   {"0011", kFwd | kPattern, 0},
     {"00011", kIntra, 0},            {"00010", kQuant | kFwd | kBwd | kPattern, 0},
     {"000011", kQuant | kFwd | kPattern, 0}, {"000010", kQuant | kBwd | kPattern, 0},
     {"000001", kQuant | kIntra, 0},
 };
-const VlcCode kCbpCodes[] = {   // B-9
+const VlcCode kCbpCodes[] = {
     {"111", 60, 0},       {"1101", 4, 0},       {"1100", 8, 0},       {"1011", 16, 0},      {"1010", 32, 0},
     {"10011", 12, 0},     {"10010", 48, 0},     {"10001", 20, 0},     {"10000", 40, 0},     {"01111", 28, 0},
     {"01110", 44, 0},     {"01101", 52, 0},     {"01100", 56, 0},     {"01011", 1, 0},      {"01010", 61, 0},
@@ -139,28 +128,26 @@ const VlcCode kCbpCodes[] = {   // B-9
     {"00000101", 54, 0},  {"00000100", 58, 0},  {"000000111", 31, 0}, {"000000110", 47, 0}, {"000000101", 55, 0},
     {"000000100", 59, 0}, {"000000011", 27, 0}, {"000000010", 39, 0}, {"000000001", 0, 0},
 };
-const VlcCode kMotionCodes[] = {   // B-10, magnitude only (the sign bit follows a non-zero code)
+const VlcCode kMotionCodes[] = {
     {"1", 0, 0},            {"01", 1, 0},           {"001", 2, 0},          {"0001", 3, 0},
     {"000011", 4, 0},       {"0000101", 5, 0},      {"0000100", 6, 0},      {"0000011", 7, 0},
     {"000001011", 8, 0},    {"000001010", 9, 0},    {"000001001", 10, 0},   {"0000010001", 11, 0},
     {"0000010000", 12, 0},  {"0000001111", 13, 0},  {"0000001110", 14, 0},  {"0000001101", 15, 0},
     {"0000001100", 16, 0},
 };
-const VlcCode kDcLumCodes[] = {   // B-12
+const VlcCode kDcLumCodes[] = {
     {"100", 0, 0},  {"00", 1, 0},    {"01", 2, 0},     {"101", 3, 0},     {"110", 4, 0},       {"1110", 5, 0},
     {"11110", 6, 0}, {"111110", 7, 0}, {"1111110", 8, 0}, {"11111110", 9, 0}, {"111111110", 10, 0},
     {"111111111", 11, 0},
 };
-const VlcCode kDcChromCodes[] = {   // B-13
+const VlcCode kDcChromCodes[] = {
     {"00", 0, 0},      {"01", 1, 0},       {"10", 2, 0},        {"110", 3, 0},        {"1110", 4, 0},
     {"11110", 5, 0},   {"111110", 6, 0},   {"1111110", 7, 0},   {"11111110", 8, 0},   {"111111110", 9, 0},
     {"1111111110", 10, 0}, {"1111111111", 11, 0},
 };
 
-constexpr s16 kEob = 64, kEsc = 65;   // run values standing for end of block / escape
+constexpr s16 kEob = 64, kEsc = 65;
 
-// B-14 (a = run, b = level; the sign bit follows). "1s" for the first coefficient of a non-intra block
-// is handled apart; here "11s" is run 0 level 1 and "10" end of block.
 const VlcCode kDct0Codes[] = {
     {"10", kEob, 0},           {"11", 0, 1},              {"011", 1, 1},             {"0100", 0, 2},
     {"0101", 2, 1},            {"00101", 0, 3},           {"00111", 3, 1},           {"00110", 4, 1},
@@ -172,7 +159,6 @@ const VlcCode kDct0Codes[] = {
     {"0000001111", 4, 2},      {"0000001001", 5, 2},      {"0000001110", 14, 1},     {"0000001101", 15, 1},
     {"0000001000", 16, 1},
 };
-// B-15 (intra_vlc_format = 1), its codes shorter than 12 bits
 const VlcCode kDct1Codes[] = {
     {"0110", kEob, 0},         {"10", 0, 1},              {"010", 1, 1},             {"110", 0, 2},
     {"00101", 2, 1},           {"0111", 0, 3},            {"00111", 3, 1},           {"000110", 4, 1},
@@ -186,9 +172,6 @@ const VlcCode kDct1Codes[] = {
     {"00100010", 0, 11},       {"00100000", 1, 5},        {"0000001100", 2, 4},      {"11111010", 0, 12},
     {"11111011", 0, 13},       {"11111110", 0, 14},       {"11111111", 0, 15},
 };
-// the codes from 12 bits up (0000 0001 ... and 0000 0000 ...): B-14's; B-15 shares the ones it uses
-// (its 0000 0001 group lacks B-14's 0/8..0/11, 1/5, 2/4 and its 0000 0000 1 group 0/12..0/15, which
-// B-15 codes shorter; those codes are left decoding as in B-14, as no encoder writes them)
 const VlcCode kDctLongCodes[] = {
     {"000000011101", 0, 8},    {"000000011000", 0, 9},    {"000000010011", 0, 10},   {"000000010000", 0, 11},
     {"000000011011", 1, 5},    {"000000010100", 2, 4},    {"000000011100", 3, 3},    {"000000010010", 4, 3},
@@ -232,7 +215,7 @@ struct Tables {
     std::vector<VlcCode> dct1_all = join(kDct1Codes, kDctLongCodes);
     Vlc dct0{dct0_all.data(), dct0_all.size(), 16};
     Vlc dct1{dct1_all.data(), dct1_all.size(), 16};
-    double idct_cos[8][8];   // C(u)/2 * cos((2x+1) u pi / 16)  [x][u]
+    double idct_cos[8][8];
 
     Tables() {
         for (int x = 0; x < 8; ++x)
@@ -256,7 +239,7 @@ const u8 kAlternate[64] = {
     4,  12, 19, 27, 34, 42, 50, 58, 35, 43, 51, 59, 20, 28, 5,  13, 6,  14, 21, 29, 36, 44,
     52, 60, 37, 45, 53, 61, 22, 30, 7,  15, 23, 31, 38, 46, 54, 62, 39, 47, 55, 63,
 };
-const u8 kDefaultIntra[64] = {   // raster order
+const u8 kDefaultIntra[64] = {
     8,  16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37, 19, 22, 26, 27, 29, 34,
     34, 38, 22, 22, 26, 27, 29, 34, 37, 40, 22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32,
     35, 40, 48, 58, 26, 27, 29, 34, 38, 46, 56, 69, 27, 29, 35, 38, 46, 56, 69, 83,
@@ -268,19 +251,18 @@ const u8 kNonLinearQ[32] = {
 
 inline u8 clamp255(int v) { return u8(v < 0 ? 0 : (v > 255 ? 255 : v)); }
 
-// the 8x8 inverse DCT (annex A), in place, results rounded to integers and clipped to -256..255
 void idct(s32 blk[64]) {
     const auto& c = tables().idct_cos;
     bool ac = false;
     for (int i = 1; i < 64 && !ac; ++i) ac = blk[i] != 0;
-    if (!ac) {   // a DC-only block: every sample F/8
+    if (!ac) {
         const int v = int(std::floor(blk[0] / 8.0 + 0.5));
         const int cl = v < -256 ? -256 : (v > 255 ? 255 : v);
         for (int i = 0; i < 64; ++i) blk[i] = cl;
         return;
     }
     double tmp[64];
-    for (int v = 0; v < 8; ++v) {   // rows: the horizontal transform of row v
+    for (int v = 0; v < 8; ++v) {
         const s32* in = blk + v * 8;
         for (int x = 0; x < 8; ++x) {
             double s = 0;
@@ -298,8 +280,6 @@ void idct(s32 blk[64]) {
     }
 }
 
-// one prediction block: w x h samples of ref at (x, y) in half samples (hx, hy) into dst (pitch dp);
-// coordinates are clamped into the plane (a conforming stream never points outside)
 void predict(u8* dst, int dp, const u8* ref, int rp, int rw, int rh, int x, int y, int hx, int hy, int w, int h) {
     auto at = [&](int xx, int yy) -> int {
         xx = xx < 0 ? 0 : (xx >= rw ? rw - 1 : xx);
@@ -329,40 +309,35 @@ void predict(u8* dst, int dp, const u8* ref, int rp, int rw, int rh, int x, int 
     }
 }
 
-}  // namespace
-
-// ---- decoder state -------------------------------------------------------------------------------
+}
 
 struct Decoder::State {
-    // sequence
     bool have_seq = false;
     u16 width = 0, height = 0, mb_width = 0, mb_height = 0;
     u8 aspect = 0, frame_rate_code = 0, progressive_seq = 1, chroma_format = 1;
     u32 bit_rate = 0;
-    u8 intra_q[64], non_intra_q[64];   // raster order
+    u8 intra_q[64], non_intra_q[64];
 
-    // picture
     u16 temporal_reference = 0;
-    u8 pct = 0;                 // picture_coding_type
+    u8 pct = 0;
     u8 f_code[2][2] = {{15, 15}, {15, 15}};
     u8 intra_dc_precision = 0, picture_structure = 3, top_field_first = 0, frame_pred_frame_dct = 1;
     u8 concealment_mvs = 0, q_scale_type = 0, intra_vlc_format = 0, alternate_scan = 0;
     u8 repeat_first_field = 0, progressive_frame = 1;
-    bool mpeg2 = false;         // a sequence extension was seen
-    bool in_picture = false;    // a picture header was read and its picture not finished
+    bool mpeg2 = false;
+    bool in_picture = false;
     u64 picture_tag = 0;
 
-    std::shared_ptr<Picture> cur, fwd, bwd;   // the picture being decoded, the forward / backward references
-    bool bwd_held = false;                    // bwd has not been output yet
+    std::shared_ptr<Picture> cur, fwd, bwd;
+    bool bwd_held = false;
 
-    // slice / macroblock
     int qscale = 0;
     int dc_pred[3] = {};
-    int pmv[2][2][2] = {};   // [r][s][t]
-    int mv[2][2] = {};       // the vectors used by the last macroblock [s][t]
-    int last_motion = 0;     // the last macroblock's kFwd / kBwd
+    int pmv[2][2][2] = {};
+    int mv[2][2] = {};
+    int last_motion = 0;
     u32 warned = 0;
-    u32 errors = 0;            // slices that broke off on a bad code (counted, not reported per slice)
+    u32 errors = 0;
 
     alignas(16) s32 blk[64];
 
@@ -397,9 +372,9 @@ void Decoder::State::sequence_header(Bits& b) {
     aspect = u8(b.get(4));
     frame_rate_code = u8(b.get(4));
     bit_rate = b.get(18);
-    b.skip(1);    // marker
-    b.skip(10);   // vbv_buffer_size_value
-    b.skip(1);    // constrained_parameters_flag
+    b.skip(1);
+    b.skip(10);
+    b.skip(1);
     if (b.get1()) {
         for (int i = 0; i < 64; ++i) intra_q[kZigzag[i]] = u8(b.get(8));
     } else {
@@ -417,8 +392,8 @@ void Decoder::State::sequence_header(Bits& b) {
 
 void Decoder::State::extension(Bits& b) {
     const u32 id = b.get(4);
-    if (id == 1) {   // sequence extension
-        b.skip(8);   // profile_and_level_indication
+    if (id == 1) {
+        b.skip(8);
         progressive_seq = u8(b.get(1));
         chroma_format = u8(b.get(2));
         width = u16((width & 0xfff) | (b.get(2) << 12));
@@ -428,18 +403,17 @@ void Decoder::State::extension(Bits& b) {
         if (progressive_seq == 1) {
             mb_width = u16((width + 15) / 16);
             mb_height = u16((height + 15) / 16);
-        } else {   // interlaced: frame height in multiples of 32
+        } else {
             mb_width = u16((width + 15) / 16);
             mb_height = u16(2 * ((height + 31) / 32));
         }
         if (chroma_format != 1) warn_once(1, "4:2:2 / 4:4:4 chroma");
-    } else if (id == 3) {   // quant matrix extension
+    } else if (id == 3) {
         if (b.get1())
             for (int i = 0; i < 64; ++i) intra_q[kZigzag[i]] = u8(b.get(8));
         if (b.get1())
             for (int i = 0; i < 64; ++i) non_intra_q[kZigzag[i]] = u8(b.get(8));
-        // the chroma matrices follow for 4:2:2 / 4:4:4 only
-    } else if (id == 8) {   // picture coding extension
+    } else if (id == 8) {
         f_code[0][0] = u8(b.get(4));
         f_code[0][1] = u8(b.get(4));
         f_code[1][0] = u8(b.get(4));
@@ -453,27 +427,25 @@ void Decoder::State::extension(Bits& b) {
         intra_vlc_format = u8(b.get(1));
         alternate_scan = u8(b.get(1));
         repeat_first_field = u8(b.get(1));
-        b.skip(1);   // chroma_420_type
+        b.skip(1);
         progressive_frame = u8(b.get(1));
         if (picture_structure != 3) warn_once(2, "field pictures");
         if (!frame_pred_frame_dct) warn_once(4, "field prediction / field DCT (frame_pred_frame_dct 0)");
     }
-    // 2 sequence display, 5 sequence scalable, 7 picture display, ...: not needed
 }
 
 void Decoder::State::picture_header(Bits& b) {
     temporal_reference = u16(b.get(10));
     pct = u8(b.get(3));
-    b.skip(16);   // vbv_delay
+    b.skip(16);
     if (pct == 2 || pct == 3) {
-        b.skip(1);   // full_pel_forward_vector (MPEG-1)
+        b.skip(1);
         f_code[0][0] = f_code[0][1] = u8(b.get(3));
     }
     if (pct == 3) {
         b.skip(1);
         f_code[1][0] = f_code[1][1] = u8(b.get(3));
     }
-    // MPEG-1 defaults; a picture coding extension overrides them
     if (!mpeg2) {
         intra_dc_precision = 0;
         picture_structure = 3;
@@ -513,7 +485,7 @@ void Decoder::State::begin_picture() {
 
 void Decoder::State::finish_picture(std::vector<PicturePtr>& out) {
     in_picture = false;
-    if (!cur) return;   // a picture header without slices
+    if (!cur) return;
     if (cur->picture_coding_type == 3) {
         out.push_back(cur);
     } else {
@@ -589,7 +561,7 @@ bool Decoder::State::block_intra(Bits& b, int cc) {
         sum += f;
         ++i;
     }
-    if ((sum & 1) == 0) blk[63] ^= 1;   // mismatch control
+    if ((sum & 1) == 0) blk[63] ^= 1;
     blk[0] = blk[0] > 2047 ? 2047 : blk[0];
     return true;
 }
@@ -602,7 +574,7 @@ bool Decoder::State::block_non_intra(Bits& b) {
     s32 sum = 0;
     for (int i = 0;; ) {
         int run, level;
-        if (i == 0 && b.peek(1) == 1) {   // the first coefficient: "1s" is run 0 level 1
+        if (i == 0 && b.peek(1) == 1) {
             b.skip(1);
             run = 0;
             level = b.get1() ? -1 : 1;
@@ -633,7 +605,6 @@ bool Decoder::State::block_non_intra(Bits& b) {
     return true;
 }
 
-// the prediction of macroblock addr (16x16 luma, two 8x8 chroma) from the references in motion
 void Decoder::State::form_prediction(int addr, int motion, u8* py, u8* pcb, u8* pcr) {
     const int mbx = addr % mb_width, mby = addr / mb_width;
     const int lw = mb_width * 16, lh = mb_height * 16, cw = lw / 2, ch = lh / 2;
@@ -641,9 +612,6 @@ void Decoder::State::form_prediction(int addr, int motion, u8* py, u8* pcb, u8* 
     bool first = true;
     for (int s = 0; s < 2; ++s) {
         if (!(motion & (s == 0 ? kFwd : kBwd))) continue;
-        // a P picture predicts from the latest reference (bwd until it is finished); a B picture from the
-        // older one forward and the newer one backward (a missing one stands in for the other: the B
-        // pictures of an open GOP at the start of a stream)
         const Picture* ref;
         if (pct == 2) ref = bwd.get();
         else if (s == 0) ref = fwd ? fwd.get() : bwd.get();
@@ -651,18 +619,18 @@ void Decoder::State::form_prediction(int addr, int motion, u8* py, u8* pcb, u8* 
         u8* dy = first ? py : tmp[0];
         u8* db = first ? pcb : tmp[1];
         u8* dr = first ? pcr : tmp[2];
-        if (!ref) {   // no reference picture at all (a stream starting on a P / B picture): mid grey
+        if (!ref) {
             std::memset(dy, 128, 256);
             std::memset(db, 128, 64);
             std::memset(dr, 128, 64);
         } else {
             const int vx = mv[s][0], vy = mv[s][1];
             predict(dy, 16, ref->y.data(), lw, lw, lh, mbx * 16 + (vx >> 1), mby * 16 + (vy >> 1), vx & 1, vy & 1, 16, 16);
-            const int cx = vx / 2, cy = vy / 2;   // 4:2:0 chroma vectors (division truncating toward zero)
+            const int cx = vx / 2, cy = vy / 2;
             predict(db, 8, ref->cb.data(), cw, cw, ch, mbx * 8 + (cx >> 1), mby * 8 + (cy >> 1), cx & 1, cy & 1, 8, 8);
             predict(dr, 8, ref->cr.data(), cw, cw, ch, mbx * 8 + (cx >> 1), mby * 8 + (cy >> 1), cx & 1, cy & 1, 8, 8);
         }
-        if (!first) {   // bidirectional: the average of both
+        if (!first) {
             for (int i = 0; i < 256; ++i) py[i] = u8((py[i] + tmp[0][i] + 1) >> 1);
             for (int i = 0; i < 64; ++i) pcb[i] = u8((pcb[i] + tmp[1][i] + 1) >> 1);
             for (int i = 0; i < 64; ++i) pcr[i] = u8((pcr[i] + tmp[2][i] + 1) >> 1);
@@ -671,8 +639,6 @@ void Decoder::State::form_prediction(int addr, int motion, u8* py, u8* pcb, u8* 
     }
 }
 
-// blk (after the IDCT) into block i (0-3 luma, 4 Cb, 5 Cr) of macroblock addr: stored, or added to the
-// prediction already there
 void Decoder::State::put_block(int addr, int i, bool add) {
     const int mbx = addr % mb_width, mby = addr / mb_width;
     u8* dst;
@@ -692,12 +658,12 @@ void Decoder::State::put_block(int addr, int i, bool add) {
 void Decoder::State::skipped(int addr) {
     for (int k = 0; k < 3; ++k) dc_pred[k] = 1 << (intra_dc_precision + 7);
     int motion;
-    if (pct == 2) {   // P: zero forward vector, the vector predictors reset
+    if (pct == 2) {
         std::memset(pmv, 0, sizeof pmv);
         mv[0][0] = mv[0][1] = 0;
         motion = kFwd;
         last_motion = kFwd;
-    } else {   // B: the previous macroblock's prediction and vectors
+    } else {
         motion = last_motion ? last_motion : kFwd;
     }
     u8 py[256], pcb[64], pcr[64];
@@ -725,14 +691,14 @@ bool Decoder::State::macroblock(Bits& b, int addr) {
             if (b.get1()) warn_once(16, "field DCT");
         }
     } else if (picture_structure != 3 && (type & (kFwd | kBwd))) {
-        b.skip(2);   // field_motion_type
+        b.skip(2);
     }
     if (type & kQuant) qscale = int(b.get(5));
 
     const bool intra = (type & kIntra) != 0;
     if ((type & kFwd) || (intra && concealment_mvs)) motion_vector(b, 0);
     if (type & kBwd) motion_vector(b, 1);
-    if (intra && concealment_mvs) b.skip(1);   // marker
+    if (intra && concealment_mvs) b.skip(1);
 
     int cbp = 0;
     if (type & kPattern) {
@@ -756,7 +722,7 @@ bool Decoder::State::macroblock(Bits& b, int addr) {
 
     for (int k = 0; k < 3; ++k) dc_pred[k] = 1 << (intra_dc_precision + 7);
     int motion = type & (kFwd | kBwd);
-    if (pct == 2 && !(type & kFwd)) {   // P without a vector: zero forward vector, predictors reset
+    if (pct == 2 && !(type & kFwd)) {
         std::memset(pmv, 0, sizeof pmv);
         mv[0][0] = mv[0][1] = 0;
         motion = kFwd;
@@ -783,8 +749,8 @@ bool Decoder::State::macroblock(Bits& b, int addr) {
 void Decoder::State::slice(Bits& b, int vpos) {
     if (!cur) return;
     qscale = int(b.get(5));
-    if (b.peek(1)) b.skip(9);   // intra_slice_flag, intra_slice, reserved_bits
-    while (b.get1()) b.skip(8);   // extra_information_slice
+    if (b.peek(1)) b.skip(9);
+    while (b.get1()) b.skip(8);
     for (int k = 0; k < 3; ++k) dc_pred[k] = 1 << (intra_dc_precision + 7);
     std::memset(pmv, 0, sizeof pmv);
     last_motion = 0;
@@ -796,17 +762,17 @@ void Decoder::State::slice(Bits& b, int vpos) {
         int inc = 0;
         for (;;) {
             const u32 v = b.peek(11);
-            if (v == 0x008) {   // macroblock_escape
+            if (v == 0x008) {
                 inc += 33;
                 b.skip(11);
-            } else if (v == 0x00f) {   // macroblock_stuffing (MPEG-1)
+            } else if (v == 0x00f) {
                 b.skip(11);
             } else {
                 break;
             }
         }
         const VlcEntry& e = T.mba.read(b);
-        if (!e.len) {   // not a code: a broken slice (the rest of it is left as it is)
+        if (!e.len) {
             ++errors;
             return;
         }
@@ -827,11 +793,9 @@ void Decoder::State::slice(Bits& b, int vpos) {
             return;
         }
         if (b.overrun()) return;
-        if (b.peek(23) == 0) return;   // the next start code (or the zero stuffing before it)
+        if (b.peek(23) == 0) return;
     }
 }
-
-// ---- Decoder ---------------------------------------------------------------------------------------
 
 Decoder::Decoder() : s_(std::make_unique<State>()) { tables(); }
 Decoder::~Decoder() = default;
@@ -845,7 +809,6 @@ u32 Decoder::errors() const { return s_->errors; }
 
 void Decoder::decode(const u8* data, size_t size, u64 tag, std::vector<PicturePtr>& out) {
     State& s = *s_;
-    // the start codes in data: each one's payload runs to the next one (or the end)
     auto next_code = [&](size_t from) -> size_t {
         for (size_t i = from; i + 3 < size; ++i)
             if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1) return i;
@@ -865,31 +828,30 @@ void Decoder::decode(const u8* data, size_t size, u64 tag, std::vector<PicturePt
             }
         } else {
             switch (code) {
-            case 0x00:   // picture
+            case 0x00:
                 if (s.in_picture) s.finish_picture(out);
                 s.picture_tag = tag;
                 s.picture_header(b);
                 break;
-            case 0xb3:   // sequence header
+            case 0xb3:
                 if (s.in_picture) s.finish_picture(out);
                 s.sequence_header(b);
                 break;
             case 0xb5:
                 s.extension(b);
                 break;
-            case 0xb7:   // sequence end
+            case 0xb7:
                 if (s.in_picture) s.finish_picture(out);
                 break;
-            case 0xb8:   // group of pictures
+            case 0xb8:
                 if (s.in_picture) s.finish_picture(out);
                 break;
-            default:   // user data (0xb2), system codes: skipped
+            default:
                 break;
             }
         }
         at = next;
     }
-    // the game's access units each end with their picture: it is complete now
     if (s.in_picture && s.cur) s.finish_picture(out);
 }
 
@@ -903,13 +865,12 @@ void Decoder::flush(std::vector<PicturePtr>& out) {
 }
 
 void to_rgba32(const Picture& p, u8* out, u32 out_pitch, bool rgba_order, u8 alpha, ColorMatrix matrix) {
-    // studio range: Y' 16..235, Cb / Cr 16..240 (fixed point, 16 fraction bits)
     const bool b709 = matrix == kBt709;
-    const int ky = 76309;                                   // 1.164
-    const int krv = b709 ? 117489 : 104597;                 // Cr -> R  1.793 / 1.596
-    const int kgu = b709 ? 13954 : 25675;                   // Cb -> G  0.213 / 0.392
-    const int kgv = b709 ? 34903 : 53279;                   // Cr -> G  0.533 / 0.813
-    const int kbu = b709 ? 138438 : 132201;                 // Cb -> B  2.112 / 2.017
+    const int ky = 76309;
+    const int krv = b709 ? 117489 : 104597;
+    const int kgu = b709 ? 13954 : 25675;
+    const int kgv = b709 ? 34903 : 53279;
+    const int kbu = b709 ? 138438 : 132201;
     const u32 yp = p.y_pitch(), cp = p.c_pitch();
     for (u32 y = 0; y < p.height; ++y) {
         const u8* ly = p.y.data() + y * yp;
@@ -932,4 +893,4 @@ void to_rgba32(const Picture& p, u8* out, u32 out_pitch, bool rgba_order, u8 alp
     }
 }
 
-}  // namespace gowc::sdk::mpeg2
+}

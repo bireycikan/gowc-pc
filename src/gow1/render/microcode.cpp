@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the VU microcode table (split from draw_system.cpp;
-// GOW2 has it with its copies' block made first, so the file is shared).
 #include "gow1/render/microcode.h"
 
 #include <cstring>
@@ -9,7 +7,7 @@
 #include "gow1/render/vif_packet.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_00811e04[0x88];   // the microcode programs' offsets (0x80 + 8 extra)
+extern gowc::be<gowc::u32> g_00811e04[0x88];
 }
 
 namespace gowc::render {
@@ -22,8 +20,7 @@ struct ListLink {
 
 namespace {
 
-// @gow1 001a5ba0 @gow2 0029c694  copies the microcode blocks (a count of 8-byte pairs in byte 2 of each header word, 0 = 256)
-// from [src, end) to dst; the remaster calls it with an empty range
+// @gow1 001a5ba0 @gow2 0029c694
 void copy_microcode(MicrocodeTable*, u32 src, u8* dst, u32 end) {
     if (end <= src) return;
     for (;;) {
@@ -37,12 +34,11 @@ void copy_microcode(MicrocodeTable*, u32 src, u8* dst, u32 end) {
     }
 }
 
-// @gow1 001a5ed8 @gow2 0029c9cc  one entry per distinct program offset; each program's length is the gap to the next
-// offset (in sorted order)
+// @gow1 001a5ed8 @gow2 0029c9cc
 void microcode_build(MicrocodeTable* t, const be<u32>* offsets) {
-    static be<s32> entry_at[0x200];   // by offset / 32
-    static u32 first_of[0x40];        // each entry's offset
-    static ListLink head;             // the sorted offsets (on the PS3 stack)
+    static be<s32> entry_at[0x200];
+    static u32 first_of[0x40];
+    static ListLink head;
     for (auto& e : entry_at) e = -1;
     t->first_extra = 0;
     t->count = 0;
@@ -52,7 +48,7 @@ void microcode_build(MicrocodeTable* t, const be<u32>* offsets) {
         const u32 v = offsets[i];
         ListLink* at = head.next.get();
         while (at != &head && at->value < v) at = at->next.get();
-        if (at == &head || at->value != v) {   // insert before the first larger one
+        if (at == &head || at->value != v) {
             auto* l = static_cast<ListLink*>(mem::pool_alloc(mem::g_heaps.pool_12.get()));
             l->value = v;
             l->next = at;
@@ -93,7 +89,6 @@ void microcode_build(MicrocodeTable* t, const be<u32>* offsets) {
     }
     t->max_size = 0x46;
 #if GOWC_GAME == 2
-    // GOW2 makes the copies' block first, 0x230 bytes an entry rounded down to 16
     t->data = addr_of(mem::heap_alloc(mem::heap_current(), (u32(t->count) * 0x230) & ~0xfu, 0x10));
     auto* blob = static_cast<u8*>(mem::heap_alloc(mem::heap_current(), 0x10000, 8));
     copy_microcode(t, 0x1040, blob, 0x1040);
@@ -102,7 +97,7 @@ void microcode_build(MicrocodeTable* t, const be<u32>* offsets) {
     copy_microcode(t, 0x1040, blob, 0x1040);
     t->data = addr_of(mem::heap_alloc(mem::heap_current(), (u32(t->max_size) * 8 * u32(t->count)) & ~7u, 0x10));
 #endif
-    t->count = u32(t->count) - 1;   // (the PS3 drops the last entry here)
+    t->count = u32(t->count) - 1;
     u32 off = 0;
     for (u32 k = 0; k < u32(t->count); ++k) {
         MicrocodeEntry& m = t->entries[k];
@@ -119,12 +114,12 @@ void microcode_build(MicrocodeTable* t, const be<u32>* offsets) {
     }
 }
 
-}  // namespace
+}
 
-// @gow1 001a630c @gow2 0029cdf8 @gow1 001a63d4 @gow2 0029cec0  (0x1a63d4: the other constructor copy, the same code)
+// @gow1 001a630c @gow2 0029cdf8 @gow1 001a63d4 @gow2 0029cec0
 void microcode_table_construct(MicrocodeTable* t) {
     t->count = 0;
-    t->data = 0;   // (+0x818: the PS3 writes +0x814 and +0x810 here: 0x205, 0x204 words)
+    t->data = 0;
     t->first_extra = 0;
     std::memset(t->entries, 0, sizeof(t->entries));
     microcode_build(t, g_00811e04);
@@ -135,16 +130,12 @@ void microcode_table_construct(MicrocodeTable* t) {
 }
 
 namespace {
-// writes `v` at the cursor and moves it on
 void put_word(u32 v) {
     *g_0069e1d0.get() = v;
     g_0069e1d0 = g_0069e1d0.get() + 1;
 }
-}  // namespace
+}
 
-// The VU address of microcode `program` (plus its entry's word 0 when `with_offset`), loading it first
-// when it is in no slot: slots are used in turn from 1, the program in the next one loses it, and an MPG
-// of the program goes out behind a DMA REF of its copy. (Moved here from draw_passes_b.cpp: GOW2 has it as it is.)
 // @gow1 001a5c38 @gow2 0029c72c
 u32 microcode_load(MicrocodeTable* t, u32 program, u32 with_offset) {
     MicrocodeEntry* e = &t->entries[program];
@@ -171,14 +162,13 @@ u32 microcode_load(MicrocodeTable* t, u32 program, u32 with_offset) {
     be<u32>* p = g_0069e1d0.get();
     g_0069e1d0 = p + 2;
     p[1] = data;
-    p[0] = (size >> 1) | 0x30000000u;   // DMA REF
+    p[0] = (size >> 1) | 0x30000000u;
     put_word(0);
-    put_word((u32(t->last_slot) * u32(t->max_size) + u32(t->base)) | (size << 16) | 0x4a000000u);   // MPG
+    put_word((u32(t->last_slot) * u32(t->max_size) + u32(t->base)) | (size << 16) | 0x4a000000u);
     const u32 at = u32(t->last_slot) * u32(t->max_size) + u32(t->base);
     return with_offset ? at + u32(e->qwords) : at;
 }
 
-// Every program that has a slot loaded into it again (after the VU memory was overwritten).
 // @gow1 001a5de8 @gow2 0029c8dc
 void microcode_reload_all(MicrocodeTable* t) {
     u32 n = t->count;
@@ -200,4 +190,4 @@ void microcode_reload_all(MicrocodeTable* t) {
     }
 }
 
-}  // namespace gowc::render
+}

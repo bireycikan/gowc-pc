@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - GOW2: the physical actor / creature table slots in creature_update2.cpp
 #pragma once
 #include "gowc/types.h"
 
@@ -27,4 +26,4 @@ f32 creature_tmpl_28_2(u8* c);    // 0x3a253c
 u32 creature_tmpl_rel2(u8* c);    // 0x3a250c
 void creature_sleep2(u8* c);      // 0x9a558
 void creature_wake2(u8* c);       // 0x9a51c
-}  // namespace gowc::game
+}

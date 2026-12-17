@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: static initializers of units whose only start-up
-// work is giving a few globals their first values (each unit's __static_initialization_and_destruction_0
-// body and its .ctors wrapper). Grouped here; the globals belong to the packages named per unit and get
-// proper types when those units are decompiled.
 #include <initializer_list>
 
 #include "gowc/types.h"
@@ -25,13 +21,11 @@ namespace {
 be<u32>& word(u8* base, u32 off) { return *reinterpret_cast<be<u32>*>(base + off); }
 be<u16>& half(u8* base, u32 off) { return *reinterpret_cast<be<u16>*>(base + off); }
 be<f32>& real(u8* base, u32 off) { return *reinterpret_cast<be<f32>*>(base + off); }
-// an empty intrusive list head: next and prev point at itself
 void empty_list(u8* head) {
     u32 self = u32(uintptr_t(head));
     word(head, 4) = self;
     word(head, 0) = self;
 }
-// return every node of a list (first word: next) to the node pool 0x699504, then empty the list
 void free_pool_list(u8* head) {
     u32 self = u32(uintptr_t(head));
     for (u32 n = word(head, 0); n != self;) {
@@ -41,9 +35,8 @@ void free_pool_list(u8* head) {
     }
     empty_list(head);
 }
-}  // namespace
+}
 
-// P26 renderer (0x6d3158): two "none" handles
 // @gow1 001fcad8 @gow2 00156110
 static void init_001fcad8(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -53,7 +46,6 @@ static void init_001fcad8(int i, int p) {
 // @gow1 001fcb04 @gow2 0015613c
 void data_static_init_001fcb04() { init_001fcad8(1, 0xffff); }
 
-// P23 (0x6d0c40)
 // @gow1 001cea74
 static void init_001cea74(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -63,7 +55,6 @@ static void init_001cea74(int i, int p) {
 // @gow1 001ceaa0
 void data_static_init_001ceaa0() { init_001cea74(1, 0xffff); }
 
-// P22 (0x6cffd0 + 0x400): two ranges 0..10 and a 0x7fff limit
 // @gow1 001bd8b4 @gow2 002b23c8
 static void init_001bd8b4(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -76,7 +67,6 @@ static void init_001bd8b4(int i, int p) {
 // @gow1 001bd8f4 @gow2 002b2408
 void data_static_init_001bd8f4() { init_001bd8b4(1, 0xffff); }
 
-// P21 (0x6cfd4c + 0x88): an empty list
 // @gow1 001aef50
 static void init_001aef50(int i, int p) {
     if (i == 1 && p == 0xffff) empty_list(g_006cfd4c + 0x88);
@@ -84,7 +74,6 @@ static void init_001aef50(int i, int p) {
 // @gow1 001aef7c
 void data_static_init_001aef7c() { init_001aef50(1, 0xffff); }
 
-// P18 (0x69e1b4)
 // @gow1 0016ffd0
 static void init_0016ffd0(int i, int p) {
     if (i == 1 && p == 0xffff) word(g_0069e1b4, 0x10) = 0xffffffffu;
@@ -92,7 +81,6 @@ static void init_0016ffd0(int i, int p) {
 // @gow1 0016fff8
 void data_static_init_0016fff8() { init_0016ffd0(1, 0xffff); }
 
-// P15 (0x563a64): {0.5, 1, 4, 4}
 // @gow1 0014c3b8 @gow2 0023eb78
 static void init_0014c3b8(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -104,7 +92,6 @@ static void init_0014c3b8(int i, int p) {
 // @gow1 0014c3f4 @gow2 0023ebb4
 void data_static_init_0014c3f4() { init_0014c3b8(1, 0xffff); }
 
-// P15 (0x563a08): {-1, -1, -1, -1}
 // @gow1 0014263c @gow2 00235168
 static void init_0014263c(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -113,7 +100,6 @@ static void init_0014263c(int i, int p) {
 // @gow1 00142670 @gow2-open 0022e0ec @gow2 0023519c
 void data_static_init_00142670() { init_0014263c(1, 0xffff); }
 
-// P26 renderer (0x6d3148): an owned buffer {pointer, size}, freed at exit
 // @gow1 001ef7c4
 static void init_001ef7c4(int i, int p) {
     if (i == 1) {
@@ -131,7 +117,6 @@ void data_static_init_001ef890() { init_001ef7c4(1, 0xffff); }
 // @gow1 001ef880
 void data_static_term_001ef880() { init_001ef7c4(0, 0xffff); }
 
-// P25 (0x6d2120): a list of pool-allocated nodes, returned to the pool at exit
 // @gow1 001dd264 @gow2 002d5fd8
 static void init_001dd264(int i, int p) {
     if (i == 1) {
@@ -145,8 +130,6 @@ void data_static_init_001dd338() { init_001dd264(1, 0xffff); }
 // @gow1 001dd328 @gow2 002d609c
 void data_static_term_001dd328() { init_001dd264(0, 0xffff); }
 
-// P24 (0x6d16c8): fourteen stateless objects (a vtable pointer each, +0x3c..+0x70) and the table of
-// pointers to them (+0x04..+0x38). The vtables are placeholders until their classes are decompiled.
 // @gow1 001d6bd8 @gow2 002cfd94
 static void init_001d6bd8(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -183,8 +166,6 @@ static void init_001d6bd8(int i, int p) {
 // @gow1 001d6d74 @gow2 002cff30
 void data_static_init_001d6d74() { init_001d6bd8(1, 0xffff); }
 
-// P23 (0x6d0430): two display-mode records of 0x34 bytes (+0x04, +0x38): sizes 0x200/0x1c0/0x200/0x1a0,
-// colours 0x141414ff / 0x80808080, aspect 4:3
 // @gow1 001be02c
 static void init_001be02c(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -194,17 +175,16 @@ static void init_001be02c(int i, int p) {
         word(g_006d0430, 0x04 + 4 * k) = a[k];
         word(g_006d0430, 0x38 + 4 * k) = b[k];
     }
-    real(g_006d0430, 0x34) = 1.33333337f;   // TOC 0x50078c
+    real(g_006d0430, 0x34) = 1.33333337f;
     real(g_006d0430, 0x68) = 1.33333337f;
 }
 // @gow1 001be148
 void data_static_init_001be148() { init_001be02c(1, 0xffff); }
-// P22 (0x6cffa0): a 16-entry array of words on the heap (+4 data, +8 capacity, +0xc capacity)
 // @gow1 001b6b44
 static void init_001b6b44(int i, int p) {
     if (i == 1) {
         if (p != 0xffff) return;
-        void* data = mem::alloc(0x40);   // operator new copy 0x16dfe4
+        void* data = mem::alloc(0x40);
         word(g_006cffa0, 4) = u32(uintptr_t(data));
         word(g_006cffa0, 8) = 0x10;
         word(g_006cffa0, 0xc) = 0x10;
@@ -216,8 +196,7 @@ static void init_001b6b44(int i, int p) {
 void data_static_init_001b6be4() { init_001b6b44(1, 0xffff); }
 // @gow1 001b6bd4
 void data_static_term_001b6bd4() { init_001b6b44(0, 0xffff); }
-// P22 (0x6cfe0c): an empty list (+0x178) and a header word pair (+0x180)
-// @gow1 001b27ec  header = (kind << 16) | 0x18, count 0
+// @gow1 001b27ec
 static void header_init(u8* h, u32 kind) {
     word(h, 4) = 0;
     word(h, 0) = (kind << 16) | 0x18;
@@ -230,7 +209,6 @@ static void init_001b3a08(int i, int p) {
 }
 // @gow1 001b3a3c
 void data_static_init_001b3a3c() { init_001b3a08(1, 0xffff); }
-// P20 (0x6a0fe4, the viewport list): a list of pool nodes
 // @gow1 0018ac88
 static void init_0018ac88(int i, int p) {
     if (i == 1) {
@@ -244,8 +222,6 @@ void data_static_init_0018ad78() { init_0018ac88(1, 0xffff); }
 // @gow1 0018ad68
 void data_static_term_0018ad68() { init_0018ac88(0, 0xffff); }
 
-// P20 (0x69e7e8 + 0x18): a buffer object (vtables 0x4d22d0 / 0x4d22e8 / 0x4d22f8 are placeholders until the
-// class is decompiled): +4..+0x10 zero, +0xc the heap current at construction; the destructor frees +8
 // @gow1 00181f40
 static void init_00181f40(int i, int p) {
     u8* o = g_0069e7e8 + 0x18;
@@ -269,7 +245,6 @@ static void init_00181f40(int i, int p) {
 void data_static_init_00182014() { init_00181f40(1, 0xffff); }
 // @gow1 00182004
 void data_static_term_00182004() { init_00181f40(0, 0xffff); }
-// P13 (0x563758): two flag bytes and a half-word set to 1, one half-word cleared
 // @gow1 00116dd0 @gow2 0020e214
 static void init_00116dd0(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -280,7 +255,6 @@ static void init_00116dd0(int i, int p) {
 }
 // @gow1 00116e04 @gow2 0020e248
 void data_static_init_00116e04() { init_00116dd0(1, 0xffff); }
-// P02 (0x562688): an identity 3x4 matrix (rows of four floats, w = 0)
 // @gow1 000ff590 @gow2 0018faf8
 static void init_000ff590(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -291,7 +265,6 @@ static void init_000ff590(int i, int p) {
 }
 // @gow1 000ff5e8 @gow2 0018fb50
 void data_static_init_000ff5e8() { init_000ff590(1, 0xffff); }
-// P02 (0x5624c8): three 0x2c-byte records of {mode, value pairs}
 // @gow1 000fa5a8
 static void init_000fa5a8(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -303,8 +276,6 @@ static void init_000fa5a8(int i, int p) {
 }
 // @gow1 000fa63c
 void data_static_init_000fa63c() { init_000fa5a8(1, 0xffff); }
-// P02 (0x5624a4): three handles from functions that return 0 in the retail build (stubbed-out debug
-// services)
 // @gow1 000f840c
 u32 debug_handle_a() { return 0; }
 // @gow1 000f8414
@@ -320,7 +291,6 @@ static void init_000f85a0(int i, int p) {
 }
 // @gow1 000f860c @gow2-open 00142b94
 void data_static_init_000f860c() { init_000f85a0(1, 0xffff); }
-// P02 (0x5622d0): three 0x20-byte parameter records, then six 0x3c-byte slots marked empty
 // @gow1 000f6c74
 static void init_000f6c74(int i, int p) {
     if (i != 1 || p != 0xffff) return;
@@ -329,9 +299,8 @@ static void init_000f6c74(int i, int p) {
         word(r, 0x00) = 6;     real(r, 0x04) = 5.0f;  real(r, 0x08) = 30.0f; real(r, 0x0c) = 20.0f;
         real(r, 0x10) = 4.0f;  real(r, 0x14) = 15.0f; real(r, 0x18) = 20.0f; real(r, 0x1c) = 10.0f;
     }
-    // the six raise-the-dead slots (0x3c bytes each) follow at 0x562330
     for (magic::RaiseDeadSlot& slot : magic::g_raise_dead_slots) slot.guy = nullptr;
 }
 // @gow1 000f6d10
 void data_static_init_000f6d10() { init_000f6c74(1, 0xffff); }
-}  // namespace gowc::boot
+}

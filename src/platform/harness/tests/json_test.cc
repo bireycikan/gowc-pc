@@ -1,8 +1,3 @@
-// SuperMedo God of War Collection PC - PC development feature (no PS3 counterpart): native C++20 unit tests
-// for the agent harness JSON parser/writer, Args/Reply, and hex helpers.
-//
-// Build & run on Linux:
-//   g++ -std=c++20 -Wall -Wextra -Isrc src/platform/harness/json.cpp src/platform/harness/tests/json_test.cc -o /tmp/json_test && /tmp/json_test
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -55,11 +50,9 @@ void test_parse_strings() {
     CHECK(json_parse("\"a\\\"b\\\\c\\/d\\be\\ff\\ng\\rh\\ti\"", v, err));
     CHECK(v.s == std::string("a\"b\\c/d\be\ff\ng\rh\ti"));
 
-    // \uXXXX ASCII, 2-byte, 3-byte, and UTF-16 surrogate pair -> 4-byte UTF-8.
     CHECK(json_parse("\"\\u0041\\u00e9\\u2603\\uD83D\\uDE00\"", v, err));
     CHECK(v.s == std::string("A\xC3\xA9\xE2\x98\x83\xF0\x9F\x98\x80"));
 
-    // Lone high/low surrogate safely turns into U+FFFD.
     CHECK(json_parse("\"\\uD800\"", v, err) && v.s == std::string("\xEF\xBF\xBD"));
     CHECK(json_parse("\"\\uDC00\"", v, err) && v.s == std::string("\xEF\xBF\xBD"));
 }
@@ -70,7 +63,7 @@ void test_parse_containers_and_errors() {
 
     CHECK(json_parse("{\"a\":1,\"b\":[true,null,\"x\"],\"a\":2}", v, err));
     CHECK(v.is_object());
-    CHECK(v.find("a") && v.find("a")->i == 2);  // duplicate key: last wins
+    CHECK(v.find("a") && v.find("a")->i == 2);
     CHECK(v.find("b") && v.find("b")->is_array() && v.find("b")->arr.size() == 3);
 
     const char* bad_cases[] = {
@@ -102,7 +95,6 @@ void test_parse_containers_and_errors() {
         CHECK(!err.empty());
     }
 
-    // Excessive nesting is rejected instead of overflowing the stack.
     std::string deep(100, '[');
     deep.append(100, ']');
     CHECK(!json_parse(deep, v, err));
@@ -110,7 +102,6 @@ void test_parse_containers_and_errors() {
 
 void test_writer_helpers() {
     CHECK(json_quote("a\"b\\c\n\t\x01") == "\"a\\\"b\\\\c\\n\\t\\u0001\"");
-    // Valid UTF-8 is kept verbatim; invalid raw byte is escaped so the wire stays valid UTF-8.
     CHECK(json_quote("\xC3\xA9") == "\"\xC3\xA9\"");
     CHECK(json_quote(std::string(1, '\xFF')) == "\"\\u00ff\"");
 
@@ -189,7 +180,7 @@ void test_reply() {
      .set_str("msg", "hi\n")
      .set_hex("addr", 0x10a4f000)
      .set_raw("arr", "[1,2]")
-     .set_int("n", 99);  // overwrite same key
+     .set_int("n", 99);
 
     CHECK(!r.failed());
     const std::string id = "\"req-1\"";
@@ -206,7 +197,6 @@ void test_reply() {
     CHECK(parsed.find("addr") && parsed.find("addr")->s == "0x10a4f000");
     CHECK(parsed.find("arr") && parsed.find("arr")->arr.size() == 2);
 
-    // fail() discards previous fields and emits ok: false.
     r.fail("boom");
     CHECK(r.failed());
     const std::string err_line = rimpl.serialize(nullptr);
@@ -242,7 +232,6 @@ void test_double_to_int_bounds() {
     int64_t iv = 0;
     uint64_t uv = 0;
 
-    // Out-of-range doubles must fail rather than invoking UB casts.
     CHECK(!json_to_i64(make_dbl(1e30), iv));
     CHECK(!json_to_u64(make_dbl(1e30), uv));
     CHECK(!json_to_i64(make_dbl(-1e30), iv));
@@ -252,14 +241,12 @@ void test_double_to_int_bounds() {
     CHECK(!json_to_i64(make_dbl(std::numeric_limits<double>::quiet_NaN()), iv));
     CHECK(!json_to_u64(make_dbl(std::numeric_limits<double>::quiet_NaN()), uv));
 
-    // Exact signed 64-bit boundaries: [-2^63, 2^63).
     CHECK(json_to_i64(make_dbl(-0x1p63), iv) && iv == INT64_MIN);
     CHECK(!json_to_i64(make_dbl(std::nextafter(-0x1p63, -std::numeric_limits<double>::infinity())), iv));
     CHECK(!json_to_i64(make_dbl(0x1p63), iv));
     const double max_i64_dbl = std::nextafter(0x1p63, 0.0);
     CHECK(json_to_i64(make_dbl(max_i64_dbl), iv) && iv == static_cast<int64_t>(max_i64_dbl));
 
-    // Exact unsigned 64-bit boundaries: [0, 2^64).
     CHECK(json_to_u64(make_dbl(0.0), uv) && uv == 0);
     CHECK(json_to_u64(make_dbl(-0.0), uv) && uv == 0);
     CHECK(!json_to_u64(make_dbl(-1.0), uv));
@@ -268,7 +255,6 @@ void test_double_to_int_bounds() {
     const double max_u64_dbl = std::nextafter(0x1p64, 0.0);
     CHECK(json_to_u64(make_dbl(max_u64_dbl), uv) && uv == static_cast<uint64_t>(max_u64_dbl));
 
-    // Parsed JSON floats and >uint64 integer literals (which fall back to Double).
     JsonValue parsed;
     std::string err;
     CHECK(json_parse("1e30", parsed, err) && parsed.is_double());
@@ -340,7 +326,7 @@ void test_strict_arg_helpers() {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     test_parse_primitives();

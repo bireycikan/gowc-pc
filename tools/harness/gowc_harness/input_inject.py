@@ -1,16 +1,7 @@
-"""Raw keyboard and Xbox (XInput) input-injection helpers for the GOWC agent harness.
-
-Shared by the CLI (``cli.py``), MCP server (``mcp_server.py``), scenario runner
-(``scenario.py``), and stand-in ``MockGame`` (``mock_game.py``). Mirrors the C++
-parser in ``src/platform/harness/input_inject.cpp``. Standard library only.
-"""
 from __future__ import annotations
 
 from typing import Any, Callable
 
-# ---------------------------------------------------------------------------
-# Key name <-> Windows virtual-key code table (matches input_inject.cpp)
-# ---------------------------------------------------------------------------
 
 _KEY_ALIASES: dict[str, int] = {
     "space": 0x20,
@@ -210,7 +201,6 @@ _CANON_KEY_NAMES: dict[int, str] = {
     0x6E: "Num.",
 }
 
-# Canonical XInput button names -> bit masks (matching <xinput.h>)
 XPAD_BUTTON_BITS: dict[str, int] = {
     "up": 0x0001,
     "down": 0x0002,
@@ -314,7 +304,6 @@ XPAD_ACTIONS = frozenset({"press", "hold", "set", "release", "clear", "script", 
 
 
 def vk_name(vk: int) -> str:
-    """Return canonical display name for a Windows VK code (matches ``bindings::key_name``)."""
     if vk in _CANON_KEY_NAMES:
         return _CANON_KEY_NAMES[vk]
     if (ord("A") <= vk <= ord("Z")) or (ord("0") <= vk <= ord("9")):
@@ -338,7 +327,6 @@ def _parse_vk_int(text: str) -> int | None:
 
 
 def parse_key_token(token: str | int) -> int:
-    """Parse a key name or virtual-key code into an integer VK code (1..254)."""
     if isinstance(token, bool):
         raise ValueError(f"invalid key: {token!r}")
     if isinstance(token, int):
@@ -401,7 +389,6 @@ def parse_key_token(token: str | int) -> int:
 
 
 def parse_xpad_token(token: str, *, for_release: bool = False) -> dict[str, Any]:
-    """Parse one XInput token into ``{buttons: set[str], triggers: dict, axes: dict}``."""
     if not isinstance(token, str):
         raise ValueError(f"xpad input must be a string, got {type(token).__name__}")
     tok = token.strip()
@@ -444,13 +431,7 @@ def parse_xpad_token(token: str, *, for_release: bool = False) -> dict[str, Any]
     raise ValueError(f"unknown xpad input: {tok!r}")
 
 
-# ---------------------------------------------------------------------------
-# Timed script parser (matches C++ parse_key_script / parse_xpad_script)
-# ---------------------------------------------------------------------------
-
-
 def _parse_step_header(text: str, pos: int) -> tuple[str, int, int, int]:
-    """Parse ``[f|t]N[+M]:`` starting at ``pos`` -> ``(unit, start, count, next_pos)``."""
     n = len(text)
     unit = "ticks"
     if pos < n and text[pos] in ("f", "F"):
@@ -485,10 +466,6 @@ def _parse_step_header(text: str, pos: int) -> tuple[str, int, int, int]:
 
 
 def parse_raw_script(script: str, kind: str) -> list[dict[str, Any]]:
-    """Parse and validate a timed ``key`` or ``xpad`` script string.
-
-    Syntax: semicolon- or newline-separated steps ``[f|t]N[+M]:item[,item...]``.
-    """
     if not isinstance(script, str):
         raise ValueError("script must be a string")
     if kind not in ("key", "xpad"):
@@ -515,7 +492,6 @@ def parse_raw_script(script: str, kind: str) -> list[dict[str, Any]]:
                 pos += 1
             if pos >= n or script[pos] in ";\r\n":
                 break
-            # In key scripts, '#' followed by a digit starts a '#<vk>' token; otherwise comment.
             if script[pos] == "#":
                 if not (kind == "key" and pos + 1 < n and script[pos + 1].isdigit()):
                     while pos < n and script[pos] not in ";\r\n":
@@ -575,11 +551,6 @@ def compile_raw_sequence(
     default_duration: int = 6,
     use_frames: bool = False,
 ) -> tuple[str, int]:
-    """Compile a friendly ``tap`` sequence for ``key`` or ``xpad`` into ``(script, total)``.
-
-    Items are space-separated ``INPUT[,INPUT...][:DUR]`` or ``wait:DUR``.
-    When ``use_frames`` is True, emits ``f``-prefixed frame steps.
-    """
     if default_duration < 1:
         raise ValueError("default duration must be >= 1")
     items: list[str] = []
@@ -606,8 +577,6 @@ def compile_raw_sequence(
             offset += dur
             continue
 
-        # Careful: key tokens can contain "vk:112" (colon inside key code). Only split trailing :N if numeric
-        # and not "vk:<N>".
         inputs = item
         dur = default_duration
         if ":" in item:
@@ -625,7 +594,6 @@ def compile_raw_sequence(
         if dur < 1:
             raise ValueError(f"duration must be >= 1 in {item!r}")
 
-        # Validate every comma-separated token in inputs.
         for sub in inputs.split(","):
             if kind == "key":
                 parse_key_token(sub)
@@ -639,11 +607,6 @@ def compile_raw_sequence(
         raise ValueError(f"{kind} tap sequence contains no inputs")
 
     return ";".join(steps), offset
-
-
-# ---------------------------------------------------------------------------
-# Scenario validation & execution helpers (used by scenario.py)
-# ---------------------------------------------------------------------------
 
 
 def _is_int(val: Any) -> bool:
@@ -726,7 +689,6 @@ def val_key_step(
     loc: str,
     validate_common: Callable[..., list[str]],
 ) -> list[str]:
-    """Validate a scenario ``key`` step."""
     errors = validate_common(
         step,
         loc,
@@ -801,7 +763,6 @@ def val_xpad_step(
     loc: str,
     validate_common: Callable[..., list[str]],
 ) -> list[str]:
-    """Validate a scenario ``xpad`` step."""
     errors = validate_common(
         step,
         loc,
@@ -920,7 +881,6 @@ def step_key(
     substitute_vars: Callable[[Any, dict[str, Any]], Any],
     scenario_error_cls: type[Exception],
 ) -> tuple[str, dict[str, Any] | None]:
-    """Execute a scenario ``key`` step."""
     cfg = step["key"]
     if not isinstance(cfg, dict):
         cfg = {"action": "press", "keys": cfg}
@@ -1011,7 +971,6 @@ def step_xpad(
     substitute_vars: Callable[[Any, dict[str, Any]], Any],
     scenario_error_cls: type[Exception],
 ) -> tuple[str, dict[str, Any] | None]:
-    """Execute a scenario ``xpad`` step."""
     cfg = step["xpad"]
     if not isinstance(cfg, dict):
         cfg = {"action": "press", "buttons": cfg}

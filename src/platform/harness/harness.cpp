@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - PC development feature (no PS3 counterpart): agent harness core runtime,
-// command/variable registries, pause/step/wait/screenshot coordination, pad queue, and log ring.
 #ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
@@ -33,14 +31,10 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-// ---------------------------------------------------------------- static-init-safe spinlock
-// Used for the command and Var registries because both can be touched during static initialization before
-// any std::mutex has been constructed. std::atomic_flag default-initializes statically in C++20.
 struct SpinLock {
     std::atomic_flag flag = ATOMIC_FLAG_INIT;
     void lock() {
         while (flag.test_and_set(std::memory_order_acquire)) {
-            // brief spin; registry operations are tiny linked-list walks
         }
     }
     void unlock() { flag.clear(std::memory_order_release); }
@@ -52,7 +46,6 @@ struct SpinGuard {
     ~SpinGuard() { l.unlock(); }
 };
 
-// ---------------------------------------------------------------- command registry (constant-initialized)
 struct CommandNode {
     const char* name;
     Where where;
@@ -64,12 +57,9 @@ struct CommandNode {
 constinit SpinLock g_cmd_lock{};
 constinit CommandNode* g_cmd_head = nullptr;
 
-// ---------------------------------------------------------------- variable registry (constant-initialized)
 constinit SpinLock g_var_lock{};
 constinit Var* g_var_head = nullptr;
 
-// Parse an env var for Var's initial value: its integer when it parses as one, 1 when non-empty non-numeric,
-// else def.
 int parse_var_env(const char* env, int def) {
     if (!env || !*env) return def;
     const char* val = std::getenv(env);
@@ -95,7 +85,7 @@ bool env_script_only_flag() {
     return e && *e && *e != '0';
 }
 
-constexpr int64_t kMaxTimeoutMs = 24LL * 60 * 60 * 1000;  // 24 hours
+constexpr int64_t kMaxTimeoutMs = 24LL * 60 * 60 * 1000;
 
 Clock::time_point make_deadline(int64_t timeout_ms) {
     if (timeout_ms < 0) timeout_ms = 0;
@@ -104,7 +94,6 @@ Clock::time_point make_deadline(int64_t timeout_ms) {
 }
 
 #ifdef _WIN32
-// ---------------------------------------------------------------- UTF-8 / UTF-16 helpers
 std::string wide_to_utf8(const wchar_t* ws, int len = -1) {
     if (!ws || len == 0) return {};
     const int needed = WideCharToMultiByte(CP_UTF8, 0, ws, len, nullptr, 0, nullptr, nullptr);
@@ -164,10 +153,6 @@ std::string get_exe_dir_posix() {
 }
 #endif
 
-// ---------------------------------------------------------------- core variables
-// Defined here so fixed_step() and mute_now() use pure atomics and both appear in var_list.
-// fixed_step must preserve the port's exact historical GOWC_FIXED_STEP predicate (first char == '1')
-// while keeping env "GOWC_FIXED_STEP" visible in var_list.
 Var g_fixed_step("fixed_step", "GOWC_FIXED_STEP",
                  "every game frame steps 1/60 s whatever its real length", 0);
 struct FixedStepInit {
@@ -185,8 +170,6 @@ static_assert(std::is_trivially_destructible_v<SpinLock>);
 static_assert(std::is_trivially_destructible_v<Var>);
 static_assert(std::is_trivially_destructible_v<FixedStepInit>);
 
-// ---------------------------------------------------------------- trivially-destructible fast-path atomics
-// Hooks check these without touching heap state when the harness is off; none have atexit destructors.
 std::atomic<bool> g_start_called{false};
 std::atomic<bool> g_enabled{false};
 std::atomic<bool> g_can_shoot{false};
@@ -198,9 +181,6 @@ std::atomic<bool> g_parked_atomic{false};
 std::atomic<bool> g_shot_pending_atomic{false};
 std::atomic<bool> g_pad_pending_atomic{false};
 
-// ---------------------------------------------------------------- cross-thread runtime state (immortal heap object)
-// Kept in a single heap-allocated struct that is never destroyed at exit so detached server threads and
-// engine threads (e.g. gowc::log -> on_log from RSX/audio threads) cannot use-after-destroy during atexit.
 struct GameTask {
     Command fn = nullptr;
     JsonValue request;
@@ -215,7 +195,6 @@ enum class ShotState { Idle, Armed, InProgress, Done };
 constexpr size_t kLogRingCap = 2000;
 
 struct RuntimeState {
-    // Process / discovery state
     int game_id = -1;
     int listen_port = 0;
     Clock::time_point start_time{};
@@ -226,7 +205,6 @@ struct RuntimeState {
     std::string discovery_path;
 #endif
 
-    // Game tick / pause / step / wait / shot coordination
     std::mutex sync_mx;
     std::condition_variable game_cv;
     std::condition_variable waiter_cv;
@@ -244,7 +222,6 @@ struct RuntimeState {
     int frame_waiters = 0;
     std::deque<std::shared_ptr<GameTask>> game_queue;
 
-    // Screenshot coordination (protected by sync_mx)
     ShotState shot_state = ShotState::Idle;
     uint64_t shot_gen = 0;
     uint64_t shot_active_gen = 0;
@@ -256,13 +233,11 @@ struct RuntimeState {
     uint32_t shot_h = 0;
     uint64_t shot_frame = 0;
 
-    // Pad queue
     std::mutex pad_mx;
     bool pad_has_pending = false;
     std::string pad_text;
     bool pad_append = false;
 
-    // Log ring
     std::mutex log_mx;
     detail::LogEntry log_ring[kLogRingCap];
     size_t log_head = 0;
@@ -321,7 +296,6 @@ void execute_game_task(const std::shared_ptr<GameTask>& task) {
     task->cv.notify_one();
 }
 
-// Drain queued kGameThread commands; caller holds state().sync_mx and it is returned locked.
 void drain_game_queue_locked(RuntimeState& s, std::unique_lock<std::mutex>& lk) {
     while (!s.game_queue.empty()) {
         auto task = std::move(s.game_queue.front());
@@ -342,17 +316,14 @@ void push_log_line_locked(RuntimeState& s, std::string line) {
     s.log_ring[idx] = detail::LogEntry{s.log_next_seq++, std::move(line)};
 }
 
-// ---------------------------------------------------------------- per-thread quit flag
 thread_local bool t_quit_pending = false;
 thread_local int t_quit_code = 0;
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------- Var
 Var::Var(const char* name, const char* env, const char* help, int def)
     : name_(name), env_(env), help_(help), value_(parse_var_env(env, def)), next_(nullptr) {
     SpinGuard lk(g_var_lock);
-    // Append so var_list stays in registration order; avoid linking twice if constructed unexpectedly.
     Var** cur = &g_var_head;
     while (*cur) {
         if (*cur == this) return;
@@ -375,11 +346,10 @@ bool loading_now() {
 int fixed_step_frames() {
     const int limit = fps_limit();
     if (limit <= 0 || limit >= 60) return 1;
-    const int frames = (60 + limit / 2) / limit;   // 30 -> 2, 20 -> 3, 15 -> 4
-    return frames < 1 ? 1 : frames > 4 ? 4 : frames;   // the games' own adaptive step clamps to 1..4 frames
+    const int frames = (60 + limit / 2) / limit;
+    return frames < 1 ? 1 : frames > 4 ? 4 : frames;
 }
 
-// ---------------------------------------------------------------- add_command
 void add_command(const char* name, Where where, Command fn, const char* help) {
     if (!name || !*name || !fn) return;
     const char* h = help ? help : "";
@@ -397,7 +367,6 @@ void add_command(const char* name, Where where, Command fn, const char* help) {
     *cur = new CommandNode{name, where, fn, h, nullptr};
 }
 
-// ---------------------------------------------------------------- start / enabled
 void start(int game) {
     bool expected = false;
     if (!g_start_called.compare_exchange_strong(expected, true)) return;
@@ -434,7 +403,6 @@ void start(int game) {
 
     int bound_port = 0;
     if (!detail::server_bind(port, bound_port)) {
-        // Bind/listen failed: clear any pending pause so the game runs normally.
         if (start_paused) {
             std::lock_guard lk(s.sync_mx);
             s.pause_requested = false;
@@ -456,7 +424,6 @@ void start(int game) {
 
 bool enabled() { return g_enabled.load(std::memory_order_relaxed); }
 
-// ---------------------------------------------------------------- hooks
 void game_tick() {
     if (!g_enabled.load(std::memory_order_relaxed)) return;
 
@@ -484,7 +451,6 @@ void game_tick() {
             s.game_cv.wait(lk);
         }
 
-        // Run any last commands that arrived alongside resume/step before leaving the tick.
         drain_game_queue_locked(s, lk);
         s.parked = false;
         g_parked_atomic.store(false, std::memory_order_release);
@@ -595,7 +561,6 @@ void on_log(const char* text) {
     }
 }
 
-// ---------------------------------------------------------------- detail helpers
 namespace detail {
 
 bool find_command(std::string_view name, CommandEntry& out) {
@@ -683,7 +648,6 @@ std::string cwd_utf8() {
 std::string full_path_utf8(const std::string& path) {
     if (path.empty()) return {};
     std::string p = path;
-    // Normalize Wine Z:\... paths sent by host tools (e.g. gowc-harness shot) onto native Linux paths
     if (p.size() >= 3 && (p[0] == 'Z' || p[0] == 'z') && p[1] == ':' && (p[2] == '\\' || p[2] == '/')) {
         p = p.substr(2);
         for (char& ch : p) if (ch == '\\') ch = '/';
@@ -761,7 +725,6 @@ StepResult request_step(int64_t ticks, int64_t timeout_ms) {
     const auto deadline = make_deadline(timeout_ms);
 
     RuntimeState& s = state();
-    // Serialize concurrent step requests so budgets and park generations stay distinct.
     std::lock_guard step_lk(s.step_cmd_mx);
     std::unique_lock lk(s.sync_mx);
     s.pause_requested = true;
@@ -783,7 +746,6 @@ StepResult request_step(int64_t ticks, int64_t timeout_ms) {
                s.step_cancel_gen != cancel_gen;
     });
     if (!ok) {
-        // Timed out before finishing all steps: clear leftover budget so the next tick parks.
         s.step_budget = 0;
     }
     return StepResult{s.tick, s.frame, s.parked};
@@ -847,8 +809,6 @@ ShotResult request_screenshot(const std::string& requested_path, int64_t timeout
     s.shot_w = 0;
     s.shot_h = 0;
     s.shot_frame = 0;
-    // Always keep game_tick from parking while a shot is armed/in-flight (even if `pause` arrives
-    // before the next flip); shot_done and the timeout path clear it.
     s.shot_unpark = true;
     g_shot_pending_atomic.store(true, std::memory_order_release);
     s.game_cv.notify_all();
@@ -861,7 +821,7 @@ ShotResult request_screenshot(const std::string& requested_path, int64_t timeout
         s.shot_state = ShotState::Idle;
         g_shot_pending_atomic.store(false, std::memory_order_release);
         s.shot_unpark = false;
-        ++s.shot_gen;  // invalidate any late shot_done from an in-flight capture
+        ++s.shot_gen;
         return ShotResult{false, {}, 0, 0, s.frame, "screenshot timed out"};
     }
 
@@ -871,8 +831,6 @@ ShotResult request_screenshot(const std::string& requested_path, int64_t timeout
     s.shot_state = ShotState::Idle;
     s.shot_unpark = false;
 
-    // If the game was paused, give the game thread a moment to re-park before replying so subsequent
-    // status/step calls observe the game parked again.
     if (s.pause_requested && !s.parked) {
         const auto park_limit = std::min(deadline, Clock::now() + std::chrono::milliseconds(500));
         s.waiter_cv.wait_until(lk, park_limit, [&s]() { return s.parked || !s.pause_requested; });
@@ -901,14 +859,12 @@ void run_on_game_thread(Command fn, const JsonValue& request, Reply::Impl& reply
         }
     }
 
-    // Timed out: remove from queue if the game thread has not popped it yet.
     {
         std::lock_guard lk(s.sync_mx);
         auto it = std::find(s.game_queue.begin(), s.game_queue.end(), task);
         if (it != s.game_queue.end()) s.game_queue.erase(it);
     }
 
-    // Re-check in case it finished right as we raced the timeout.
     {
         std::lock_guard tlk(task->mx);
         if (task->done) {
@@ -933,7 +889,6 @@ void queue_pad_script(const std::string& script, bool append) {
         s.pad_append = true;
         s.pad_has_pending = true;
     } else {
-        // Combine with already-queued script without losing steps; preserve whether the first item replaces.
         if (!script.empty()) {
             if (!s.pad_text.empty()) s.pad_text.push_back(';');
             s.pad_text += script;
@@ -985,5 +940,5 @@ bool consume_pending_quit(int& code) {
     return true;
 }
 
-}  // namespace detail
-}  // namespace gowc::harness
+}
+}

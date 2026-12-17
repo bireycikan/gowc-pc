@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - Linux PC feature (no PS3 counterpart):
-// Self-contained dynamic loader for libSDL3.so.0 (windowing, Vulkan surface, keyboard/gamepad input, audio).
-// Avoids requiring SDL3 development headers on immutable Linux distros (e.g. Bazzite/SteamOS).
 #pragma once
 #ifndef _WIN32
 
@@ -61,12 +58,11 @@ union SDL_Event {
     uint8_t padding[128];
 };
 
-// SDL_GamepadButton enum (verified against libSDL3.so.0 3.4.22)
 enum GamepadButton : int {
-    kBtnSouth = 0,          // A / Cross
-    kBtnEast = 1,           // B / Circle
-    kBtnWest = 2,           // X / Square
-    kBtnNorth = 3,          // Y / Triangle
+    kBtnSouth = 0,
+    kBtnEast = 1,
+    kBtnWest = 2,
+    kBtnNorth = 3,
     kBtnBack = 4,
     kBtnGuide = 5,
     kBtnStart = 6,
@@ -80,7 +76,6 @@ enum GamepadButton : int {
     kBtnDpadRight = 14,
 };
 
-// SDL_GamepadAxis enum
 enum GamepadAxis : int {
     kAxisLeftX = 0,
     kAxisLeftY = 1,
@@ -189,14 +184,11 @@ inline bool init_subsystem_locked(SDL_InitFlags flags) {
     return s.ok && s.InitSubSystem(flags);
 }
 
-// Shared keyboard snapshot updated on the window/event thread, read lock-free from input_bindings.cpp.
-// Indexed by Win32 VK code (0..255).
 inline bool (&key_state())[256] {
     static bool state[256] = {};
     return state;
 }
 
-// Convert SDL3 USB-HID scancode table into Win32 VK_* key_state[] snapshot.
 inline void update_key_state_from_sdl(const bool* sc, int num) {
     if (!sc || num <= 0) return;
     bool next[256] = {};
@@ -204,52 +196,52 @@ inline void update_key_state_from_sdl(const bool* sc, int num) {
     for (int i = 0; i < 26; ++i) next['A' + i] = has(4 + i);
     for (int i = 0; i < 9; ++i) next['1' + i] = has(30 + i);
     next['0'] = has(39);
-    next[0x0D] = has(40) || has(88);   // VK_RETURN (Return or KP_Enter)
-    next[0x1B] = has(41);              // VK_ESCAPE
-    next[0x08] = has(42);              // VK_BACK
-    next[0x09] = has(43);              // VK_TAB
-    next[0x20] = has(44);              // VK_SPACE
-    next[0xBD] = has(45);              // VK_OEM_MINUS
-    next[0xBB] = has(46);              // VK_OEM_PLUS
-    next[0xDB] = has(47);              // VK_OEM_4 '['
-    next[0xDD] = has(48);              // VK_OEM_6 ']'
-    next[0xDC] = has(49);              // VK_OEM_5 '\'
-    next[0xBA] = has(51);              // VK_OEM_1 ';'
-    next[0xDE] = has(52);              // VK_OEM_7 '\''
-    next[0xC0] = has(53);              // VK_OEM_3 '`'
-    next[0xBC] = has(54);              // VK_OEM_COMMA
-    next[0xBE] = has(55);              // VK_OEM_PERIOD
-    next[0xBF] = has(56);              // VK_OEM_2 '/'
-    next[0x14] = has(57);              // VK_CAPITAL
-    for (int i = 0; i < 12; ++i) next[0x70 + i] = has(58 + i);   // VK_F1..VK_F12
-    next[0x2D] = has(73);              // VK_INSERT
-    next[0x24] = has(74);              // VK_HOME
-    next[0x21] = has(75);              // VK_PRIOR (PgUp)
-    next[0x2E] = has(76);              // VK_DELETE
-    next[0x23] = has(77);              // VK_END
-    next[0x22] = has(78);              // VK_NEXT (PgDn)
-    next[0x27] = has(79);              // VK_RIGHT
-    next[0x25] = has(80);              // VK_LEFT
-    next[0x28] = has(81);              // VK_DOWN
-    next[0x26] = has(82);              // VK_UP
-    next[0x6F] = has(84);              // VK_DIVIDE
-    next[0x6A] = has(85);              // VK_MULTIPLY
-    next[0x6D] = has(86);              // VK_SUBTRACT
-    next[0x6B] = has(87);              // VK_ADD
-    for (int i = 0; i < 9; ++i) next[0x61 + i] = has(89 + i);   // VK_NUMPAD1..9
-    next[0x60] = has(98);              // VK_NUMPAD0
-    next[0x6E] = has(99);              // VK_DECIMAL
-    next[0xA2] = has(224);             // VK_LCONTROL
-    next[0xA0] = has(225);             // VK_LSHIFT
-    next[0xA4] = has(226);             // VK_LMENU
-    next[0xA3] = has(228);             // VK_RCONTROL
-    next[0xA1] = has(229);             // VK_RSHIFT
-    next[0xA5] = has(230);             // VK_RMENU
-    next[0x11] = next[0xA2] || next[0xA3];   // VK_CONTROL
-    next[0x10] = next[0xA0] || next[0xA1];   // VK_SHIFT
-    next[0x12] = next[0xA4] || next[0xA5];   // VK_MENU
+    next[0x0D] = has(40) || has(88);
+    next[0x1B] = has(41);
+    next[0x08] = has(42);
+    next[0x09] = has(43);
+    next[0x20] = has(44);
+    next[0xBD] = has(45);
+    next[0xBB] = has(46);
+    next[0xDB] = has(47);
+    next[0xDD] = has(48);
+    next[0xDC] = has(49);
+    next[0xBA] = has(51);
+    next[0xDE] = has(52);
+    next[0xC0] = has(53);
+    next[0xBC] = has(54);
+    next[0xBE] = has(55);
+    next[0xBF] = has(56);
+    next[0x14] = has(57);
+    for (int i = 0; i < 12; ++i) next[0x70 + i] = has(58 + i);
+    next[0x2D] = has(73);
+    next[0x24] = has(74);
+    next[0x21] = has(75);
+    next[0x2E] = has(76);
+    next[0x23] = has(77);
+    next[0x22] = has(78);
+    next[0x27] = has(79);
+    next[0x25] = has(80);
+    next[0x28] = has(81);
+    next[0x26] = has(82);
+    next[0x6F] = has(84);
+    next[0x6A] = has(85);
+    next[0x6D] = has(86);
+    next[0x6B] = has(87);
+    for (int i = 0; i < 9; ++i) next[0x61 + i] = has(89 + i);
+    next[0x60] = has(98);
+    next[0x6E] = has(99);
+    next[0xA2] = has(224);
+    next[0xA0] = has(225);
+    next[0xA4] = has(226);
+    next[0xA3] = has(228);
+    next[0xA1] = has(229);
+    next[0xA5] = has(230);
+    next[0x11] = next[0xA2] || next[0xA3];
+    next[0x10] = next[0xA0] || next[0xA1];
+    next[0x12] = next[0xA4] || next[0xA5];
     std::memcpy(key_state(), next, sizeof next);
 }
 
-}  // namespace gowc::platform::sdl3
+}
 #endif

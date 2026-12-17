@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: compiled RSX shader programs (see rsx_program.h).
 #include "gow1/render/rsx_program.h"
 #include "gow1/render/shader_vectors.h"
 
@@ -26,13 +25,12 @@ u16 rd16(const u8* p) { return *reinterpret_cast<const be<u16>*>(p); }
 u32 rd32(const u8* p) { return *reinterpret_cast<const be<u32>*>(p); }
 const u8* bytes(const ProgramBinary* b) { return reinterpret_cast<const u8*>(b); }
 
-// the 8-byte type entry of parameter i (null without the table)
 const u8* type_entry(const Program* p, u32 i) {
     const u8* t = p->param_types.get();
     return t ? t + i * 8 : nullptr;
 }
 
-}  // namespace
+}
 
 // @gow1 00234140 @gow2 002eeb10
 s32 program_parse(const void* binary, u32, Program* p) {
@@ -67,7 +65,7 @@ s32 program_parse(const void* binary, u32, Program* p) {
         p->params = nullptr;
         p->param_regs = nullptr;
     }
-    if (b->flags & 4) p->param_types = params + rd16(params) + 4;   // (the game assumes flags & 2 too)
+    if (b->flags & 4) p->param_types = params + rd16(params) + 4;
     else p->param_types = nullptr;
     return 0;
 }
@@ -99,7 +97,6 @@ s32 program_fragment_config(const Program* p, FragmentConfig* out) {
     return 0;
 }
 
-// A vertex program's attribute masks (header words 0x10 / 0x14); -1 for a fragment program.
 // @gow1 0023436c @gow2 002eed3c
 s32 program_vertex_input_mask(const Program* p, be<u32>* out) {
     if (p->binary->kind != 0) return -1;
@@ -133,7 +130,7 @@ void program_default(const Program* p, u32 i, be<u16>* reg, const be<f32>** valu
 // @gow1 00234444 @gow2 002eee14
 u32 program_param_count(const Program* p) { return p->param_count; }
 
-// @gow1 0023444c @gow2 002eee1c  a vertex parameter's register, and its default value when it has one
+// @gow1 0023444c @gow2 002eee1c
 void program_param_register(const Program* p, u32 i, be<u16>* reg, const be<f32>** values) {
     if (p->binary->kind != 0) {
         *reg = 0xffff;
@@ -152,13 +149,12 @@ void program_param_register(const Program* p, u32 i, be<u16>* reg, const be<f32>
     *values = nullptr;
 }
 
-// @gow1 0023442c @gow2 002eedfc  a parameter's texture unit word (the u16 at +6 of its 8-byte record: the texture unit of a sampler)
+// @gow1 0023442c @gow2 002eedfc
 u16 program_param_unit(const Program* p, u32 i) {
     return *reinterpret_cast<const be<u16>*>(p->params.get() + i * 8 + 6);
 }
 
-// @gow1 002346f4 @gow2 002ef0c4  the full name ("a.b[3]"), built backwards from the parameter through its parents;
-// copied when it fits, *size set to the length with the terminator
+// @gow1 002346f4 @gow2 002ef0c4
 void program_param_name(const Program* p, u32 i, char* buf, be<u32>* size) {
     char tmp[0x170];
     char* end = tmp + 0x16f;
@@ -245,8 +241,7 @@ bool program_param_is_array(const Program* p, u32 i) {
     return t ? ((rd16(t + 4) >> 4) & 1) != 0 : false;
 }
 
-// the two below have no callers in GOW1
-// @gow1 00234634 @gow2 002ef004  a fragment parameter's slot in param_regs (registers 0x400 and up), else 0xffff
+// @gow1 00234634 @gow2 002ef004
 void program_param_fragment_slot(const Program* p, u32 i, be<u16>* out) {
     if (p->binary->kind == 1) {
         const u16 slot = u16(rd16(p->params.get() + i * 8 + 6) - 0x400);
@@ -258,8 +253,7 @@ void program_param_fragment_slot(const Program* p, u32 i, be<u16>* out) {
     *out = 0xffff;
 }
 
-// @gow1 00234690 @gow2 002ef060  the binary's size: the microcode, then one section (u16 size first) per flag bit; -1 if
-// the kind is unknown
+// @gow1 00234690 @gow2 002ef060
 s32 program_binary_size(const ProgramBinary* b) {
     if (b->kind >= 2) return -1;
     s32 size = u16(b->ucode_size) + 0x20;
@@ -322,16 +316,13 @@ void program_vertex_params(const Program* p, ps3std::vector<VertexParam>* out) {
     }
 }
 
-// A parameter's index by its full name ("a.b[3]"), or -1. Candidates are the parameters whose own name
-// matches the last component of `name` (after its last '.' or '[', without the brackets); each is confirmed
-// by building its full name. The parameter count is read again after a confirmed candidate fails.
 // @gow1 0023494c @gow2 002ef31c
 u32 program_find_param(const Program* p, const char* name) {
     const u32 len = u32(std::strlen(name));
     const char* end = name + len;
-    const char* last = end;   // the last component's start ('.' / '[' included)
+    const char* last = end;
     u32 last_len = 0;
-    if (name < end && *end != '[' && *end != '.') {   // (*end is the terminator: always true)
+    if (name < end && *end != '[' && *end != '.') {
         const char* q = end;
         for (u32 n = len;;) {
             --q;
@@ -344,8 +335,8 @@ u32 program_find_param(const Program* p, const char* name) {
     s32 count = s32(u32(p->param_count));
     for (u32 i = 0; s32(i) < count;) {
         const u8 c = u8(*last);
-        const u32 skip = (c == '[' || c == '.') ? 1 : 0;   // the separator
-        const u32 bracket = c == '[' ? 1 : 0;             // and the closing ']'
+        const u32 skip = (c == '[' || c == '.') ? 1 : 0;
+        const u32 bracket = c == '[' ? 1 : 0;
         const char* own = p->strings.get() + rd32(p->params.get() + i * 8);
         if (std::strncmp(own, last + skip, last_len - skip - bracket) != 0) {
             ++i;
@@ -361,4 +352,4 @@ u32 program_find_param(const Program* p, const char* name) {
     return 0xffffffffu;
 }
 
-}  // namespace gowc::render
+}

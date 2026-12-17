@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: SCREAM core, handlers (0x3db4d8..0x3dd788).
 #include "gow1/scream/handler.h"
 #include "gow1/scream/grain.h"
 #include "gow1/scream/play.h"
@@ -12,21 +11,15 @@
 
 namespace gowc::snd {
 
-// other parts of the SCREAM core (relinked by the coordinator)
-
-// Where print() output goes. Quirk: the default handler passes the text to printf as the format, so a
-// '%' in a printed name is interpreted a second time.
 fnp<void(const char*)> g_print_func = print_default;   // @gow1 00532608 @gow2 0056d8b8
 
 namespace {
 
-// 1 << group as the PPU's slw computes it: a negative group shifts the bit out
 u32 group_bit(s8 group) {
     u32 n = u32(s32(group)) & 0x3f;
     return n < 32 ? 1u << n : 0;
 }
 
-// the PS3 code spins forever on a broken handler list / handler type table
 [[noreturn]] void hang_forever() {
     for (volatile int spin = 1; spin;) {
     }
@@ -34,14 +27,13 @@ u32 group_bit(s8 group) {
     }
 }
 
-// first word of a name-table entry: zero is an empty slot
 u32 name_word(const SoundName* e) {
     u32 w;
     std::memcpy(&w, e->name, 4);
     return w;
 }
 
-}  // namespace
+}
 
 // @gow1 003db4d8 @gow2 004457a8
 void set_print_func(void (*func)(const char*)) {
@@ -90,13 +82,12 @@ void print(const char* fmt, ...) {
 #endif
 // @gow1 003db648 @gow2 00445918
 void print_default(const char* text) {
-    std::printf(text);   // the formatted text is used as the format again (see g_print_func)
+    std::printf(text);
 }
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
 
-// Puts `count` handlers of `stride` bytes in their unused state: serial 1, not active, no voices.
 // @gow1 003db670 @gow2 00445940
 void init_handler_pool(Handler* pool, s32 count, u32 kind, s32 stride) {
     if (count < 1) return;
@@ -118,14 +109,12 @@ s32 next_voice(const Handler* h, s32 from) {
     for (s32 v = from; v <= 0xbf; v++) {
         s32 word = v / 32;
         s32 bit = v - word * 32;
-        u32 mask = bit >= 0 ? 1u << bit : 0;   // slw: a negative amount (from < 0) shifts the bit out
+        u32 mask = bit >= 0 ? 1u << bit : 0;
         if (mask & h->voices.bits[word]) return v;
     }
     return -1;
 }
 
-// Runs the effect chain from its end to e. An effect with bit 31 set is idle; one with _08 == 1 counts
-// _04 down every tick and runs when it reaches 0, else it runs while _04 is 0. 1 stops the chain.
 // @gow1 003db760 @gow2 00445a30
 s32 run_effects(Effect* e, Handler* h) {
     if (e->next && run_effects(e->next, h) == 1) return 1;
@@ -219,11 +208,9 @@ HandlerType* find_handler_type(u32 type_id) {
 // @gow1 003dbae0 @gow2 00445db0
 HandlerType* get_handler_type(s32 kind) {
     if (kind > 7) return nullptr;
-    return g_handler_types[kind];   // signed compare: a negative kind reads before the table
+    return g_handler_types[kind];
 }
 
-// Gain of a volume group: attenuation (16.16) times group volume (1/1024), both squared unless the
-// volume curve is linear (2). Groups above 30 are not scaled.
 // @gow1 003dbb08 @gow2 00445dd8
 f32 stream_group_gain(s32 group) {
     if (group > 0x1e) return 1.0f;
@@ -235,17 +222,15 @@ f32 stream_group_gain(s32 group) {
     return atten * f32(s32(g_group_volume[group])) * (1.0f / 1024.0f);
 }
 
-// Services the playing VAG streams through the hooks snd_stream installed (mode 0x1046 every third tick,
-// 0x1047 otherwise).
 // @gow1 003dbbc0 @gow2 00445e90
 void update_streams() {
     Handler* h = g_active_head;
     s32 phase = s32(u32(get_tick()) % 3);
     s32 mode = phase == 0 ? 0x1046 : 0x1047;
-    u8 info[0x38];   // what the third hook reports; not used
+    u8 info[0x38];
     for (; h; h = h->next_active) {
         if (handle_kind(h->handle) != kHandlerVagStream) continue;
-        if (h->flags & 2) continue;   // paused
+        if (h->flags & 2) continue;
         HandlerType* t = g_handler_types[kHandlerVagStream];
         if (!t || !t->update) continue;
         if (!g_812618(h->handle)) continue;
@@ -259,7 +244,7 @@ void dump_handle_info(Handler* h) {
     auto* s = static_cast<SoundHandler*>(h);
     print("Sound Handle Info (Tick = %d):\n", get_tick());
     print("   Handle: %x\n", u32(h->handle));
-    print("     Type: %s\n", g_handler_type_names[handle_kind(h->handle)]);   // no bound check (kinds 6..31)
+    print("     Type: %s\n", g_handler_type_names[handle_kind(h->handle)]);
     print("    Index: %d\n", handle_slot(h->handle));
     print("   Volume: %d\n", s32(s16(s->vol_base)));
     if (handle_kind(h->handle) != kHandlerBlock) return;
@@ -281,13 +266,12 @@ void print_handler(Handler* h, u32 what) {
         if (!(what & 1)) return;
         auto* s = static_cast<SoundHandler*>(h);
         u32 index = (u32(s->sfx.addr) - u32(s->block->sounds.addr)) / 12;
-        char bank[0x80] = {};    // both start as "" padded with zeros
+        char bank[0x80] = {};
         char sound[0x80] = {};
         if (s->block->flags & 0x100) {
             BlockNames* names = s->block->names;
             SoundName* e = names->sounds;
-            std::strcpy(bank, names->name);   // the 8-character name is not always terminated
-            // scans until the sound's entry or the 32nd empty entry (filled entries are not counted)
+            std::strcpy(bank, names->name);
             s32 empty_left = 32;
             for (;; e++) {
                 if (name_word(e) == 0) {
@@ -344,7 +328,7 @@ void register_handler_type(HandlerType* t) {
         u32 kind = t->kinds[i];
         if (g_handler_types[kind]) {
             print("SCREAM: Error registering type!\n");
-            hang_forever();   // with the tick lock held
+            hang_forever();
         }
         g_handler_types[kind] = t;
     }
@@ -402,7 +386,6 @@ void activate_handler(Handler* h) {
 
 namespace {
 
-// takes slot `slot` (handler h) of a pool: new serial number, not active yet
 Handler* claim_handler(Handler* h, s32 slot, u32 kind, u32 data) {
     u32 serial = u16(u16(h->handle) + 1);
     h->flags = 0;
@@ -416,9 +399,8 @@ Handler* claim_handler(Handler* h, s32 slot, u32 kind, u32 data) {
     return h;
 }
 
-}  // namespace
+}
 
-// First free handler (data == 0) of slots first..end-1 of a pool of `stride`-byte handlers.
 // @gow1 003dc580 @gow2 00446850
 Handler* alloc_handler_in(void* pool, s32 first, s32 end, u32 kind, s32 stride, u32 data) {
     tick_lock();
@@ -451,10 +433,9 @@ Handler* alloc_handler(void* pool, s32 count, u32 kind, s32 stride, u32 data) {
     return nullptr;
 }
 
-// Stops the active handlers of the volume groups in group_mask.
 // @gow1 003dc820 @gow2 00446af0
 void stop_groups(u32 group_mask) {
-    Handler* h = g_active_head;   // read before the lock
+    Handler* h = g_active_head;
     tick_lock();
     for (; h; h = h->next_active) {
         if ((group_bit(h->vol_group) & group_mask) && s32(h->handle) < 0) stop_sound(h->handle);
@@ -478,7 +459,7 @@ void continue_handler(Handler* h, s32 children) {
 
 // @gow1 003dc9b0 @gow2 00446c80
 void continue_groups(u32 group_mask) {
-    Handler* h = g_active_head;   // read before the lock
+    Handler* h = g_active_head;
     tick_lock();
     for (; h; h = h->next_active) {
         if ((group_bit(h->vol_group) & group_mask) && (h->flags & 2)) continue_handler(h, 1);
@@ -502,7 +483,7 @@ void pause_handler(Handler* h, s32 children) {
 
 // @gow1 003dcb50 @gow2 00446e20
 void pause_groups(u32 group_mask) {
-    Handler* h = g_active_head;   // read before the lock
+    Handler* h = g_active_head;
     tick_lock();
     for (; h; h = h->next_active) {
         if ((group_bit(h->vol_group) & group_mask) && !(h->flags & 2)) pause_handler(h, 1);
@@ -520,7 +501,7 @@ Handler* get_handler(u32 handle) {
     u32 kind = handle_kind(handle);
     s32 slot = s32(handle_slot(handle));
     if (kind == kHandlerBlock) {
-        if (slot > 0xff) {   // cannot happen (8-bit slot)
+        if (slot > 0xff) {
             report_error(0x65, handle, 0, 0, 0);
             return nullptr;
         }
@@ -533,7 +514,6 @@ Handler* get_handler(u32 handle) {
     return t->lookup(handle);
 }
 
-// Makes the handler of child_handle the last child of parent.
 // @gow1 003dcd28 @gow2 00446ff8
 void attach_child(Handler* parent, u32 child_handle) {
     tick_lock();
@@ -557,9 +537,6 @@ void attach_child(Handler* parent, u32 child_handle) {
     tick_unlock();
 }
 
-// Frees a handler: its effects, its place in the active list and under its parent. Its children are
-// freed too (children != 0, or a parentless handler with children: error 0x78), otherwise they move to
-// its parent.
 // @gow1 003dce00 @gow2 004470d0
 void free_handler(Handler* h, s32 children) {
     if (!children && !h->parent && h->first_child) {
@@ -599,7 +576,7 @@ void free_handler(Handler* h, s32 children) {
         } else {
             Handler* p = first;
             for (;;) {
-                if (!p) {   // not among its parent's children
+                if (!p) {
                     tick_unlock();
                     report_error(0x74, 0, 0, 0, 0);
                     return;
@@ -609,7 +586,6 @@ void free_handler(Handler* h, s32 children) {
             }
             p->next_sibling = h->next_sibling;
         }
-        // the children go to the end of the parent's child list
         Handler* kids = h->first_child;
         for (Handler* c = kids; c; c = c->next_sibling) c->parent = h->parent;
         parent = h->parent;
@@ -626,9 +602,6 @@ void free_handler(Handler* h, s32 children) {
     tick_unlock();
 }
 
-// Stops a handler (and its children if asked): flags it stopping (4), lets its type stop it, then
-// releases (or, immediate / paused, silences) its voices and frees it. A handler stopped a second time is
-// stopped immediately with its children.
 // @gow1 003dd0a0 @gow2 00447370
 void stop_handler(Handler* h, s32 children, s32 immediate, s32 c) {
     if (c != 0 && immediate == 0 && (h->flags & 4)) return;
@@ -654,7 +627,7 @@ void stop_handler(Handler* h, s32 children, s32 immediate, s32 c) {
     }
     u32 kind = handle_kind(h->handle);
     if (kind == kHandlerAme) {
-        u8* state = ptr<u8>(*ptr<be<u32>>(u32(h->data) + 0x18) + 6);   // AME data: clear bit 1
+        u8* state = ptr<u8>(*ptr<be<u32>>(u32(h->data) + 0x18) + 6);
         *state &= ~2;
     } else if (kind == kHandlerBlock) {
         auto* s = static_cast<SoundHandler*>(h);
@@ -665,7 +638,7 @@ void stop_handler(Handler* h, s32 children, s32 immediate, s32 c) {
             return;
         }
     } else {
-        HandlerType* t = g_handler_types[kind];   // no bound check on the kind
+        HandlerType* t = g_handler_types[kind];
         if (t && t->stop) t->stop(h, immediate);
         tick_unlock();
         return;
@@ -681,8 +654,6 @@ void stop_handler(Handler* h, s32 children, s32 immediate, s32 c) {
     tick_unlock();
 }
 
-// Once per tick: runs every active handler (block sounds' grains, other types' update callback) and its
-// effects; stops the ones that are done.
 // @gow1 003dd328 @gow2 004475f8
 void update_handlers() {
     for (Handler* h = g_active_head; h; h = h->next_active) {
@@ -704,7 +675,6 @@ void update_handlers() {
     if (g_8126a4 != 0 && g_8126a8 > 0) g_8126a8 -= 1;
 }
 
-// Unlinks and stops the first child of parent whose data is `data`; 1 if there was one.
 // @gow1 003dd480 @gow2 00447750
 s32 stop_child_with_data(Handler* parent, u32 data) {
     Handler* first = parent->first_child;
@@ -732,7 +702,7 @@ s32 stop_child_with_data(Handler* parent, u32 data) {
 
 // @gow1 003dd548 @gow2 00447818
 void stop_all_handlers() {
-    Handler* h = g_active_head;   // read before the lock
+    Handler* h = g_active_head;
     tick_lock();
     for (; h; h = h->next_active) {
         if (s32(h->handle) >= 0) print("testing deactivated handler on the active list!\n");
@@ -763,4 +733,4 @@ s32 get_tick() { return g_tick; }
 // @gow1 003dd778 @gow2 00447a48
 void set_tick(s32 tick) { g_tick = tick; }
 
-}  // namespace gowc::snd
+}

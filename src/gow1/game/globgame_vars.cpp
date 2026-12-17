@@ -1,14 +1,12 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the "/GlobGame" tweak variables: gravity, the
-// walkable slope, the difficulty and its per-difficulty damage multipliers (0x539bec).
 #include "gow1/core/trig.h"
 #include "gow1/vfs/variables.h"
 
-extern const gowc::bep<const char> g_difficulty_names[5];   // its names (save_flow.cpp 0x52beec)
+extern const gowc::bep<const char> g_difficulty_names[5];
 extern "C" {
 extern gowc::u8 g_00539bec[0x4c];
-extern gowc::u8 g_00505050[0x10];   // the difficulty
-extern gowc::u8 g_0050511c[4];      // the unfreeze speed (u16)
-extern gowc::u8 g_00505710[8];      // thing on a spring factors
+extern gowc::u8 g_00505050[0x10];
+extern gowc::u8 g_0050511c[4];
+extern gowc::u8 g_00505710[8];
 }
 
 namespace gowc::game {
@@ -17,7 +15,7 @@ namespace {
 
 be<f32>* f(u32 off) { return reinterpret_cast<be<f32>*>(g_00539bec + off); }
 
-// @gow1 000399c4  a difficulty's multipliers (3 floats)
+// @gow1 000399c4
 void difficulty_vars(const char* dir, be<f32>* d) {
     vfs::make_dir(dir);
     vfs::add_f32(dir, "Damage Mult", &d[0]);
@@ -37,7 +35,7 @@ void spring_vars() {
     vfs::add_f32("/GlobGame", "Thing On A Spring Factor 2", g_00505710 + 4);
 }
 
-}  // namespace
+}
 
 // @gow1 00039ac4
 void globgame_vars_init() {
@@ -55,11 +53,11 @@ void globgame_vars_init() {
     vfs::end_group(kDir);
     *f(0x10) = 60.0f;
     *f(0xc) = 50.0f;
-    const f32 c = math::sin_cos(1.0471973f, 1);   // cos 60 degrees
+    const f32 c = math::sin_cos(1.0471973f, 1);
     *f(0x14) = 0.2f;
     *f(0x48) = c;
     unfreeze_vars(kDir);
     spring_vars();
 }
 
-}  // namespace gowc::game
+}

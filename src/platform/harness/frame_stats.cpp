@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): per-frame timing ring,
-// recent_fps(), and the frame_stats command.
-//
-// Off when GOWC_HARNESS is unset (every hook checks harness::enabled() before reaching here).
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -23,20 +19,12 @@ using Clock = std::chrono::steady_clock;
 
 constexpr size_t kFrameRingCap = 4096;
 constexpr size_t kFpsHistCap = 64;
-constexpr double kDefaultHitchMs = 33.333;  // > 2x a 60 Hz frame
+constexpr double kDefaultHitchMs = 33.333;
 
-// PC harness: optional self-test busy-wait (microseconds per flip on the RSX thread, 0 = off)
-// for verifying benchmark regression detection without modifying game code.
 Var g_bench_spin_us("bench_spin_us", nullptr,
                     "busy-wait microseconds per shown frame (0: off; benchmark regression self-test)", 0);
 
-// Active game-thread wall time (excluding harness pause/commands, flip semaphore wait, FIFO wait, usleep)
-// accumulated since the previous flip (nanoseconds), reset on each flip.
-// Note: we use steady_clock minus blocking waits rather than GetThreadTimes because Wine/Proton quantizes
-// GetThreadTimes to 10 ms OS jiffies, which destroys per-frame median/p95 resolution.
 std::atomic<uint64_t> g_game_work_acc_ns{0};
-// RSX-thread non-work wait time (idle FIFO, sem_wait, jump-to-self, pacing, GPU fence) accumulated
-// since the previous flip (nanoseconds), reset on each flip.
 std::atomic<uint64_t> g_rsx_wait_acc_ns{0};
 
 thread_local bool t_is_game_thread = false;
@@ -58,20 +46,17 @@ struct FpsPoint {
 struct FrameStatsState {
     std::mutex mx;
 
-    // Frame timing ring (frame_ms, game_ms, rsx_ms)
     FrameSample ring[kFrameRingCap]{};
     size_t head = 0;
     size_t count = 0;
     bool has_prev_flip = false;
     Clock::time_point prev_flip_t{};
 
-    // GPU timestamp ring (populated asynchronously from D3D12 readback; empty on null backend)
     double gpu_ring[kFrameRingCap]{};
     size_t gpu_head = 0;
     size_t gpu_count = 0;
-    int gpu_skip = 0;  // discard in-flight GPU frames from before a reset
+    int gpu_skip = 0;
 
-    // Recent FPS checkpoint ring (1 point per >=25 ms -> >=1.6 s history at any frame rate)
     FpsPoint fps_hist[kFpsHistCap]{};
     size_t fps_head = 0;
     size_t fps_count = 0;
@@ -79,7 +64,6 @@ struct FrameStatsState {
     uint64_t last_flip_n = 0;
 };
 
-// Immortal heap object (same pattern as harness.cpp RuntimeState so atexit never destroys a locked mutex).
 FrameStatsState& stats_state() {
     static FrameStatsState* const s = new FrameStatsState();
     return *s;
@@ -167,7 +151,7 @@ void cmd_frame_stats(const Args& in, Reply& out) {
         s.has_prev_flip = false;
         s.gpu_head = 0;
         s.gpu_count = 0;
-        s.gpu_skip = 3;  // discard up to FRAMES in-flight D3D12 timestamp readbacks
+        s.gpu_skip = 3;
         g_game_work_acc_ns.store(0, std::memory_order_relaxed);
         g_rsx_wait_acc_ns.store(0, std::memory_order_relaxed);
         out.set_bool("reset", true)
@@ -226,7 +210,7 @@ void cmd_frame_stats(const Args& in, Reply& out) {
        .set_raw("gpu_ms", summarize_series_json(gpu_vals));
 }
 
-}  // namespace
+}
 
 void on_game_wait_ns(uint64_t ns) {
     if (!enabled() || !t_is_game_thread || ns == 0) return;
@@ -270,15 +254,12 @@ void frame_stats_on_game_tick_enter() {
 }
 
 void frame_stats_on_game_tick_exit() {
-    // Snapshot wall time after harness command draining / pause parking so harness overhead is excluded.
     t_game_wait_ns = 0;
     t_game_exit_t = Clock::now();
     t_has_game_exit_t = true;
 }
 
 void frame_stats_on_flip(uint64_t flip_count) {
-    // Optional regression self-test busy-wait: runs on the RSX thread before timestamping the flip so it
-    // registers directly in rsx_ms and frame_ms regardless of whether the scene is game- or RSX-bound.
     const int spin_us = g_bench_spin_us.get();
     if (spin_us > 0) {
         const int clamped = spin_us > 100000 ? 100000 : spin_us;
@@ -294,7 +275,6 @@ void frame_stats_on_flip(uint64_t flip_count) {
     FrameStatsState& s = stats_state();
     std::lock_guard lk(s.mx);
 
-    // Update FPS checkpoint ring (1 point per >=25 ms -> >=1.6 s history with no high-FPS saturation cap).
     if (s.fps_count == 0) {
         s.fps_hist[0] = FpsPoint{now, flip_count};
         s.fps_head = 0;
@@ -314,7 +294,6 @@ void frame_stats_on_flip(uint64_t flip_count) {
     s.last_flip_t = now;
     s.last_flip_n = flip_count;
 
-    // Record per-frame timing interval once we have a previous flip reference.
     if (!s.has_prev_flip) {
         s.has_prev_flip = true;
         s.prev_flip_t = now;
@@ -371,5 +350,5 @@ void register_frame_stats_commands() {
                 "per-frame timing stats (frame_ms, game_ms, rsx_ms, gpu_ms) and hitches; {frames?, reset?, hitch_ms?}");
 }
 
-}  // namespace detail
-}  // namespace gowc::harness
+}
+}

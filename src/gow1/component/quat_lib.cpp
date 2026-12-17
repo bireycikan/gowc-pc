@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the quaternion / small-vector library
-// (0x1000c0..0x1027fc, 0x10f95c). See quat_lib.h for the conventions.
 #include "gow1/component/quat_lib.h"
 
 #include <bit>
@@ -11,17 +9,16 @@
 #include "gow1/core/trig.h"
 #include "gow1/libm/libm.h"
 
-extern "C" gowc::u8 g_00562688[];   // the identity 3x4 (data_static_init.cpp)
+extern "C" gowc::u8 g_00562688[];
 
 namespace gowc::component {
 
 namespace {
 
-constexpr f32 kEpsilon = std::bit_cast<f32>(0x34000000u);      // FLT_EPSILON
+constexpr f32 kEpsilon = std::bit_cast<f32>(0x34000000u);
 constexpr f32 kFltMax = std::bit_cast<f32>(0x7f7fffffu);
-constexpr f32 kNormalizeMin = std::bit_cast<f32>(0x3a9c4000u);   // 0.0011920929
+constexpr f32 kNormalizeMin = std::bit_cast<f32>(0x3a9c4000u);
 
-// fsqrts, and the libm square root when the instruction gives a NaN (the PS3 code's pattern)
 f32 sqrt_checked(f32 x) {
     const f32 r = std::sqrt(x);
     return r == r ? r : libm::sqrtf(x);
@@ -30,15 +27,12 @@ f32 sqrt_checked(f32 x) {
 f32 sin_f(f32 a) { return math::sin_cos(a, 0); }
 f32 cos_f(f32 a) { return math::sin_cos(a, 1); }
 
-// x . y over 4 floats, in the PS3 order (y first, then x, z, w)
 f32 dot4(const f32* a, const f32* b) {
     return std::fmaf(a[3], b[3], std::fmaf(a[2], b[2], std::fmaf(a[0], b[0], a[1] * b[1])));
 }
-// |v|^2 over 3 / 4 floats in the same order
 f32 len2_3(f32 x, f32 y, f32 z) { return std::fmaf(z, z, std::fmaf(x, x, y * y)); }
 f32 len2_4(f32 x, f32 y, f32 z, f32 w) { return std::fmaf(w, w, std::fmaf(z, z, std::fmaf(x, x, y * y))); }
 
-// a * b (Hamilton product), with the PS3's operation order
 void quat_mul(f32* out, const f32* a, const f32* b) {
     const f32 x = std::fmaf(a[3], b[0], b[3] * a[0]) + std::fmaf(a[1], b[2], -(b[1] * a[2]));
     const f32 y = std::fmaf(a[3], b[1], b[3] * a[1]) + std::fmaf(b[0], a[2], -(a[0] * b[2]));
@@ -50,10 +44,8 @@ void quat_mul(f32* out, const f32* a, const f32* b) {
     out[3] = w;
 }
 
-// the vector part of log(q): acos(min(w, 1)) / sin(that) * xyz (xyz as is for a zero angle; no scale when
-// the division would overflow)
 void quat_log_vec(f32* out, const f32* q) {
-    const f32 w = !(q[3] <= 1.0f) ? 1.0f : q[3];   // a NaN becomes 1 (ble)
+    const f32 w = !(q[3] <= 1.0f) ? 1.0f : q[3];
     const f32 a = libm::acosf(w);
     if (a == 0.0f) {
         out[0] = q[0];
@@ -69,10 +61,8 @@ void quat_log_vec(f32* out, const f32* q) {
     out[2] = k * q[2];
 }
 
-// sin(x) / x, 1 near zero (x^2 under FLT_EPSILON)
 f32 sinc(f32 x) { return !(x * x < kEpsilon) ? sin_f(x) / x : 1.0f; }
 
-// a rotation quaternion's 3x3 matrix (rows of 3) into m[0..8]
 template <class T>
 void quat_to_mat3(T* m, const f32* q) {
     const f32 x = q[0], y = q[1], z = q[2], w = q[3];
@@ -91,10 +81,9 @@ void quat_to_mat3(T* m, const f32* q) {
     m[4] = one_xx - zz;
 }
 
-}  // namespace
+}
 
-// @gow1 001000c0 @gow2 00190628  between two Mat34s: the rotations slerped (shortest way; nearly equal ones (dot above 0.87)
-// lerped), both renormalised, the positions lerped
+// @gow1 001000c0 @gow2 00190628
 be<f32>* mat34_blend(f32 t, be<f32>* out, const be<f32>* a, const be<f32>* b) {
     const f32 u = 1.0f - t;
     const f32 ax = a[9], ay = a[10], az = a[11];
@@ -108,7 +97,7 @@ be<f32>* mat34_blend(f32 t, be<f32>* out, const be<f32>* a, const be<f32>* b) {
         for (f32& c : qb) c = -c;
     }
     f32 x, y, z, w;
-    if (d > std::bit_cast<f32>(0x3f5eb852u)) {   // 0.87
+    if (d > std::bit_cast<f32>(0x3f5eb852u)) {
         y = std::fmaf(t, qb[1] - qa[1], qa[1]);
         x = std::fmaf(t, qb[0] - qa[0], qa[0]);
         z = std::fmaf(t, qb[2] - qa[2], qa[2]);
@@ -131,7 +120,7 @@ be<f32>* mat34_blend(f32 t, be<f32>* out, const be<f32>* a, const be<f32>* b) {
     return out;
 }
 
-// @gow1 001003d0 @gow1 00100564 @gow2 00190938 @gow2 00190acc  a Mat34 from the reader (12 big-endian floats)
+// @gow1 001003d0 @gow1 00100564 @gow2 00190938 @gow2 00190acc
 void mat34_read(be<f32>* m, core::Reader* r) {
     for (int i = 0; i < 12; ++i) {
         be<f32> v;
@@ -159,8 +148,7 @@ f32 quat_angle_acos(const f32* a, const f32* b) {
     return r + r;
 }
 
-// @gow1 00100814 @gow2 0019111c  the quaternion of a 3x3 rotation (rows of 3): from the trace when trace + 1 > 1, else from
-// the largest diagonal element
+// @gow1 00100814 @gow2 0019111c
 f32* mat3_to_quat(f32* q, const f32* m) {
     const f32 m00 = m[0], m01 = m[1], m02 = m[2];
     const f32 m10 = m[3], m11 = m[4], m12 = m[5];
@@ -177,7 +165,7 @@ f32* mat3_to_quat(f32* q, const f32* m) {
     }
     bool z_case;
     if (m00 < m11) {
-        if (!(m11 < m22)) {   // y the largest
+        if (!(m11 < m22)) {
             const f32 s2 = sqrt_checked(((m11 - m22) - m00) + 1.0f);
             const f32 d = s2 + s2;
             q[1] = d * 0.25f;
@@ -208,19 +196,19 @@ f32* mat3_to_quat(f32* q, const f32* m) {
     return q;
 }
 
-// @gow1 00100a60 @gow2 00191368  the rotation of a matrix with rows of 4 floats
+// @gow1 00100a60 @gow2 00191368
 f32* mat4_rows_to_quat(f32* q, const be<f32>* m) {
     const f32 r[9] = {m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]};
     return mat3_to_quat(q, r);
 }
 
-// @gow1 00100ae4 @gow2 001913ec  the rotation of a Mat34 (copied first)
+// @gow1 00100ae4 @gow2 001913ec
 f32* mat34_to_quat(f32* q, const be<f32>* m) {
     const f32 r[9] = {m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]};
     return mat3_to_quat(q, r);
 }
 
-// @gow1 00100b68 @gow2 00191470  the rotation by |v| radians about v (identity under FLT_EPSILON)
+// @gow1 00100b68 @gow2 00191470
 f32* quat_from_rotvec(f32* q, const f32* v) {
     f32 len;
     vec3_length_to(&len, v);
@@ -242,8 +230,7 @@ f32* quat_from_rotvec(f32* q, const f32* v) {
     return q;
 }
 
-// @gow1 0010f880 @gow2 001f9c48  the other way: the rotation vector of a unit quaternion, 2 acos(w) times its axis (zero
-// under FLT_EPSILON; no callers in the game)
+// @gow1 0010f880 @gow2 001f9c48
 f32* quat_to_rotvec(f32* v, const f32* q) {
     const f32 a = libm::acosf(q[3]);
     const f32 angle = a + a;
@@ -261,8 +248,7 @@ f32* quat_to_rotvec(f32* v, const f32* q) {
     return v;
 }
 
-// @gow1 00100c8c @gow2 00191594  exp of the pure quaternion v: (sin|v| / |v| * v, cos|v|) (no scale when that would
-// overflow)
+// @gow1 00100c8c @gow2 00191594
 f32* quat_exp(f32* q, const f32* v) {
     const f32 len = std::sqrt(len2_3(v[0], v[1], v[2]));
     const f32 s = sin_f(len);
@@ -275,7 +261,7 @@ f32* quat_exp(f32* q, const f32* v) {
     return q;
 }
 
-// @gow1 00100d6c @gow2 00191674  log of a unit quaternion: (angle / sin(angle) * xyz, 0)
+// @gow1 00100d6c @gow2 00191674
 f32* quat_log(f32* out, const f32* q) {
     f32 v[3];
     quat_log_vec(v, q);
@@ -286,7 +272,7 @@ f32* quat_log(f32* out, const f32* q) {
     return out;
 }
 
-// @gow1 00100eac @gow2 001917b4  the rotation by angle radians about the (unit) axis; identity under FLT_EPSILON
+// @gow1 00100eac @gow2 001917b4
 f32* quat_from_axis_angle(f32 angle, f32* q, const f32* axis) {
     const f32 half = angle * 0.5f;
     if (std::fabs(0.0f - half) < kEpsilon) {
@@ -305,7 +291,7 @@ f32* quat_from_axis_angle(f32 angle, f32* q, const f32* axis) {
     return q;
 }
 
-// @gow1 00100f98 @gow2 001918a0  the angle between two unit quaternions, 2 atan2(|a - b|, |a + b|)
+// @gow1 00100f98 @gow2 001918a0
 f32 quat_angle(const f32* a, const f32* b) {
     const f32 plus = std::sqrt(len2_4(a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]));
     const f32 minus = std::sqrt(len2_4(a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]));
@@ -313,7 +299,7 @@ f32 quat_angle(const f32* a, const f32* b) {
     return r + r;
 }
 
-// @gow1 00101028 @gow2 00191930  spherical interpolation with sin(x)/x factors (stable near 0), renormalised
+// @gow1 00101028 @gow2 00191930
 f32* quat_slerp(f32 t, f32* out, const f32* a, const f32* b) {
     const f32 ang = quat_angle(a, b);
     const f32 u = 1.0f - t;
@@ -337,7 +323,7 @@ f32* quat_slerp(f32 t, f32* out, const f32* a, const f32* b) {
     return out;
 }
 
-// @gow1 001012cc @gow2 00191bd4  squad: slerp(2t(1-t), slerp(t, q0, q1), slerp(t, a, b))
+// @gow1 001012cc @gow2 00191bd4
 f32* quat_squad(f32 t, f32* out, const f32* q0, const f32* a, const f32* b, const f32* q1) {
     f32 s0[4], s1[4];
     quat_slerp(t, s0, q0, q1);
@@ -345,7 +331,7 @@ f32* quat_squad(f32 t, f32* out, const f32* q0, const f32* a, const f32* b, cons
     return quat_slerp((t + t) * (1.0f - t), out, s0, s1);
 }
 
-// @gow1 0010137c @gow2 00191c84  slerp the short way round (b negated when a.b < 0)
+// @gow1 0010137c @gow2 00191c84
 f32* quat_slerp_short(f32 t, f32* out, const f32* a, const f32* b) {
     f32 c[4] = {b[0], b[1], b[2], b[3]};
     const f32 d = std::fmaf(c[3], a[3], std::fmaf(c[2], a[2], std::fmaf(c[0], a[0], c[1] * a[1])));
@@ -360,7 +346,7 @@ f32* quat_slerp_short(f32 t, f32* out, const f32* a, const f32* b) {
     return out;
 }
 
-// @gow1 00101438 @gow2 00191d40  the squad control point at q: q * exp(-(log(q^-1 next) + log(q^-1 prev)) / 4), renormalised
+// @gow1 00101438 @gow2 00191d40
 f32* quat_squad_tangent(f32* out, const f32* prev, const f32* q, const f32* next) {
     const f32 inv[4] = {-q[0], -q[1], -q[2], q[3]};
     f32 pn[4], pp[4], ln[3], lp[3];
@@ -368,7 +354,7 @@ f32* quat_squad_tangent(f32* out, const f32* prev, const f32* q, const f32* next
     quat_mul(pp, inv, prev);
     quat_log_vec(ln, pn);
     quat_log_vec(lp, pp);
-    const f32 k = std::bit_cast<f32>(0xbe800000u);   // -0.25
+    const f32 k = std::bit_cast<f32>(0xbe800000u);
     const f32 v[4] = {(lp[0] + ln[0]) * k, (lp[1] + ln[1]) * k, (ln[2] + lp[2]) * k,
                       std::bit_cast<f32>(0x80000000u)};
     f32 e[4], r[4];
@@ -389,7 +375,7 @@ f32* quat_squad_tangent(f32* out, const f32* prev, const f32* q, const f32* next
     return out;
 }
 
-// @gow1 00101878 @gow2 00192180  squad between q1 and q2 with the control points from their neighbours q0 / q3
+// @gow1 00101878 @gow2 00192180
 f32* quat_squad4(f32 t, f32* out, const f32* q0, const f32* q1, const f32* q2, const f32* q3) {
     f32 a[4], b[4], s0[4], s1[4];
     quat_squad_tangent(a, q0, q1, q2);
@@ -401,8 +387,6 @@ f32* quat_squad4(f32 t, f32* out, const f32* q0, const f32* q1, const f32* q2, c
 
 namespace {
 
-// the angle difference wrapped into [-pi, pi] (the PS3 keeps pi in a guarded function-local static,
-// 0x5626b8 guard / 0x5626c0 value)
 f32 wrap_pi(f32 d) {
     static const f32 pi = std::bit_cast<f32>(0x40490fdbu);
     if (d > pi) return std::fmaf(pi, -2.0f, d);
@@ -410,7 +394,6 @@ f32 wrap_pi(f32 d) {
     return d;
 }
 
-// v rotated by q: q * (v, 0) * conj(q), xyz only
 void quat_rotate(f32* out, const f32* q, const f32* v) {
     const f32 pv[4] = {v[0], v[1], v[2], 0.0f};
     const f32 conj[4] = {-q[0], -q[1], -q[2], q[3]};
@@ -422,17 +405,12 @@ void quat_rotate(f32* out, const f32* q, const f32* v) {
     out[2] = r[2];
 }
 
-}  // namespace
+}
 
-// @gow1 00101970 @gow2 00192278  the rotation turning direction a towards direction b, as a turn about one axis then a
-// tilt. When either has a part in the XY plane: the turn is about Z by atan2(b.x, b.y) - atan2(a.x, a.y)
-// (only when both have one), the tilt by acos(b.z) - acos(a.z) about cross(v, Z), v = the turned unit XY
-// part of a (or the unit XY part of whichever has one). Otherwise the same in the XZ plane about Y
-// (atan2(x, z), acos(y), axis cross(v, Y)); identity when neither has an XZ part either. The angles are
-// wrapped to [-pi, pi] and negated. Its only caller 0x2683d0 is never called.
+// @gow1 00101970 @gow2 00192278
 f32* quat_turn_tilt(f32* out, const f32* a, const f32* b) {
     const f32 eps = 0.0001f;
-    f32 pa[3] = {a[0], a[1], 0.0f};   // the XY parts
+    f32 pa[3] = {a[0], a[1], 0.0f};
     f32 pb[3] = {b[0], b[1], 0.0f};
     f32 la = len2_3(pa[0], pa[1], pa[2]);
     f32 lb = len2_3(pb[0], pb[1], pb[2]);
@@ -470,7 +448,7 @@ f32* quat_turn_tilt(f32* out, const f32* a, const f32* b) {
         return out;
     }
 
-    f32 qa[3] = {a[0], 0.0f, a[2]};   // the XZ parts
+    f32 qa[3] = {a[0], 0.0f, a[2]};
     f32 qb[3] = {b[0], 0.0f, b[2]};
     la = len2_3(qa[0], qa[1], qa[2]);
     lb = len2_3(qb[0], qb[1], qb[2]);
@@ -520,18 +498,14 @@ f32* quat_turn_tilt(f32* out, const f32* a, const f32* b) {
     return out;
 }
 
-// @gow1 00102488 @gow2 00192f04  the axis of the largest magnitude (0 x, 1 y, 2 z; literal PS3 tests: |x| >= |y| gives 2
-// when |x| < |z|, else 0; otherwise 1 when |y| >= |z|, else 2)
+// @gow1 00102488 @gow2 00192f04
 s32 vec3_max_axis(const f32* v) {
     const f32 a = std::fabs(v[0]), b = std::fabs(v[1]), c = std::fabs(v[2]);
     if (!(a < b)) return a < c ? 2 : 0;
     return !(b < c) ? 1 : 2;
 }
 
-// @gow1 000ffc64 @gow2 001901cc  a 3x4 basis at eye looking at target: row 2 the unit eye -> target, row 0 up x forward,
-// row 1 forward x row 0 (both renormalised), the translation eye. A forward under FLT_EPSILON becomes +y
-// (or +z when up's largest axis is y); an up (nearly) along forward becomes +y / +z / +x by up's largest
-// axis (x / y / z)
+// @gow1 000ffc64 @gow2 001901cc
 be<f32>* look_at(be<f32>* out, const be<f32>* eye, const be<f32>* target, const be<f32>* up_in) {
     f32 dy = f32(target[1]) - f32(eye[1]);
     f32 dx = f32(target[0]) - f32(eye[0]);
@@ -588,22 +562,21 @@ be<f32>* look_at(be<f32>* out, const be<f32>* eye, const be<f32>* target, const 
     return out;
 }
 
-// @gow1 001024d0 @gow2 00192f4c  an axis index from the magnitudes (literal PS3 tests: |x| >= |y| gives 1 when |x| < |z|,
-// else 2; otherwise 2 when |y| >= |z|, else 0)
+// @gow1 001024d0 @gow2 00192f4c
 s32 vec3_axis_pick(const f32* v) {
     const f32 a = std::fabs(v[0]), b = std::fabs(v[1]), c = std::fabs(v[2]);
     if (!(a < b)) return a < c ? 1 : 2;
     return !(b < c) ? 2 : 0;
 }
 
-// @gow1 0010251c @gow2 00192f98  (|x| >= |y|: |x| >= |z|; otherwise |y| < |z|) as 0/1
+// @gow1 0010251c @gow2 00192f98
 s32 vec3_axis_test(const f32* v) {
     const f32 a = std::fabs(v[0]), b = std::fabs(v[1]), c = std::fabs(v[2]);
     if (!(a < b)) return !(a < c) ? 1 : 0;
     return !(b < c) ? 0 : 1;
 }
 
-// @gow1 00102588 @gow2 00193004  normalises v in place, returns its length; under 0.0012 v is kept and 0 returned
+// @gow1 00102588 @gow2 00193004
 f32 vec3_normalize(f32* v) {
     const f32 len = std::sqrt(len2_3(v[0], v[1], v[2]));
     if (len < kNormalizeMin) return 0.0f;
@@ -614,7 +587,7 @@ f32 vec3_normalize(f32* v) {
     return len;
 }
 
-// @gow1 001026b0 @gow2 0019312c  the same with FLT_EPSILON as the limit
+// @gow1 001026b0 @gow2 0019312c
 f32 vec3_normalize_eps(f32* v) {
     const f32 len = std::sqrt(len2_3(v[0], v[1], v[2]));
     if (len < kEpsilon) return 0.0f;
@@ -625,7 +598,7 @@ f32 vec3_normalize_eps(f32* v) {
     return len;
 }
 
-// @gow1 00102764 @gow2 001931e0  a vec3 into the stream (three big-endian floats)
+// @gow1 00102764 @gow2 001931e0
 void vec3_write(const be<f32>* v, core::Stream* s) {
     for (int i = 0; i < 3; ++i) {
         const be<f32> t = v[i];
@@ -633,7 +606,7 @@ void vec3_write(const be<f32>* v, core::Stream* s) {
     }
 }
 
-// @gow1 0010f95c @gow2 001f9d24  |v| into out (0 when |v|^2 is under FLT_EPSILON)
+// @gow1 0010f95c @gow2 001f9d24
 f32* vec3_length_to(f32* out, const f32* v) {
     const f32 l2 = len2_3(v[0], v[1], v[2]);
     if (std::fabs(0.0f - l2) < kEpsilon) {
@@ -644,23 +617,20 @@ f32* vec3_length_to(f32* out, const f32* v) {
     return out;
 }
 
-// ---- Mat34 / 3x3 helpers (0xff190..0xff810, 0xfff2c; no callers in the game except mat34_write). Matrices
-// are big-endian rows of 3 floats; a Mat34's translation is at +0x24. The fused multiply-adds are the PS3's.
-
 namespace {
-f32 fms(f32 a, f32 c, f32 b) { return std::fmaf(a, c, -b); }       // fmsubs: a*c - b
-f32 fnms(f32 a, f32 c, f32 b) { return -std::fmaf(a, c, -b); }     // fnmsubs: -(a*c - b)
-}  // namespace
+f32 fms(f32 a, f32 c, f32 b) { return std::fmaf(a, c, -b); }
+f32 fnms(f32 a, f32 c, f32 b) { return -std::fmaf(a, c, -b); }
+}
 
-// @gow1 000ff190 @gow2 0018f6f8  the inverse of a Mat34 (cofactors over the determinant; no singular check)
+// @gow1 000ff190 @gow2 0018f6f8
 be<f32>* mat34_inverse(be<f32>* out, const be<f32>* m) {
     const f32 m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5];
     const f32 m6 = m[6], m7 = m[7], m8 = m[8], m9 = m[9], m10 = m[10], m11 = m[11];
     const f32 p56 = m5 * m6, p83 = m8 * m3, p57 = m5 * m7, p46 = m4 * m6, p32 = m3 * m2;
     const f32 p42 = m4 * m2, p51 = m5 * m1, p13 = m1 * m3, p04 = m0 * m4;
-    const f32 c0 = fms(m4, m8, p57);                       // m4 m8 - m5 m7
-    const f32 c6 = fms(m7, m3, p46);                       // m7 m3 - m4 m6
-    const f32 c5 = fms(m0, m5, p32);                       // m0 m5 - m3 m2
+    const f32 c0 = fms(m4, m8, p57);
+    const f32 c6 = fms(m7, m3, p46);
+    const f32 c5 = fms(m0, m5, p32);
     const f32 t31 = fms(m6, m11, m8 * m9);
     const f32 t29 = fms(m0, m11, m2 * m9);
     const f32 t26 = fms(m8, m10, m7 * m11);
@@ -673,12 +643,12 @@ be<f32>* mat34_inverse(be<f32>* out, const be<f32>* m) {
     const f32 t3 = std::fmaf(m3, t26, m4 * t31);
     const f32 t9 = fms(m7, m9, m6 * m10);
     const f32 t30b = std::fmaf(m6, t30, m7 * t29);
-    const f32 c1 = fnms(m8, m1, m7 * m2);                  // -(m8 m1 - m7 m2)
+    const f32 c1 = fnms(m8, m1, m7 * m2);
     const f32 c4 = fms(m0, m8, m6 * m2);
     const f32 c9 = std::fmaf(m5, t9, t3);
     const f32 c10 = std::fmaf(m8, t25, t30b);
     const f32 c11 = std::fmaf(m11, p13 - p04, t24);
-    const f32 c7 = fnms(m0, m7, m1 * m6);                  // -(m0 m7 - m1 m6)
+    const f32 c7 = fnms(m0, m7, m1 * m6);
     const f32 inv = 1.0f / det;
     out[0] = c0 * inv;
     out[2] = inv * (p51 - p42);
@@ -695,14 +665,14 @@ be<f32>* mat34_inverse(be<f32>* out, const be<f32>* m) {
     return out;
 }
 
-// @gow1 000ff374 @gow2 0018f8dc @gow1 000ff3c0 @gow2 0018f928  a 3x3 copied (two copies of the code, loads in another order)
+// @gow1 000ff374 @gow2 0018f8dc @gow1 000ff3c0 @gow2 0018f928
 void mat3_copy(be<f32>* out, const be<f32>* m) {
     be<u32> t[9];
     std::memcpy(t, m, sizeof(t));
     std::memcpy(out, t, sizeof(t));
 }
 
-// @gow1 000ff40c @gow2 0018f974  the 3x3 of a matrix with rows of 4 floats
+// @gow1 000ff40c @gow2 0018f974
 void mat3_from_rows4(be<f32>* out, const be<f32>* m) {
     const be<u32>* s = reinterpret_cast<const be<u32>*>(m);
     be<u32>* d = reinterpret_cast<be<u32>*>(out);
@@ -717,11 +687,10 @@ void mat3_from_rows4(be<f32>* out, const be<f32>* m) {
     d[8] = s[10];
 }
 
-// @gow1 000ff458 @gow2 0018f9c0  two Mat34s byte for byte equal
+// @gow1 000ff458 @gow2 0018f9c0
 bool mat34_equal(const be<f32>* a, const be<f32>* b) { return std::memcmp(a, b, 0x30) == 0; }
 
-// @gow1 000ff498 @gow2 0018fa00  row 0 normalised, row 1 = row 2 x row 0 normalised (the old row 1 is not read), row 2 =
-// row 0 x row 1 (no zero checks)
+// @gow1 000ff498 @gow2 0018fa00
 void mat3_orthonormalize(be<f32>* m) {
     f32 ay = m[1], ax = m[0], az = m[2];
     const f32 c0 = m[6], c2 = m[8], c1 = m[7];
@@ -749,14 +718,14 @@ void mat3_orthonormalize(be<f32>* m) {
     m[8] = fms(ax, by, ay * bx);
 }
 
-// @gow1 000ff54c @gow2 0018fab4  a Mat34 copied, its rotation orthonormalised
+// @gow1 000ff54c @gow2 0018fab4
 be<f32>* mat34_copy_orthonormal(be<f32>* out, const be<f32>* m) {
     std::memmove(out, m, 0x30);   // @lib gow1 0031c5ec memmove
     mat3_orthonormalize(out);
     return out;
 }
 
-// @gow1 000ff5f8 @gow2 0018fb60  out = b a (row r of out: row r of b through a); translation zero
+// @gow1 000ff5f8 @gow2 0018fb60
 be<f32>* mat3_mul(be<f32>* out, const be<f32>* a, const be<f32>* b) {
     const be<u32> zero = 0u;
     for (u32 k = 9; k < 12; ++k) reinterpret_cast<be<u32>*>(out)[k] = zero;
@@ -769,7 +738,7 @@ be<f32>* mat3_mul(be<f32>* out, const be<f32>* a, const be<f32>* b) {
     return out;
 }
 
-// @gow1 000ff6f4 @gow2 0018fc5c  a Mat34 from a 3x3 transposed, translation zero
+// @gow1 000ff6f4 @gow2 0018fc5c
 be<f32>* mat34_from_mat3_transposed(be<f32>* out, const be<f32>* m) {
     const be<u32>* s = reinterpret_cast<const be<u32>*>(m);
     be<u32> t[9];
@@ -783,7 +752,7 @@ be<f32>* mat34_from_mat3_transposed(be<f32>* out, const be<f32>* m) {
     return out;
 }
 
-// @gow1 000ff758 @gow2 0018fcc0  the inverse of a rigid Mat34: the rotation transposed, the translation -(R t)
+// @gow1 000ff758 @gow2 0018fcc0
 be<f32>* mat34_rigid_inverse(be<f32>* out, const be<f32>* m) {
     const f32 m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5];
     const f32 m6 = m[6], m7 = m[7], m8 = m[8], m9 = m[9], m10 = m[10], m11 = m[11];
@@ -805,7 +774,7 @@ be<f32>* mat34_rigid_inverse(be<f32>* out, const be<f32>* m) {
     return out;
 }
 
-// @gow1 000fff2c @gow2 00190494  a Mat34 into the stream (twelve big-endian floats)
+// @gow1 000fff2c @gow2 00190494
 void mat34_write(const be<f32>* m, core::Stream* s) {
     for (int i = 0; i < 12; ++i) {
         const be<f32> t = m[i];
@@ -813,10 +782,7 @@ void mat34_write(const be<f32>* m, core::Stream* s) {
     }
 }
 
-// @gow1 000ff810 @gow2 0018fd78  the 3x4 rotation turning direction `from` into direction `to` (both normalised first; the
-// translation 0). Either under FLT_EPSILON: the identity (0x562688). Not (nearly) parallel: built from
-// v = from x to and h = 1 / (1 + from.to); else from the two reflections through p - from and p - to, p the
-// unit axis vec3_axis_pick chooses from |from|. Rows of 3: out[i*3+j] (the transpose of the column form).
+// @gow1 000ff810 @gow2 0018fd78
 be<f32>* mat34_rotate_from_to(be<f32>* out, const be<f32>* from_in, const be<f32>* to_in) {
     f32 a[3] = {from_in[0], from_in[1], from_in[2]};
     f32 b[3] = {to_in[0], to_in[1], to_in[2]};
@@ -825,7 +791,7 @@ be<f32>* mat34_rotate_from_to(be<f32>* out, const be<f32>* from_in, const be<f32
         return out;
     }
     const f32 e = std::fmaf(a[2], b[2], std::fmaf(a[0], b[0], a[1] * b[1]));
-    if (!(std::fabs(e) >= 0.99999988f)) {   // (bge: a NaN takes this branch)
+    if (!(std::fabs(e) >= 0.99999988f)) {
         const f32 vx = std::fmaf(a[1], b[2], -(b[1] * a[2]));
         const f32 vy = std::fmaf(b[0], a[2], -(a[0] * b[2]));
         const f32 vz = std::fmaf(a[0], b[1], -(b[0] * a[1]));
@@ -869,4 +835,4 @@ be<f32>* mat34_rotate_from_to(be<f32>* out, const be<f32>* from_in, const be<f32
     return out;
 }
 
-}  // namespace gowc::component
+}

@@ -1,14 +1,13 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 / GOW2: object handles (moved from src/gow1/game/actor.cpp).
 #include "engine/game/obj_handles.h"
 #include "gow1/mem/heap.h"
 
 namespace gowc::engine {
 
-// @gow1 00066600 @gow2 00072558  a handle {kind:3, serial:20, index:9} for obj, noted on the instance's handle ring
+// @gow1 00066600 @gow2 00072558
 be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj, u32 kind) {
     u32 serial = u32(t->serial) + 0x1000;
     t->serial = serial;
-    if ((serial & 0xfffff000) == 0) {   // the serial part never becomes 0
+    if ((serial & 0xfffff000) == 0) {
         serial += 0x1000;
         t->serial = serial;
     }
@@ -42,4 +41,4 @@ be<u32>* obj_handle_create(be<u32>* out, HandleTable* t, Instance* in, void* obj
     return out;
 }
 
-}  // namespace gowc::engine
+}

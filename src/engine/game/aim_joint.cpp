@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the look-at joint turn. Moved here from src/gow1/rope/bar_soldier.cpp (the body of creature_aim_joint 0x87d5c after the target lookup); GOW2's
-// 0x6ce10 (src/gow2/game/creature_aim2.cpp) is the same code with its own fields (blend +0x288, joint +0x27c, the tilt /
-// turn limit in radians at +0x280 / +0x284, the target's point in slot 32) and its own vec_turn_within 0x6cb24. The Model
-// layout differences are in gow1/engine/model.h (GOWC_PICK).
 #include "engine/game/aim_joint.h"
 
 #include <cmath>
@@ -13,10 +9,6 @@
 
 namespace gowc::engine {
 
-// inline in GOW1 creature_aim_joint 0x87d5c and GOW2 0x6ce10: the joint's world frame (row 0's scale taken off),
-// tilted back by `tilt_angle` about x, turns its forward row towards the target by at most `max_turn`; the local matrix
-// becomes the slerp (by `blend`) from the current orientation to that one, scaled again and put back under the parent.
-// The model's world joints go stale (stamp 0, a new transform stamp).
 void aim_joint_turn(Model* m, s32 jb, void* target, u32 point_slot, f32 tilt_angle, f32 max_turn, f32 blend,
                     AimTurnFn turn) {
     const s32 parent = s16(m->joints.get()[jb].parent);
@@ -57,7 +49,6 @@ void aim_joint_turn(Model* m, s32 jb, void* target, u32 point_slot, f32 tilt_ang
     turn(max_turn, &f,
                     Vec4{aw.m[8], aw.m[9], aw.m[10], aw.m[11]}, Vec4{nx, ny, nz, f32(w.m[15]) - f32(tp.w)});
     const f32 fx = f.x, fy = f.y, fz = f.z;
-    // the frame: right = forward x the tilted up row, up = forward x right
     const f32 c10 = std::fmaf(fx, uz, -(fz * ux));
     const f32 c11 = std::fmaf(fz, uy, -(fy * uz));
     const f32 c12 = std::fmaf(fy, ux, -(fx * uy));
@@ -122,4 +113,4 @@ void aim_joint_turn(Model* m, s32 jb, void* target, u32 point_slot, f32 tilt_ang
     m->stamp = 0;
 }
 
-}  // namespace gowc::engine
+}

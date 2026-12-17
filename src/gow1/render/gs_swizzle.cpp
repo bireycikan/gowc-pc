@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the GS local-memory copy (see gs_swizzle.h).
 #include "gow1/render/gs_swizzle.h"
 
 #include <cstring>
@@ -6,14 +5,13 @@
 #include "gow1/mem/heap.h"
 
 extern "C" {
-extern gowc::render::GsLocalMemory g_006d3148;   // cleared by the data static init
+extern gowc::render::GsLocalMemory g_006d3148;
 }
 
 namespace gowc::render {
 
 namespace {
 
-// the GS layout tables: block order in a page, word (and byte / nibble) order in a column
 // @gow1 00478300
 const u32 kColumn32[16] = {
     0, 1, 4, 5, 8, 9, 12, 13, 2, 3, 6, 7, 10, 11, 14, 15,
@@ -76,7 +74,6 @@ GsLocalMemory& gs_mem() { return g_006d3148; }
 
 u8* word_at(u32 word) { return gs_mem().mem.get() + word * 4; }
 
-// the word of pixel (x, y): pages of 32 blocks, blocks of 4 columns, columns of 16 words
 u32 word_32(s32 bp, s32 bw, s32 x, s32 y) {
     const s32 page = x / 64 + (y / 32) * bw;
     const s32 block = s32(kBlock32[((y % 32) / 8) * 8 + (x % 64) / 8]);
@@ -100,7 +97,6 @@ u8* pixel_8(s32 bp, s32 bw, s32 x, s32 y) {
                        bp * 64)) +
            kByte8[pos];
 }
-// the byte holding pixel (x, y), and whether it is the high nibble
 u8* pixel_4(s32 bp, s32 bw, s32 x, s32 y, bool* high) {
     const s32 page = x / 128 + (y / 128) * bw;
     const s32 block = s32(kBlock4[((y % 128) / 16) * 4 + (x % 128) / 32]);
@@ -113,7 +109,6 @@ u8* pixel_4(s32 bp, s32 bw, s32 x, s32 y, bool* high) {
            (s32(nibble) >> 1);
 }
 
-// the scratch memory: at least 0x2000 words
 void gs_mem_create(s32 words) {
     if (words < 0x2000) words = 0x2000;
     if (gs_mem().mem) mem::free_checked(gs_mem().mem.get());
@@ -126,7 +121,7 @@ void gs_mem_free() {
     gs_mem().mem = nullptr;
 }
 
-}  // namespace
+}
 
 // @gow1 001ee944
 void gs_write_32(s32 bp, s32 bw, s32 x0, s32 y0, s32 w, s32 h, const void* src) {
@@ -170,7 +165,7 @@ void gs_read_8(s32 bp, s32 bw, s32 x0, s32 y0, s32 w, s32 h, void* dst) {
         for (s32 x = x0; x < x0 + w; ++x) *d++ = *pixel_8(bp, bw, x, y);
 }
 
-// @gow1 001ef32c  (the nibble phase runs on across rows)
+// @gow1 001ef32c
 void gs_write_4(s32 bp, s32 bw, s32 x0, s32 y0, s32 w, s32 h, const void* src) {
     auto* s = static_cast<const u8*>(src);
     bool odd = false;
@@ -251,4 +246,4 @@ void gs_reswizzle_4_to_16(s32 w, s32 h, const void* src, void* dst) {
     gs_mem_free();
 }
 
-}  // namespace gowc::render
+}

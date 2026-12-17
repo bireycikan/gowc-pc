@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - Linux PC feature (no PS3 counterpart):
-// Self-contained dynamic loader for libshaderc_shared.so.1 (HLSL -> Vulkan 1.2 SPIR-V compiler).
 #pragma once
 #ifndef _WIN32
 
@@ -105,20 +103,11 @@ inline const Api& api() {
     return instance;
 }
 
-// Descriptor binding bases matching our Vulkan RSX pipeline layout:
-//   Set 0: b0..b2   -> bindings 0..2   (UBO: VpConst, DrawCB, FpConst)
-//          t0..t15  -> bindings 10..25 (SAMPLED_IMAGE: fragment textures)
-//          t16..t19 -> bindings 26..29 (SAMPLED_IMAGE: vertex textures)
-//          s0..s15  -> bindings 40..55 (SAMPLER: fragment samplers)
-//          s16..s19 -> bindings 56..59 (SAMPLER: vertex samplers)
-//          s20..s35 -> bindings 60..75 (SAMPLER: shadow compare samplers)
-//   Set 1: t0,space1 -> binding 10    (STORAGE_BUFFER: vbuf ByteAddressBuffer)
 constexpr uint32_t kBaseBuffer = 0;
 constexpr uint32_t kBaseTexture = 10;
 constexpr uint32_t kBaseSampler = 40;
 constexpr uint32_t kBaseStorage = 0;
 
-// Thread-safe HLSL -> Vulkan 1.2 SPIR-V compile. Uses a per-thread shaderc_compiler_t.
 inline bool compile_hlsl(const std::string& hlsl, ShaderKind kind, const char* entry, const char* name,
                          std::vector<uint8_t>& out_spv, std::string& out_err, bool use_rsx_bases = true,
                          bool optimize = true) {
@@ -138,7 +127,7 @@ inline bool compile_hlsl(const std::string& hlsl, ShaderKind kind, const char* e
     }
     CompileOptions* opt = a.compile_options_initialize();
     a.set_source_language(opt, kLangHLSL);
-    a.set_target_env(opt, kEnvVulkan, (1u << 22) | (2u << 12));   // Vulkan 1.2
+    a.set_target_env(opt, kEnvVulkan, (1u << 22) | (2u << 12));
     a.set_optimization_level(opt, optimize ? kOptPerformance : kOptZero);
     a.set_hlsl_io_mapping(opt, true);
     a.set_hlsl_offsets(opt, true);
@@ -169,5 +158,5 @@ inline bool compile_hlsl(const std::string& hlsl, ShaderKind kind, const char* e
     return true;
 }
 
-}  // namespace gowc::rsx::shaderc
+}
 #endif

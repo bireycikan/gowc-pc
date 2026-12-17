@@ -1,15 +1,10 @@
-"""SuperMedo GoW Collection decomp: draft C++ for a function that only adds VFS tweak variables and
-frame registrations (Ghidra C in work/<game>/ghidra_c). Prints the body and the globals it needs; lines it
-cannot translate are kept as '// ??' comments for hand work.
-
-usage: genvars.py gow1 ADDR [dir-param-name]"""
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ps3elf import Elf  # noqa: E402
+from ps3elf import Elf
 
 TOC = 0x502968
 ADD = {'001c3a44': 'add_f32', '001c326c': 'add_s32', '001c3924': 'add_u32', '001c314c': 'add_s16',
@@ -86,7 +81,8 @@ while i + 1 < len(lines):
         continue
     m = re.fullmatch(r'(\w+)\[(0x[0-9a-f]+|\d+)\] = (0|0x[0-9a-f]+);', s)
     if m and m.group(1) in bases:
-        out.append('    %s[%s] = %s;   // the Ghidra element type: check' % (bases[m.group(1)], m.group(2), m.group(3)))
+        out.append('    %s[%s] = %s;' % (bases[m.group(1)], m.group(2), m.group(3)))
+        print('check the Ghidra element type: %s' % out[-1].strip(), file=sys.stderr)
         continue
     m = re.fullmatch(r'(\w+) = ppuVar\d\[-0x([0-9a-f]+)\];', s)
     if m and m.group(1).startswith('puVar') and 0x4d0000 <= toc(m.group(2)) < 0x500000:
@@ -127,7 +123,7 @@ while i + 1 < len(lines):
             ext.add(f)
             out.append('    fn_%s(%s);' % (f, ', '.join(conv)))
             continue
-    out.append('    // ?? ' + s)
+    out.append('    static_assert(false, "?? %s");' % s.replace('\\', '\\\\').replace('"', '\\"'))
 size = {g: 4 for g in globs}
 for l in out:
     for g, off in re.findall(r'g_([0-9a-f]{8}) \+ (0x[0-9a-f]+|\d+)', l):

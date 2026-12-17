@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a GIF tag (moved from
-// src/gow1/render/gs_texture.cpp).
 #include "gow1/render/gs_texture.h"
 
 namespace gowc::render {
@@ -12,4 +10,4 @@ void gif_tag(be<u32>* p, u32 regs_hi, u32 regs_lo, u32 nreg, u32 flg, u32 prim, 
     p[2] = regs_lo;
 }
 
-}  // namespace gowc::render
+}

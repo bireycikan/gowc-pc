@@ -1,6 +1,4 @@
 {
-  // Attach to a running GOW1 instance and inspect player-state memory via COFF symbol resolution.
-  // g_0053aaa4 is GOW1's player state struct; +0x5c is a big-endian float field, +0x7d is u8.
   "name": "memory peek gow1 symbol",
   "description": "Attach to gow1, peek g_0053aaa4 by COFF symbol name, and verify mem_read.",
   "game": "gow1",

@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 and GOW2: class 1's set (the instance levels being loaded)
-// and its levels' small slots (moved from src/gow1/engine/world_class.cpp; the same code in both games, the set's
-// level index a byte in GOW2: LevelSet::top).
 #include "gow1/engine/level_set.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
@@ -10,7 +7,7 @@ extern "C" {
 
 namespace gowc::engine {
 
-LevelSet* lset(ObjClass* c);    // class_set.cpp
+LevelSet* lset(ObjClass* c);
 void set_dtor(ObjClass* c);
 
 // @gow1 00387654 @gow2 0041fc18
@@ -37,7 +34,7 @@ void tell_level_classes(ObjClass* lvl, bool enter) {
         }
     }
 }
-// @gow1 00386ad0 @gow2 0041ebf0  (the PS3 reads through a null level; it never gets one)
+// @gow1 00386ad0 @gow2 0041ebf0
 void instance_set_push(ObjClass* c, ObjHdr* level) {
     LevelSet* w = lset(c);
     ObjClass* lvl = sub_of_hdr(level);
@@ -65,4 +62,4 @@ void instance_level_destroy_self(ObjClass* c) {
 // @gow1 00385ab8 @gow2 0041e068
 void instance_level_register(ObjClass*) {}
 
-}  // namespace gowc::engine
+}

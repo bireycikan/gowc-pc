@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: the enemy AI's steering record. Moved
-// here from src/gow1/foe/enemy_ai.cpp. GOW2's 0x4a324 is GOW1's 0x4049c instruction for
-// instruction except the creature's vtable slot that returns the record (12, GOW1 10). Only the AI's creature
-// (+4 in both games' AI) is read, so GOW2's 0x9c-byte AI goes through the same EnemyAi pointer.
 #include <cmath>
 
 #include "gow1/foe/enemy_ai.h"
@@ -11,8 +7,7 @@ namespace gowc::foe {
 
 using engine::Vec4;
 
-// @gow1 0004049c @gow2 0004a324  the creature's steering (its slot 10 / GOW2 12 record): +0 where to move, +0x10
-// where to look, +0x20 the facing (`face` flattened to y = 0 and normalised)
+// @gow1 0004049c @gow2 0004a324
 void enemy_ai_steer(EnemyAi* a, Vec4 move, Vec4 look, Vec4 face) {
     auto* p = engine::vcall<be<f32>*>(a->creature.get(), GOWC_PICK(10, 12));
     f32 fx = face.x, fz = face.z, fy = 0.0f;
@@ -37,4 +32,4 @@ void enemy_ai_steer(EnemyAi* a, Vec4 move, Vec4 look, Vec4 face) {
     p[6] = f32(look.z);
 }
 
-}  // namespace gowc::foe
+}

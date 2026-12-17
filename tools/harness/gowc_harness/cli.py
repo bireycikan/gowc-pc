@@ -1,9 +1,3 @@
-"""Command-line interface for the God of War Collection PC agent harness.
-
-Every subcommand prints a single JSON document to stdout (except ``logs -f``
-which streams text lines) and returns exit code 0 on success, 1 on runtime or
-protocol failure, and 2 on usage or missing-module errors.
-"""
 from __future__ import annotations
 
 import argparse
@@ -69,16 +63,14 @@ Example:
 
 
 class _UsageError(Exception):
-    """CLI argument or usage error (exit code 2)."""
+    pass
 
 
 class _MissingModuleError(Exception):
-    """Optional sibling harness module is not present (exit code 2)."""
+    pass
 
 
 class _SilentFail(Exception):
-    """Error with an explicit JSON payload and exit code."""
-
     def __init__(self, payload: dict[str, Any], message: str, code: int = 1) -> None:
         super().__init__(message)
         self.payload = payload
@@ -86,13 +78,8 @@ class _SilentFail(Exception):
 
 
 class _HarnessArgumentParser(argparse.ArgumentParser):
-    """ArgumentParser that raises ``_UsageError`` instead of exiting directly."""
-
-    def error(self, message: str) -> None:  # type: ignore[override]
+    def error(self, message: str) -> None:
         raise _UsageError(message)
-
-
-# ---------------------------------------------------------------- helpers
 
 
 def _repo_root() -> Path:
@@ -141,7 +128,6 @@ def _parse_int_arg(text: str, label: str) -> int:
 
 
 def parse_raw_value(text: str) -> Any:
-    """Parse ``text`` as JSON when valid (numbers, bools, arrays, objects), else str."""
     try:
         return json.loads(text)
     except json.JSONDecodeError:
@@ -151,7 +137,6 @@ def parse_raw_value(text: str) -> Any:
 def compile_tap_sequence(
     tokens: list[str], default_ticks: int = 6
 ) -> tuple[str, int]:
-    """Compile a ``tap`` sequence into ``(pad_script, total_ticks)``."""
     if default_ticks < 1:
         raise _UsageError("default-ticks must be >= 1")
     items: list[str] = []
@@ -212,11 +197,6 @@ def _resolve_exe_path(
 
 @contextlib.contextmanager
 def _redirect_stdout_to_stderr() -> Iterator[None]:
-    """Redirect both Python ``sys.stdout`` and OS fd 1 to stderr.
-
-    Keeps stdout strictly JSON-only even when a child process (e.g. cmake/ninja
-    inside ``runner.build``) inherits fd 1.
-    """
     saved_fd: int | None = None
     try:
         try:
@@ -266,7 +246,6 @@ def _redirect_stdout_to_stderr() -> Iterator[None]:
 def _make_addr_resolver(
     client: HarnessClient, exe_override: str | None = None
 ) -> Callable[[str], str]:
-    """Build a per-invocation address resolver that loads the symbol table at most once."""
     cached_table: list[Any] = []
 
     def _get_table() -> Any:
@@ -291,11 +270,7 @@ def _make_addr_resolver(
 def _resolve_addr(
     addr_text: str, client: HarnessClient, exe_override: str | None = None
 ) -> str:
-    """Resolve a decimal/hex address or ``symbol[+/-offset]`` to ``0x%08x``."""
     return _make_addr_resolver(client, exe_override)(addr_text)
-
-
-# ---------------------------------------------------------------- handlers
 
 
 def _cmd_raw(args: argparse.Namespace) -> dict[str, Any]:
@@ -572,7 +547,6 @@ def _cmd_key(args: argparse.Namespace) -> dict[str, Any]:
         with _make_client(args) as client:
             return client.request("key", action="hold", keys=keys)
 
-    # mode == "press"
     if not keys:
         raise _UsageError("key press requires at least one key")
     if args.delay < 0:
@@ -686,7 +660,6 @@ def _cmd_xpad(args: argparse.Namespace) -> dict[str, Any]:
         with _make_client(args) as client:
             return client.request("xpad", **req)
 
-    # mode == "press"
     if not tokens and not analog:
         raise _UsageError("xpad press requires at least one button, trigger, or axis")
     if args.delay < 0:
@@ -997,9 +970,6 @@ def _cmd_quit(args: argparse.Namespace) -> dict[str, Any]:
         return client.request("quit", code=args.code)
 
 
-# ---------------------------------------------------------------- sibling delegates
-
-
 def _cmd_build(args: argparse.Namespace) -> dict[str, Any]:
     runner = _lazy_import("runner")
     targets = tuple(args.targets) if args.targets else ("gow1",)
@@ -1034,7 +1004,6 @@ def _cmd_launch(args: argparse.Namespace) -> dict[str, Any]:
         launch_kwargs["fps"] = args.fps
     if args.audio:
         launch_kwargs["audio"] = True
-    # runner.launch validates the "WxH" string; only pass size when asked so older runners still work.
     if args.size:
         launch_kwargs["size"] = args.size
     ini_map: dict[str, str] = {}
@@ -1259,9 +1228,6 @@ def _cmd_env(args: argparse.Namespace) -> dict[str, Any]:
             and any(needle in str(val).lower() for val in entry.values())
         ]
     return {"ok": True, "entries": entries}
-
-
-# ---------------------------------------------------------------- parser table
 
 
 def _add_raw(sub: argparse.ArgumentParser) -> None:
@@ -1729,7 +1695,6 @@ def _add_env(sub: argparse.ArgumentParser) -> None:
     sub.add_argument("--grep", metavar="TEXT", help="case-insensitive substring filter")
 
 
-# Table of (name, help, extra_description, configure_fn, handler_fn)
 _SUBCOMMANDS: list[
     tuple[
         str,
@@ -1819,7 +1784,6 @@ _SUBCOMMANDS: list[
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Construct the top-level CLI argument parser."""
     parser = _HarnessArgumentParser(
         prog="gowc-harness",
         description="Drive a running God of War Collection PC build over the agent harness.",
@@ -1849,7 +1813,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="pretty-print JSON output with indentation",
     )
 
-    # Allow global flags after the subcommand as well as before it.
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--host", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     common.add_argument("--port", type=int, default=argparse.SUPPRESS, help=argparse.SUPPRESS)
@@ -1883,7 +1846,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _crash_note(args: argparse.Namespace | None) -> dict[str, Any]:
-    """PC harness: when a command fails because the game is gone, say if it crashed and where its report is."""
     if args is None or getattr(args, "subcommand", None) in ("crash", "build", "sym", "env", "launch", "stop", "doctor"):
         return {}
     try:
@@ -1897,7 +1859,6 @@ def _crash_note(args: argparse.Namespace | None) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point; returns 0 on success, 1 on failure, 2 on usage/module error."""
     parser = build_parser()
     pretty = False
     args: argparse.Namespace | None = None

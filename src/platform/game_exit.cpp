@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: Exit to launcher / Exit to desktop (see game_exit.h).
 #include "platform/game_exit.h"
 
 #ifdef _WIN32
@@ -17,11 +16,10 @@
 namespace gowc::platform::game_exit {
 namespace {
 
-std::atomic<int> g_saving{0};       // saves being written
-std::atomic<bool> g_leaving{false};  // an exit was chosen (a second one does nothing)
+std::atomic<int> g_saving{0};
+std::atomic<bool> g_leaving{false};
 
 #ifdef _WIN32
-// gamesel.exe next to this exe (empty: none)
 std::wstring launcher_path() {
     wchar_t exe[MAX_PATH];
     const DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
@@ -32,7 +30,6 @@ std::wstring launcher_path() {
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY) ? path : std::wstring();
 }
 
-// as gamesel's start_game: same working directory and environment (nullptr = inherit)
 bool start_launcher() {
     const std::wstring path = launcher_path();
     if (path.empty()) return false;
@@ -51,7 +48,6 @@ bool start_launcher() {
 }
 #endif
 
-// on its own thread: the pad's thread (which ran the press) may be the one writing a save
 void leave(bool to_launcher) {
     if (g_leaving.exchange(true)) return;
     std::thread([to_launcher] {
@@ -71,7 +67,7 @@ const char* value() { return g_leaving.load() ? "Closing..." : ""; }
 void press_launcher() { leave(true); }
 void press_desktop() { leave(false); }
 
-}  // namespace
+}
 
 void install() {
 #ifdef _WIN32
@@ -86,4 +82,4 @@ void install() {
 SaveWrite::SaveWrite() { g_saving.fetch_add(1); }
 SaveWrite::~SaveWrite() { g_saving.fetch_sub(1); }
 
-}  // namespace gowc::platform::game_exit
+}

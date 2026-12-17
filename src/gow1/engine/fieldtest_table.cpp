@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1 (P24): the "fieldtest" object (0x6d15b8) and its
-// table of 48 handler functions (+0x50..+0x10c), filled by the unit's static initializer. The handlers are
-// decompiled with their package; the table holds them as HandlerFn (void()) until then.
 #include "gowc/types.h"
 #include "gow1/engine/object.h"
 
@@ -12,7 +9,6 @@ namespace gowc::engine {
 
 using HandlerFn = void();
 
-// the force handlers written so far (particle_forces.cpp)
 void force_accel_old(f32 step, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst,
                      s32 pos_qw, s32 vel_qw, s32 n);   // 0x3996bc
 void force_accel_new(f32 t, Vec4* out, Vec4 a, Vec4 b, u8* pos_src, u8* vel_src, u8* pos_dst, u8* vel_dst,
@@ -66,17 +62,17 @@ struct FieldTest {
     be<u32> capacity;         // 0x14
     be<u32> capacity2;        // 0x18
     u8 _1c[0xc];
-    be<s32> min_a, min_b;     // 0x28, 0x2c (0x7fffffff)
+    be<s32> min_a, min_b;     // 0x28
     be<u32> w30, w34, w38, w3c;
-    be<s32> min_c;            // 0x40 (0x7fffffff)
+    be<s32> min_c;            // 0x40
     be<u32> w44, w48;
     bep<const char> name;     // 0x4c
     bfn<HandlerFn> handlers[48];   // 0x50
 };
 GOWC_SIZE(FieldTest, 0x110);
 
-// @gow1 001dcdd8 @gow1 001dcd94 @gow2 00263c20 @gow2 00263c64  (r6/r7 are passed but unused)
-void fieldtest_construct(FieldTest* t, const char* name, u32 capacity, u32 /*unused*/, u32 /*unused*/) {
+// @gow1 001dcdd8 @gow1 001dcd94 @gow2 00263c20 @gow2 00263c64
+void fieldtest_construct(FieldTest* t, const char* name, u32 capacity, u32 , u32 ) {
     t->name = name;
     t->min_c = 0x7fffffff;
     t->w48 = 0;
@@ -139,16 +135,16 @@ HandlerFn* const kHandlers[48] = {
     reinterpret_cast<HandlerFn*>(force_jitter_chain_end_old),   // 0x108
     reinterpret_cast<HandlerFn*>(force_jitter_chain_end_new),   // 0x10c
 };
-}  // namespace
+}
 
 // @gow1 001d5de8 @gow2-open 0023528c
 static void fieldtest_init_and_destruction(int initialize, int priority) {
     if (initialize != 1 || priority != 0xffff) return;
     auto* t = reinterpret_cast<FieldTest*>(g_006d15b8);
-    fieldtest_construct(t, "fieldtest", 3000, 0xc0, 0x30000);   // "fieldtest" at 0x4854a0
+    fieldtest_construct(t, "fieldtest", 3000, 0xc0, 0x30000);
     for (int i = 0; i < 48; ++i) t->handlers[i] = kHandlers[i];
 }
 // @gow1 001d6028
 void fieldtest_static_init() { fieldtest_init_and_destruction(1, 0xffff); }
 
-}  // namespace gowc::engine
+}

@@ -1,13 +1,8 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: next-synth's speaker layouts (0x3edef0..0x3ef968):
-// the output formats SCREAM can pan into ("STEREO", "D5.1", ...), each with its table of speaker gains by
-// angle and spread. Also the panner that samples those tables (0x3edd10 / 0x3ef180 / 0x3ef4c8) and the
-// direction→(azimuth, elevation, length) helpers (0x3ee4e0 / 0x3ee838).
 #include <cstring>
 
 #include "gow1/libm/libm.h"
 #include "gow1/scream/next_synth.h"
 
-// the gain tables (next-synth's data, 0x5329ac..)
 extern "C" {
 extern gowc::be<gowc::f32> g_005329ac[], g_00532a7c[], g_00532aec[], g_00532bbc[], g_00532dc4[], g_00532f64[],
     g_005332a4[], g_005335e4[], g_005337ec[], g_005339f4[], g_00533bfc[], g_00533f3c[], g_0053427c[];
@@ -26,7 +21,7 @@ struct LayoutSlot {
     SpeakerLayout layout;
     LayoutNode node;
 };
-LayoutSlot g_slots[13];             // @gow1 0092426c @gow2 0094d7ec STEREOHP, STEREO, DPL2, D5.1, D5.1PC, D7.1, D7.1PC, D5LCR25..75, D7LCR25..75
+LayoutSlot g_slots[13];             // @gow1 0092426c @gow2 0094d7ec
 bep<LayoutNode> g_layouts;          // @gow1 00924614 @gow2 0094db94
 be<s32> g_layout_count;             // @gow1 00924618 @gow2 0094db98
 bep<LayoutNode> g_current_layout;   // @gow1 0092461c @gow2 0094db9c
@@ -46,7 +41,6 @@ f32 clamp11(f32 x) {
     return x;
 }
 
-// out = (azimuth, elevation, length); z_sign +1 faces +Z, -1 faces -Z (PS3 used VSX rsqrt)
 void vec_to_angles(f32* out, const f32* v, f32 z_sign) {
     const f32 x = v[0], y = v[1], z = v[2], w = v[3];
     const f32 len2 = x * x + y * y + z * z + w * w;
@@ -79,9 +73,9 @@ void vec_to_angles(f32* out, const f32* v, f32 z_sign) {
     out[1] = ny >= 0.0f ? elev : -elev;
 }
 
-}  // namespace
+}
 
-// @gow1 003edbe8 @gow2 00457eb8  3x3 transpose of the upper block + R * translation; W column/row kept
+// @gow1 003edbe8 @gow2 00457eb8
 void mat4_prepare(f32* out, const f32* in) {
     out[0] = in[0];
     out[1] = in[4];
@@ -102,7 +96,7 @@ void mat4_prepare(f32* out, const f32* in) {
     out[15] = in[15];
 }
 
-// @gow1 003ee348 @gow2 00458618  rows (a×b, b, a) + pos, then mat4_prepare (PS3 used VSX splats)
+// @gow1 003ee348 @gow2 00458618
 void basis_mat4(f32* out, const f32* a, const f32* b, const f32* pos) {
     const f32 cx = a[1] * b[2] - a[2] * b[1];
     const f32 cy = a[2] * b[0] - a[0] * b[2];
@@ -116,13 +110,13 @@ void basis_mat4(f32* out, const f32* a, const f32* b, const f32* pos) {
     mat4_prepare(out, m);
 }
 
-// @gow1 003ee4e0 @gow2 004587b0  azimuth from -Z, elevation from Y, length of the vec4
+// @gow1 003ee4e0 @gow2 004587b0
 void vec_to_angles_negz(f32* out, const f32* v) { vec_to_angles(out, v, -1.0f); }
 
-// @gow1 003ee838 @gow2 00458b08  same with +Z as the azimuth reference
+// @gow1 003ee838 @gow2 00458b08
 void vec_to_angles_posz(f32* out, const f32* v) { vec_to_angles(out, v, 1.0f); }
 
-// @gow1 003efc10 @gow2 00459ee0  adjugate (cofactor transpose); PS3 used VSX merges for the signed cofactors
+// @gow1 003efc10 @gow2 00459ee0
 void mat4_adjugate(f32* out, const f32* m) {
     const f32* a = m;
     out[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] +
@@ -159,7 +153,7 @@ void mat4_adjugate(f32* out, const f32* m) {
               a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
 }
 
-// @gow1 003ef968 @gow2 00459c38  determinant splat to all four lanes of *out (returns out)
+// @gow1 003ef968 @gow2 00459c38
 f32* mat4_det_splat(f32* out, const f32* m) {
     f32 adj[16];
     mat4_adjugate(adj, m);
@@ -168,7 +162,7 @@ f32* mat4_det_splat(f32* out, const f32* m) {
     return out;
 }
 
-// @gow1 003efa28 @gow2 00459cf8  4×4 inverse (adjugate / det)
+// @gow1 003efa28 @gow2 00459cf8
 void mat4_invert(f32* out, const f32* m) {
     mat4_adjugate(out, m);
     const f32 det = m[0] * out[0] + m[1] * out[4] + m[2] * out[8] + m[3] * out[12];
@@ -189,8 +183,7 @@ static void normalize3_w0(f32* d, const f32* v) {
     d[3] = 0.0f;
 }
 
-// @gow1 003eeb90 @gow2 00458e60  basis (b×a, b, a, row) → invert → transform point → angles (+Z)
-// (r5=a, r6=b on the PS3; rows store norm(b), norm(a))
+// @gow1 003eeb90 @gow2 00458e60
 void basis_point_to_angles(f32* out, const f32* row, const f32* a, const f32* b, const f32* point) {
     f32 na[4], nb[4];
     normalize3_w0(nb, b);
@@ -211,7 +204,7 @@ void basis_point_to_angles(f32* out, const f32* row, const f32* a, const f32* b,
     vec_to_angles_posz(out, r);
 }
 
-// @gow1 003eee30 @gow2 00459100  M*v (W forced to 1), then vec_to_angles_posz
+// @gow1 003eee30 @gow2 00459100
 void mat_vec_to_angles_posz(f32* out, const f32* m, const f32* v) {
     f32 r[4];
     r[0] = m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12] * v[3];
@@ -221,13 +214,13 @@ void mat_vec_to_angles_posz(f32* out, const f32* m, const f32* v) {
     vec_to_angles_posz(out, r);
 }
 
-// @gow1 003ef180 @gow2 00459450  bilinear corner indices + weights into the current layout's gain table
+// @gow1 003ef180 @gow2 00459450
 void panner_corners(f32 angle, f32 spread, s32 corners[4], s32* corners2, f32 weights[4]) {
     SpeakerLayout* l = g_current_layout->layout;
     const s32 angles = l->angles;
     const s32 spreads = l->spreads;
-    const s32 cell = s32(l->outputs) * s32(l->_18);          // floats per (angle,spread) cell
-    const s32 row = cell * angles;                            // one spread row
+    const s32 cell = s32(l->outputs) * s32(l->_18);
+    const s32 row = cell * angles;
     const f32 a_step = l->angle_step;
     const f32 s_step = l->spread_step;
     const f32 s_idx_f = (spread + kHalfPi) / s_step;
@@ -296,7 +289,7 @@ void panner_corners(f32 angle, f32 spread, s32 corners[4], s32* corners2, f32 we
     weights[3] = fa * fs;
 }
 
-// @gow1 003ef4c8 @gow2 00459798  bilinear sample of the layout gain table (optional level lerp to _30)
+// @gow1 003ef4c8 @gow2 00459798
 void panner_sample(f32 level, const s32* corners, const s32* corners2, const f32* weights, be<f32>* out,
                    be<f32>* out2) {
     SpeakerLayout* l = g_current_layout->layout;
@@ -338,7 +331,7 @@ void panner_sample(f32 level, const s32* corners, const s32* corners2, const f32
     }
 }
 
-// @gow1 003edd10 @gow2 00457fe0  wrap angle/spread into the table, or a fixed channel (-20000 - ch) → unit gain
+// @gow1 003edd10 @gow2 00457fe0
 void panner_gains(be<f32>* gains, f32 angle, f32 spread, f32 level) {
     const s32 as_i = s32(angle);
     if (as_i <= -20000) {
@@ -370,7 +363,7 @@ void panner_gains(be<f32>* gains, f32 angle, f32 spread, f32 level) {
     panner_sample(level, corners, nullptr, weights, gains, nullptr);
 }
 
-// @gow1 003edef0 @gow2 004581c0  the built-in layouts; STEREOHP is selected
+// @gow1 003edef0 @gow2 004581c0
 void init_layouts() {
     add(1, "STEREO", 0x18, 2, 2, g_005329ac);
     add(0, "STEREOHP", 0xc, 2, 2, g_00532a7c);
@@ -388,7 +381,7 @@ void init_layouts() {
     select_layout(&g_slots[0].node);
 }
 
-// @gow1 003eefb0 @gow2 00459280  pushed on the list unless a node of the same layout is in it (that one is returned)
+// @gow1 003eefb0 @gow2 00459280
 LayoutNode* add_layout(LayoutNode* n) {
     if (g_layouts == nullptr) {
         g_layouts = n;
@@ -404,7 +397,7 @@ LayoutNode* add_layout(LayoutNode* n) {
     return n;
 }
 
-// @gow1 003ef038 @gow2 00459308  1 if it was the head, 0 if unlinked from the middle, -1 if missing
+// @gow1 003ef038 @gow2 00459308
 s32 remove_layout(LayoutNode* n) {
     if (g_layouts == nullptr) return -1;
     if (g_layouts.get() == n) {
@@ -450,8 +443,7 @@ void layout_init(SpeakerLayout* l, s32 angles, s32 spreads, s32 speakers, s32 ou
     l->spreads = spreads;
     l->angle_step = 6.2831855f / f32(f64(s64(angles)));
     l->spread_step = 3.1415927f / f32(f64(s64(spreads - 1)));
-    // the PS3 copies 12 bytes from the name whatever its length (what follows the NUL is never read)
     std::strncpy(l->name, name, 12);
 }
 
-}  // namespace gowc::snd::nsynth
+}

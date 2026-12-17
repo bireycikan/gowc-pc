@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the effect-evaluator factories (eval_factories.cpp).
 #pragma once
 #include "gow1/fx/eval.h"
 
@@ -69,4 +68,4 @@ EvalBase* cce_interpolate_speed_create(void* reader, u32 cursor, void* factories
 EvalBase* cfe_sample_and_hold_create(void* reader, u32 cursor, void* factories);   // 0x285b90
 EvalBase* cve_sample_and_hold_create(void* reader, u32 cursor, void* factories);   // 0x285c84
 
-}  // namespace gowc::fx
+}

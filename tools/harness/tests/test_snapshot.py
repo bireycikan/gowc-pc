@@ -1,4 +1,3 @@
-"""Unit tests for saved game snapshots (snapshot.py, goto --snapshot, CLI, MCP, scenarios)."""
 from __future__ import annotations
 
 import base64
@@ -28,7 +27,6 @@ from test_png import decode_png, make_bmp, pattern_pixels
 
 
 def _make_fake_save_bytes(game: str, level: str) -> bytes:
-    """Build a minimal fake save buffer with the right size and magic."""
     if game == "gow1":
         buf = bytearray(0x14000)
         struct.pack_into(">Ii", buf, 0, 0xCAFEBAD1, 0)
@@ -45,8 +43,6 @@ def _make_fake_save_bytes(game: str, level: str) -> bytes:
 
 
 class _FakeSnapshotGame:
-    """Fake game client supporting snapshot_save, snapshot_load, game_state, status, info, wait, warp, shot."""
-
     def __init__(
         self,
         game: str = "gow1",
@@ -229,7 +225,6 @@ class TestSnapshotModule(unittest.TestCase):
             self.assertEqual(listed["snapshots"][0]["name"], "athens")
             self.assertEqual(listed["snapshots"][0]["level"], "Athn04A")
 
-            # Mutate game to menu state and restore
             game.flow = "menu"
             game.level = "R_Shell"
             game.red_orbs = 0
@@ -241,12 +236,10 @@ class TestSnapshotModule(unittest.TestCase):
             self.assertEqual(loaded["state"]["red_orbs"], 1234)
             self.assertTrue(os.path.isfile(png_path))
 
-            # Restore again from mid-play
             loaded2 = snapshot.load_snapshot(game, "athens", root=tmp)
             self.assertEqual(loaded2["load"]["mode"], "playing_load")
             self.assertEqual(loaded2["state"]["level"], "Athn04A")
 
-            # Delete
             deleted = snapshot.delete_snapshot("athens", root=tmp)
             self.assertTrue(deleted["ok"])
             self.assertEqual(deleted["game"], "gow1")
@@ -382,7 +375,6 @@ class TestMCPSnapshot(unittest.TestCase):
         w, h, _ = decode_png(base64.b64decode(image["data"]))
         self.assertEqual((w, h), (8, 4))
 
-        # gowc_goto with snapshot
         self.game.flow = "menu"
         self.game.level = "R_Shell"
         res2 = self.server._tool_goto({"snapshot": "hades", "screenshot": False})

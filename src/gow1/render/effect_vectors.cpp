@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the effect file's std::vector instantiations (see
-// effect_vectors.h). Every function here is one out-of-line copy in the PS3 code; the algorithm is the
-// shared one in dinkum_vector.h. The element assignments the PS3 inlines into them are the member
-// operator= below (untagged where the PS3 has no out-of-line copy).
 #include "gow1/render/effect_vectors.h"
 
 #include "sdk/ps3std/exception.h"
@@ -10,7 +6,6 @@ namespace gowc::render {
 
 namespace {
 
-// shared_ptr::operator= (inlined everywhere): the object pointer, then the count block when it differs
 template <class T>
 void assign_shared(SharedPtr<T>* d, const SharedPtr<T>& s) {
     d->px = s.px;
@@ -24,15 +19,13 @@ void assign_shared(SharedPtr<T>* d, const SharedPtr<T>& s) {
 
 [[noreturn]] void vector_too_long() { ps3std::throw_length_error("vector<T> too long"); }
 
-}  // namespace
+}
 
-// @gow1 003b5c98 @gow2 003d2ef8  (assign(p, strlen(p)), the substring case through assign(*this, off, n))
+// @gow1 003b5c98 @gow2 003d2ef8
 ps3std::string* string_assign(ps3std::string* s, const char* p) { return &s->assign(p); }
 
-// @gow1 003b6a38 @gow2 003c0d50  (_Tidy(false), then assign(right, 0, npos))
+// @gow1 003b6a38 @gow2 003c0d50
 void string_copy(game::StdString* s, const game::StdString* right) { game::copy_construct(s, right); }
-
-// ---- element assignments
 
 // @gow1 003b6eb4 @gow2 003c11cc
 EffectNames& EffectNames::operator=(const EffectNames& o) {
@@ -76,7 +69,7 @@ EffectParamBlock& EffectParamBlock::operator=(const EffectParamBlock& o) {
     param_vec_assign(&params, &o.params);
     return *this;
 }
-// @gow1 003bad40 @gow2 003c5058  (the three vector assignments inlined)
+// @gow1 003bad40 @gow2 003c5058
 EffectTechnique& EffectTechnique::operator=(const EffectTechnique& o) {
     id = o.id;
     dinkum::assign(&passes, &o.passes, pass_vec_xlen);
@@ -84,8 +77,6 @@ EffectTechnique& EffectTechnique::operator=(const EffectTechnique& o) {
     dinkum::assign(&param_blocks, &o.param_blocks, param_block_vec_xlen);
     return *this;
 }
-
-// ---- element copies (the vector copies inlined)
 
 // @gow1 003b7c00 @gow2 003c1f18
 EffectStateBlock::EffectStateBlock(const EffectStateBlock& o) : names(o.names) { state_vec_copy(&states, &o.states); }
@@ -96,8 +87,6 @@ EffectPass::EffectPass(const EffectPass& o) : names(o.names) {
     if (body_vec_buy(&bodies, o.bodies.size()))
         bodies.last = dinkum::ucopy(o.bodies.begin_ptr(), o.bodies.end_ptr(), bodies.first.get());
 }
-
-// ---- vector<EffectState>
 
 // @gow1 003b7818 @gow2 003c1b30
 void state_vec_xlen() { vector_too_long(); }
@@ -116,8 +105,6 @@ void state_vec_insert_n(ps3std::vector<EffectState>* v, EffectState* where, u32 
     dinkum::insert_n(v, where, n, *val, state_vec_xlen);
 }
 
-// ---- vector<EffectParam>
-
 // @gow1 003b7de0 @gow2 003c20f8
 void param_vec_xlen() { vector_too_long(); }
 // @gow1 003b65d8 @gow2 003c08f0
@@ -135,8 +122,6 @@ void param_vec_insert_n(ps3std::vector<EffectParam>* v, EffectParam* where, u32 
     dinkum::insert_n(v, where, n, *val, param_vec_xlen);
 }
 
-// ---- vector<EffectPassBody>
-
 // @gow1 003b6af8 @gow2 003c0e10
 void body_vec_xlen() { vector_too_long(); }
 // @gow1 003b6e00 @gow2 003c1118
@@ -151,16 +136,12 @@ void body_vec_insert_n(ps3std::vector<EffectPassBody>* v, EffectPassBody* where,
     dinkum::insert_n(v, where, n, *val, body_vec_xlen);
 }
 
-// ---- vector<EffectPass>
-
 // @gow1 003b75e0 @gow2 003c18f8
 void pass_vec_xlen() { vector_too_long(); }
 // @gow1 003bc8b0 @gow2 003c6bc8
 void pass_vec_insert_n(ps3std::vector<EffectPass>* v, EffectPass* where, u32 n, const EffectPass* val) {
     dinkum::insert_n(v, where, n, *val, pass_vec_xlen);
 }
-
-// ---- vector<EffectStateBlock>
 
 // @gow1 003b73a8 @gow2 003c16c0
 void state_block_vec_xlen() { vector_too_long(); }
@@ -170,8 +151,6 @@ void state_block_vec_insert_n(ps3std::vector<EffectStateBlock>* v, EffectStateBl
     dinkum::insert_n(v, where, n, *val, state_block_vec_xlen);
 }
 
-// ---- vector<EffectParamBlock>
-
 // @gow1 003b6f38 @gow2 003c1250
 void param_block_vec_xlen() { vector_too_long(); }
 // @gow1 003b9c68 @gow2 003c3f80
@@ -179,8 +158,6 @@ void param_block_vec_insert_n(ps3std::vector<EffectParamBlock>* v, EffectParamBl
                               const EffectParamBlock* val) {
     dinkum::insert_n(v, where, n, *val, param_block_vec_xlen);
 }
-
-// ---- vector<EffectTechnique>
 
 // @gow1 003b7170 @gow2 003c1488
 void technique_vec_xlen() { vector_too_long(); }
@@ -190,4 +167,4 @@ void technique_vec_insert_n(ps3std::vector<EffectTechnique>* v, EffectTechnique*
     dinkum::insert_n(v, where, n, *val, technique_vec_xlen);
 }
 
-}  // namespace gowc::render
+}

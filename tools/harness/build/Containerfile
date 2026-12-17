@@ -1,10 +1,3 @@
-# Reproducible Windows x86_64 cross-compilation image for gowc-pc (llvm-mingw UCRT + static zlib).
-#
-# Fast build reusing local localhost/gowc-cpp-builder:
-#   podman build --build-arg BASE_IMAGE=localhost/gowc-cpp-builder -t gowc-harness-builder -f tools/harness/build/Containerfile tools/harness/build
-#
-# Standalone build from plain ubuntu:24.04:
-#   podman build -t gowc-harness-builder -f tools/harness/build/Containerfile tools/harness/build
 ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE}
 
@@ -15,7 +8,6 @@ ARG ZLIB_URL=https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/z
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install host build prerequisites only if missing (idempotent across base images).
 RUN set -eux; \
     need_apt=0; \
     for bin in cmake ninja python3 curl xz make tar; do \
@@ -38,7 +30,6 @@ RUN set -eux; \
         rm -rf /var/lib/apt/lists/*; \
     fi
 
-# Install llvm-mingw (x86_64-w64-mingw32 UCRT) if not already provided by BASE_IMAGE.
 RUN set -eux; \
     if [ ! -x /opt/llvm-mingw/bin/x86_64-w64-mingw32-clang++ ]; then \
         mkdir -p /tmp/llvm-mingw-dl /opt/llvm-mingw; \
@@ -49,7 +40,6 @@ RUN set -eux; \
 
 ENV PATH="/opt/llvm-mingw/bin:${PATH}"
 
-# Build and install static zlib (libz.a + headers) into the llvm-mingw x86_64 sysroot.
 RUN set -eux; \
     SYSROOT=/opt/llvm-mingw/x86_64-w64-mingw32; \
     if [ ! -f "${SYSROOT}/lib/libz.a" ] || [ ! -f "${SYSROOT}/include/zlib.h" ]; then \

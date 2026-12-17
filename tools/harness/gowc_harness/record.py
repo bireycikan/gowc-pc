@@ -1,12 +1,3 @@
-"""Frame-accurate screenshot sequence recording and optional MP4 encoding.
-
-Captures one PNG every ``every`` frames over a span of ``frames`` presented
-frames using the harness ``pause`` / ``screenshot`` / ``step`` protocol so no
-frames are dropped while BMP-to-PNG conversion runs on the host. Restores the
-game's prior paused/running state on exit or error.
-
-Standard library only; Python 3.9+ compatible.
-"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -53,12 +44,6 @@ def encode_mp4(
     fps: float = 30.0,
     ffmpeg_bin: str | None = None,
 ) -> tuple[str | None, str | None]:
-    """Encode numbered PNG frames in ``frame_dir`` into an MP4 via ``ffmpeg``.
-
-    Returns ``(mp4_abs_path, None)`` on success, or ``(None, skip_message)``
-    when ``ffmpeg`` is not found on ``PATH``. Raises ``RuntimeError`` if
-    ``ffmpeg`` is present but encoding fails.
-    """
     if fps <= 0:
         raise ValueError(f"fps must be > 0, got {fps!r}")
 
@@ -110,7 +95,6 @@ def encode_mp4(
             return str(out_mp4), None
 
         last_err = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()
-        # Only fall through to another codec if the encoder itself is unavailable.
         low = last_err.lower()
         if "unknown encoder" not in low and "encoder" not in low:
             break
@@ -156,7 +140,6 @@ def _advance_paused_frames(
     *,
     timeout_ms: int,
 ) -> None:
-    """Advance ``delta_frames`` presented frames while paused."""
     if delta_frames <= 0:
         return
     if cur_frame is None:
@@ -178,7 +161,6 @@ def _advance_paused_frames(
         else:
             stalled += 1
             if stalled >= 5:
-                # Loading / FMV loop where many ticks pass per presented frame.
                 client.request("resume")
                 try:
                     w = client.request("wait", until_frame=target, timeout_ms=timeout_ms)
@@ -203,7 +185,6 @@ def record_frames(
     png_mod: Any | None = None,
     ffmpeg_bin: str | None = None,
 ) -> dict[str, Any]:
-    """Record a frame-accurate PNG sequence every ``every`` frames over ``frames`` frames."""
     if isinstance(frames, bool) or not isinstance(frames, int) or frames < 1:
         raise ValueError(f"frames must be an integer >= 1, got {frames!r}")
     if isinstance(every, bool) or not isinstance(every, int) or every < 1:

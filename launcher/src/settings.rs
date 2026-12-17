@@ -12,7 +12,6 @@ pub enum Display {
 impl Display {
     pub const ALL: [Display; 2] = [Display::Window, Display::FullScreen];
 
-    // the game's own Fullscreen value in settings.ini
     fn fullscreen(self) -> i32 {
         match self {
             Display::Window => 0,
@@ -158,9 +157,6 @@ impl Default for Settings {
     }
 }
 
-// What the launcher sets is kept where the port reads it: the window in the game's own settings.ini (the keys the
-// game's PC Settings change too), the rest in gowc.ini. Each file keeps every other line, and only what was
-// changed is written, so a size the game set that the launcher does not list stays as it is.
 pub const GAME_FILE: &str = "gowc.ini";
 pub const SETTINGS_FILE: &str = "settings.ini";
 
@@ -181,7 +177,6 @@ fn lines(text: &str) -> impl Iterator<Item = (String, &str)> {
     })
 }
 
-// `text` with each key in `changes` set (case ignored, every line of it), the keys it lacks added at the end
 pub fn merge(text: &str, changes: &[(&str, String)]) -> String {
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut done = vec![false; changes.len()];
@@ -264,7 +259,6 @@ impl Settings {
         ]
     }
 
-    // the lines of `file` that differ from `previous`
     fn changes(&self, previous: &Settings, file: File) -> Vec<(&'static str, String)> {
         self.entries()
             .into_iter()
@@ -279,7 +273,6 @@ impl Settings {
         Settings::parse(&read(GAME_FILE), &read(SETTINGS_FILE))
     }
 
-    // writes what differs from `previous` (the settings as they were loaded or last saved)
     pub fn save(&self, folder: &Path, previous: &Settings) -> io::Result<()> {
         for (file, name) in [(File::Game, GAME_FILE), (File::Settings, SETTINGS_FILE)] {
             let changes = self.changes(previous, file);

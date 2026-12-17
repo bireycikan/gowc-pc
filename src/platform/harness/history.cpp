@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - PC harness (no PS3 counterpart): ring of the last commands received
-// (see history.h).
 #include "platform/harness/history.h"
 
 #include <atomic>
@@ -11,10 +9,9 @@
 namespace gowc::harness {
 namespace {
 
-// Constant-initialized and trivially destructible: safe from static init, any thread and the crash handler.
 constinit std::atomic_flag g_lock = ATOMIC_FLAG_INIT;
 constinit CommandRecord g_ring[kCommandHistoryCap]{};
-constinit size_t g_head = 0;    // index of the oldest record
+constinit size_t g_head = 0;
 constinit size_t g_size = 0;
 constinit uint64_t g_next_seq = 1;
 
@@ -24,7 +21,6 @@ void lock() {
 }
 void unlock() { g_lock.clear(std::memory_order_release); }
 
-// takes the lock within a bounded number of tries (the crash handler must not hang on a thread that died holding it)
 bool try_lock_bounded() {
     for (int i = 0; i < 100000; ++i)
         if (!g_lock.test_and_set(std::memory_order_acquire)) return true;
@@ -39,13 +35,12 @@ void copy_cut(char* dst, size_t cap, std::string_view src) {
 
 CommandRecord* newest() { return g_size ? &g_ring[(g_head + g_size - 1) % kCommandHistoryCap] : nullptr; }
 
-}  // namespace
+}
 
 uint64_t command_received(std::string_view cmd, std::string_view request_line) {
     const uint64_t tick = tick_count();
     const uint64_t frame = detail::frame_count();
     lock();
-    // a polling loop (status, wait, state ...) sends the same line again and again: fold it into one record
     if (CommandRecord* last = newest();
         last && last->state != CommandRecord::kRunning && cmd.size() < sizeof last->cmd &&
         request_line.size() < sizeof last->request && cmd == last->cmd && request_line == last->request) {
@@ -104,4 +99,4 @@ size_t command_history(CommandRecord* out, size_t max) {
     return n;
 }
 
-}  // namespace gowc::harness
+}

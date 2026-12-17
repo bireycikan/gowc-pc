@@ -1039,15 +1039,17 @@ Threading rules:
 Replace a one-shot `std::getenv` switch with a `harness::Var` so it still honours the environment variable at startup and can also be flipped live with `var_set`:
 
 ```cpp
-// Before (read once, cannot change while running):
 static const bool skip_movies = std::getenv("GOWC_MOVIE_SKIP") != nullptr;
 if (skip_movies) { ... }
+```
 
-// After (at namespace scope so it appears in var_list immediately at boot):
-// PC harness (no PS3 counterpart): runtime variable form of GOWC_MOVIE_SKIP
+After: the variable at namespace scope, so it appears in `var_list` at boot, and one relaxed atomic load at the
+hook site:
+
+```cpp
+// PC: runtime variable form of GOWC_MOVIE_SKIP
 gowc::harness::Var g_var_movie_skip("movie_skip", "GOWC_MOVIE_SKIP", "allow skipping any movie");
 
-// At the hook site (one relaxed atomic load):
 if (g_var_movie_skip) { ... }
 ```
 

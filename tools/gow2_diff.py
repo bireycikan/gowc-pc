@@ -1,17 +1,10 @@
-"""SuperMedo GoW Collection decomp: instruction diff of a GOW1 function and a GOW2 function.
-
-usage: gow2_diff.py <gow1 addr> <gow2 addr> [context]
-Both are disassembled with tools/ppudis.py; addresses (>= 5 hex digits) and TOC slot offsets are masked, so the
-diff shows what really differs (a "near" / "shape" pair in work/gow2/pairs.tsv). Annotations (call targets,
-strings) are kept after ';' in the side listing of the changed lines.
-"""
 import difflib
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ppudis  # noqa: E402
+import ppudis
 
 LINE = re.compile(r'\s+([0-9a-f]{8}): [0-9a-f]{8}\s+(\S+)\s*([^;]*)(;.*)?')
 

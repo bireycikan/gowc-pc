@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: absolute location-path execution
-// (TinyXPath xpath_processor helper at 0x30e19c). Walks RelativeLocationPath actions under `/`
-// and runs execute_step for each.
 #include "gow1/xpath/xpath.h"
 
 namespace gowc::xpath {
@@ -10,9 +7,6 @@ using gowc::xml::StdString;
 using gowc::xml::str_construct;
 using gowc::xml::str_destruct;
 
-// Execute an AbsoluteLocationPath: for each RelativeLocationPath (construct 3) in the action
-// window ending at `end_pos`, call execute_step. `abbrev` selects whether the first slot is
-// position-2 (//) or position-1 (/).
 // @gow1 0030e19c @gow2 0035f054
 void processor_execute_absolute(XPathProcessor* self, s32 end_pos, s32 do_it, u8 abbrev) {
     if (!do_it) return;
@@ -56,4 +50,4 @@ void processor_execute_absolute(XPathProcessor* self, s32 end_pos, s32 do_it, u8
     str_destruct(&lit);
 }
 
-}  // namespace gowc::xpath
+}

@@ -1,7 +1,3 @@
-// SuperMedo God of War Collection PC: game memory arena and fatal/log helpers.
-//
-// At startup the arena reserves every large free address range below 4 GB (Windows places its own heaps
-// and some DLLs there, so the free space is fragmented). Blocks are committed on demand.
 #include "gowc/arena.h"
 #include "platform/crash_report.h"
 #include "platform/exit_trace.h"
@@ -29,8 +25,6 @@ namespace gowc {
 
 static FILE* g_log;
 
-// (PC feature) each exe its own log in the working directory, named after it: gamesel.log, gow1.log, gow2.log (so
-// the game a menu starts doesn't overwrite the menu's log)
 static FILE* open_log() {
     char name[64] = "gowc";
 #ifdef _WIN32
@@ -59,7 +53,6 @@ void log(const char* fmt, ...) {
     if (!g_log) g_log = open_log();
     va_list ap;
     va_start(ap, fmt);
-    // PC harness: also feed log lines to the in-memory rings for log_tail and the crash report
     if (harness::enabled() || platform::crash_report::wanted()) {
         char buf[2048];
         va_list ap2;
@@ -100,7 +93,6 @@ void fatal(const char* fmt, ...) {
     std::fprintf(stderr, "FATAL: %s\n", buf);
     platform::exit_trace::note(buf);
 #ifdef _WIN32
-    // (no box headless, nor in an off-screen harness run: PC harness GOWC_OFFSCREEN, see window::offscreen())
     if (!std::getenv("GOWC_HEADLESS") && !platform::window::offscreen())
         MessageBoxA(nullptr, buf, "God of War Collection - fatal error", MB_ICONERROR);
     ExitProcess(1);
@@ -124,14 +116,13 @@ void fatal_pointer_above_4g(const void* p) {
 namespace arena {
 
 static std::mutex g_lock;
-static std::map<std::uintptr_t, std::uintptr_t> g_free;   // start -> size (coalesced within a region)
-static std::map<std::uintptr_t, std::uintptr_t> g_used;   // start -> size
-static std::vector<std::pair<std::uintptr_t, std::uintptr_t>> g_regions;   // reserved ranges
+static std::map<std::uintptr_t, std::uintptr_t> g_free;
+static std::map<std::uintptr_t, std::uintptr_t> g_used;
+static std::vector<std::pair<std::uintptr_t, std::uintptr_t>> g_regions;
 static std::uintptr_t g_total;
 
 void init() {
     platform::exit_trace::install();
-    // keep the first 64 MB and the last 16 MB below 4 GB for the system
     constexpr std::uintptr_t hi = 0xff000000, kMin = 64u << 20;
 #ifdef _WIN32
     constexpr std::uintptr_t lo = 0x04000000;
@@ -155,7 +146,6 @@ void init() {
         a = e;
     }
 #else
-    // Leave 64 MB above current brk so glibc malloc has headroom while reserving low-4GB virtual space.
     const std::uintptr_t brk_end = reinterpret_cast<std::uintptr_t>(::sbrk(0));
     const std::uintptr_t lo = std::max<std::uintptr_t>(0x08000000u, (brk_end + (64u << 20) + 0xffffu) & ~std::uintptr_t(0xffff));
     std::vector<std::pair<std::uintptr_t, std::uintptr_t>> mapped;
@@ -173,7 +163,6 @@ void init() {
         std::uintptr_t rs = (s + 0xffffu) & ~std::uintptr_t(0xffff);
         std::uintptr_t re = e & ~std::uintptr_t(0xffff);
         if (re <= rs || re - rs < kMin) return;
-        // Reserve in chunks if a single gap is huge so a partial conflict doesn't lose everything
         void* p = ::mmap(reinterpret_cast<void*>(rs), re - rs, PROT_NONE,
                          MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
         if (p != MAP_FAILED) {
@@ -213,8 +202,6 @@ void* alloc_block(u32 size, u32 align) {
             fatal("arena commit of %u bytes failed (errno %d: %s)", size, errno, std::strerror(errno));
 #endif
         g_used[s] = need;
-        // the game keeps flags in bit 31 of some pointers (the rb-tree nodes' red bit, ...): the PS3 never had
-        // a game address at or above 2 GB. Log the first blocks that land there.
         static int high_logged = 0;
         if (s + need > 0x80000000u && high_logged < 4) {
             ++high_logged;
@@ -269,5 +256,5 @@ bool contains(const void* p) {
     return false;
 }
 
-}  // namespace arena
-}  // namespace gowc
+}
+}

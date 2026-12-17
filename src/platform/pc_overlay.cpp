@@ -1,4 +1,3 @@
-// SuperMedo God of War Collection PC - PC feature: the overlay drawn over each shown frame (see pc_overlay.h).
 #include "platform/pc_overlay.h"
 
 #include <algorithm>
@@ -19,27 +18,22 @@
 namespace gowc::platform::overlay {
 namespace {
 
-// (fixed arrays, so adding an icon or showing a frame never allocates)
 struct Icon {
-    int action;   // -100: a text
+    int action;
     float x0, y0, x1, y1, alpha;
     bool solid;
-    float tint[3];   // the game's colour multipliers of the art replaced
+    float tint[3];
     char text[48];
 };
 constexpr int kMax = 256;
 std::mutex g_lock;
 Icon g_building[kMax], g_shown[kMax];
 int g_nbuilding = 0, g_nshown = 0;
-unsigned g_serial = 0;   // frame_done calls
-// (test aid) what the last frame drew: icons, the largest icon's height in pixels
+unsigned g_serial = 0;
 int g_stat_icons = 0, g_stat_maxpx = 0;
 
-// (the RSX thread) the shown frame's icons, copied out of the lock
 Icon g_draw[kMax];
 int g_ndraw = 0;
-// (test aid GOWC_ICONS_CPU=1: the icons drawn as earlier versions did, on the CPU canvas with the synchronous
-// cache, for side-by-side shots and timings against the atlas)
 const bool g_icons_cpu = [] { const char* e = std::getenv("GOWC_ICONS_CPU"); return e && *e && *e != '0'; }();
 
 void take_shown() {
@@ -48,10 +42,6 @@ void take_shown() {
     std::memcpy(g_draw, g_shown, sizeof(Icon) * size_t(g_nshown));
 }
 
-
-// (issue #59) the frame rate counter (settings ShowFPS, F3): the flips of the last half second, as segment digits
-// (solid quads: nothing to bake, nothing drawn on the CPU) on a dark box at the picture's top left. Called once a
-// flip (icon_quads), so it counts the frames shown.
 int fps_quads(int h, Quad* out, int max) {
     using clock = std::chrono::steady_clock;
     static clock::time_point t0 = clock::now();
@@ -66,7 +56,6 @@ int fps_quads(int h, Quad* out, int max) {
     if (!settings::get(settings::kShowFps) || max <= 0) return 0;
     char digits[8];
     const int nd = std::snprintf(digits, sizeof digits, "%d", std::clamp(shown, 0, 9999));
-    // a digit dh high, dh / 2 wide, segments dh / 8 thick; a gap of dh / 4
     const float dh = std::max(12.0f, std::round(float(h) * 0.028f)), dw = std::round(dh * 0.5f), t = std::max(2.0f, std::round(dh / 8.0f));
     const float gap = std::round(dh * 0.25f), pad = std::round(dh * 0.35f);
     const float x0 = std::round(dh * 0.5f), y0 = std::round(dh * 0.5f);
@@ -80,28 +69,26 @@ int fps_quads(int h, Quad* out, int max) {
         q.solid = true;
     };
     box(x0 - pad, y0 - pad, x0 + nd * dw + (nd - 1) * gap + pad, y0 + dh + pad, 0.0f, 0.0f, 0.0f, 0.6f);
-    // segments a b c d e f g as bits 0..6
     static const unsigned char kSeg[10] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f};
     for (int k = 0; k < nd; ++k) {
         const unsigned m = kSeg[digits[k] - '0'];
         const float x = x0 + k * (dw + gap), y = y0, mid = y + std::round((dh - t) * 0.5f);
         const float r = 1.0f, g = 0.92f, b = 0.55f, a = 1.0f;
-        if (m & 0x01) box(x, y, x + dw, y + t, r, g, b, a);                        // a
-        if (m & 0x02) box(x + dw - t, y, x + dw, mid + t, r, g, b, a);             // b
-        if (m & 0x04) box(x + dw - t, mid, x + dw, y + dh, r, g, b, a);            // c
-        if (m & 0x08) box(x, y + dh - t, x + dw, y + dh, r, g, b, a);              // d
-        if (m & 0x10) box(x, mid, x + t, y + dh, r, g, b, a);                      // e
-        if (m & 0x20) box(x, y, x + t, mid + t, r, g, b, a);                       // f
-        if (m & 0x40) box(x, mid, x + dw, mid + t, r, g, b, a);                    // g
+        if (m & 0x01) box(x, y, x + dw, y + t, r, g, b, a);
+        if (m & 0x02) box(x + dw - t, y, x + dw, mid + t, r, g, b, a);
+        if (m & 0x04) box(x + dw - t, mid, x + dw, y + dh, r, g, b, a);
+        if (m & 0x08) box(x, y + dh - t, x + dw, y + dh, r, g, b, a);
+        if (m & 0x10) box(x, mid, x + t, y + dh, r, g, b, a);
+        if (m & 0x20) box(x, y, x + t, mid + t, r, g, b, a);
+        if (m & 0x40) box(x, mid, x + dw, mid + t, r, g, b, a);
     }
     return n;
 }
-}  // namespace
+}
 
 void add_icon(int action, float x0, float y0, float x1, float y1, float alpha, bool solid, float r, float g, float b) {
     if (alpha <= 0.004f || x1 <= x0 || y1 <= y0) return;
     if (x1 < 0 || y1 < 0 || x0 > 1 || y0 > 1) return;
-    // PC feature: a controller preset makes Circle the menus' Back (platform/pc_camera.h): the Back hints show it
     if (action == bindings::kTriangle && pc_camera::back_is_circle()) action = bindings::kCircle;
     std::lock_guard lk(g_lock);
     if (g_nbuilding < kMax) g_building[g_nbuilding++] = {action, x0, y0, x1, y1, alpha, solid, {r, g, b}, {}};
@@ -135,7 +122,6 @@ void frame_done() {
         g_nbuilding = 0;
         ++g_serial;
     }
-    // (test aid GOWC_PCMENU_AT=<frame>: the controls screen opens at that shown frame, for scripted shots)
     static const long open_at = [] { const char* e = std::getenv("GOWC_PCMENU_AT"); return e ? std::atol(e) : -1L; }();
     static long frames = 0;
     if (open_at >= 0 && frames++ == open_at) pc_menu::open(pc_menu::kSettings);
@@ -148,23 +134,20 @@ int icon_quads(int w, int h, Quad* out, int max) {
     take_shown();
     g_stat_icons = g_ndraw;
     g_stat_maxpx = 0;
-    if (pc_camera::hud_hidden()) return 0;             // (photo mode: no HUD, no prompts, no frame counter)
-    if (pc_menu::is_open() || g_icons_cpu) return fps_quads(h, out, max);   // (the controls screen covers the game and its icons)
+    if (pc_camera::hud_hidden()) return 0;
+    if (pc_menu::is_open() || g_icons_cpu) return fps_quads(h, out, max);
     const int set = bindings::icon_set();
     int n = 0;
     for (int k = 0; k < g_ndraw; ++k) {
         const Icon& i = g_draw[k];
-        if (i.action == -100) continue;   // (texts: compose)
+        if (i.action == -100) continue;
         const float bx0 = i.x0 * w, by0 = i.y0 * h, bx1 = i.x1 * w, by1 = i.y1 * h;
         const float bw = bx1 - bx0, bh = by1 - by0;
         float cx = (bx0 + bx1) * 0.5f;
         const float cy = (by0 + by1) * 0.5f;
-        // the games' boxes are the 4:3 art stretched to 16:9 (wider than high): the icon keeps its own shape
         const float ih = std::min(bh * 1.22f, bw);
-        if (ih < 6.0f || ih > float(h) * 0.3f) continue;   // (a box from a zoom-in / off-screen animation step)
+        if (ih < 6.0f || ih > float(h) * 0.3f) continue;
         g_stat_maxpx = std::max(g_stat_maxpx, int(ih + 0.5f));
-        // a key cap wider than the box: the compact cap (one button wide, a key-top sign for Space / Enter / ...),
-        // and what is still wider grows mostly to the right (the text before it ends at the box)
         ui::atlas::Sprite s;
         float scale = 1.0f;
         if (!ui::atlas::find(i.action, set, ih, false, s, scale)) continue;
@@ -175,7 +158,6 @@ int icon_quads(int w, int h, Quad* out, int max) {
         }
         if (iw > bw) cx += (iw - bw) * 0.3f;
         if (i.solid && n < max) {
-            // cover the art underneath (the launcher's picture has its PS icons drawn in)
             Quad& q = out[n++];
             q = Quad{};
             q.x0 = bx0;
@@ -188,7 +170,6 @@ int icon_quads(int w, int h, Quad* out, int max) {
         }
         if (n >= max) break;
         Quad& q = out[n++];
-        // at its own size on whole pixels, as the CPU blit put it; scaled (a size not baked yet) where it falls
         if (scale == 1.0f) {
             q.x0 = float(std::lround(cx - s.cx));
             q.y0 = float(std::lround(cy - s.cy));
@@ -217,11 +198,10 @@ static void draw_all(ui::Canvas& c, bool menu, bool texts, bool photo, bool trop
 
 int compose(uint32_t* px, int w, int h, int stride, bool redraw) {
     const bool menu = pc_menu::is_open();
-    const bool photo = !menu && pc_camera::overlay_wanted();   // (PC feature: photo mode's help)
+    const bool photo = !menu && pc_camera::overlay_wanted();
     bool texts = false;
     for (int k = 0; k < g_ndraw && !texts; ++k) texts = g_draw[k].action == -100 || g_icons_cpu;
-    if (pc_camera::hud_hidden()) texts = false;   // (PC feature: photo mode hides the prompts)
-    // (PC feature: trophies.h) a trophy's pop-up (photo mode: not shown, its time runs on)
+    if (pc_camera::hud_hidden()) texts = false;
     const bool trophy = trophies::popup_tick() && !pc_camera::hud_hidden();
     static uint64_t last_sig = 0;
     static bool have_last = false;
@@ -229,8 +209,6 @@ int compose(uint32_t* px, int w, int h, int stride, bool redraw) {
         have_last = false;
         return 0;
     }
-    // (issue #28) a first pass draws nothing and only sums up what would be drawn: the same as the last frame's
-    // picture, it is not drawn (nor uploaded) again
     uint64_t sig = 0x6a09e667f3bcc908ull ^ (uint64_t(uint32_t(w)) << 32 | uint32_t(h));
     ui::Canvas probe{nullptr, w, h, stride, &sig};
     draw_all(probe, menu, texts, photo, trophy);
@@ -254,7 +232,6 @@ static void draw_all(ui::Canvas& c, bool menu, bool texts, bool photo, bool trop
                 continue;
             }
             if (!g_icons_cpu) continue;
-            // (GOWC_ICONS_CPU: the earlier drawing, unchanged)
             const float bx0 = i.x0 * w, by0 = i.y0 * h, bx1 = i.x1 * w, by1 = i.y1 * h;
             const float bw = bx1 - bx0, bh = by1 - by0;
             float cx = (bx0 + bx1) * 0.5f;
@@ -274,11 +251,9 @@ static void draw_all(ui::Canvas& c, bool menu, bool texts, bool photo, bool trop
         }
     if (menu) pc_menu::draw(c);
     if (photo) pc_camera::draw(c);
-    if (trophy) trophies::draw_popup(c);   // (PC feature: a trophy unlocked, over everything)
+    if (trophy) trophies::draw_popup(c);
 }
 
-// (test aid) GOWC_FRAMETIME=<file>: one line per shown frame, "<frame> <ms since the last> <overlay ms>
-// <icons> <largest icon px>", for frame-time checks around the button prompts (work/k4/ft.py reads it)
 void frame_timing(double overlay_ms) {
     static FILE* f = [] {
         const char* e = std::getenv("GOWC_FRAMETIME");
@@ -296,4 +271,4 @@ void frame_timing(double overlay_ms) {
     if (n % 30 == 0) std::fflush(f);
 }
 
-}  // namespace gowc::platform::overlay
+}

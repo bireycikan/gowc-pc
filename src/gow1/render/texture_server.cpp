@@ -1,31 +1,27 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the texture server (table 0x4d54f0 over the pooled
-// manager 0x4d4380), the object manager class 12's default level allocates (0x389cd4). Its objects are
-// 0x58-byte textures from a pool of its own; slot 0x28 loads one from level data (0x1843b4).
 #include "gowc/game.h"
 #include "gow1/engine/object.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/gs_texture.h"
 
 extern "C" {
-extern gowc::be<gowc::u32> g_006d03e4;          // the level stack's top index (counts down from 16)
-extern gowc::be<gowc::u32> g_006d03e8;          // set: the next object made starts a level
-extern gowc::bep<void> g_006d03f0[16];          // the level stack
-extern gowc::bep<gowc::engine::ObjClass> g_006d003c;   // the world
-extern gowc::bep<gowc::mem::Pool> g_006cffc0;   // the link pool in use
+extern gowc::be<gowc::u32> g_006d03e4;
+extern gowc::be<gowc::u32> g_006d03e8;
+extern gowc::bep<void> g_006d03f0[16];
+extern gowc::bep<gowc::engine::ObjClass> g_006d003c;
+extern gowc::bep<gowc::mem::Pool> g_006cffc0;
 }
 
 namespace gowc::engine {
 
-// the pooled manager's slots (0x4d4380)
 // @gow1 0037f770 @gow2 00410c9c
 void pooled_register(ObjClass*) {}
-// @gow1 0037f5c0 @gow2 0041ba48 @gow2 00410ca0 @gow2 0042e150 @gow2 0041dd94  a new object gets the manager's slot
+// @gow1 0037f5c0 @gow2 0041ba48 @gow2 00410ca0 @gow2 0042e150 @gow2 0041dd94
 bool pooled_construct(ObjClass* c, ObjHdr* o, const ObjDef*) {
     o->slot = u16(s32(c->_20));
     return true;
 }
 
-}  // namespace gowc::engine
+}
 
 namespace gowc::render {
 
@@ -33,31 +29,30 @@ using engine::ObjClass;
 using engine::ObjDef;
 using engine::ObjHdr;
 
-// a level's object list (as class_loader.cpp): a ring whose head names the pool its links come from
 struct LevelLink {
     bep<LevelLink> next;   // 0x00
     bep<LevelLink> prev;   // 0x04
-    bep<void> object;      // 0x08 (the head: its pool)
+    bep<void> object;      // 0x08
 };
 
 struct TextureServer : ObjClass {
-    be<u32> _30;               // 0x30 1
-    be<u32> _34;               // 0x34 0
+    be<u32> _30;               // 0x30
+    be<u32> _34;               // 0x34
     u8 _38[4];
-    bep<void> nodes_next;      // 0x3c list of 12-byte nodes (sentinel = &nodes_next)
+    bep<void> nodes_next;      // 0x3c
     bep<void> nodes_prev;      // 0x40
     u8 _44[4];
-    bep<mem::Pool> pool;       // 0x48 textures (0x58 bytes each)
-    be<u32> _4c;               // 0x4c 0xc; from here a level (it goes on the level stack while loading)
-    bep<LevelLink> objects;    // 0x50 the level's object list
-    bep<GsTexture> last_loaded;   // 0x54 (0x1843b4)
+    bep<mem::Pool> pool;       // 0x48
+    be<u32> _4c;               // 0x4c
+    bep<LevelLink> objects;    // 0x50
+    bep<GsTexture> last_loaded;   // 0x54
 };
 GOWC_SIZE(TextureServer, 0x58);
 
 namespace {
 TextureServer* server(ObjClass* c) { return static_cast<TextureServer*>(c); }
 
-// @gow1 0038a010 @gow2 004227c8  (back through 0x4d4380 to the root table)
+// @gow1 0038a010 @gow2 004227c8
 void texture_server_dtor(ObjClass* c) {
     TextureServer* s = server(c);
     mem::pool_destroy(s->pool.get());
@@ -81,13 +76,13 @@ void texture_server_slot_2c(ObjClass*) {}
 // @gow1 00389c20 @gow2 004223dc
 ObjHdr* texture_server_alloc(ObjClass* c, const ObjDef* def) {
     void* t = mem::pool_alloc(server(c)->pool.get());
-    gs_texture_construct(static_cast<GsTexture*>(t), reinterpret_cast<const GsTextureDef*>(def));   // (+ name 0x483af0, unread)
+    gs_texture_construct(static_cast<GsTexture*>(t), reinterpret_cast<const GsTextureDef*>(def));
     return static_cast<ObjHdr*>(t);
 }
-// @gow1 00389a68 @gow2 00422374  a texture named after the record (+8)
+// @gow1 00389a68 @gow2 00422374
 void* texture_server_slot_50(ObjClass* c, ObjHdr* rec, const void* def) {
     void* t = mem::pool_alloc(server(c)->pool.get());
-    gs_texture_construct(static_cast<GsTexture*>(t), static_cast<const GsTextureDef*>(def));   // (+ name rec + 8, unread)
+    gs_texture_construct(static_cast<GsTexture*>(t), static_cast<const GsTextureDef*>(def));
     return t;
 }
 // @gow1 00389a18 @gow2 00422324
@@ -96,8 +91,6 @@ void texture_server_free(ObjClass* c, ObjHdr* o) {
     mem::pool_free(server(c)->pool.get(), o);
 }
 
-// a texture record: the def comes little-endian; make, construct and activate the texture. When it starts
-// a level, the server itself (+0x4c) is that level: its old object list goes
 // @gow1 001843b4 @gow2 00279b54
 ObjHdr* texture_server_load(ObjClass* c, ObjHdr* rec, void* data) {
     auto* d = static_cast<be<u32>*>(data);
@@ -130,7 +123,7 @@ ObjHdr* texture_server_load(ObjClass* c, ObjHdr* rec, void* data) {
     }
     return t;
 }
-}  // namespace
+}
 
 const engine::ObjClassVt g_texture_server_vt = {   // @gow1 004d54f0 @gow2 00516268
     texture_server_dtor, texture_server_destroy, engine::pooled_register, engine::obj_class_update_all,
@@ -144,7 +137,7 @@ const engine::ObjClassVt g_texture_server_vt = {   // @gow1 004d54f0 @gow2 00516
     engine::obj_class_can_activate, engine::obj_class_find_existing,
 };
 
-// @gow1 00389cd4 @gow2 004221b8  (the class 12 default level's alloc: tables 0x4d1770, 0x4d16f8, 0x4d4380, then 0x4d54f0)
+// @gow1 00389cd4 @gow2 004221b8
 ObjHdr* texture_server_make(ObjClass*, const ObjDef* def) {
     auto* d = reinterpret_cast<const be<u32>*>(def);
     auto* s = static_cast<TextureServer*>(mem::alloc(sizeof(TextureServer)));
@@ -164,9 +157,9 @@ ObjHdr* texture_server_make(ObjClass*, const ObjDef* def) {
     s->nodes_prev = head;
     s->nodes_next = head;
 #if GOWC_GAME == 2
-    s->hdr.id = u32(s->hdr.id) | 0x80000000u;   // (GOW2 only)
+    s->hdr.id = u32(s->hdr.id) | 0x80000000u;
 #endif
-    s->hdr.id = (u32(s->hdr.id) & 0xf000ffff) | (engine::obj_class(d[0]) << 16);   // type = own class index
+    s->hdr.id = (u32(s->hdr.id) & 0xf000ffff) | (engine::obj_class(d[0]) << 16);
     s->hdr.slot = 0xffff;
     s->_30 = 1;
     s->_34 = 0;
@@ -177,4 +170,4 @@ ObjHdr* texture_server_make(ObjClass*, const ObjDef* def) {
     return &s->hdr;
 }
 
-}  // namespace gowc::render
+}

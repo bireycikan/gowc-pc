@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: TinyXPath expression_stack_push (0x30fc84).
-//
-// Allocates a new Expression, copies `src` by content_type, and links it as the new stack top.
 #include <cstring>
 
 #include "gow1/mem/heap.h"
@@ -43,4 +40,4 @@ void expression_stack_push(ExpressionStack* stack, Expression* src) {
     stack->count = s32(stack->count) + 1;
 }
 
-}  // namespace gowc::xpath
+}

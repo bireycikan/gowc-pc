@@ -1,13 +1,11 @@
-// SuperMedo God of War Collection PC - TinyXPath expression value converters that spill into the
-// C++-library map range (0x3184f8+). Kept under ps3std per ownership; logic matches TinyXPath.
 #include <cstring>
 
 #include "gow1/mem/heap.h"
 #include "gow1/xpath/xpath.h"
 
 extern "C" {
-gowc::f64 fn_003211ac(const char* s, char** end, long* err);   // _Stod / strtod
-gowc::s32 fn_00321c88(const char* s, char** end, int base);    // strtol
+gowc::f64 fn_003211ac(const char* s, char** end, long* err);
+gowc::s32 fn_00321c88(const char* s, char** end, int base);
 }
 
 namespace gowc::xpath {
@@ -19,12 +17,10 @@ using gowc::xml::str_assign;
 using gowc::xml::str_construct;
 
 static u8 nonzero_u32(u32 v) {
-    // PS3: srawi/xor/subf/srwi - 1 if v != 0, else 0.
     s32 sign = s32(v) >> 31;
     return u8(u32(sign - (sign ^ s32(v))) >> 31);
 }
 
-// expression → string (constructs `out`, then fills from content_type).
 // @gow1 003184f8 @gow2 003689d0
 StdString* expression_to_string(StdString* out, Expression* e) {
     str_construct(out);
@@ -68,7 +64,6 @@ StdString* expression_to_string(StdString* out, Expression* e) {
     return out;
 }
 
-// expression → double (XPath number()).
 // @gow1 003190e4 @gow2 003695bc
 f64 expression_to_double(Expression* e) {
     if (!e) return 0.0;
@@ -85,7 +80,6 @@ f64 expression_to_double(Expression* e) {
     return v;
 }
 
-// expression → int (XPath floor(number()) style via strtol / cast).
 // @gow1 00319218 @gow2 003696f0
 s32 expression_to_int(Expression* e) {
     if (!e) return 0;
@@ -102,8 +96,6 @@ s32 expression_to_int(Expression* e) {
     return v;
 }
 
-// expression → bool (XPath boolean()).
-// Double case matches the binary: returns 1 iff value == 0.0 (inverted vs XPath 1.0 / TinyXPath upstream).
 // @gow1 00319338 @gow2 00369810
 u8 expression_to_bool(Expression* e) {
     if (!e) return 0;
@@ -117,7 +109,6 @@ u8 expression_to_bool(Expression* e) {
     case kContentInt:
         return nonzero_u32(u32(e->int_value));
     case kContentDouble:
-        // Binary: li r3,1; fcmpu; beq keep; li r3,0 - true when equal to +0.0.
         return f64(e->double_value) == 0.0 ? 1 : 0;
     case kContentNodeSet:
         return nonzero_u32(u32(e->node_set.count));
@@ -126,7 +117,7 @@ u8 expression_to_bool(Expression* e) {
     }
 }
 
-}  // namespace gowc::xpath
+}
 
 extern "C" {
 void fn_003184f8(gowc::xml::StdString* out, gowc::xpath::Expression* e) {

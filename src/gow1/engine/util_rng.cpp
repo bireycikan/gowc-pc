@@ -1,8 +1,5 @@
-// SuperMedo God of War Collection PC - decompiled GOW1: the game's random number generator (see util_rng.h).
 #include "gow1/engine/util_rng.h"
 #include "gow1/render/video.h"
-
-// not decompiled yet
 
 namespace gowc::engine {
 
@@ -83,4 +80,4 @@ bool rng_self_test(Rng* r) {
 // @gow1-inline 0016e834 @gow2-inline 002641f8
 void rng_static_init() { rng_seed_from_frame(&g_rng); }
 
-}  // namespace gowc::engine
+}

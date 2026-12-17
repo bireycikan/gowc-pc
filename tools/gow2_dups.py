@@ -1,8 +1,3 @@
-# gow2_dups.py: GOW2 functions not yet tagged whose code is identical to a tagged one
-# (local branches compared relative, calls / far branches by absolute target). Prints: dup size = tagged file.
-# --toc: TOC loads (lwz / ld / lfs / lfd off r2) compared by the slot's contents, not its offset
-# (a copy built in another unit has its own TOC slots holding the same addresses).
-# Tag a hit as an extra @gow2 on the tagged function, unless the dup is still referenced as fn_<addr> (then wire it first).
 import os, re, sys, struct
 sys.path.insert(0, 'F:/gowc_pc/tools')
 from ps3elf import Elf
@@ -21,7 +16,7 @@ for l in open(ROOT + '/work/gow2/functions.tsv').readlines()[1:]:
     r = l.split('\t'); fun[int(r[0], 16)] = int(r[2])
 e = Elf(ROOT + '/work/bin/GOW2.elf')
 TOCMODE = '--toc' in sys.argv
-TOC = 0x541128   # GOW2's r2 (one TOC)
+TOC = 0x541128
 def norm(a, n):
     b = e.read(a, n)
     out = []

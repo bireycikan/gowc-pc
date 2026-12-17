@@ -1,7 +1,4 @@
 {
-  // Attach to an already-running GOW1 instance in gameplay, pause it, record
-  // Kratos's starting position, hold left-stick up for 60 stepped ticks, verify
-  // hero_pos moved, and resume cleanly in finally.
   "name": "gow1 step walk",
   "description": "Attach to running gow1 in gameplay, pause, step 60 ticks holding ls_up, verify hero_pos changed, and resume.",
   "game": "gow1",

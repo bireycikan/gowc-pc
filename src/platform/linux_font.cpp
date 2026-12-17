@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - Linux PC feature (no PS3 counterpart):
-// Font rasterizer for pc_ui.cpp and pc_icons.cpp using stb_truetype (replaces Win32 GDI).
 #ifndef _WIN32
 
 #include "platform/linux_font.h"
@@ -48,7 +46,6 @@ bool load_ttf_file(const fs::path& p, FontData& out) {
     stbtt_fontinfo info{};
     if (!stbtt_InitFont(&info, buf.data(), off)) return false;
     out.bytes = std::move(buf);
-    // Re-init info against the moved buffer's data pointer
     stbtt_InitFont(&out.info, out.bytes.data(), off);
     stbtt_GetFontVMetrics(&out.info, &out.ascent, &out.descent, &out.line_gap);
     out.ok = true;
@@ -92,7 +89,6 @@ const FontData& font() {
         for (const auto& p : cands) {
             if (load_ttf_file(p, d)) return d;
         }
-        // Fallback scan of /usr/share/fonts for any Bold TTF
         std::error_code ec;
         if (fs::is_directory("/usr/share/fonts", ec)) {
             fs::path any_bold, any_ttf;
@@ -117,7 +113,7 @@ const FontData& font() {
 
 std::mutex g_stb_lock;
 
-}  // namespace
+}
 
 bool rasterize_glyph(int codepoint, int em, int& w, int& h, int& ox, int& base, float& adv,
                      std::vector<uint8_t>& cov) {
@@ -168,7 +164,6 @@ bool rasterize_text(const std::string& s, float cap, int& w, int& h, int& x0, in
     const float em = std::max(8.0f, cap / 0.69f);
     const float scale = stbtt_ScaleForMappingEmToPixels(&fd.info, em);
 
-    // Measure total run width and glyph boxes
     struct Item {
         int cp;
         float x;
@@ -240,6 +235,6 @@ bool rasterize_text(const std::string& s, float cap, int& w, int& h, int& x0, in
     return x1 >= x0;
 }
 
-}  // namespace gowc::platform::linux_font
+}
 
 #endif

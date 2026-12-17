@@ -1,16 +1,3 @@
-"""Saved game snapshots for the agent harness.
-
-Each snapshot is the game's own full PS3 save-data image (DATA*.BIN format: 80 KiB / magic 0xcafebad1 for
-GOW1; 40 KiB / magic 0xcafebad4 for GOW2, including its trailing additive checksum) stored alongside a small
-JSON sidecar under ``build/harness/snapshots/<game>/``:
-
-  build/harness/snapshots/<game>/<name>.bin   — raw save-data image
-  build/harness/snapshots/<game>/<name>.json  — sidecar (game, level, hero_pos, hero_stats, saved_at, notes)
-
-Saving runs ``snapshot_save`` on the game thread via ``game_save_to`` / ``game_save_to2``. Loading runs
-``snapshot_load`` via the game's loaded-save restore path (``g_0053b124 = 1`` in GOW1, ``g_00577e1c = 1`` in
-GOW2) directly from either the title menu or mid-play, then waits until the game reports ready.
-"""
 from __future__ import annotations
 
 import datetime
@@ -35,7 +22,6 @@ def _repo_root() -> Path:
 
 
 def snapshots_root(root: str | os.PathLike[str] | None = None) -> Path:
-    """Return the root directory for stored snapshots (default: <repo>/build/harness/snapshots)."""
     if root is not None:
         return Path(os.path.expanduser(str(root))).resolve()
     env = os.environ.get("GOWC_HARNESS_SNAPSHOTS", "").strip()
@@ -45,7 +31,6 @@ def snapshots_root(root: str | os.PathLike[str] | None = None) -> Path:
 
 
 def validate_name(name: str) -> str:
-    """Validate and return a safe snapshot name (no path separators or traversal)."""
     if not isinstance(name, str) or not name.strip():
         raise HarnessError("snapshot name must be a non-empty string")
     cleaned = name.strip()
@@ -66,7 +51,6 @@ def validate_game(game: str) -> str:
 
 
 def detect_game(client: HarnessClient, game: str | None = None) -> str:
-    """Resolve game name from explicit override or live harness info."""
     if game is not None:
         return validate_game(game)
     info = client.request("info")
@@ -82,7 +66,6 @@ def snapshot_paths(
     *,
     root: str | os.PathLike[str] | None = None,
 ) -> tuple[Path, Path]:
-    """Return (bin_path, meta_path) for a snapshot."""
     nm = validate_name(name)
     gm = validate_game(game)
     folder = snapshots_root(root) / gm
@@ -90,7 +73,6 @@ def snapshot_paths(
 
 
 def _extract_hero_stats(game: str, state: dict[str, Any]) -> dict[str, Any]:
-    """Extract a concise, game-appropriate hero stats dictionary from a game_state reply."""
     stats: dict[str, Any] = {}
     common = (
         ("health", "hero_health"),
@@ -168,7 +150,6 @@ def save_snapshot(
     root: str | os.PathLike[str] | None = None,
     faithful: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Capture the running game's full save-data snapshot and write its JSON sidecar."""
     nm = validate_name(name)
     gm = detect_game(client, game)
     bin_path, meta_path = snapshot_paths(nm, gm, root=root)
@@ -231,7 +212,6 @@ def load_snapshot(
     root: str | os.PathLike[str] | None = None,
     until: str = _goto.DEFAULT_UNTIL,
 ) -> dict[str, Any]:
-    """Restore a saved snapshot on the running game, wait until ready, optionally warp and shoot."""
     nm = validate_name(name)
     t0 = time.monotonic()
 
@@ -256,8 +236,6 @@ def load_snapshot(
     meta = _read_sidecar(meta_path)
     load_reply = client.request("snapshot_load", path=paths.to_game_path(str(bin_path)))
 
-    # snapshot_load runs on kGameThread and transitions flow_state out of 11 (to 6 or 9) before replying,
-    # so polling wait_ready(level=None) waits until the restore completes and the game re-enters ready/playable play.
     state = _goto.wait_ready(client, timeout=timeout, level=None, until=until)
     load_s = round(time.monotonic() - t0, 2)
 
@@ -311,7 +289,6 @@ def list_snapshots(
     game: str | None = None,
     root: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
-    """List saved snapshots on disk (does not require a running game)."""
     base = snapshots_root(root)
     games: list[str]
     if game is not None:
@@ -368,7 +345,6 @@ def delete_snapshot(
     game: str | None = None,
     root: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
-    """Delete a snapshot (.bin and .json sidecar) from disk."""
     nm = validate_name(name)
     base = snapshots_root(root)
     if game is not None:

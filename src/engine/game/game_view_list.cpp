@@ -1,12 +1,9 @@
-// SuperMedo God of War Collection PC - decompiled GOW1/GOW2: the game view onto the viewport list (moved from
-// src/gow1/game/game_view.cpp; both games share the code). GameView (0x28 bytes) is defined in
-// game_view.cpp (GOW1) and src/gow2/game/game_view2.cpp (GOW2): +8 its view, +0x24 the listed flag.
 #include "gow1/mem/frame_arena.h"
 #include "gow1/mem/heap.h"
 #include "gow1/render/render_cmd.h"
 
 extern "C" {
-extern gowc::u8 g_006a0fe4[];   // the viewport list head {next, prev}
+extern gowc::u8 g_006a0fe4[];
 }
 
 namespace gowc::game {
@@ -14,7 +11,6 @@ namespace gowc::game {
 struct GameView;
 
 namespace {
-// arena command B (game_view.cpp ArenaCmdB): a render command with a small double arena
 struct ArenaCmdB : render::RenderCmd {
     bep<mem::DoubleArena> arena;   // 0x18
 };
@@ -25,9 +21,9 @@ struct ViewLink {
     bep<ViewLink> prev;   // 0x04
     bep<void> view;       // 0x08
 };
-}  // namespace
+}
 
-// @gow1 00143b44 @gow2 00235d90  the view on the front of the viewport list, once
+// @gow1 00143b44 @gow2 00235d90
 void game_view_list(GameView* g) {
     auto* raw = reinterpret_cast<u8*>(g);
     auto& listed = *reinterpret_cast<be<u32>*>(raw + 0x24);
@@ -44,7 +40,7 @@ void game_view_list(GameView* g) {
     listed = 1;
 }
 
-// @gow1 0014435c @gow2 0023662c  the view off the viewport list, once (moved from gow1/game/game_view.cpp)
+// @gow1 0014435c @gow2 0023662c
 void game_view_unlist(GameView* g) {
     auto* raw = reinterpret_cast<u8*>(g);
     auto& listed = *reinterpret_cast<be<u32>*>(raw + 0x24);
@@ -71,7 +67,7 @@ void game_view_unlist(GameView* g) {
     listed = 0;
 }
 
-// @gow1 00381c74 @gow2 00418cd0  its arena destroyed, then the base table
+// @gow1 00381c74 @gow2 00418cd0
 void arena_cmd_b_dtor(render::RenderCmd* self) {
     auto* c = static_cast<ArenaCmdB*>(self);
     mem::DoubleArena* a = c->arena.get();
@@ -84,4 +80,4 @@ void arena_cmd_b_destroy(render::RenderCmd* self) {
     mem::free(self);
 }
 
-}  // namespace gowc::game
+}

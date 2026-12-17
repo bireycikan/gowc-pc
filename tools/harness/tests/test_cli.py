@@ -1,4 +1,3 @@
-"""Unit tests for gowc_harness.cli and launcher script."""
 from __future__ import annotations
 
 import contextlib
@@ -49,7 +48,6 @@ class TestCLI(unittest.TestCase):
         self.assertTrue(data["ok"])
         self.assertTrue(data["pong"])
 
-        # Global options also work after the subcommand.
         rc, out, _ = self._run(["info", "--port", str(self.game.port), "--pretty"], include_port=False)
         self.assertEqual(rc, 0)
         self.assertIn("\n  ", out)
@@ -106,7 +104,6 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(data["value"], "FSR")
 
-        # Bad key=value -> exit 2 + JSON error
         rc, err_data, stderr = self._run_json(["raw", "ping", "no_equals"])
         self.assertEqual(rc, 2)
         self.assertFalse(err_data["ok"])
@@ -114,7 +111,6 @@ class TestCLI(unittest.TestCase):
 
     def test_shot_bmp_and_png_fallback_and_conversion(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            # 1. Explicit --bmp
             bmp_out = os.path.join(tmp, "explicit.bmp")
             rc, data, _ = self._run_json(["shot", "-o", bmp_out, "--bmp"])
             self.assertEqual(rc, 0)
@@ -123,7 +119,6 @@ class TestCLI(unittest.TestCase):
             with open(bmp_out, "rb") as fh:
                 self.assertEqual(fh.read(2), b"BM")
 
-            # 2. Missing png.py -> falls back cleanly to BMP with note
             png_wanted = os.path.join(tmp, "fallback.png")
             with mock.patch.dict(sys.modules, {"gowc_harness.png": None}):
                 rc, data, _ = self._run_json(["shot", "-o", png_wanted])
@@ -135,7 +130,6 @@ class TestCLI(unittest.TestCase):
             with open(data["path"], "rb") as fh:
                 self.assertEqual(fh.read(2), b"BM")
 
-            # 3. Present png.py -> converts and removes temporary BMP
             png_target = os.path.join(tmp, "converted.png")
             fake_png = types.ModuleType("gowc_harness.png")
             seen_bmps: list[str] = []
@@ -148,7 +142,7 @@ class TestCLI(unittest.TestCase):
                     fh.write(b"\x89PNG\r\n\x1a\nfake")
                 return out_p
 
-            fake_png.bmp_to_png = _fake_bmp_to_png  # type: ignore[attr-defined]
+            fake_png.bmp_to_png = _fake_bmp_to_png
             with mock.patch.dict(sys.modules, {"gowc_harness.png": fake_png}):
                 rc, data, _ = self._run_json(["shot", "-o", png_target])
             self.assertEqual(rc, 0)
@@ -158,7 +152,6 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(len(seen_bmps), 1)
             self.assertFalse(os.path.exists(seen_bmps[0]))
 
-            # 4. If real png.py is installed, verify end-to-end conversion too.
             real_png = cli._try_import("png")
             if real_png is not None:
                 real_png_out = os.path.join(tmp, "real_converted.png")
@@ -171,7 +164,6 @@ class TestCLI(unittest.TestCase):
                 self.assertFalse(os.path.exists(real_png_out + ".tmp.bmp"))
 
     def test_press_hold_release_pad_tap_input_mode(self) -> None:
-        # Pure tap compiler check
         script, total = cli.compile_tap_sequence(
             ["cross wait:30 square,triangle:10 ls_up:120"]
         )
@@ -301,7 +293,6 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(data["ret"], 12)
 
-        # Symbol name resolution via mocked symbols module
         fake_symbols = types.ModuleType("gowc_harness.symbols")
 
         class _FakeTable:
@@ -314,7 +305,7 @@ class TestCLI(unittest.TestCase):
             def nearest(self, a: int):
                 return ("g_hero_hp", a - (MEM_BASE + 256)) if a >= MEM_BASE + 256 else None
 
-        fake_symbols.load = lambda exe_path: _FakeTable()  # type: ignore[attr-defined]
+        fake_symbols.load = lambda exe_path: _FakeTable()
         with mock.patch.dict(sys.modules, {"gowc_harness.symbols": fake_symbols}):
             rc, data, _ = self._run_json(["poke", "g_hero_hp", "f32", "99.5"])
             self.assertEqual(rc, 0)
@@ -336,7 +327,6 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(data["offset"], 4)
 
     def test_sibling_delegates_and_missing_module_exit_code_2(self) -> None:
-        # Missing module -> exit code 2, JSON error on stdout, one-line stderr.
         with mock.patch.dict(sys.modules, {"gowc_harness.runner": None}):
             rc, data, err = self._run_json(["running"])
             self.assertEqual(rc, 2)
@@ -344,18 +334,17 @@ class TestCLI(unittest.TestCase):
             self.assertIn("runner", data["error"])
             self.assertEqual(len(err.strip().splitlines()), 1)
 
-        # Mocked runner & scenario delegates
         fake_runner = types.ModuleType("gowc_harness.runner")
-        fake_runner.build = lambda targets=("gow1",), jobs=None, verbose=False: 0  # type: ignore[attr-defined]
+        fake_runner.build = lambda targets=("gow1",), jobs=None, verbose=False: 0
         launch_calls: list[dict] = []
 
         def _fake_launch(**kw):
             launch_calls.append(kw)
             return {"pid": 4242, "port": kw["port"], "game": kw["game"]}
 
-        fake_runner.launch = _fake_launch  # type: ignore[attr-defined]
-        fake_runner.stop = lambda port=28771, force=False: True  # type: ignore[attr-defined]
-        fake_runner.running = lambda port=28771: {"pid": 4242, "port": port, "game": "gow1"}  # type: ignore[attr-defined]
+        fake_runner.launch = _fake_launch
+        fake_runner.stop = lambda port=28771, force=False: True
+        fake_runner.running = lambda port=28771: {"pid": 4242, "port": port, "game": "gow1"}
 
         with mock.patch.dict(sys.modules, {"gowc_harness.runner": fake_runner}):
             rc, data, _ = self._run_json(["build", "gow1", "gow2"])
@@ -386,7 +375,7 @@ class TestCLI(unittest.TestCase):
             client.ping()
             return path.endswith("pass.json")
 
-        fake_scenario.run_file = _fake_run_file  # type: ignore[attr-defined]
+        fake_scenario.run_file = _fake_run_file
         with mock.patch.dict(sys.modules, {"gowc_harness.scenario": fake_scenario}):
             rc, data, err = self._run_json(["run", "pass.json"])
             self.assertEqual(rc, 0)
@@ -401,14 +390,12 @@ class TestCLI(unittest.TestCase):
     def test_env_catalog_present_and_absent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = cli.Path(tmp)
-            # Absent catalog tolerated cleanly
             with mock.patch.object(cli, "_harness_dir", return_value=tmp_path):
                 rc, data, _ = self._run_json(["env"])
                 self.assertEqual(rc, 0)
                 self.assertEqual(data["entries"], [])
                 self.assertIn("note", data)
 
-            # Present catalog + --grep filter
             catalog = [
                 {"name": "GOWC_GOD", "description": "Keep Kratos invincible"},
                 {"name": "GOWC_HEADLESS", "description": "Run with null backend"},
@@ -423,19 +410,16 @@ class TestCLI(unittest.TestCase):
                 self.assertEqual(data["entries"][0]["name"], "GOWC_HEADLESS")
 
     def test_error_paths_and_quit(self) -> None:
-        # Unknown protocol command -> exit 1
         rc, data, err = self._run_json(["raw", "does_not_exist"])
         self.assertEqual(rc, 1)
         self.assertFalse(data["ok"])
         self.assertIn("unknown command", data["error"])
         self.assertTrue(err.strip())
 
-        # Missing subcommand -> exit 2
         rc, data, _ = self._run_json([], include_port=False)
         self.assertEqual(rc, 2)
         self.assertFalse(data["ok"])
 
-        # Quit stops the server cleanly
         rc, data, _ = self._run_json(["quit"])
         self.assertEqual(rc, 0)
         self.assertTrue(data["ok"])
@@ -464,7 +448,6 @@ class TestCLI(unittest.TestCase):
         self.assertTrue(json.loads(res.stdout)["pong"])
 
     def test_build_redirects_child_subprocess_stdout_to_stderr(self) -> None:
-        # Finding #3: real child subprocess printing to fd 1 during `build` must not corrupt JSON stdout.
         script = (
             "import subprocess, sys, types\n"
             f"sys.path.insert(0, {_HARNESS_DIR!r})\n"
@@ -490,7 +473,6 @@ class TestCLI(unittest.TestCase):
         self.assertIn("[1/10] Building foo.cpp.obj", res.stderr)
 
     def test_run_does_not_connect_eagerly_before_scenario(self) -> None:
-        # Finding #5: `run` must pass an unconnected client so scenarios with a launch block work.
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind(("127.0.0.1", 0))
             free_port = s.getsockname()[1]
@@ -503,7 +485,7 @@ class TestCLI(unittest.TestCase):
             self.assertIsNone(client._sock)
             return True
 
-        fake_scenario.run_file = _fake_run_file  # type: ignore[attr-defined]
+        fake_scenario.run_file = _fake_run_file
         with mock.patch.dict(sys.modules, {"gowc_harness.scenario": fake_scenario}):
             rc, data, _ = self._run_json(
                 ["--port", str(free_port), "run", "launch_scen.json"],
@@ -514,7 +496,6 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(len(seen_clients), 1)
 
     def test_symbol_offset_resolution_and_single_table_load_per_invocation(self) -> None:
-        # Finding #6: symbol+offset / symbol-offset / addr+offset and single PE load per CLI call.
         load_count = 0
         fake_symbols = types.ModuleType("gowc_harness.symbols")
 
@@ -536,9 +517,8 @@ class TestCLI(unittest.TestCase):
             load_count += 1
             return _FakeTable()
 
-        fake_symbols.load = _load  # type: ignore[attr-defined]
+        fake_symbols.load = _load
         with mock.patch.dict(sys.modules, {"gowc_harness.symbols": fake_symbols}):
-            # Poke ptr with 3 symbolic expressions -> table loaded ONCE.
             load_count = 0
             rc, data, _ = self._run_json(
                 ["poke", "g_hero_hp+0x4", "ptr", "g_hero_hp+0x10", "ns::fn_target-8"]
@@ -555,7 +535,6 @@ class TestCLI(unittest.TestCase):
             )
             self.assertEqual(load_count, 1)
 
-            # Numeric base+offset -> table NEVER loaded.
             load_count = 0
             rc, data, _ = self._run_json(
                 ["peek", f"0x{MEM_BASE + 256:08x}+0x4", "ptr"]
@@ -564,7 +543,6 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(data["values"], [f"0x{MEM_BASE + 256 + 0x10:08x}"])
             self.assertEqual(load_count, 0)
 
-            # Call with symbolic addr and symbolic args -> table loaded ONCE.
             load_count = 0
             rc, data, _ = self._run_json(
                 ["call", "ns::fn_target+4", "g_hero_hp+8", "ns::fn_target-4", "--ret", "u32"]
@@ -573,14 +551,13 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(load_count, 1)
 
     def test_press_and_tap_wait_work_while_paused(self) -> None:
-        # Finding #7: press --wait and tap --wait advance via step when paused.
         rc, p, _ = self._run_json(["pause"])
         self.assertEqual(rc, 0)
         t0 = p["tick"]
 
         rc, data, _ = self._run_json(["press", "cross", "--ticks", "4", "--wait"])
         self.assertEqual(rc, 0, data)
-        self.assertEqual(data["tick"], t0 + 6)  # ticks + 2
+        self.assertEqual(data["tick"], t0 + 6)
         self.assertTrue(data["parked"])
         self.assertTrue(self.game.pad_scripts[-1]["append"])
 
@@ -590,7 +567,6 @@ class TestCLI(unittest.TestCase):
         self.assertTrue(data2["parked"])
 
     def test_shot_cleans_temp_bmp_on_conversion_failure(self) -> None:
-        # Finding #17: corrupt BMP / conversion error must not leak <out>.tmp.bmp.
         with tempfile.TemporaryDirectory() as tmp:
             png_target = os.path.join(tmp, "shot.png")
             fake_png = types.ModuleType("gowc_harness.png")
@@ -598,7 +574,7 @@ class TestCLI(unittest.TestCase):
             def _boom(bmp_path: str, png_path: str | None = None) -> str:
                 raise ValueError("corrupt BMP")
 
-            fake_png.bmp_to_png = _boom  # type: ignore[attr-defined]
+            fake_png.bmp_to_png = _boom
             with mock.patch.dict(sys.modules, {"gowc_harness.png": fake_png}):
                 rc, data, _ = self._run_json(["shot", "-o", png_target])
             self.assertEqual(rc, 1)
@@ -607,7 +583,6 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(os.listdir(tmp), [])
 
     def test_sym_find_rejects_non_positive_limit(self) -> None:
-        # Finding #22: --limit -1 or 0 must fail with usage error (exit 2).
         for bad in ("-1", "0"):
             rc, data, _ = self._run_json(["sym", "--find", "hero", "--limit", bad])
             self.assertEqual(rc, 2)

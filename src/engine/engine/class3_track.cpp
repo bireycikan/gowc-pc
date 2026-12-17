@@ -1,6 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled, shared by GOW1 and GOW2: a class 3 (animation) channel's tracks:
-// a track found or added for frame data and bound to it; the channels' trivial slots; class3_channel_init. Moved from src/gow1/engine/world_class.cpp;
-// class3_channel_apply (world_class.cpp) and class3_pose_channel_apply (model.cpp) moved.
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -12,12 +9,9 @@
 namespace gowc::engine {
 
 using C3ChFn = void (*)();
-// the plain channel's vtable (the one class3_channel_init gives): GOW1 0x4d4120 in src/gow1/engine/world_class.cpp,
-// GOW2 0x514e28 in src/gow2/engine/class3_level2.cpp
 extern const C3ChFn class3_channel_base_vt[];
 
 namespace {
-// tracks hang off a channel's ring at +0x18 and evaluators off a track's ring at +0xc, linked at +4 (0 stays 0)
 u8* class3_obj_of(u32 link) { return link ? ptr<u8>(link - 4) : nullptr; }
 u32 class3_link_of(u8* o) { return o ? addr_of(o) + 4 : 0; }
 u8* class3_first(u8* head) { return class3_obj_of(u32(*reinterpret_cast<be<u32>*>(head))); }
@@ -45,7 +39,7 @@ void class3_insert_before(ObjLink* at, u8* obj) {
     at->prev = link;
     if (prev) prev->next = link;
 }
-}  // namespace
+}
 
 // @gow1 0011f5a0 @gow2 00210488
 void* class3_channel_add_track(u8* ch, u32 flags) {
@@ -105,7 +99,7 @@ u32 c3ch_kind_3(void*) { return 3; }
 // @gow1 00373a90 @gow2 004057e0
 u32 c3ch_kind_5(void*) { return 5; }
 
-// @gow1 00373b54 @gow2 00405814 @gow2 00405838 @gow2 00405858 @gow2 0040586c @gow2 00405878 @gow2 00405894 @gow2 004058a4 @gow2 004214a4 @gow2 00428c0c  @gow1 00373b1c  @gow1 00373b44  @gow1 00373b08  @gow1 00373ae8  @gow1 00373ac4  @gow1 00373b28
+// @gow1 00373b54 @gow2 00405814 @gow2 00405838 @gow2 00405858 @gow2 0040586c @gow2 00405878 @gow2 00405894 @gow2 004058a4 @gow2 004214a4 @gow2 00428c0c @gow1 00373b1c @gow1 00373b44 @gow1 00373b08 @gow1 00373ae8 @gow1 00373ac4 @gow1 00373b28
 u32 c3ch_kind_6(void*) { return 6; }
 
 // @gow1 00373a88 @gow2 004057d8
@@ -183,8 +177,7 @@ void class3_channel_apply(u8* ch) {
     }
 }
 
-// @gow1 00127ba0 @gow2 0021934c  slot 3: the evaluators, then (with a model) the bind pose into the local joints and a new
-// transform stamp; without one, the single-joint matrix from angles, scale and position
+// @gow1 00127ba0 @gow2 0021934c
 void class3_pose_channel_apply(u8* ch) {
     class3_channel_apply(ch);
     auto w = [ch](u32 off) -> u32 { return *reinterpret_cast<be<u32>*>(ch + off); };
@@ -219,18 +212,12 @@ u32 class3_channel_eval_count(u8* ch) {
     return n;
 }
 
-// @gow1 00134800 @gow2 0022750c  an evaluator for `clip` made by the track (its slot 0x08), linked into the track's ring
-// before the first one keyed `key` or lower (so the ring stays sorted from the highest key down, equal keys
-// newest first), counted (+0x18) and keyed (its +0x18).
-// (Fixed 2026-12-09, issue #4: this walked on while the key was <= `key`, the opposite of the PS3's
-// `cmpw key_at_pos, key; ble insert` at 0x134878 / 0x227584, so every blend track had its clips in reverse: the
-// hero's walk / run blend took run, walk and slow walk for its three turn clips and never played the walk.)
+// @gow1 00134800 @gow2 0022750c
 u8* class3_track_add_eval(u8* t, u8* clip, u32 mode, s32 key) {
     u8* e = vcall<u8*>(t, 2, clip, mode);
     u8* head = t + 0xc;
     u8* pos = class3_first(head);
     while (pos && head != pos + 4 && s32(*reinterpret_cast<be<s32>*>(pos + 0x18)) > key) pos = class3_next(pos);
-    // (a null link is never met: the ring always comes back to the head)
     u8* at = pos ? pos + 4 : nullptr;
     const u32 node = class3_link_of(e);
     auto* n = ptr<be<u32>>(node);
@@ -273,7 +260,7 @@ void class3_track_fade_stop(u8* t) {
     *f = u32(*f) & ~0x90u;
 }
 
-// @gow1 00134914 @gow2 00227290  every evaluator of a track gets the blend rate
+// @gow1 00134914 @gow2 00227290
 void class3_track_set_rate(u8* t, f32 rate) {
     u8* head = t + 0xc;
     for (u8* e = class3_first(head); class3_link_of(e) != addr_of(head); e = class3_next(e))
@@ -337,26 +324,17 @@ namespace {
 u32 c3w(u8* o, u32 off) { return *reinterpret_cast<be<u32>*>(o + off); }
 f32 c3f(u8* o, u32 off) { return f32(*reinterpret_cast<be<f32>*>(o + off)); }
 u32 c3at(u32 table, u32 i) { return *ptr<be<u32>>(table + i * 4); }
-// fctiwz: truncation toward 0, saturating (NaN gives the minimum)
 s32 c3_to_s32(f32 v) {
     if (std::isnan(v)) return INT32_MIN;
     if (v >= 2147483648.0f) return INT32_MAX;
     if (v < -2147483648.0f) return INT32_MIN;
     return s32(v);
 }
-// a mask group's lowest set bit (31 - cntlzw)
 u32 morph_bit(u32 low) { return 31 - u32(std::countl_zero(low)); }
-// a weighted 18.14 delta as a 16-bit step (mullw then srawi)
 u16 morph_step(s32 wt, s32 delta, u32 shift) { return u16(s32(u32(wt) * u32(delta >> 14)) >> shift); }
 
-}  // namespace
+}
 
-// (moved from src/gow1/engine/world_class.cpp)
-// Channel slot 2, the output pass: every masked value is reset to its rest value, then each evaluator of
-// each track (a track's evaluators last to first) adds its weight (+0x1c * +0x20 * +0x28, 10-bit fixed
-// point) times its 18.14 delta: scalars at >> 12, normals at >> 13, each normal then scaled back to
-// length 127. The values are little-endian halfwords (the PS3 byte-swaps them around the add; the port
-// reads them natively).
 // @gow1 00136bcc @gow2 00229358
 void morph_channel_apply(u8* ch) {
     if (const u32 fn = c3w(ch, 0x110)) {
@@ -369,7 +347,7 @@ void morph_channel_apply(u8* ch) {
     for (u32 i = 0; i < u32(w[9]); ++i) {
         const be<u16>* m = masks + i * 0x3e;
         const s32 split = s32(c3w(ch, 0x12c + i * 4));
-        const u32 total = (c3at(sizes, i) >> 4) + 1;   // the list's mask halfwords
+        const u32 total = (c3at(sizes, i) >> 4) + 1;
         const u32 scalars = split < 0 ? total : u32(split);
         const auto* rest = ptr<u16>(c3at(w[0x1b], i));
         auto* out = ptr<u16>(c3at(w[0x1c], i));
@@ -398,7 +376,7 @@ void morph_channel_apply(u8* ch) {
             for (u32 i = 0; i < u32(w[9]); ++i) {
                 const be<u16>* m = masks + i * 0x3e;
                 const s32 split = s32(c3w(ch, 0x12c + i * 4));
-                const u32 total = (c3at(sizes, i) >> 4) + 1;   // the list's mask halfwords
+                const u32 total = (c3at(sizes, i) >> 4) + 1;
                 const u32 scalars = split < 0 ? total : u32(split);
                 const auto* d = ptr<be<s32>>(c3at(deltas, i));
                 auto* out = ptr<u16>(c3at(w[0x1c], i));
@@ -431,4 +409,4 @@ void morph_channel_apply(u8* ch) {
     }
 }
 
-}  // namespace gowc::engine
+}

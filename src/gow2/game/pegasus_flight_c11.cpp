@@ -1,5 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the Pegasus flight's steps, the screen
-// object's (camera_object2.cpp) flight state. Each checked against the asm.
 #include <cmath>
 
 #include "gowc/types.h"
@@ -10,13 +8,9 @@ namespace {
 be<u32>& w(void* base, u32 off) { return *reinterpret_cast<be<u32>*>(static_cast<u8*>(base) + off); }
 be<f32>& f(void* base, u32 off) { return *reinterpret_cast<be<f32>*>(static_cast<u8*>(base) + off); }
 u8* p8(u32 a) { return ptr<u8>(a); }
-}  // namespace
+}
 
-// @gow2 0012392c  the flight's edge push (not while the screen's +0x68c bit 4 is up): the place (the state's +0 plus
-// its +0x30) past the edge zone (its distance from the centre over +0x50 less 16 x the record's (+0x40) +8) has the
-// part of the velocity (+0x10) and of the steer (+0x20) going outward taken off, scaled by how deep it is in the zone
-// (k = 1 - (+0x50 - distance) / the zone; the steer by k squared), their w then 0; with the velocity also the
-// screen's +0x664 / +0x668 moved by k x the outward part of -0.05 x the state's +0x4c / +0x48
+// @gow2 0012392c
 void peg_flight_edge_push_c11(u8* so, u8* st) {
     const f32 y = f32(f(st, 4)) + f32(f(st, 0x34));
     const f32 z = f32(f(st, 8)) + f32(f(st, 0x38));
@@ -52,4 +46,4 @@ void peg_flight_edge_push_c11(u8* so, u8* st) {
     }
 }
 
-}  // namespace gowc::game
+}

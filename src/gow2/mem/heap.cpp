@@ -1,10 +1,3 @@
-// SuperMedo God of War Collection PC - decompiled GOW2: the memory manager GOW2 rewrote (see
-// src/engine/mem/heap.h; the code both games share is in src/engine/mem/heap.cpp).
-//
-// GOW2's block header: size in words (26 bits) | pad << 26 (5 bits) | 0x80000000 (used); free blocks hold the
-// bare size; heaps are framed by marker words 0x80000001. No handle tables: the free block list starts right
-// after the heap's 0x30-byte header. Pools keep their free list at +4 and can count the elements of their
-// extra chunks (pool_alloc_counted), so empty chunks can be given back (pool_trim).
 #include <cstring>
 
 #include "engine/mem/heap.h"
@@ -15,11 +8,10 @@ namespace gowc::mem {
 
 namespace {
 
-using W = be<u32>;   // a heap word
+using W = be<u32>;
 
 inline W* word(u32 addr) { return ptr<W>(addr); }
 inline u32 A(const void* p) { return addr_of(p); }
-// PPC divwu by zero: the games never pass align 0, keep the remainder well defined
 inline u32 rem(u32 a, u32 b) { return b ? a % b : a; }
 
 void unlink(FreeBlock* b) {
@@ -29,7 +21,6 @@ void unlink(FreeBlock* b) {
     next->prev = prev;
 }
 
-// elements count..1 of a new chunk, linked through their first word; the last one gets tail
 W* link_elements(u32 first, u32 count, u32 elem_size, u32 tail) {
     u32 stride = elem_size & ~3u;
     for (u32 i = 0; i + 1 < count; i++) *word(first + i * stride) = first + (i + 1) * stride;
@@ -38,9 +29,8 @@ W* link_elements(u32 first, u32 count, u32 elem_size, u32 tail) {
     return last;
 }
 
-}  // namespace
+}
 
-// The heap header is 0x2c bytes (no handle table); the low marker follows, then one free block.
 // @gow2 00263484
 Heap* heap_create(void* mem, u32 size, const char* name, u32, u32) {
     Heap* h = static_cast<Heap*>(mem);
@@ -67,7 +57,6 @@ Heap* heap_create(void* mem, u32 size, const char* name, u32, u32) {
     blk->prev = reinterpret_cast<FreeBlock*>(h);
     blk->next = reinterpret_cast<FreeBlock*>(h);
 
-    // the new heap becomes the current one (replacing the top of the stack)
     s32 sp = g_mem.sp;
     if (s32(g_mem.sp_empty) != sp) sp++;
     g_mem.sp = sp - 1;
@@ -81,7 +70,6 @@ Heap* heap_create(void* mem, u32 size, const char* name, u32, u32) {
     return h;
 }
 
-// First fit, lowest address. A pad of 8 words or more stays a free block of its own in front.
 // @gow2 00262c4c
 void* heap_alloc(Heap* h, u32 size, u32 align) {
     if (is_bp_heap(h)) return sdk::mspace_memalign(g_bp_mspace, align, size);   // @gow2-inline 00262c18
@@ -99,15 +87,15 @@ void* heap_alloc(Heap* h, u32 size, u32 align) {
         u32 need = nw + pad;
         if (need > bsz) continue;
         FreeBlock* next = b->next;
-        FreeBlock* prev;     // the free block the allocation's place in the list follows
-        W* w;                // the allocated block
+        FreeBlock* prev;
+        W* w;
         u32 pad_bits, pad_words;
         if (pad < 8) {
             prev = b->prev;
             w = reinterpret_cast<W*>(b);
             pad_bits = pad << kPadShift;
             pad_words = pad;
-        } else {             // the pad words stay free (b keeps its place in the list)
+        } else {
             prev = b;
             w = reinterpret_cast<W*>(b) + pad;
             bsz -= pad;
@@ -117,14 +105,14 @@ void* heap_alloc(Heap* h, u32 size, u32 align) {
             pad_bits = 0;
             pad_words = 0;
         }
-        if (bsz - need < 4) {   // take the whole block
+        if (bsz - need < 4) {
             prev->next = next;
             next->prev = prev;
             u32 hdr = bsz | kUsed | pad_bits;
             w[0] = hdr;
             w[pad_words] = hdr;
             w[bsz - 1] = hdr;
-        } else {                // split; the remainder takes the block's place in the free list
+        } else {
             auto* r = reinterpret_cast<FreeBlock*>(w + need);
             u32 rsz = bsz - need;
             u32 hdr = need | kUsed | pad_bits;
@@ -143,13 +131,11 @@ void* heap_alloc(Heap* h, u32 size, u32 align) {
     return nullptr;
 }
 
-// Highest-addressed free block whose top end fits the (aligned) allocation; allocates from that end.
 // @gow2 0026221c
 void* heap_alloc_top(Heap* h, u32 size, u32 align) {
     u32 nw = ((size + 3) >> 2) + 2;
     if (nw < 4) nw = 4;
     auto* sentinel = reinterpret_cast<FreeBlock*>(h);
-    // block start whose user pointer (start + 4) is aligned, at or below top
     auto aligned_start = [align](u32 top) { return top - (rem(top + 4, align) & ~3u); };
     u32 best = 0;
     for (FreeBlock* b = h->free_next; b != sentinel; b = b->next) {
@@ -164,15 +150,15 @@ void* heap_alloc_top(Heap* h, u32 size, u32 align) {
     FreeBlock* next = fb->next;
     u32 start = aligned_start(best + s * 4 - nw * 4);
     u32 front = u32(s32(start - best) >> 2);
-    FreeBlock* after;   // the free block a remainder above the allocation follows in the list
+    FreeBlock* after;
     u32 pad;
-    if (front > 7) {    // the low part stays free in place
+    if (front > 7) {
         fb->size = front;
         word(best)[front - 1] = front;
         s -= front;
         after = fb;
         pad = 0;
-    } else {            // the whole block; the front words become the pad
+    } else {
         prev->next = next;
         next->prev = prev;
         after = prev;
@@ -180,7 +166,7 @@ void* heap_alloc_top(Heap* h, u32 size, u32 align) {
         pad = front;
     }
     u32 n = s;
-    if (s - pad - nw > 3) {   // words above the allocation become a free block
+    if (s - pad - nw > 3) {
         n = nw + pad;
         u32 rs = s - n;
         auto* r = ptr<FreeBlock>(start + n * 4);
@@ -212,14 +198,14 @@ void free(void* p) {
     W* blk = up - 1 - ((hdr >> kPadShift) & 0x1f);
     W* next = blk + size;
     u32 pf = blk[-1];
-    if (s32(pf) >= 0) {   // merge with the free block below
+    if (s32(pf) >= 0) {
         W* pb = blk - (pf & kSizeMask);
         size += pf & kSizeMask;
         unlink(reinterpret_cast<FreeBlock*>(pb));
         blk = pb;
     }
     u32 nh = *next;
-    if (s32(nh) >= 0) {   // merge with the free block above
+    if (s32(nh) >= 0) {
         size += nh & kSizeMask;
         unlink(reinterpret_cast<FreeBlock*>(next));
     }
@@ -232,7 +218,6 @@ void free(void* p) {
     blk[size - 1] = size;
 }
 
-// usable bytes of a block
 // @gow2 00262448
 u32 block_size(const void* p) {
     u32 hdr = static_cast<const W*>(p)[-1];
@@ -283,7 +268,6 @@ u32 heap_used_blocks(Heap* h) {
     return n;
 }
 
-// Debug walk of the free list and the blocks (its checks were compiled out on PS3).
 // @gow2 002626c4
 void heap_check(Heap* h) {
     Heap* sentinel = h;
@@ -294,8 +278,6 @@ void heap_check(Heap* h) {
     do w += u32(*w) & kSizeMask;
     while (u32(*w) != kMarker);
 }
-
-// ---- pools
 
 // @gow2 0026328c
 Pool* pool_create(Heap* h, u32 elem_size, u32 count, u16 grow, u32 align) {
@@ -344,12 +326,10 @@ void pool_free(Pool* p, void* e) {
     p->free = static_cast<W*>(e);
 }
 
-// Counted mode: extra chunk = {elements in use, free list, next chunk}, appended at the end of the chain.
-// from_top: take the chunk from the top of the heap; min_free: fail rather than leave the heap with less.
 // @gow2 00262f24
 void* pool_alloc_counted(Pool* p, bool from_top, u32 min_free) {
     p->magic = u32(p->magic) | 1;
-    W* c = reinterpret_cast<W*>(p);   // the pool itself or a chunk: [1] is the free list either way
+    W* c = reinterpret_cast<W*>(p);
     if (!p->free) {
         W* last = c;
         for (c = p->chunks; c; c = word(c[2])) {
@@ -391,7 +371,6 @@ void pool_free_counted(Pool* p, void* e) {
     if (c != reinterpret_cast<W*>(p)) c[0] = u32(c[0]) - 1;
 }
 
-// gives back the extra chunks with no element in use (counted mode)
 // @gow2 00262b7c
 void pool_trim(Pool* p) {
     W* q = reinterpret_cast<W*>(p);
@@ -418,8 +397,6 @@ void pool_destroy(Pool* p) {
     free(p);
 }
 
-// ---- linear allocators
-
 // @gow2 00262ebc
 Linear* linear_create(Heap* h, u32 size) {
     auto* l = static_cast<Linear*>(heap_alloc(h, size + 0x10, 8));
@@ -430,4 +407,4 @@ Linear* linear_create(Heap* h, u32 size) {
     return l;
 }
 
-}  // namespace gowc::mem
+}
