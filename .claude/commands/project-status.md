@@ -1,5 +1,4 @@
 ---
-name: project-status
 description: Session-start review of God of War Collection PC; reports where the work stands, the state of the tree and the build, and what is open, without changing anything.
 disable-model-invocation: true
 ---

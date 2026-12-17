@@ -1,5 +1,4 @@
 ---
-name: session-handoff
 description: Session-end wrap-up for God of War Collection PC; saves what this session learned where it lasts, brings the docs in step with the code, runs the checks and leaves a report the next session starts from.
 disable-model-invocation: true
 ---

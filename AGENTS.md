@@ -60,6 +60,9 @@ Claude Code reads the same files through the `.claude/skills` link. Git checks t
 where symbolic links are enabled; on Windows that means Developer Mode plus `git config core.symlinks true`.
 Otherwise point your tool at `.agents/skills` directly.
 
+The session-start review and the session-end wrap-up are Claude Code slash commands, `/project-status` and
+`/session-handoff`, in `.claude/commands/`.
+
 ## Extend the harness when it falls short
 
 The harness is meant to grow with the work. If it can't do something your task needs, such as a piece of game state,
