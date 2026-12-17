@@ -56,7 +56,7 @@ release's notes as the model (`gh release view v<last> --json body`):
 - what the port is and that it needs the player's own disc (BCUS98229);
 - for a later release, what changed since the last one, in the player's terms (`git log v<last>..HEAD`);
 - install steps, requirements, what is in the zip, and that FSR and DLSS are not included (unless they are);
-- the known issues from `README.md`, and how to report a bug with the logs;
+- any known issues `README.md` lists ("How far it goes"), and how to report a bug with the logs;
 - the zip's SHA-256 from the build output.
 
 Show the notes to the user.

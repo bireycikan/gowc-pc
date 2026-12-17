@@ -6,8 +6,9 @@ PS3 disc dump, read only.
 
 ## Platform
 
-The games are Windows programs. You build them with MSYS2's CLANG64 toolchain and run them directly. Run
-`tools\harness\gowc-harness.cmd doctor` to see what this machine still needs.
+The games are Windows programs, and the port stays Windows only: no code, build or notes for other platforms. You
+build them with MSYS2's CLANG64 toolchain and run them directly. Run `tools\harness\gowc-harness.cmd doctor` to see
+what this machine still needs.
 
 ## Rules
 
@@ -20,6 +21,10 @@ The games are Windows programs. You build them with MSYS2's CLANG64 toolchain an
   [docs/DECOMP_GUIDE.md](docs/DECOMP_GUIDE.md).
 - **PC-only additions are marked and opt-in.** In decompiled code, mark each one with a single `// PC: <reason>`
   line. They default to off, or to the PS3 behaviour, and change nothing when off.
+- **The launcher holds the settings.** A new PC setting goes into the launcher (`launcher/`), not into a menu in
+  the games.
+- **No icons of our own in the games.** The games show the PS3's button icons whatever the controller; don't add
+  controller-specific or custom icons.
 - **No comments, in any file kind.** Names say what code does. The only comments allowed, all in C++: the PS3
   address tags (`// @gow1 0016670c`, `@gow2`, `@gamesel`, `@lib`, `@sdk`, `@spu`), alone; the PS3 offset after a
   struct field or vtable slot, or the PS3 address after a declaration, alone (`// 0x1c`); and the one-line
