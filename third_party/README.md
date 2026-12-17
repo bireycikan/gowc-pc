@@ -28,3 +28,7 @@ NVIDIA's licence doesn't let me put the SDK in this repo, so DLSS is a build-it-
 3. Configure and build as usual. `gowc_ngx.dll` and `nvngx_dlss.dll` get copied next to the exes.
 
 Read NVIDIA's licence before you hand out a build that has DLSS in it.
+
+## stb_truetype
+
+`stb/stb_truetype.h` (v1.28, Sean Barrett, public domain) draws the PC menus' text on Linux, where there is no GDI.

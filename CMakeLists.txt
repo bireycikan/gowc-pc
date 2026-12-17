@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(gowc_pc CXX)
 # the release version: raise it for every release (the launcher offers a GitHub release whose tag is higher;
-# src/gamesel/updater.h)
+# src/gamesel/updater.h), and the launcher's version in launcher/Cargo.toml with it
 set(GOWC_VERSION "0.1.10")
 # the exe icons (res/*.rc, res/*.ico: tools/make_icons.py)
 if(WIN32)
@@ -135,6 +135,21 @@ if(WIN32)
   endif()
   target_link_options(gamesel PRIVATE ${GOWC_LINK_LOW} -static -Wl,--stack,8388608)
   set_target_properties(gamesel PROPERTIES EXCLUDE_FROM_ALL ON)
+endif()
+
+# launcher: the Windows launcher (launcher/, Rust): picks the disc image and the settings and starts gamesel.exe.
+# Built with cargo when it is installed (`cmake --build build --target launcher`), next to the exes; not part of a
+# plain build. Its settings go to gowc.ini and settings.ini (platform/gowc_ini.h).
+if(WIN32)
+  find_program(GOWC_CARGO cargo)
+  if(GOWC_CARGO)
+    add_custom_target(launcher
+      COMMAND ${GOWC_CARGO} build --release --target-dir ${CMAKE_BINARY_DIR}/launcher-target
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/launcher-target/release/gowc-launcher.exe
+              ${CMAKE_BINARY_DIR}/gowc-launcher.exe
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/launcher   # (cargo reads launcher/.cargo/config.toml from here)
+      USES_TERMINAL VERBATIM)
+  endif()
 endif()
 
 # PC, DLSS / FSR (src/platform/rsx/upscale.h): the upscalers' DLLs beside the exes, loaded at run time

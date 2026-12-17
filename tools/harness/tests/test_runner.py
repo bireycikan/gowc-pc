@@ -520,6 +520,42 @@ class TestPrepareRunDir(_IsolatedHarnessTestCase):
         self.assertIn("WindowWidth=800", settings_path.read_text(encoding="utf-8"))
 
 
+class TestLaunchIni(_IsolatedHarnessTestCase):
+    """launch(ini={...}) adds the launcher's gowc.ini lines (platform/gowc_ini.h) to the run directory's gowc.ini."""
+
+    def test_check_ini_accepts_the_launcher_keys(self) -> None:
+        self.assertEqual(
+            runner.check_ini({"Language": 4, "enter_button": "0", "userdata": "saves/a"}),
+            {"language": "4", "enter_button": "0", "userdata": "saves/a"},
+        )
+        self.assertEqual(runner.check_ini(None), {})
+
+    def test_check_ini_refuses_other_keys_and_outside_folders(self) -> None:
+        for bad in (
+            {"disc": "D:\\x.iso"},
+            {"updates": "on"},
+            {"language": True},
+            {"language": "1\nupdates=on"},
+            {"userdata": "C:\\Users\\me\\saves"},
+            {"userdata": "/home/me/saves"},
+            {"userdata": "..\\..\\saves"},
+            {"userdata": "a/../../b"},
+            {"userdata": ""},
+        ):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                runner.check_ini(bad)
+
+    def test_ini_lines_go_into_gowc_ini(self) -> None:
+        self.cmake_dir.mkdir(parents=True)
+        (self.cmake_dir / "gow1.exe").write_bytes(b"MZfakeexe")
+        rdir, _ = runner._prepare_run_dir("gow1", "/tmp/disc", ini={"language": "4", "enter_button": "0"})
+        text = (rdir / "gowc.ini").read_bytes().decode("utf-8")
+        self.assertTrue(text.endswith("updates=off\r\nlanguage=4\r\nenter_button=0\r\n"), text)
+        # the next launch without ini goes back to the defaults
+        runner._prepare_run_dir("gow1", "/tmp/disc")
+        self.assertNotIn("language=", (rdir / "gowc.ini").read_text(encoding="utf-8"))
+
+
 class TestLaunchSize(_IsolatedHarnessTestCase):
     """launch(size="WxH") sets the off-screen gamescope output and the seeded window size."""
 

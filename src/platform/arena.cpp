@@ -29,8 +29,34 @@ namespace gowc {
 
 static FILE* g_log;
 
+// (PC feature) each exe its own log in the working directory, named after it: gamesel.log, gow1.log, gow2.log (so
+// the game a menu starts doesn't overwrite the menu's log)
+static FILE* open_log() {
+    char name[64] = "gowc";
+#ifdef _WIN32
+    char path[MAX_PATH];
+    const DWORD n = GetModuleFileNameA(nullptr, path, MAX_PATH);
+    if (n > 0 && n < MAX_PATH) {
+#else
+    char path[4096];
+    const ssize_t n = ::readlink("/proc/self/exe", path, sizeof path - 1);
+    if (n > 0) {
+        path[n] = 0;
+#endif
+        const char* base = path;
+        for (const char* c = path; *c; ++c)
+            if (*c == '\\' || *c == '/') base = c + 1;
+        size_t len = 0;
+        while (base[len] && base[len] != '.' && len + 1 < sizeof name) name[len] = base[len], ++len;
+        if (len) name[len] = 0;
+    }
+    char file[80];
+    std::snprintf(file, sizeof file, "%s.log", name);
+    return std::fopen(file, "w");
+}
+
 void log(const char* fmt, ...) {
-    if (!g_log) g_log = std::fopen("gowc.log", "w");
+    if (!g_log) g_log = open_log();
     va_list ap;
     va_start(ap, fmt);
     // PC harness: also feed log lines to the in-memory rings for log_tail and the crash report

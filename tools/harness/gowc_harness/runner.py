@@ -599,7 +599,35 @@ def _set_window_size(settings_ini: Path, size: tuple[int, int]) -> None:
         elif key not in ("windowwidth", "windowheight"):
             out.append(line)
     out.extend(want.values())
-    settings_ini.write_text("\r\n".join(out) + "\r\n", encoding="utf-8")
+    settings_ini.write_bytes(("\r\n".join(out) + "\r\n").encode("utf-8"))   # (bytes: no newline translation)
+
+
+# gowc.ini lines a launch may add (platform/gowc_ini.h: what the launcher sets up). disc= stays the harness's own.
+INI_KEYS = ("language", "enter_button", "userdata")
+
+
+def check_ini(ini: Mapping[str, Any] | None) -> dict[str, str]:
+    """Validate extra gowc.ini lines for a launch ({"language": "4"}); returns them as strings.
+
+    Only INI_KEYS are allowed. userdata= must be a relative path inside the run directory, so a test never
+    writes into the player's own saves.
+    """
+    out: dict[str, str] = {}
+    for key, value in (ini or {}).items():
+        k = str(key).strip().lower()
+        if k not in INI_KEYS:
+            raise ValueError(f"gowc.ini key {key!r} is not allowed (allowed: {', '.join(INI_KEYS)})")
+        if isinstance(value, bool) or not isinstance(value, (str, int)):
+            raise ValueError(f"gowc.ini {k}= must be a string or an integer")
+        v = str(value).strip()
+        if "\n" in v or "\r" in v:
+            raise ValueError(f"gowc.ini {k}= must be one line")
+        if k == "userdata":
+            parts = Path(v.replace("\\", "/")).parts
+            if not v or os.path.isabs(v) or _WIN_DRIVE_PREFIX_RE.match(v) or v.startswith(("/", "\\")) or ".." in parts:
+                raise ValueError("gowc.ini userdata= must be a relative path inside the run directory")
+        out[k] = v
+    return out
 
 
 def _prepare_run_dir(
@@ -607,6 +635,7 @@ def _prepare_run_dir(
     disc_raw: str,
     port: int = DEFAULT_PORT,
     size: tuple[int, int] | None = None,
+    ini: Mapping[str, str] | None = None,
 ) -> tuple[Path, Path]:
     exe_name = f"{game}.exe"
     built_exe = CMAKE_DIR / exe_name
@@ -633,14 +662,12 @@ def _prepare_run_dir(
 
     disc_for_game = to_game_disc_path(disc_raw)
     gowc_ini = rdir / "gowc.ini"
-    gowc_ini.write_text(
-        f"disc={disc_for_game}\r\nupdates=off\r\n",
-        encoding="utf-8",
-    )
+    extra_lines = "".join(f"{k}={v}\r\n" for k, v in check_ini(ini).items())
+    gowc_ini.write_bytes(f"disc={disc_for_game}\r\nupdates=off\r\n{extra_lines}".encode("utf-8"))
 
     settings_ini = rdir / "settings.ini"
     if not settings_ini.exists():
-        settings_ini.write_text(DEFAULT_SETTINGS_INI, encoding="utf-8")
+        settings_ini.write_bytes(DEFAULT_SETTINGS_INI.encode("utf-8"))
     if size is not None:
         # An explicit launch size also sets the game window; otherwise earlier edits are kept.
         _set_window_size(settings_ini, size)
@@ -1017,10 +1044,10 @@ def _wait_for_harness(
             _SPAWNED_PROCS.pop(proc.pid, None)
             _remove_state(port)
             tail = _read_log_tail(log_path)
-            gowc_log = run_dir / "gowc.log"
+            game_log = run_dir / f"{game}.log"   # (each exe writes its own log, named after it)
             extra = ""
-            if gowc_log.is_file():
-                extra = f"\n--- gowc.log tail ---\n{_read_log_tail(gowc_log, max_lines=25)}"
+            if game_log.is_file():
+                extra = f"\n--- {game_log.name} tail ---\n{_read_log_tail(game_log, max_lines=25)}"
             raise RuntimeError(
                 f"{game} exited with code {rc} before harness answered on 127.0.0.1:{port}.\n"
                 f"--- {log_path} tail ---\n{tail}{extra}"
@@ -1757,6 +1784,7 @@ def launch(
     fps: int | None = DEFAULT_FPS,
     audio: bool = False,
     size: tuple[int, int] | str | None = None,
+    ini: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Launch a built gowc-pc game with harness env enabled and return instance metadata.
 
@@ -1765,9 +1793,11 @@ def launch(
     ``size`` ("WxH" or (w, h)) sets the off-screen output (gamescope on Linux, the off-screen window on
     Windows) and the game's seeded WindowWidth/WindowHeight; None: the 1280x720 output, and off-screen the window
     goes back to 1280x720 too.
+    ``ini``: extra gowc.ini lines (INI_KEYS: the launcher's language=, enter_button=, userdata=), see check_ini.
     """
     port = int(port)
     size = parse_size(size) if size is not None else None
+    ini_lines = check_ini(ini)
 
     runner_env = dict(os.environ)
     if env:
@@ -1799,7 +1829,7 @@ def launch(
             raise RuntimeError(f"Configured game copy path does not exist: {disc_host}")
 
         window_size = window_size_for(size, visible)
-        run_dir, run_exe = _prepare_run_dir(game, disc_raw, port=port, size=window_size)
+        run_dir, run_exe = _prepare_run_dir(game, disc_raw, port=port, size=window_size, ini=ini_lines)
 
         game_env = compose_game_env(
             port=port,
@@ -1897,6 +1927,8 @@ def launch(
     }
     if size is not None:
         result["size"] = f"{size[0]}x{size[1]}"
+    if ini_lines:
+        result["ini"] = dict(ini_lines)
     if "warning" in state:
         result["warning"] = state["warning"]
     return result
@@ -2052,6 +2084,9 @@ def _cli_main(argv: list[str] | None = None) -> int:
     )
     p_launch.add_argument("--audio", action="store_true", help="Play sound (default: muted, GOWC_MUTE=1)")
     p_launch.add_argument("--size", default=None, metavar="WxH", help="Off-screen output and window size (default 1280x720)")
+    p_launch.add_argument(
+        "--ini", action="append", default=[], metavar="KEY=VAL", help="Extra gowc.ini line (language, enter_button, userdata)"
+    )
     p_launch.add_argument("--no-wait", action="store_true", help="Do not wait for harness TCP ping")
     p_launch.add_argument("--timeout", type=float, default=180.0, help="Wait timeout in seconds")
     p_launch.add_argument("--env", action="append", default=[], metavar="KEY=VAL", help="Extra environment variable")
@@ -2086,6 +2121,7 @@ def _cli_main(argv: list[str] | None = None) -> int:
             fps=args.fps,
             audio=args.audio,
             size=args.size,
+            ini=_parse_env_pairs(args.ini) or None,
         )
         print(json.dumps(info))
         return 0

@@ -48,6 +48,7 @@ constexpr int kHostOAppend = O_APPEND;
 
 #include "gowc/arena.h"
 #include "platform/game_copy.h"
+#include "platform/gowc_ini.h"
 #include "sdk/iso_image.h"
 #include "sdk/ps3_api.h"
 
@@ -64,16 +65,6 @@ constexpr s32 O_WRONLY = 1, O_RDWR = 2, O_ACCMODE = 3, O_CREAT = 0x40, O_EXCL = 
               O_APPEND = 0x400;
 
 namespace {
-
-fs::path exe_dir() {
-#ifdef _WIN32
-    wchar_t buf[MAX_PATH];
-    GetModuleFileNameW(nullptr, buf, MAX_PATH);
-    return fs::path(buf).parent_path();
-#else
-    return gowc::linux_compat::exe_dir();
-#endif
-}
 
 // the disc image, when the copy is an .iso (its file tree read on first use)
 const iso::Image* disc_image() {
@@ -92,8 +83,9 @@ const iso::Image* disc_image() {
     return img;
 }
 
+// (PC feature) the folder the launcher set in gowc.ini ("userdata="), else userdata beside the exe
 fs::path user_root() {
-    static fs::path root = exe_dir() / "userdata";
+    static fs::path root = gowc::platform::gowc_ini::userdata_folder();
     return root;
 }
 

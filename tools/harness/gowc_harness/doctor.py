@@ -1785,7 +1785,7 @@ def _check_live_launch(
             "Live headless launch",
             "missing",
             f"gow1 headless failed on port {port} after {elapsed_s:.2f}s: {first_line}",
-            fix=f"Check build/harness/logs/gow1-{port}.log and build/harness/run/gow1-{port}/gowc.log.",
+            fix=f"Check build/harness/logs/gow1-{port}.log and build/harness/run/gow1-{port}/gow1.log.",
             info={"port": port, "elapsed_s": round(elapsed_s, 3), "error": first_line},
         )
     finally:

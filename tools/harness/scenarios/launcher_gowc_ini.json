@@ -1,0 +1,37 @@
+{
+  // The launcher's gowc.ini lines (platform/gowc_ini.h) reach the game: German system language, Circle confirms,
+  // and the saves kept in a folder of their own inside the run directory.
+  "name": "launcher gowc.ini gow1",
+  "description": "Launch gow1 headless with language=4, enter_button=0, userdata=saves_launcher; the game reads German (its own value 3) and Circle.",
+  "game": "gow1",
+  "launch": {
+    "game": "gow1",
+    "headless": true,
+    "restart": true,
+    "timeout": 180,
+    "ini": { "language": 4, "enter_button": 0, "userdata": "saves_launcher" }
+  },
+  "defaults": {
+    "timeout_ms": 30000
+  },
+  "steps": [
+    { "wait": { "frames": 120 } },
+    { "comment": "@gow1 001031bc: the system's enter button is circle" },
+    {
+      "cmd": "call",
+      "args": { "addr": "gowc::platform::enter_is_circle", "ret": "u32" },
+      "expect": { "ret": 1 }
+    },
+    { "comment": "@gow1 001030ac on the game's sysutil object: CELL_SYSUTIL_LANG_GERMAN (4) is the game's language 3" },
+    {
+      "peek": { "addr": "gowc::platform::g_sysutil", "type": "u32", "count": 1, "endian": "big" },
+      "save": { "sysutil": "values[0]" }
+    },
+    {
+      "cmd": "call",
+      "args": { "addr": "gowc::platform::os_language", "args": ["$sysutil"], "ret": "u32" },
+      "expect": { "ret": 3 }
+    }
+  ],
+  "stop": true
+}

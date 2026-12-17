@@ -48,7 +48,7 @@ namespace gowc::rsx {
 namespace {
 
 #define HR(x) do { HRESULT hr_ = (x); if (FAILED(hr_)) { gowc::log("[d3d12] %s failed: %08lx (%s:%d)\n", #x, (unsigned long)hr_, __FILE__, __LINE__); die(); } } while (0)
-// (PC: a removed device's cause into gowc.log. DRED page-fault data is always on; GOWC_DRED=1 also records the
+// (PC: a removed device's cause into the exe's log. DRED page-fault data is always on; GOWC_DRED=1 also records the
 // command breadcrumbs, which cost a little, so the unfinished list's next operation can be named.)
 ID3D12Device* g_dred_dev = nullptr;
 void log_removed() {
@@ -78,7 +78,7 @@ void log_removed() {
         }
     }
 }
-[[noreturn]] void die() { log_removed(); gowc::fatal("[d3d12] Direct3D 12 error (details in gowc.log)"); }
+[[noreturn]] void die() { log_removed(); gowc::fatal("[d3d12] Direct3D 12 error (details in the .log file next to the game)"); }
 
 constexpr int FRAMES = 3;
 constexpr uint64_t ARENA = 96ull << 20;           // upload bytes per frame

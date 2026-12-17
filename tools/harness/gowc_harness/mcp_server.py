@@ -491,6 +491,16 @@ class HarnessMCPServer:
         # runner.launch validates the "WxH" string.
         if size:
             extra["size"] = size
+        raw_ini = args.get("ini")
+        if raw_ini is not None:
+            if not isinstance(raw_ini, dict):
+                raise _ToolError("Parameter 'ini' must be an object mapping gowc.ini keys to values.")
+            try:
+                ini = runner.check_ini(raw_ini)
+            except ValueError as exc:
+                raise _ToolError(f"Parameter 'ini': {exc}") from exc
+            if ini:
+                extra["ini"] = ini
         timeout = _opt_number(args, "timeout", default=180.0)
         assert timeout is not None
         if timeout <= 0:
@@ -1999,6 +2009,15 @@ TOOLS: tuple[ToolSpec, ...] = (
                         "this size."
                     ),
                 },
+                "ini": {
+                    "type": "object",
+                    "additionalProperties": {"type": ["string", "integer"]},
+                    "description": (
+                        "Extra gowc.ini lines, the launcher's settings (platform/gowc_ini.h): language (PS3 "
+                        "CELL_SYSUTIL_LANG 0..19, default 1 English), enter_button (0 circle, 1 cross, default 1), "
+                        "userdata (a relative folder inside the run dir for the saves). E.g. {\"language\": 4}."
+                    ),
+                },
                 "timeout": {
                     "type": "number",
                     "minimum": 1,
@@ -2854,7 +2873,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         name="gowc_log_tail",
         description=(
-            "Read recent lines from the in-memory gowc.log ring buffer. "
+            "Read recent lines from the in-memory ring buffer of the game's log (gow1.log, gow2.log or gamesel.log). "
             "Pass the previous response's 'next' sequence number as 'since' to fetch only new lines."
         ),
         input_schema={

@@ -19,7 +19,7 @@
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
-#include "../../launcher/third_party/stb_truetype.h"
+#include "../../third_party/stb/stb_truetype.h"
 
 namespace gowc::platform::linux_font {
 namespace {

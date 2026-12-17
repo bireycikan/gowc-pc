@@ -390,9 +390,12 @@ bool start_game(int which) {
     PROCESS_INFORMATION pi{};
     // same working directory and environment as this launcher (nullptr = inherit)
     if (!CreateProcessW(path.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
-        std::fprintf(stderr, "gamesel: could not start %ls (error %lu)\n", path.c_str(), GetLastError());
+        const DWORD err = GetLastError();
+        gowc::log("[gamesel] could not start %ls (error %lu)\n", path.c_str(), err);
+        std::fprintf(stderr, "gamesel: could not start %ls (error %lu)\n", path.c_str(), err);
         return false;
     }
+    gowc::log("[gamesel] started %ls (pid %lu)\n", path.c_str(), pi.dwProcessId);
     std::fprintf(stderr, "gamesel: started %ls (pid %lu)\n", path.c_str(), pi.dwProcessId);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);

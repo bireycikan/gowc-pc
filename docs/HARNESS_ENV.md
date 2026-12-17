@@ -58,7 +58,7 @@ Where output goes:
 
 - **stderr**: almost all gameplay, script, combat, and physics logs (`std::fprintf(stderr, ...)`).
 - **stdout**: a few GOW2 logs (`GOWC_CAMLOG`, `GOWC_FADELOG`, and the rope-drop line of `GOWC_ROPELOG`).
-- **gowc.log**: platform, RSX/D3D12, upscaler, audio, and harness logs (`gowc::log`, also visible through the
+- **the exe's log** (`gow1.log`, `gow2.log`, `gamesel.log`, named after the exe, in its working directory): platform, RSX/D3D12, upscaler, audio, and harness logs (`gowc::log`, also visible through the
   harness `log_tail` command).
 - **files**: screenshots, video recordings, checkpoint dumps, shader/texture dumps, and frame-time logs.
 
@@ -121,7 +121,7 @@ Where output goes:
 | `GOWC_FIXED_STEP` | gow1, gow2 | `1` (first char `'1'`) | Steps every game frame by a fixed 1/60 s regardless of wall-clock time (`60 / GOWC_FPS_LIMIT` sixtieths when that is below 60). Also backs harness var `fixed_step`. |
 | `GOWC_FPS_LIMIT` | gow1, gow2, gamesel | frames a second (`0` off) | Shows at most this many frames a second on top of the port's own pacing, lifted while the game is loading. The harness runner sets `30` for rendered runs. Also backs harness var `fps_limit`. |
 | `GOWC_FPS_CAP` | gow1, gow2, gamesel | `0` \| `1` | Overrides the default 60 FPS cap on HSYNC flips (default on unless `GOWC_PADSCRIPT`, `GOWC_PADFILE`, or `GOWC_HEADLESS` is set). |
-| `GOWC_FPS_FILE` | gow1, gow2 | path to file (`0` or `1`) | Polled every 5 game frames; sets `UnlockedFps` to `0` or `1` from the file's first character (logs to gowc.log in GOW1, stderr in GOW2). |
+| `GOWC_FPS_FILE` | gow1, gow2 | path to file (`0` or `1`) | Polled every 5 game frames; sets `UnlockedFps` to `0` or `1` from the file's first character (logs to the exe's log in GOW1, stderr in GOW2). |
 | `GOWC_FRAMETIME` | gow1, gow2, gamesel | path to output file | Writes `<frame> <dt_ms> <overlay_ms> <icons> <max_icon_px>` for every shown frame, flushed every 30 frames. |
 | `GOWC_NO_VSYNC` | gow1, gow2, gamesel | any | Disables waiting for vertical blank on RSX VSYNC flips. |
 | `GOWC_OLD_HVBLEND` | gow2 | any | Uses the unscaled PS3 `0.1` hit-volume blend factor instead of frame-rate-scaled `pc_ease2(0.1)`. |
@@ -135,14 +135,14 @@ Where output goes:
 | `GOWC_CAPTURE` | gow1, gow2 | `frame:first:last[:step]` | Saves BMPs of bound render targets after every `step`-th draw from `first` to `last` on `frame` (`0` = `GOWC_DRAWLOG` frame). |
 | `GOWC_CAPTURE_CLEAR` | gow1, gow2 | `frame:draw` | Clears bound color render targets to zero immediately before `draw` on `frame`. |
 | `GOWC_DRAWLOG_FILE` | gow1, gow2 | path to command file | Polled every 30 flips; writing `k` (or `k first last step`) schedules a draw log, screenshot, and optional draw capture `k` flips later. |
-| `GOWC_RECORD` | gow1, gow2, gamesel | output path base | Pipes shown BGRA frames (with PC overlay) into `ffmpeg` (`hevc_nvenc`, 60 fps) to write `<base>_<seg>.mkv`; logs `[rec]` to gowc.log. |
+| `GOWC_RECORD` | gow1, gow2, gamesel | output path base | Pipes shown BGRA frames (with PC overlay) into `ffmpeg` (`hevc_nvenc`, 60 fps) to write `<base>_<seg>.mkv`; logs `[rec]` to the exe's log. |
 | `GOWC_RECORD_AT` | gow1, gow2, gamesel | frame number (default `1`) | First shown frame at which `GOWC_RECORD` begins recording. |
 | `GOWC_RECORD_EXIT` | gow1, gow2, gamesel | `1` | Closes ffmpeg and exits with code 0 once `GOWC_RECORD_N` frames are written. |
 | `GOWC_RECORD_FFMPEG` | gow1, gow2, gamesel | path or command (default `ffmpeg`) | Overrides the `ffmpeg` binary invoked by `GOWC_RECORD`. |
 | `GOWC_RECORD_FILE` | gow1, gow2, gamesel | path to gate file | Records only while this file exists (polled every 10 frames); each stretch starts a new segment file. |
 | `GOWC_RECORD_N` | gow1, gow2, gamesel | frame count (default unlimited) | Maximum number of frames recorded by `GOWC_RECORD`. |
 | `GOWC_RECORD_QP` | gow1, gow2, gamesel | integer (default `16`) | NVENC constant quantizer (`-qp`) passed to ffmpeg. |
-| `GOWC_SHOT` | gow1, gow2, gamesel | `frame[:count]` | Saves 32-bit BMPs (`shot_<flip>.bmp`) starting at `frame` for `count` frames (default `1`); logs to gowc.log. |
+| `GOWC_SHOT` | gow1, gow2, gamesel | `frame[:count]` | Saves 32-bit BMPs (`shot_<flip>.bmp`) starting at `frame` for `count` frames (default `1`); logs to the exe's log. |
 | `GOWC_SHOT_EVERY` | gow1, gow2, gamesel | N frames | Saves a BMP screenshot (`shot_<flip>.bmp`) every N shown frames. |
 | `GOWC_SHOT_FILE` | gow1, gow2, gamesel | path to gate file | While this file exists (polled every 10 flips), saves a BMP (`shot_f<frame>_<flip>.bmp`) every 100 ms. |
 | `GOWC_SHOT_MS` | gow1, gow2, gamesel | N milliseconds | Saves a BMP (`shot_t<ms>_<flip>.bmp`) every N ms of wall time. |
@@ -154,7 +154,7 @@ Where output goes:
 | Name | Games | Value | What it does |
 |---|---|---|---|
 | `GOWC_D3DDEBUG` | gow1, gow2, gamesel | any | Enables the Direct3D 12 debug validation layer at device creation. |
-| `GOWC_DRED` | gow1, gow2, gamesel | any | Enables D3D12 DRED auto-breadcrumbs at device creation (for GPU device-removed diagnostics in gowc.log). |
+| `GOWC_DRED` | gow1, gow2, gamesel | any | Enables D3D12 DRED auto-breadcrumbs at device creation (for GPU device-removed diagnostics in the exe's log). |
 | `GOWC_FP_DEBUG` | gow1, gow2 | `1..9` | Overrides newly translated fragment shader outputs: `1` magenta, `2` tc0, `3` tc1, `4` tc5, `5` col0, `6` rgb, `7` alpha, `8` tex0, `9` tex0 LOD. |
 | `GOWC_FP_DEBUG_ONLY` | gow1, gow2 | 16-char hex FP hash(es) | Limits `GOWC_FP_DEBUG` to fragment programs whose 64-bit hash appears in this string. |
 | `GOWC_FXC_OPT` | gow1, gow2 | `skip` \| `0`..`3` (default `2`) | Selects the FXC `D3DCompile` optimization level. |
@@ -188,7 +188,7 @@ Where output goes:
 
 | Name | Games | Value | What it does |
 |---|---|---|---|
-| `GOWC_AUDIOLOG` | gow1, gow2 | any | Logs `[audio]` mix/port stats (running ports, peak, clipping, stale blocks, limiter) to gowc.log every ~1 s. |
+| `GOWC_AUDIOLOG` | gow1, gow2 | any | Logs `[audio]` mix/port stats (running ports, peak, clipping, stale blocks, limiter) to the exe's log every ~1 s. |
 | `GOWC_AUDIO_DENORMALS` | gow1, gow2 | `1` | Keeps x86 SSE FTZ/DAZ off on the SCREAM synth thread (by default denormals are flushed to zero like on SPU). |
 | `GOWC_MUTE` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Runs the audio thread without opening an output device while keeping audio clock pacing; `gamesel` skips its menu music. The harness runner sets it for every run unless launched with `--audio`. |
 | `GOWC_WAVDUMP` | gow1, gow2 | output path prefix | Writes `<prefix>_port.wav` (first active port) and `<prefix>_mix.wav` (stereo mix), syncing headers every ~1 s. |
@@ -227,8 +227,8 @@ Where output goes:
 | `GOWC_CRWATCH` | gow2 | hex instance addr \| name substring | Logs `crwatch` position, states, and HP to stderr every 60 updates for matching creatures. |
 | `GOWC_DEACTLOG` | gow2 | empty (all) \| name substring (with backtrace) | Logs `[deact]` every deactivated instance to stderr; non-empty substring adds a 12-frame backtrace for matches. |
 | `GOWC_DEADLOG` | gow2 | any | Logs `[gone]` 0x405 enemy removals and `[dead]` death-effect start/done to stderr. |
-| `GOWC_DRAWLOG` | gow1, gow2 | `frame` \| `auto[:draws[:after]]` | Logs full per-draw RSX/D3D12 state to gowc.log and saves a screenshot for that frame. |
-| `GOWC_DUMPFRAME` | gow1, gow2, gamesel | frame number | Logs every RSX FIFO method (`[fifo]`) to gowc.log for that frame and the next. |
+| `GOWC_DRAWLOG` | gow1, gow2 | `frame` \| `auto[:draws[:after]]` | Logs full per-draw RSX/D3D12 state to the exe's log and saves a screenshot for that frame. |
+| `GOWC_DUMPFRAME` | gow1, gow2, gamesel | frame number | Logs every RSX FIFO method (`[fifo]`) to the exe's log for that frame and the next. |
 | `GOWC_EN1LOG` | gow2 | any | Logs `en1 at` positions, HP, states, and move codes to stderr every ~120 frames for Enemy1 foes in wait state. |
 | `GOWC_ENDLOG` | gow2 | any | Logs `[end]` script instances ending and the listeners notified to stderr. |
 | `GOWC_EVLOG` | gow1 | any | Logs GOW1 level enters, `SCR_Entities`, triggers (`firelog`/`s69why`), script calls (`evlog`), anim clips (`animclip`), and messages (`s71msg`) to stderr. |
@@ -240,8 +240,8 @@ Where output goes:
 | `GOWC_FLOWLOG` | gow1 | N frames (`<= 0` or non-numeric off) | Logs `flowlog`/`flowlog-script` every N frames and `loadlog` on checkpoint loads to stderr. Also backs GOW1 harness var `flow_log`. |
 | `GOWC_FOEHIT` | gow2 | any | Logs `[foehit]` hero attacks on foes and non-hero hit processing to stderr. |
 | `GOWC_FOELOG` | gow2 | any | Logs `en1 at` every ~120 frames to stderr for all non-hero creatures with a brain (including bosses). |
-| `GOWC_FPLOG` | gow1, gow2 | any | Dumps newly translated VP/FP microcode + HLSL into `fpdump/` and logs `[fp]` summaries to gowc.log. |
-| `GOWC_FXCLOG` | gow1, gow2 | any | Logs `[fxc]` shader compile times and `[pso]` creations over 5 ms to gowc.log. |
+| `GOWC_FPLOG` | gow1, gow2 | any | Dumps newly translated VP/FP microcode + HLSL into `fpdump/` and logs `[fp]` summaries to the exe's log. |
+| `GOWC_FXCLOG` | gow1, gow2 | any | Logs `[fxc]` shader compile times and `[pso]` creations over 5 ms to the exe's log. |
 | `GOWC_GRABLOG` | gow2 | `1` (any) \| `2` (+ grabfit sides) | Logs grab searches, holds, shoves, unties, carried-box collisions, and post-grab frame traces to stderr. |
 | `GOWC_GRAPLOG` | gow2 | any | Logs `[grap]` targeted grapple-point marker changes to stderr. |
 | `GOWC_GRPLOG` | gow2 | any | Logs `[grp]` script-group claim/reclaim, entity respawn, and save/load counts to stderr. |
@@ -278,16 +278,16 @@ Where output goes:
 | `GOWC_SCALELOG` | gow1, gow2 | any | Logs `scalelog` / `scalelog fix` to stderr when a model part's world joint scale exceeds `1e4` or is non-finite on a billboard. |
 | `GOWC_SCRIPTCODE` | gow2 | any | Appends full hex bytecode blocks to `GOWC_WARP`'s `scripts` command output on stderr. |
 | `GOWC_SCRLOG` | gow2 | any | Logs `[scr]` combat move scripts requested by `move_script2` to stderr. |
-| `GOWC_SEMLOG` | gow1, gow2, gamesel | any | Logs `[sem]` RSX semaphore writes to gowc.log. |
+| `GOWC_SEMLOG` | gow1, gow2, gamesel | any | Logs `[sem]` RSX semaphore writes to the exe's log. |
 | `GOWC_SPAWNLOG` | gow2 | any | Logs `spawn:` / `spawn2:` enemy spawns and `pegasus: create/enter` to stderr. |
-| `GOWC_TICKLOG` | gow1, gow2 | any | Logs `[tick]` game-frame timing every 300 frames to gowc.log (GOW1) and `[ticklog]` SCREAM audio synth timing to stderr (GOW1 & GOW2). |
+| `GOWC_TICKLOG` | gow1, gow2 | any | Logs `[tick]` game-frame timing every 300 frames to the exe's log (GOW1) and `[ticklog]` SCREAM audio synth timing to stderr (GOW1 & GOW2). |
 | `GOWC_TRIGLOG` | gow2 | listener name substring | Logs `triglog` trigger queries/sweeps reaching matching listeners to stderr. |
 | `GOWC_TRIGNEAR` | gow2 | `"x y z r"` (4 floats) | Logs `trignear` every 20th hit when any entity's trigger point is within `r` of `(x, y, z)` to stderr. |
-| `GOWC_UPS_CAMLOG` | gow1, gow2 | `1` \| `2` | Logs `[cam]` upscaler camera-cut checks (`1`) and every camera report (`2`) to gowc.log. |
-| `GOWC_UPS_LOG` | gow1, gow2 | any | Logs `[ups]` GPU time, motion-vector matches, resets, cuts, and mip-bias stats to gowc.log every 120 upscaled frames. |
+| `GOWC_UPS_CAMLOG` | gow1, gow2 | `1` \| `2` | Logs `[cam]` upscaler camera-cut checks (`1`) and every camera report (`2`) to the exe's log. |
+| `GOWC_UPS_LOG` | gow1, gow2 | any | Logs `[ups]` GPU time, motion-vector matches, resets, cuts, and mip-bias stats to the exe's log every 120 upscaled frames. |
 | `GOWC_VARGET` | gow1 | `1` (non-zero; `0`/empty off) | Logs `varget LD` changed LevelData reads and `varput LD` writes to stderr. Also backs GOW1 harness var `var_log`. |
 | `GOWC_VARLOG` | gow1, gow2 | any | Logs `varset` every script VM variable write (table, index, value) to stderr. |
-| `GOWC_VCDELTA` | gow1, gow2 | any | During a `GOWC_DRAWLOG` frame, logs `[vcd]` changed vertex-shader constant rows to gowc.log. |
+| `GOWC_VCDELTA` | gow1, gow2 | any | During a `GOWC_DRAWLOG` frame, logs `[vcd]` changed vertex-shader constant rows to the exe's log. |
 | `GOWC_VDECTIME` | gow1, gow2 | any | Logs `[vdectime]` MPEG-2 AU decode and YUV-to-RGBA32 times every 60 pictures to stderr. |
 | `GOWC_WALLLOG` | gow2 | `1` \| `2` \| `3` | Logs `[ray]`, `[bpush]`, `[step]`, `[wall]` hero wall/body hits (`1` wall, `2` all hero rays, `3` carried box) to stderr. |
 
@@ -413,7 +413,7 @@ input cannot interfere.
 Implementation: `src/platform/rsx/d3d12.cpp`.
 
 All screenshot aids write 32-bit uncompressed `.bmp` files into the working directory (including the PC overlay)
-and log `[d3d12] saved <file>` to `gowc.log`. None of them work with `GOWC_HEADLESS` / `GOWC_NULL_GPU`.
+and log `[d3d12] saved <file>` to the exe's log. None of them work with `GOWC_HEADLESS` / `GOWC_NULL_GPU`.
 
 - `GOWC_SHOT=frame[:count]`: saves `shot_<flip>.bmp` for `count` consecutive shown frames starting at `frame`
   (default `count = 1`).
@@ -423,7 +423,7 @@ and log `[d3d12] saved <file>` to `gowc.log`. None of them work with `GOWC_HEADL
   `shot_f<frame>_<flip>.bmp` every 100 ms of wall time. Create the file to start capturing, delete it to stop.
 - `GOWC_SHOT_SURF=1`: whenever any shot fires (from `GOWC_SHOT*`, `GOWC_DRAWLOG`, or `GOWC_UPS_CUTTEST`), also
   saves every 32-bit color render target (`surf_<addr>_c_<flip>.bmp`) and D24S8 depth/stencil target (`_z_`,
-  `_s_`), logging `[surf]` details to `gowc.log`.
+  `_s_`), logging `[surf]` details to the exe's log.
 - `GOWC_DRAWLOG_FILE=<path>`: polls `<path>` every 30 flips. Write a positive integer `k` to schedule a full
   `GOWC_DRAWLOG` + screenshot `k` flips later, or `k first last step` to also arm `GOWC_CAPTURE` for draws
   `first..last` every `step` draws on that frame.
@@ -531,6 +531,6 @@ Set `GOWC_FPS_FILE=<path>`. Every 5 game frames, the game opens `<path>` and rea
 - `'0'` switches `UnlockedFps` off (60 FPS).
 - `'1'` switches `UnlockedFps` on (frames step by real wall-clock delta unless `GOWC_FIXED_STEP=1`).
 
-Whenever the setting changes, GOW1 logs `fpsfile: unlocked <0|1>` to `gowc.log` and GOW2 prints the same line
+Whenever the setting changes, GOW1 logs `fpsfile: unlocked <0|1>` to the exe's log and GOW2 prints the same line
 to `stderr`. This lets a pad-scripted run reach a scene reliably at 60 FPS and then flip to unlocked FPS for
 high-frame-rate testing or comparison shots.

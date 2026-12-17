@@ -311,7 +311,7 @@ Everything the harness builds or writes stays under `build/harness/`:
 | Path | Contents |
 |---|---|
 | `build/harness/cmake/` | CMake/Ninja build tree (`gow1.exe`, `gow2.exe`, `gamesel.exe`, upscaler DLLs) |
-| `build/harness/run/<game>/` (or `run/<game>-<port>/` for ports other than `28771`) | Isolated per-port run directory: synced exe + DLLs, `gowc.ini` (`updates=off`), `settings.ini` (defaults to 1280x720 windowed, `VSync=0`), `userdata/` saves, `gowc.log`, `gowc_harness.json`, after a crash `gowc_crash.json` + `gowc_crash.dmp`, and earlier crashes in `crashes/` |
+| `build/harness/run/<game>/` (or `run/<game>-<port>/` for ports other than `28771`) | Isolated per-port run directory: synced exe + DLLs, `gowc.ini` (`updates=off`), `settings.ini` (defaults to 1280x720 windowed, `VSync=0`), `userdata/` saves, `<game>.log` (each exe logs to its own file: `gow1.log`, `gow2.log`, `gamesel.log`), `gowc_harness.json`, after a crash `gowc_crash.json` + `gowc_crash.dmp`, and earlier crashes in `crashes/` |
 | `build/harness/prefix/` | Linux only: harness-owned Wine/Proton prefix (overridden by `$GOWC_HARNESS_PREFIX`) |
 | `build/harness/logs/<game>-<port>.log` | Combined stdout and stderr of the launched process |
 | `build/harness/shots/` | Default output directory for `gowc-harness shot` and temporary MCP shot files |
@@ -490,6 +490,26 @@ tools/harness/gowc-harness resume
 
 Reminder: each `shot` taken while paused lets a few ticks run until a frame flips, then parks again. If you need exact tick-by-tick state inspection without advancing extra ticks, inspect with `state` or `peek` while parked and take screenshots only at checkpoints. `press --wait`, `tap --wait`, and MCP `gowc_press` (with `wait=true`) also work while paused: they advance `ticks + 2` ticks via `step` when paused or `wait` when running.
 
+### The launcher's settings (`--ini`)
+
+The launcher (`launcher/`, Rust, Windows only) is not run by the harness. What it sets reaches the games through
+`gowc.ini` (`src/platform/gowc_ini.h`) and `settings.ini`, and the harness writes both into the run directory. To
+test a launcher setting in the game, launch with its `gowc.ini` line:
+
+```sh
+tools/harness/gowc-harness launch gow1 --ini language=4 --ini enter_button=0 --ini userdata=saves_test
+```
+
+- `language`: the PS3 system language (`CELL_SYSUTIL_LANG_*`, 0..19; default 1, English).
+- `enter_button`: 0 Circle confirms, 1 Cross (default).
+- `userdata`: the folder the saves and trophies go in, a relative path inside the run directory (default
+  `userdata`). Absolute paths and `..` are refused, so a test never touches the player's saves.
+- `disc=` stays the harness's own; other keys are refused.
+
+MCP: `gowc_launch` with `ini: {"language": 4}`. Scenarios: `"launch": {"ini": {...}}`.
+[scenarios/launcher_gowc_ini.json](../tools/harness/scenarios/launcher_gowc_ini.json) checks all three in GOW1.
+The window keys go through `settings.ini` (`--size`, or the `settings` command).
+
 ### Testing PC controls, rebinding, button icons, and the launcher (`key` / `xpad`)
 
 Use `key` and `xpad` (with `input-mode --script-only` so physical devices stay blocked) to exercise the F1 controls screen, `settings.ini` rebinding, keyboard/Xbox button-icon auto-switching, and `gamesel`:
@@ -589,7 +609,7 @@ tools/harness/gowc-harness launch gow1 --fixed-step --env GOWC_HITLOG=1 --env GO
 
 Where the logs go:
 
-- **`gowc::log` output** (platform, D3D12/RSX, audio, arena, harness): written to `build/harness/run/<game>/gowc.log` (or `build/harness/run/<game>-<port>/gowc.log` for non-default ports) and kept in a 2000-line in-memory ring readable live via `gowc-harness logs` (use `--since <next>` to poll incrementally, or `gowc-harness logs -f` to stream).
+- **`gowc::log` output** (platform, D3D12/RSX, audio, arena, harness): written to `build/harness/run/<game>/<game>.log` (or `build/harness/run/<game>-<port>/<game>.log` for non-default ports) and kept in a 2000-line in-memory ring readable live via `gowc-harness logs` (use `--since <next>` to poll incrementally, or `gowc-harness logs -f` to stream).
 - **`stderr` and `stdout` output** (nearly all `GOWC_*` gameplay, combat, physics, script, and flow logs): written to `build/harness/logs/<game>-<port>.log`. Read it directly with `tail` or `grep`.
 
 ### Flipping run-time variables
@@ -655,7 +675,7 @@ With the harness on (every `launch`), or with `GOWC_CRASHDUMP=1` in any run, a c
 - `gowc_crash.json`: the exception (code, name, faulting address as module+offset; for an access violation `read`/`write`/`execute` and the target address), the crashing thread (id, name, whether it is the main thread), its registers, its stack unwound from the exception context as module+offset, other return addresses found on the stack (useful when the unwind is cut short), the harness tick and frame, the last 50 log lines and the last 30 harness commands (`running` marks a command that never answered: often the one that crashed), plus the exe's base, timestamp and size;
 - `gowc_crash.dmp`: a minidump (thread stacks and the memory they point to; `GOWC_CRASHDUMP=full` for all memory) for a debugger, when the JSON is not enough.
 
-The game then ends itself with the exception code as its exit code (no crash dialog or debugger left hanging), and `gowc.log` gets `[crash] report written to <path>` after the usual `[exit]` trace. The report is written from fixed buffers without heap allocation or game code, so it works in a corrupted process. Without the harness and without `GOWC_CRASHDUMP`, nothing is written and the crash path is unchanged.
+The game then ends itself with the exception code as its exit code (no crash dialog or debugger left hanging), and the exe's log gets `[crash] report written to <path>` after the usual `[exit]` trace. The report is written from fixed buffers without heap allocation or game code, so it works in a corrupted process. Without the harness and without `GOWC_CRASHDUMP`, nothing is written and the crash path is unchanged.
 
 `running`, `status` (and any CLI or MCP command that finds the game gone) report the crash: `"crashed": true`, `"crash": "EXCEPTION_ACCESS_VIOLATION (0xc0000005) reading 0x10 (null pointer (+offset)) at gow1.exe+0x34fff4"`, `"crash_report": "<path>"`. They keep doing so until the next `stop` or `launch`. `crash` (MCP `gowc_crash`) reads the latest report of the port's run folder and names every frame. It gives the function and offset from the exe's COFF symbols, the function's PS3 address tag (`@gow1 0016670c`, from the `// @gow1` source comments) and, when binutils `addr2line` (or `llvm-addr2line`, or `$GOWC_ADDR2LINE`) is installed, the source line and the inlined calls from the exe's DWARF:
 
@@ -688,11 +708,11 @@ log tail (last 6 lines):
 
 - `crash REPORT.json` reads any report, for example one a user attached to an issue. `--exe PATH` takes symbols from another exe. Give it the exe of the same build: `exe_matches_crash` (and a warning in `--text`) compares the report's PE timestamp and image size with the file. A release exe has COFF symbols but no DWARF, so its frames get names and PS3 tags but no source lines.
 - `launch` moves an earlier report into `run/<game>[-<port>]/crashes/<time>-pid<pid>/` together with a hard link to the exe that crashed, so it can still be symbolized after a rebuild (the newest 10 are kept). `crash` without a file falls back to the newest archived report and marks it `(archived: an earlier run's crash)`.
-- The `[exit]` trace in `gowc.log` (`src/platform/exit_trace.cpp`) is still written on every crash, with or without the harness. Resolve one of its `gow1.exe+0xOFFSET` frames by hand with `tools/harness/gowc-harness sym --addr 0x234567 --exe build/harness/cmake/gow1.exe`, or `python3 tools/harness/gowc_harness/symbols.py build/harness/cmake/gow1.exe --addr gow1.exe+0x234567`.
+- The `[exit]` trace in the exe's log (`src/platform/exit_trace.cpp`) is still written on every crash, with or without the harness. Resolve one of its `gow1.exe+0xOFFSET` frames by hand with `tools/harness/gowc-harness sym --addr 0x234567 --exe build/harness/cmake/gow1.exe`, or `python3 tools/harness/gowc_harness/symbols.py build/harness/cmake/gow1.exe --addr gow1.exe+0x234567`.
 
 ### Running two instances side by side
 
-Two instances (different games or two copies of the same game) can run side by side on different ports. For any port other than the default `28771`, `runner.py` gives the instance its own run directory (`build/harness/run/<game>-<port>/` with its own `gowc.log`, `gowc_harness.json`, `settings.ini`, and `userdata/`), its own state file (`build/harness/state-<port>.json`), and its own log (`build/harness/logs/<game>-<port>.log`).
+Two instances (different games or two copies of the same game) can run side by side on different ports. For any port other than the default `28771`, `runner.py` gives the instance its own run directory (`build/harness/run/<game>-<port>/` with its own `<game>.log`, `gowc_harness.json`, `settings.ini`, and `userdata/`), its own state file (`build/harness/state-<port>.json`), and its own log (`build/harness/logs/<game>-<port>.log`).
 
 `runner.stop` checks whether another live tracked instance is using the same Wine prefix before running `wineserver -k` or sweeping prefix processes, so stopping one port leaves the other running even when both share `build/harness/prefix/`. (Pass `GOWC_HARNESS_PREFIX` if you also want separate Wine prefixes.)
 
@@ -782,7 +802,7 @@ Exit codes: `0` success, `1` runtime or protocol failure, `2` usage or missing-m
 | `peek` | `ADDR TYPE [--count N] [--little] [--exe PATH]` | Read typed values (`u8`..`f64`, `ptr`, `cstr`); big-endian by default (`ADDR` accepts `symbol[+/-offset]`) |
 | `poke` | `ADDR TYPE VALUE [VALUE ...] [--little] [--exe PATH]` | Write typed values on the game thread; big-endian by default (`ADDR` and `ptr` values accept `symbol[+/-offset]`) |
 | `call` | `ADDR [ARG ...] [--ret u64\|u32\|f32\|none] [--exe PATH]` | Invoke a native x64 function on the game thread (up to 4 args; `ADDR` and args accept `symbol[+/-offset]`) |
-| `logs` | `[--since N] [--max N] [-f]` | Fetch recent `gowc.log` lines as JSON, or `-f` to poll and stream plain text |
+| `logs` | `[--since N] [--max N] [-f]` | Fetch recent the exe's log lines as JSON, or `-f` to poll and stream plain text |
 | `state` | | Query `game_state` |
 | `warp` | `X Y Z` | Call `hero_warp` to teleport the hero |
 | `hero` | `[--health F] [--magic F] [--red-orbs N]` | Call `hero_set` (at least one option required) |
@@ -792,7 +812,7 @@ Exit codes: `0` success, `1` runtime or protocol failure, `2` usage or missing-m
 | `window` | `[--width W] [--height H] [--fullscreen 0\|1]` | Query or change window size and fullscreen state |
 | `quit` | `[--code N]` | Ask the game to exit cleanly (default `0`) |
 | `build` | `[TARGET ...] [-j JOBS] [-v]` | Build CMake targets via `runner.build` (default `gow1`) |
-| `launch` | `[gow1\|gow2\|gamesel] [--level L] [--env K=V] [--headless] [--visible] [--paused] [--fixed-step] [--fps N=30] [--audio] [--size WxH] [--no-wait] [--launch-timeout S]` | Deploy and launch a game via `runner.launch` (`--fps 0`: the game's own 60 FPS; headless runs are never limited; `--size 3440x1440` sets the off-screen output and the game window, default 1280x720, so shots come out at that size) |
+| `launch` | `[gow1\|gow2\|gamesel] [--level L] [--env K=V] [--headless] [--visible] [--paused] [--fixed-step] [--fps N=30] [--audio] [--size WxH] [--ini K=V] [--no-wait] [--launch-timeout S]` | Deploy and launch a game via `runner.launch` (`--fps 0`: the game's own 60 FPS; headless runs are never limited; `--size 3440x1440` sets the off-screen output and the game window, default 1280x720, so shots come out at that size; `--ini` adds the launcher's `gowc.ini` lines, see [The launcher's settings](#the-launchers-settings-ini)) |
 | `stop` | `[--force]` | Stop the instance tracked on `--port` via `runner.stop` |
 | `running` | | Show runner state (`alive`, `responding`, paths) for `--port`; a crashed instance: `crashed`, `crash`, `crash_report` |
 | `crash` | `[REPORT.json] [--game G] [--exe PATH] [--text] [--log-lines N] [--no-lines]` | Symbolized summary of the latest crash report of `--port` (see [Debugging a crash](#debugging-a-crash)) |
@@ -841,7 +861,7 @@ The MCP server connects to `--host` (default `127.0.0.1`) and `--port` (default 
 | `gowc_poke` | `addr` (string), `type`, `values` (array of strings in schema), `endian?` (`"big"`), `timeout_ms?` | Write typed values on game thread |
 | `gowc_call` | `addr` (string), `args?` (array of up to 4 strings), `ret?` (`"u64"`), `timeout_ms?` | Invoke a native x64 function on game thread |
 | `gowc_symbol` | one of `name`, `find`, `addr` (string); `limit?` (`50`), `exe?` | Look up, search, or reverse-resolve COFF symbols |
-| `gowc_log_tail` | `since?`, `max?` (`200`) | Read recent `gowc.log` lines from memory |
+| `gowc_log_tail` | `since?`, `max?` (`200`) | Read recent the exe's log lines from memory |
 | `gowc_command` | `cmd` (required), `args?` (object) | Send any raw harness command (`window`, `quit`, or game-specific commands) |
 | `gowc_help` | | List every command registered by the running game |
 | `gowc_scenario` | `path` (required), `vars?` (object), `out_dir?` | Run a scenario JSON file with optional variable/output overrides and return pass/fail + log |
@@ -1074,10 +1094,10 @@ To test host-side code without launching the real game:
 | Symptom | Cause and fix |
 |---|---|
 | `An instance is already running on port 28771` | Stop the tracked instance (`gowc-harness stop`), check `gowc-harness running`, or pick another `--port`. |
-| `Port 28771 on 127.0.0.1 is already in use by an untracked process` or `bind 127.0.0.1:28771 failed` in `gowc.log` | Another process holds the port (`runner.launch` refuses ports that already accept TCP connections). Stop that process or launch with `--port <other>`. |
+| `Port 28771 on 127.0.0.1 is already in use by an untracked process` or `bind 127.0.0.1:28771 failed` in the exe's log | Another process holds the port (`runner.launch` refuses ports that already accept TCP connections). Stop that process or launch with `--port <other>`. |
 | `the game thread is not ticking` | A `kGameThread` command timed out (default 10 s), usually during a level load or blocked dialog. Wait for the load to finish or pass a higher `timeout_ms`. |
 | `screenshots are not available (headless / null backend)` | You launched with `--headless` (`GOWC_HEADLESS=1`). Relaunch without `--headless` (default off-screen mode supports screenshots). |
-| Nothing answers or `launch` fails before ping | Read `build/harness/logs/<game>-<port>.log` and the port's run-directory `gowc.log`. Check for missing disc copy, Proton/umu errors, or an `[exit] crash:` trace. |
+| Nothing answers or `launch` fails before ping | Read `build/harness/logs/<game>-<port>.log` and the port's run-directory `<game>.log`. Check for missing disc copy, Proton/umu errors, or an `[exit] crash:` trace. |
 | `connection closed by game` / `"crashed": true` | The game crashed: run `gowc-harness crash --text` (MCP `gowc_crash`) for the symbolized stack, then `stop` before the next `launch`. |
 | Stale `build/harness/state-<port>.json` | `running` and `stop` check both PID liveness and recorded `proc_starttime`, so exited or recycled PIDs are cleaned up automatically without signalling unrelated processes. |
 | Warning: `gamescope not found on PATH; falling back to visible desktop display` | Install `gamescope` for off-screen rendering, or pass `--headless` if you do not need screenshots. |

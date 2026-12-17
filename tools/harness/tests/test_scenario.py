@@ -660,6 +660,34 @@ class TestStepBehaviors(unittest.TestCase):
         peek_call = next(a for c, a in client.calls if c == "peek")
         self.assertEqual(peek_call["addr"], "0x1053ab00")
 
+    def test_call_cmd_resolves_a_symbol_address(self) -> None:
+        fake_syms = FakeSymbols({"gowc::platform::os_language": 0x10204B40})
+        client = FakeClient(
+            {
+                "info": {"ok": True, "game": "gow1", "exe": paths.to_game_path("/opt/gowc/gow1.exe")},
+                "call": {"ok": True, "ret": 3},
+            }
+        )
+        sc = {
+            "name": "call symbol",
+            "vars": {"obj": 399103576},
+            "steps": [
+                {
+                    "cmd": "call",
+                    "args": {"addr": "gowc::platform::os_language", "args": ["$obj"], "ret": "u32"},
+                    "expect": {"ret": 3},
+                },
+                {"cmd": "call", "args": {"addr": "0x10204b40"}},
+            ],
+        }
+        logs: list[str] = []
+        ok = scenario.run(sc, client, log=logs.append, symbols=fake_syms, out_dir=self.tmp)
+        self.assertTrue(ok, "\n".join(logs))
+        calls = [a for c, a in client.calls if c == "call"]
+        self.assertEqual(calls[0]["addr"], "0x10204b40")
+        self.assertEqual(calls[0]["args"], [399103576])
+        self.assertEqual(calls[1]["addr"], "0x10204b40")
+
     def test_log_cursor_tracking_and_modes(self) -> None:
         client = FakeClient(
             {

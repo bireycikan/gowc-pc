@@ -1,6 +1,6 @@
 // SuperMedo God of War Collection PC: how the process ended (diagnostics only, no game behaviour).
 //
-// Every way out of the process writes one "[exit]" line to gowc.log and stderr, with the thread and the
+// Every way out of the process writes one "[exit]" line to the exe's log and stderr, with the thread and the
 // call stack as module offsets (resolve them with
 // `llvm-symbolizer --relative-address --obj=build_x/gow1.exe 0x<offset>`):
 //   - exit() / return from main: an atexit handler registered first thing (so it runs last);

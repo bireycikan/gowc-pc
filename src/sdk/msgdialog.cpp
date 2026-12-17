@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <string>
 
+#include "platform/gowc_ini.h"
 #include "platform/window.h"
 #include "sdk/ps3_api.h"
 
@@ -83,12 +84,17 @@ s32 cellGame_B0A1F8C6(s32 type, s32 err_need_size_kb, const char* dir_name) {
 }  // extern "C"
 
 // @sdk cellSysutilGetSystemParamInt
-// The PC's system settings: language English (US) (CELL_SYSUTIL_LANG_ENGLISH_US 1), enter button cross (1).
+// The PC's system settings, as the launcher keeps them in gowc.ini (PC feature, platform/gowc_ini.h): "language="
+// (CELL_SYSUTIL_LANG_*, 0..19; default English (US), 1) and "enter_button=" (0 circle, 1 cross; default cross).
 // Other ids: CELL_SYSUTIL_ERROR_VALUE.
 extern "C" s32 cellSysutilGetSystemParamInt(s32 id, be<s32>* value) {
     switch (id) {
-    case 0x111: *value = 1; return 0;   // CELL_SYSUTIL_SYSTEMPARAM_ID_LANG
-    case 0x112: *value = 1; return 0;   // CELL_SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN
+    case 0x111:   // CELL_SYSUTIL_SYSTEMPARAM_ID_LANG
+        *value = platform::gowc_ini::number("language", 0, 19, 1);
+        return 0;
+    case 0x112:   // CELL_SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN
+        *value = platform::gowc_ini::number("enter_button", 0, 1, 1);
+        return 0;
     default: return s32(0x80010003);   // CELL_SYSUTIL_ERROR_VALUE
     }
 }

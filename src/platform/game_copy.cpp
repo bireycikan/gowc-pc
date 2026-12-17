@@ -434,7 +434,7 @@ std::optional<fs::path> ini_disc() {
 #ifdef _WIN32
             fs::path p(widen(v));
 #else
-            // Accept Wine Z:\ paths written by gowc-launcher so Native Linux and Proton share one gowc.ini.
+            // Accept Wine Z:\ paths (written by the Windows build under Proton) so Native Linux and Proton share one gowc.ini.
             if (v.size() >= 2 && (v[0] == 'Z' || v[0] == 'z') && v[1] == ':') {
                 std::string posix = v.substr(2);
                 std::replace(posix.begin(), posix.end(), '\\', '/');

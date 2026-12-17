@@ -40,7 +40,7 @@
     ],
     "category": "audio",
     "value": "any (presence switches it on)",
-    "description": "Logs to gowc.log ([audio]) roughly once per second (every 188 blocks) with running port count, channel count, mixed/raw peak, clipping, stale block count, and limiter activity.",
+    "description": "Logs to the exe's log ([audio]) roughly once per second (every 188 blocks) with running port count, channel count, mixed/raw peak, clipping, stale block count, and limiter activity.",
     "where": [
       "src/sdk/audio.cpp"
     ],
@@ -469,7 +469,7 @@
     ],
     "category": "logging",
     "value": "frame | auto[:draws[:after]]",
-    "description": "Logs detailed per-draw state (textures, fragment/vertex constants, depth/stencil/blend state, skipped draws) to gowc.log and takes a screenshot on the chosen shown frame. 'auto' picks the frame after the first frame past 'after' (default 1000) with at least 'draws' draws (default 300).",
+    "description": "Logs detailed per-draw state (textures, fragment/vertex constants, depth/stencil/blend state, skipped draws) to the exe's log and takes a screenshot on the chosen shown frame. 'auto' picks the frame after the first frame past 'after' (default 1000) with at least 'draws' draws (default 300).",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -500,7 +500,7 @@
       "GOWC_CAPTURE",
       "GOWC_SHOT_FILE"
     ],
-    "notes": "The file path is cached once at first use, while the file's contents are polled live every 30 flips. Output goes to gowc.log and BMP files."
+    "notes": "The file path is cached once at first use, while the file's contents are polled live every 30 flips. Output goes to the exe's log and BMP files."
   },
   {
     "name": "GOWC_DRED",
@@ -511,7 +511,7 @@
     ],
     "category": "render",
     "value": "any (presence switches it on)",
-    "description": "Enables Direct3D 12 DRED auto-breadcrumbs before device creation (page-fault reporting is always enabled) to diagnose GPU device-removed crashes in gowc.log.",
+    "description": "Enables Direct3D 12 DRED auto-breadcrumbs before device creation (page-fault reporting is always enabled) to diagnose GPU device-removed crashes in the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -529,7 +529,7 @@
     ],
     "category": "logging",
     "value": "frame number (unsigned integer)",
-    "description": "Logs every RSX FIFO method (get address, method id, argument) to gowc.log ([fifo]) during the specified shown frame and the following frame.",
+    "description": "Logs every RSX FIFO method (get address, method id, argument) to the exe's log ([fifo]) during the specified shown frame and the following frame.",
     "where": [
       "src/platform/rsx/fifo.cpp"
     ],
@@ -874,7 +874,7 @@
     ],
     "category": "logging",
     "value": "any (presence switches it on)",
-    "description": "Dumps each newly translated RSX vertex and fragment program's raw microcode and generated HLSL to fpdump/vp_<hash>.txt and fpdump/fp_<hash>.txt, and logs fragment program summaries ([fp]) to gowc.log.",
+    "description": "Dumps each newly translated RSX vertex and fragment program's raw microcode and generated HLSL to fpdump/vp_<hash>.txt and fpdump/fp_<hash>.txt, and logs fragment program summaries ([fp]) to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -916,7 +916,7 @@
     ],
     "category": "timing",
     "value": "path to a file containing '0' or '1'",
-    "description": "Polls the given file every 5 game frames and sets the UnlockedFps setting to 0 or 1 from its first character, logging changes (fpsfile: unlocked <0|1>) to gowc.log in GOW1 or stderr in GOW2.",
+    "description": "Polls the given file every 5 game frames and sets the UnlockedFps setting to 0 or 1 from its first character, logging changes (fpsfile: unlocked <0|1>) to the exe's log in GOW1 or stderr in GOW2.",
     "where": [
       "src/gow1/engine/subsystems.cpp",
       "src/gow2/engine/frame_timing2.cpp"
@@ -1022,7 +1022,7 @@
     ],
     "category": "logging",
     "value": "any (presence switches it on)",
-    "description": "Logs every FXC shader compilation ([fxc] name, HLSL length, ms) and every D3D12 PSO creation taking over 5 ms ([pso]) to gowc.log.",
+    "description": "Logs every FXC shader compilation ([fxc] name, HLSL length, ms) and every D3D12 PSO creation taking over 5 ms ([pso]) to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -1921,7 +1921,7 @@
     ],
     "category": "other",
     "value": "any non-empty string",
-    "description": "Disables the launcher's startup GitHub release update check, logging '[update] the update check is off' to gowc.log.",
+    "description": "Disables the launcher's startup GitHub release update check, logging '[update] the update check is off' to the exe's log.",
     "where": [
       "src/gamesel/updater.cpp"
     ],
@@ -2315,7 +2315,7 @@
     ],
     "category": "capture",
     "value": "output path base (produces <base>_<seg>.mkv)",
-    "description": "Pipes every shown BGRA back-buffer frame (including the PC overlay) into ffmpeg (hevc_nvenc, 60 fps, yuv420p) to write <base>_<seg>.mkv (splitting to _<seg>_<part>.mkv if resolution changes) and logs [rec] status to gowc.log.",
+    "description": "Pipes every shown BGRA back-buffer frame (including the PC overlay) into ffmpeg (hevc_nvenc, 60 fps, yuv420p) to write <base>_<seg>.mkv (splitting to _<seg>_<part>.mkv if resolution changes) and logs [rec] status to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -2643,7 +2643,7 @@
     ],
     "category": "logging",
     "value": "any (presence switches it on)",
-    "description": "Logs every RSX semaphore write ([sem] get address, kind, target address, value) to gowc.log.",
+    "description": "Logs every RSX semaphore write ([sem] get address, kind, target address, value) to the exe's log.",
     "where": [
       "src/platform/rsx/fifo.cpp"
     ],
@@ -2661,7 +2661,7 @@
     ],
     "category": "capture",
     "value": "frame[:count]",
-    "description": "Saves 32-bit BMP screenshots (shot_<flip>.bmp) of the back buffer (PC overlay included) starting at the given shown frame for count consecutive frames (default 1), logging each saved path to gowc.log.",
+    "description": "Saves 32-bit BMP screenshots (shot_<flip>.bmp) of the back buffer (PC overlay included) starting at the given shown frame for count consecutive frames (default 1), logging each saved path to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -2683,7 +2683,7 @@
     ],
     "category": "capture",
     "value": "N frames (unsigned integer)",
-    "description": "Saves a 32-bit BMP screenshot (shot_<flip>.bmp) every N shown frames, logging each saved path to gowc.log.",
+    "description": "Saves a 32-bit BMP screenshot (shot_<flip>.bmp) every N shown frames, logging each saved path to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -2704,7 +2704,7 @@
     ],
     "category": "capture",
     "value": "path to a gate file",
-    "description": "While the given file exists (checked every 10 flips), saves a 32-bit BMP screenshot every 100 ms of wall time named shot_f<frame>_<flip>.bmp and logs each path to gowc.log.",
+    "description": "While the given file exists (checked every 10 flips), saves a 32-bit BMP screenshot every 100 ms of wall time named shot_f<frame>_<flip>.bmp and logs each path to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -2726,7 +2726,7 @@
     ],
     "category": "capture",
     "value": "N milliseconds (unsigned integer)",
-    "description": "Saves a 32-bit BMP screenshot every N ms of wall-clock time named shot_t<ms>_<flip>.bmp (useful for comparing runs at different frame rates) and logs each path to gowc.log.",
+    "description": "Saves a 32-bit BMP screenshot every N ms of wall-clock time named shot_t<ms>_<flip>.bmp (useful for comparing runs at different frame rates) and logs each path to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -2746,7 +2746,7 @@
     ],
     "category": "capture",
     "value": "any (presence switches it on)",
-    "description": "Whenever a screenshot is taken (via GOWC_SHOT*, GOWC_DRAWLOG, or GOWC_UPS_CUTTEST), also saves BMPs of every 32-bit color render target (surf_<addr>_c_<flip>.bmp) and D24S8 depth/stencil target (_z_ and _s_), logging [surf] metadata to gowc.log.",
+    "description": "Whenever a screenshot is taken (via GOWC_SHOT*, GOWC_DRAWLOG, or GOWC_UPS_CUTTEST), also saves BMPs of every 32-bit color render target (surf_<addr>_c_<flip>.bmp) and D24S8 depth/stencil target (_z_ and _s_), logging [surf] metadata to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],
@@ -2943,7 +2943,7 @@
     ],
     "category": "logging",
     "value": "any (presence switches it on)",
-    "description": "In GOW1, logs to gowc.log ([tick]) every 300 game frames the real wall time, accumulated game/scaled time, step size, and divisor. In both GOW1 and GOW2, logs to stderr ([ticklog]) SCREAM audio synth tick timing every 120 ticks and immediately on late/slow ticks.",
+    "description": "In GOW1, logs to the exe's log ([tick]) every 300 game frames the real wall time, accumulated game/scaled time, step size, and divisor. In both GOW1 and GOW2, logs to stderr ([ticklog]) SCREAM audio synth tick timing every 120 ticks and immediately on late/slow ticks.",
     "where": [
       "src/gow1/engine/subsystems.cpp",
       "src/gow1/scream/next_synth.cpp"
@@ -3015,7 +3015,7 @@
     ],
     "category": "logging",
     "value": "1 (per upscaled frame) | 2 (also every camera report)",
-    "description": "Logs upscaler camera-cut detection and camera state checks ([cam]) to gowc.log.",
+    "description": "Logs upscaler camera-cut detection and camera state checks ([cam]) to the exe's log.",
     "where": [
       "src/platform/rsx/upscale.cpp"
     ],
@@ -3144,7 +3144,7 @@
     ],
     "category": "logging",
     "value": "any (presence switches it on)",
-    "description": "Enables GPU timestamp queries and logs upscaler statistics ([ups]) to gowc.log every 120 upscaled frames: depth draws, matched motion-vector draws, resets, camera cuts, average GPU ms, and mip-bias texture stats.",
+    "description": "Enables GPU timestamp queries and logs upscaler statistics ([ups]) to the exe's log every 120 upscaled frames: depth draws, matched motion-vector draws, resets, camera cuts, average GPU ms, and mip-bias texture stats.",
     "where": [
       "src/platform/rsx/upscale.cpp"
     ],
@@ -3240,7 +3240,7 @@
     ],
     "category": "logging",
     "value": "any (presence switches it on)",
-    "description": "During a GOWC_DRAWLOG frame, logs every vertex-shader constant row (0..467) that changed since the previous logged draw ([vcd]) to gowc.log.",
+    "description": "During a GOWC_DRAWLOG frame, logs every vertex-shader constant row (0..467) that changed since the previous logged draw ([vcd]) to the exe's log.",
     "where": [
       "src/platform/rsx/d3d12.cpp"
     ],

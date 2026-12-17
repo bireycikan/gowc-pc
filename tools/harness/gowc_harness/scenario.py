@@ -117,6 +117,7 @@ _LAUNCH_KEYS = frozenset(
         "timeout",
         "wait",
         "size",
+        "ini",
     }
 )
 
@@ -1948,6 +1949,15 @@ def validate(scenario: dict[str, Any]) -> list[str]:
                     and not _SIZE_STR_RE.fullmatch(sv.strip())
                 ):
                     errors.append("launch.size: must be a string like \"3440x1440\" or $var")
+            if "ini" in lc and lc["ini"] is not None and not _is_var_ref(lc["ini"]):
+                if not isinstance(lc["ini"], dict):
+                    errors.append("launch.ini: must be an object or $var")
+                else:
+                    for ik, iv in lc["ini"].items():
+                        if ik not in ("language", "enter_button", "userdata"):
+                            errors.append(f"launch.ini: key {ik!r} is not allowed (language, enter_button, userdata)")
+                        if not isinstance(iv, (str, int)) or isinstance(iv, bool):
+                            errors.append(f"launch.ini.{ik}: value must be a string or integer")
             if "env" in lc and lc["env"] is not None and not _is_var_ref(lc["env"]):
                 if not isinstance(lc["env"], dict):
                     errors.append("launch.env: must be an object or $var")
@@ -2266,6 +2276,9 @@ def _step_cmd(ctx: _RunContext, step: dict[str, Any]) -> tuple[str, dict[str, An
     raw_args = step.get("args") or {}
     args = substitute_vars(raw_args, ctx.vars)
     _check_reserved_cmd_args(args)
+    if cmd == "call" and isinstance(args.get("addr"), str):
+        # a function named by its symbol ("gowc::platform::os_language", "sym+0x10"), as the call tool takes it
+        args["addr"] = ctx.resolve_addr(args["addr"])
     if "timeout_ms" in step and "timeout_ms" not in args:
         args["timeout_ms"] = step["timeout_ms"]
     elif cmd in _TIMEOUT_COMMANDS and "timeout_ms" not in args:
@@ -3394,6 +3407,9 @@ def _resolve_launch_config(ctx: _RunContext, raw_launch: dict[str, Any]) -> dict
         if not isinstance(sv, str) or not _SIZE_STR_RE.fullmatch(sv.strip()):
             raise ScenarioError(f"launch.size must resolve to \"WxH\", got {sv!r}")
 
+    if "ini" in lc and lc["ini"] is not None and not isinstance(lc["ini"], dict):
+        raise ScenarioError(f"launch.ini must resolve to an object, got {lc['ini']!r}")
+
     if "env" in lc and lc["env"] is not None:
         if not isinstance(lc["env"], dict):
             raise ScenarioError(f"launch.env must resolve to an object, got {lc['env']!r}")
@@ -3465,6 +3481,8 @@ def _handle_launch_or_attach(ctx: _RunContext) -> None:
                 launch_kwargs["audio"] = True
             if launch_cfg.get("size") is not None:
                 launch_kwargs["size"] = launch_cfg["size"].strip()
+            if launch_cfg.get("ini"):
+                launch_kwargs["ini"] = dict(launch_cfg["ini"])
             if launch_cfg.get("env") is not None:
                 launch_kwargs["env"] = {
                     str(k): str(v) for k, v in launch_cfg["env"].items()

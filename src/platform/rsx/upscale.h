@@ -17,7 +17,7 @@
 // get a mip LOD bias, the history is reset when the camera jumps (camera() below) and DLSS's sharpening no longer
 // amplifies its frame-to-frame noise.
 // Changes apply at once (all render targets are made again at the new sizes). Without the DLLs, without a
-// suitable GPU, or when a call fails, it falls back to Off (the reason is in gowc.log).
+// suitable GPU, or when a call fails, it falls back to Off (the reason is in the exe's log).
 //
 // The renderer (d3d12.cpp) calls this module from the RSX thread; available() may be called from any thread.
 #pragma once

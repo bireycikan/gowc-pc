@@ -8,6 +8,7 @@
 // the raw CellSaveDataSystemFileParam the save set; secure files are kept unencrypted.
 #include "sdk/savedata.h"
 #include "platform/game_exit.h"
+#include "platform/gowc_ini.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -33,14 +34,9 @@ namespace {
 
 constexpr const char* kParamFile = "PARAM.BIN";
 
+// (PC feature) below the folder the launcher set in gowc.ini ("userdata="), else userdata beside the exe
 fs::path savedata_root() {
-#ifdef _WIN32
-    wchar_t buf[MAX_PATH];
-    GetModuleFileNameW(nullptr, buf, MAX_PATH);
-    return fs::path(buf).parent_path() / "userdata" / "dev_hdd0" / "home" / "00000001" / "savedata";
-#else
-    return gowc::linux_compat::exe_dir() / "userdata" / "dev_hdd0" / "home" / "00000001" / "savedata";
-#endif
+    return gowc::platform::gowc_ini::userdata_folder() / "dev_hdd0" / "home" / "00000001" / "savedata";
 }
 
 s64 file_time(const fs::path& p) {

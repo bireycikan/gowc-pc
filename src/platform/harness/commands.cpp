@@ -1056,7 +1056,7 @@ void register_core_commands() {
     add_command("var_list", kAnyThread, cmd_var_list, "list all runtime debug variables");
     add_command("var_get", kAnyThread, cmd_var_get, "read a runtime debug variable");
     add_command("var_set", kAnyThread, cmd_var_set, "set a runtime debug variable");
-    add_command("log_tail", kAnyThread, cmd_log_tail, "read recent gowc.log lines from memory");
+    add_command("log_tail", kAnyThread, cmd_log_tail, "read recent lines of the exe's log from memory");
     add_command("window", kAnyThread, cmd_window, "query or resize/toggle fullscreen on the window");
     add_command("mem_read", kAnyThread, cmd_mem_read, "read raw bytes as hex from readable memory");
     add_command("mem_write", kGameThread, cmd_mem_write, "write hex bytes to writable memory on the game thread");

@@ -363,7 +363,7 @@ def _make_fake_runner_module() -> tuple[Any, list[tuple[str, dict[str, Any]]]]:
             "pid": 9999,
             "port": kwargs["port"],
             "run_dir": "/tmp/run",
-            "log": "/tmp/run/gowc.log",
+            "log": "/tmp/run/gow1.log",
             "game": kwargs["game"],
         }
 

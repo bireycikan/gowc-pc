@@ -1037,6 +1037,17 @@ def _cmd_launch(args: argparse.Namespace) -> dict[str, Any]:
     # runner.launch validates the "WxH" string; only pass size when asked so older runners still work.
     if args.size:
         launch_kwargs["size"] = args.size
+    ini_map: dict[str, str] = {}
+    for pair in getattr(args, "ini", None) or []:
+        if "=" not in pair:
+            raise _UsageError(f"--ini expects KEY=VALUE, got: {pair!r}")
+        k, v = pair.split("=", 1)
+        ini_map[k] = v
+    if ini_map:
+        try:
+            launch_kwargs["ini"] = runner.check_ini(ini_map)
+        except ValueError as exc:
+            raise _UsageError(f"--ini: {exc}") from exc
     info = runner.launch(
         game=args.game,
         port=port,
@@ -1589,6 +1600,14 @@ def _add_launch(sub: argparse.ArgumentParser) -> None:
         default=None,
         metavar="WxH",
         help="off-screen output and game window size, e.g. 3440x1440 (default 1280x720)",
+    )
+    sub.add_argument(
+        "--ini",
+        action="append",
+        default=[],
+        metavar="KEY=VAL",
+        help="extra gowc.ini line, the launcher's settings: language=0..19, enter_button=0|1, "
+        "userdata=<folder in the run dir> (repeatable)",
     )
     sub.add_argument("--no-wait", action="store_true", help="do not wait for harness TCP ready")
     sub.add_argument(

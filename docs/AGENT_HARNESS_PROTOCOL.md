@@ -69,7 +69,7 @@ with `the game thread is not ticking`. Commands marked **any** answer at once fr
 | `var_list` | any | | `vars: [{name, value, env, help}]` (section 6) |
 | `var_get` | any | `name` | `name`, `value` |
 | `var_set` | any | `name`, `value` (integer or bool) | `name`, `value` |
-| `log_tail` | any | `since` (a sequence number, optional), `max` = 200 (capped at 2000) | lines of gowc.log kept in memory (the last 2000): `lines: [{seq, text}]`, `next` (pass as `since` next time). Without `since`: the last `max` lines; with it: up to `max` lines from that number on |
+| `log_tail` | any | `since` (a sequence number, optional), `max` = 200 (capped at 2000) | lines of the exe's log kept in memory (the last 2000): `lines: [{seq, text}]`, `next` (pass as `since` next time). Without `since`: the last `max` lines; with it: up to `max` lines from that number on |
 | `window` | any | `width` (`64..16384`), `height` (`64..16384`), `fullscreen` (all optional) | changes what is given, answers `window_w`, `window_h`, `fullscreen` (bool), `focused` (bool). With no window (`GOWC_HEADLESS`) the sizes are 0 and a change fails (`no window (headless)`) |
 | `mem_read` | any | `addr`, `len` (`0..65536`) | `addr`, `hex` (2 lowercase hex characters per byte). Fails without crashing when the range is not readable committed memory (`len: 0` still validates `addr` and replies `hex: ""`) |
 | `mem_write` | game | `addr`, `hex` (up to 65536 bytes) | `addr`, `len`. Same check for writable committed memory (empty `hex: ""` still validates `addr` and replies `len: 0`) |

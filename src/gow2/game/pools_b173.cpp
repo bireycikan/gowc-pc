@@ -186,7 +186,7 @@ void pc_arrow_pool_report(const u8* level, const char* name, u32 wad_kind) {
                   name, wad_kind, addr_of(level), ptr<const char>(u32(*reinterpret_cast<const be<u32>*>(level + 0x34)) + 0x38),
                   addr_of(level_heap(level)), !p ? "no arrow pool" : (u32(p->grow) ? "heap full" : "pool used up"));
     std::fputs(buf, stderr);
-    gowc::log("%s", buf);   // (gowc.log too: a normal start has no console)
+    gowc::log("%s", buf);   // (the exe's log too: a normal start has no console)
 }
 // @gow2 000c3e2c  a "odbOrb" record back to its level's pool
 void pool_c3e2c_b173(void* rec, const u8* level) { level_free(g_00578698, rec, level); }

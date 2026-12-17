@@ -100,7 +100,8 @@ Scenario files are **JSON with extensions (JSONC)**:
   "restart": true,
   "wait": true,
   "timeout": 180,
-  "size": "3440x1440"
+  "size": "3440x1440",
+  "ini": { "language": 4 }
 }
 ```
 
@@ -108,6 +109,7 @@ Scenario files are **JSON with extensions (JSONC)**:
 - When `restart` is `true`, or no responding instance of the requested `game` is running on the port, the runner calls `runner.stop(port=...)` followed by `runner.launch(...)`.
 - When `restart` is `false` (default) and a responding instance of the same `game` is already running on the port, the existing instance is reused.
 - `size` (`"WxH"`, default `1280x720`) sets the off-screen gamescope output and the game's `WindowWidth`/`WindowHeight`, so screenshots come out at that size.
+- `ini` adds the launcher's `gowc.ini` lines to the run directory: `language` (0..19), `enter_button` (0 Circle, 1 Cross) and `userdata` (a relative folder inside the run directory). Other keys are refused.
 - Every field in `launch` (e.g. `"size": "$size"`, `"level": "$level"`, `"fps": "$fps"`, `"env": {"KEY": "$val"}`), as well as top-level `name` and `out_dir`, supports `$var` and `${var}` substitution from `vars` and `--set KEY=VALUE` CLI overrides.
 - When `paused` is `true` (`GOWC_HARNESS_PAUSED=1`), the game thread parks at tick 1. Use `step` (not `wait`) while paused.
 - Without a `launch` block, the runner sends `ping` to attach to the running game and fails clearly if nothing answers.
@@ -140,6 +142,7 @@ Error handling options on `cmd` (also supported on `peek`, `poke`, `mem`, `set`,
 - `"allow_error": true` - do not fail if the game replies `ok: false`; evaluates `expect`/`save` against `{"ok": false, "error": "..."}`.
 - `"expect_error": "substring"` - require the command to fail with an error message containing `"substring"`.
 - Reserved wire envelope keys (`"id"`, `"cmd"`) are rejected inside `args`.
+- For `"cmd": "call"`, `args.addr` may name a symbol (`"gowc::platform::os_language"`, `"sym+0x10"`), resolved from the running exe like `peek`'s address.
 
 ### 2. `wait` - Wait for Ticks or Frames
 
@@ -403,6 +406,7 @@ An expectation entry is either direct equality `{"path": value}` or an operator 
 - [input_pause_step.json](input_pause_step.json) - Attach to a running game, pause, step, press a button while paused, verify ticks advance as expected, and resume in `finally`.
 - [screenshot_title.json](screenshot_title.json) - Launch GOW1 with rendering enabled, poll until `can_shoot` is ready, wait for frames, capture a PNG screenshot, and stop.
 - [memory_peek.json](memory_peek.json) - Attach to GOW1, peek `g_0053aaa4` via symbol resolution and verify raw memory reads.
+- [launcher_gowc_ini.json](launcher_gowc_ini.json) - Launch GOW1 headless with the launcher's `gowc.ini` lines (German, Circle confirms, saves in their own folder) and check the game reads them (`call` on `enter_is_circle` and `os_language`).
 - [gow1_tour.json](gow1_tour.json) - Launch GOW1, `level_load` through all six chapters from the title menu, play and skip each chapter's story movie (`movie_play`, `pad "f0+4:cross"`), open the pause menu, frame-step Poseidon's Rage, with a screenshot at every stop (~66 s).
 - [gow1_new_game.json](gow1_new_game.json) - Launch GOW1 with `fixed_step`, wait for the title screen, start a New Game, skip intro movies with frame waits, verify gameplay (`hero_health > 0`), capture a screenshot, and stop.
 - [gow1_step_walk.json](gow1_step_walk.json) - Attach to a running GOW1 game in play, pause, save `hero_pos`, step 60 ticks holding `ls_up`, verify `hero_pos` changed, and resume in `finally`.
