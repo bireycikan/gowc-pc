@@ -18,7 +18,7 @@ For usage, setup, cookbook recipes, and full command/variable references, see [d
 | `gowc_harness/client.py` | Thread-safe TCP JSON-lines `HarnessClient` and `HarnessError` |
 | `gowc_harness/cli.py` | CLI parser and 36 subcommand handlers |
 | `gowc_harness/mcp_server.py` | JSON-RPC 2.0 MCP stdio server exposing 40 `gowc_*` tools |
-| `gowc_harness/runner.py` | Build (MSYS2 CLANG64), disc discovery, isolated deployment, off-screen launch, status, and stop (`build/harness/`) |
+| `gowc_harness/runner.py` | Build (MSYS2 CLANG64), disc discovery, isolated deployment, off-screen launch, status, and stop (`build/harness/`); `GOWC_HARNESS_EXE_DIR` runs exes from another folder, such as a release package |
 | `gowc_harness/paths.py` | Absolute paths for the game process |
 | `gowc_harness/png.py` | Pure-Python 24/32-bit BMP to 8-bit RGB PNG encoder with optional integer downscaling |
 | `gowc_harness/symbols.py` | PE/COFF symbol table parser, Itanium C++ demangler, and `// @gow1`/`@gow2` PS3 tag scanner (also runnable as a CLI) |

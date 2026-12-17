@@ -72,6 +72,11 @@ they asked for a release earlier.
    new. Then it tags `v<version>` at HEAD, uploads the zip and checks GitHub's SHA-256 against the build's.
 3. Give the user the release URL it prints.
 
+## Changing the release script
+
+`tools/release.py` has its tests in `tools/tests/`: `python -m unittest discover -s tools/tests`. Run them, and one
+`python tools/release.py build --allow-dirty`, after a change to it.
+
 ## If something fails
 
 - `CMake did not find SDL2`: build SDL2 as `third_party/README.md` says.
