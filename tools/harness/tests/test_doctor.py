@@ -55,6 +55,8 @@ def _make_fake_repo(root: Path, *, with_exes: bool = True, stale_exe: bool = Fal
     (root / "tools" / "harness" / "gowc-harness").write_text("#!/usr/bin/env python3\n", encoding="utf-8")
     src_file = root / "src" / "gow1" / "main.cpp"
     src_file.write_text("int main() { return 0; }\n", encoding="utf-8")
+    cmake_mtime = src_file.stat().st_mtime - 120.0
+    os.utime(root / "CMakeLists.txt", (cmake_mtime, cmake_mtime))
     (root / ".mcp.json").write_text(
         json.dumps({"mcpServers": {"gowc-harness": {"command": "tools/harness/gowc-harness-mcp", "args": []}}}),
         encoding="utf-8",
