@@ -1056,7 +1056,7 @@ To test host-side code without launching the real game:
 
 ## Limitations
 
-- **Games started by `gamesel`**: `stop` ends only the process it started: a game that `gamesel.exe` started is not tracked. Started from an off-screen `gamesel`, that game opens a console window of its own, because gamesel starts it with no creation flags. Its game window still stays off-screen.
+- **Games started by `gamesel`**: `stop` ends only the process it started: a game that `gamesel.exe` started is not tracked. Started from an off-screen `gamesel`, its game window still stays off-screen.
 - **`gamesel.exe` differences**: `gamesel` calls `cellPadGetData(0, ...)` inside its 60 Hz menu loop, so `pause`, `step`, `pad`, `screenshot`, and all 25 core commands work. However, it registers no game commands (`game_state`, `hero_warp`, `hero_set`), ignores `fixed_step` (its loop paces by `QueryPerformanceCounter`), plays music with `PlaySoundA` rather than `sdk/audio.cpp` (so `mute_paused` does not silence it), and spawns `gow1.exe`/`gow2.exe` with the inherited environment before exiting (which can collide on `GOWC_HARNESS` port binding).
 - **`call` arguments**: Only up to 4 integer/pointer arguments (Windows x64 `RCX`/`RDX`/`R8`/`R9`); floating-point arguments are not supported.
 - **`hero` / `gowc_hero_set` shorthands**: `gowc-harness hero` and MCP `gowc_hero_set` expose `health`, `magic`, and `red_orbs` only; use `raw hero_set` or `gowc_command` for `rage` and GOW2's `items_or`/`fill_all`.

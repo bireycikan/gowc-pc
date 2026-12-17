@@ -11,7 +11,9 @@ them when launching the game:
 gowc-harness launch gow1 --env GOWC_HITLOG=1 --env GOWC_GOD=1
 ```
 
-You can also pass them straight in the shell when starting `gow1.exe`, `gow2.exe`, or `gamesel.exe`. Note that `gowc-harness launch` strips inherited `GOWC_*` variables from the caller's
+You can also pass them straight in the shell when starting `gow1.exe`, `gow2.exe`, or `gamesel.exe`. The exes are
+Windows GUI programs with no console, so the variables that print to stderr show only when you redirect it
+(`gow1.exe 2> gow1.err`); the harness writes it to `build/harness/logs/`. Note that `gowc-harness launch` strips inherited `GOWC_*` variables from the caller's
 shell so stray exports cannot leak into the game; pass any desired `GOWC_*` variables explicitly with `--env`.
 
 ### Run-time harness variables and startup parsing
