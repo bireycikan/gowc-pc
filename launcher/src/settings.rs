@@ -202,8 +202,13 @@ impl Key {
     pub fn default_value(self) -> i32 {
         match self {
             Key::RenderHeight | Key::Upscaler | Key::AntiAliasing | Key::UnlockedFps | Key::MaxFps | Key::ShowFps => 0,
-            Key::RenderScale | Key::UpscaleMode | Key::VSync | Key::Vibration | Key::BackgroundAudio => 1,
-            Key::Sharpness | Key::VibrationStrength => 3,
+            Key::RenderScale
+            | Key::UpscaleMode
+            | Key::VSync
+            | Key::Vibration
+            | Key::VibrationStrength
+            | Key::BackgroundAudio => 1,
+            Key::Sharpness => 3,
             Key::TextureFilter => 2,
             Key::CameraFov | Key::CameraDistance => 100,
         }

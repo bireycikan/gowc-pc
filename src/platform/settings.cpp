@@ -41,7 +41,7 @@ constexpr Def kDefs[kKeyCount] = {
     {"RenderHeight", 0, 0, 4320},
     {"CameraFov", 100, 75, 150},
     {"CameraDistance", 100, 80, 130},
-    {"VibrationStrength", 3, 0, 3},
+    {"VibrationStrength", 1, 0, 3},
 };
 
 const char* const kUpscalerNames[] = {"Off", "DLSS", "FSR"};
