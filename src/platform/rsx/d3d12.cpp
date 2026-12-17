@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #define WIDL_EXPLICIT_AGGREGATE_RETURNS
 #include <windows.h>
 #include <d3d12.h>
@@ -2980,12 +2979,3 @@ Backend* create_d3d12_backend() {
 }
 
 }
-#else
-#include "gowc/arena.h"
-#include "platform/rsx/rsx.h"
-namespace gowc::rsx {
-Backend* create_d3d12_backend() {
-    return create_vulkan_backend();
-}
-}
-#endif

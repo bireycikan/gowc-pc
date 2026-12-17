@@ -1,5 +1,4 @@
 #include "platform/crash_report.h"
-#ifdef _WIN32
 
 #include <windows.h>
 #include <dbghelp.h>
@@ -657,14 +656,3 @@ void register_harness_commands() {
 }
 
 }
-#else
-namespace gowc::platform::crash_report {
-void install() {}
-bool wanted() { return false; }
-void on_log(const char*) {}
-bool write(_EXCEPTION_POINTERS*) { return false; }
-void finish(_EXCEPTION_POINTERS*) {}
-bool terminate_after() { return false; }
-void register_harness_commands() {}
-}
-#endif

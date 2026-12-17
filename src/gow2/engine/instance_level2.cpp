@@ -17,11 +17,7 @@ using gowc::engine::ObjHdr;
 using gowc::engine::ObjDef;
 }
 
-#ifdef _WIN32
 extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
-#else
-#include <execinfo.h>
-#endif
 
 namespace gowc::engine {
 
@@ -157,11 +153,7 @@ bool instance_obj_can_activate2(ObjClass*, ObjHdr* o) {
         if (std::strstr(nm, al)) {
             std::fprintf(stderr, "[act] inst %08x [%s] state %04x\n", addr_of(in), nm, u16(o->state));
             void* bt[12];
-#ifdef _WIN32
             const unsigned short n = RtlCaptureStackBackTrace(0, 12, bt, nullptr);
-#else
-            const unsigned short n = static_cast<unsigned short>(::backtrace(bt, 12));
-#endif
             std::fprintf(stderr, "[act] bt");
             for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
             std::fprintf(stderr, "\n");
@@ -264,11 +256,7 @@ bool instance_obj_can_deactivate2(ObjClass* c, ObjHdr* o) {
         std::fprintf(stderr, "[deact] inst %08x [%s] state %04x\n", addr_of(in), nm, u16(o->state));
         if (*dl && std::strstr(nm, dl)) {
             void* bt[12];
-#ifdef _WIN32
             const unsigned short n = RtlCaptureStackBackTrace(0, 12, bt, nullptr);
-#else
-            const unsigned short n = static_cast<unsigned short>(::backtrace(bt, 12));
-#endif
             std::fprintf(stderr, "[deact] bt");
             for (unsigned short i = 0; i < n; i++) std::fprintf(stderr, " %p", bt[i]);
             std::fprintf(stderr, "\n");

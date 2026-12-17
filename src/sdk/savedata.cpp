@@ -1,11 +1,7 @@
 #include "sdk/savedata.h"
 #include "platform/gowc_ini.h"
 
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include "platform/linux_compat.h"
-#endif
 
 #include <algorithm>
 #include <chrono>

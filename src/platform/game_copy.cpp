@@ -1,15 +1,8 @@
 #include "platform/game_copy.h"
 
-#ifdef _WIN32
 #include <windows.h>
 #include <commctrl.h>
 #include <shobjidl.h>
-#else
-#include <cstdlib>
-#include <fstream>
-#include <unistd.h>
-#include "platform/linux_compat.h"
-#endif
 
 #include <algorithm>
 #include <cctype>
@@ -39,7 +32,6 @@ constexpr const wchar_t* kDevCopy = L"" GOWC_DEV_COPY;
 constexpr const wchar_t* kDevCopy = nullptr;
 #endif
 
-#ifdef _WIN32
 fs::path exe_dir() {
     std::wstring buf(32768, L'\0');
     const DWORD n = GetModuleFileNameW(nullptr, buf.data(), DWORD(buf.size()));
@@ -87,39 +79,6 @@ bool read_whole(const fs::path& p, std::string& out, size_t max = 1 << 20) {
     out.resize(ok ? got : 0);
     return ok;
 }
-#else
-fs::path exe_dir() { return gowc::linux_compat::exe_dir(); }
-
-std::wstring widen(const std::string& s) {
-    std::wstring w;
-    w.reserve(s.size());
-    for (unsigned char c : s) w.push_back(wchar_t(c));
-    return w;
-}
-
-std::string utf8(const std::wstring& w) {
-    std::string s;
-    s.reserve(w.size());
-    for (wchar_t c : w) s.push_back(c < 0x80 ? char(c) : '?');
-    return s;
-}
-
-bool same_name(const std::wstring& a, const wchar_t* b) {
-    const std::string sa = utf8(a), sb = utf8(b ? std::wstring(b) : std::wstring());
-    return ::strcasecmp(sa.c_str(), sb.c_str()) == 0;
-}
-
-bool is_iso(const fs::path& p) { return ::strcasecmp(p.extension().string().c_str(), ".iso") == 0; }
-
-bool read_whole(const fs::path& p, std::string& out, size_t max = 1 << 20) {
-    std::ifstream f(p, std::ios::binary);
-    if (!f) return false;
-    out.assign(max, '\0');
-    f.read(out.data(), std::streamsize(max));
-    out.resize(size_t(f.gcount()));
-    return true;
-}
-#endif
 
 struct Copy {
     Location loc;
@@ -128,29 +87,17 @@ struct Copy {
     fs::path host(std::string rel) const {
         if (loc.flat && rel.size() >= 8 && _strnicmp(rel.c_str(), "PS3_GAME", 8) == 0 && (rel.size() == 8 || rel[8] == '/'))
             rel.erase(0, rel.size() == 8 ? 8 : 9);
-#ifdef _WIN32
         return loc.root / fs::path(widen(rel));
-#else
-        return gowc::linux_compat::resolve_case_insensitive(loc.root, rel);
-#endif
     }
     bool read(const std::string& rel, size_t max, std::vector<uint8_t>& out) const {
         if (loc.iso) {
             const iso::Entry* e = img.find(rel);
             if (!e || e->dir) return false;
-#ifdef _WIN32
             HANDLE h = HANDLE(img.open_handle());
             if (h == INVALID_HANDLE_VALUE) return false;
             out.assign(size_t(std::min<uint64_t>(max, e->size)), 0);
             const int64_t got = img.read(h, *e, 0, out.data(), out.size());
             CloseHandle(h);
-#else
-            void* h = img.open_handle();
-            if (int(intptr_t(h)) < 0) return false;
-            out.assign(size_t(std::min<uint64_t>(max, e->size)), 0);
-            const int64_t got = img.read(h, *e, 0, out.data(), out.size());
-            ::close(int(intptr_t(h)));
-#endif
             if (got < 0) return false;
             out.resize(size_t(got));
             return true;
@@ -367,17 +314,11 @@ Check check_pick(const fs::path& pick) {
 }
 
 std::optional<fs::path> env_disc() {
-#ifdef _WIN32
     std::wstring buf(32768, L'\0');
     const DWORD n = GetEnvironmentVariableW(L"GOWC_DISC", buf.data(), DWORD(buf.size()));
     if (n == 0 || n >= buf.size()) return std::nullopt;
     buf.resize(n);
     return fs::path(buf);
-#else
-    const char* e = std::getenv("GOWC_DISC");
-    if (!e || !*e) return std::nullopt;
-    return fs::path(e);
-#endif
 }
 
 bool is_disc_line(const std::string& l, std::string* value) {
@@ -397,14 +338,7 @@ std::optional<fs::path> ini_disc() {
     std::string text;
     fs::path ini_base = exe_dir();
     if (!read_whole(ini_base / L"gowc.ini", text)) {
-#ifndef _WIN32
-        std::error_code ec;
-        fs::path cwd = fs::current_path(ec);
-        if (ec || cwd.empty() || cwd == ini_base || !read_whole(cwd / "gowc.ini", text)) return std::nullopt;
-        ini_base = std::move(cwd);
-#else
         return std::nullopt;
-#endif
     }
     if (text.rfind("\xef\xbb\xbf", 0) == 0) text.erase(0, 3);
     size_t s = 0;
@@ -414,17 +348,7 @@ std::optional<fs::path> ini_disc() {
         std::string v;
         if (is_disc_line(text.substr(s, e - s), &v)) {
             if (v.empty()) return std::nullopt;
-#ifdef _WIN32
             fs::path p(widen(v));
-#else
-            if (v.size() >= 2 && (v[0] == 'Z' || v[0] == 'z') && v[1] == ':') {
-                std::string posix = v.substr(2);
-                std::replace(posix.begin(), posix.end(), '\\', '/');
-                if (posix.empty() || posix[0] != '/') posix.insert(posix.begin(), '/');
-                v = std::move(posix);
-            }
-            fs::path p(v);
-#endif
             return p.is_relative() ? ini_base / p : p;
         }
         s = e + 1;
@@ -461,7 +385,6 @@ std::optional<Location> resolve(std::wstring* problem) {
     return found;
 }
 
-#ifdef _WIN32
 void save(const Location& loc) {
     SetEnvironmentVariableW(L"GOWC_DISC", loc.root.c_str());
     const fs::path ini = exe_dir() / L"gowc.ini", tmp = exe_dir() / L"gowc.ini.new";
@@ -654,25 +577,13 @@ std::optional<Location> ask(HWND owner, std::wstring problem, bool changing) {
     if (result) save(*result);
     return result;
 }
-#else
-std::optional<Location> ask(void*, std::wstring problem, bool) {
-    const std::string p = utf8(problem);
-    gowc::log("[disc] no GUI picker on Linux%s%s (set GOWC_DISC or gowc.ini)\n", p.empty() ? "" : ": ", p.c_str());
-    std::fprintf(stderr, "[disc] no GUI picker on Linux%s%s (set GOWC_DISC or gowc.ini)\n", p.empty() ? "" : ": ", p.c_str());
-    return std::nullopt;
-}
-#endif
 
 std::once_flag g_once;
 Location g_loc;
 bool g_set = false;
 
 void log_location(const Location& l) {
-#ifdef _WIN32
     const std::string p = utf8(l.root.wstring());
-#else
-    const std::string p = l.root.string();
-#endif
     gowc::log("[disc] game copy: %s (%s)\n", p.c_str(), l.iso ? "disc image" : l.flat ? "folder, flat" : "folder");
     std::fprintf(stderr, "[disc] game copy: %s (%s)\n", p.c_str(), l.iso ? "disc image" : l.flat ? "folder, flat" : "folder");
 }
@@ -707,11 +618,7 @@ bool ensure() {
 }
 
 bool choose(void* owner) {
-#ifdef _WIN32
     const std::optional<Location> l = ask(HWND(owner), std::wstring(), true);
-#else
-    const std::optional<Location> l = ask(owner, std::wstring(), true);
-#endif
     if (l) log_location(*l);
     return l.has_value();
 }

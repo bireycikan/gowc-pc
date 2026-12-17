@@ -30,16 +30,7 @@ extern gowc::u8 g_005753f8[0xd90];
 extern gowc::be<gowc::u32> g_00576834;
 extern gowc::be<gowc::u32> g_00577e5c;
 extern gowc::be<gowc::u32> g_00576790;
-#ifdef _WIN32
 extern "C++" { extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
-#else
-#include <execinfo.h>
-extern "C++" {
-static inline unsigned short RtlCaptureStackBackTrace(unsigned long, unsigned long max_n, void** bt, unsigned long*) {
-    int n = ::backtrace(bt, int(max_n));
-    return n > 0 ? static_cast<unsigned short>(n) : 0;
-}
-#endif
 extern gowc::be<gowc::f32> g_00575268;
 
 namespace gowc::game { void script_level_release2(gowc::engine::ObjClass* level); } }   // 0x22af0

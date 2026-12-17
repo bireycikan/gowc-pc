@@ -18,7 +18,6 @@ from typing import Any, Callable, Mapping, Sequence
 from . import DEFAULT_PORT
 from . import runner as _default_runner
 
-_WINDOWS_PLATFORMS = ("win32", "cygwin", "msys")
 _EXPECTED_TITLE_ID = "BCUS98229"
 _EXPECTED_EXES = ("gow1.exe", "gow2.exe", "gamesel.exe")
 _SOURCE_DIRS = ("src", "include", "res")
@@ -43,24 +42,12 @@ _MIN_CMAKE = (3, 24)
 _MIN_DISK_MISSING_GB = 2.0
 _MIN_DISK_WARN_GB = 5.0
 
-_DEFAULT_IMAGE_NAME = "gowc-harness-builder"
-_BASE_IMAGE_NAME = "localhost/gowc-cpp-builder"
-
 _WINDOWS_TOOL_PACKAGES = {
     "clang++": "mingw-w64-clang-x86_64-clang",
     "cmake": "mingw-w64-clang-x86_64-cmake",
     "ninja": "mingw-w64-clang-x86_64-ninja",
     "zlib": "mingw-w64-clang-x86_64-zlib",
 }
-
-
-def _normalize_platform(platform_str: str) -> str:
-    low = platform_str.lower()
-    if low in _WINDOWS_PLATFORMS:
-        return "windows"
-    if low.startswith("linux"):
-        return "linux"
-    return low
 
 
 def _default_run_cmd(cmd: Sequence[str], timeout: float = 5.0) -> tuple[int, str, str]:
@@ -90,7 +77,6 @@ def _check(
     detail: str,
     *,
     fix: str | None = None,
-    platform: str = "common",
     info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if status not in ("ok", "warning", "missing"):
@@ -101,7 +87,6 @@ def _check(
         "status": status,
         "detail": detail,
         "fix": None if status == "ok" else fix,
-        "platform": platform,
     }
     if info:
         entry["info"] = info
@@ -130,32 +115,18 @@ def _pick_spare_port(exclude: int = DEFAULT_PORT) -> int:
     return port
 
 
-def _xdg_data_home(env: Mapping[str, str], home: Path) -> Path:
-    xdg = env.get("XDG_DATA_HOME", "").strip()
-    if xdg:
-        return Path(xdg).expanduser()
-    return home / ".local" / "share"
-
-
-def _launcher_gowc_ini_path(
-    env: Mapping[str, str],
-    *,
-    is_windows: bool,
-    home: Path,
-) -> Path:
-    if is_windows:
-        for var in ("LOCALAPPDATA", "APPDATA"):
-            base = env.get(var, "").strip()
-            if base:
-                cand = Path(base) / "gowc-pc" / "game" / "gowc.ini"
-                if cand.is_file():
-                    return cand
-        for var in ("LOCALAPPDATA", "APPDATA"):
-            base = env.get(var, "").strip()
-            if base:
-                return Path(base) / "gowc-pc" / "game" / "gowc.ini"
-        return home / "AppData" / "Local" / "gowc-pc" / "game" / "gowc.ini"
-    return _xdg_data_home(env, home) / "gowc-pc" / "game" / "gowc.ini"
+def _launcher_gowc_ini_path(env: Mapping[str, str], *, home: Path) -> Path:
+    for var in ("LOCALAPPDATA", "APPDATA"):
+        base = env.get(var, "").strip()
+        if base:
+            cand = Path(base) / "gowc-pc" / "game" / "gowc.ini"
+            if cand.is_file():
+                return cand
+    for var in ("LOCALAPPDATA", "APPDATA"):
+        base = env.get(var, "").strip()
+        if base:
+            return Path(base) / "gowc-pc" / "game" / "gowc.ini"
+    return home / "AppData" / "Local" / "gowc-pc" / "game" / "gowc.ini"
 
 
 def _first_version(text: str) -> str | None:
@@ -671,7 +642,7 @@ def find_windows_toolchain(
 
 
 def _probe_d3d12_windows() -> dict[str, Any] | None:
-    if sys.platform != "win32" or not hasattr(ctypes, "WinDLL"):
+    if not hasattr(ctypes, "WinDLL"):
         return None
 
     class _GUID(ctypes.Structure):
@@ -774,12 +745,11 @@ def _discover_disc_with_source(
     *,
     repo_root: Path,
     env: Mapping[str, str],
-    is_windows: bool,
     home: Path,
     runner_mod: Any,
 ) -> tuple[str | None, str | None, str | None]:
     local_cfg = repo_root / "tools" / "harness" / "harness.local.json"
-    launcher_ini = _launcher_gowc_ini_path(env, is_windows=is_windows, home=home)
+    launcher_ini = _launcher_gowc_ini_path(env, home=home)
 
     source: str | None = None
     if env.get("GOWC_HARNESS_DISC", "").strip():
@@ -809,25 +779,17 @@ def _check_game_copy(
     *,
     repo_root: Path,
     env: Mapping[str, str],
-    is_windows: bool,
     home: Path,
     runner_mod: Any,
 ) -> dict[str, Any]:
-    if is_windows:
-        not_found_fix = (
-            'Set GOWC_HARNESS_DISC=C:\\path\\to\\BCUS98229 or write '
-            '{"disc": "C:/path/to/BCUS98229"} to tools/harness/harness.local.json.'
-        )
-    else:
-        not_found_fix = (
-            "Set GOWC_HARNESS_DISC=/path/to/BCUS98229 or run: "
-            "printf '{\"disc\": \"/path/to/BCUS98229\"}\\n' > tools/harness/harness.local.json"
-        )
+    not_found_fix = (
+        'Set GOWC_HARNESS_DISC=C:\\path\\to\\BCUS98229 or write '
+        '{"disc": "C:/path/to/BCUS98229"} to tools/harness/harness.local.json.'
+    )
 
     raw_disc, source, err = _discover_disc_with_source(
         repo_root=repo_root,
         env=env,
-        is_windows=is_windows,
         home=home,
         runner_mod=runner_mod,
     )
@@ -845,22 +807,7 @@ def _check_game_copy(
             fix=not_found_fix,
         )
 
-    prefix_override = env.get("GOWC_HARNESS_PREFIX", "").strip() or None
-    host_path = runner_mod.to_host_disc_path(
-        raw_disc,
-        windows_host=is_windows,
-        prefix=prefix_override,
-    )
-    if host_path is None:
-        return _check(
-            "game_copy",
-            "PS3 game copy",
-            "warning",
-            f"configured via {source} ({raw_disc}), but Wine drive path cannot be resolved on host yet",
-            fix="Point GOWC_HARNESS_DISC or tools/harness/harness.local.json at a host path so doctor can verify it.",
-            info={"raw": raw_disc, "source": source},
-        )
-
+    host_path = runner_mod.to_host_disc_path(raw_disc)
     if not host_path.exists():
         return _check(
             "game_copy",
@@ -964,7 +911,7 @@ def _newest_source_mtime(repo_root: Path) -> tuple[float, str | None]:
     return newest_mtime, newest_rel
 
 
-def _check_built_exes(repo_root: Path, *, is_windows: bool) -> dict[str, Any]:
+def _check_built_exes(repo_root: Path) -> dict[str, Any]:
     cmake_dir = repo_root / "build" / "harness" / "cmake"
     newest_src_mtime, newest_src_rel = _newest_source_mtime(repo_root)
 
@@ -985,7 +932,7 @@ def _check_built_exes(repo_root: Path, *, is_windows: bool) -> dict[str, Any]:
         if newest_src_mtime > 0 and exe_mtime < newest_src_mtime:
             stale.append(exe_name)
 
-    cmd_prefix = "tools\\harness\\gowc-harness.cmd" if is_windows else "tools/harness/gowc-harness"
+    cmd_prefix = "tools\\harness\\gowc-harness.cmd"
     info = {
         "cmake_dir": str(cmake_dir),
         "present": present,
@@ -1128,17 +1075,12 @@ def _check_default_port(
 
 def _check_ffmpeg(
     *,
-    is_windows: bool,
     which: Callable[[str], str | None],
     run_cmd: Callable[[Sequence[str], float], tuple[int, str, str]],
 ) -> dict[str, Any]:
     path = which("ffmpeg")
     if not path:
-        fix = (
-            "Install ffmpeg (e.g. 'winget install Gyan.FFmpeg' or 'pacman -S mingw-w64-clang-x86_64-ffmpeg') for 'record --mp4'."
-            if is_windows
-            else "Install ffmpeg via your package manager (e.g. 'sudo dnf install ffmpeg' or 'sudo apt install ffmpeg') for 'record --mp4'."
-        )
+        fix = "Install ffmpeg (e.g. 'winget install Gyan.FFmpeg' or 'pacman -S mingw-w64-clang-x86_64-ffmpeg') for 'record --mp4'."
         return _check(
             "ffmpeg",
             "ffmpeg (optional)",
@@ -1233,7 +1175,6 @@ def _windows_checks(
                     "warning",
                     f"CLANG64 found at {clang64_dir}, but current shell is MSYSTEM={msystem}",
                     fix="Open the 'MSYS2 CLANG64' shell (not MINGW64/UCRT64/MSYS) to build.",
-                    platform="windows",
                     info={"msys2_root": msys2_root, "clang64_dir": clang64_dir, "msystem": msystem},
                 )
             )
@@ -1245,7 +1186,6 @@ def _windows_checks(
                     "MSYS2 CLANG64",
                     "ok",
                     f"found at {clang64_dir}{shell_note}",
-                    platform="windows",
                     info={"msys2_root": msys2_root, "clang64_dir": clang64_dir, "msystem": msystem},
                 )
             )
@@ -1261,7 +1201,6 @@ def _windows_checks(
                     "pacman -S mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake "
                     "mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-zlib"
                 ),
-                platform="windows",
                 info={"msys2_root": msys2_root},
             )
         )
@@ -1273,7 +1212,6 @@ def _windows_checks(
                 "missing",
                 "MSYS2 installation not found (checked GOWC_HARNESS_MSYS2, C:\\msys64, PATH)",
                 fix="Install MSYS2 from https://www.msys2.org/ and use its CLANG64 shell.",
-                platform="windows",
             )
         )
 
@@ -1309,7 +1247,6 @@ def _windows_checks(
                 "missing",
                 f"missing: {', '.join(missing_items)}{found_note}",
                 fix=f"In the MSYS2 CLANG64 shell run: pacman -S {pkgs}",
-                platform="windows",
                 info={"tools": tools, "zlib": zlib, "missing": missing_items},
             )
         )
@@ -1321,7 +1258,6 @@ def _windows_checks(
                 "warning",
                 f"{', '.join(found_parts)} (CMake 3.24+ required, found {cmake_too_old})",
                 fix="In the MSYS2 CLANG64 shell run: pacman -Syu mingw-w64-clang-x86_64-cmake",
-                platform="windows",
                 info={"tools": tools, "zlib": zlib},
             )
         )
@@ -1333,7 +1269,6 @@ def _windows_checks(
                 "warning",
                 f"{', '.join(found_parts)} (static libz.a not found; builds link with -static)",
                 fix="In the MSYS2 CLANG64 shell run: pacman -S mingw-w64-clang-x86_64-zlib",
-                platform="windows",
                 info={"tools": tools, "zlib": zlib},
             )
         )
@@ -1344,7 +1279,6 @@ def _windows_checks(
                 "CLANG64 build toolchain",
                 "ok",
                 ", ".join(found_parts),
-                platform="windows",
                 info={"tools": tools, "zlib": zlib},
             )
         )
@@ -1363,7 +1297,6 @@ def _windows_checks(
                         "Direct3D 12 GPU/driver",
                         "ok",
                         f"Direct3D 12 hardware device available (feature level {fl})",
-                        platform="windows",
                         info=d3d,
                     )
                 )
@@ -1375,7 +1308,6 @@ def _windows_checks(
                         "missing",
                         "d3d12.dll could not be loaded (Windows 10/11 64-bit with Direct3D 12 required)",
                         fix="Run on 64-bit Windows 10 or 11 with a Direct3D 12-capable GPU and driver.",
-                        platform="windows",
                         info=d3d,
                     )
                 )
@@ -1389,7 +1321,6 @@ def _windows_checks(
                         "warning",
                         f"d3d12.dll loaded, but no hardware D3D12 device answered{hr_str}",
                         fix="Install or update Direct3D 12 GPU drivers (rendered mode needs D3D12; --headless uses the null renderer).",
-                        platform="windows",
                         info=d3d,
                     )
                 )
@@ -1397,281 +1328,15 @@ def _windows_checks(
     return checks
 
 
-def _detect_umu_for_doctor(
-    *,
-    env: Mapping[str, str],
-    home: Path,
-    which: Callable[[str], str | None],
-    runner_mod: Any,
-    use_runner_direct: bool,
-) -> Path | None:
-    if use_runner_direct:
-        return runner_mod.detect_umu_run(env=env)
-    override = env.get("GOWC_HARNESS_UMU", "").strip()
-    if override:
-        p = Path(override).expanduser()
-        if p.is_file() and os.access(p, os.X_OK):
-            return p
-    in_path = which("umu-run")
-    if in_path:
-        return Path(in_path)
-    synced = _xdg_data_home(env, home) / "gowc-pc" / "umu" / "umu-run"
-    if synced.is_file() and os.access(synced, os.X_OK):
-        return synced
-    return None
-
-
-def _is_player_prefix(path: Path, *, env: Mapping[str, str], home: Path) -> bool:
-    try:
-        resolved = path.expanduser().resolve()
-    except OSError:
-        return True
-    candidates = {
-        (_xdg_data_home(env, home) / "gowc-pc" / "prefix").resolve(),
-        (home / ".local" / "share" / "gowc-pc" / "prefix").resolve(),
-    }
-    for player_pfx in candidates:
-        if resolved == player_pfx or player_pfx in resolved.parents or resolved in player_pfx.parents:
-            return True
-    return False
-
-
-def _linux_checks(
-    *,
-    repo_root: Path,
-    env: Mapping[str, str],
-    home: Path,
-    which: Callable[[str], str | None],
-    run_cmd: Callable[[Sequence[str], float], tuple[int, str, str]],
-    runner_mod: Any,
-    use_runner_direct: bool,
-) -> list[dict[str, Any]]:
-    checks: list[dict[str, Any]] = []
-
-    podman = which("podman")
-    image_name = env.get("GOWC_HARNESS_IMAGE", "").strip() or _DEFAULT_IMAGE_NAME
-    if not podman:
-        checks.append(
-            _check(
-                "podman",
-                "Podman & build image",
-                "missing",
-                "podman not found on PATH",
-                fix="Install podman (e.g. 'sudo dnf install podman' or 'sudo apt install podman') to cross-compile Windows exes.",
-                platform="linux",
-            )
-        )
-    else:
-        rc, _, err = run_cmd([podman, "image", "exists", image_name], 5.0)
-        if rc == 0:
-            checks.append(
-                _check(
-                    "podman",
-                    "Podman & build image",
-                    "ok",
-                    f"podman ready; build image '{image_name}' present",
-                    platform="linux",
-                    info={"podman": podman, "image": image_name, "image_present": True},
-                )
-            )
-        elif rc == 1:
-            base_rc, _, _ = run_cmd([podman, "image", "exists", _BASE_IMAGE_NAME], 5.0)
-            if base_rc == 0:
-                detail = (
-                    f"podman ready; base image '{_BASE_IMAGE_NAME}' present, "
-                    f"'{image_name}' not built yet"
-                )
-            else:
-                detail = f"podman ready; build image '{image_name}' not built yet"
-            checks.append(
-                _check(
-                    "podman",
-                    "Podman & build image",
-                    "warning",
-                    detail,
-                    fix="Run 'tools/harness/build/build.sh --build-image' (or 'gowc-harness build' builds it automatically).",
-                    platform="linux",
-                    info={
-                        "podman": podman,
-                        "image": image_name,
-                        "image_present": False,
-                        "base_image_present": base_rc == 0,
-                    },
-                )
-            )
-        else:
-            err_line = (err.strip().splitlines() or [f"exit code {rc}"])[0]
-            checks.append(
-                _check(
-                    "podman",
-                    "Podman & build image",
-                    "warning",
-                    f"podman found at {podman}, but 'podman image exists' failed: {err_line}",
-                    fix="Verify rootless podman works ('podman info') before building.",
-                    platform="linux",
-                    info={"podman": podman, "image": image_name, "error": err_line},
-                )
-            )
-
-    gamescope = which("gamescope")
-    xvfb_run = which("xvfb-run")
-    if gamescope:
-        extra = " (xvfb-run also available)" if xvfb_run else ""
-        checks.append(
-            _check(
-                "gamescope",
-                "Off-screen display",
-                "ok",
-                f"gamescope at {gamescope}{extra}",
-                platform="linux",
-                info={"gamescope": gamescope, "xvfb_run": xvfb_run},
-            )
-        )
-    elif xvfb_run:
-        checks.append(
-            _check(
-                "gamescope",
-                "Off-screen display",
-                "warning",
-                f"gamescope not found; xvfb-run at {xvfb_run} (headless only; rendered launches open a visible window)",
-                fix="Install gamescope (e.g. 'sudo dnf install gamescope' or 'sudo apt install gamescope') for off-screen screenshots.",
-                platform="linux",
-                info={"gamescope": None, "xvfb_run": xvfb_run},
-            )
-        )
-    else:
-        checks.append(
-            _check(
-                "gamescope",
-                "Off-screen display",
-                "warning",
-                "neither gamescope nor xvfb-run found on PATH (off-screen screenshots unavailable; headless may hang without DISPLAY)",
-                fix="Install gamescope (recommended) or xvfb-run via your distro package manager.",
-                platform="linux",
-                info={"gamescope": None, "xvfb_run": None},
-            )
-        )
-
-    umu_path = _detect_umu_for_doctor(
-        env=env,
-        home=home,
-        which=which,
-        runner_mod=runner_mod,
-        use_runner_direct=use_runner_direct,
-    )
-    proton_selected = runner_mod.select_proton(env=env, home=home)
-    proton_dir = Path(proton_selected)
-    proton_local = (proton_dir / "proton").is_file()
-    proton_name = proton_dir.name if proton_local else proton_selected
-
-    if umu_path is not None and proton_local:
-        checks.append(
-            _check(
-                "umu_proton",
-                "umu-run & Proton",
-                "ok",
-                f"umu-run at {umu_path}; Proton: {proton_name}",
-                platform="linux",
-                info={"umu_run": str(umu_path), "proton": str(proton_dir), "proton_local": True},
-            )
-        )
-    elif umu_path is not None:
-        checks.append(
-            _check(
-                "umu_proton",
-                "umu-run & Proton",
-                "warning",
-                f"umu-run at {umu_path}; no local Proton found (will request '{proton_selected}' on first launch)",
-                fix="Install GE-Proton into ~/.local/share/Steam/compatibilitytools.d/ or set GOWC_HARNESS_PROTON=/path/to/Proton.",
-                platform="linux",
-                info={"umu_run": str(umu_path), "proton": proton_selected, "proton_local": False},
-            )
-        )
-    elif proton_local:
-        checks.append(
-            _check(
-                "umu_proton",
-                "umu-run & Proton",
-                "warning",
-                f"umu-run not found; will fall back to direct Proton ({proton_name})",
-                fix="Install umu-run (recommended) or set GOWC_HARNESS_UMU=/path/to/umu-run.",
-                platform="linux",
-                info={"umu_run": None, "proton": str(proton_dir), "proton_local": True},
-            )
-        )
-    else:
-        checks.append(
-            _check(
-                "umu_proton",
-                "umu-run & Proton",
-                "missing",
-                "neither umu-run nor a local Proton build was found",
-                fix="Install umu-run and GE-Proton (into ~/.local/share/Steam/compatibilitytools.d/) or set GOWC_HARNESS_PROTON=/path/to/Proton.",
-                platform="linux",
-                info={"umu_run": None, "proton": proton_selected, "proton_local": False},
-            )
-        )
-
-    override_pfx = env.get("GOWC_HARNESS_PREFIX", "").strip()
-    prefix_path = (
-        Path(override_pfx).expanduser().resolve()
-        if override_pfx
-        else (repo_root / "build" / "harness" / "prefix").resolve()
-    )
-    if _is_player_prefix(prefix_path, env=env, home=home):
-        checks.append(
-            _check(
-                "wine_prefix",
-                "Harness Wine prefix",
-                "missing",
-                f"GOWC_HARNESS_PREFIX points to the player's install prefix ({prefix_path}), which the harness refuses to touch",
-                fix="Unset GOWC_HARNESS_PREFIX or point it outside ~/.local/share/gowc-pc/prefix.",
-                platform="linux",
-                info={"prefix": str(prefix_path), "initialized": False},
-            )
-        )
-    else:
-        initialized = any(
-            (cand / "system.reg").is_file() or (cand / "drive_c").is_dir()
-            for cand in (prefix_path, prefix_path / "pfx")
-        )
-        if initialized:
-            checks.append(
-                _check(
-                    "wine_prefix",
-                    "Harness Wine prefix",
-                    "ok",
-                    f"initialized at {prefix_path}",
-                    platform="linux",
-                    info={"prefix": str(prefix_path), "initialized": True},
-                )
-            )
-        else:
-            checks.append(
-                _check(
-                    "wine_prefix",
-                    "Harness Wine prefix",
-                    "warning",
-                    f"not initialized yet ({prefix_path}; first launch creates it and takes ~1 min)",
-                    fix="Run 'tools/harness/gowc-harness launch gow1 --headless' (or 'doctor --live') to initialize it.",
-                    platform="linux",
-                    info={"prefix": str(prefix_path), "initialized": False},
-                )
-            )
-
-    return checks
-
-
 def _check_live_launch(
     *,
     repo_root: Path,
-    is_windows: bool,
     runner_mod: Any,
     live_port: int | None,
     live_timeout: float,
 ) -> dict[str, Any]:
     built_exe = repo_root / "build" / "harness" / "cmake" / "gow1.exe"
-    cmd_prefix = "tools\\harness\\gowc-harness.cmd" if is_windows else "tools/harness/gowc-harness"
+    cmd_prefix = "tools\\harness\\gowc-harness.cmd"
     if not built_exe.is_file():
         return _check(
             "live_launch",
@@ -1745,7 +1410,6 @@ def run_doctor(
     live: bool = False,
     live_port: int | None = None,
     live_timeout: float = 180.0,
-    platform: str | None = None,
     python_version: tuple[int, int, int] | None = None,
     repo_root: Path | str | None = None,
     env: Mapping[str, str] | None = None,
@@ -1758,11 +1422,6 @@ def run_doctor(
     runner_mod: Any | None = None,
     windows_msys2_roots: Sequence[Path] | None = None,
 ) -> dict[str, Any]:
-    raw_platform = sys.platform if platform is None else platform
-    plat = _normalize_platform(raw_platform)
-    is_windows = plat == "windows"
-    is_linux = plat == "linux"
-
     py_ver = (
         (sys.version_info[0], sys.version_info[1], sys.version_info[2])
         if python_version is None
@@ -1776,52 +1435,31 @@ def run_doctor(
     eff_disk = shutil.disk_usage if disk_usage is None else disk_usage
     eff_run_cmd = _default_run_cmd if run_cmd is None else run_cmd
     eff_port_listen = eff_runner._is_port_listening if is_port_listening is None else is_port_listening
-    eff_d3d12 = (_probe_d3d12_windows if (is_windows and platform is None) else None) if probe_d3d12 is None else probe_d3d12
-    use_runner_direct = (
-        which is None
-        and home is None
-        and repo_root is None
-        and platform is None
-        and runner_mod is None
-    )
+    eff_d3d12 = _probe_d3d12_windows if probe_d3d12 is None else probe_d3d12
 
     checks: list[dict[str, Any]] = []
     checks.append(_check_python(py_ver))
     checks.append(_check_repo_layout(eff_root))
 
-    if is_windows:
-        checks.extend(
-            _windows_checks(
-                env=eff_env,
-                which=eff_which,
-                run_cmd=eff_run_cmd,
-                probe_d3d12=eff_d3d12,
-                windows_msys2_roots=windows_msys2_roots,
-            )
+    checks.extend(
+        _windows_checks(
+            env=eff_env,
+            which=eff_which,
+            run_cmd=eff_run_cmd,
+            probe_d3d12=eff_d3d12,
+            windows_msys2_roots=windows_msys2_roots,
         )
-    elif is_linux:
-        checks.extend(
-            _linux_checks(
-                repo_root=eff_root,
-                env=eff_env,
-                home=eff_home,
-                which=eff_which,
-                run_cmd=eff_run_cmd,
-                runner_mod=eff_runner,
-                use_runner_direct=use_runner_direct,
-            )
-        )
+    )
 
     checks.append(
         _check_game_copy(
             repo_root=eff_root,
             env=eff_env,
-            is_windows=is_windows,
             home=eff_home,
             runner_mod=eff_runner,
         )
     )
-    checks.append(_check_built_exes(eff_root, is_windows=is_windows))
+    checks.append(_check_built_exes(eff_root))
     checks.append(_check_disk_space(eff_root, eff_disk))
     checks.append(
         _check_default_port(
@@ -1831,14 +1469,13 @@ def run_doctor(
             check_running_state=(repo_root is None or runner_mod is not None),
         )
     )
-    checks.append(_check_ffmpeg(is_windows=is_windows, which=eff_which, run_cmd=eff_run_cmd))
+    checks.append(_check_ffmpeg(which=eff_which, run_cmd=eff_run_cmd))
     checks.append(_check_mcp_config(eff_root))
 
     if live:
         checks.append(
             _check_live_launch(
                 repo_root=eff_root,
-                is_windows=is_windows,
                 runner_mod=eff_runner,
                 live_port=live_port,
                 live_timeout=live_timeout,
@@ -1851,7 +1488,6 @@ def run_doctor(
 
     return {
         "ok": counts["missing"] == 0,
-        "platform": plat,
         "summary": {
             "ok": counts["ok"],
             "warning": counts["warning"],
@@ -1863,11 +1499,10 @@ def run_doctor(
 
 
 def format_report(report: Mapping[str, Any]) -> str:
-    plat = report.get("platform", "unknown")
     checks = report.get("checks", [])
     summary = report.get("summary", {})
 
-    lines = [f"gowc-harness doctor ({plat})", ""]
+    lines = ["gowc-harness doctor", ""]
     name_width = max((len(str(c.get("name", ""))) for c in checks), default=20)
     name_width = max(name_width, 20)
 

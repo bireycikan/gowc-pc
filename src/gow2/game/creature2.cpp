@@ -13,15 +13,7 @@
 #include "gow1/engine/frame_registry.h"
 #include "gow1/engine/c13_part.h"
 #include "gow1/render/view.h"
-#ifdef _WIN32
 extern "C" __declspec(dllimport) unsigned short __stdcall RtlCaptureStackBackTrace(unsigned long, unsigned long, void**, unsigned long*);
-#else
-#include <execinfo.h>
-static inline unsigned short RtlCaptureStackBackTrace(unsigned long, unsigned long max_n, void** bt, unsigned long*) {
-    int n = ::backtrace(bt, int(max_n));
-    return n > 0 ? static_cast<unsigned short>(n) : 0;
-}
-#endif
 namespace gowc::rope {
 struct SkinnedRope;
 void rope_anchor_remove(SkinnedRope* r, s32 n);   // 0x1312dc

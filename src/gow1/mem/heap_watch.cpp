@@ -1,21 +1,4 @@
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <execinfo.h>
-#include <cstdint>
-namespace {
-inline uintptr_t hw_module_base() { return 0; }
-inline void hw_capture_bt(int skip, int max_n, void** out) {
-    void* tmp[32];
-    int cap = max_n + skip;
-    if (cap > 32) cap = 32;
-    int got = ::backtrace(tmp, cap);
-    int k = 0;
-    for (int i = skip; i < got && k < max_n; ++i) out[k++] = tmp[i];
-    for (; k < max_n; ++k) out[k] = nullptr;
-}
-}
-#endif
 
 #include <cstdio>
 #include <cstdlib>
@@ -48,11 +31,7 @@ void print_rec(const char* what, u32 blk) {
         std::fprintf(stderr, "heapwatch:   %s %08x: no alloc record\n", what, blk);
         return;
     }
-#ifdef _WIN32
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
-#else
-    const auto base = hw_module_base();
-#endif
     std::fprintf(stderr, "heapwatch:   %s %08x: size %x serial %u (now %u) stack", what, blk, it->second.size,
                  it->second.serial, g_serial);
     for (void* p : it->second.pc)
@@ -69,13 +48,8 @@ int g_hits;
 
 void print_stack(const char* what) {
     void* pc[10] = {};
-#ifdef _WIN32
     RtlCaptureStackBackTrace(2, 10, pc, nullptr);
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
-#else
-    hw_capture_bt(2, 10, pc);
-    const auto base = hw_module_base();
-#endif
     std::fprintf(stderr, "heapwatch:   %s stack", what);
     for (void* p : pc)
         if (p) std::fprintf(stderr, " %llx", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(p) - base + 0x10000000));
@@ -107,11 +81,7 @@ void heap_watch_mark(u64 key, u32 info) {
     Mark m{};
     m.frame = g_frame;
     m.info = info;
-#ifdef _WIN32
     RtlCaptureStackBackTrace(1, 10, m.pc, nullptr);
-#else
-    hw_capture_bt(1, 10, m.pc);
-#endif
     (*g_marks)[key] = m;
 }
 void heap_watch_unmark(u64 key) {
@@ -121,11 +91,7 @@ bool heap_watch_marked(u64 key, const char* what) {
     if (!g_marks) return false;
     auto it = g_marks->find(key);
     if (it == g_marks->end()) return false;
-#ifdef _WIN32
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
-#else
-    const auto base = hw_module_base();
-#endif
     std::fprintf(stderr, "heapwatch:   %s: frame %u (now %u) info %08x stack", what, it->second.frame, g_frame, it->second.info);
     for (void* p : it->second.pc)
         if (p) std::fprintf(stderr, " %llx", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(p) - base + 0x10000000));
@@ -181,11 +147,7 @@ void heap_watch_alloc(void* user, u32 size) {
         heap_watch_claim(blk, blk + nw * 4, "alloc");
     }
     AllocRec r{};
-#ifdef _WIN32
     RtlCaptureStackBackTrace(1, 7, r.pc, nullptr);
-#else
-    hw_capture_bt(1, 7, r.pc);
-#endif
     r.size = size;
     r.serial = ++g_serial;
     (*g_recs)[blk] = r;
@@ -310,7 +272,6 @@ void heap_watch_frame() {
 }
 
 namespace gowc::mem {
-#ifdef _WIN32
 namespace {
 int g_dr_hits;
 LONG CALLBACK dr_handler(EXCEPTION_POINTERS* e) {
@@ -346,15 +307,9 @@ void heap_watch_hw(u32 ps3_addr) {
     const BOOL ok = SetThreadContext(th, &c);
     std::fprintf(stderr, "heapwatch: DR0 on %08x (%s)\n", ps3_addr, ok ? "set" : "failed");
 }
-#else
-void heap_watch_hw(u32 ps3_addr) {
-    std::fprintf(stderr, "heapwatch: hardware watchpoint on %08x not supported on Linux\n", ps3_addr);
-}
-#endif
 }
 
 namespace gowc::mem {
-#ifdef _WIN32
 namespace {
 LONG CALLBACK null_call_handler(EXCEPTION_POINTERS* e) {
     if (e->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || e->ContextRecord->Rip != 0)
@@ -379,7 +334,6 @@ const bool g_null_installed = [] {
     return true;
 }();
 }
-#endif
 }
 
 #include "sdk/mspace.h"
@@ -399,11 +353,7 @@ void bp_watch_alloc(void* user, u32 size) {
     if (!g_bp_on || !user) return;
     if (!g_bp) g_bp = new std::unordered_map<u32, BpRec>();
     BpRec r{};
-#ifdef _WIN32
     RtlCaptureStackBackTrace(2, 8, r.pc, nullptr);
-#else
-    hw_capture_bt(2, 8, r.pc);
-#endif
     r.size = size;
     r.frame = g_frame;
     (*g_bp)[addr_of(user)] = r;
@@ -420,11 +370,7 @@ void bp_watch_dump(const char* why) {
                  st.total, st.used_bytes, st.used_chunks, st.free_bytes, st.free_chunks, st.largest_free);
     struct Ctx {
         uintptr_t base;
-#ifdef _WIN32
     } ctx{reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr))};
-#else
-    } ctx{hw_module_base()};
-#endif
     sdk::mspace_walk(
         g_bp_mspace,
         [](void* c, u32 user, u32 size, bool used) {

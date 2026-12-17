@@ -4,14 +4,10 @@ God of War Collection PC is a hand-written C++ source port of the PS3 **God of W
 on a Direct3D 12 renderer. There is no emulator: the PS3 code is decompiled by hand. The games read the player's own
 PS3 disc dump, read only.
 
-## Platforms
+## Platform
 
-The games are Windows programs, and development works from Windows or Linux:
-- **Windows:** you build natively with MSYS2's CLANG64 toolchain and run the games directly.
-- **Linux:** the build cross-compiles the Windows exes, and the games run under Proton.
-
-The agent harness hides the difference: the same commands build, launch, control and stop the games on both. Run
-`tools/harness/gowc-harness doctor` to see what this machine still needs.
+The games are Windows programs. You build them with MSYS2's CLANG64 toolchain and run them directly. Run
+`tools\harness\gowc-harness.cmd doctor` to see what this machine still needs.
 
 ## Rules
 

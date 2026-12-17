@@ -213,11 +213,6 @@ def compare_results(
         cv = curr_env.get(field)
         if bv and cv and bv != cv:
             warnings.append(f"{label} differs: baseline={bv!r} vs current={cv!r}")
-    for tag, env_dict in (("baseline", base_env), ("current", curr_env)):
-        load1 = env_dict.get("load_avg_1m")
-        cpus = env_dict.get("cpu_count")
-        if isinstance(load1, (int, float)) and isinstance(cpus, int) and cpus > 0 and load1 > max(2.0, cpus * 0.5):
-            warnings.append(f"host was busy during {tag} run (1m load avg {load1:.2f} on {cpus} CPUs)")
 
     comparisons: list[dict[str, Any]] = []
     regressions: list[str] = []
@@ -364,38 +359,7 @@ def _run_short_cmd(cmd: Sequence[str], *, cwd: Path | None = None, timeout: floa
 
 
 def _detect_cpu_model() -> str:
-    if sys.platform.startswith("linux"):
-        try:
-            for line in Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="replace").splitlines():
-                if line.lower().startswith("model name") and ":" in line:
-                    return line.split(":", 1)[1].strip()
-        except OSError:
-            pass
     return platform.processor() or platform.machine() or "unknown"
-
-
-def _detect_gpu_driver_linux() -> tuple[str | None, str | None]:
-    if not sys.platform.startswith("linux"):
-        return None, None
-    out = _run_short_cmd(["vulkaninfo", "--summary"], timeout=4.0)
-    if not out:
-        return None, None
-    gpu: str | None = None
-    driver: str | None = None
-    driver_info: str | None = None
-    for line in out.splitlines():
-        s = line.strip()
-        if s.startswith("deviceName") and "=" in s and gpu is None:
-            cand = s.split("=", 1)[1].strip()
-            if "llvmpipe" not in cand.lower():
-                gpu = cand
-        elif s.startswith("driverName") and "=" in s and driver is None:
-            driver = s.split("=", 1)[1].strip()
-        elif s.startswith("driverInfo") and "=" in s and driver_info is None:
-            driver_info = s.split("=", 1)[1].strip()
-    if driver and driver_info:
-        return gpu, f"{driver} ({driver_info})"
-    return gpu, driver or driver_info
 
 
 def _extract_gpu_from_logs(lines: Sequence[Mapping[str, Any]]) -> str | None:
@@ -411,7 +375,6 @@ def collect_environment(
     games: Sequence[str],
     size: str,
     display: str | None = None,
-    proton: str | None = None,
     gpu_from_log: str | None = None,
     conditions: Mapping[str, Any] | None = None,
     cmake_dir: Path | None = None,
@@ -422,21 +385,12 @@ def collect_environment(
     dirty_out = _run_short_cmd(["git", "status", "--porcelain"], cwd=repo)
     git_dirty = bool(dirty_out) if dirty_out is not None else None
 
-    vk_gpu, gpu_driver = _detect_gpu_driver_linux()
-    gpu = gpu_from_log or vk_gpu or "unknown"
+    gpu = gpu_from_log or "unknown"
 
     cdir = cmake_dir if cmake_dir is not None else _runner.CMAKE_DIR
     exe_hashes: dict[str, str | None] = {}
     for g in sorted(set(games)):
         exe_hashes[g] = _sha256_file(cdir / f"{g}.exe")
-
-    proton_name = Path(proton).name if proton else None
-    load_avg_1m: float | None = None
-    if hasattr(os, "getloadavg"):
-        try:
-            load_avg_1m = round(float(os.getloadavg()[0]), 2)
-        except OSError:
-            pass
 
     return {
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -448,11 +402,7 @@ def collect_environment(
         "machine": platform.machine(),
         "cpu": _detect_cpu_model(),
         "cpu_count": os.cpu_count(),
-        "load_avg_1m": load_avg_1m,
         "gpu": gpu,
-        "gpu_driver": gpu_driver,
-        "proton": proton_name,
-        "proton_path": proton,
         "display": display,
         "size": size,
         "exe_hashes": exe_hashes,
@@ -751,7 +701,6 @@ def _default_game_session(
     state_meta = _runner.running(port=port) or {}
     session_meta = {
         "display": launch_meta.get("display") or state_meta.get("display"),
-        "proton": state_meta.get("proton"),
         "run_dir": launch_meta.get("run_dir"),
         "log": launch_meta.get("log"),
     }
@@ -826,7 +775,6 @@ def run_benchmark(
 
     results_by_id: dict[str, dict[str, Any]] = {}
     display_used: str | None = None
-    proton_used: str | None = None
     gpu_used: str | None = None
     t_start = time.monotonic()
 
@@ -836,7 +784,6 @@ def run_benchmark(
         with factory(game, port=eff_port, size=norm_size, extra_env=extra_env) as (client, meta):
             if isinstance(meta, Mapping):
                 display_used = display_used or meta.get("display")
-                proton_used = proton_used or meta.get("proton")
                 gpu_used = gpu_used or meta.get("gpu")
             if spin_us is not None and spin_us > 0:
                 client.request("var_set", name="bench_spin_us", value=int(spin_us))
@@ -882,7 +829,6 @@ def run_benchmark(
         games=games_order,
         size=norm_size,
         display=display_used,
-        proton=proton_used,
         gpu_from_log=gpu_used,
         conditions=conditions,
         cmake_dir=cmake_dir,
@@ -925,8 +871,6 @@ def format_run_table(report: Mapping[str, Any]) -> str:
         f"({env.get('size', '?')}, repeat={cond.get('repeat', '?')}, uncapped + fixed_step, {report.get('elapsed_s', 0):.1f}s)"
     )
     meta_parts = [f"commit={commit}", f"gpu={env.get('gpu', 'unknown')}"]
-    if env.get("proton"):
-        meta_parts.append(f"proton={env['proton']}")
     if env.get("display"):
         meta_parts.append(f"display={env['display']}")
     lines.append("  " + "  ".join(meta_parts))

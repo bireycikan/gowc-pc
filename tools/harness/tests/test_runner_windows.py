@@ -196,7 +196,7 @@ class TestWindowsBuild(_IsolatedHarnessTestCase):
             calls.append((cmd, kw))
             return subprocess.CompletedProcess(cmd, 0)
 
-        with mock.patch.object(runner, "_is_windows", return_value=True), mock.patch.object(
+        with mock.patch.object(
             runner, "find_windows_toolchain", return_value=tc
         ), mock.patch.object(runner.subprocess, "run", side_effect=fake_run), redirect_stderr(io.StringIO()):
             rc = runner.build(("gow1", "gamesel"))
@@ -207,11 +207,10 @@ class TestWindowsBuild(_IsolatedHarnessTestCase):
         for cmd, kw in calls:
             self.assertEqual(kw["cwd"], str(runner.REPO_ROOT))
             self.assertIn("env", kw)
-            self.assertNotIn("build.sh", " ".join(cmd))
 
     def test_build_on_windows_stops_on_configure_failure(self) -> None:
         tc = self._toolchain()
-        with mock.patch.object(runner, "_is_windows", return_value=True), mock.patch.object(
+        with mock.patch.object(
             runner, "find_windows_toolchain", return_value=tc
         ), mock.patch.object(
             runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 3)
@@ -222,7 +221,7 @@ class TestWindowsBuild(_IsolatedHarnessTestCase):
     def test_build_on_windows_without_toolchain_explains(self) -> None:
         missing = {"ok": False, "error": "No MSYS2 CLANG64 clang++ found. Install MSYS2"}
         err = io.StringIO()
-        with mock.patch.object(runner, "_is_windows", return_value=True), mock.patch.object(
+        with mock.patch.object(
             runner, "find_windows_toolchain", return_value=missing
         ), mock.patch.object(runner.subprocess, "run") as run, redirect_stderr(err):
             self.assertEqual(runner.build("gow1"), 2)
@@ -236,7 +235,7 @@ class TestWindowsBuild(_IsolatedHarnessTestCase):
             "CMAKE_HOME_DIRECTORY:INTERNAL=/src\n", encoding="utf-8"
         )
         err = io.StringIO()
-        with mock.patch.object(runner, "_is_windows", return_value=True), mock.patch.object(
+        with mock.patch.object(
             runner, "find_windows_toolchain", return_value=tc
         ), mock.patch.object(runner.subprocess, "run") as run, redirect_stderr(err):
             self.assertEqual(runner.build("gow1"), 2)
@@ -292,19 +291,16 @@ class TestWindowsLaunch(_IsolatedHarnessTestCase):
             return FakeProc()
 
         caller_env = {"GOWC_HARNESS_DISC": str(disc), "GOWC_GOD": "1"}
-        with mock.patch.object(runner, "_is_windows", return_value=True), mock.patch.dict(
-            os.environ, caller_env
-        ), mock.patch.object(runner.subprocess, "Popen", side_effect=fake_popen), mock.patch.object(
-            runner, "_get_proc_starttime", return_value=1234567
-        ), mock.patch.object(runner, "_port_lock", side_effect=lambda port: _nullcontext()), mock.patch.object(
-            runner, "_build_linux_launch_cmd", side_effect=AssertionError("Linux launch path on Windows")
+        with mock.patch.dict(os.environ, caller_env), mock.patch.object(
+            runner.subprocess, "Popen", side_effect=fake_popen
+        ), mock.patch.object(runner, "_get_proc_starttime", return_value=1234567), mock.patch.object(
+            runner, "_port_lock", side_effect=lambda port: _nullcontext()
         ):
             info = runner.launch("gow1", port=port, fixed_step=True, wait=False)
         runner._SPAWNED_PROCS.pop(4242, None)
         self.assertEqual(seen["cmd"], [str(runner._run_dir("gow1", port) / "gow1.exe")])
         kw = seen["kw"]
         self.assertEqual(kw["creationflags"], runner.windows_creationflags())
-        self.assertNotIn("start_new_session", kw)
         self.assertEqual(kw["cwd"], str(runner._run_dir("gow1", port)))
         env = kw["env"]
         self.assertEqual(env["GOWC_HARNESS"], str(port))
@@ -313,13 +309,10 @@ class TestWindowsLaunch(_IsolatedHarnessTestCase):
         self.assertEqual(env["GOWC_MUTE"], "1")
         self.assertNotIn("GOWC_GOD", env)
         self.assertNotIn("GOWC_HARNESS_DISC", env)
-        self.assertNotIn("WINEPREFIX", env)
         self.assertEqual(info["display"], "offscreen-window")
         state = json.loads(runner._state_path(port).read_text(encoding="utf-8"))
         self.assertEqual(state["pid"], 4242)
         self.assertEqual(state["proc_starttime"], 1234567)
-        self.assertNotIn("pgid", state)
-        self.assertNotIn("prefix", state)
         ini = (runner._run_dir("gow1", port) / "gowc.ini").read_bytes().decode("utf-8")
         self.assertIn(f"disc={disc}\r\n", ini)
         settings = (runner._run_dir("gow1", port) / "settings.ini").read_text(encoding="utf-8")
@@ -335,18 +328,17 @@ class _nullcontext:
 
 
 class TestWindowsDiscDiscovery(_IsolatedHarnessTestCase):
-    def test_dev_build_gowc_ini_on_windows_before_launcher_ini(self) -> None:
+    def test_dev_build_gowc_ini_before_launcher_ini(self) -> None:
         dev = self.tmp / "build" / "gowc.ini"
         dev.parent.mkdir(parents=True, exist_ok=True)
         dev.write_text("; mine\r\ndisc=D:\\PS3\\BCUS98229\r\nupdates=off\r\n", encoding="utf-8")
         launcher = self.tmp / "launcher" / "gowc.ini"
         launcher.parent.mkdir(parents=True)
         launcher.write_text("disc=E:\\Other\n", encoding="utf-8")
-        with mock.patch.object(runner, "_is_windows", return_value=True):
-            got = runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=launcher)
+        got = runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=launcher)
         self.assertEqual(got, "D:\\PS3\\BCUS98229")
-        with mock.patch.object(runner, "_is_windows", return_value=False):
-            got = runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=launcher)
+        dev.unlink()
+        got = runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=launcher)
         self.assertEqual(got, "E:\\Other")
 
     def test_relative_disc_is_relative_to_the_ini(self) -> None:
@@ -354,13 +346,12 @@ class TestWindowsDiscDiscovery(_IsolatedHarnessTestCase):
         ini.parent.mkdir(parents=True)
         ini.write_text("disc=GOWC.iso\n", encoding="utf-8")
         self.assertEqual(runner._parse_gowc_ini_disc(ini), str(ini.parent / "GOWC.iso"))
-        for kept in ("Z:\\run\\media\\GOWC", "/run/media/GOWC", "\\\\server\\share\\GOWC"):
+        for kept in ("D:\\PS3\\GOWC", "\\\\server\\share\\GOWC"):
             self.assertEqual(runner._resolve_ini_disc(kept, ini.parent), kept)
 
-    def test_missing_disc_error_names_dev_ini_on_windows(self) -> None:
-        with mock.patch.object(runner, "_is_windows", return_value=True):
-            with self.assertRaises(RuntimeError) as cm:
-                runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=self.tmp / "none.ini")
+    def test_missing_disc_error_names_dev_ini(self) -> None:
+        with self.assertRaises(RuntimeError) as cm:
+            runner.discover_disc(env={}, local_config=self.local_cfg, launcher_ini=self.tmp / "none.ini")
         self.assertIn(str(self.tmp / "build" / "gowc.ini"), str(cm.exception))
 
 
@@ -407,7 +398,6 @@ class TestWindowsProcessIdentity(_IsolatedHarnessTestCase):
         return mock.patch.multiple(
             runner,
             _win_kernel32=mock.Mock(return_value=k32),
-            _is_windows=mock.Mock(return_value=True),
             _port_lock=mock.Mock(side_effect=lambda port: _nullcontext()),
         )
 
@@ -531,9 +521,7 @@ class TestWindowsPortLock(_IsolatedHarnessTestCase):
                 raise OSError(errno.EACCES, "locked")
 
         fake = types.SimpleNamespace(LK_NBLCK=2, LK_UNLCK=0, locking=locking)
-        with mock.patch.object(runner, "_is_windows", return_value=True), mock.patch.dict(
-            sys.modules, {"msvcrt": fake}
-        ), mock.patch.object(runner.time, "sleep"):
+        with mock.patch.dict(sys.modules, {"msvcrt": fake}), mock.patch.object(runner.time, "sleep"):
             with runner._port_lock(28811):
                 held = list(calls)
         self.assertEqual(held, [(2, 1)] * 3)

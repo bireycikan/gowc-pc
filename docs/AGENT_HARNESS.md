@@ -10,7 +10,7 @@ agent / shell ── CLI ──────────► tools/harness/gowc-ha
                                                                                    ▼
                                                  TCP 127.0.0.1:28771 (one JSON object per line)
                                                                                    ▼
-              gow1.exe / gow2.exe / gamesel.exe (Windows off-screen, or Wine / Proton under gamescope):
+              gow1.exe / gow2.exe / gamesel.exe (off-screen window):
                 src/platform/harness/  (TCP server, pause/step/wait/shot/pad/log, 25 core commands)
                 src/gow1/harness/      (19 GOW1 commands, 8 GOW1 runtime vars)
                 src/gow2/harness/      (16 GOW2 commands; 10 GOW2 runtime vars in src/gow2/game/)
@@ -22,55 +22,22 @@ agent / shell ── CLI ──────────► tools/harness/gowc-ha
 
 Run one check before building or launching to see what is ready and what is missing, with a concrete one-line fix for every problem:
 
-```sh
-# Linux / MSYS2 shell
-tools/harness/gowc-harness doctor
-
-# Windows Command Prompt / PowerShell
+```bat
 tools\harness\gowc-harness.cmd doctor
 
-# Machine-readable JSON for scripts/agents, or prove the full launch chain headless on a spare port:
-tools/harness/gowc-harness doctor --json --pretty
-tools/harness/gowc-harness doctor --live
+rem Machine-readable JSON for scripts/agents, or prove the full launch chain headless on a spare port:
+tools\harness\gowc-harness.cmd doctor --json --pretty
+tools\harness\gowc-harness.cmd doctor --live
 ```
 
-`doctor` exits `0` when every required prerequisite is present (optional checks like `ffmpeg` or not-yet-built exes appear as `warning`). It checks Python 3.9+, the repo layout, your PS3 game copy (read-only), built exes under `build/harness/cmake/`, free disk space, the default port, `ffmpeg`, `.mcp.json`, plus platform-specific tools (Windows: MSYS2 CLANG64, `clang++`/`cmake`/`ninja`/`zlib`, D3D12 GPU; Linux: `podman` and the build image, `gamescope`/`xvfb-run`, `umu-run`/Proton, and the harness Wine prefix). Over MCP, call `gowc_doctor` (with optional `live: true`).
+`doctor` exits `0` when every required prerequisite is present (optional checks like `ffmpeg` or not-yet-built exes appear as `warning`). It checks Python 3.9+, the repo layout, your PS3 game copy (read-only), built exes under `build/harness/cmake/`, free disk space, the default port, `ffmpeg`, `.mcp.json`, MSYS2 CLANG64 with `clang++`/`cmake`/`ninja`/`zlib`, and the D3D12 GPU. Over MCP, call `gowc_doctor` (with optional `live: true`).
 
 ---
 
 ## Requirements and one-time setup
 
-### Linux host (verified)
-
-- **Python 3.9+** (standard library only; no `pip install` needed).
-- **podman**: builds the Windows x86_64 exes inside the `gowc-harness-builder` container (`llvm-mingw` UCRT + static `zlib`).
-- **umu-run** and a **Proton** build (GE-Proton or Steam Proton): launches the Windows exes in a harness-owned Wine prefix. `runner.py` looks for `umu-run` in `$GOWC_HARNESS_UMU`, `$PATH`, then `~/.local/share/gowc-pc/umu/umu-run`, and falls back to calling `<proton>/proton waitforexitandrun` directly if `umu-run` is absent. Proton builds are auto-detected from `$GOWC_HARNESS_PROTON` or Steam/umu `compatibilitytools.d` and `steamapps/common` (preferring GE-Proton, then CachyOS, other custom builds, Experimental, Hotfix, stock).
-- **gamescope**: provides off-screen D3D12/Vulkan rendering via `gamescope --backend headless` so screenshots work with no desktop window. Without it, default launches fall back to a visible desktop window (with a warning), and `--headless` falls back to `xvfb-run` if present.
-- **Your own decrypted PS3 copy** of God of War Collection (BCUS98229 — folder with `PS3_GAME` or decrypted `.iso`; see [GAME_COPY.md](GAME_COPY.md)). The runner discovers it in strict order:
-  1. `$GOWC_HARNESS_DISC`
-  2. `tools/harness/harness.local.json`: `{"disc": "/path/to/BCUS98229"}`
-  3. `${XDG_DATA_HOME:-~/.local/share}/gowc-pc/game/gowc.ini` (`disc=...` from an installed launcher)
-
-One-time setup on Linux:
-
-1. Point the runner at your game copy if it is not already in `~/.local/share/gowc-pc/game/gowc.ini`:
-   ```sh
-   printf '{"disc": "/path/to/BCUS98229"}\n' > tools/harness/harness.local.json
-   ```
-2. Pre-build the cross-compiler container image (optional; the first `build.sh` or `gowc-harness build` also builds it automatically):
-   ```sh
-   tools/harness/build/build.sh --build-image
-   ```
-   If `localhost/gowc-cpp-builder` exists locally, `build.sh` reuses it as the base image; otherwise it builds from `ubuntu:24.04`.
-3. MCP clients that read `.mcp.json` at the repo root pick up the `gowc-harness` server automatically (`tools/harness/gowc-harness-mcp`).
-
-The first `launch` initializes `build/harness/prefix/` and takes roughly a minute longer than subsequent launches.
-
-### Windows host
-
-The same commands work on Windows: `build`, `launch`, `goto`, `shot`, `stop`, `run`, `suite` and the MCP server.
-The runner builds with MSYS2 CLANG64 (the README's build setup) and runs the exe directly. There is no gamescope, so
-a test run gets an **off-screen window** instead (below).
+The runner builds with MSYS2 CLANG64 (the README's build setup) and runs the exe directly, in an **off-screen
+window** (below).
 
 Requirements:
 
@@ -99,7 +66,6 @@ Requirements:
   4. `%LOCALAPPDATA%\gowc-pc\game\gowc.ini`, then `%APPDATA%\gowc-pc\game\gowc.ini`
 
   A relative `disc=` path is relative to the folder its `gowc.ini` is in, as the game reads it. Paths are used as they are.
-  There is no `Z:` mapping on Windows.
 
 Setup and use, from the repository root in `cmd` or PowerShell (`gowc-harness.cmd` runs `python`):
 
@@ -118,12 +84,12 @@ The MCP server: `.mcp.json` names `tools/harness/gowc-harness-mcp`, which Window
 for your checkout with `python` (for Claude Code: `claude mcp add gowc-harness -- python tools/harness/gowc-harness-mcp`)
 or point your client at `tools\harness\gowc-harness-mcp.cmd`.
 
-The build tree is `build\harness\cmake\`, as on Linux. A tree configured by the Linux podman build (its
-`CMakeCache.txt` says `/src`) can't be reused: `build` stops and asks you to delete `build\harness\cmake`.
+The build tree is `build\harness\cmake\`. A tree configured for another source folder can't be reused: `build`
+stops and asks you to delete `build\harness\cmake`.
 
 #### The off-screen window (`GOWC_OFFSCREEN`)
 
-A Windows `launch` without `--visible` or `--headless` sets `GOWC_OFFSCREEN=1` (`display` is `offscreen-window`).
+A `launch` without `--visible` or `--headless` sets `GOWC_OFFSCREEN=1` (`display` is `offscreen-window`).
 The game then:
 
 - **shows** its window, so Direct3D 12 presents as usual. Screenshots, recordings and `--size` work. A screenshot
@@ -143,7 +109,7 @@ The game then:
 can also pass `--env GOWC_OFFSCREEN=0`. `GOWC_OFFSCREEN` works only together with `GOWC_HARNESS`: without the
 harness it changes nothing.
 
-A real **XInput controller** is still read, as on Linux. If you use a pad while a test runs, launch with
+A real **XInput controller** is still read. If you use a pad while a test runs, launch with
 `--env GOWC_SCRIPT_ONLY=1` or run `input-mode --script-only`, so only scripted and injected input drives the
 game.
 
@@ -152,24 +118,6 @@ game.
 never ends a process that reused the PID. Processes the game started itself are left alone. `running` uses the same
 check.
 
-#### What has been verified on Windows
-
-The Windows host side has been checked under Wine (Proton 11) running the python.org 3.12 embeddable Python, in an
-isolated prefix inside a headless gamescope:
-
-- `launch` (off-screen, `--visible`, `--size 3440x1440`), `status`, `shot`, `goto athn04a --shot`, `window` resize
-  and fullscreen, `stop` and `stop --force`, and `running`.
-- the `smoke_gow1` and `gow1_tour` scenarios (89 steps, 15 shots), a `suite`, and the MCP server over stdio.
-- The window stayed off the virtual screen throughout: visible, tool window, no-activate, never the foreground
-  window. `GOWC_OFFSCREEN=1` without `GOWC_HARNESS` gave a normal window.
-- `build gow1 gow2 gamesel` with the real MSYS2 CLANG64 packages (Clang 23.1.7, CMake, Ninja, zlib) unpacked to
-  the prefix's `C:\msys64`: found by the default search, configured, built all three exes (about 4 minutes), and
-  rebuilt incrementally. The exes it built passed the scenarios above.
-
-Not checked on a real Windows machine yet: how DWM treats a presenting window that is on no monitor (DXGI reports
-`DXGI_STATUS_OCCLUDED` or success; both are fine for screenshots), monitor hot-plug while a test runs, and the
-`.cmd` wrappers.
-
 ---
 
 ## Quick start
@@ -177,14 +125,12 @@ Not checked on a real Windows machine yet: how DWM treats a presenting window th
 Every `gowc-harness` subcommand prints one JSON object to stdout (pass `--pretty` to indent it; only `logs -f` streams plain text).
 
 ```sh
-# 1. Build (all three exes take ~15-20 s on 16 cores once the container image exists)
-tools/harness/build/build.sh gow1 gow2 gamesel
-# Or via the CLI (default target is gow1):
-tools/harness/gowc-harness build gow1
+# 1. Build (default target is gow1)
+tools/harness/gowc-harness build gow1 gow2 gamesel
 
-# 2. Launch off-screen at 60 fps with deterministic 1/60 s steps (~5 s after prefix exists)
+# 2. Launch off-screen with deterministic 1/60 s steps
 tools/harness/gowc-harness launch gow1 --fixed-step
-# {"pid":12345,"port":28771,"run_dir":".../build/harness/run/gow1","log":".../build/harness/logs/gow1-28771.log","game":"gow1","display":"headless-gamescope","ok":true}
+# {"pid":12345,"port":28771,"run_dir":"...\\build\\harness\\run\\gow1","log":"...\\build\\harness\\logs\\gow1-28771.log","game":"gow1","display":"offscreen-window","ok":true}
 
 # 3. Inspect
 tools/harness/gowc-harness status --pretty
@@ -195,8 +141,8 @@ tools/harness/gowc-harness status --pretty
 # }
 
 # 4. Take a screenshot (1280x720 PNG)
-tools/harness/gowc-harness shot -o /tmp/title.png
-# {"ok":true,"path":"/tmp/title.png","width":1280,"height":720,"frame":310}
+tools/harness/gowc-harness shot -o build/harness/shots/title.png
+# {"ok":true,"path":"build/harness/shots/title.png","width":1280,"height":720,"frame":310}
 
 # 5. Pause, step exactly 10 ticks, press Cross, inspect game state
 tools/harness/gowc-harness pause
@@ -259,7 +205,7 @@ Unlike `pad` / `press` (which feed PS3 buttons), `xpad` injects raw XInput contr
 the controller to the PS3 pad (`src/platform/input_bindings.cpp`), so it also reaches `gamesel`'s menu.
 
 - **Works unfocused and in `script_only` mode**: a real controller is gated by `!script_only`, while harness-injected
-  `xpad` input is always delivered, including in off-screen `gamescope`. When the harness is off (`GOWC_HARNESS`
+  `xpad` input is always delivered, including in the off-screen window. When the harness is off (`GOWC_HARNESS`
   unset), every hook is a no-op.
 - **Inputs**: Xbox buttons (`a`, `b`, `x`, `y`, `lb`, `rb`, `ls`, `rs`, `menu`, `view`, `up`, `down`, `left`,
   `right`), triggers (`lt`, `rt`, `lt=0..255`, `rt=0..255`), and sticks (`ls_up/down/left/right`, `rs_*`,
@@ -304,8 +250,8 @@ The launcher (`gamesel`) skips its menu music too. Pass `launch --audio` (MCP `a
 
 | Mode | CLI flag / MCP arg | Rendering | Window | Screenshots (`can_shoot`) | Use when |
 |---|---|---|---|---|---|
-| Off-screen (default) | *(none)* | Full D3D12. Linux: via Vulkan/vkd3d-proton inside `gamescope --backend headless` (`display`: `headless-gamescope`). Windows: in a window kept right of every monitor, never active (`GOWC_OFFSCREEN`, `display`: `offscreen-window`). 1280x720, or `--size WxH` | None on desktop | Yes (`true`) | Normal agent development and visual verification |
-| Headless | `--headless` / `headless: true` | Null RSX backend (`GOWC_HEADLESS=1`), silent audio, no 60 FPS cap | None (Linux: Wine wrapped in headless `gamescope` or `xvfb-run`) | No (`false`) | Fast non-visual logic, memory, or smoke checks |
+| Off-screen (default) | *(none)* | Full D3D12 in a window kept right of every monitor, never active (`GOWC_OFFSCREEN`, `display`: `offscreen-window`). 1280x720, or `--size WxH` | None on desktop | Yes (`true`) | Normal agent development and visual verification |
+| Headless | `--headless` / `headless: true` | Null RSX backend (`GOWC_HEADLESS=1`), silent audio, no 60 FPS cap | None | No (`false`) | Fast non-visual logic, memory, or smoke checks |
 | Visible | `--visible` / `visible: true` | Full D3D12 directly on your desktop | Real window | Yes (`true`) | Watching a run live or taking over manually |
 
 ### Where files go
@@ -316,13 +262,12 @@ Everything the harness builds or writes stays under `build/harness/`:
 |---|---|
 | `build/harness/cmake/` | CMake/Ninja build tree (`gow1.exe`, `gow2.exe`, `gamesel.exe`, upscaler DLLs) |
 | `build/harness/run/<game>/` (or `run/<game>-<port>/` for ports other than `28771`) | Isolated per-port run directory: synced exe + DLLs, `gowc.ini` (`updates=off`), `settings.ini` (defaults to 1280x720 windowed, `VSync=0`), `userdata/` saves, `<game>.log` (each exe logs to its own file: `gow1.log`, `gow2.log`, `gamesel.log`), `gowc_harness.json`, after a crash `gowc_crash.json` + `gowc_crash.dmp`, and earlier crashes in `crashes/` |
-| `build/harness/prefix/` | Linux only: harness-owned Wine/Proton prefix (overridden by `$GOWC_HARNESS_PREFIX`) |
 | `build/harness/logs/<game>-<port>.log` | Combined stdout and stderr of the launched process |
 | `build/harness/shots/` | Default output directory for `gowc-harness shot` and temporary MCP shot files |
 | `build/harness/snapshots/<game>/` | Saved game snapshots (`<name>.bin` full PS3 save-data image + `<name>.json` sidecar metadata) |
 | `build/harness/benchmarks/` | Saved performance benchmark baselines (`<name>.json`, git-ignored) |
 | `build/harness/scenarios/<slug>/` | Scenario `report.json` and captured PNGs |
-| `build/harness/state-<port>.json` | Runner state file (PID, `proc_starttime` (Linux: start time in clock ticks; Windows: creation time), PGID (Linux), port, game, run_dir, log, prefix and proton (Linux), display) |
+| `build/harness/state-<port>.json` | Runner state file (PID, `proc_starttime` (the process creation time), port, game, run_dir, log, display) |
 
 ---
 
@@ -353,10 +298,10 @@ and no camera blend/fly-in), lets 3 more frames pass, and optionally warps the h
 jump takes 3-8 s; a level that is already loaded is not reloaded.
 
 ```sh
-tools/harness/gowc-harness goto dest01 --shot /tmp/desert.png              # Desert of Lost Souls
-tools/harness/gowc-harness goto athn04a --pos 1700 -406 -650 --shot /tmp/a.png
-tools/harness/gowc-harness goto rhod10 --shot /tmp/rhod10.png              # GOW2: waits out opening fly-in
-tools/harness/gowc-harness goto olymp01 --until ready --shot /tmp/o.png    # stop at ready (before fly-in ends)
+tools/harness/gowc-harness goto dest01 --shot build/harness/shots/desert.png              # Desert of Lost Souls
+tools/harness/gowc-harness goto athn04a --pos 1700 -406 -650 --shot build/harness/shots/a.png
+tools/harness/gowc-harness goto rhod10 --shot build/harness/shots/rhod10.png              # GOW2: waits out opening fly-in
+tools/harness/gowc-harness goto olymp01 --until ready --shot build/harness/shots/o.png    # stop at ready (before fly-in ends)
 tools/harness/gowc-harness goto                                            # stay; just wait until playable
 tools/harness/gowc-harness raw movie_play name=d01mp01                     # GOW1 cutscene (menu or play)
 tools/harness/gowc-harness raw movie_play name=colossuseye                 # GOW2 cutscene (menu or play)
@@ -400,8 +345,8 @@ tools/harness/gowc-harness snapshot save athens --notes "Athens with Poseidon's 
 tools/harness/gowc-harness snapshot list --pretty
 
 # Restore directly from title menu or mid-play (or via goto --snapshot)
-tools/harness/gowc-harness snapshot load athens --shot /tmp/athens.png
-tools/harness/gowc-harness goto --snapshot athens --pos 1700 -406 -650 --shot /tmp/a.png
+tools/harness/gowc-harness snapshot load athens --shot build/harness/shots/athens.png
+tools/harness/gowc-harness goto --snapshot athens --pos 1700 -406 -650 --shot build/harness/shots/a.png
 
 # Rebuild the snapshot library from tools/harness/snapshots/library.json (launches, saves, verifies from fresh title, stops)
 tools/harness/gowc-harness snapshot rebuild [--game gow1|gow2] [--only NAME ...]
@@ -457,10 +402,10 @@ tools/harness/gowc-harness raw level_load name=pega10 force=true
 
 ```sh
 # Save a full-resolution PNG (default path: build/harness/shots/shot_<utc>.png)
-tools/harness/gowc-harness shot -o /tmp/before.png
+tools/harness/gowc-harness shot -o build/harness/shots/before.png
 
 # Keep the raw 32-bit BMP instead of converting
-tools/harness/gowc-harness shot -o /tmp/before.bmp --bmp
+tools/harness/gowc-harness shot -o build/harness/shots/before.bmp --bmp
 ```
 
 Over MCP, `gowc_screenshot` returns an inline PNG downscaled to `max_width` (default 640 px) so vision models can inspect it directly, and optionally writes the full-resolution PNG to `save_path`.
@@ -468,10 +413,10 @@ Over MCP, `gowc_screenshot` returns an inline PNG downscaled to `max_width` (def
 To compare two PNGs (mean absolute per-channel difference in `[0.0, 1.0]`):
 
 ```sh
-python3 -c '
+python -c '
 import sys; sys.path.insert(0, "tools/harness")
 from gowc_harness.scenario import compare_pngs
-print(compare_pngs("/tmp/after.png", "/tmp/before.png"))
+print(compare_pngs("build/harness/shots/after.png", "build/harness/shots/before.png"))
 '
 ```
 
@@ -484,9 +429,9 @@ tools/harness/gowc-harness input-mode --script-only
 tools/harness/gowc-harness pause
 tools/harness/gowc-harness pad "0+10:ls_up,r1"    # or: gowc-harness hold ls_up
 tools/harness/gowc-harness step 1
-tools/harness/gowc-harness shot -o /tmp/step1.png
+tools/harness/gowc-harness shot -o build/harness/shots/step1.png
 tools/harness/gowc-harness step 1
-tools/harness/gowc-harness shot -o /tmp/step2.png
+tools/harness/gowc-harness shot -o build/harness/shots/step2.png
 tools/harness/gowc-harness release
 tools/harness/gowc-harness resume
 ```
@@ -575,7 +520,7 @@ tools/harness/gowc-harness sym g_0053aaa4
 tools/harness/gowc-harness sym --find player_brain --limit 10
 
 # Map a PS3 address from // @gow1 / // @gow2 tags to its native address
-python3 tools/harness/gowc_harness/symbols.py build/harness/cmake/gow1.exe --tags src --ps3 gow1:0016670c
+python tools/harness/gowc_harness/symbols.py build/harness/cmake/gow1.exe --tags src --ps3 gow1:0016670c
 
 # Peek big-endian game data (default) or little-endian native data
 tools/harness/gowc-harness peek g_0053aaa4 u32 --count 4
@@ -628,19 +573,19 @@ Scenarios are JSONC files (`//` and `/* */` comments and trailing commas allowed
 
 ```sh
 # Validate syntax and schema without launching the game
-python3 tools/harness/gowc_harness/scenario.py --validate-only tools/harness/scenarios/*.json
+python tools/harness/gowc_harness/scenario.py --validate-only tools/harness/scenarios/*.json
 
 # Run a scenario via the CLI (report and PNGs go to build/harness/scenarios/<slug>/)
 tools/harness/gowc-harness run tools/harness/scenarios/smoke_gow1.json
 
 # Override scenario variables and output directory from the CLI
-tools/harness/gowc-harness run tools/harness/scenarios/ultrawide_gow1.json --set size=5120x1440 --out-dir /tmp/uw
+tools/harness/gowc-harness run tools/harness/scenarios/ultrawide_gow1.json --set size=5120x1440 --out-dir build/harness/shots/uw
 
 # Run multiple scenarios in parallel on per-scenario ports with aggregate report.json + report.md
 tools/harness/gowc-harness suite tools/harness/scenarios/smoke_gow1.json tools/harness/scenarios/screenshot_title.json --parallel 2 --base-port 28805
 
 # Record a frame-accurate PNG sequence (and MP4 when ffmpeg is on PATH)
-tools/harness/gowc-harness record --frames 60 --every 1 --out /tmp/clip --mp4
+tools/harness/gowc-harness record --frames 60 --every 1 --out build/harness/shots/clip --mp4
 ```
 
 Included examples under `tools/harness/scenarios/`:
@@ -658,8 +603,8 @@ Included examples under `tools/harness/scenarios/`:
 
 ```sh
 # 1. Edit C++ under src/
-# 2. Rebuild the changed target(s) (~15-20 s for all three; less for one incremental edit)
-tools/harness/build/build.sh gow1
+# 2. Rebuild the changed target(s)
+tools/harness/gowc-harness build gow1
 # 3. Stop any old instance, launch the new build, and verify
 tools/harness/gowc-harness stop
 tools/harness/gowc-harness launch gow1 --fixed-step
@@ -709,13 +654,13 @@ log tail (last 6 lines):
 
 - `crash REPORT.json` reads any report, for example one a user attached to an issue. `--exe PATH` takes symbols from another exe. Give it the exe of the same build: `exe_matches_crash` (and a warning in `--text`) compares the report's PE timestamp and image size with the file. A release exe has COFF symbols but no DWARF, so its frames get names and PS3 tags but no source lines.
 - `launch` moves an earlier report into `run/<game>[-<port>]/crashes/<time>-pid<pid>/` together with a hard link to the exe that crashed, so it can still be symbolized after a rebuild (the newest 10 are kept). `crash` without a file falls back to the newest archived report and marks it `(archived: an earlier run's crash)`.
-- The `[exit]` trace in the exe's log (`src/platform/exit_trace.cpp`) is still written on every crash, with or without the harness. Resolve one of its `gow1.exe+0xOFFSET` frames by hand with `tools/harness/gowc-harness sym --addr 0x234567 --exe build/harness/cmake/gow1.exe`, or `python3 tools/harness/gowc_harness/symbols.py build/harness/cmake/gow1.exe --addr gow1.exe+0x234567`.
+- The `[exit]` trace in the exe's log (`src/platform/exit_trace.cpp`) is still written on every crash, with or without the harness. Resolve one of its `gow1.exe+0xOFFSET` frames by hand with `tools/harness/gowc-harness sym --addr 0x234567 --exe build/harness/cmake/gow1.exe`, or `python tools/harness/gowc_harness/symbols.py build/harness/cmake/gow1.exe --addr gow1.exe+0x234567`.
 
 ### Running two instances side by side
 
 Two instances (different games or two copies of the same game) can run side by side on different ports. For any port other than the default `28771`, `runner.py` gives the instance its own run directory (`build/harness/run/<game>-<port>/` with its own `<game>.log`, `gowc_harness.json`, `settings.ini`, and `userdata/`), its own state file (`build/harness/state-<port>.json`), and its own log (`build/harness/logs/<game>-<port>.log`).
 
-`runner.stop` checks whether another live tracked instance is using the same Wine prefix before running `wineserver -k` or sweeping prefix processes, so stopping one port leaves the other running even when both share `build/harness/prefix/`. (Pass `GOWC_HARNESS_PREFIX` if you also want separate Wine prefixes.)
+`runner.stop` ends only the process recorded for its port, so stopping one port leaves the other running.
 
 ```sh
 # Launch two instances on different ports (can be gow1 + gow2, or two copies of gow1)
@@ -735,10 +680,10 @@ tools/harness/gowc-harness --port 28772 stop
 
 `gowc-harness benchmark` (MCP `gowc_benchmark`) runs a fixed list of scenes (`tools/harness/benchmarks/default.json` by default: GOW1 Athens, Desert sandstorm, Pandora's Temple haze, Hades, Poseidon's Rage cast via injected input, and GOW2 Rhodes) under controlled conditions so you can verify whether a change made the game slower:
 
-- **Fixed conditions:** off-screen at a fixed resolution (`--size 1280x720`), audio muted (`GOWC_MUTE=1`), deterministic `1/60` s simulation steps (`GOWC_FIXED_STEP=1`), real input ignored (`GOWC_SCRIPT_ONLY=1`), synchronous shader compilation (`GOWC_SYNC_SHADERS=1`) during a discarded warm-up window, and all software/DXGI frame pacing turned off (`fps=0`, `GOWC_NO_VSYNC=1`, `GOWC_FPS_CAP=0`, `VSync=0`, `UnlockedFPS=0`). Under headless `gamescope` + Proton and on Windows without VSync, this lets the games run uncapped so wall-clock frame time reflects real throughput rather than 30/60 FPS pacing.
+- **Fixed conditions:** off-screen at a fixed resolution (`--size 1280x720`), audio muted (`GOWC_MUTE=1`), deterministic `1/60` s simulation steps (`GOWC_FIXED_STEP=1`), real input ignored (`GOWC_SCRIPT_ONLY=1`), synchronous shader compilation (`GOWC_SYNC_SHADERS=1`) during a discarded warm-up window, and all software/DXGI frame pacing turned off (`fps=0`, `GOWC_NO_VSYNC=1`, `GOWC_FPS_CAP=0`, `VSync=0`, `UnlockedFPS=0`). Without VSync, this lets the games run uncapped so wall-clock frame time reflects real throughput rather than 30/60 FPS pacing.
 - **Four per-frame timings** kept in a 4096-frame ring inside the harness core (`src/platform/harness/frame_stats.cpp`, completely off unless `GOWC_HARNESS` is set) and queried via `frame_stats {frames?, reset?, hitch_ms?}`:
   - `frame_ms`: flip-to-flip wall interval (`steady_clock`), plus hitch count above `hitch_ms` (default `33.333` ms).
-  - `game_ms`: active game-thread time per frame (wall time between `game_tick()` calls minus blocking waits in `sys_semaphore_wait`, `gcm::wait_briefly`, and `sys_timer_usleep`, avoiding Wine/Proton's 10 ms `GetThreadTimes` quantization).
+  - `game_ms`: active game-thread time per frame (wall time between `game_tick()` calls minus blocking waits in `sys_semaphore_wait`, `gcm::wait_briefly`, and `sys_timer_usleep`).
   - `rsx_ms`: active RSX/render-thread CPU time per frame (frame interval minus FIFO idle, semaphore/hole wait, pacing wait, and D3D12 GPU fence wait).
   - `gpu_ms`: hardware GPU execution time per frame from D3D12 timestamp queries (`D3D12_QUERY_HEAP_TYPE_TIMESTAMP` read back after each slot's fence completes; null/empty on the headless null backend).
 - **Snapshots with automatic fallback:** scenes prefer saved snapshots (`goto --snapshot`) when present in `build/harness/snapshots/` and fall back to `level_load` on a fresh clone (noted in the output and JSON).
@@ -759,7 +704,7 @@ tools/harness/gowc-harness benchmark --scene gow1_athens,gow2_rhodes --frames 12
 tools/harness/gowc-harness benchmark --compare main --spin-us 2000
 ```
 
-Saved baselines live in git-ignored `build/harness/benchmarks/<name>.json` and include environment metadata (git commit, exe SHA-256 hashes, OS, CPU/load average, GPU/driver, Proton build, display mode, and window size). List saved baselines with `gowc-harness benchmark --list-baselines`.
+Saved baselines live in git-ignored `build/harness/benchmarks/<name>.json` and include environment metadata (git commit, exe SHA-256 hashes, OS, CPU, GPU, display mode, and window size). List saved baselines with `gowc-harness benchmark --list-baselines`.
 
 ---
 
@@ -1069,11 +1014,11 @@ To test host-side code without launching the real game:
 2. Add a `unittest` case under `tools/harness/tests/` (for example `test_mock_game.py`, `test_cli.py`, or `test_mcp_server.py`).
 3. Run the Python test suite:
    ```sh
-   python3 -m unittest discover -s tools/harness/tests
+   python -m unittest discover -s tools/harness/tests
    ```
 4. If you changed `src/platform/harness/json.cpp`, also run the native C++ JSON test:
    ```sh
-   g++ -std=c++20 -Wall -Wextra -Isrc src/platform/harness/json.cpp src/platform/harness/tests/json_test.cc -o /tmp/json_test && /tmp/json_test
+   clang++ -std=c++20 -Wall -Wextra -Isrc src/platform/harness/json.cpp src/platform/harness/tests/json_test.cc -o build/json_test.exe && build/json_test.exe
    ```
 
 ---
@@ -1083,7 +1028,7 @@ To test host-side code without launching the real game:
 - **Off by default**: When `GOWC_HARNESS` is unset or `0`, `harness::start()` does nothing, `enabled()` is false, and every hook returns after one atomic load.
 - **Loopback only**: The TCP server binds strictly to `127.0.0.1`. Do not forward it over a network.
 - **Crash-capable commands**: `call`, `poke`, `mem_write`, and `level_load` can crash or corrupt the running game. `mem_read`/`mem_write`/`peek`/`poke`/`call` validate page protection with `VirtualQuery` before touching memory, but `call` cannot verify calling conventions or parameter types, and bad writes or mid-transition `level_load` calls can still fault.
-- **Player install isolation**: The runner builds into `build/harness/cmake/`, deploys to per-port run directories (`build/harness/run/<game>/` or `build/harness/run/<game>-<port>/`), uses its own Wine prefix `build/harness/prefix/`, writes `updates=off` in `gowc.ini`, strips inherited `GOWC_*` environment variables unless passed via `--env` / `env=`, refuses to launch on a port that already answers, records each process's start time (`proc_starttime`) and only ever signals processes provably matching its own PID/start time (and never kills a Wine prefix still used by another live instance), and refuses to touch `~/.local/share/gowc-pc/prefix`. It only reads your PS3 game copy (and optionally reads `~/.local/share/gowc-pc/game/gowc.ini` to locate it); it never writes to the player's installed copy, saves, or prefix.
+- **Player install isolation**: The runner builds into `build/harness/cmake/`, deploys to per-port run directories (`build/harness/run/<game>/` or `build/harness/run/<game>-<port>/`), writes `updates=off` in `gowc.ini`, strips inherited `GOWC_*` environment variables unless passed via `--env` / `env=`, refuses to launch on a port that already answers, records each process's start time (`proc_starttime`) and only ever ends processes provably matching its own PID/start time. It only reads your PS3 game copy (and optionally reads the launcher's `gowc.ini` to locate it); it never writes to the player's installed copy or saves.
 
 ---
 
@@ -1095,21 +1040,19 @@ To test host-side code without launching the real game:
 | `Port 28771 on 127.0.0.1 is already in use by an untracked process` or `bind 127.0.0.1:28771 failed` in the exe's log | Another process holds the port (`runner.launch` refuses ports that already accept TCP connections). Stop that process or launch with `--port <other>`. |
 | `the game thread is not ticking` | A `kGameThread` command timed out (default 10 s), usually during a level load or blocked dialog. Wait for the load to finish or pass a higher `timeout_ms`. |
 | `screenshots are not available (headless / null backend)` | You launched with `--headless` (`GOWC_HEADLESS=1`). Relaunch without `--headless` (default off-screen mode supports screenshots). |
-| Nothing answers or `launch` fails before ping | Read `build/harness/logs/<game>-<port>.log` and the port's run-directory `<game>.log`. Check for missing disc copy, Proton/umu errors, or an `[exit] crash:` trace. |
+| Nothing answers or `launch` fails before ping | Read `build/harness/logs/<game>-<port>.log` and the port's run-directory `<game>.log`. Check for a missing disc copy or an `[exit] crash:` trace. |
 | `connection closed by game` / `"crashed": true` | The game crashed: run `gowc-harness crash --text` (MCP `gowc_crash`) for the symbolized stack, then `stop` before the next `launch`. |
 | Stale `build/harness/state-<port>.json` | `running` and `stop` check both PID liveness and recorded `proc_starttime`, so exited or recycled PIDs are cleaned up automatically without signalling unrelated processes. |
-| Warning: `gamescope not found on PATH; falling back to visible desktop display` | Install `gamescope` for off-screen rendering, or pass `--headless` if you do not need screenshots. |
-| Windows: `cannot build: No MSYS2 CLANG64 clang++ found` or `... but not ninja, zlib` | Install MSYS2 and the README's CLANG64 packages (the message names them), or set `GOWC_HARNESS_TOOLCHAIN` to the folder holding `clang++.exe`. |
-| Windows: `cannot build: ...\build\harness\cmake was configured for the source folder /src` | The tree comes from the Linux podman build. Delete `build\harness\cmake` and build again. |
-| Windows: `This Python (sys.platform='msys') has no Windows API` | Run the harness with a native Windows Python (python.org, or MSYS2 CLANG64's `mingw-w64-clang-x86_64-python`). |
-| `Could not locate a God of War Collection PS3 game copy` | Set `GOWC_HARNESS_DISC=/path/to/BCUS98229`, or create `tools/harness/harness.local.json` with `{"disc": "/path/to/BCUS98229"}`. |
+| `cannot build: No MSYS2 CLANG64 clang++ found` or `... but not ninja, zlib` | Install MSYS2 and the README's CLANG64 packages (the message names them), or set `GOWC_HARNESS_TOOLCHAIN` to the folder holding `clang++.exe`. |
+| `cannot build: ...\build\harness\cmake was configured for the source folder ...` | The tree belongs to another checkout. Delete `build\harness\cmake` and build again. |
+| `This Python (sys.platform='msys') has no Windows API` | Run the harness with a native Windows Python (python.org, or MSYS2 CLANG64's `mingw-w64-clang-x86_64-python`). |
+| `Could not locate a God of War Collection PS3 game copy` | Set `GOWC_HARNESS_DISC=C:\path\to\BCUS98229`, or create `tools/harness/harness.local.json` with `{"disc": "C:/path/to/BCUS98229"}`. |
 
 ---
 
 ## Limitations
 
-- **Windows host**: checked under Wine, not yet on a real Windows machine (see [What has been verified on Windows](#what-has-been-verified-on-windows)). `stop` ends only the process it started: a game that `gamesel.exe` started is not tracked. Started from an off-screen `gamesel`, that game opens a console window of its own, because gamesel starts it with no creation flags. Its game window still stays off-screen.
+- **Games started by `gamesel`**: `stop` ends only the process it started: a game that `gamesel.exe` started is not tracked. Started from an off-screen `gamesel`, that game opens a console window of its own, because gamesel starts it with no creation flags. Its game window still stays off-screen.
 - **`gamesel.exe` differences**: `gamesel` calls `cellPadGetData(0, ...)` inside its 60 Hz menu loop, so `pause`, `step`, `pad`, `screenshot`, and all 25 core commands work. However, it registers no game commands (`game_state`, `hero_warp`, `hero_set`), ignores `fixed_step` (its loop paces by `QueryPerformanceCounter`), plays music with `PlaySoundA` rather than `sdk/audio.cpp` (so `mute_paused` does not silence it), and spawns `gow1.exe`/`gow2.exe` with the inherited environment before exiting (which can collide on `GOWC_HARNESS` port binding).
 - **`call` arguments**: Only up to 4 integer/pointer arguments (Windows x64 `RCX`/`RDX`/`R8`/`R9`); floating-point arguments are not supported.
-- **First-run overhead**: Building the container image the first time and creating `build/harness/prefix/` on the first launch each add roughly a minute; subsequent runs reuse both.
 - **`hero` / `gowc_hero_set` shorthands**: `gowc-harness hero` and MCP `gowc_hero_set` expose `health`, `magic`, and `red_orbs` only; use `raw hero_set` or `gowc_command` for `rage` and GOW2's `items_or`/`fill_all`.

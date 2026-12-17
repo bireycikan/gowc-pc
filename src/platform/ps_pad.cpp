@@ -1,11 +1,5 @@
 #include "platform/ps_pad.h"
 
-#ifndef _WIN32
-namespace gowc::platform::ps_pad {
-bool read(bindings::RawPad&) { return false; }
-void rumble(uint8_t, uint8_t) {}
-}
-#else
 
 #include <windows.h>
 #include <setupapi.h>
@@ -305,4 +299,3 @@ void rumble(uint8_t large, uint8_t small) {
 }
 
 }
-#endif

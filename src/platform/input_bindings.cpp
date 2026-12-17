@@ -1,12 +1,7 @@
 #include "platform/input_bindings.h"
 
-#ifdef _WIN32
 #include <windows.h>
 #include <xinput.h>
-#else
-#include "platform/linux_compat.h"
-using WORD = uint16_t;
-#endif
 
 #include <cmath>
 

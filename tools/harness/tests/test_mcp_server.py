@@ -663,7 +663,7 @@ class TestMCPServer(unittest.TestCase):
         mem_res = json.loads(replies[0]["result"]["content"][0]["text"])
         self.assertEqual(mem_res["addr"], "0x10a4f000")
         self.assertEqual(mem_res["hex"], "deadbeef")
-        self.assertEqual(self.loaded_symbol_exes, ["/fake/build/gow1.exe"])
+        self.assertEqual(self.loaded_symbol_exes, [paths.to_game_path("/fake/build/gow1.exe")])
 
         self.assertFalse(replies[1]["result"]["isError"])
         peek_res = json.loads(replies[1]["result"]["content"][0]["text"])

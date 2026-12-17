@@ -88,10 +88,6 @@ Y on an Xbox pad, and Start and Select are Menu and View.
 While a game runs, **Alt+Enter** or **F11** switches between a window and full screen, and **F3** shows or hides
 the frame rate counter. **Esc** closes the game-select menu.
 
-## Linux
-
-The Windows exes run under Proton or Wine. See [docs/LINUX.md](docs/LINUX.md).
-
 ## How far it goes
 
 Both games boot, play and save. GOW1 has been played from the start up to Pandora's Temple, and GOW2 through
@@ -148,10 +144,9 @@ An opt-in control channel (`GOWC_HARNESS`) lets scripts and coding agents build 
 pause and step them tick by tick, press pad buttons, take pictures, and read or change game state and memory. The
 host side is in `tools/harness/` (Python 3.9+, standard library only): a JSON command line tool
 (`tools/harness/gowc-harness`) and an MCP server (`tools/harness/gowc-harness-mcp`, set up in `.mcp.json`). It
-builds and runs under `build/harness/` and never touches your installed copy, saves or Wine prefix. The launcher's
+builds and runs under `build/harness/` and never touches your installed copy or saves. The launcher's
 settings can be given to a test run with `launch --ini` (for example `--ini language=4`). Run
-`tools/harness/gowc-harness doctor` (or `tools\harness\gowc-harness.cmd doctor` on Windows) first to check your
-setup. See [docs/AGENT_HARNESS.md](docs/AGENT_HARNESS.md).
+`tools\harness\gowc-harness.cmd doctor` first to check your setup. See [docs/AGENT_HARNESS.md](docs/AGENT_HARNESS.md).
 
 ## How it's put together
 

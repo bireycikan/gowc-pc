@@ -439,7 +439,7 @@ class TestCLI(unittest.TestCase):
         launcher = os.path.join(_HARNESS_DIR, "gowc-harness")
         res = subprocess.run(
             [sys.executable, launcher, "--port", str(self.game.port), "ping"],
-            cwd="/tmp",
+            cwd=tempfile.gettempdir(),
             capture_output=True,
             text=True,
             timeout=5.0,

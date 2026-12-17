@@ -1,12 +1,4 @@
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <chrono>
-#include <immintrin.h>
-#include <sched.h>
-#include <unistd.h>
-#include "platform/linux_compat.h"
-#endif
 
 #include <algorithm>
 #include <cmath>
@@ -32,19 +24,11 @@ Backend* g_backend = nullptr;
 Memory g_mem;
 State g;
 RsxTimes g_rsx_times;
-#ifdef _WIN32
 uint64_t rsx_ticks() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return uint64_t(t.QuadPart); }
 static inline uint64_t rsx_ticks_to_ns(uint64_t dt) {
     static const uint64_t freq = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return uint64_t(f.QuadPart); }();
     return freq ? (dt * 1000000000ull / freq) : 0ull;
 }
-#else
-uint64_t rsx_ticks() { return platform::timebase(); }
-static inline uint64_t rsx_ticks_to_ns(uint64_t dt) {
-    const uint64_t freq = platform::timebase_freq();
-    return freq ? uint64_t((unsigned __int128)dt * 1000000000ull / freq) : 0ull;
-}
-#endif
 u64 time_ns() { return platform::system_time_us() * 1000ull; }
 
 bool headless() {
@@ -96,11 +80,7 @@ void queue_callback(Handler h, u32 arg) {
 }
 
 void callback_thread() {
-#ifdef _WIN32
     SetThreadDescription(GetCurrentThread(), L"gcm callbacks");
-#else
-    gowc::linux_compat::set_thread_name("gcm callbacks");
-#endif
     for (;;) {
         std::pair<Handler, u32> e;
         {
@@ -113,7 +93,6 @@ void callback_thread() {
     }
 }
 
-#ifdef _WIN32
 u32 g_vblank_seq = 0;
 
 void vblank_thread() {
@@ -144,35 +123,6 @@ void wait_vblank() {
     u32 s = __atomic_load_n(&g_vblank_seq, __ATOMIC_SEQ_CST);
     while (__atomic_load_n(&g_vblank_seq, __ATOMIC_SEQ_CST) == s) WaitOnAddress(&g_vblank_seq, &s, sizeof s, 20);
 }
-#else
-std::mutex g_vblank_mx;
-std::condition_variable g_vblank_cv;
-u32 g_vblank_seq = 0;
-
-void vblank_thread() {
-    gowc::linux_compat::set_thread_name("rsx vblank");
-    using clock = std::chrono::steady_clock;
-    const auto t0 = clock::now();
-    constexpr double period_ns = 1001.0 / 60000.0 * 1e9;
-    for (uint64_t n = 1;; n++) {
-        auto due = t0 + std::chrono::nanoseconds(int64_t(double(n) * period_ns));
-        std::this_thread::sleep_until(due);
-        g.vblank_count++;
-        {
-            std::lock_guard lk(g_vblank_mx);
-            g_vblank_seq++;
-        }
-        g_vblank_cv.notify_all();
-        if (Handler h = g.vblank_handler.load()) queue_callback(h, 1);
-    }
-}
-
-void wait_vblank() {
-    std::unique_lock lk(g_vblank_mx);
-    const u32 s = g_vblank_seq;
-    g_vblank_cv.wait_for(lk, std::chrono::milliseconds(20), [&] { return g_vblank_seq != s; });
-}
-#endif
 
 void do_flip(u32 id) {
     RsxTimer timer_(g_rsx_times.flip);
@@ -188,7 +138,6 @@ void do_flip(u32 id) {
     }();
     const uint64_t pace_t0 = gowc::harness::enabled() ? rsx_ticks() : 0;
     if (const int limit = gowc::harness::fps_limit(); limit && !gowc::harness::loading_now()) {
-#ifdef _WIN32
         static LARGE_INTEGER lqf{}, lnext{};
         if (!lqf.QuadPart) QueryPerformanceFrequency(&lqf);
         const LONGLONG period = lqf.QuadPart / limit;
@@ -201,17 +150,8 @@ void do_flip(u32 id) {
             QueryPerformanceCounter(&now);
         }
         lnext.QuadPart = std::max(lnext.QuadPart + period, now.QuadPart - period);
-#else
-        static auto lnext = std::chrono::steady_clock::now();
-        const auto period = std::chrono::nanoseconds(1000000000ll / limit);
-        const auto now = std::chrono::steady_clock::now();
-        if (lnext - now > period) lnext = now;
-        if (now < lnext) std::this_thread::sleep_until(lnext);
-        lnext = std::max(lnext + period, std::chrono::steady_clock::now() - period);
-#endif
     }
     if (platform::settings::fps_unlocked()) {
-#ifdef _WIN32
         static LARGE_INTEGER qf{}, next{};
         if (!qf.QuadPart) QueryPerformanceFrequency(&qf);
         int max = platform::settings::get(platform::settings::kMaxFps);
@@ -243,18 +183,6 @@ void do_flip(u32 id) {
             }
             next.QuadPart = std::max(next.QuadPart + period, now.QuadPart - period);
         }
-#else
-        int max = platform::settings::get(platform::settings::kMaxFps);
-        if (max > 0) {
-            static auto next = std::chrono::steady_clock::now();
-            const auto period = std::chrono::nanoseconds(1000000000ll / max);
-            const auto now = std::chrono::steady_clock::now();
-            if (next - now > period) next = now;
-            if (now < next) std::this_thread::sleep_until(next);
-            const auto after = std::chrono::steady_clock::now();
-            next = std::max(next + period, after - period);
-        }
-#endif
         last_flip_vblank = g.vblank_count.load();
     } else if (!no_vsync && g.flip_mode.load() == 1) {
         do wait_vblank();
@@ -330,12 +258,8 @@ void sem_wait(u32 addr, u32 value, u32 get) {
     const uint64_t h_sem_t0 = gowc::harness::enabled() ? rsx_ticks() : 0;
     for (u32 spin = 0; ld32_acq(addr) != value; spin++) {
         if (spin < 2000) _mm_pause();
-#ifdef _WIN32
         else if (spin < 2100) SwitchToThread();
         else Sleep(0);
-#else
-        else ::sched_yield();
-#endif
     }
     if (h_sem_t0) gowc::harness::on_rsx_wait_ns(rsx_ticks_to_ns(rsx_ticks() - h_sem_t0));
 }
@@ -571,19 +495,11 @@ void dump_history(u32 get) {
 
 [[noreturn]] void halt(const char* why, u32 get, u32 cmd) {
     gowc::log("[rsx] FIFO stopped: %s (get %08x, command %08x)\n", why, get, cmd);
-#ifdef _WIN32
     for (;;) Sleep(1000);
-#else
-    for (;;) ::sleep(1);
-#endif
 }
 
 void fifo_thread() {
-#ifdef _WIN32
     SetThreadDescription(GetCurrentThread(), L"rsx fifo");
-#else
-    gowc::linux_compat::set_thread_name("rsx fifo");
-#endif
     u32 call_stack[8];
     int sp = 0;
     u32 jts_spin = 0;
@@ -598,13 +514,8 @@ void fifo_thread() {
                 if (gowc::harness::enabled()) h_idle_t0 = rsx_ticks();
             }
             if (idle < 1000) _mm_pause();
-#ifdef _WIN32
             else if (idle < 1100) SwitchToThread();
             else Sleep(idle < 5000 ? 0 : 1);
-#else
-            else if (idle < 5000) ::sched_yield();
-            else ::usleep(1000);
-#endif
             idle++;
             continue;
         }
@@ -626,11 +537,7 @@ void fifo_thread() {
                     backend_flush();
                     uint64_t t0 = rsx_ticks();
                     st32_rel(ctrl + 4, get);
-#ifdef _WIN32
                     if (++jts_spin > 2000) Sleep(0);
-#else
-                    if (++jts_spin > 2000) ::sched_yield();
-#endif
                     const uint64_t jts_dt = rsx_ticks() - t0;
                     g_rsx_times.jts += jts_dt;
                     if (gowc::harness::enabled()) gowc::harness::on_rsx_wait_ns(rsx_ticks_to_ns(jts_dt));

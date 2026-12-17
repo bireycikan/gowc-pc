@@ -200,14 +200,13 @@ def _find_addr2line() -> Optional[str]:
         found = shutil.which(name)
         if found:
             return found
-    if os.name == "nt":
-        from . import runner as _runner
+    from . import runner as _runner
 
-        bin_dir = _runner.find_windows_toolchain().get("bin_dir")
-        for name in _ADDR2LINE_NAMES if bin_dir else ():
-            found = shutil.which(name, path=bin_dir)
-            if found:
-                return found
+    bin_dir = _runner.find_windows_toolchain().get("bin_dir")
+    for name in _ADDR2LINE_NAMES if bin_dir else ():
+        found = shutil.which(name, path=bin_dir)
+        if found:
+            return found
     return None
 
 

@@ -242,14 +242,13 @@ class TestDoctorWindows(unittest.TestCase):
         for tool in ("clang++", "cmake", "ninja"):
             self.assertIn(build_tools[tool], seen)
 
-    def test_windows_all_ok_and_no_linux_checks(self) -> None:
+    def test_windows_all_ok(self) -> None:
         env = {
             "GOWC_HARNESS_MSYS2": str(self.msys),
             "MSYSTEM": "CLANG64",
             "GOWC_HARNESS_DISC": str(self.disc),
         }
         report = doctor.run_doctor(
-            platform="win32",
             python_version=(3, 12, 4),
             repo_root=self.repo,
             env=env,
@@ -263,13 +262,10 @@ class TestDoctorWindows(unittest.TestCase):
         )
 
         self.assertTrue(report["ok"])
-        self.assertEqual(report["platform"], "windows")
         self.assertEqual(report["summary"]["missing"], 0)
         self.assertEqual(report["summary"]["warning"], 0)
 
         checks = _by_id(report)
-        for linux_id in ("podman", "gamescope", "umu_proton", "wine_prefix"):
-            self.assertNotIn(linux_id, checks)
 
         self.assertEqual(checks["msys2_clang64"]["status"], "ok")
         self.assertIn("active CLANG64 shell", checks["msys2_clang64"]["detail"])
@@ -283,12 +279,11 @@ class TestDoctorWindows(unittest.TestCase):
         self.assertEqual(checks["mcp_config"]["status"], "ok")
 
         text = doctor.format_report(report)
-        self.assertIn("gowc-harness doctor (windows)", text)
+        self.assertIn("gowc-harness doctor", text)
         self.assertIn("(ready)", text)
 
     def test_windows_missing_msys2_and_tools_and_d3d12_variants(self) -> None:
         report = doctor.run_doctor(
-            platform="win32",
             python_version=(3, 11, 0),
             repo_root=self.repo,
             env={},
@@ -318,7 +313,6 @@ class TestDoctorWindows(unittest.TestCase):
         msys_partial = self.root / "msys_partial"
         _make_fake_msys2(msys_partial, tools=("clang++", "cmake"), with_zlib_header=False, with_zlib_static=False)
         report2 = doctor.run_doctor(
-            platform="win32",
             python_version=(3, 11, 0),
             repo_root=self.repo,
             env={"GOWC_HARNESS_MSYS2": str(msys_partial), "MSYSTEM": "MINGW64", "GOWC_HARNESS_DISC": str(self.disc)},
@@ -344,7 +338,6 @@ class TestDoctorWindows(unittest.TestCase):
         ini_dir.mkdir(parents=True)
         (ini_dir / "gowc.ini").write_text(f"disc={self.disc}\r\n", encoding="utf-8")
         report3 = doctor.run_doctor(
-            platform="win32",
             python_version=(3, 12, 0),
             repo_root=self.repo,
             env={"GOWC_HARNESS_MSYS2": str(self.msys), "LOCALAPPDATA": str(local_app)},
@@ -360,124 +353,6 @@ class TestDoctorWindows(unittest.TestCase):
         checks3 = _by_id(report3)
         self.assertEqual(checks3["game_copy"]["status"], "ok")
         self.assertEqual(checks3["d3d12_gpu"]["status"], "warning")
-
-
-class TestDoctorLinux(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        self.repo = self.root / "repo"
-        self.home = self.root / "home"
-        self.disc = self.root / "BCUS98229"
-        self.home.mkdir()
-        _make_fake_repo(self.repo, with_exes=True)
-        _make_fake_disc(self.disc)
-
-        self.proton_dir = self.home / ".local" / "share" / "Steam" / "compatibilitytools.d" / "GE-Proton9-25"
-        self.proton_dir.mkdir(parents=True)
-        (self.proton_dir / "proton").write_text("#!/bin/sh\n", encoding="utf-8")
-
-        self.prefix_dir = self.repo / "build" / "harness" / "prefix"
-        self.prefix_dir.mkdir(parents=True)
-        (self.prefix_dir / "system.reg").write_text("WINE REGISTRY\n", encoding="utf-8")
-
-    def tearDown(self) -> None:
-        self.tmp.cleanup()
-
-    def test_linux_all_ok_and_no_windows_checks(self) -> None:
-        bins = {
-            "podman": "/usr/bin/podman",
-            "gamescope": "/usr/bin/gamescope",
-            "umu-run": "/usr/bin/umu-run",
-            "ffmpeg": "/usr/bin/ffmpeg",
-        }
-
-        def _run_cmd(cmd, _timeout):
-            if cmd[:3] == ["/usr/bin/podman", "image", "exists"]:
-                return (0, "", "") if cmd[3] == "gowc-harness-builder" else (1, "", "")
-            if cmd[0] == "/usr/bin/ffmpeg":
-                return 0, "ffmpeg version 6.1.1\n", ""
-            return 1, "", ""
-
-        report = doctor.run_doctor(
-            platform="linux",
-            python_version=(3, 12, 3),
-            repo_root=self.repo,
-            env={"GOWC_HARNESS_DISC": str(self.disc)},
-            home=self.home,
-            which=bins.get,
-            disk_usage=_disk_gb(120.0),
-            run_cmd=_run_cmd,
-            is_port_listening=lambda _p: False,
-        )
-
-        self.assertTrue(report["ok"])
-        self.assertEqual(report["platform"], "linux")
-        self.assertEqual(report["summary"]["missing"], 0)
-        self.assertEqual(report["summary"]["warning"], 0)
-
-        checks = _by_id(report)
-        for win_id in ("msys2_clang64", "windows_toolchain", "d3d12_gpu"):
-            self.assertNotIn(win_id, checks)
-
-        self.assertEqual(checks["podman"]["status"], "ok")
-        self.assertEqual(checks["gamescope"]["status"], "ok")
-        self.assertEqual(checks["umu_proton"]["status"], "ok")
-        self.assertIn("GE-Proton9-25", checks["umu_proton"]["detail"])
-        self.assertEqual(checks["wine_prefix"]["status"], "ok")
-
-    def test_linux_fallbacks_and_missing_states(self) -> None:
-        (self.prefix_dir / "system.reg").unlink()
-        bins = {
-            "podman": "/usr/bin/podman",
-            "xvfb-run": "/usr/bin/xvfb-run",
-        }
-
-        def _run_cmd(cmd, _timeout):
-            if cmd[:3] == ["/usr/bin/podman", "image", "exists"]:
-                return (0, "", "") if cmd[3] == "localhost/gowc-cpp-builder" else (1, "", "")
-            return 1, "", ""
-
-        report = doctor.run_doctor(
-            platform="linux",
-            python_version=(3, 11, 5),
-            repo_root=self.repo,
-            env={"GOWC_HARNESS_DISC": str(self.disc)},
-            home=self.home,
-            which=bins.get,
-            disk_usage=_disk_gb(30.0),
-            run_cmd=_run_cmd,
-            is_port_listening=lambda _p: False,
-        )
-        self.assertTrue(report["ok"])
-        checks = _by_id(report)
-        self.assertEqual(checks["podman"]["status"], "warning")
-        self.assertIn("localhost/gowc-cpp-builder", checks["podman"]["detail"])
-        self.assertEqual(checks["gamescope"]["status"], "warning")
-        self.assertIn("xvfb-run", checks["gamescope"]["detail"])
-        self.assertEqual(checks["umu_proton"]["status"], "warning")
-        self.assertIn("direct Proton", checks["umu_proton"]["detail"])
-        self.assertEqual(checks["wine_prefix"]["status"], "warning")
-
-        empty_home = self.root / "empty_home"
-        empty_home.mkdir()
-        player_prefix = empty_home / ".local" / "share" / "gowc-pc" / "prefix"
-        report2 = doctor.run_doctor(
-            platform="linux",
-            python_version=(3, 11, 5),
-            repo_root=self.repo,
-            env={"GOWC_HARNESS_DISC": str(self.disc), "GOWC_HARNESS_PREFIX": str(player_prefix)},
-            home=empty_home,
-            which=lambda _n: None,
-            disk_usage=_disk_gb(30.0),
-            run_cmd=lambda _c, _t: (1, "", ""),
-            is_port_listening=lambda _p: False,
-        )
-        self.assertFalse(report2["ok"])
-        checks2 = _by_id(report2)
-        self.assertEqual(checks2["podman"]["status"], "missing")
-        self.assertEqual(checks2["umu_proton"]["status"], "missing")
-        self.assertEqual(checks2["wine_prefix"]["status"], "missing")
 
 
 class TestDoctorCommonAndIntegrations(unittest.TestCase):
@@ -528,7 +403,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         chk = doctor._check_game_copy(
             repo_root=self.repo,
             env={"GOWC_HARNESS_DISC": str(eu_disc)},
-            is_windows=True,
             home=self.home,
             runner_mod=doctor._default_runner,
         )
@@ -545,14 +419,14 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
 
         stale_repo = self.root / "stale_repo"
         _make_fake_repo(stale_repo, with_exes=True, stale_exe=True)
-        stale_chk = doctor._check_built_exes(stale_repo, is_windows=False)
+        stale_chk = doctor._check_built_exes(stale_repo)
         self.assertEqual(stale_chk["status"], "warning")
         self.assertIn("stale:", stale_chk["detail"])
         self.assertIn("src/gow1/main.cpp", stale_chk["detail"])
 
         unbuilt_repo = self.root / "unbuilt_repo"
         _make_fake_repo(unbuilt_repo, with_exes=False)
-        unbuilt_chk = doctor._check_built_exes(unbuilt_repo, is_windows=True)
+        unbuilt_chk = doctor._check_built_exes(unbuilt_repo)
         self.assertEqual(unbuilt_chk["status"], "warning")
         self.assertIn("gowc-harness.cmd build", unbuilt_chk["fix"])
 
@@ -595,7 +469,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         fake_runner = types.SimpleNamespace(launch=_launch, stop=_stop)
         chk = doctor._check_live_launch(
             repo_root=self.repo,
-            is_windows=False,
             runner_mod=fake_runner,
             live_port=28812,
             live_timeout=30.0,
@@ -615,7 +488,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         fake_runner_fail = types.SimpleNamespace(launch=_boom, stop=_stop)
         chk_fail = doctor._check_live_launch(
             repo_root=self.repo,
-            is_windows=False,
             runner_mod=fake_runner_fail,
             live_port=28812,
             live_timeout=30.0,
@@ -628,7 +500,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         calls.clear()
         chk_no_exe = doctor._check_live_launch(
             repo_root=self.repo,
-            is_windows=False,
             runner_mod=fake_runner,
             live_port=28812,
             live_timeout=30.0,
@@ -639,15 +510,13 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
     def test_cli_text_json_and_exit_codes(self) -> None:
         ok_report = {
             "ok": True,
-            "platform": "windows",
             "summary": {"ok": 1, "warning": 0, "missing": 0, "total": 1},
             "checks": [
-                {"id": "python", "name": "Python version", "status": "ok", "detail": "Python 3.12", "fix": None, "platform": "common"}
+                {"id": "python", "name": "Python version", "status": "ok", "detail": "Python 3.12", "fix": None}
             ],
         }
         fail_report = {
             "ok": False,
-            "platform": "windows",
             "summary": {"ok": 0, "warning": 0, "missing": 1, "total": 1},
             "checks": [
                 {
@@ -656,7 +525,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
                     "status": "missing",
                     "detail": "not configured",
                     "fix": "Set GOWC_HARNESS_DISC",
-                    "platform": "common",
                 }
             ],
         }
@@ -671,7 +539,7 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
 
         rc, out, _, m_run = _run_cli(["doctor"], ok_report)
         self.assertEqual(rc, 0)
-        self.assertIn("gowc-harness doctor (windows)", out)
+        self.assertIn("gowc-harness doctor", out)
         self.assertIn("[ok]", out)
         m_run.assert_called_once_with(live=False, live_port=None, live_timeout=180.0)
 
@@ -682,7 +550,7 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
 
         rc, out, _, m_run = _run_cli(["doctor", "--json", "--live", "--live-port", "28812"], ok_report)
         self.assertEqual(rc, 0)
-        self.assertEqual(json.loads(out)["platform"], "windows")
+        self.assertTrue(json.loads(out)["ok"])
         m_run.assert_called_once_with(live=True, live_port=28812, live_timeout=180.0)
 
         rc, out, _, _ = _run_cli(["doctor", "--json"], fail_report)
@@ -698,10 +566,9 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
     def test_mcp_gowc_doctor(self) -> None:
         fake_report = {
             "ok": True,
-            "platform": "linux",
             "summary": {"ok": 2, "warning": 0, "missing": 0, "total": 2},
             "checks": [
-                {"id": "python", "name": "Python version", "status": "ok", "detail": "Python 3.12", "fix": None, "platform": "common"}
+                {"id": "python", "name": "Python version", "status": "ok", "detail": "Python 3.12", "fix": None}
             ],
         }
         server = HarnessMCPServer(repo_root=str(self.repo))
@@ -728,7 +595,6 @@ class TestDoctorCommonAndIntegrations(unittest.TestCase):
         self.assertFalse(result["isError"])
         payload = json.loads(result["content"][0]["text"])
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["platform"], "linux")
         m_run.assert_called_once()
         kwargs = m_run.call_args.kwargs
         self.assertTrue(kwargs["live"])

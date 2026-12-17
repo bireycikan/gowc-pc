@@ -21,18 +21,5 @@ void add_message_hook(MessageHook hook);
 
 void set_close_handler(void (*handler)());
 
-#ifndef _WIN32
-bool vulkan_instance_extensions(const char* const*& out_exts, uint32_t& out_count);
-bool create_vulkan_surface(void* vk_instance, uint64_t* out_surface);
-void* vulkan_get_instance_proc_addr();
-struct LinuxGamepadState {
-    bool connected = false;
-    uint16_t buttons = 0;
-    uint8_t lt = 0, rt = 0;
-    int16_t lx = 0, ly = 0, rx = 0, ry = 0;
-};
-bool poll_gamepad(LinuxGamepadState& out);
-void set_gamepad_rumble(uint16_t left, uint16_t right);
-#endif
 
 }

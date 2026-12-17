@@ -1,14 +1,5 @@
-#ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
-#else
-#include <cstdio>
-#include <strings.h>
-#include <unistd.h>
-static inline void Sleep(unsigned ms) { ::usleep(ms * 1000u); }
-static inline unsigned long GetCurrentProcessId() { return static_cast<unsigned long>(::getpid()); }
-static inline int _stricmp(const char* a, const char* b) { return ::strcasecmp(a, b); }
-#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -90,7 +81,6 @@ bool parse_setting_value(settings::Key k, const JsonValue& v, int& out) {
 
 enum class MemAccess { Read, Write, Exec };
 
-#ifdef _WIN32
 bool page_allows(DWORD prot, MemAccess access) {
     if (prot == 0 || (prot & (PAGE_GUARD | PAGE_NOACCESS))) return false;
     const DWORD base = prot & 0xFFu;
@@ -147,64 +137,6 @@ bool read_cstr_safe(uintptr_t addr, std::string& out) {
     }
     return true;
 }
-#else
-bool find_map_region(uintptr_t cur, MemAccess access, uintptr_t& region_end) {
-    FILE* f = std::fopen("/proc/self/maps", "r");
-    if (!f) return false;
-    char line[512];
-    bool ok = false;
-    while (std::fgets(line, sizeof line, f)) {
-        unsigned long long s = 0, e = 0;
-        char perms[8] = {};
-        if (std::sscanf(line, "%llx-%llx %7s", &s, &e, perms) == 3) {
-            if (cur >= uintptr_t(s) && cur < uintptr_t(e)) {
-                const bool allow = (access == MemAccess::Read && perms[0] == 'r') ||
-                                   (access == MemAccess::Write && perms[1] == 'w') ||
-                                   (access == MemAccess::Exec && perms[2] == 'x');
-                if (allow) {
-                    region_end = uintptr_t(e);
-                    ok = true;
-                }
-                break;
-            }
-        }
-    }
-    std::fclose(f);
-    return ok;
-}
-
-bool check_memory_range(uintptr_t addr, size_t len, MemAccess access) {
-    if (addr == 0) return false;
-    const size_t check_len = len == 0 ? 1 : len;
-    if (addr + check_len < addr) return false;
-    uintptr_t cur = addr;
-    const uintptr_t end = addr + check_len;
-    while (cur < end) {
-        uintptr_t region_end = 0;
-        if (!find_map_region(cur, access, region_end) || region_end <= cur) return false;
-        cur = region_end;
-    }
-    return true;
-}
-
-bool read_cstr_safe(uintptr_t addr, std::string& out) {
-    out.clear();
-    if (addr == 0) return false;
-    uintptr_t cur = addr;
-    while (out.size() < kMaxCstrBytes) {
-        uintptr_t region_end = 0;
-        if (!find_map_region(cur, MemAccess::Read, region_end) || region_end <= cur) return false;
-        const size_t chunk = std::min<size_t>(region_end - cur, kMaxCstrBytes - out.size());
-        const auto* bytes = reinterpret_cast<const char*>(cur);
-        for (size_t i = 0; i < chunk; ++i) {
-            if (bytes[i] == '\0') return true;
-            out.push_back(bytes[i]);
-        }
-        cur += chunk;
-    }
-    return true;
-}
-#endif
 
 bool require_addr(const Args& in, uint64_t& addr_out, Reply& out) {
     const JsonValue* root = args_root(in);

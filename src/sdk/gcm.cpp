@@ -1,9 +1,4 @@
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <sched.h>
-#include <unistd.h>
-#endif
 
 #include <atomic>
 #include <chrono>
@@ -33,13 +28,8 @@ void wait_briefly() {
     const bool track = gowc::harness::enabled();
     const auto t0 = track ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     static thread_local u32 n = 0;
-#ifdef _WIN32
     if (++n & 31) SwitchToThread();
     else Sleep(1);
-#else
-    if (++n & 31) ::sched_yield();
-    else ::usleep(1000);
-#endif
     if (track) {
         const auto dt = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
         if (dt > 0) gowc::harness::on_game_wait_ns(uint64_t(dt));

@@ -98,7 +98,6 @@ class _IsolatedHarnessTestCase(unittest.TestCase):
         self.cmake_dir = self.build_root / "cmake"
         self.run_root = self.build_root / "run"
         self.logs_dir = self.build_root / "logs"
-        self.prefix_dir = self.build_root / "prefix"
         self.local_cfg = self.tmp / "harness.local.json"
 
         self._patches = [
@@ -106,7 +105,6 @@ class _IsolatedHarnessTestCase(unittest.TestCase):
             mock.patch.object(runner, "CMAKE_DIR", self.cmake_dir),
             mock.patch.object(runner, "RUN_ROOT", self.run_root),
             mock.patch.object(runner, "LOGS_DIR", self.logs_dir),
-            mock.patch.object(runner, "DEFAULT_PREFIX_DIR", self.prefix_dir),
             mock.patch.object(runner, "LOCAL_CONFIG_PATH", self.local_cfg),
             mock.patch.object(runner, "DEV_GOWC_INI_PATH", self.tmp / "build" / "gowc.ini"),
         ]
@@ -210,23 +208,9 @@ class TestDiscDiscovery(_IsolatedHarnessTestCase):
             )
         self.assertIn("GOWC_HARNESS_DISC", str(ctx.exception))
 
-    def test_disc_path_translation(self) -> None:
-        self.assertEqual(
-            runner.to_game_disc_path("/run/media/user/God of War Collection", windows_host=False),
-            r"Z:\run\media\user\God of War Collection",
-        )
-        self.assertEqual(
-            runner.to_game_disc_path(r"Z:\run\media\user\God of War Collection", windows_host=False),
-            r"Z:\run\media\user\God of War Collection",
-        )
-        self.assertEqual(
-            runner.to_host_disc_path(r"Z:\run\media\user\God of War Collection", windows_host=False),
-            Path("/run/media/user/God of War Collection"),
-        )
-        self.assertEqual(
-            runner.to_game_disc_path(r"D:\Games\GOWC", windows_host=True),
-            r"D:\Games\GOWC",
-        )
+    def test_disc_path_is_used_as_given(self) -> None:
+        self.assertEqual(runner.to_game_disc_path("  D:\\Games\\GOWC  "), "D:\\Games\\GOWC")
+        self.assertEqual(runner.to_host_disc_path("D:\\Games\\GOWC"), Path("D:\\Games\\GOWC"))
 
 
 class TestEnvComposition(unittest.TestCase):
@@ -451,7 +435,7 @@ sys.exit(0)
         self.assertIsNone(runner.running(port))
         self.assertFalse(runner._state_path(port).is_file())
 
-    def test_stop_sigterm_on_dummy_child(self) -> None:
+    def test_stop_terminates_dummy_child(self) -> None:
         port = _free_port()
         proc = self._spawn_sleeper()
         runner._write_state(port, self._make_state(proc, port))
@@ -459,19 +443,6 @@ sys.exit(0)
         proc.wait(timeout=3.0)
         self.assertIsNotNone(proc.poll())
         self.assertFalse(runner._state_path(port).is_file())
-
-    @unittest.skipIf(sys.platform == "win32", "SIGTERM-ignoring test uses POSIX signals")
-    def test_stop_force_sigkill_on_sigterm_ignoring_child(self) -> None:
-        port = _free_port()
-        child_code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)"
-        proc = self._spawn_sleeper(child_code)
-        time.sleep(0.1)
-        runner._write_state(port, self._make_state(proc, port))
-        self.assertTrue(runner.stop(port, force=True))
-        proc.wait(timeout=3.0)
-        self.assertIsNotNone(proc.poll())
-        self.assertFalse(runner._state_path(port).is_file())
-
 
 class TestPrepareRunDir(_IsolatedHarnessTestCase):
     def test_stages_exe_dlls_ini_and_preserves_settings(self) -> None:
@@ -590,9 +561,8 @@ class TestLaunchSize(_IsolatedHarnessTestCase):
         self.assertNotIn("WindowWidth=1280", text)
         self.assertIn("VSync=0", text)
 
-        settings_path.write_text(
-            "Fullscreen=0\r\nWindowWidth=3440\r\nAspectRatio=21:9\r\nWindowWidth=99\r\nBind.Cross=Space\r\n",
-            encoding="utf-8",
+        settings_path.write_bytes(
+            b"Fullscreen=0\r\nWindowWidth=3440\r\nAspectRatio=21:9\r\nWindowWidth=99\r\nBind.Cross=Space\r\n"
         )
         runner._prepare_run_dir("gow1", "/tmp/disc", size=(5120, 1440))
         lines = settings_path.read_bytes().decode("utf-8").split("\r\n")
@@ -604,331 +574,9 @@ class TestLaunchSize(_IsolatedHarnessTestCase):
         runner._prepare_run_dir("gow1", "/tmp/disc")
         self.assertIn("WindowWidth=5120", settings_path.read_text(encoding="utf-8"))
 
-    @unittest.skipIf(sys.platform == "win32", "Linux launch command test")
-    def test_gamescope_output_size(self) -> None:
-        fake_umu = self.tmp / "umu-run"
-        fake_umu.write_text("#!/bin/sh\n", encoding="utf-8")
-        fake_umu.chmod(0o755)
-        run_dir = self.run_root / "gow1"
-        run_dir.mkdir(parents=True)
-        run_exe = run_dir / "gow1.exe"
-        run_exe.write_bytes(b"MZ")
-
-        def _cmd(size):
-            with mock.patch.object(runner.shutil, "which", return_value="/usr/bin/gamescope"):
-                cmd, _env, meta = runner._build_linux_launch_cmd(
-                    run_exe=run_exe,
-                    run_dir=run_dir,
-                    disc_host=None,
-                    headless=False,
-                    visible=False,
-                    game_env={"PATH": "/usr/bin"},
-                    runner_env={"GOWC_HARNESS_UMU": str(fake_umu), "GOWC_HARNESS_PROTON": "GE-Proton"},
-                    size=size,
-                )
-            self.assertEqual(meta["display"], "headless-gamescope")
-            return cmd[: cmd.index("--")]
-
-        self.assertEqual(
-            _cmd(None)[1:],
-            ["--backend", "headless", "-W", "1280", "-H", "720", "-w", "1280", "-h", "720"],
-        )
-        self.assertEqual(
-            _cmd((3440, 1440))[1:],
-            ["--backend", "headless", "-W", "3440", "-H", "1440", "-w", "3440", "-h", "1440"],
-        )
-
     def test_launch_rejects_bad_size_before_starting(self) -> None:
         with self.assertRaises(ValueError):
             runner.launch(game="gow1", port=_free_port(), size="wide", wait=False)
-
-
-class TestProcessIdentityAndPrefixSafety(_IsolatedHarnessTestCase):
-    @unittest.skipIf(sys.platform == "win32", "Linux /proc identity test")
-    def test_missing_proc_starttime_not_trusted_or_signaled(self) -> None:
-        port = _free_port()
-        unrelated = self._spawn_sleeper()
-        runner._write_state(
-            port,
-            {
-                "pid": unrelated.pid,
-                "pgid": unrelated.pid,
-                "port": port,
-                "game": "gow1",
-            },
-        )
-        self.assertIsNone(runner.running(port))
-        self.assertFalse(runner._state_path(port).is_file())
-        self.assertIsNone(unrelated.poll())
-
-        runner._write_state(
-            port,
-            {
-                "pid": unrelated.pid,
-                "pgid": unrelated.pid,
-                "port": port,
-                "game": "gow1",
-            },
-        )
-        self.assertFalse(runner.stop(port, force=True))
-        self.assertFalse(runner._state_path(port).is_file())
-        time.sleep(0.1)
-        self.assertIsNone(unrelated.poll())
-
-    @unittest.skipIf(sys.platform == "win32", "Linux /proc identity test")
-    def test_recycled_pid_mismatched_starttime_not_trusted_or_signaled(self) -> None:
-        port = _free_port()
-        unrelated = self._spawn_sleeper()
-        actual_st = runner._get_proc_starttime(unrelated.pid)
-        self.assertIsNotNone(actual_st)
-        assert actual_st is not None
-
-        runner._write_state(
-            port,
-            self._make_state(unrelated, port, proc_starttime=actual_st + 99999),
-        )
-        self.assertIsNone(runner.running(port))
-        self.assertIsNone(unrelated.poll())
-
-        runner._write_state(
-            port,
-            self._make_state(unrelated, port, proc_starttime=actual_st + 99999),
-        )
-        self.assertFalse(runner.stop(port, force=True))
-        time.sleep(0.1)
-        self.assertIsNone(unrelated.poll())
-
-    @unittest.skipIf(sys.platform == "win32", "POSIX process group test")
-    def test_stop_kills_entire_process_group_we_created(self) -> None:
-        port = _free_port()
-        pid_file = self.tmp / "grandchild.pid"
-        leader_code = (
-            "import subprocess, sys, time\n"
-            f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-            f"open({str(pid_file)!r}, 'w').write(str(p.pid))\n"
-            "time.sleep(60)\n"
-        )
-        leader = self._spawn_sleeper(leader_code)
-        deadline = time.monotonic() + 5.0
-        while time.monotonic() < deadline and not pid_file.is_file():
-            time.sleep(0.05)
-        self.assertTrue(pid_file.is_file())
-        grandchild_pid = int(pid_file.read_text(encoding="utf-8").strip())
-        self.assertTrue(runner._is_pid_alive(grandchild_pid))
-
-        runner._write_state(port, self._make_state(leader, port))
-        self.assertTrue(runner.stop(port))
-        leader.wait(timeout=3.0)
-        self.assertTrue(runner._wait_pid_exit(grandchild_pid, 3.0))
-
-    @unittest.skipIf(sys.platform == "win32", "Linux /proc prefix sweep test")
-    def test_two_instances_sharing_prefix_skips_wineserver_until_last_stops(self) -> None:
-        port1 = _free_port()
-        port2 = _free_port()
-        pfx = self.prefix_dir
-        (pfx / "drive_c").mkdir(parents=True)
-
-        proton_dir = self.tmp / "FakeProton"
-        ws_path = proton_dir / "files" / "bin" / "wineserver"
-        ws_path.parent.mkdir(parents=True)
-        ws_log = self.tmp / "wineserver.log"
-        ws_path.write_text(
-            f"#!/bin/sh\necho \"$@ WINEPREFIX=$WINEPREFIX\" >> {str(ws_log)!r}\n",
-            encoding="utf-8",
-        )
-        ws_path.chmod(0o755)
-
-        fake_umu = self.tmp / "umu-run"
-        fake_umu.write_text(
-            f"#!{sys.executable}\nimport time\ntime.sleep(60)\n",
-            encoding="utf-8",
-        )
-        fake_umu.chmod(0o755)
-        shared_env = dict(os.environ)
-        shared_env["WINEPREFIX"] = str(pfx)
-        leftover = subprocess.Popen(
-            [str(fake_umu)],
-            env=shared_env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-        self._children.append(leftover)
-        time.sleep(0.15)
-        self.assertIn(leftover.pid, runner._pids_for_prefix(str(pfx)))
-
-        proc1 = self._spawn_sleeper()
-        proc2 = self._spawn_sleeper()
-        runner._write_state(port1, self._make_state(proc1, port1, prefix=str(pfx), proton=str(proton_dir)))
-        runner._write_state(port2, self._make_state(proc2, port2, prefix=str(pfx), proton=str(proton_dir)))
-
-        self.assertTrue(runner.stop(port1))
-        proc1.wait(timeout=3.0)
-        self.assertFalse(ws_log.exists(), "wineserver -k must NOT run while port2 is still alive on prefix")
-        self.assertIsNone(proc2.poll(), "instance 2 must stay alive")
-        self.assertIsNone(leftover.poll(), "shared prefix processes must stay alive while port2 runs")
-
-        self.assertTrue(runner.stop(port2))
-        proc2.wait(timeout=3.0)
-        self.assertTrue(ws_log.is_file(), "wineserver -k should run once no other instance shares prefix")
-        self.assertIn("-k", ws_log.read_text(encoding="utf-8"))
-        leftover.wait(timeout=3.0)
-        self.assertIsNotNone(leftover.poll())
-
-    @unittest.skipIf(sys.platform == "win32", "Linux /proc ancestor & filter test")
-    def test_pids_for_prefix_excludes_ancestors_and_non_harness_processes(self) -> None:
-        pfx = self.prefix_dir
-        pfx.mkdir(parents=True)
-        env = dict(os.environ)
-        env["WINEPREFIX"] = str(pfx)
-
-        unrelated_py = self._spawn_sleeper("import time; time.sleep(60)", env=env)
-        unrelated_sh = subprocess.Popen(
-            ["/bin/sh", "-c", "sleep 60"],
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-        self._children.append(unrelated_sh)
-
-        fake_umu = self.tmp / "umu-run"
-        fake_umu.write_text(f"#!{sys.executable}\nimport time\ntime.sleep(60)\n", encoding="utf-8")
-        fake_umu.chmod(0o755)
-        harness_proc = subprocess.Popen(
-            [str(fake_umu)],
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-        self._children.append(harness_proc)
-        time.sleep(0.15)
-
-        pids = runner._pids_for_prefix(str(pfx))
-        self.assertIn(harness_proc.pid, pids)
-        self.assertNotIn(unrelated_py.pid, pids)
-        self.assertNotIn(unrelated_sh.pid, pids)
-
-        probe_code = (
-            f"import json, sys; sys.path.insert(0, {str(HARNESS_ROOT)!r})\n"
-            "from unittest import mock\n"
-            "from gowc_harness import runner\n"
-            "with mock.patch.object(runner, '_looks_like_harness_process', return_value=True):\n"
-            f"    print(json.dumps({{'pids': runner._pids_for_prefix({str(pfx)!r}), 'anc': sorted(runner._ancestor_pids())}}))\n"
-        )
-        out = subprocess.check_output(
-            ["/bin/sh", "-c", f"exec {sys.executable} -c \"$1\"", "_", probe_code],
-            env=env,
-            text=True,
-        )
-        out2 = subprocess.check_output(
-            ["/bin/sh", "-c", f"echo $$; {sys.executable} -c \"$1\"", "_", probe_code],
-            env=env,
-            text=True,
-        )
-        lines = out2.strip().splitlines()
-        parent_sh_pid = int(lines[0])
-        payload = json.loads(lines[1])
-        self.assertIn(parent_sh_pid, payload["anc"])
-        self.assertNotIn(parent_sh_pid, payload["pids"])
-        self.assertNotIn(os.getpid(), payload["pids"])
-        self.assertTrue(json.loads(out))
-
-    @unittest.skipIf(sys.platform == "win32", "Linux prefix boundary test")
-    def test_stop_wine_prefix_refuses_outside_build_harness_and_player_prefix(self) -> None:
-        proton_dir = self.tmp / "FakeProton"
-        ws_path = proton_dir / "files" / "bin" / "wineserver"
-        ws_path.parent.mkdir(parents=True)
-        ws_log = self.tmp / "ws_calls.log"
-        ws_path.write_text(f"#!/bin/sh\necho \"$@ $WINEPREFIX\" >> {str(ws_log)!r}\n", encoding="utf-8")
-        ws_path.chmod(0o755)
-
-        outside_pfx = self.tmp / "outside_prefix"
-        (outside_pfx / "drive_c").mkdir(parents=True)
-        with mock.patch.dict(os.environ, {"GOWC_HARNESS_PREFIX": ""}):
-            runner._stop_wine_prefix(str(outside_pfx), str(proton_dir), force=False)
-        self.assertFalse(ws_log.exists())
-
-        with mock.patch.dict(os.environ, {"GOWC_HARNESS_PREFIX": str(outside_pfx)}):
-            runner._stop_wine_prefix(str(outside_pfx), str(proton_dir), force=False)
-        self.assertTrue(ws_log.is_file())
-        ws_log.unlink()
-
-        fake_xdg = self.tmp / "xdg_data"
-        player_pfx = fake_xdg / "gowc-pc" / "prefix"
-        (player_pfx / "drive_c").mkdir(parents=True)
-        with mock.patch.dict(
-            os.environ,
-            {"XDG_DATA_HOME": str(fake_xdg), "GOWC_HARNESS_PREFIX": str(player_pfx)},
-        ):
-            with self.assertRaises(RuntimeError):
-                runner.resolve_prefix_dir()
-            runner._stop_wine_prefix(str(player_pfx), str(proton_dir), force=True, allow_from_env_flag=True)
-        self.assertFalse(ws_log.exists())
-
-
-class TestBuildOutputRedirection(_IsolatedHarnessTestCase):
-    @unittest.skipIf(sys.platform == "win32", "POSIX build.sh test")
-    def test_build_redirects_subprocess_stdout_to_stderr(self) -> None:
-        fake_script = self.tmp / "fake_build.sh"
-        fake_script.write_text(
-            "#!/bin/sh\n"
-            "echo '[1/10] Building CXX object foo.cpp.obj'\n"
-            "echo 'compiler warning' >&2\n"
-            "exit 0\n",
-            encoding="utf-8",
-        )
-        fake_script.chmod(0o755)
-
-        driver = (
-            f"import sys; sys.path.insert(0, {str(HARNESS_ROOT)!r})\n"
-            "from pathlib import Path\n"
-            "from gowc_harness import runner\n"
-            f"runner.BUILD_SCRIPT_PATH = Path({str(fake_script)!r})\n"
-            "sys.exit(runner._cli_main(['build', 'gow1']))\n"
-        )
-        proc = subprocess.run(
-            [sys.executable, "-c", driver],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(proc.returncode, 0)
-        parsed = json.loads(proc.stdout.strip())
-        self.assertEqual(parsed, {"rc": 0, "ok": True, "targets": ["gow1"]})
-        self.assertNotIn("Building CXX object", proc.stdout)
-        self.assertIn("[1/10] Building CXX object foo.cpp.obj", proc.stderr)
-        self.assertIn("compiler warning", proc.stderr)
-
-
-class TestRunnerPathsIntegration(_IsolatedHarnessTestCase):
-    @unittest.skipIf(sys.platform == "win32", "POSIX symlink dosdevices test")
-    def test_to_host_disc_path_uses_dosdevices_and_pfx_dosdevices(self) -> None:
-        host_games = self.tmp / "host_home"
-        host_games.mkdir()
-
-        pfx1 = self.tmp / "pfx_umu"
-        (pfx1 / "dosdevices").mkdir(parents=True)
-        os.symlink(str(host_games), pfx1 / "dosdevices" / "x:")
-        with mock.patch.dict(os.environ, {"GOWC_HARNESS_PREFIX": str(pfx1)}):
-            self.assertEqual(
-                runner.to_host_disc_path(r"X:\Games\BCUS98229", windows_host=False),
-                host_games / "Games" / "BCUS98229",
-            )
-            self.assertIsNone(runner.to_host_disc_path(r"Q:\Unmapped\BCUS98229", windows_host=False))
-
-        pfx2 = self.tmp / "pfx_proton"
-        (pfx2 / "pfx" / "dosdevices").mkdir(parents=True)
-        os.symlink(str(host_games), pfx2 / "pfx" / "dosdevices" / "x:")
-        with mock.patch.dict(os.environ, {"GOWC_HARNESS_PREFIX": str(pfx2)}):
-            self.assertEqual(
-                runner.to_host_disc_path(r"X:\Games\BCUS98229", windows_host=False),
-                host_games / "Games" / "BCUS98229",
-            )
 
 
 class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
@@ -962,65 +610,6 @@ class TestMultiPortAndLocking(_IsolatedHarnessTestCase):
         finally:
             srv.close()
 
-    @unittest.skipIf(sys.platform == "win32", "POSIX dummy launch test")
-    def test_two_instances_and_concurrent_same_port_lock(self) -> None:
-        self.cmake_dir.mkdir(parents=True)
-        (self.cmake_dir / "gow1.exe").write_bytes(b"MZfakeexe")
-        disc_dir = self.tmp / "BCUS98229"
-        disc_dir.mkdir()
-
-        def _fake_linux_cmd(**kwargs):
-            return (
-                [sys.executable, "-c", "import time; time.sleep(60)"],
-                dict(kwargs["game_env"]),
-                {"prefix": str(self.prefix_dir), "proton": "", "display": "none"},
-            )
-
-        p1 = _free_port()
-        p2 = _free_port()
-        with mock.patch.dict(os.environ, {"GOWC_HARNESS_DISC": str(disc_dir)}), mock.patch.object(
-            runner, "_build_linux_launch_cmd", side_effect=_fake_linux_cmd
-        ):
-            info1 = runner.launch(game="gow1", port=p1, headless=True, wait=False)
-            info2 = runner.launch(game="gow1", port=p2, headless=True, wait=False)
-            try:
-                self.assertEqual(set(info1.keys()), {"pid", "port", "run_dir", "log", "game", "display"})
-                self.assertNotEqual(info1["run_dir"], info2["run_dir"])
-                self.assertNotEqual(info1["log"], info2["log"])
-                self.assertTrue(Path(info1["run_dir"]).name == f"gow1-{p1}")
-                self.assertTrue(Path(info2["run_dir"]).name == f"gow1-{p2}")
-                self.assertIsNotNone(runner.running(p1))
-                self.assertIsNotNone(runner.running(p2))
-            finally:
-                runner.stop(p1, force=True)
-                runner.stop(p2, force=True)
-
-            p3 = _free_port()
-            barrier = threading.Barrier(2)
-            results: list[dict] = []
-            errors: list[Exception] = []
-
-            def _worker() -> None:
-                barrier.wait()
-                try:
-                    results.append(runner.launch(game="gow1", port=p3, headless=True, wait=False))
-                except Exception as exc:
-                    errors.append(exc)
-
-            t1 = threading.Thread(target=_worker)
-            t2 = threading.Thread(target=_worker)
-            t1.start()
-            t2.start()
-            t1.join(timeout=10.0)
-            t2.join(timeout=10.0)
-            try:
-                self.assertEqual(len(results), 1)
-                self.assertEqual(len(errors), 1)
-                self.assertIn("already running", str(errors[0]))
-            finally:
-                runner.stop(p3, force=True)
-
-
 class TestEnvLeakPrevention(_IsolatedHarnessTestCase):
     def test_compose_game_env_strips_all_ambient_gowc_vars(self) -> None:
         base = {
@@ -1043,71 +632,7 @@ class TestEnvLeakPrevention(_IsolatedHarnessTestCase):
         self.assertEqual(env2["GOWC_GOD"], "1")
         self.assertNotIn("GOWC_KILLHERO", env2)
 
-    @unittest.skipIf(sys.platform == "win32", "POSIX launch env test")
-    def test_launch_reads_runner_env_vars_without_leaking_game_vars(self) -> None:
-        self.cmake_dir.mkdir(parents=True)
-        (self.cmake_dir / "gow1.exe").write_bytes(b"MZfakeexe")
-        disc_dir = self.tmp / "BCUS98229"
-        disc_dir.mkdir()
-        custom_pfx = self.build_root / "custom_pfx"
-        fake_umu = self.tmp / "umu-run"
-        fake_umu.write_text("#!/bin/sh\nsleep 60\n", encoding="utf-8")
-        fake_umu.chmod(0o755)
-        captured_env: dict[str, str] = {}
-        real_popen = subprocess.Popen
-
-        def _fake_popen(cmd, **kwargs):
-            captured_env.update(kwargs["env"])
-            proc = real_popen(
-                [sys.executable, "-c", "import time; time.sleep(60)"],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-            self._children.append(proc)
-            return proc
-
-        port = _free_port()
-        caller_env = {
-            "GOWC_HARNESS_DISC": str(disc_dir),
-            "GOWC_HARNESS_PREFIX": str(custom_pfx),
-            "GOWC_HARNESS_PROTON": "GE-Proton",
-            "GOWC_HARNESS_UMU": str(fake_umu),
-            "GOWC_GOD": "1",
-            "GOWC_KILLHERO": "1",
-            "GOWC_PADSCRIPT": "0+6:cross",
-        }
-        with mock.patch.dict(os.environ, caller_env), mock.patch.object(
-            subprocess, "Popen", side_effect=_fake_popen
-        ), mock.patch.object(runner.shutil, "which", return_value=None):
-            info = runner.launch(
-                game="gow1",
-                port=port,
-                headless=True,
-                env={"GOWC_SHOT": "10"},
-                wait=False,
-            )
-        try:
-            self.assertEqual(captured_env["WINEPREFIX"], str(custom_pfx.resolve()))
-            self.assertEqual(captured_env["PROTONPATH"], "GE-Proton")
-            self.assertEqual(captured_env["GOWC_SHOT"], "10")
-            self.assertNotIn("GOWC_GOD", captured_env)
-            self.assertNotIn("GOWC_KILLHERO", captured_env)
-            self.assertNotIn("GOWC_PADSCRIPT", captured_env)
-            self.assertIn("warning", info)
-        finally:
-            runner.stop(port, force=True)
-
-
 class TestWindowsPathsAndMcpConfig(_IsolatedHarnessTestCase):
-    def test_is_windows_matches_paths_platforms(self) -> None:
-        for plat in ("win32", "cygwin", "msys"):
-            with mock.patch.object(sys, "platform", plat):
-                self.assertTrue(runner._is_windows(), plat)
-        with mock.patch.object(sys, "platform", "linux"):
-            self.assertFalse(runner._is_windows())
-
     def test_launcher_gowc_ini_path_windows(self) -> None:
         local_app = self.tmp / "LocalAppData"
         ini = local_app / "gowc-pc" / "game" / "gowc.ini"
@@ -1143,35 +668,6 @@ class TestWindowsPathsAndMcpConfig(_IsolatedHarnessTestCase):
         cmd_wrapper = runner.HARNESS_DIR / "gowc-harness-mcp.cmd"
         self.assertTrue(cmd_wrapper.is_file())
         self.assertIn("gowc-harness-mcp", cmd_wrapper.read_text(encoding="utf-8"))
-
-
-class TestHeadlessWarningAndCompatMounts(_IsolatedHarnessTestCase):
-    @unittest.skipIf(sys.platform == "win32", "Linux launch command test")
-    def test_headless_warning_and_build_root_compat_mount(self) -> None:
-        fake_umu = self.tmp / "umu-run"
-        fake_umu.write_text("#!/bin/sh\n", encoding="utf-8")
-        fake_umu.chmod(0o755)
-        run_dir = self.run_root / "gow1"
-        run_dir.mkdir(parents=True)
-        run_exe = run_dir / "gow1.exe"
-        run_exe.write_bytes(b"MZ")
-
-        with mock.patch.object(runner.shutil, "which", return_value=None):
-            cmd, env, meta = runner._build_linux_launch_cmd(
-                run_exe=run_exe,
-                run_dir=run_dir,
-                disc_host=None,
-                headless=True,
-                visible=False,
-                game_env={"PATH": "/usr/bin"},
-                runner_env={"GOWC_HARNESS_UMU": str(fake_umu), "GOWC_HARNESS_PROTON": "GE-Proton"},
-            )
-        self.assertEqual(cmd, [str(fake_umu), str(run_exe)])
-        self.assertEqual(meta["display"], "none")
-        self.assertIn("warning", meta)
-        self.assertIn("gamescope", meta["warning"])
-        mounts = env.get("STEAM_COMPAT_MOUNTS", "").split(":")
-        self.assertIn(self.build_root.resolve().as_posix(), mounts)
 
 
 class TestRunnerCliEntry(_IsolatedHarnessTestCase):

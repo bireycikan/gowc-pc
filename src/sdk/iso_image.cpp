@@ -1,11 +1,6 @@
 #include "sdk/iso_image.h"
 
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 
 #include <algorithm>
 #include <cstring>
@@ -21,7 +16,6 @@ constexpr uint64_t kSector = 2048;
 
 uint32_t le32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | uint32_t(p[3]) << 24; }
 
-#ifdef _WIN32
 bool read_at(HANDLE h, uint64_t off, void* buf, uint32_t n) {
     OVERLAPPED ov{};
     ov.Offset = DWORD(off);
@@ -29,18 +23,6 @@ bool read_at(HANDLE h, uint64_t off, void* buf, uint32_t n) {
     DWORD got = 0;
     return ReadFile(h, buf, n, &got, &ov) && got == n;
 }
-#else
-bool read_at(int fd, uint64_t off, void* buf, uint32_t n) {
-    auto* p = static_cast<uint8_t*>(buf);
-    uint32_t done = 0;
-    while (done < n) {
-        const ssize_t r = ::pread(fd, p + done, n - done, off_t(off + done));
-        if (r <= 0) return false;
-        done += uint32_t(r);
-    }
-    return true;
-}
-#endif
 
 std::string lower(std::string s) {
     for (char& c : s)
@@ -115,7 +97,6 @@ bool Image::open(const fs::path& file, std::string* error) {
         by_path_.clear();
         return false;
     };
-#ifdef _WIN32
     HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE) return fail("The file cannot be opened.");
@@ -123,14 +104,6 @@ bool Image::open(const fs::path& file, std::string* error) {
         HANDLE h;
         ~Closer() { CloseHandle(h); }
     } closer{h};
-#else
-    int h = ::open(file.c_str(), O_RDONLY);
-    if (h < 0) return fail("The file cannot be opened.");
-    struct Closer {
-        int h;
-        ~Closer() { ::close(h); }
-    } closer{h};
-#endif
 
     uint8_t vd[kSector];
     uint8_t pvd_root[34]{}, jol_root[34]{};
@@ -218,13 +191,8 @@ const Entry* Image::find(const std::string& path) const {
 }
 
 void* Image::open_handle() const {
-#ifdef _WIN32
     return CreateFileW(file_.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-#else
-    int fd = ::open(file_.c_str(), O_RDONLY);
-    return reinterpret_cast<void*>(intptr_t(fd));
-#endif
 }
 
 int64_t Image::read(void* h, const Entry& e, uint64_t off, void* buf, uint64_t n) const {
@@ -238,7 +206,6 @@ int64_t Image::read(void* h, const Entry& e, uint64_t off, void* buf, uint64_t n
         if (pos < base + x.size) {
             uint64_t in = pos - base, want = std::min(x.size - in, n - done);
             while (want) {
-#ifdef _WIN32
                 const DWORD chunk = DWORD(std::min<uint64_t>(want, 1u << 30));
                 OVERLAPPED ov{};
                 const uint64_t at = x.offset + in;
@@ -247,13 +214,6 @@ int64_t Image::read(void* h, const Entry& e, uint64_t off, void* buf, uint64_t n
                 DWORD got = 0;
                 if (!ReadFile(HANDLE(h), out + done, chunk, &got, &ov) && GetLastError() != ERROR_HANDLE_EOF)
                     return -1;
-#else
-                const size_t chunk = size_t(std::min<uint64_t>(want, 1u << 30));
-                const uint64_t at = x.offset + in;
-                const ssize_t r = ::pread(int(intptr_t(h)), out + done, chunk, off_t(at));
-                if (r < 0) return -1;
-                const size_t got = size_t(r);
-#endif
                 done += got;
                 in += got;
                 want -= got;

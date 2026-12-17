@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
 #include <xinput.h>
@@ -666,14 +665,3 @@ void register_input_inject_commands() {
 
 }
 }
-#else
-#include "platform/harness/harness.h"
-#include "platform/harness/internal.h"
-namespace gowc::harness {
-void raw_input_step(uint32_t, uint32_t, uint32_t) {}
-bool sample_injected_xpad(uint16_t&, uint8_t&, uint8_t&, int16_t&, int16_t&, int16_t&, int16_t&) { return false; }
-namespace detail {
-void register_input_inject_commands() {}
-}
-}
-#endif

@@ -550,35 +550,6 @@ class TestRealExe(unittest.TestCase):
                 f"Address mismatch for {sym.name}: got 0x{sym.address:x}, nm={nm_map[sym.name]}",
             )
 
-    def test_cross_check_llvm_nm_podman(self) -> None:
-        podman = shutil.which("podman")
-        if not podman:
-            self.skipTest("podman not installed")
-        exe_dir = os.path.dirname(REAL_GOW1_EXE)
-        exe_name = os.path.basename(REAL_GOW1_EXE)
-        try:
-            proc = subprocess.run(
-                [
-                    podman,
-                    "run",
-                    "--rm",
-                    "-v",
-                    f"{exe_dir}:/mnt/game:ro",
-                    "localhost/gowc-cpp-builder",
-                    "/opt/llvm-mingw/bin/llvm-nm",
-                    f"/mnt/game/{exe_name}",
-                ],
-                text=True,
-                capture_output=True,
-                timeout=30,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:
-            self.skipTest(f"podman llvm-nm unavailable: {exc}")
-        if proc.returncode != 0 or not proc.stdout.strip():
-            self.skipTest(f"podman llvm-nm not runnable here (rc={proc.returncode}): {proc.stderr.strip()[:120]}")
-        self._cross_check_against_nm_map(_parse_nm_output(proc.stdout))
-
     def test_cross_check_host_nm(self) -> None:
         nm_bin = shutil.which("llvm-nm") or shutil.which("nm")
         if not nm_bin:

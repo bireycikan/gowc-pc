@@ -54,7 +54,7 @@ def _make_scene_result(
     }
 
 
-def _make_report(scenes: list[dict], *, size: str = "1280x720", gpu: str = "MockGPU", os_name: str = "Linux") -> dict:
+def _make_report(scenes: list[dict], *, size: str = "1280x720", gpu: str = "MockGPU", os_name: str = "Windows") -> dict:
     return {
         "ok": True,
         "schema_version": benchmark.SCHEMA_VERSION,
@@ -67,7 +67,7 @@ def _make_report(scenes: list[dict], *, size: str = "1280x720", gpu: str = "Mock
             "git_dirty": False,
             "os": os_name,
             "gpu": gpu,
-            "display": "headless-gamescope",
+            "display": "offscreen-window",
             "size": size,
             "conditions": {"repeat": 3},
         },
@@ -204,12 +204,6 @@ class TestBenchmarkCompareAndVerdict(unittest.TestCase):
         table = benchmark.format_compare_table(cmp, baseline_name="b", current=curr, baseline=base)
         self.assertIn("REGRESSION (noisy)", table)
 
-        busy_curr = _make_report([_make_scene_result("s1", median=10.0, p95=11.0, spread_pct=1.0)])
-        busy_curr["env"]["cpu_count"] = 8
-        busy_curr["env"]["load_avg_1m"] = 9.5
-        cmp_busy = benchmark.compare_results(busy_curr, _make_report([_make_scene_result("s1", median=10.0, p95=11.0, spread_pct=1.0)]))
-        self.assertTrue(any("host was busy" in w for w in cmp_busy["warnings"]))
-
 
 class TestBenchmarkBaselinesAndScenes(unittest.TestCase):
     def test_default_scenes_file_valid(self) -> None:
@@ -255,7 +249,7 @@ class TestBenchmarkEndToEndWithMockGame(unittest.TestCase):
             mg.start()
             client = HarnessClient(port=mg.port, timeout=10.0)
             try:
-                yield client, {"display": "mock-headless", "proton": "/mock/GE-Proton9-20", "gpu": "Mock RTX"}
+                yield client, {"display": "mock-headless", "gpu": "Mock RTX"}
             finally:
                 client.close()
                 mg.stop()

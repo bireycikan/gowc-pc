@@ -10,7 +10,7 @@ between its parts. The user guide is [AGENT_HARNESS.md](AGENT_HARNESS.md).
                                                                     ▼
                                    TCP 127.0.0.1:28771, one JSON object per line
                                                                     ▼
-          gow1.exe / gow2.exe (Windows, or under Wine / Proton): src/platform/harness (server, core commands)
+          gow1.exe / gow2.exe: src/platform/harness (server, core commands)
                                  + src/gow1/harness, src/gow2/harness (each game's own commands)
 ```
 
@@ -23,7 +23,7 @@ The game side is off unless the environment variable `GOWC_HARNESS` is set when 
 | `GOWC_HARNESS=<port>` | start the server on `127.0.0.1:<port>`; `1` means the default port **28771** |
 | `GOWC_HARNESS_PAUSED=1` | park the game thread at its first tick (tick 1), so a tool can attach before anything happens |
 
-At start each game registers its game-specific commands (`register_game_commands()`) before `harness::start()` binds the TCP socket and writes `gowc_harness.json` beside the exe (`{"port":28771,"pid":1234,"game":"gow1","protocol":1}`), so every command is available as soon as the port answers. The file is removed at a clean exit. The server listens on the loopback address only. Under Wine / Proton the loopback address is the host's, so a Linux tool connects to `127.0.0.1:<port>` directly.
+At start each game registers its game-specific commands (`register_game_commands()`) before `harness::start()` binds the TCP socket and writes `gowc_harness.json` beside the exe (`{"port":28771,"pid":1234,"game":"gow1","protocol":1}`), so every command is available as soon as the port answers. The file is removed at a clean exit. The server listens on the loopback address only.
 
 ## 2. Wire format
 
@@ -141,8 +141,8 @@ PROTOCOL = 1
 DEFAULT_PORT = 28771
 
 # paths.py
-def to_game_path(host_path: str) -> str    # the path the game process sees (Z:\... under Wine; unchanged on Windows)
-def to_host_path(game_path: str) -> str    # the other way
+def to_game_path(host_path: str) -> str    # the absolute path the game process is given
+def to_host_path(game_path: str) -> str    # the path the game reports, as the host opens it
 
 # client.py
 class HarnessError(Exception): ...         # the reply had ok false (the message is its "error"), or the link failed

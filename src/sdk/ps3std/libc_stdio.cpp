@@ -22,11 +22,7 @@ s32 fclose_f(File* f) {
 
 // @lib gow1 0031b29c fcloseall @lib gow2 0036a054 fcloseall
 void fcloseall_f() {
-#if defined(_WIN32)
     _fcloseall();
-#else
-    std::fflush(nullptr);
-#endif
 }
 
 // @lib gow1 0031b30c fflush @lib gow2 0036a0c4 fflush

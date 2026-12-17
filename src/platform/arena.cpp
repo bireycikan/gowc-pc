@@ -4,15 +4,7 @@
 #include "platform/harness/harness.h"
 #include "platform/window.h"
 
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <algorithm>
-#include <cerrno>
-#include <cstring>
-#include <sys/mman.h>
-#include <unistd.h>
-#endif
 
 #include <cstdarg>
 #include <cstdio>
@@ -27,16 +19,9 @@ static FILE* g_log;
 
 static FILE* open_log() {
     char name[64] = "gowc";
-#ifdef _WIN32
     char path[MAX_PATH];
     const DWORD n = GetModuleFileNameA(nullptr, path, MAX_PATH);
     if (n > 0 && n < MAX_PATH) {
-#else
-    char path[4096];
-    const ssize_t n = ::readlink("/proc/self/exe", path, sizeof path - 1);
-    if (n > 0) {
-        path[n] = 0;
-#endif
         const char* base = path;
         for (const char* c = path; *c; ++c)
             if (*c == '\\' || *c == '/') base = c + 1;
@@ -92,13 +77,9 @@ void fatal(const char* fmt, ...) {
     log("FATAL: %s\n", buf);
     std::fprintf(stderr, "FATAL: %s\n", buf);
     platform::exit_trace::note(buf);
-#ifdef _WIN32
     if (!std::getenv("GOWC_HEADLESS") && !platform::window::offscreen())
         MessageBoxA(nullptr, buf, "God of War Collection - fatal error", MB_ICONERROR);
     ExitProcess(1);
-#else
-    std::_Exit(1);
-#endif
 }
 
 void not_decompiled(u32 ps3_addr) {
@@ -124,7 +105,6 @@ static std::uintptr_t g_total;
 void init() {
     platform::exit_trace::install();
     constexpr std::uintptr_t hi = 0xff000000, kMin = 64u << 20;
-#ifdef _WIN32
     constexpr std::uintptr_t lo = 0x04000000;
     std::uintptr_t a = lo;
     while (a < hi) {
@@ -145,40 +125,6 @@ void init() {
         }
         a = e;
     }
-#else
-    const std::uintptr_t brk_end = reinterpret_cast<std::uintptr_t>(::sbrk(0));
-    const std::uintptr_t lo = std::max<std::uintptr_t>(0x08000000u, (brk_end + (64u << 20) + 0xffffu) & ~std::uintptr_t(0xffff));
-    std::vector<std::pair<std::uintptr_t, std::uintptr_t>> mapped;
-    if (FILE* f = std::fopen("/proc/self/maps", "r")) {
-        char line[512];
-        while (std::fgets(line, sizeof line, f)) {
-            unsigned long long s = 0, e = 0;
-            if (std::sscanf(line, "%llx-%llx", &s, &e) == 2 && e > lo && s < hi)
-                mapped.emplace_back(std::uintptr_t(s), std::uintptr_t(e));
-        }
-        std::fclose(f);
-    }
-    std::sort(mapped.begin(), mapped.end());
-    auto try_reserve = [&](std::uintptr_t s, std::uintptr_t e) {
-        std::uintptr_t rs = (s + 0xffffu) & ~std::uintptr_t(0xffff);
-        std::uintptr_t re = e & ~std::uintptr_t(0xffff);
-        if (re <= rs || re - rs < kMin) return;
-        void* p = ::mmap(reinterpret_cast<void*>(rs), re - rs, PROT_NONE,
-                         MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-        if (p != MAP_FAILED) {
-            g_regions.emplace_back(rs, re - rs);
-            g_free[rs] = re - rs;
-            g_total += re - rs;
-        }
-    };
-    std::uintptr_t cur = lo;
-    for (auto& m : mapped) {
-        if (m.first > cur) try_reserve(cur, std::min(m.first, hi));
-        if (m.second > cur) cur = m.second;
-        if (cur >= hi) break;
-    }
-    if (cur < hi) try_reserve(cur, hi);
-#endif
     if (g_total < (1024u << 20)) fatal("only %llu MB of address space free below 4 GB", (unsigned long long)(g_total >> 20));
     for (auto& r : g_regions) log("[arena] %08llx-%08llx\n", (unsigned long long)r.first, (unsigned long long)(r.first + r.second));
 }
@@ -194,13 +140,8 @@ void* alloc_block(u32 size, u32 align) {
         g_free.erase(it);
         if (s > fs) g_free[fs] = s - fs;
         if (s + need < fs + fz) g_free[s + need] = fs + fz - (s + need);
-#ifdef _WIN32
         if (!VirtualAlloc(reinterpret_cast<void*>(s), need, MEM_COMMIT, PAGE_READWRITE))
             fatal("arena commit of %u bytes failed (error %lu)", size, GetLastError());
-#else
-        if (::mprotect(reinterpret_cast<void*>(s), need, PROT_READ | PROT_WRITE) != 0)
-            fatal("arena commit of %u bytes failed (errno %d: %s)", size, errno, std::strerror(errno));
-#endif
         g_used[s] = need;
         static int high_logged = 0;
         if (s + need > 0x80000000u && high_logged < 4) {
@@ -228,12 +169,7 @@ void free_block(void* p) {
     if (it == g_used.end()) fatal("free_block: %p is not an arena block", p);
     std::uintptr_t s = it->first, z = it->second;
     g_used.erase(it);
-#ifdef _WIN32
     VirtualFree(p, z, MEM_DECOMMIT);
-#else
-    ::madvise(p, z, MADV_DONTNEED);
-    ::mprotect(p, z, PROT_NONE);
-#endif
     auto n = g_free.emplace(s, z).first;
     auto next = std::next(n);
     if (next != g_free.end() && n->first + n->second == next->first && same_region(n->first, next->first)) {

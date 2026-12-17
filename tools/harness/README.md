@@ -13,16 +13,13 @@ For usage, setup, cookbook recipes, and full command/variable references, see [d
 | `gowc-harness-mcp` | Executable MCP stdio server entry point (`gowc_harness.mcp_server:main`), wired in repo-root `.mcp.json` |
 | `gowc-harness-mcp.cmd` | Windows batch wrapper for `gowc-harness-mcp` |
 | `env_catalog.json` | Machine-readable catalog of all 174 `GOWC_*` environment variables (human doc: [docs/HARNESS_ENV.md](../../docs/HARNESS_ENV.md)) |
-| `harness.local.json` *(optional, untracked)* | Local override for the PS3 game copy path: `{"disc": "/path/to/BCUS98229"}` |
-| `build/build.sh` | Cross-compiles `gow1`, `gow2`, `gamesel` on Linux inside podman (`build/harness/cmake/`) |
-| `build/Containerfile` | `gowc-harness-builder` image definition (`llvm-mingw` UCRT + static `zlib`) |
-| `build/llvm-mingw-toolchain.cmake` | CMake toolchain file for `x86_64-w64-mingw32-clang++` |
+| `harness.local.json` *(optional, untracked)* | Local override for the PS3 game copy path: `{"disc": "C:/path/to/BCUS98229"}` |
 | `gowc_harness/__init__.py` | `PROTOCOL` (`1`) and `DEFAULT_PORT` (`28771`) |
 | `gowc_harness/client.py` | Thread-safe TCP JSON-lines `HarnessClient` and `HarnessError` |
 | `gowc_harness/cli.py` | CLI parser and 36 subcommand handlers |
 | `gowc_harness/mcp_server.py` | JSON-RPC 2.0 MCP stdio server exposing 40 `gowc_*` tools |
-| `gowc_harness/runner.py` | Build, disc discovery, isolated deployment, launch (Proton/umu-run + gamescope), status, and stop (`build/harness/`) |
-| `gowc_harness/paths.py` | Host <-> Wine/game path translation (`Z:\...` and prefix `dosdevices`) |
+| `gowc_harness/runner.py` | Build (MSYS2 CLANG64), disc discovery, isolated deployment, off-screen launch, status, and stop (`build/harness/`) |
+| `gowc_harness/paths.py` | Absolute paths for the game process |
 | `gowc_harness/png.py` | Pure-Python 24/32-bit BMP to 8-bit RGB PNG encoder with optional integer downscaling |
 | `gowc_harness/symbols.py` | PE/COFF symbol table parser, Itanium C++ demangler, and `// @gow1`/`@gow2` PS3 tag scanner (also runnable as a CLI) |
 | `gowc_harness/crash.py` | Crash reports (`gowc_crash.json`): find, archive, symbolize (COFF names, PS3 tags, `addr2line` source lines) and summarize them for `gowc-harness crash` / `gowc_crash` |
@@ -37,22 +34,22 @@ For usage, setup, cookbook recipes, and full command/variable references, see [d
 
 ## Running tests
 
-Python host tests (no game binaries or containers required; one optional podman `llvm-nm` cross-check skips if podman is unavailable):
+Python host tests (no game binaries required):
 
 ```sh
-python3 -m unittest discover -s tools/harness/tests
+python -m unittest discover -s tools/harness/tests
 ```
 
 Validate all scenario files offline:
 
 ```sh
-python3 tools/harness/gowc_harness/scenario.py --validate-only tools/harness/scenarios/*.json
+python tools/harness/gowc_harness/scenario.py --validate-only tools/harness/scenarios/*.json
 ```
 
 Run the mock game manually to test CLI commands without launching a real build:
 
 ```sh
-PYTHONPATH=tools/harness python3 -m gowc_harness.mock_game --port 28999
+PYTHONPATH=tools/harness python -m gowc_harness.mock_game --port 28999
 # In another shell:
 tools/harness/gowc-harness --port 28999 status --pretty
 ```
@@ -60,5 +57,5 @@ tools/harness/gowc-harness --port 28999 status --pretty
 Native C++ JSON/Args/Reply unit tests (for `src/platform/harness/json.cpp`):
 
 ```sh
-g++ -std=c++20 -Wall -Wextra -Isrc src/platform/harness/json.cpp src/platform/harness/tests/json_test.cc -o /tmp/json_test && /tmp/json_test
+clang++ -std=c++20 -Wall -Wextra -Isrc src/platform/harness/json.cpp src/platform/harness/tests/json_test.cc -o build/json_test.exe && build/json_test.exe
 ```

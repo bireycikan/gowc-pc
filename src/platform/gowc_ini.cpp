@@ -1,11 +1,6 @@
 #include "platform/gowc_ini.h"
 
-#ifdef _WIN32
 #include <windows.h>
-#else
-#include <strings.h>
-#include "platform/linux_compat.h"
-#endif
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,22 +11,14 @@ namespace fs = std::filesystem;
 namespace {
 
 fs::path exe_dir() {
-#ifdef _WIN32
     std::wstring buf(32768, L'\0');
     const DWORD n = GetModuleFileNameW(nullptr, buf.data(), DWORD(buf.size()));
     buf.resize(n);
     return fs::path(buf).parent_path();
-#else
-    return gowc::linux_compat::exe_dir();
-#endif
 }
 
 bool same_key(const std::string& a, const char* b) {
-#ifdef _WIN32
     return _stricmp(a.c_str(), b) == 0;
-#else
-    return strcasecmp(a.c_str(), b) == 0;
-#endif
 }
 
 std::string trim(const std::string& s, const char* cut) {
@@ -43,11 +30,7 @@ std::string trim(const std::string& s, const char* cut) {
 const std::string& text() {
     static const std::string t = [] {
         std::string out;
-#ifdef _WIN32
         FILE* f = _wfopen((exe_dir() / L"gowc.ini").c_str(), L"rb");
-#else
-        FILE* f = std::fopen((exe_dir() / "gowc.ini").c_str(), "rb");
-#endif
         if (!f) return out;
         char buf[4096];
         size_t n;
@@ -60,14 +43,10 @@ const std::string& text() {
 }
 
 fs::path from_utf8(const std::string& s) {
-#ifdef _WIN32
     const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
     std::wstring w(size_t(n > 0 ? n : 0), L'\0');
     if (n > 0) MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), w.data(), n);
     return fs::path(w);
-#else
-    return fs::path(s);
-#endif
 }
 
 }

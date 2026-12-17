@@ -1883,9 +1883,8 @@ TOOLS: tuple[ToolSpec, ...] = (
                     "pattern": "^[0-9]+[xX][0-9]+$",
                     "description": (
                         "Off-screen output and game window size as WIDTHxHEIGHT, e.g. '3440x1440' or "
-                        "'5120x1440' (default: 1280x720). Sets the off-screen output (gamescope on Linux, the off-screen "
-                        "window on Windows) and settings.ini WindowWidth/WindowHeight, so screenshots come out at "
-                        "this size."
+                        "'5120x1440' (default: 1280x720). Sets the off-screen window and settings.ini "
+                        "WindowWidth/WindowHeight, so screenshots come out at this size."
                     ),
                 },
                 "ini": {

@@ -1,4 +1,3 @@
-#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
@@ -7,10 +6,6 @@
 #include <ksmedia.h>
 #include <mmdeviceapi.h>
 #include <audioclient.h>
-#else
-#include "platform/linux_compat.h"
-#include "platform/linux_sdl3.h"
-#endif
 
 #include <atomic>
 #include <algorithm>
@@ -287,7 +282,6 @@ void mix_block_locked(f32* mix) {
     if (gowc::harness::mute_now()) std::memset(mix, 0, kFrames * 2 * sizeof(f32));
 }
 
-#ifdef _WIN32
 constexpr GUID kClsidMMDeviceEnumerator = {0xbcde0395, 0xe52f, 0x467c, {0x8e, 0x3d, 0xc4, 0x57, 0x92, 0x91, 0x69, 0x2e}};
 constexpr GUID kIidIMMDeviceEnumerator = {0xa95664d2, 0x9614, 0x4f35, {0xa7, 0x46, 0xde, 0x8d, 0xb6, 0x36, 0x17, 0xe6}};
 constexpr GUID kIidIAudioClient = {0x1cb9ad4c, 0xdbfa, 0x4c32, {0xb1, 0x78, 0xc2, 0xf5, 0x68, 0xa7, 0x03, 0xb2}};
@@ -484,47 +478,6 @@ void audio_thread() {
     release(en);
     if (com) CoUninitialize();
 }
-#else
-void audio_thread() {
-    gowc::linux_compat::set_thread_name("gowc audio");
-    const char* mute = std::getenv("GOWC_MUTE");
-    const bool silent = std::getenv("GOWC_HEADLESS") != nullptr || (mute && *mute && *mute != '0');
-    namespace sdl3 = gowc::platform::sdl3;
-    sdl3::SDL_AudioStream* stream = nullptr;
-    const sdl3::Api& s = sdl3::api();
-    if (!silent && sdl3::init_subsystem_locked(sdl3::kInitAudio)) {
-        sdl3::SDL_AudioSpec spec{sdl3::kAudioF32LE, 2, 48000};
-        stream = s.OpenAudioDeviceStream(sdl3::kAudioDefaultPlayback, &spec, nullptr, nullptr);
-        if (stream) {
-            s.ResumeAudioStreamDevice(stream);
-            gowc::log("[audio] SDL3 playback started (48 kHz stereo float)\n");
-        }
-    }
-    const auto period = std::chrono::nanoseconds(u64(kFrames) * 1000000000ull / 48000ull);
-    auto next = std::chrono::steady_clock::now() + period;
-    f32 block[kFrames * 2];
-    constexpr int kBlockBytes = int(kFrames * 2 * sizeof(f32));
-    while (!g_quit.load()) {
-        const auto now = std::chrono::steady_clock::now();
-        if (next > now) {
-            std::this_thread::sleep_until(next);
-            next += period;
-        } else if (now - next > period * 4) {
-            next = now + period;
-        } else {
-            next += period;
-        }
-        mix_block_locked(block);
-        if (stream) {
-            const int queued = s.GetAudioStreamQueued(stream);
-            if (queued >= 0 && queued < kBlockBytes * 8) {
-                s.PutAudioStreamData(stream, block, kBlockBytes);
-            }
-        }
-    }
-    if (stream) s.DestroyAudioStream(stream);
-}
-#endif
 
 }
 

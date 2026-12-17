@@ -109,7 +109,7 @@ Scenario files are **JSON with extensions (JSONC)**:
 - When `launch.port` is set, the runner closes and retargets the client to `launch.port` so all steps talk to the launched port.
 - When `restart` is `true`, or no responding instance of the requested `game` is running on the port, the runner calls `runner.stop(port=...)` followed by `runner.launch(...)`.
 - When `restart` is `false` (default) and a responding instance of the same `game` is already running on the port, the existing instance is reused.
-- `size` (`"WxH"`, default `1280x720`) sets the off-screen gamescope output and the game's `WindowWidth`/`WindowHeight`, so screenshots come out at that size.
+- `size` (`"WxH"`, default `1280x720`) sets the off-screen window and the game's `WindowWidth`/`WindowHeight`, so screenshots come out at that size.
 - `settings` writes `settings.ini` lines into the run directory before the game starts (e.g. `{"RenderHeight": 1080}`), for settings the game reads at start-up. The run directory keeps them, so restore the old values in `finally`.
 - `ini` adds the launcher's `gowc.ini` lines to the run directory: `language` (0..19), `enter_button` (0 Circle, 1 Cross) and `userdata` (a relative folder inside the run directory). Other keys are refused.
 - Every field in `launch` (e.g. `"size": "$size"`, `"level": "$level"`, `"fps": "$fps"`, `"env": {"KEY": "$val"}`), as well as top-level `name` and `out_dir`, supports `$var` and `${var}` substitution from `vars` and `--set KEY=VALUE` CLI overrides.

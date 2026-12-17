@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Get a machine ready to build, run and test God of War Collection PC with the agent harness, on Windows or Linux. Use on a fresh clone, when a build or launch fails for environment reasons, or when someone asks how to get started.
+description: Get a machine ready to build, run and test God of War Collection PC with the agent harness. Use on a fresh clone, when a build or launch fails for environment reasons, or when someone asks how to get started.
 ---
 
 # Set up for development
@@ -11,18 +11,17 @@ description: Get a machine ready to build, run and test God of War Collection PC
 tools/harness/gowc-harness doctor
 ```
 
-It checks only what applies to this operating system, and prints `ok`, `warning` or `missing` for each item, with a
-one-line fix. Add `--json` to get machine-readable output; the MCP tool is `gowc_doctor`. Work through the `missing`
-items first, in the order shown, and run the doctor again until it says **ready**.
+It prints `ok`, `warning` or `missing` for each item, with a one-line fix. Add `--json` to get machine-readable
+output; the MCP tool is `gowc_doctor`. Work through the `missing` items first, in the order shown, and run the doctor
+again until it says **ready**.
 
 What it needs, broadly:
-- **Everywhere:**
-  - Python 3.9 or newer;
-  - the player's own PS3 God of War Collection copy, found the way the launcher finds it, or set with
-    `GOWC_HARNESS_DISC`. It's only ever read.
-- **Windows:** MSYS2 with the CLANG64 environment, plus its clang++, CMake, Ninja and zlib packages. The doctor prints
-  the exact `pacman` command for whatever is missing.
-- **Linux:** podman for the build container, gamescope for off-screen runs, and umu-run with a Proton.
+- Python 3.9 or newer;
+- MSYS2 with the CLANG64 environment, plus its clang++, CMake, Ninja and zlib packages. The doctor prints the exact
+  `pacman` command for whatever is missing;
+- a Direct3D 12 GPU and driver;
+- the player's own PS3 God of War Collection copy, found the way the launcher finds it, or set with
+  `GOWC_HARNESS_DISC`. It's only ever read.
 
 ## 2. Build, then prove the whole chain
 
@@ -62,6 +61,6 @@ Then look at its pictures under `build/harness/scenarios/`.
 
 ## Rules that never change
 
-- Never write to the player's install, saves or disc dump. The harness keeps its builds, prefix, saves and logs under
+- Never write to the player's install, saves or disc dump. The harness keeps its builds, saves and logs under
   `build/harness/`.
 - Stop every game you launch (`gowc-harness stop`).

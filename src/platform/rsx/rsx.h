@@ -42,9 +42,6 @@ struct Backend {
 
 extern Backend* g_backend;
 Backend* create_d3d12_backend();
-#ifndef _WIN32
-Backend* create_vulkan_backend();
-#endif
 Backend* create_null_backend();
 
 uint64_t methods_processed();

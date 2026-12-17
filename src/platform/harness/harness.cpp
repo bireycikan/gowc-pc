@@ -1,11 +1,5 @@
-#ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
-#else
-#include <filesystem>
-#include <limits.h>
-#include <unistd.h>
-#endif
 
 #include <algorithm>
 #include <atomic>
@@ -93,7 +87,6 @@ Clock::time_point make_deadline(int64_t timeout_ms) {
     return Clock::now() + std::chrono::milliseconds(timeout_ms);
 }
 
-#ifdef _WIN32
 std::string wide_to_utf8(const wchar_t* ws, int len = -1) {
     if (!ws || len == 0) return {};
     const int needed = WideCharToMultiByte(CP_UTF8, 0, ws, len, nullptr, 0, nullptr, nullptr);
@@ -135,23 +128,6 @@ std::wstring get_exe_dir_wide() {
     const size_t slash = exe.find_last_of(L"\\/");
     return slash == std::wstring::npos ? std::wstring() : exe.substr(0, slash + 1);
 }
-#else
-std::string get_exe_path_posix() {
-    char buf[PATH_MAX];
-    const ssize_t n = ::readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-    if (n > 0) {
-        buf[n] = '\0';
-        return std::string(buf);
-    }
-    return {};
-}
-
-std::string get_exe_dir_posix() {
-    const std::string exe = get_exe_path_posix();
-    const size_t slash = exe.find_last_of('/');
-    return slash == std::string::npos ? std::string() : exe.substr(0, slash + 1);
-}
-#endif
 
 Var g_fixed_step("fixed_step", "GOWC_FIXED_STEP",
                  "every game frame steps 1/60 s whatever its real length", 0);
@@ -199,11 +175,7 @@ struct RuntimeState {
     int listen_port = 0;
     Clock::time_point start_time{};
     std::mutex discovery_mx;
-#ifdef _WIN32
     std::wstring discovery_path;
-#else
-    std::string discovery_path;
-#endif
 
     std::mutex sync_mx;
     std::condition_variable game_cv;
@@ -251,7 +223,6 @@ RuntimeState& state() {
 }
 
 void write_discovery_file(int port, const char* game) {
-#ifdef _WIN32
     const std::wstring dir = get_exe_dir_wide();
     const std::wstring path = dir + L"gowc_harness.json";
     FILE* f = _wfopen(path.c_str(), L"wb");
@@ -262,17 +233,6 @@ void write_discovery_file(int port, const char* game) {
     std::fprintf(f, "{\"port\":%d,\"pid\":%lu,\"game\":\"%s\",\"protocol\":%d}\n",
                  port, static_cast<unsigned long>(GetCurrentProcessId()), game, kProtocol);
     std::fclose(f);
-#else
-    const std::string path = get_exe_dir_posix() + "gowc_harness.json";
-    FILE* f = std::fopen(path.c_str(), "wb");
-    if (!f) {
-        gowc::log("[harness] could not write gowc_harness.json\n");
-        return;
-    }
-    std::fprintf(f, "{\"port\":%d,\"pid\":%lu,\"game\":\"%s\",\"protocol\":%d}\n",
-                 port, static_cast<unsigned long>(::getpid()), game, kProtocol);
-    std::fclose(f);
-#endif
     RuntimeState& s = state();
     std::lock_guard lk(s.discovery_mx);
     s.discovery_path = path;
@@ -611,7 +571,6 @@ const char* game_name() {
 
 int listen_port() { return state().listen_port; }
 
-#ifdef _WIN32
 std::string exe_path_utf8() { return wide_to_utf8(get_exe_path_wide().c_str()); }
 
 std::string exe_dir_utf8() { return wide_to_utf8(get_exe_dir_wide().c_str()); }
@@ -638,25 +597,6 @@ std::string full_path_utf8(const std::string& path) {
     buf.resize(got);
     return wide_to_utf8(buf.c_str(), int(buf.size()));
 }
-#else
-std::string exe_path_utf8() { return get_exe_path_posix(); }
-std::string exe_dir_utf8() { return get_exe_dir_posix(); }
-std::string cwd_utf8() {
-    std::error_code ec;
-    return std::filesystem::current_path(ec).string();
-}
-std::string full_path_utf8(const std::string& path) {
-    if (path.empty()) return {};
-    std::string p = path;
-    if (p.size() >= 3 && (p[0] == 'Z' || p[0] == 'z') && p[1] == ':' && (p[2] == '\\' || p[2] == '/')) {
-        p = p.substr(2);
-        for (char& ch : p) if (ch == '\\') ch = '/';
-    }
-    std::error_code ec;
-    auto abs = std::filesystem::absolute(std::filesystem::path(p), ec).lexically_normal();
-    return ec ? p : abs.string();
-}
-#endif
 
 int64_t uptime_ms() {
     const auto dt = Clock::now() - state().start_time;
@@ -665,7 +605,6 @@ int64_t uptime_ms() {
 
 void remove_discovery_file() {
     RuntimeState& s = state();
-#ifdef _WIN32
     std::wstring path;
     {
         std::lock_guard lk(s.discovery_mx);
@@ -673,15 +612,6 @@ void remove_discovery_file() {
         s.discovery_path.clear();
     }
     if (!path.empty()) DeleteFileW(path.c_str());
-#else
-    std::string path;
-    {
-        std::lock_guard lk(s.discovery_mx);
-        path = std::move(s.discovery_path);
-        s.discovery_path.clear();
-    }
-    if (!path.empty()) ::unlink(path.c_str());
-#endif
 }
 
 uint64_t frame_count() { return g_frame_atomic.load(std::memory_order_relaxed); }

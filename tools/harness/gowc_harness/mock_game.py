@@ -409,8 +409,6 @@ class MockGame:
         self._start_time = time.monotonic()
 
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        if os.name != "nt":
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind((self.host, self._requested_port))
         sock.listen(16)
         sock.settimeout(0.2)

@@ -1,27 +1,6 @@
-#ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
-#else
-#include <arpa/inet.h>
-#include <cerrno>
-#include <cstdlib>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <sys/socket.h>
-#include <pthread.h>
-#include <unistd.h>
-using SOCKET = int;
-constexpr SOCKET INVALID_SOCKET = -1;
-constexpr int SOCKET_ERROR = -1;
-#define SD_SEND SHUT_WR
-inline int closesocket(SOCKET s) { return ::close(s); }
-inline int WSAGetLastError() { return errno; }
-#define WSAEINTR EINTR
-#define WSAEMFILE EMFILE
-#define WSAENOBUFS ENOBUFS
-inline void Sleep(unsigned ms) { ::usleep(ms * 1000u); }
-#endif
 
 #include <cstdint>
 #include <cstring>
@@ -135,11 +114,7 @@ std::string handle_line(std::string_view line) {
 
 void connection_thread(SOCKET sock) {
     try {
-#ifdef _WIN32
         SetThreadDescription(GetCurrentThread(), L"gowc harness conn");
-#else
-        pthread_setname_np(pthread_self(), "gowc harness c");
-#endif
         const int nodelay = 1;
         ::setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&nodelay), sizeof(nodelay));
 
@@ -192,11 +167,7 @@ void connection_thread(SOCKET sock) {
                         if (sent) ::shutdown(sock, SD_SEND);
                         ::closesocket(sock);
                         remove_discovery_file();
-#ifdef _WIN32
                         ExitProcess(UINT(quit_code));
-#else
-                        std::_Exit(quit_code);
-#endif
                     }
                     if (!sent) goto done;
                 }
@@ -212,11 +183,7 @@ done:
 
 void accept_thread(SOCKET listen_sock) {
     try {
-#ifdef _WIN32
         SetThreadDescription(GetCurrentThread(), L"gowc harness");
-#else
-        pthread_setname_np(pthread_self(), "gowc harness");
-#endif
         while (true) {
             SOCKET client = ::accept(listen_sock, nullptr, nullptr);
             if (client == INVALID_SOCKET) {
@@ -242,21 +209,17 @@ void accept_thread(SOCKET listen_sock) {
 }
 
 bool server_bind(int port, int& bound_port) {
-#ifdef _WIN32
     WSADATA wsa{};
     const int wsa_err = WSAStartup(MAKEWORD(2, 2), &wsa);
     if (wsa_err != 0) {
         gowc::log("[harness] WSAStartup failed (%d), staying disabled\n", wsa_err);
         return false;
     }
-#endif
 
     SOCKET s = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (s == INVALID_SOCKET) {
         gowc::log("[harness] socket() failed (%d), staying disabled\n", WSAGetLastError());
-#ifdef _WIN32
         WSACleanup();
-#endif
         return false;
     }
 
@@ -271,27 +234,19 @@ bool server_bind(int port, int& bound_port) {
     if (::bind(s, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) == SOCKET_ERROR) {
         gowc::log("[harness] bind 127.0.0.1:%d failed (%d), staying disabled\n", port, WSAGetLastError());
         ::closesocket(s);
-#ifdef _WIN32
         WSACleanup();
-#endif
         return false;
     }
 
     if (::listen(s, SOMAXCONN) == SOCKET_ERROR) {
         gowc::log("[harness] listen 127.0.0.1:%d failed (%d), staying disabled\n", port, WSAGetLastError());
         ::closesocket(s);
-#ifdef _WIN32
         WSACleanup();
-#endif
         return false;
     }
 
     sockaddr_in actual{};
-#ifdef _WIN32
     int actual_len = sizeof(actual);
-#else
-    socklen_t actual_len = sizeof(actual);
-#endif
     if (::getsockname(s, reinterpret_cast<sockaddr*>(&actual), &actual_len) == 0) {
         bound_port = int(ntohs(actual.sin_port));
     } else {

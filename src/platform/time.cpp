@@ -1,15 +1,10 @@
 #include "platform/time.h"
 
-#ifdef _WIN32
 #include <windows.h>
 #include <timeapi.h>
-#else
-#include <time.h>
-#endif
 
 namespace gowc::platform {
 
-#ifdef _WIN32
 static const bool g_timer_1ms = timeBeginPeriod(1) == TIMERR_NOERROR;
 
 static u64 qpc() {
@@ -33,18 +28,5 @@ u64 system_time_us() {
     u64 t = qpc() - g_start;
     return t / freq * 1000000 + t % freq * 1000000 / freq;
 }
-#else
-static u64 mono_ns() {
-    struct timespec ts {};
-    ::clock_gettime(CLOCK_MONOTONIC, &ts);
-    return u64(ts.tv_sec) * 1000000000ull + u64(ts.tv_nsec);
-}
-
-static const u64 g_start = mono_ns();
-
-u64 timebase() { return mono_ns() - g_start + 1; }
-u64 timebase_freq() { return 1000000000ull; }
-u64 system_time_us() { return (mono_ns() - g_start) / 1000ull; }
-#endif
 
 }

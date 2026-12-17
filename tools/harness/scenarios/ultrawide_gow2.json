@@ -21,7 +21,7 @@
   },
   "steps": [
     {
-      "comment": "Off-screen gamescope output and game window are both set by launch.size; screenshots come out at that size"
+      "comment": "The off-screen window is set by launch.size; screenshots come out at that size"
     },
     {
       "comment": "AspectRatio exists only in the ultrawide build: allow_error keeps the same file usable on a pre-ultrawide build for before/after pairs"

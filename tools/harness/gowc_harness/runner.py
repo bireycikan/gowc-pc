@@ -7,7 +7,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import socket
 import subprocess
 import sys
@@ -18,13 +17,11 @@ from typing import Any, Iterable, Mapping
 
 try:
     from . import crash as _crash
-    from . import paths as harness_paths
 except ImportError:
     _pkg_parent = str(Path(__file__).resolve().parents[1])
     if _pkg_parent not in sys.path:
         sys.path.insert(0, _pkg_parent)
     from gowc_harness import crash as _crash
-    from gowc_harness import paths as harness_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 HARNESS_DIR = REPO_ROOT / "tools" / "harness"
@@ -32,9 +29,7 @@ BUILD_ROOT = REPO_ROOT / "build" / "harness"
 CMAKE_DIR = BUILD_ROOT / "cmake"
 RUN_ROOT = BUILD_ROOT / "run"
 LOGS_DIR = BUILD_ROOT / "logs"
-DEFAULT_PREFIX_DIR = BUILD_ROOT / "prefix"
 LOCAL_CONFIG_PATH = HARNESS_DIR / "harness.local.json"
-BUILD_SCRIPT_PATH = HARNESS_DIR / "build" / "build.sh"
 
 DEFAULT_PORT = 28771
 DEFAULT_SIZE = (1280, 720)
@@ -48,48 +43,9 @@ DEFAULT_SETTINGS_INI = (
 
 _SPAWNED_PROCS: dict[int, subprocess.Popen[Any]] = {}
 
-_WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 _WIN_DRIVE_PREFIX_RE = re.compile(r"^[A-Za-z]:")
-_WINDOWS_PLATFORMS = ("win32", "cygwin", "msys")
-_COMPAT_VISIBLE_ROOTS = ("/home", "/media", "/mnt", "/run/media", "/var/home")
-
 _PORT_LOCKS_GUARD = threading.Lock()
 _PORT_LOCKS: dict[int, threading.Lock] = {}
-
-_HARNESS_PROC_NAMES = frozenset({
-    "gamescope",
-    "gamescope-wl",
-    "gamescopereaper",
-    "xvfb",
-    "xvfb-run",
-    "wine",
-    "wine64",
-    "wine-preloader",
-    "wine64-preloader",
-    "wineserver",
-    "umu-run",
-    "umu",
-    "proton",
-    "pv-bwrap",
-    "srt-bwrap",
-    "pressure-vessel-wrap",
-    "pressure-vessel-adverb",
-    "pressure-vessel-launcher",
-    "gow1.exe",
-    "gow2.exe",
-    "gamesel.exe",
-})
-
-_HARNESS_SCRIPT_NAMES = frozenset({
-    "proton",
-    "umu-run",
-    "xvfb-run",
-})
-
-
-def _is_windows() -> bool:
-    return sys.platform in _WINDOWS_PLATFORMS
-
 
 def _state_path(port: int) -> Path:
     return BUILD_ROOT / f"state-{int(port)}.json"
@@ -105,32 +61,22 @@ def _run_dir(game: str, port: int = DEFAULT_PORT) -> Path:
     return RUN_ROOT / name
 
 
-def _xdg_data_home(env: Mapping[str, str] | None = None) -> Path:
-    env_map = os.environ if env is None else env
-    xdg = env_map.get("XDG_DATA_HOME", "").strip()
-    if xdg:
-        return Path(xdg).expanduser()
-    return Path.home() / ".local" / "share"
-
-
 DEV_GOWC_INI_PATH = REPO_ROOT / "build" / "gowc.ini"
 
 
 def _launcher_gowc_ini_path(env: Mapping[str, str] | None = None) -> Path:
     env_map = os.environ if env is None else env
-    if _is_windows():
-        for var in ("LOCALAPPDATA", "APPDATA"):
-            base = env_map.get(var, "").strip()
-            if base:
-                cand = Path(base) / "gowc-pc" / "game" / "gowc.ini"
-                if cand.is_file():
-                    return cand
-        for var in ("LOCALAPPDATA", "APPDATA"):
-            base = env_map.get(var, "").strip()
-            if base:
-                return Path(base) / "gowc-pc" / "game" / "gowc.ini"
-        return Path.home() / "AppData" / "Local" / "gowc-pc" / "game" / "gowc.ini"
-    return _xdg_data_home(env_map) / "gowc-pc" / "game" / "gowc.ini"
+    for var in ("LOCALAPPDATA", "APPDATA"):
+        base = env_map.get(var, "").strip()
+        if base:
+            cand = Path(base) / "gowc-pc" / "game" / "gowc.ini"
+            if cand.is_file():
+                return cand
+    for var in ("LOCALAPPDATA", "APPDATA"):
+        base = env_map.get(var, "").strip()
+        if base:
+            return Path(base) / "gowc-pc" / "game" / "gowc.ini"
+    return Path.home() / "AppData" / "Local" / "gowc-pc" / "game" / "gowc.ini"
 
 
 def _parse_gowc_ini_disc(ini_path: Path) -> str | None:
@@ -170,7 +116,7 @@ def discover_disc(
     env_map = os.environ if env is None else env
     cfg_path = LOCAL_CONFIG_PATH if local_config is None else local_config
     ini_path = _launcher_gowc_ini_path(env_map) if launcher_ini is None else launcher_ini
-    if dev_ini is None and _is_windows():
+    if dev_ini is None:
         dev_ini = DEV_GOWC_INI_PATH
 
     from_env = env_map.get("GOWC_HARNESS_DISC", "").strip()
@@ -201,245 +147,18 @@ def discover_disc(
         ini_hint = f"  3. A disc=... entry in {dev_ini} (your own build's) or {ini_path}"
     raise RuntimeError(
         "Could not locate a God of War Collection PS3 game copy. Configure one via:\n"
-        "  1. Environment variable GOWC_HARNESS_DISC=/path/to/BCUS98229\n"
-        f"  2. {cfg_path} containing {{\"disc\": \"/path/to/BCUS98229\"}}\n"
+        "  1. Environment variable GOWC_HARNESS_DISC=C:\\path\\to\\BCUS98229\n"
+        f"  2. {cfg_path} containing {{\"disc\": \"C:/path/to/BCUS98229\"}}\n"
         f"{ini_hint}"
     )
 
 
-def to_game_disc_path(raw_path: str, *, windows_host: bool | None = None) -> str:
-    win = _is_windows() if windows_host is None else windows_host
-    cleaned = raw_path.strip()
-    if win:
-        return cleaned
-    if _WIN_DRIVE_RE.match(cleaned):
-        return cleaned.replace("/", "\\")
-    if windows_host is None:
-        return harness_paths.to_game_path(cleaned)
-    return harness_paths._to_game_path(cleaned, windows=False)
+def to_game_disc_path(raw_path: str) -> str:
+    return raw_path.strip()
 
 
-def to_host_disc_path(
-    raw_path: str,
-    *,
-    windows_host: bool | None = None,
-    prefix: str | None = None,
-) -> Path | None:
-    win = _is_windows() if windows_host is None else windows_host
-    cleaned = raw_path.strip()
-    if win:
-        return Path(cleaned)
-    if windows_host is None and prefix is None:
-        translated = harness_paths.to_host_path(cleaned)
-    else:
-        translated = harness_paths._to_host_path(cleaned, windows=False, prefix=prefix)
-    if _WIN_DRIVE_PREFIX_RE.match(translated):
-        return None
-    return Path(translated).expanduser()
-
-
-def _needs_compat_mount(host_path: Path | None) -> Path | None:
-    if host_path is None or _is_windows():
-        return None
-    try:
-        resolved = host_path.resolve()
-    except OSError:
-        resolved = host_path
-    target_dir = resolved if resolved.is_dir() else resolved.parent
-    s = target_dir.as_posix()
-    for root in _COMPAT_VISIBLE_ROOTS:
-        if s == root or s.startswith(root + "/"):
-            return None
-    return target_dir
-
-
-def _append_compat_mount(env: dict[str, str], mount_dir: Path | None) -> None:
-    if mount_dir is None:
-        return
-    ms = mount_dir.as_posix()
-    existing = env.get("STEAM_COMPAT_MOUNTS", "")
-    parts = [p for p in existing.split(":") if p]
-    if ms not in parts:
-        parts.append(ms)
-        env["STEAM_COMPAT_MOUNTS"] = ":".join(parts)
-
-
-def _version_tuple(name: str) -> tuple[int, ...]:
-    return tuple(int(m) for m in re.findall(r"\d+", name))
-
-
-def _proton_rank(path: Path, is_custom: bool) -> tuple[int, tuple[int, ...], str]:
-    name = path.name
-    low = name.lower()
-    if "ge-proton" in low or "proton-ge" in low or "proton_ge" in low:
-        tier = 0
-    elif "cachyos" in low:
-        tier = 1
-    elif is_custom:
-        tier = 2
-    elif "experimental" in low:
-        tier = 3
-    elif "hotfix" in low or "next" in low:
-        tier = 4
-    else:
-        tier = 5
-    ver = tuple(-n for n in _version_tuple(name))
-    return (tier, ver, low)
-
-
-def detect_proton_builds(home: Path | None = None) -> list[Path]:
-    h = Path.home() if home is None else home
-    compat_dirs = [
-        h / ".local" / "share" / "Steam" / "compatibilitytools.d",
-        h / ".steam" / "root" / "compatibilitytools.d",
-        h / ".local" / "share" / "umu" / "compatibilitytools.d",
-        Path("/usr/share/steam/compatibilitytools.d"),
-        Path("/usr/local/share/steam/compatibilitytools.d"),
-    ]
-    common_dirs = [
-        h / ".local" / "share" / "Steam" / "steamapps" / "common",
-        h / ".steam" / "root" / "steamapps" / "common",
-    ]
-
-    found: list[tuple[tuple[int, tuple[int, ...], str], Path]] = []
-    seen: set[str] = set()
-
-    def _scan(parent: Path, is_custom: bool) -> None:
-        if not parent.is_dir():
-            return
-        try:
-            entries = sorted(parent.iterdir())
-        except OSError:
-            return
-        for entry in entries:
-            if not entry.is_dir():
-                continue
-            proton_bin = entry / "proton"
-            if not proton_bin.is_file():
-                continue
-            try:
-                real = str(entry.resolve())
-            except OSError:
-                real = str(entry)
-            if real in seen:
-                continue
-            seen.add(real)
-            found.append((_proton_rank(entry, is_custom), Path(real)))
-
-    for d in compat_dirs:
-        _scan(d, True)
-    for d in common_dirs:
-        _scan(d, False)
-
-    found.sort(key=lambda item: item[0])
-    return [p for _, p in found]
-
-
-def select_proton(env: Mapping[str, str] | None = None, home: Path | None = None) -> str:
-    env_map = os.environ if env is None else env
-    override = env_map.get("GOWC_HARNESS_PROTON", "").strip()
-    if override:
-        if override.lower() == "ge-proton":
-            return "GE-Proton"
-        p = Path(override).expanduser()
-        if p.is_dir():
-            return str(p.resolve())
-        builds = detect_proton_builds(home=home)
-        low = override.lower()
-        for b in builds:
-            if b.name.lower() == low:
-                return str(b)
-        for b in builds:
-            if low in b.name.lower():
-                return str(b)
-        return override
-
-    builds = detect_proton_builds(home=home)
-    if builds:
-        return str(builds[0])
-    return "GE-Proton"
-
-
-def detect_umu_run(env: Mapping[str, str] | None = None) -> Path | None:
-    env_map = os.environ if env is None else env
-    override = env_map.get("GOWC_HARNESS_UMU", "").strip()
-    if override:
-        p = Path(override).expanduser()
-        if p.is_file() and os.access(p, os.X_OK):
-            return p
-
-    in_path = shutil.which("umu-run")
-    if in_path:
-        return Path(in_path)
-
-    xdg = env_map.get("XDG_DATA_HOME", "").strip()
-    data_home = Path(xdg).expanduser() if xdg else (Path.home() / ".local" / "share")
-    synced = data_home / "gowc-pc" / "umu" / "umu-run"
-    if synced.is_file() and os.access(synced, os.X_OK):
-        return synced
-    return None
-
-
-def _is_player_prefix(path: Path) -> bool:
-    try:
-        resolved = path.expanduser().resolve()
-    except OSError:
-        return True
-    candidates = {
-        (_xdg_data_home() / "gowc-pc" / "prefix").resolve(),
-        (Path.home() / ".local" / "share" / "gowc-pc" / "prefix").resolve(),
-    }
-    for player_pfx in candidates:
-        if resolved == player_pfx or player_pfx in resolved.parents or resolved in player_pfx.parents:
-            return True
-    return False
-
-
-def _is_allowed_prefix(
-    prefix_dir: str | None,
-    *,
-    env: Mapping[str, str] | None = None,
-    allow_from_env_flag: bool = False,
-) -> bool:
-    if not prefix_dir:
-        return False
-    try:
-        resolved = Path(prefix_dir).expanduser().resolve()
-    except OSError:
-        return False
-    if _is_player_prefix(resolved):
-        return False
-    try:
-        build_root = BUILD_ROOT.resolve()
-    except OSError:
-        return False
-    if build_root in resolved.parents:
-        return True
-    env_map = os.environ if env is None else env
-    override = env_map.get("GOWC_HARNESS_PREFIX", "").strip()
-    if override:
-        try:
-            if Path(override).expanduser().resolve() == resolved:
-                return True
-        except OSError:
-            return False
-    if allow_from_env_flag:
-        return True
-    return False
-
-
-def resolve_prefix_dir(env: Mapping[str, str] | None = None) -> Path:
-    env_map = os.environ if env is None else env
-    override = env_map.get("GOWC_HARNESS_PREFIX", "").strip()
-    if override:
-        resolved = Path(override).expanduser().resolve()
-    else:
-        resolved = DEFAULT_PREFIX_DIR.resolve()
-    if _is_player_prefix(resolved):
-        raise RuntimeError(
-            f"Refusing to use player launcher prefix as harness prefix: {resolved}"
-        )
-    return resolved
+def to_host_disc_path(raw_path: str) -> Path:
+    return Path(raw_path.strip())
 
 
 DEFAULT_FPS = 30
@@ -747,44 +466,18 @@ def _win_terminate_verified(pid: int, expected_starttime: int, timeout: float = 
         kernel32.CloseHandle(handle)
 
 
-def _read_proc_stat(pid: int) -> tuple[str, int, int, int] | None:
-    if _is_windows() or not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
-        return None
-    stat_path = Path(f"/proc/{pid}/stat")
-    try:
-        stat_txt = stat_path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return None
-    rparen = stat_txt.rfind(")")
-    if rparen == -1:
-        return None
-    fields = stat_txt[rparen + 1 :].split()
-    if len(fields) < 20:
-        return None
-    try:
-        return (fields[0], int(fields[1]), int(fields[2]), int(fields[19]))
-    except ValueError:
-        return None
-
-
 def _get_proc_starttime(pid: int) -> int | None:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return None
 
-    if _is_windows():
-        kernel32 = _win_kernel32()
-        handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-        if not handle:
-            return None
-        try:
-            return _win_live_creation_time(kernel32, handle)
-        finally:
-            kernel32.CloseHandle(handle)
-
-    info = _read_proc_stat(pid)
-    if info is None or info[0] == "Z":
+    kernel32 = _win_kernel32()
+    handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
         return None
-    return info[3]
+    try:
+        return _win_live_creation_time(kernel32, handle)
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def _is_pid_alive(pid: int) -> bool:
@@ -798,33 +491,20 @@ def _is_pid_alive(pid: int) -> bool:
             return False
         return True
 
-    if _is_windows():
-        import ctypes
-        from ctypes import wintypes
+    import ctypes
+    from ctypes import wintypes
 
-        kernel32 = _win_kernel32()
-        handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-        if not handle:
-            return False
-        try:
-            code = wintypes.DWORD(0)
-            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
-                return False
-            return code.value == _STILL_ACTIVE
-        finally:
-            kernel32.CloseHandle(handle)
-
+    kernel32 = _win_kernel32()
+    handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return False
     try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-
-    info = _read_proc_stat(pid)
-    if info is not None and info[0] == "Z":
-        return False
-    return True
+        code = wintypes.DWORD(0)
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return False
+        return code.value == _STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def _is_state_alive(state: Mapping[str, Any] | None) -> bool:
@@ -866,43 +546,31 @@ def _port_lock(port: int):
         lock_path = BUILD_ROOT / f"launch-{port_i}.lock"
         fp = open(lock_path, "a+b")
         try:
-            if _is_windows():
-                import errno
-                import msvcrt
+            import errno
+            import msvcrt
 
-                fp.seek(0, os.SEEK_END)
-                if fp.tell() == 0:
-                    fp.write(b"\x00")
-                    fp.flush()
-                deadline = time.monotonic() + 60.0
-                while True:
+            fp.seek(0, os.SEEK_END)
+            if fp.tell() == 0:
+                fp.write(b"\x00")
+                fp.flush()
+            deadline = time.monotonic() + 60.0
+            while True:
+                fp.seek(0)
+                try:
+                    msvcrt.locking(fp.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EDEADLK) or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.05)
+            try:
+                yield
+            finally:
+                try:
                     fp.seek(0)
-                    try:
-                        msvcrt.locking(fp.fileno(), msvcrt.LK_NBLCK, 1)
-                        break
-                    except OSError as exc:
-                        if exc.errno not in (errno.EACCES, errno.EDEADLK) or time.monotonic() >= deadline:
-                            raise
-                        time.sleep(0.05)
-                try:
-                    yield
-                finally:
-                    try:
-                        fp.seek(0)
-                        msvcrt.locking(fp.fileno(), msvcrt.LK_UNLCK, 1)
-                    except OSError:
-                        pass
-            else:
-                import fcntl
-
-                fcntl.flock(fp.fileno(), fcntl.LOCK_EX)
-                try:
-                    yield
-                finally:
-                    try:
-                        fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
-                    except OSError:
-                        pass
+                    msvcrt.locking(fp.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
         finally:
             fp.close()
 
@@ -1007,307 +675,6 @@ def _wait_for_harness(
         if remaining <= 0:
             continue
         time.sleep(min(poll_interval, remaining))
-
-
-def _find_wineserver(proton_path: str | None) -> Path | None:
-    if not proton_path:
-        return None
-    base = Path(proton_path)
-    for rel in ("files/bin/wineserver", "dist/bin/wineserver", "bin/wineserver"):
-        cand = base / rel
-        if cand.is_file() and os.access(cand, os.X_OK):
-            return cand
-    return None
-
-
-def _ancestor_pids(pid: int | None = None) -> set[int]:
-    if _is_windows():
-        return set()
-    cur = os.getpid() if pid is None else pid
-    ancestors: set[int] = set()
-    while isinstance(cur, int) and cur > 1 and cur not in ancestors:
-        ancestors.add(cur)
-        info = _read_proc_stat(cur)
-        if info is None:
-            break
-        ppid = info[1]
-        if ppid <= 1 or ppid == cur:
-            break
-        cur = ppid
-    return ancestors
-
-
-def _looks_like_harness_process(comm: str, cmdline: list[str]) -> bool:
-    comm_low = comm.strip().lower()
-    if comm_low in _HARNESS_PROC_NAMES or comm_low.endswith(".exe"):
-        return True
-    if comm_low.startswith(("wine64-preload", "wine-preloader", "pressure-vessel")):
-        return True
-    if not cmdline:
-        return False
-    argv0_base = os.path.basename(cmdline[0].replace("\\", "/")).lower()
-    if argv0_base in _HARNESS_PROC_NAMES or argv0_base.endswith(".exe"):
-        return True
-    if argv0_base.startswith(("wine64-preload", "wine-preloader", "pressure-vessel")):
-        return True
-    if argv0_base.startswith("python") or argv0_base in ("sh", "bash", "dash", "env"):
-        for arg in cmdline[1:]:
-            if not arg or arg == "--":
-                continue
-            if argv0_base == "env" and "=" in arg and not arg.startswith("-"):
-                continue
-            if arg.startswith("-"):
-                if arg in ("-c", "-m"):
-                    break
-                continue
-            base = os.path.basename(arg.replace("\\", "/")).lower()
-            if base in _HARNESS_SCRIPT_NAMES or base.endswith(".exe"):
-                return True
-            break
-    return False
-
-
-def _pids_for_prefix(prefix_dir: str) -> list[int]:
-    if _is_windows() or not prefix_dir:
-        return []
-    proc_root = Path("/proc")
-    if not proc_root.is_dir():
-        return []
-    my_uid = os.getuid()
-    excluded = _ancestor_pids()
-    raw_norm = os.path.normpath(prefix_dir)
-    real_norm = os.path.realpath(prefix_dir)
-    wine_targets = {
-        raw_norm,
-        os.path.normpath(os.path.join(raw_norm, "pfx")),
-        real_norm,
-        os.path.normpath(os.path.join(real_norm, "pfx")),
-    }
-    compat_targets = {raw_norm, real_norm}
-    matched: list[int] = []
-    for entry in proc_root.iterdir():
-        if not entry.name.isdigit():
-            continue
-        pid = int(entry.name)
-        if pid <= 1 or pid in excluded:
-            continue
-        try:
-            if entry.stat().st_uid != my_uid:
-                continue
-            env_bytes = (entry / "environ").read_bytes()
-        except OSError:
-            continue
-        has_prefix = False
-        for part in env_bytes.split(b"\x00"):
-            if b"=" not in part:
-                continue
-            k, v = part.split(b"=", 1)
-            if k == b"WINEPREFIX":
-                val = v.decode("utf-8", errors="surrogateescape")
-                if val and (os.path.normpath(val) in wine_targets or os.path.realpath(val) in wine_targets):
-                    has_prefix = True
-                    break
-            elif k == b"STEAM_COMPAT_DATA_PATH":
-                val = v.decode("utf-8", errors="surrogateescape")
-                if val and (os.path.normpath(val) in compat_targets or os.path.realpath(val) in compat_targets):
-                    has_prefix = True
-                    break
-        if not has_prefix:
-            continue
-        stat_info = _read_proc_stat(pid)
-        if stat_info is None or stat_info[0] == "Z":
-            continue
-        try:
-            comm = (entry / "comm").read_text(encoding="utf-8", errors="replace").strip()
-            raw_cmd = (entry / "cmdline").read_bytes()
-        except OSError:
-            continue
-        cmdline = [c.decode("utf-8", errors="replace") for c in raw_cmd.split(b"\x00") if c]
-        if _looks_like_harness_process(comm, cmdline):
-            matched.append(pid)
-    return matched
-
-
-def _other_live_instances_on_prefix(prefix_dir: str | None, exclude_port: int) -> bool:
-    if not prefix_dir or not BUILD_ROOT.is_dir():
-        return False
-    target_real = os.path.realpath(prefix_dir)
-    exclude_path = _state_path(exclude_port)
-    for p in BUILD_ROOT.glob("state-*.json"):
-        if p == exclude_path:
-            continue
-        try:
-            st = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(st, dict) or st.get("port") == exclude_port:
-            continue
-        other_pfx = st.get("prefix")
-        if not isinstance(other_pfx, str) or not other_pfx:
-            continue
-        if os.path.realpath(other_pfx) != target_real:
-            continue
-        if _is_state_alive(st):
-            return True
-    return False
-
-
-def _stop_wine_prefix(
-    prefix_dir: str | None,
-    proton_path: str | None,
-    *,
-    force: bool,
-    exclude_port: int | None = None,
-    allow_from_env_flag: bool = False,
-) -> None:
-    if _is_windows() or not prefix_dir:
-        return
-    if not _is_allowed_prefix(prefix_dir, allow_from_env_flag=allow_from_env_flag):
-        return
-    if exclude_port is not None and _other_live_instances_on_prefix(prefix_dir, exclude_port):
-        return
-
-    wineserver = _find_wineserver(proton_path)
-    if wineserver is not None:
-        ws_env = dict(os.environ)
-        for cand_prefix in (Path(prefix_dir), Path(prefix_dir) / "pfx"):
-            if (cand_prefix / "system.reg").is_file() or (cand_prefix / "drive_c").is_dir():
-                ws_env["WINEPREFIX"] = str(cand_prefix)
-                flag = "-k9" if force else "-k"
-                try:
-                    subprocess.run(
-                        [str(wineserver), flag],
-                        env=ws_env,
-                        stdin=subprocess.DEVNULL,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=5.0,
-                        check=False,
-                    )
-                except (OSError, subprocess.SubprocessError):
-                    pass
-
-    sig = signal.SIGKILL if force else signal.SIGTERM
-    for pid in _pids_for_prefix(prefix_dir):
-        try:
-            os.kill(pid, sig)
-        except OSError:
-            pass
-
-
-def _build_linux_launch_cmd(
-    *,
-    run_exe: Path,
-    run_dir: Path,
-    disc_host: Path | None,
-    headless: bool,
-    visible: bool,
-    game_env: dict[str, str],
-    runner_env: Mapping[str, str] | None = None,
-    size: tuple[int, int] | None = None,
-) -> tuple[list[str], dict[str, str], dict[str, Any]]:
-    config_env = {**os.environ, **game_env} if runner_env is None else runner_env
-    prefix_from_env = bool(config_env.get("GOWC_HARNESS_PREFIX", "").strip())
-    prefix_dir = resolve_prefix_dir(config_env)
-    prefix_dir.mkdir(parents=True, exist_ok=True)
-
-    proton = select_proton(config_env)
-    umu_run = detect_umu_run(config_env)
-
-    env = dict(game_env)
-    _append_compat_mount(env, _needs_compat_mount(disc_host))
-    build_mount = _needs_compat_mount(BUILD_ROOT)
-    _append_compat_mount(env, build_mount)
-    run_mount = _needs_compat_mount(run_dir)
-    if run_mount is not None and (
-        build_mount is None or (run_mount != build_mount and build_mount not in run_mount.parents)
-    ):
-        _append_compat_mount(env, run_mount)
-
-    if (run_dir / "gowc_ngx.dll").is_file() and (run_dir / "nvngx_dlss.dll").is_file():
-        env.setdefault("PROTON_ENABLE_NVAPI", "1")
-
-    if umu_run is not None:
-        inner_cmd = [str(umu_run), str(run_exe)]
-        env["WINEPREFIX"] = str(prefix_dir)
-        env["PROTONPATH"] = proton
-        env.setdefault("GAMEID", "umu-default")
-    else:
-        proton_script = Path(proton) / "proton"
-        if not proton_script.is_file():
-            raise RuntimeError(
-                "Neither umu-run nor a local Proton installation was found. "
-                "Install umu-run or set GOWC_HARNESS_PROTON=/path/to/Proton."
-            )
-        inner_cmd = [str(proton_script), "waitforexitandrun", str(run_exe)]
-        env["STEAM_COMPAT_DATA_PATH"] = str(prefix_dir)
-        env.setdefault("STEAM_COMPAT_CLIENT_INSTALL_PATH", str(Path.home() / ".local" / "share" / "Steam"))
-        env.setdefault("SteamAppId", "0")
-        env.setdefault("STEAM_COMPAT_APP_ID", "0")
-
-    meta: dict[str, Any] = {
-        "prefix": str(prefix_dir),
-        "prefix_from_env": prefix_from_env,
-        "proton": proton,
-    }
-
-    if headless:
-        meta["display"] = "none"
-        gamescope = shutil.which("gamescope")
-        if gamescope:
-            env.pop("PROTON_ENABLE_WAYLAND", None)
-            cmd = [
-                gamescope,
-                "--backend",
-                "headless",
-                "-W",
-                "640",
-                "-H",
-                "480",
-                "--",
-                *inner_cmd,
-            ]
-            return cmd, env, meta
-        xvfb_run = shutil.which("xvfb-run")
-        if xvfb_run:
-            env.pop("WAYLAND_DISPLAY", None)
-            env.pop("PROTON_ENABLE_WAYLAND", None)
-            return [xvfb_run, "-a", *inner_cmd], env, meta
-        meta["warning"] = (
-            "neither gamescope nor xvfb-run found on PATH; running headless without a virtual display "
-            "(Wine/Proton may hang if DISPLAY is unset)"
-        )
-        return inner_cmd, env, meta
-
-    if visible:
-        meta["display"] = "visible"
-        return inner_cmd, env, meta
-
-    gamescope = shutil.which("gamescope")
-    if gamescope:
-        env.pop("PROTON_ENABLE_WAYLAND", None)
-        out_w, out_h = size or DEFAULT_SIZE
-        cmd = [
-            gamescope,
-            "--backend",
-            "headless",
-            "-W",
-            str(out_w),
-            "-H",
-            str(out_h),
-            "-w",
-            str(out_w),
-            "-h",
-            str(out_h),
-            "--",
-            *inner_cmd,
-        ]
-        meta["display"] = "headless-gamescope"
-        return cmd, env, meta
-
-    meta["display"] = "visible"
-    meta["warning"] = "gamescope not found on PATH; falling back to visible desktop display"
-    return inner_cmd, env, meta
 
 
 WINDOWS_TOOLCHAIN_VAR = "GOWC_HARNESS_TOOLCHAIN"
@@ -1604,20 +971,7 @@ def build(
     target_list = [targets] if isinstance(targets, str) else list(targets)
     if not target_list:
         target_list = ["gow1"]
-    out_target = _build_stdout_target()
-
-    if _is_windows():
-        return _windows_build(target_list, jobs, verbose, out_target)
-
-    cmd = [str(BUILD_SCRIPT_PATH)]
-    if jobs is not None:
-        cmd.extend(["-j", str(int(jobs))])
-    if verbose:
-        cmd.append("--verbose")
-    cmd.append("--")
-    cmd.extend(target_list)
-    res = subprocess.run(cmd, cwd=str(REPO_ROOT), stdout=out_target, check=False)
-    return int(res.returncode)
+    return _windows_build(target_list, jobs, verbose, _build_stdout_target())
 
 
 def _crash_of(state: Mapping[str, Any]) -> Path | None:
@@ -1702,9 +1056,8 @@ def launch(
             )
 
         disc_raw = discover_disc(env=runner_env)
-        prefix_override = runner_env.get("GOWC_HARNESS_PREFIX", "").strip() or None
-        disc_host = to_host_disc_path(disc_raw, prefix=prefix_override)
-        if disc_host is not None and not disc_host.exists():
+        disc_host = to_host_disc_path(disc_raw)
+        if not disc_host.exists():
             raise RuntimeError(f"Configured game copy path does not exist: {disc_host}")
 
         window_size = window_size_for(size, visible)
@@ -1723,22 +1076,9 @@ def launch(
             extra_env=env,
         )
 
-        extra_meta: dict[str, Any] = {}
-        if _is_windows():
-            cmd, launch_env, extra_meta = _build_windows_launch_cmd(
-                run_exe=run_exe, headless=headless, visible=visible, game_env=game_env
-            )
-        else:
-            cmd, launch_env, extra_meta = _build_linux_launch_cmd(
-                run_exe=run_exe,
-                run_dir=run_dir,
-                disc_host=disc_host,
-                headless=headless,
-                visible=visible,
-                game_env=game_env,
-                runner_env=runner_env,
-                size=size,
-            )
+        cmd, launch_env, extra_meta = _build_windows_launch_cmd(
+            run_exe=run_exe, headless=headless, visible=visible, game_env=game_env
+        )
 
         LOGS_DIR.mkdir(parents=True, exist_ok=True)
         log_path = _log_path(game, port)
@@ -1751,11 +1091,8 @@ def launch(
                 "stdout": log_fp,
                 "stderr": subprocess.STDOUT,
                 "close_fds": True,
+                "creationflags": windows_creationflags(),
             }
-            if _is_windows():
-                popen_kwargs["creationflags"] = windows_creationflags()
-            else:
-                popen_kwargs["start_new_session"] = True
 
             proc = subprocess.Popen(cmd, **popen_kwargs)
         finally:
@@ -1775,14 +1112,6 @@ def launch(
         }
         if proc_starttime is not None:
             state["proc_starttime"] = proc_starttime
-        if not _is_windows():
-            state["pgid"] = proc.pid
-        if "prefix" in extra_meta:
-            state["prefix"] = extra_meta["prefix"]
-        if extra_meta.get("prefix_from_env"):
-            state["prefix_from_env"] = True
-        if "proton" in extra_meta:
-            state["proton"] = extra_meta["proton"]
         if "warning" in extra_meta:
             state["warning"] = extra_meta["warning"]
 
@@ -1835,35 +1164,6 @@ def _wait_pid_exit(pid: int, timeout: float, *, expected_starttime: int | None =
     return _exited()
 
 
-def _signal_verified_process(pid: int, pgid: Any, expected_starttime: int, sig: int) -> None:
-    info = _read_proc_stat(pid)
-    if info is None or info[0] == "Z" or info[3] != expected_starttime:
-        return
-    actual_pgrp = info[2]
-    ancestors = _ancestor_pids()
-    if pid in ancestors:
-        return
-    ancestor_pgids = {os.getpgrp()}
-    for anc in ancestors:
-        anc_info = _read_proc_stat(anc)
-        if anc_info is not None:
-            ancestor_pgids.add(anc_info[2])
-
-    target_pgid = pgid if isinstance(pgid, int) and not isinstance(pgid, bool) and pgid > 1 else None
-    if target_pgid is not None and target_pgid == actual_pgrp and target_pgid not in ancestor_pgids:
-        try:
-            os.killpg(target_pgid, sig)
-            return
-        except ProcessLookupError:
-            return
-        except PermissionError:
-            pass
-    try:
-        os.kill(pid, sig)
-    except OSError:
-        pass
-
-
 def _stop_unlocked(port: int, *, force: bool) -> bool:
     state = _read_state(port)
     if state is None:
@@ -1875,48 +1175,15 @@ def _stop_unlocked(port: int, *, force: bool) -> bool:
 
     pid = state["pid"]
     expected_st = state["proc_starttime"]
-    pgid = state.get("pgid")
-    prefix = state.get("prefix")
-    proton = state.get("proton")
-    prefix_from_env = bool(state.get("prefix_from_env"))
 
     if not force and _send_tcp_quit(port, timeout=1.0):
         if _wait_pid_exit(pid, 5.0, expected_starttime=expected_st):
-            _stop_wine_prefix(
-                prefix,
-                proton,
-                force=False,
-                exclude_port=port,
-                allow_from_env_flag=prefix_from_env,
-            )
             _SPAWNED_PROCS.pop(pid, None)
             _remove_state(port)
             return True
 
-    if _is_windows():
-        _win_terminate_verified(pid, expected_st, timeout=5.0)
-        _wait_pid_exit(pid, 2.0, expected_starttime=expected_st)
-    else:
-        sig = signal.SIGKILL if force else signal.SIGTERM
-        _signal_verified_process(pid, pgid, expected_st, sig)
-        _stop_wine_prefix(
-            prefix,
-            proton,
-            force=force,
-            exclude_port=port,
-            allow_from_env_flag=prefix_from_env,
-        )
-
-        if not _wait_pid_exit(pid, 5.0 if not force else 2.0, expected_starttime=expected_st):
-            _signal_verified_process(pid, pgid, expected_st, signal.SIGKILL)
-            _stop_wine_prefix(
-                prefix,
-                proton,
-                force=True,
-                exclude_port=port,
-                allow_from_env_flag=prefix_from_env,
-            )
-            _wait_pid_exit(pid, 2.0, expected_starttime=expected_st)
+    _win_terminate_verified(pid, expected_st, timeout=5.0)
+    _wait_pid_exit(pid, 2.0, expected_starttime=expected_st)
 
     _SPAWNED_PROCS.pop(pid, None)
     _remove_state(port)
