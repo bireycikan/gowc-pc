@@ -368,7 +368,7 @@ def main():
                 if (w & 1) or not (a <= t < a + 4 * len(ws)):
                     out.append(t)
         return out
-    mp = os.path.join(ROOT, 'work', 'gow2', 'pairs_manual.tsv')
+    mp = os.path.join(ROOT, 'src', 'gow2', 'pairs_manual.tsv')
     manual = 0
     trusted = set()
     if os.path.exists(mp):
@@ -415,7 +415,7 @@ def main():
             diff.pop(b, None)
             manual += 1
     print('  pairs checked by hand: %d' % manual)
-    rp = os.path.join(ROOT, 'work', 'gow2', 'pairs_reject.tsv')
+    rp = os.path.join(ROOT, 'src', 'gow2', 'pairs_reject.tsv')
     if os.path.exists(rp):
         for l in open(rp, encoding='utf-8').readlines()[1:]:
             r = l.rstrip('\n').split('\t')
@@ -451,7 +451,7 @@ def main():
     rank = {'done': 0, 'lib': 1, 'todo': 2}
     import bisect
     man = {}
-    mp = os.path.join(ROOT, 'work', 'gow2', 'gmap_manual.tsv')
+    mp = os.path.join(ROOT, 'src', 'gow2', 'gmap_manual.tsv')
     if os.path.exists(mp):
         for l in open(mp).readlines()[1:]:
             r = l.rstrip('\n').split('\t')

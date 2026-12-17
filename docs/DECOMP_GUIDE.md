@@ -106,12 +106,18 @@ engine and libraries. Nothing is copied: the gow2 target compiles the GOW1 files
   Evidence comes from the same field read at two displacements: `work/b68_imm.py <gow1> <gow2>` (the
   immediate map) and `b68_sem.py` (`lwz 2c` against `lwz 30`). A function whose GOW2 code differs in more
   than the layout gets its own GOW2 version in src/gow2.
-- **Hand-checked pairs (work/gow2/pairs_manual.tsv).** Columns: gow2, gow1, note, and an optional 4th column:
+- **Hand-made inputs live in src/gow2, not in work/** (work/ is not in git): `pairs_manual.tsv`, `pairs_reject.tsv`
+  and `gmap_manual.tsv`. The chain gives the checked-in `shared_files.txt` and `gen/stubs.cpp` only with them.
+- **Hand-checked pairs (src/gow2/pairs_manual.tsv).** Columns: gow2, gow1, note, and an optional 4th column:
   - `size=<hex>`: the GOW2 function list cut the function short; its words over this size.
   - a callee map `gow2=gow1,...`: GOW2's calls given by hand (code that drops or adds calls under `#if`).
     `gow2=gow1!` also counts that callee pair as closed (the C++ calls a per-game helper there, e.g. GOW1
     mem::alloc against GOW2 string_node_alloc). `gow2=-` is a call only GOW2 makes (`#if GOWC_GAME == 2`).
     A GOW1-only call is left out of the map (gs_frame_end_packet 0x2d6184).
+- **Rejected pairs (src/gow2/pairs_reject.tsv).** Columns: gow2, gow1, note. Drops that GOW1 candidate, so a GOW2
+  function whose code equals several GOW1 copies pairs with the one the source names.
+- **Globals checked by hand (src/gow2/gmap_manual.tsv).** Columns: gow1, gow2. Fixes a global the pairs vote on
+  wrongly or do not reach.
 - **GOW2 vtables over shared code.** A GOW1 vtable stays in its GOW1 file; when GOW2 reaches a class whose
   file is not shared, its GOW2 table goes in src/gow2 (e.g. g_world_vt2, g_default_level_vt2, g_clock_vt2 in
   src/gow2/engine/class_manager.cpp) naming the shared C++ for closed slots and fn_ placeholders (GOW2

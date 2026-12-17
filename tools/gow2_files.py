@@ -92,7 +92,7 @@ def closed_gow1():
         if r[3] == '-':
             continue
         (closed if r[2] == 'closed' else other).add(int(r[3], 16))
-    mp = os.path.join(ROOT, 'work', 'gow2', 'pairs_manual.tsv')
+    mp = os.path.join(ROOT, 'src', 'gow2', 'pairs_manual.tsv')
     cls = {}
     for l in open(os.path.join(ROOT, 'work', 'gow2', 'pairs.tsv')).readlines()[1:]:
         r = l.rstrip('\n').split('\t')
