@@ -1,6 +1,6 @@
 # Environment variables
 
-The port has 169 `GOWC_*` environment variables: the agent harness switches, the game copy override, and the
+The port has 174 `GOWC_*` environment variables: the agent harness switches, the game copy override, and the
 debug and test aids left in the source while decompiling both games. The machine-readable copy of this catalog
 is [tools/harness/env_catalog.json](../tools/harness/env_catalog.json).
 
@@ -107,10 +107,12 @@ Where output goes:
 
 | Name | Games | Value | What it does |
 |---|---|---|---|
+| `GOWC_NO_PS_PAD` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Does not read DualShock 4 and DualSense controllers directly over HID. |
 | `GOWC_PADFILE` | gow1, gow2, gamesel | path to script file | Live pad script re-read whenever the file changes (checked every 50 ms), echoing reloads to stderr; disables default 60 FPS cap. |
 | `GOWC_PADSCRIPT` | gow1, gow2, gamesel | `[f\|t]N[+M]:input[,...];...` | Startup pad script using fixed PS3 button names (bypassing remappings); disables default 60 FPS cap. |
 | `GOWC_RAWPADSCRIPT` | gow1, gow2, gamesel | `[f]N[+M]:input[,...];...` | Startup raw XInput pad script fed before the port maps the pad to the PS3's (works even with `GOWC_SCRIPT_ONLY`). |
 | `GOWC_SCRIPT_ONLY` | gow1, gow2, gamesel | `1` (non-empty, first char != `'0'`) | Ignores real controller input on port 0 so only scripts drive the game. Also toggleable in either direction via harness `input_mode`. |
+| `GOWC_SDL_PAD` | gow1, gow2, gamesel | `0` turns it off (on by default) | `0` does not read DirectInput controllers through SDL2 (8BitDo in D-input mode, Switch Pro and others). Only in builds with SDL2. |
 
 ## Timing
 
@@ -151,6 +153,7 @@ Where output goes:
 
 | Name | Games | Value | What it does |
 |---|---|---|---|
+| `GOWC_BLEND_DITHER` | gow1, gow2, gamesel | `0` turns it off (on by default) | Dithers alpha-blended draws into 8-bit RGBA/BGRA targets (source factor ONE or SRC_ALPHA, add equation) so blended gradients do not band. |
 | `GOWC_D3DDEBUG` | gow1, gow2, gamesel | any | Enables the Direct3D 12 debug validation layer at device creation. |
 | `GOWC_DRED` | gow1, gow2, gamesel | any | Enables D3D12 DRED auto-breadcrumbs at device creation (for GPU device-removed diagnostics in the exe's log). |
 | `GOWC_FP_DEBUG` | gow1, gow2 | `1..9` | Overrides newly translated fragment shader outputs: `1` magenta, `2` tc0, `3` tc1, `4` tc5, `5` col0, `6` rgb, `7` alpha, `8` tex0, `9` tex0 LOD. |
@@ -166,6 +169,7 @@ Where output goes:
 | `GOWC_NULL_TEX` | gow1, gow2 | comma-separated 8-digit hex addresses | Samples a zero/null texture for RSX textures at the listed addresses. |
 | `GOWC_NULL_TEXFMT` | gow1, gow2 | hex format byte | Samples a zero/null texture for every RSX texture with this format byte. |
 | `GOWC_OTHER_MONITOR` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Opens the window on the first non-primary monitor's work area. |
+| `GOWC_OVERLAY_CAP` | gow1, gow2, gamesel | pixel count (default `8294400`, 3840x2160) | Caps the pixel count of the PC overlay texture (frame rate counter, icons); a larger overlay is drawn smaller and stretched. |
 | `GOWC_PROMPT_TEST` | gow1, gow2 | `a[-b]` (gow1) \| `name[,name...]` without `PB_` (gow2) | Force-displays HUD button prompts when none are active, cycling every 120 calls. |
 | `GOWC_SKIP_FP` | gow1, gow2 | 16-char hex FP hash(es) | Drops all RSX draws whose fragment program hash appears in this string. |
 | `GOWC_SYNC_SHADERS` | gow1, gow2 | any | Compiles shaders and PSOs synchronously on the RSX thread (no background workers, no skipped frames waiting on shaders). |
@@ -268,6 +272,7 @@ Where output goes:
 | `GOWC_PLACELOG` | gow2 | any | Logs `[place]` level instance-hierarchy parent-joint attachments to stderr. |
 | `GOWC_RAILLOG` | gow2 | any | Logs `[rail]` every 20th rail-camera evaluation to stderr. |
 | `GOWC_ROPELOG` | gow2 | N frames (any for drops) | Logs `[ropedrop]` callers to stdout on rope release, and `[rope]` skinned-rope coordinates every N frames to stderr. |
+| `GOWC_RUMBLELOG` | gow1, gow2, gamesel | `1` (non-zero; `0` off) | Logs `rumble at flip N: large L small S` to stderr each time the game changes the controller's motor speeds. |
 | `GOWC_S47` | gow1 | any | Logs collision/visibility sheet updates and `s47box` zone-box tables to stderr. |
 | `GOWC_S78_TGT` | gow1 | any | *(TEMP)* Logs auto-aim rejections (`s78rej`), candidates (`s78pick`), and picks (`s78tgt`) every 10th frame to stderr. |
 | `GOWC_SCALELOG` | gow1, gow2 | any | Logs `scalelog` / `scalelog fix` to stderr when a model part's world joint scale exceeds `1e4` or is non-finite on a billboard. |
@@ -290,7 +295,7 @@ Where output goes:
 
 | Name | Games | Value | What it does |
 |---|---|---|---|
-| `GOWC_NO_UPDATE` | gamesel | any non-empty string | Turns off the launcher's startup GitHub release check. |
+| `GOWC_LAUNCHER` | gamesel | any | Set by `gowc-launcher.exe` on the `gamesel.exe` it starts: the launcher is already running, so the menu's SETTINGS item does not start another one. |
 
 ---
 

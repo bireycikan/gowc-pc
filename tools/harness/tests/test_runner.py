@@ -224,7 +224,6 @@ class TestEnvComposition(unittest.TestCase):
         }
         env = runner.compose_game_env(port=28771, base_env=base)
         self.assertEqual(env["GOWC_HARNESS"], "28771")
-        self.assertEqual(env["GOWC_NO_UPDATE"], "1")
         self.assertNotIn("GOWC_HEADLESS", env)
         self.assertNotIn("GOWC_HARNESS_PAUSED", env)
         self.assertNotIn("GOWC_FIXED_STEP", env)
@@ -624,7 +623,6 @@ class TestEnvLeakPrevention(_IsolatedHarnessTestCase):
         env = runner.compose_game_env(port=28771, base_env=base)
         self.assertEqual(env["PATH"], "/usr/bin")
         self.assertEqual(env["GOWC_HARNESS"], "28771")
-        self.assertEqual(env["GOWC_NO_UPDATE"], "1")
         for leaked in ("GOWC_GOD", "GOWC_PADSCRIPT", "GOWC_KILLHERO", "GOWC_DISC", "GOWC_SHOT", "GOWC_HARNESS_PORT"):
             self.assertNotIn(leaked, env)
 

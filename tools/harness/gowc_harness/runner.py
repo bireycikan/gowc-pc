@@ -182,7 +182,6 @@ def compose_game_env(
         env.pop(k, None)
 
     env["GOWC_HARNESS"] = str(int(port))
-    env["GOWC_NO_UPDATE"] = "1"
     if paused:
         env["GOWC_HARNESS_PAUSED"] = "1"
     if fixed_step:

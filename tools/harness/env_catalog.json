@@ -93,6 +93,22 @@
     ]
   },
   {
+    "name": "GOWC_BLEND_DITHER",
+    "games": [
+      "gow1",
+      "gow2",
+      "gamesel"
+    ],
+    "category": "render",
+    "value": "0 turns it off (on by default)",
+    "description": "Dithers alpha-blended draws into 8-bit RGBA/BGRA targets (source factor ONE or SRC_ALPHA, add equation) so blended gradients do not band; 0 turns it off.",
+    "where": [
+      "src/platform/rsx/d3d12.cpp"
+    ],
+    "read": "once",
+    "related": []
+  },
+  {
     "name": "GOWC_BPLOG",
     "games": [
       "gow1"
@@ -1375,6 +1391,23 @@
     ]
   },
   {
+    "name": "GOWC_LAUNCHER",
+    "games": [
+      "gamesel"
+    ],
+    "category": "other",
+    "value": "any (presence switches it on)",
+    "description": "Set by gowc-launcher.exe on the gamesel.exe it starts; the launcher is already running, so the menu's SETTINGS item does not start another one.",
+    "where": [
+      "src/gamesel/main_pc.cpp",
+      "launcher/src/launch.rs"
+    ],
+    "read": "once",
+    "related": [
+      "GOWC_DISC"
+    ]
+  },
+  {
     "name": "GOWC_LIFTLOG",
     "games": [
       "gow2"
@@ -1855,18 +1888,22 @@
     "notes": "Also a run-time variable: `var_set no_load` changes it while the game runs (gow2); the environment variable only gives its first value. As a variable, an empty value or 0 means off (it used to switch on by being present)."
   },
   {
-    "name": "GOWC_NO_UPDATE",
+    "name": "GOWC_NO_PS_PAD",
     "games": [
+      "gow1",
+      "gow2",
       "gamesel"
     ],
-    "category": "other",
-    "value": "any non-empty string",
-    "description": "Disables the launcher's startup GitHub release update check, logging '[update] the update check is off' to the exe's log.",
+    "category": "input",
+    "value": "1 (non-zero; 0 off)",
+    "description": "Does not read DualShock 4 and DualSense controllers directly over HID; they are then read only through the other pad paths.",
     "where": [
-      "src/gamesel/updater.cpp"
+      "src/platform/ps_pad.cpp"
     ],
     "read": "once",
-    "related": []
+    "related": [
+      "GOWC_SDL_PAD"
+    ]
   },
   {
     "name": "GOWC_NO_VSYNC",
@@ -2000,6 +2037,22 @@
       "GOWC_NOACTIVATE",
       "GOWC_HEADLESS"
     ]
+  },
+  {
+    "name": "GOWC_OVERLAY_CAP",
+    "games": [
+      "gow1",
+      "gow2",
+      "gamesel"
+    ],
+    "category": "render",
+    "value": "pixel count (default 8294400, 3840x2160)",
+    "description": "Caps the pixel count of the PC overlay texture (frame rate counter, icons); a larger overlay is drawn at a reduced size and stretched.",
+    "where": [
+      "src/platform/rsx/d3d12.cpp"
+    ],
+    "read": "once",
+    "related": []
   },
   {
     "name": "GOWC_PADFILE",
@@ -2387,6 +2440,22 @@
     "notes": "rope2.cpp caches N once; creature2.cpp re-reads presence live."
   },
   {
+    "name": "GOWC_RUMBLELOG",
+    "games": [
+      "gow1",
+      "gow2",
+      "gamesel"
+    ],
+    "category": "logging",
+    "value": "1 (non-zero; 0 off)",
+    "description": "Logs 'rumble at flip N: large L small S' to stderr each time the game changes the controller's motor speeds.",
+    "where": [
+      "src/sdk/pad.cpp"
+    ],
+    "read": "once",
+    "related": []
+  },
+  {
     "name": "GOWC_S47",
     "games": [
       "gow1"
@@ -2547,6 +2616,25 @@
       "GOWC_MEVLOG",
       "GOWC_MOVELOG"
     ]
+  },
+  {
+    "name": "GOWC_SDL_PAD",
+    "games": [
+      "gow1",
+      "gow2",
+      "gamesel"
+    ],
+    "category": "input",
+    "value": "0 turns it off (on by default)",
+    "description": "0 does not read DirectInput controllers through SDL2 (8BitDo in D-input mode, Switch Pro and others).",
+    "where": [
+      "src/platform/sdl_pad.cpp"
+    ],
+    "read": "once",
+    "related": [
+      "GOWC_NO_PS_PAD"
+    ],
+    "notes": "Only in builds that found a static SDL2 (GOWC_HAVE_SDL2)."
   },
   {
     "name": "GOWC_SEMLOG",

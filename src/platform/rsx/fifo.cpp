@@ -33,8 +33,6 @@ u64 time_ns() { return platform::system_time_us() * 1000ull; }
 
 bool headless() {
     static const bool h = [] {
-        const char* vko = std::getenv("GOWC_VK_OFFSCREEN");
-        if (vko && *vko && *vko != '0') return false;
         const char* e = std::getenv("GOWC_HEADLESS");
         return e && *e && *e != '0';
     }();
